@@ -427,7 +427,8 @@ def card(conn: psycopg.Connection[Any], who: Team, t: Mapping[str, str], *, loca
     unsaid = ahead is not None and _unsaid(conn, ahead, at)
     known = ahead is not None and not unsaid and ahead["status_short"] != "TBD"
     if q is not None and q.last and before is not None and (ahead is None or ahead["kickoff_at"] > at):
-        coming = [] if ahead is None else [t["e_then"].format(match=versus(ahead, locale), day=f"{day(ahead)} {hour(ahead)}" if known else day(ahead))]
+        when = "" if ahead is None else f"{day(ahead)} {hour(ahead)}" if known else t["e_around"].format(day=day(ahead)) if unsaid else day(ahead)
+        coming = [] if ahead is None else [t["e_then"].format(match=versus(ahead, locale), day=when)]
         return Card(score(before, t, locale), (t["e_was"].format(day=day(before)), *whose, *coming), int(before["id"]))
     played = [] if before is None else [t["e_last"].format(score=score(before, t, locale), day=day(before))]
     if ahead is None:

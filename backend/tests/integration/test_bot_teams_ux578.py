@@ -182,7 +182,7 @@ def test_what_is_known_of_a_match_is_what_is_said(tg: FakeTelegram, football: Fo
                                               "El día y la hora están por confirmar."), "a whole round at one hour, three weeks ahead"
     assert ask(tg, "cuando juega el junior") == "<b>Junior juega el miércoles 18 de noviembre</b>\nJunior \u2013 Boca Juniors. La hora está por confirmar."
     assert ask(tg, "como quedo el nacional de uruguay") == ("<b>Club Nacional 1\u20131 Boca Juniors (4\u20133 en penaltis)</b>\nFue el domingo 1 de noviembre.\n"
-                                                           "El próximo: Club Nacional \u2013 Nacional, el sábado 28 de noviembre.")
+                                                           "El próximo: Club Nacional \u2013 Nacional, hacia el sábado 28 de noviembre.")
     assert ask(tg, "¿cuándo juega Luis Díaz?") == "<b>Bayern München juega el sábado 14 de noviembre a las 09:30</b>\nBayern München \u2013 Nacional\nEs el equipo de Luis Díaz."
     assert "\nSe juega en Allianz Arena, Múnich.\n" in ask(tg, "dónde juega el bayern") + "\n"
     set_clock(FrozenClock(at(28, 10)))
