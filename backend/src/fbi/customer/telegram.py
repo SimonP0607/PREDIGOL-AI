@@ -211,6 +211,12 @@ def stopped(conn: psycopg.Connection[Any], chat_id: int, *, at: datetime | None)
 
 # ── what the account keeps ────────────────────────────────────────────────────────────
 
+def put_out_since(conn: psycopg.Connection[Any], user_id: int) -> datetime | None:
+    """Since when the owner has the account out of the group (UX-564), also with no chat linked: part of the reader's own copy."""
+    row = conn.execute("SELECT since FROM customer.telegram_group_put_out WHERE user_id = %s", (user_id,)).fetchone()
+    return row[0] if row else None
+
+
 def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, Any]]:
     """The reader's own copy (A4): since when, and whether their notices go there. The number of the chat is Telegram's name for them: theirs too."""
     with conn.cursor(row_factory=dict_row) as cur:
@@ -220,6 +226,12 @@ def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, A
 
 
 def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
-    """The account anonymised, disabled or recovered with a new password (SEG-043): its chat is nobody's, and a code still open stops working."""
+    """The account disabled or recovered with a new password (SEG-043): its chat is nobody's, and a code still open stops working."""
     _leave_the_group(conn, user_id)
     conn.execute("DELETE FROM customer.telegram_links WHERE user_id = %s", (user_id,))
+
+
+def erase(conn: psycopg.Connection[Any], user_id: int) -> None:
+    """The account anonymised: its chat, and that the owner had it out of the group (UX-564), which outlives any other unlinking."""
+    forget(conn, user_id)
+    conn.execute("DELETE FROM customer.telegram_group_put_out WHERE user_id = %s", (user_id,))

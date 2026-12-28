@@ -29,6 +29,8 @@ class Say:
     """Set, Telegram opens the answer to this message by itself, with these words in the empty box."""
     ticket: int | None = None
     """The question this message answers: if it does not reach the reader's chat, they are told by e-mail."""
+    question: tuple[int, int] | None = None
+    """The question it brings to the owner - its ticket, and the last message of it he reads here: noted once it is in his chat (UX-564)."""
     then: Say | None = None
     """What is said once this one has arrived (the owner's «Enviado»); ``otherwise``, when it has not."""
     otherwise: Say | None = None

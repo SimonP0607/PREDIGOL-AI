@@ -282,6 +282,8 @@ BEGIN
     -- and its group (UX-538, migration 0211): the one the owner made, noted when Telegram says the bot is in it; and who asked to join, is in or was put
     -- out, as Telegram tells it. What is written there is the messenger's
     'customer.telegram_group:INSERT, UPDATE, DELETE', 'customer.telegram_group_members:INSERT, UPDATE, DELETE',
+    -- whom the owner put out of it, by their account (UX-564, migration 0214): until he lets them back, or the account is anonymised
+    'customer.telegram_group_put_out:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -646,6 +648,7 @@ DECLARE
     'customer.telegram_group               cliente     -     arwd',
     'customer.telegram_group_members       cliente     -     arwd',
     'customer.telegram_group_posts         cliente     -     r',
+    'customer.telegram_group_put_out       cliente     -     arwd',
     'customer.telegram_links               cliente     -     arwd',
     'customer.ticket_messages              cliente     -     ar',
     'customer.wellbeing                    cliente     -     arwd',
@@ -931,6 +934,7 @@ DECLARE
     'customer.telegram_group: SELECT, UPDATE',
     'customer.telegram_group_members: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
+    'customer.telegram_group_put_out: SELECT (user_id)',
     'customer.daily_challenges: SELECT (day)',
     -- «La polla» (UX-563): of which matches a reader has said no score, and where they ended. Never a score, nor whose group it is nor its link
     'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at)',
