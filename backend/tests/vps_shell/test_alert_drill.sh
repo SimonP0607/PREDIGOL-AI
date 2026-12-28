@@ -56,7 +56,7 @@ sums() { (cd "$STATE_DIR" && for f in alerts.json incidents.jsonl incident.seq; 
 setup "PREDIGOL_DOMAIN=x" ""
 eq "$(run --list)" 0 "1 --list: exit 0, with no channel at all"
 eq "$(calls)" 0 "1 --list calls curl never"
-grep -Eq '^disk\.usage +SEV1 +el disco está al 91 %' "$T/out" && grep -Eq '^disk\.usage +SEV2 ' "$T/out" && ok "1 a key with two severities is listed twice, with its text" || no "1 disk.usage rows: $(head -5 "$T/out")"
+grep -Eq '^disk\.usage +SEV1 +el disco del servidor está casi lleno: queda el 9 %' "$T/out" && grep -Eq '^disk\.usage +SEV2 ' "$T/out" && ok "1 a key with two severities is listed twice, with its text" || no "1 disk.usage rows: $(head -5 "$T/out")"
 hasnt '<nombre>' "$T/out" "1 the <nombre> placeholder is expanded"
 n=0; for s in postgres api worker web caddy; do grep -Eq "^svc\.$s +SEV1 .*contenedor $s " "$T/out" && grep -Eq "^svc\.$s\.loop +SEV1 .*contenedor $s " "$T/out" && n=$((n + 1)); done
 eq "$n" 5 "1 svc.<nombre> and svc.<nombre>.loop are listed for each of the five services, each text naming its service"
@@ -74,8 +74,8 @@ setup "$BOT" ""
 eq "$(run disk.usage --hold 0)" 0 "2 disk.usage: exit 0"
 eq "$(calls)" 2 "2 two messages: the opening and the recovery"
 t1=$(texts | sed -n 1p); t2=$(texts | sed -n 2p)
-eq "$t1" "PrediGol ($(hostname)): SIMULACRO · [SEV1] disk.usage: el disco está al 91 % (INC-$YEAR-901)" "2 the opening message: SIMULACRO, the most severe severity by default, the real text, the drill's own INC number"
-eq "$t2" "PrediGol ($(hostname)): SIMULACRO · [recuperado] disk.usage tras 0 min (INC-$YEAR-901)" "2 the recovery message of the same incident"
+eq "$t1" "SIMULACRO · [SEV1] disk.usage: el disco del servidor está casi lleno: queda el 9 % (INC-$YEAR-901)" "2 the opening message: SIMULACRO, the most severe severity by default, the real text, the drill's own INC number"
+eq "$t2" "SIMULACRO · [recuperado] disk.usage tras 0 min (INC-$YEAR-901)" "2 the recovery message of the same incident"
 has 'look at the phone' "$T/out" "2 it tells the session to look at the phone and note the time"
 has "the server's alert bot" "$T/out" "2 and which bot it went through"
 grep -q 'ALERTTOK-SECRET-1' "$T/stdin" && ok "2 the token travelled in curl's config on stdin" || no "2 token not on stdin"
@@ -88,7 +88,7 @@ eq "$(jq -c .sent "$EVID")" '["open","close"]' "2 and the stages Telegram took: 
 # 3. the severity can be chosen, before or after the key
 setup "$BOT" ""
 eq "$(run disk.usage SEV2 --hold 0)" 0 "3 disk.usage SEV2: exit 0"
-eq "$(texts | sed -n 1p | sed 's/^PrediGol ([^)]*): //')" "SIMULACRO · [SEV2] disk.usage: el disco está al 83 % (INC-$YEAR-901)" "3 the text of that severity"
+eq "$(texts | sed -n 1p)" "SIMULACRO · [SEV2] disk.usage: el disco del servidor va por el 83 % (INC-$YEAR-901)" "3 the text of that severity"
 setup "$BOT" ""
 eq "$(run SEV3 backup.offsite --hold 0)" 0 "3 the severity may come first"
 texts | sed -n 1p | grep -q '\[SEV3\] backup.offsite: todavía no hay ninguna copia verificada' && ok "3 and picks the SEV3 text of a key that has three" || no "3 text: $(texts | sed -n 1p)"
@@ -252,7 +252,7 @@ grep -Eq '^\| [0-9T:Z-]+ \| aviso \| worker\.heartbeat \| SEV1 \| - \| bot del s
 setup "$BOT" ""
 eq "$(run disk.usage --open-only)" 0 "14 --open-only: exit 0"
 eq "$(calls)" 1 "14 one message only"
-texts | sed -n 1p | grep -q 'SIMULACRO · \[SEV1\] disk.usage: el disco está al 91 %' && ok "14 the opening one" || no "14 text: $(texts | sed -n 1p)"
+texts | sed -n 1p | grep -q 'SIMULACRO · \[SEV1\] disk.usage: el disco del servidor está casi lleno: queda el 9 %' && ok "14 the opening one" || no "14 text: $(texts | sed -n 1p)"
 eq "$(jq -c .sent "$EVID")" '["open"]' "14 the record says that only the opening stage went"
 setup "$BOT" ""
 run worker.heartbeat --reminder --hold 0 > /dev/null

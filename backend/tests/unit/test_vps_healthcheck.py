@@ -504,7 +504,7 @@ def test_a_restore_test_in_progress_is_not_a_full_disk_nor_a_disk_that_grows(sb:
 @needs_tools
 def test_without_a_restore_test_the_same_disk_is_told(sb: Sandbox, tmp_path: Path) -> None:
     lines = _disk_verdict(sb, tmp_path, used=165, history=[101, 102, 103, 104, 105, 106, 107])
-    assert _alerts(lines) == ["disk.usage SEV2 el disco está al 83 %", "disk.forecast SEV2 al ritmo actual el disco llega al 90 % en unos 1 días (+9362 MB/día)"]
+    assert _alerts(lines) == ["disk.usage SEV2 el disco del servidor va por el 83 %", "disk.forecast SEV2 al ritmo actual el disco llega al 90 % en unos 1 días (+9362 MB/día)"]
 
 
 @needs_tools
@@ -526,7 +526,7 @@ def test_the_day_a_restore_test_does_not_fit_comes_before_the_disk_is_full_and_i
 @needs_tools
 def test_a_disk_that_is_close_to_full_wakes_the_owner_up_whoever_fills_it(sb: Sandbox, tmp_path: Path) -> None:
     lines = _disk_verdict(sb, tmp_path, used=182, restoring=57)
-    assert _alerts(lines) == ["disk.usage SEV1 el disco está al 91 %"]
+    assert _alerts(lines) == ["disk.usage SEV1 el disco del servidor está casi lleno: queda el 9 %"]
     lines = _disk_verdict(sb, tmp_path, used=186, restoring=57)
     assert _says(lines, "PROBLEM", "disk 93% used (65% without the restore test that is running)")
 

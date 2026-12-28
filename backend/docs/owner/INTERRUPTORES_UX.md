@@ -7,7 +7,7 @@ que una variable de esta tabla falte en la plantilla o desaparezca del código.*
 
 ## Cómo se cambia uno
 
-Si está en `deploy/vps/switches.conf`, con una orden (SEG-034): `sudo predigolctl switch set FBI_MY_BOOKS=1 --why El motivo`, y `switch off FBI_MY_BOOKS --why El motivo`
+Si está en `deploy/vps/switches.conf`, con una orden (SEG-034): `sudo predigolctl switch set FBI_MY_BOOKS=1 --why "Cada quien elige sus casas en su perfil"`, y `switch off FBI_MY_BOOKS --why "…"`
 para volver atrás. Hace los dos primeros pasos de esta lista y, si algo no queda bien, los deshace. Los demás, a mano:
 
 1. Editar la línea en `/etc/predigol/app.env` (con la copia fechada y el candado de siempre).

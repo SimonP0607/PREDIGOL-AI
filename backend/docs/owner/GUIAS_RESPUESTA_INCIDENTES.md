@@ -28,6 +28,11 @@ Los avisos llegan por Telegram con esta forma:
 * `[SEV1 sigue abierto desde las 13:05 UTC] svc.api: …`: un SEV1 que no se arregla se repite cada hora.
 * `[recuperado] svc.api tras 12 min (INC-2026-014)`: el problema terminó, lo arreglaras tú o no.
 
+**De 10 p. m. a 7 a. m. solo suena un SEV1.** Los demás llegan sin sonido y los lees por la mañana.
+
+Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores, un reinicio) son frases, sin clave ni
+número: dicen qué pasó y a quién decírselo.
+
 | Gravedad | Qué es | Cuándo actuar |
 | --- | --- | --- |
 | **SEV1** | La web, los datos o la seguridad están rotos ahora | Ya. Si dura más de 30 minutos, un aviso breve a los usuarios. Revisión en 5 días hábiles |

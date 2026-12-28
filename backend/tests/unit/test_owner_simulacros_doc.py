@@ -705,11 +705,11 @@ def test_what_the_text_says_the_scripts_print_is_what_they_print() -> None:
         and 'STATE="$PREDIGOL_DATA/state"' in lib
     )
     assert '"$REAL_STATE/drills.jsonl"' in SCRIPT and "`/srv/predigol/state/drills.jsonl`" in flat
-    # the shape of every message: the bot's prefix, the word SIMULACRO, and the drill's own incident number
-    assert "text=PrediGol ($(hostname)): $*" in lib
+    # the shape of every message: the word SIMULACRO and the drill's own incident number, and nothing before them (OPS-039)
+    assert "--data-urlencode \"text=$*\"" in lib
     assert 'notify_ok "SIMULACRO · $*"' in SCRIPT
     assert (
-        "`PrediGol (nombre-del-servidor): SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`" in flat
+        "`SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`" in flat
     )
     # the Healthchecks drill: /fail, a wait of --hold seconds, the plain ping
     assert "ping_one fail" in SCRIPT and re.search(
@@ -878,7 +878,7 @@ def test_a_full_drill_has_the_messages_the_text_describes(sandbox: Sandbox) -> N
     assert "[recuperado] worker.heartbeat tras 0 min (INC-" in last
     done = sandbox.drill("disk.usage", "SEV2", "--hold", "30", "--dry-run")
     opening, recovered = would_send(done)
-    assert "[SEV2] disk.usage: el disco está al 83 %" in opening
+    assert "[SEV2] disk.usage: el disco del servidor va por el 83 %" in opening
     assert "[recuperado] disk.usage tras 0 min" in recovered
     assert "tras 0 min" in TEXT and "a los 20 segundos y dice «tras 0 min»" in re.sub(
         r"\s+", " ", TEXT

@@ -59,7 +59,7 @@ cmd_backup() {  # [full]
       || ! pgbr info --output=json | jq -e '.[0].backup | map(select(.type == "full")) | length > 0' > /dev/null; then
     type=full
   fi
-  trap 'log "pitr backup FAILED"; ping_hc "${HC_PING_PITR:-}" fail; notify "la copia PITR ($type) FALLÓ"' ERR
+  trap 'log "pitr backup FAILED"; ping_hc "${HC_PING_PITR:-}" fail; notify "Falló la copia continua, la que permite volver a un minuto exacto. La copia diaria va aparte. Díselo a Seguridad."' ERR
   ping_hc "${HC_PING_PITR:-}" start
   local started=$SECONDS
   log "pitr: $type backup"
@@ -84,7 +84,7 @@ cmd_verify() {
     --argjson seconds $(( SECONDS - started )) '{verified_at: $at, passed: $ok, seconds: $seconds}' > "$STATE/pitr-verify.json"
   if (( rc )); then
     log "pitr verify FAILED (see $STATE/pitr-verify.log)"
-    notify "la verificación del repositorio PITR FALLÓ"
+    notify "La copia continua no pasó su revisión. La copia diaria va aparte. Díselo a Seguridad."
     return 1
   fi
   log "pitr verify passed"
@@ -147,7 +147,7 @@ cmd_test() {
   if ! fits; then
     log "pitr test SKIPPED: $(( free / 1024 / 1024 )) GB free, $(( need / 1024 / 1024 )) GB needed"
     jq -n --arg at "$(date -u +%FT%TZ)" '{tested_at: $at, passed: null, skipped: "not enough disk"}' > "$STATE/pitr-test.json"
-    notify "prueba PITR omitida: no hay espacio en disco para restaurar aquí"
+    notify "No se pudo probar la copia continua: falta sitio en el disco. La copia está hecha. Díselo a Seguridad."
     return 0
   fi
   trap 'docker rm -f "$BOX" > /dev/null 2>&1 || true; docker volume rm -f "$VOL" > /dev/null 2>&1 || true' RETURN
@@ -188,7 +188,7 @@ cmd_test() {
   else
     log "pitr test FAILED: ${failures[*]}"
     ping_hc "${HC_PING_PITR_TEST:-}" fail
-    notify "la prueba de recuperación PITR FALLÓ: ${failures[*]}"
+    notify "La copia continua no pasó su prueba. La copia diaria va aparte. Díselo a Seguridad."$'\n'"${failures[*]}"
     return 1
   fi
 }
@@ -237,7 +237,7 @@ cmd_recover() {
   trap 'rc=$?; trap - ERR
     log "recover FAILED (exit $rc). Nothing was deleted. The stack was stopped for this: predigolctl up starts it again."
     [[ -z "$aside" ]] || log "recover: the database folder that was here is $aside; to go back to it: rm -rf $PREDIGOL_DATA/pgdata && mv $aside $PREDIGOL_DATA/pgdata && predigolctl up"
-    notify "la recuperación (pitr recover) FALLÓ: el servidor está parado, mira predigolctl logs"
+    LOUD=1 notify "La recuperación de la base no acabó y la página está parada. No se borró nada. Díselo a Seguridad ahora."
     exit "$rc"' ERR
   log "recover: stopping the stack"
   compose stop > /dev/null 2>&1 || true

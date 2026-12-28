@@ -81,6 +81,8 @@ record_versions() {  # backend web [postgres image]
   mv "$STATE/versions.env.new" "$STATE/versions.env"
 }
 
+# A release that stopped before it touched what is running, as the owner reads it (OPS-039).
+not_published() { notify "Un cambio no se pudo publicar. La página sigue con la versión de antes y funciona. Díselo a Seguridad."$'\n'"$1, $2"; }
 cmd_deploy() {
   local new_be new_web old_be="${PREDIGOL_VERSION:-none}" old_web="${PREDIGOL_WEB_VERSION:-none}"
   new_be="$(git -C "$BACKEND_DIR" rev-parse --short=12 HEAD)"
@@ -114,23 +116,23 @@ cmd_deploy() {
   wait_healthy postgres 300
   # The roles this release may add, before the grants that name them (SEG-020). Their lines are read from the file by the `up` below: an empty value that this
   # script exported when it started would win over it.
-  "$BIN/db-roles.sh" || { log "DATABASE ROLES FAILED - the running services were not touched"; notify "despliegue $new_be: los usuarios de la base FALLARON; nada cambió"; exit 1; }
+  "$BIN/db-roles.sh" || { log "DATABASE ROLES FAILED - the running services were not touched"; not_published "$new_be" "los usuarios de la base"; exit 1; }
   unset POSTGRES_MESSENGER_PASSWORD
   local tries
   for tries in 1 2 3 4 5; do
     # As the database owner (ops): the API's and the worker's roles may not change the schema.
     if ops alembic upgrade head; then break; fi
-    (( tries == 5 )) && { log "MIGRATION FAILED - the running services were not touched"; notify "despliegue $new_be: la migración FALLÓ; nada cambió"; exit 1; }
+    (( tries == 5 )) && { log "MIGRATION FAILED - the running services were not touched"; not_published "$new_be" "la migración"; exit 1; }
     sleep 10
   done
-  apply_grants || { log "GRANTS FAILED - the running services were not touched"; notify "despliegue $new_be: los permisos de la base FALLARON"; exit 1; }
+  apply_grants || { log "GRANTS FAILED - the running services were not touched"; not_published "$new_be" "los permisos de la base"; exit 1; }
   ops python -m scripts.db_maintenance partitions > /dev/null
   media_folder
   readers_first
   compose up -d --remove-orphans
   if ! wait_healthy "api web caddy" 300; then
     log "deploy: not healthy - roll back with: predigolctl rollback"
-    notify "despliegue $new_be: no quedó sano; vuelta atrás: predigolctl rollback"
+    LOUD=1 notify "Se publicó un cambio y algo no quedó bien: la página puede fallar. Díselo a Seguridad ahora."$'\n'"$new_be, predigolctl rollback"
     exit 1
   fi
   "$BIN/front-door.sh" || true   # it says why and tells the owner; the rest of the release is up, on the front door it had

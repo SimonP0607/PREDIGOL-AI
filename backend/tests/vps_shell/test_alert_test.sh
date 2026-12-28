@@ -51,7 +51,7 @@ grep -q 'PREDIGOL_ALERT_\* in predigol.env' "$T/out" && ok "2 it says the server
 grep -q 'Look at your phone' "$T/out" && ok "2 it tells the owner to look at the phone (only the phone knows)" || no "2 no hint about the phone"
 grep -q 'ALERTTOK-SECRET-1' "$T/stdin" && ok "2 the token travelled in curl's config on stdin" || no "2 token not on stdin"
 grep -q 'chat_id=987654' "$T/argv" && ok "2 the chat id is the host's" || no "2 chat: $(cat "$T/argv")"
-grep -q 'text=PrediGol (.*): mensaje de prueba de los avisos' "$T/argv" && ok "2 the text is a test message in Spanish" || no "2 text: $(cat "$T/argv")"
+grep -Eq 'text=Mensaje de prueba, enviado a las? [0-9]{1,2}:[0-9]{2} [ap]\. m\.: si lo lees, los avisos te llegan a este chat\.$' "$T/argv" && ok "2 the text is a test message in Spanish, with the hour of Colombia" || no "2 text: $(cat "$T/argv")"
 leaks ALERTTOK-SECRET-1 987654 && no "2 THE TOKEN IS IN THE OUTPUT OR ON THE COMMAND LINE, OR THE CHAT ID IN THE OUTPUT" || ok "2 no token in the output or on the command line, no chat id in the output"
 
 # 3. the application's bot only

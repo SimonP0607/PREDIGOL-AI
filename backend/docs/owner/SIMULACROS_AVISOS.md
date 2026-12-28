@@ -57,7 +57,8 @@ confirmas lo que solo tú ves:
    for c in health backup restore-test raw-sync pitr pitr-test maint; do predigolctl alert-drill --healthchecks "$c" --dry-run; done
    ```
 
-3. **La hora.** `date -u` en el servidor y la hora de tu móvil más 5 horas no difieren más de un minuto.
+3. **La hora.** `date -u` en el servidor y la hora de tu móvil más 5 horas no difieren más de un minuto. Y que sea de día: de 10 p. m. a
+   7 a. m. (hora de Colombia) solo suenan los SEV1, y los demás llegan sin sonido.
 4. **Healthchecks (tú).** Los siete checks existen con el periodo y el margen de la Tabla B, y el botón de prueba de la
    integración con Telegram hace llegar un mensaje.
 5. **Sentry, el monitor externo y GitHub (tú).** El proyecto de Sentry tiene la regla «issue nuevo → correo», el monitor
@@ -68,7 +69,7 @@ confirmas lo que solo tú ves:
 
 Cada fila es un mensaje que el servidor puede enviar. **#** es el número del aviso en el catálogo del plan (sección 20);
 «—» marca los que el servidor envía y el catálogo no numera (no tienen fila en el acta). El mensaje lleva valores de ejemplo
-en lugar de los recuentos reales, y llega así: `PrediGol (nombre-del-servidor): SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`.
+en lugar de los recuentos reales, y llega así: `SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`.
 
 **●** = lo envía `alert-drill --all`: el mensaje de apertura de cada fila marcada, uno cada 3 segundos y sin mensajes de
 recuperación. Las filas sin marca son otras gravedades de un aviso que ya está en el registro; se envían de una en una.
@@ -94,8 +95,8 @@ nombre.
 | 32 | `config.drift` | SEV2 | cambió la configuración respecto a la línea base: Caddyfile | ● |
 | 10 | `db.connections` | SEV2 | PostgreSQL usa el 85 % de las conexiones | ● |
 | 8 | `disk.forecast` | SEV2 | al ritmo actual el disco llega al 90 % en unos 9 días (+4600 MB/día) | ● |
-| 8 | `disk.usage` | SEV1 | el disco está al 91 % | ● |
-| 8 | `disk.usage` | SEV2 | el disco está al 83 % | ● |
+| 8 | `disk.usage` | SEV1 | el disco del servidor está casi lleno: queda el 9 % | ● |
+| 8 | `disk.usage` | SEV2 | el disco del servidor va por el 83 % | ● |
 | 9 | `host.resources` | SEV2 | el servidor está sobrecargado: CPU robada al 22 % durante 15 min | ● |
 | — | `incidents.dump` | SEV3 | 3 línea(s) nueva(s) del registro de incidentes no se pudieron copiar a la base (el fichero `state/incidents.jsonl` las conserva; log: incident-dump) | ● |
 | 17 | `ingest.live` | SEV2 | 3 partido(s) en juego y la última captura en vivo fue hace 14 min | ● |

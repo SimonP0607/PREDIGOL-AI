@@ -46,8 +46,8 @@ backup.offsite|SEV3|todavía no hay ninguna copia verificada fuera del servidor
 config.drift|SEV2|cambió la configuración respecto a la línea base: Caddyfile
 db.connections|SEV2|PostgreSQL usa el 85 % de las conexiones
 disk.forecast|SEV2|al ritmo actual el disco llega al 90 % en unos 9 días (+4600 MB/día)
-disk.usage|SEV1|el disco está al 91 %
-disk.usage|SEV2|el disco está al 83 %
+disk.usage|SEV1|el disco del servidor está casi lleno: queda el 9 %
+disk.usage|SEV2|el disco del servidor va por el 83 %
 host.resources|SEV2|el servidor está sobrecargado: CPU robada al 22 % durante 15 min
 incidents.dump|SEV3|3 línea(s) nueva(s) del registro de incidentes no se pudieron copiar a la base (el fichero state/incidents.jsonl las conserva; log: incident-dump)
 ingest.live|SEV2|3 partido(s) en juego y la última captura en vivo fue hace 14 min

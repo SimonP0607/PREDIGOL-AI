@@ -148,22 +148,15 @@ mv "$REPORT.new" "$REPORT"
 say "storage: disk ${pct}% ($level), db $(( db_bytes / 1048576 )) MiB (history: $db_history), raw $(( raw / 1048576 )) MiB, docker $(( (img + vol + cache) / 1048576 )) MiB"
 if [[ "$db_history" == failed ]]; then log "storage: the size of the database was not kept in audit.db_size_history (the report goes on)"; fi
 
-# 7. Tell the owner when the level or the anomaly changes (not every run).
+# 7. Tell the owner when the anomaly begins (not every run). How full the disk is, the alerts say (healthcheck.sh, disk.usage, from 80 %) and the weekly summary: it was told
+# twice, by two scripts and with different words (OPS-039).
 anomaly="$(jq -r .anomaly <<< "$growth")"
-prev_level="$(cat "$OUT_DIR/level" 2> /dev/null || echo ok)"
-if [[ "$level" != "$prev_level" ]]; then
-  case "$level" in
-    critical) notify "DISCO CRÍTICO: ${pct}% usado ($(( avail / GIB )) GB libres)" ;;
-    high) notify "disco alto: ${pct}% usado ($(( avail / GIB )) GB libres)" ;;
-    warning) notify "aviso de disco: ${pct}% usado" ;;
-    ok) notify "disco de nuevo bajo el 70 % (${pct}%)" ;;
-  esac
-  echo "$level" > "$OUT_DIR/level"
-fi
+echo "$level" > "$OUT_DIR/level"
 prev_anomaly="$(cat "$OUT_DIR/anomaly" 2> /dev/null || echo false)"
 if [[ "$anomaly" != "$prev_anomaly" ]]; then
   if [[ "$anomaly" == true ]]; then
-    notify "crecimiento anómalo del disco: +$(( $(jq -r .last_delta_bytes <<< "$growth") / 1048576 )) MB el $(jq -r .last_day <<< "$growth") (mediana de 14 días: $(( $(jq -r '.median_delta_bytes // 0' <<< "$growth") / 1048576 )) MB)"
+    notify "$(jq -r 'def gb: . / 107374182.4 | round / 10 | tostring | sub("[.]"; ",");
+      "La base creció mucho más de lo normal en un día: \(.last_delta_bytes | gb) GB, y suele crecer \(.median_delta_bytes // 0 | gb). Díselo a Seguridad."' <<< "$growth")"
   fi
   echo "$anomaly" > "$OUT_DIR/anomaly"
 fi

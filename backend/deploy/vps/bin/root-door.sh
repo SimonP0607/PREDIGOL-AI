@@ -161,7 +161,7 @@ UNIT
   now > "$DOOR/closed-at"
   trap - ERR
   baseline
-  notify "nadie entra ya como root con una llave de consola (lo pidió $SUDO_USER). Si en $minutes minutos no se confirma desde una conexión nueva, vuelve solo a como estaba"
+  LOUD=1 notify "Se cerró la entrada directa de administrador al servidor. Confírmalo desde otra ventana en $minutes minutos: si no, vuelve sola a como estaba."$'\n'"Lo pidió $SUDO_USER"
   say "Cerrada. SIN CERRAR ESTA VENTANA, abre otra, entra con tu usuario y escribe:  sudo predigolctl root-door confirm"
   say "Hay hasta las $(clock "$(cat "$DOOR/pending")") (hora de Colombia). Si no llega, todo vuelve solo a como estaba."
 }
@@ -171,18 +171,18 @@ cmd_confirm() {
   own_session || die "La confirmación se escribe con sudo desde una sesión de SSH de tu usuario"
   (( SINCE > $(cat "$DOOR/closed-at" 2> /dev/null || echo 9999999999) )) || die "Esta conexión ya estaba abierta antes de cerrar: no prueba que se pueda volver a entrar. Abre otra ventana y confirma desde ella"
   disarm; baseline
-  notify "confirmado por $SUDO_USER desde una conexión nueva: root solo entra con las llaves que ejecutan una única orden"
+  notify "Confirmado: la entrada directa de administrador al servidor queda cerrada."$'\n'"Lo confirmó $SUDO_USER"
   say "Confirmado: root solo entra con las llaves que ejecutan una única orden. Para volver atrás:  sudo predigolctl root-door open"
 }
 
 cmd_open() {  # [--auto]: the timer and the boot
-  local how="lo pidió ${SUDO_USER:-root}"
+  local how="Lo pidió ${SUDO_USER:-root}"
   if [[ "${1:-}" == --auto ]]; then
     [[ -e "$DOOR/pending" ]] || return 0      # confirmed, or opened by hand: nothing to undo
-    how="nadie confirmó el cierre a tiempo"
+    how="Nadie confirmó el cierre a tiempo"
   elif [[ "$(state_is)" == open && ! -e "$DOOR/pending" ]]; then die "La entrada directa de root está abierta: no hay nada que deshacer"; fi
   put_back; disarm; baseline
-  notify "la entrada directa de root vuelve a estar abierta, como antes ($how)"
+  LOUD=1 notify "La entrada directa de administrador al servidor vuelve a estar abierta, como antes."$'\n'"$how"
   say "Abierta: las llaves y sshd, como estaban"
 }
 

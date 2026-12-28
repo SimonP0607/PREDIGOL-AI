@@ -12,7 +12,7 @@
 #
 # WHAT A CHANGE IS. The words in app.env, the services that read them (api, worker, messenger: if any other would move, nothing is done) started again with the version
 # that runs, and a look at them: healthy, still the same a minute later, and with the words inside. If they are not, the file goes back to what it was and they start again.
-# The owner is told of every change (Telegram) and it stays written: what, why and how it ended.
+# It stays written: what, why and how it ended. And the owner is told (Telegram) of what a reader sees, of the money and of what was not well: --why is the sentence he reads.
 # A KEY (SEG-038) is changed in the same way, by the owner and never by the sessions: their door does not offer it. Its provider is asked first whether it takes the new one. It is
 # never an argument, nor printed, nor told: it goes through memory (/run) to app.env, and what is looked at inside the services is that it is the same.
 #
@@ -56,6 +56,37 @@ hashes() { fresh config --hash '*' 2> /dev/null | sort; }
 # What moves, in words: "FBI_X: off -> on"
 told() { awk -F'\t' '{ printf "%s%s: %s -> %s", (NR > 1 ? ", " : ""), $1, ($2 == "absent" ? "(no estaba)" : $2 == "(una clave)" ? "la de antes" : $2 ~ /^\(/ ? "(otro valor)" : $2), $3 }' <<< "$1"; }
 
+# What the owner reads of a change (OPS-039). The reason is the news, in the words of whoever decided it, and the names go under it. One that begins or ends measuring
+# in the shadow changes nothing that a reader sees: he is not told, and `switch log` keeps it.
+news() {
+  local name from to list back title="" under="" whose
+  if [[ "$HOW" == secret ]]; then
+    name="$(cut -f1 <<< "$MOVES")"
+    case "$name" in
+      FBI_APIFOOTBALL_KEY) whose="de API-Football" ;; FBI_THEODDSAPI_KEY) whose="de The Odds API" ;; EXA_API_KEY) whose="de Exa" ;; FBI_RESEND_API_KEY) whose="de Resend, la de los correos," ;;
+      FBI_AI_KEY_ANTHROPIC) whose="de Claude" ;; FBI_AI_KEY_ANTHROPIC_LAB) whose="de Claude para las pruebas" ;;
+      FBI_TELEGRAM_BOT_TOKEN) whose="de tu bot de avisos" ;; FBI_TELEGRAM_READERS_TOKEN) whose="del bot de los lectores" ;; *) whose="de $name" ;;
+    esac
+    printf 'La clave nueva %s ya funciona. Desactiva la anterior.\n%s' "$whose" "$name"
+    return 0
+  fi
+  while IFS=$'\t' read -r name from to; do
+    [[ -n "$name" ]] || continue
+    read -r _ list back _ < <(awk -v n="$name" '$1 == n' "$LIST") || true
+    [[ "$from" != absent ]] || from="${back%%,*}"
+    if [[ "$list" == *..* ]]; then [[ -n "$title" ]] || title=Cambiado
+    elif [[ "$to" == shadow || "$to" == "${back%%,*}" ]]; then
+      [[ "$from" != shadow && "$from" != "${back%%,*}" ]] || continue   # nobody saw it before, and nobody does now
+      [[ "$title" == Encendido ]] || title=Apagado
+    elif [[ ",$back," == *",$to,"* && ",$back,shadow," != *",$from,"* ]]; then [[ -n "$title" ]] || title=Cambiado   # on -> show: less than before, and not off
+    else title=Encendido; fi
+    under+=$'\n'"$name: $from → $to"
+  done <<< "$MOVES"
+  [[ -n "$title" ]] || return 0
+  printf '%s: %s%s' "$title" "$(plain "$WHY")" "$under"
+}
+for_the_owner() { [[ ! "$1" =~ (^|[^[:alnum:]])([A-Z]{2,4}-[0-9]|#[0-9]|FBI_) && ! "${1,,}" =~ due(ñ|n)o ]]; }   # words he can read: without our codes, and without telling him what he said
+
 # --- a release that goes on ---------------------------------------------------------------------------------------------------------------------------------
 releasing() {  # the chain of a release, from its copy to its last check. (The follow-ups that come later only look.)
   [[ -n "$(systemctl list-units --plain --no-legend --state=active,activating,deactivating '*-chain.service' 2> /dev/null)" ]] || pgrep -f '(^|/)(chain|step_[a-z]+|deploy_with_retries|post_deploy_reads)\.sh' > /dev/null
@@ -63,7 +94,7 @@ releasing() {  # the chain of a release, from its copy to its last check. (The f
 moving() { pgrep -f '(^|/)(step_deploy|step_smoke|step_roles|step_verify|post_deploy_reads)\.sh' > /dev/null || deploying; }   # and the part of it in which the services change
 
 # --- the change, in its unit ----------------------------------------------------------------------------------------------------------------------------------
-STAGE=before MOVES="" HOW="" WHY="" BEGAN="" KIND="interruptor" CHANGED=()
+STAGE=before MOVES="" HOW="" WHY="" BEGAN="" CHANGED=()
 note() {  # result code: how it ended, for `status`, and for ever
   local line
   line="$(jq -nc --arg began "$BEGAN" --arg ended "$(date -u +%FT%TZ)" --arg how "$HOW" --arg why "$WHY" --arg moves "$MOVES" --arg result "$1" --argjson code "$2" \
@@ -112,7 +143,8 @@ finish() {  # however it ends
     put_back || how_it_is="NO SE PUDO DESHACER DEL TODO: predigolctl status"
     say "No quedó bien: $how_it_is."
     note reverted 3
-    notify "$KIND DESHECHO, no quedó bien ($how_it_is). Era $(told "$MOVES"). Motivo: $WHY"
+    if [[ "$how_it_is" == todo* ]]; then notify "Un cambio no quedó bien y se deshizo solo. Todo sigue como antes. Díselo a Seguridad."$'\n'"$(told "$MOVES")"
+    else LOUD=1 notify "Un cambio no quedó bien y no se pudo deshacer del todo. Díselo a Seguridad ahora."$'\n'"$(told "$MOVES")"; fi
     "$HERE/config-baseline.sh" > /dev/null 2>&1
     rc=3
   elif [[ "$STAGE" == before ]]; then note refused 1; rc=1; fi
@@ -126,13 +158,13 @@ has_it() {  # service name word: whether that service started with it
   else [[ "$(docker exec "predigol-$1" printenv "$2" < /dev/null 2> /dev/null | tr -d '\r\n')" == "$3" ]]; fi
 }
 cmd_run() {  # set|off|secret why words...
-  local before after moved one tries=0 look=0 name want back=() waited=0
+  local before after moved one tries=0 look=0 name want back=() waited=0 said
   HOW="$1" WHY="$2"; shift 2
   [[ "$HOW" != off ]] || back=(--back)
   BEGAN="$(date -u +%FT%TZ)"
   trap finish EXIT
   trap '' HUP PIPE INT
-  if [[ "$HOW" == secret ]]; then KIND="cambio de clave" MOVES="$1"$'\t(una clave)\tla nueva'; else MOVES="$(words plan "${back[@]}" "$@" 2>&1)" || die "No se cambia: $MOVES"; fi
+  if [[ "$HOW" == secret ]]; then MOVES="$1"$'\t(una clave)\tla nueva'; else MOVES="$(words plan "${back[@]}" "$@" 2>&1)" || die "No se cambia: $MOVES"; fi
   say "$BEGAN  $(told "$MOVES")"
   if [[ "$HOW" == off ]]; then
     while moving; do (( waited++ )) || say "Un despliegue está cambiando los servicios: espero a que acabe"; (( waited < 360 )) || die "No se cambia: el despliegue no ha acabado en media hora"; sleep 5; done
@@ -173,7 +205,8 @@ cmd_run() {  # set|off|secret why words...
   # the key may be the one of the bot that tells it
   # shellcheck disable=SC1090
   if [[ "$HOW" == secret ]]; then set -a; . "$SETTINGS"; set +a; fi
-  notify "$KIND $(told "$MOVES"). Motivo: $WHY"
+  said="$(news)"
+  [[ -z "$said" ]] || notify "$said"
   exit "$look"
 }
 
@@ -203,6 +236,11 @@ cmd_change() {  # set|off words... --why text
   moves="$(words plan "${back[@]}" "${names[@]}" 2>&1)" || rc=$?
   if (( rc == 4 )); then say "Ya está así: nada que cambiar"; return 0; fi
   (( rc == 0 )) || die "No se cambia: $moves"
+  # The first 17 changes said who had decided them and under which code, and none what changed (OPS-039). `off` is never made to wait for its words.
+  HOW="$how" MOVES="$moves" WHY="$why"
+  if [[ "$how" == set && -n "$(news)" ]] && ! for_the_owner "$why"; then
+    die "Todavía no se cambia nada: ese motivo lo lee el dueño en su teléfono. Di en --why qué cambia para quien entra a la página, sin códigos (IA-572, #1207, FBI_X) y sin contar quién lo decidió, que ya está en switches.conf. Por ejemplo: --why \"La crónica ya cuenta las noticias del partido\""
+  fi
   begin "$how" "$why" "${names[@]}" || die "No se pudo empezar (systemd-run)"
   follow
 }

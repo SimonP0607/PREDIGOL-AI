@@ -118,7 +118,7 @@ if (( passing_kb > 0 )); then
   aside=" (${steady}% without the restore test that is running)"
 fi
 if (( used >= 92 )); then problem "disk ${used}% used$aside"; elif (( steady >= 85 )); then warning "disk ${used}% used$aside"; else say "ok   disk ${used}%$aside"; fi
-if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco está al ${used} %"; elif (( steady >= 80 )); then alert_set disk.usage SEV2 "el disco está al ${steady} %"; fi
+if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco del servidor está casi lleno: queda el $(( 100 - used )) %"; elif (( steady >= 80 )); then alert_set disk.usage SEV2 "el disco del servidor va por el ${steady} %"; fi
 
 # 6. Backups: a dump younger than 26 h, and a restore test that passed within 8 days.
 newest="$(find "$DB_BACKUPS" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' | sort -nr | head -n 1)"

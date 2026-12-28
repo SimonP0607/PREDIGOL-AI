@@ -24,6 +24,7 @@ export FAKE_DIR=$T PATH="$T/bin:$PATH"
 
 log() { echo "LOG $*" >> "$T/log"; }
 sleep() { echo "$1" >> "$T/slept"; }   # nobody waits here
+date() { if [[ "$*" == +%H ]]; then echo "${FAKE_HOUR:-12}"; else command date "$@"; fi; }   # and it is noon in Colombia, whatever the hour is
 # the two functions under test, cut out of the patched lib.sh
 eval "$(sed -n '/^notify_ok() {/,/^notify() /p' "$LIB")"
 
@@ -40,7 +41,8 @@ notify_ok "mensaje uno"; eq "$?" 0 "2 notify_ok returns 0"
 grep -q 'bot' "$T/stdin" && grep -q 'APPTOKEN123' "$T/stdin" && ok "2 the token is in curl's config on stdin" || no "2 token not on stdin"
 grep -q 'APPTOKEN123' "$T/argv" && no "2 TOKEN ON THE COMMAND LINE" || ok "2 the token is not on the command line"
 grep -q 'chat_id=4242' "$T/argv" && ok "2 chat id from FBI_TELEGRAM_CHAT_ID" || no "2 chat id missing"
-grep -q "text=PrediGol ($(hostname)): mensaje uno" "$T/argv" && ok "2 message text with the host name" || no "2 text: $(cat "$T/argv")"
+grep -q "data-urlencode text=mensaje uno$" "$T/argv" && ok "2 the message as it was written: neither PrediGol's name nor the server's (OPS-039)" || no "2 text: $(cat "$T/argv")"
+grep -q 'disable_notification' "$T/argv" && no "2 silent at noon" || ok "2 with its sound"
 
 # 3. the host's alert bot wins
 reset; export FBI_TELEGRAM_BOT_TOKEN=APPTOKEN123 FBI_TELEGRAM_CHAT_ID=4242 PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 PREDIGOL_ALERT_CHAT_ID=777
@@ -115,6 +117,31 @@ grep -q 'UUID-OF-THE-CHECK' "$T/argv" && no "7 THE ADDRESS IS ON THE COMMAND LIN
 reset; ping_hc "$url" fail; eq "$(cat "$T/stdin")" "url = \"$url/fail\"" "7 a ping of a kind goes to its own address"
 reset; export FAKE_CURL_RC=22; ping_hc "$url"; eq "$?" 0 "7 a ping that nobody answers never fails its caller"
 grep -q 'did not answer' "$T/log" && ! grep -q 'UUID-OF-THE-CHECK' "$T/log" && ok "7 it is logged, without the address" || no "7 the log: $(cat "$T/log" 2> /dev/null)"
+
+# 8. at night what can wait arrives without a sound, and what cannot, with it (OPS-039)
+for hour in 07 12 21 22 23 00 06; do
+  reset; export FBI_TELEGRAM_BOT_TOKEN=APPTOKEN123 FBI_TELEGRAM_CHAT_ID=4242
+  FAKE_HOUR=$hour notify_ok "m"
+  case "$hour" in 22 | 23 | 00 | 06) want=silent ;; *) want=sound ;; esac
+  if grep -q 'disable_notification=true' "$T/argv"; then got=silent; else got=sound; fi
+  eq "$got" "$want" "8 at $hour:00 in Colombia"
+  reset; export FBI_TELEGRAM_BOT_TOKEN=APPTOKEN123 FBI_TELEGRAM_CHAT_ID=4242
+  FAKE_HOUR=$hour LOUD=1 notify "m"
+  grep -q 'disable_notification' "$T/argv" && no "8 what cannot wait is silent at $hour:00" || ok "8 and what cannot wait sounds at $hour:00"
+done
+eq "${LOUD:-no}" no "8 LOUD is of that message, not of the next one"
+
+# 9. a moment and a reason, as the owner reads them
+eval "$(sed -n '/^plain() {/,/^}/p; /^when_co() {/,/^}/p' "$LIB")"
+unset -f date
+at() { when_co "$(TZ=America/Bogota command date -d "$1" --iso-8601=seconds)"; }
+eq "$(at "today 15:00")" "las 3:00 p. m." "9 today"
+eq "$(at "today 13:05")" "la 1:05 p. m." "9 at one"
+eq "$(at "tomorrow 00:30")" "mañana a las 12:30 a. m." "9 tomorrow"
+eq "$(at "yesterday 23:52")" "ayer a las 11:52 p. m." "9 yesterday"
+eq "$(when_co 2026-12-08T14:09:00Z)" "el 8 de diciembre a las 9:09 a. m." "9 another day"
+eq "$(plain "La crónica ya cuenta las noticias.")" "la crónica ya cuenta las noticias" "9 a reason after a colon"
+eq "$(plain "IA-608, sí del dueño")" "IA-608, sí del dueño" "9 that begins with a code"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

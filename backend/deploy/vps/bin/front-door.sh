@@ -14,7 +14,7 @@ set -Eeuo pipefail
 
 if ! said="$(docker exec -i predigol-caddy caddy reload --config - --adapter caddyfile < "$KIT/Caddyfile" 2>&1)"; then
   log "front-door: Caddy did not take the Caddyfile of the checkout and goes on with the one it had: $(tail -n 1 <<< "$said" | cut -c1-400)"
-  notify "la puerta de entrada (Caddy) no aceptó su configuración nueva y sigue con la anterior: predigolctl front-door"
+  notify "La entrada de la página no aceptó sus ajustes nuevos y sigue con los de antes: todo funciona. Díselo a Seguridad."$'\n'"predigolctl front-door"
   exit 1
 fi
 log "front-door: Caddy reads the Caddyfile of the checkout"

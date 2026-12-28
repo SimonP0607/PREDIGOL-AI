@@ -249,7 +249,7 @@ def sb(tmp_path: Path) -> Sandbox:
 
 
 Change = Callable[..., tuple[int, str]]
-WHY = "Lo decidió el dueño el 23-dic, para la prueba"
+WHY = "Cada resultado lleva una línea que lo cuenta"
 
 
 @pytest.fixture
@@ -288,7 +288,7 @@ def test_a_switch_is_changed_and_the_services_that_read_it_start_again_with_it(s
     ups = re.findall(r" up (.*)", calls)
     assert ups == ["-d --no-build --no-deps api", "-d --no-build --no-deps messenger worker"], "with the version that runs, nobody else, and the API without waiting for the worker (OPS-034)"
     # the owner knows, it stays written, and no copy of the settings is left anywhere
-    assert "interruptor FBI_HOME_LINES: shadow -> on. Motivo: " + WHY in _told(sb)
+    assert _told(sb).endswith("Encendido: " + WHY[0].lower() + WHY[1:] + "\nFBI_HOME_LINES: shadow → on\n"), "the reason is the news, and the name goes under it (OPS-039)"
     row = json.loads((sb.state / "switches.jsonl").read_text())
     assert (row["words"], row["why"], row["result"], row["code"]) == ([{"name": "FBI_HOME_LINES", "from": "shadow", "to": "on"}], WHY, "ok", 0)
     assert not [p for p in sb.root.rglob("*") if p.is_file() and p.name != "app.env" and SECRET in p.read_text(errors="replace") and p.name != "docker.json"]
@@ -306,8 +306,37 @@ def test_if_the_services_are_not_well_everything_goes_back(sb: Sandbox, switch: 
     assert _file(sb) == SETTINGS
     if trouble == "sick":
         assert "todo está como antes" in said and _starts(sb) == [3, 3, 3], "started with the new word, and again with the old one"
-    assert "interruptor DESHECHO" in _told(sb)
+    assert ("se deshizo solo. Todo sigue como antes. Díselo a Seguridad." if "todo está como antes" in said else "no se pudo deshacer del todo. Díselo a Seguridad ahora.") in _told(sb)
     assert json.loads((sb.state / "switches.jsonl").read_text())["result"] == "reverted" and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
+
+
+@pytest.mark.parametrize(("before", "order", "tells"), [
+    ("shadow", ("set", "FBI_HOME_LINES=on"), "Encendido: "), ("on", ("off", "FBI_HOME_LINES"), "Apagado: "), ("on", ("set", "FBI_HOME_LINES=shadow"), "Apagado: "),
+    ("off", ("set", "FBI_HOME_LINES=shadow"), None), ("shadow", ("off", "FBI_HOME_LINES"), None),
+])  # fmt: skip
+def test_the_owner_is_told_what_a_reader_sees_and_not_what_is_only_measured(sb: Sandbox, switch: Change, before: str, order: tuple[str, str], tells: str | None) -> None:
+    """OPS-039: «no mandarlo si queda en shadow: ningún lector ve nada distinto» (UX, 27-dec-2026). It stays written all the same."""
+    settings = sb.root / "app.env"
+    settings.write_text(settings.read_text().replace("FBI_HOME_LINES=shadow", f"FBI_HOME_LINES={before}"))
+    code, said = switch(*order, "--why", WHY)
+    assert code == 0, said
+    told = _told(sb)
+    assert (tells in told) if tells else not told, told
+    assert json.loads((sb.state / "switches.jsonl").read_text())["result"] == "ok"
+
+
+@pytest.mark.parametrize("why", [
+    "El dueno dijo si con 7 de 10 el 23-dic-2026. IA-538", "IA-572: ya dice cuándo no hay ninguna noticia nueva", "Lo decidió el dueño: las imágenes salen de la página", "Se ven los dos bloques nuevos (#1207)",
+    "FBI_HOME_LINES encendido para los lectores",
+])  # fmt: skip
+def test_what_the_owner_is_going_to_read_is_asked_for_before_anything_moves(sb: Sandbox, switch: Change, why: str) -> None:
+    """The first two are of 24 and 27 Dec 2026, as he got them: who had decided it and under which code, and not what changed (OPS-039)."""
+    before = (sb.root / "app.env").read_text()
+    code, said = switch("set", "FBI_HOME_LINES=on", "--why", why)
+    assert code == 1 and "ese motivo lo lee el dueño en su teléfono" in said and (sb.root / "app.env").read_text() == before and _starts(sb) == [1, 1, 1] and not _told(sb), said
+    # what he is not told may say it as it likes, and nobody waits for words to take something back
+    assert switch("set", "FBI_COUNT_EVAL=shadow", "--why", why)[0] == 0 and not _told(sb)
+    assert switch("off", "FBI_HOME_LINES", "--why", why)[0] == 0
 
 
 def test_if_somebody_else_would_move_nothing_starts(sb: Sandbox, switch: Change) -> None:
@@ -531,7 +560,7 @@ def test_a_key_is_tried_put_in_place_and_never_seen(sb: Sandbox, name: str) -> N
     assert code == 0 and "El proveedor la acepta" in said and said.endswith(f"Hecho. Ahora desactiva la anterior en {KEYS[name][2]}\n"), said
     assert f"\n{name}={key}\n" in _file(sb) and _starts(sb) == [2, 2, 2]
     assert key in (_home(sb) / "asked").read_text(), "the provider was asked"
-    assert f"cambio de clave {name}: la de antes -> la nueva. Motivo: La cambió el dueño" in _told(sb)
+    assert "La clave nueva de" in _told(sb) and f"ya funciona. Desactiva la anterior.\n{name}\n" in _told(sb)
     # nowhere else: neither an argument, nor what stays written, nor what is told
     seen = [p for p in sb.root.rglob("*") if p.is_file() and key in p.read_text(errors="replace")]
     assert {p.name for p in seen} <= {"app.env", "asked", "docker.json", "bot"}, seen
@@ -548,7 +577,7 @@ def test_the_bot_tells_it_with_its_new_key(sb: Sandbox) -> None:
     settings = sb.root / "app.env"
     settings.write_text(settings.read_text() + "FBI_TELEGRAM_CHAT_ID=77\n")
     assert _secret(sb, "FBI_TELEGRAM_BOT_TOKEN", NEW["FBI_TELEGRAM_BOT_TOKEN"])[0] == 0
-    assert NEW["FBI_TELEGRAM_BOT_TOKEN"] in (_home(sb) / "bot").read_text() and "cambio de clave FBI_TELEGRAM_BOT_TOKEN" in _told(sb)
+    assert NEW["FBI_TELEGRAM_BOT_TOKEN"] in (_home(sb) / "bot").read_text() and "La clave nueva de tu bot de avisos ya funciona." in _told(sb)
 
 
 @pytest.mark.parametrize(("name", "key", "answers", "says"), [
@@ -601,7 +630,7 @@ def test_if_the_services_are_not_well_the_key_of_before_goes_back(sb: Sandbox, t
     (_home(sb) / trouble).touch()
     code, said = _secret(sb, "FBI_TELEGRAM_BOT_TOKEN", NEW["FBI_TELEGRAM_BOT_TOKEN"])
     assert code == 3 and "Sigue puesta la clave de antes" in said and _file(sb) == SETTINGS, said
-    assert "cambio de clave DESHECHO" in _told(sb) and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
+    assert "Un cambio no quedó bien y " in _told(sb) and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
 
 
 def test_a_service_that_does_not_have_the_new_key_is_said(sb: Sandbox) -> None:

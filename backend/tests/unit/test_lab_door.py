@@ -100,7 +100,8 @@ def test_it_opens_for_so_much_and_for_so_long_and_the_owner_knows(sb: Sandbox, l
     assert opening["order"] == "open" and opening["usd"] == 3 and opening["why"] == WHY
     assert until - began == timedelta(hours=6) and abs(datetime.now(UTC) - began) < timedelta(minutes=1)
     colombia = (until - timedelta(hours=5)).strftime("%d-%m a las %H:%M")
-    assert colombia in said and len(_told(sb)) == 1 and _told(sb)[0].endswith(f"laboratorio abierto hasta el {colombia} (hora de Colombia) y hasta 3 USD. Motivo: {WHY}")
+    [opened, why] = _told(sb)
+    assert colombia in said and re.search(r"Se abrió una prueba con IA, hasta (mañana a )?las? \d{1,2}:\d\d [ap]\. m\. y 3 dólares como mucho\.$", opened) and why == WHY.rstrip(".") + "."
     code, said, _ = lab("status")
     assert code == 0 and "Abierto" in said and "Van 12 llamadas, 0.43 USD" in said and WHY in said
     asked = _calls(sb, "psql")[-1]
@@ -109,7 +110,7 @@ def test_it_opens_for_so_much_and_for_so_long_and_the_owner_knows(sb: Sandbox, l
     assert code == 1 and "Ya está abierto" in said and len(_book(sb)) == 1, "what was allowed does not change without a new line that says so"
     (_home(sb) / "busy").touch()
     code, said, _ = lab("close")
-    assert code == 0 and said == "Cerrado: 12 llamadas, 0.43 USD\n" and _told(sb)[1].endswith("laboratorio cerrado: 12 llamadas, 0.43 USD")
+    assert code == 0 and said == "Cerrado: 12 llamadas, 0.43 USD\n" and _told(sb)[2].endswith("La prueba con IA terminó: 12 llamadas, 0.43 USD.")
     [ended] = _calls(sb, "kill")
     assert ended == ["kill", "--signal", "TERM", "0123456789ab"], "the gate that was open writes its last call and goes"
     assert lab("close")[0] == 1 and lab("status")[1].startswith("Cerrado") and [b["order"] for b in _book(sb)] == ["open", "close"]
