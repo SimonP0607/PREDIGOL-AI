@@ -22,8 +22,8 @@ from fbi.providers.api_football.details import FixtureDetail, PlayerStatsRef
 from tests.integration.conftest import Seed
 
 T0 = datetime(2026, 12, 27, 14, 0, tzinfo=UTC)
-ZERO: dict[str, Decimal | int | bool | None] = dict.fromkeys(PLAYER_STAT_COLUMNS, 0) | {
-    "minutes": 90, "rating": None, "is_captain": False, "is_substitute": False}
+ZERO: dict[str, Decimal | int | bool | None] = {
+    **dict.fromkeys(PLAYER_STAT_COLUMNS, 0), "minutes": 90, "rating": None, "is_captain": False, "is_substitute": False}
 
 
 def payload(db: psycopg.Connection, seed: Seed, h: str, at: datetime) -> str:

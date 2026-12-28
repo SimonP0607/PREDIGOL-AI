@@ -200,9 +200,10 @@ MEMORY: Final = LiveScore()
 
 
 async def follow(conn: psycopg.Connection, provider: Any, matches: list[tuple[int, int]], *, whole: bool, at: datetime | None = None,
-                 max_requests: int = 10, memory: LiveScore = MEMORY) -> LiveMatchReport:
+                 max_requests: int = 10, memory: LiveScore | None = None) -> LiveMatchReport:
     """One wake-up over ``matches`` (``fixtures_to_follow``): the list, and then every match (``whole``) or the ones where something moved. Without the list - the
     provider did not answer it - a whole pass is the follow as it always was, and between two of them there is nothing to do until the next wake-up."""
+    memory = MEMORY if memory is None else memory
     memory.forget_all_but({pid for _, pid in matches})
     if not matches:
         return LiveMatchReport()

@@ -168,7 +168,6 @@ async def test_the_job_of_the_worker_asks_the_list_only_with_its_switch(conn: ps
     monkeypatch.setattr(scheduler, "_request_settlement", lambda *a: None)
     monkeypatch.setattr(scheduler, "LIVE_MATCH_RESERVE", 0)
     monkeypatch.setattr(live_score, "MEMORY", LiveScore())
-    monkeypatch.setattr(live_score.follow, "__kwdefaults__", {**live_score.follow.__kwdefaults__, "memory": live_score.MEMORY})
 
     await scheduler._live_match_tick()
     assert len(feed.calls) == 1 and len(feed.listed) == 2, "off: the follow of the minute, and no list"
