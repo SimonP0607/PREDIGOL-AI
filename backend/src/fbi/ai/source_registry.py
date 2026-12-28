@@ -78,23 +78,31 @@ the other 43 are appended, and every other row of the second list is kept byte f
 bookmakers (``snai.it``, ``betcity.nl``, ``mozzartsport.co.ke``) and the betting sections of two newspapers, blocked as subdomains only
 (``sportwetten.bild.de``, ``paris-sportifs.lefigaro.fr``: ``bild.de`` and ``lefigaro.fr`` stay as they are). Loaded only with the owner's
 word on this list. 659 rows, 648 domains. Kept as it was, like the first two."""
-EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-27_v4.csv",
-                          "eac5ebe7058343c6564a121c239408f39c04c3bf024870f124ec853768cbb5e6", "excl-v4-2026-12-27-eac5ebe70583")
-"""The exclusion list in force (IA-602; the owner's yes of 27 Dec 2026 to these 29): the 28 tipsters found when every site was read one by one (IA-595)
+EXCLUSION_V4: Final = Pinned("exclusion", "exclusion_dominios_2026-12-27_v4.csv",
+                             "eac5ebe7058343c6564a121c239408f39c04c3bf024870f124ec853768cbb5e6", "excl-v4-2026-12-27-eac5ebe70583")
+"""The fourth exclusion list (IA-602; the owner's yes of 27 Dec 2026 to these 29): the 28 tipsters found when every site was read one by one (IA-595)
 and one site whose texts are all written by an AI, as it says itself (``isportant.com``, class ``contenido_generado_o_baja_calidad``). Two were doubtful
 before (``btfnews.com``, ``bottadiculo.it``): their row changes class and reason and nothing else; the other 27 are appended, and every other row of the
-third list is kept byte for byte. 686 rows, 675 domains."""
+third list is kept byte for byte. 686 rows, 675 domains. Kept as it was, like the first three."""
+EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-28_v5.csv",
+                          "a4655802bd837bd2c62808a0387616a2c3a932d60e2a455b2c993c21178b8278", "excl-v5-2026-12-28-a4655802bd83")
+"""The fifth exclusion list (IA-630): the six tipsters found when the sites still without a level were read one by one - they sell predictions or are paid by
+bookmakers -, appended; every row of the fourth list is kept byte for byte. Loaded only with the owner's word on this list. 692 rows, 681 domains."""
 
 CLUB_SITES: Final = (
     Pinned("club_sites", "clubes_oficiales_2026-12-26.json",
            "0b32bcd9d18c3457b95f976ee3055bc6b420f140e5ca685fada64d4eac4bc5ad", "club-sites-1-2026-12-26-0b32bcd9d18c"),
+    Pinned("club_sites", "clubes_oficiales_2026-12-28.json",
+           "a17be5bfa0e24693c54c52323bcca54a3fa20c1e0ba221db95da4c371ad55cb6", "club-sites-2-2026-12-28-a17be5bfa0e2"),
 )
 """The official sites of clubs the directory does not have, one file per lot (IA-570, the owner's decision of 26-dic-2026: «Si añadir todas
 estas fuentes y entre mas mejor»). Each site carries two proofs that it is the club's own (``fbi.ai.club_sources.supplement_sites`` reads
-them and refuses one that does not); a lot is never edited - the next one is a file of its own."""
+them and refuses one that does not); a lot is never edited - the next one is a file of its own. The second (IA-630) has eight clubs and the official
+sites of four leagues."""
 
 OUTLETS: Final = (
     Pinned("outlets", "niveles_2026-12-27.json", "afb8bcb96d4867b4c53f9f81d8b5f41fe1f533f0fc9fb0fd1efc125023a49b24", "outlets-1-2026-12-27-afb8bcb96d48"),
+    Pinned("outlets", "niveles_2026-12-28.json", "8ff5f96a71fffcf085cd65ec1c389dc4865191ed4414994796207c3c0f4c963f", "outlets-2-2026-12-28-8ff5f96a71ff"),
 )
 """What each site the directory does not have is - press, fans, tipsters, data, reposts -, read site by site, one file per lot (IA-595). Each row says
 its level and the pages that prove it (``fbi.ai.outlet_sources.lot_outlets`` reads them and refuses one that lacks them); a lot is never edited."""

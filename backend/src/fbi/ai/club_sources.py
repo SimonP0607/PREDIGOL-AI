@@ -31,7 +31,8 @@ THE CLUBS THE DIRECTORY DOES NOT HAVE (IA-570; the owner, 26-dic-2026: «Si aña
 of every 100 pieces of news came from sites of no known level: it is the English pyramid's day, the club's own site is where the news is,
 and the directory has none of League One, League Two or the National League. ``supplement_sites`` reads the lots of sites found one by one
 (``source_registry.CLUB_SITES``), each with two proofs that it is the club's; ``plan_supplement`` / ``apply(note=...)`` /
-``revert_supplement`` write them and take them back apart from the directory's.
+``revert_supplement`` write them and take them back apart from the directory's. A lot may also hold the official site of a league (``tier``:
+``competition``; IA-630): the leagues below the National League publish the previews and the scorers of their own matches.
 """
 
 from __future__ import annotations
@@ -101,6 +102,8 @@ class ClubSite:
     names: tuple[str, ...]
     country: str | None = None
     source_id: str | None = None
+    tier: str = "club"
+    """What it is the official site of: a club or, in the lots, a league (``competition``)."""
 
     @property
     def name(self) -> str:
@@ -145,9 +148,10 @@ def lot_sites(pin: Pinned, *, data: bytes | None = None) -> list[ClubSite]:
     for r in rows:
         domain, names = str(r.get("domain") or ""), tuple(str(n).strip() for n in r.get("clubs") or [] if str(n).strip())
         proofs = [p for p in r.get("proofs") or [] if p.get("kind") in PROOFS and (p.get("url") or p.get("says"))]
-        if normalize_domain(domain) != domain or not names or any(SEP in n for n in names) or len(proofs) < 2:
+        tier = str(r.get("tier") or "club")
+        if normalize_domain(domain) != domain or not names or any(SEP in n for n in names) or len(proofs) < 2 or tier not in ("club", "competition"):
             raise RegistryError(f"{pin.file}: {domain or '(no domain)'} needs a domain, its club and two proofs")
-        out.append(ClubSite(domain, names, str(r.get("country") or "") or None, pin.version))
+        out.append(ClubSite(domain, names, str(r.get("country") or "") or None, pin.version, tier))
     if len({s.domain for s in out}) != len(out):
         raise RegistryError(f"{pin.file}: a domain comes twice")
     return out
@@ -203,7 +207,7 @@ def plan(conn: psycopg.Connection[Any], sites: Sequence[ClubSite], *, shared: Se
         have = current.get(site.domain)
         if have is None:
             out.insert.append(site)
-        elif have[0] != "club":
+        elif have[0] != site.tier:
             out.other_tier.append((site.domain, have[0]))
         elif not have[1]:
             out.name.append(site)
@@ -238,12 +242,12 @@ def apply(conn: psycopg.Connection[Any], p: Plan, *, at: datetime, note: str = N
     with conn.cursor() as cur:
         for site in p.insert:
             cur.execute("INSERT INTO ai.sources (domain, tier, name, country, notes, added_by, added_at) "
-                        "VALUES (%s, 'club', %s, %s, %s, 'owner', %s) ON CONFLICT (domain) DO NOTHING",
-                        (site.domain, site.name, site.country, note, at))
+                        "VALUES (%s, %s, %s, %s, %s, 'owner', %s) ON CONFLICT (domain) DO NOTHING",
+                        (site.domain, site.tier, site.name, site.country, note, at))
             inserted += max(cur.rowcount, 0)
         for site in p.name:
-            cur.execute("UPDATE ai.sources SET name = %s, notes = %s WHERE domain = %s AND tier = 'club' AND COALESCE(name, '') = '' "
-                        "AND notes IS NULL", (site.name, note, site.domain))
+            cur.execute("UPDATE ai.sources SET name = %s, notes = %s WHERE domain = %s AND tier = %s AND COALESCE(name, '') = '' "
+                        "AND notes IS NULL", (site.name, note, site.domain, site.tier))
             named += max(cur.rowcount, 0)
     return {"inserted": inserted, "named": named}
 

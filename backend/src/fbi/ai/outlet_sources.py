@@ -183,8 +183,9 @@ HOUSES: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), h
     (r"\bdmgt?\b|daily mail and general", "dmg"), (r"\bprisa\b", "prisa"), (r"\bespn\b", "espn"), (r"\brcs\b", "rcs"), (r"madsack", "madsack"),
     (r"grupo vierci", "vierci"), (r"demiroren", "demiroren"), (r"iliffe", "iliffe"), (r"grupo (?:o )?globo", "globo"), (r"mediahuis", "mediahuis")))
 """The houses the directory writes in more than one way, and what they are called here."""
-HOUSE_OF: Final[Mapping[str, str]] = {"tuttomercatoweb.com": "tc c"}
-"""An outlet PrediGol reads whose house the directory does not say: the one its own network page names (read on 27 Dec 2026)."""
+HOUSE_OF: Final[Mapping[str, str]] = {"tuttomercatoweb.com": "tc c", "todomercadoweb.es": "tc c", "leicestermercury.co.uk": "reach"}
+"""An outlet PrediGol reads whose house neither the directory nor its lot says: the one its own network page names, or its article in Wikipedia (read on 27
+and 28 Dec 2026)."""
 _LEGAL: Final = re.compile(r"\b(?:plc|ltd|limited|llc|inc|gmbh|co|kg|ag|a ?s|s ?a ?s?|s ?r ?l ?s?|s ?p ?a|b ?v|n ?v|the)\b")
 SECOND_LEVEL: Final = frozenset({"ac", "co", "com", "edu", "gob", "gov", "net", "or", "org"})
 """What stands before a country in an address and is nobody's name (``bbc.co.uk``, ``ole.com.ar``)."""
