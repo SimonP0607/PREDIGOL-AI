@@ -22,10 +22,9 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.core import match_state
 from fbi.core.suggestions import SUGGESTED_LEAGUES
 from fbi.customer import bot as private
-from fbi.customer import community, membership, telegram, updates, votes
+from fbi.customer import bot_teams, community, membership, telegram, updates, votes
 from fbi.customer import community_texts as texts
 from fbi.customer.bot_say import Key, Say, e
 from fbi.customer.bot_texts import words
@@ -170,28 +169,10 @@ def _number(got: wire.Answer) -> int | None:
 
 # ── the day ───────────────────────────────────────────────────────────────────────────
 
-MATCHES_SQL: Final = """
-SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national, count(*) OVER () AS total
-  FROM core.fixtures f
-  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-  JOIN core.competitions c ON c.id = cs.competition_id AND c.is_tracked
-  JOIN core.teams th ON th.id = f.home_team_id
-  JOIN core.teams ta ON ta.id = f.away_team_id
- WHERE f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s AND NOT f.status_short = ANY(%(off)s)
- ORDER BY array_position(%(suggested)s::int[], c.provider_league_id) NULLS LAST,
-          (SELECT count(*) FROM customer.favorites v WHERE v.kind = 'team' AND v.team_id IN (f.home_team_id, f.away_team_id)) DESC,
-          f.kickoff_at, f.id
- LIMIT %(limit)s
-"""
-"""A day's matches, the ones that matter most to the readers first: the leagues PrediGol suggests, and then the teams more of them follow (how many, never who)."""
-OFF: Final = sorted(match_state.CANCELLED | match_state.ABANDONED | match_state.NOT_PLAYED | match_state.POSTPONED)
-
-
 def _matches(conn: psycopg.Connection[Any], since: datetime) -> list[dict[str, Any]]:
     """Those that begin from a moment until the end of its day in Colombia."""
     until = datetime.combine(day_of(since) + timedelta(days=1), time(), ZONE)
-    with conn.cursor(row_factory=dict_row) as cur:
-        return cur.execute(MATCHES_SQL, {"since": since, "until": until, "off": OFF, "suggested": list(SUGGESTED_LEAGUES), "limit": SHOWN}).fetchall()
+    return bot_teams.day_matches(conn, since, until, limit=SHOWN, suggested=SUGGESTED_LEAGUES)
 
 
 def _sides(m: Mapping[str, Any]) -> tuple[str, str]:

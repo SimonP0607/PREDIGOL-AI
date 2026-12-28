@@ -50,6 +50,8 @@ def test_what_telegram_lets_each_text_measure() -> None:
 @pytest.mark.parametrize(("text", "goes"), [
     ("¿Hay picks hoy?", "p"), ("picks", "p"), ("picks de hoy", "p"), ("dame los picks", "p"), ("Are there any picks today?", "p"), ("today's picks", "p"),
     ("mis partidos", "g"), ("¿Qué partidos de hoy tengo?", "g"), ("my teams", "g"),
+    ("¿cuándo juega mi equipo?", "g"), ("¿qué partidos hay hoy?", "d"), ("quién juega hoy", "d"), ("matches today", "d"), ("partidos de mañana", "d1"),
+    ("who plays tomorrow?", "d1"), ("¿hay picks mañana?", "p"),
     ("mi membresía", "s"), ("¿Cuándo se vence mi membresía?", "s"), ("¿hasta cuándo tengo acceso?", "s"), ("when does my membership end?", "s"),
     ("¿Por qué no hay picks hoy?", None), ("¿qué es un pick?", None), ("¿cómo veo los picks de hoy?", None), ("¿cuándo termina el partido?", None),
     ("pagué y mi membresía no aparece", None), ("quiero entender un pick", None), ("what is a pick?", None)])
