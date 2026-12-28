@@ -9,6 +9,7 @@ from typing import Any
 
 import psycopg
 import pytest
+from psycopg.rows import dict_row, tuple_row
 
 from fbi.api.services import forecast as service
 from fbi.outcomecal import levels, store
@@ -180,3 +181,18 @@ def test_the_day_reads_the_matches_that_ended_with_what_each_model_had_said(db: 
     assert scalar(db.execute("SELECT count(*) FROM intel.outcome_calibrators WHERE version = %s", (levels.VERSION,))) == 0
     day = levels.fit_day(db, at=known_at + timedelta(minutes=15))
     assert [f.weights for f in day] == [None] * 3 and levels.save(db, day, fitted_at=known_at, code_version="t") == 0, "two matches teach nothing"
+
+
+def test_who_reads_in_dictionaries_is_told_the_same(db: psycopg.Connection[Any], world: World) -> None:  # noqa: F811
+    """IA-625: the pages read in tuples; a script or a job whose connection reads in dictionaries got the name of the column for the number of the league."""
+    fid = with_no_price(world)
+    signed(db, league(db, fid))
+    champion = levels.champion(db, market="1X2", line=0.0, at=AT)
+    assert champion is not None
+    as_tuples = (levels.competitions(db, [fid]), levels.leagues(db, [league(db, fid)]), levels.bind(db, champion, [fid], at=AT))
+    db.row_factory = dict_row
+    try:
+        assert (levels.competitions(db, [fid]), levels.leagues(db, [league(db, fid)]), levels.bind(db, champion, [fid], at=AT)) == as_tuples
+    finally:
+        db.row_factory = tuple_row
+    assert as_tuples[2], "the match has its correction"

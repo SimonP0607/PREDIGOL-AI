@@ -66,6 +66,7 @@ from fbi.ai import (
     mentions,
     news_reader,
     source_policy,
+    web_players,
 )
 from fbi.ai import capability_budget as caps
 from fbi.ai import source_select as ss
@@ -360,7 +361,7 @@ def _is_he(person: str, row: Mapping[str, Any]) -> bool:
 
 
 def player_in(rows: Sequence[Mapping[str, Any]], person: str) -> Player | None:
-    """The one player of these squads a name says, or None (nobody, or two)."""
+    """The one player of these squads a name says, or None (nobody, or two; or one whose given name says he is somebody else: IA-625)."""
     rows = [r for r in rows if _is_he(person, r)]
     people: dict[int, mentions.Candidate] = {}
     own: dict[int, tuple[int | None, int, str, str | None]] = {}
@@ -371,7 +372,7 @@ def player_in(rows: Sequence[Mapping[str, Any]], person: str) -> Player | None:
         if names and pid not in people:
             people[pid] = mentions.Candidate("PLAYER", pid, int(r["team_id"]), names, "", ("squad",))
             own[pid] = (None if r.get("player_id") is None else int(r["player_id"]), int(r["team_id"]), names[0], r.get("nationality"))
-    found = {m.who.id for m in mentions.mentions_in(person, mentions.Catalogue.of(people.values()))}
+    found = {m.who.id for m in mentions.mentions_in(person, mentions.Catalogue.of(people.values())) if web_players.may_be(person, person, m.who)}
     if len(found) != 1:
         return None
     pid = next(iter(found))
@@ -778,9 +779,39 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
         tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report, accused=stood.accused)
 
 
+TIED_SQL: Final = """
+SELECT x.item_id, x.entity_id, x.name_seen, x.role, x.method, x.confidence, p.name, p.firstname, p.lastname,
+       (SELECT array_agg(DISTINCT m.player_name) FROM core.squad_members m WHERE m.provider_player_id = p.provider_player_id) AS squads
+  FROM (SELECT DISTINCT ON (item_id, entity_id) item_id, entity_id, name_seen, role, method, confidence, active
+          FROM news.item_entities
+         WHERE entity_type = 'player' AND item_id IN (SELECT item_id FROM news.item_story WHERE story_key = ANY(%(keys)s))
+         ORDER BY item_id, entity_id, id DESC) x
+  JOIN core.players p ON p.id = x.entity_id
+ WHERE x.active AND x.method = 'plantilla' AND x.name_seen IS NOT NULL
+ ORDER BY x.item_id, x.entity_id
+"""
+
+
+def tied_to_another(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: datetime, report: Report) -> None:
+    """The players the pages of the open stories were tied to, by the rule of today: a tie to somebody whose given name is another one is taken back
+    (IA-625). «Johan Rojas», of Monterrey, went out with the number of S. Rojas of Nacional, the only Rojas of the teams of the page. What is well writes nothing."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(TIED_SQL, {"keys": [s.key for s in stories]})
+        rows = cur.fetchall()
+    for r in rows:
+        first_last = f"{r['firstname'] or ''} {r['lastname'] or ''}".strip()
+        names = tuple(dict.fromkeys(str(n).strip() for n in (r["name"], first_last, *(r["squads"] or ())) if n and str(n).strip()))
+        who = mentions.Candidate("PLAYER", int(r["entity_id"]), 0, names)
+        if not web_players.may_be(r["name_seen"], r["name_seen"], who):
+            store.link_entity(conn, int(r["item_id"]), store.EntityLink("player", who.id, r["role"], r["method"], r["confidence"], VERSION, at, r["name_seen"],
+                                                                        active=False))
+            report.counts["player_tied_to_another"] += 1
+
+
 def said_again(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: datetime, report: Report) -> None:
-    """The open stories no page of this sweep told: their words, by the rules of today. A rule that changes - who tells a headline, which stories are
-    striking (IA-611) - reaches the ones of these days too, and not only those of the next ones. What is the same writes nothing."""
+    """The open stories no page of this sweep told: their words and how sure they are, by the rules of today. A rule that changes - who tells a headline,
+    which stories are striking (IA-611), what counts as a fact (IA-626) - reaches the ones of these days too, and not only those of the next ones. What is
+    the same writes nothing."""
     for s in stories:
         if s.status != "activa":
             continue
@@ -788,7 +819,7 @@ def said_again(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: d
         words = {"headline_es": None, "headline_en": None, "summary_es": None, "summary_en": None, "text_version": None} if lead is None else {
             "headline_es": lead.headline, "headline_en": lead.headline_en, "summary_es": lead.claim, "summary_en": lead.claim_en,
             "text_version": general.VERSION}
-        if (written := store.revise_story(conn, s.key, at=at, written_by=VERSION, **words).outcome) != "unchanged":
+        if (written := store.revise_story(conn, s.key, at=at, written_by=VERSION, level=general.certainty(s.pages), **words).outcome) != "unchanged":
             report.counts[f"said_again_{written}"] += 1
 
 
@@ -1050,6 +1081,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
             report.counts[f"failed_{type(exc).__name__}"] += 1
             log.warning("news.sweep_page_failed", host=x.page.host, error=type(exc).__name__)
     said_again(conn, [s for s in stories if before.get(s.key) == len(s.pages)], at=at, report=report)
+    tied_to_another(conn, stories, at=at, report=report)
     settle()
     return report
 
@@ -1057,4 +1089,4 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
 __all__ = ["BIG", "EVERY", "KEEP", "KNOWN_TIERS", "NEAR", "READ_PIECE", "SEARCH_PIECE", "STORY_PREFIX", "SWITCH", "VERSION", "Named", "Page", "Player",
            "Report", "Stood", "Story", "World", "already_read", "country_of", "due", "entry_of", "evidence_of", "for_match", "home_of", "keep", "lead_of",
            "may_search", "mode", "named", "next_match", "open_stories", "others_of", "page_of", "player_in", "remember", "run", "said_again", "shown", "side_of", "spent",
-           "spent_reading", "story_row", "tell_match", "told_by", "weight_of", "world_of"]
+           "spent_reading", "story_row", "tell_match", "tied_to_another", "told_by", "weight_of", "world_of"]
