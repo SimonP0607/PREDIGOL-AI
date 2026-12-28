@@ -10,7 +10,7 @@ import json
 import random
 import re
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -124,11 +124,11 @@ def match_at_random(r: random.Random) -> tuple[Sheet, str]:
     return sheet_of(made, news=news, names=(home, away), referee=referee, expects=expects), lean
 
 
-def board_at_random(r: random.Random, lean: str) -> Board:
+def board_at_random(r: random.Random, lean: str, *, at: datetime = AT) -> Board:
     def of(market: str, selection: str, line: float, page: float, **more: Any) -> Price:
         page = min(0.96, max(0.03, page))
         return price(market, selection, line, odds=max(1.02, round(r.uniform(0.97, 1.08) / page, 2)), page=None if r.random() < 0.03 else round(page, 4),
-                     houses=round(min(0.97, max(0.02, page + r.uniform(-0.05, 0.05))), 4), asked=timedelta(minutes=r.choice([20, 30, 900])), books=r.choice([1, 2, 3, 8]), **more)
+                     houses=round(min(0.97, max(0.02, page + r.uniform(-0.05, 0.05))), 4), asked=timedelta(minutes=r.choice([20, 30, 900])), books=r.choice([1, 2, 3, 8]), at=at, **more)
 
     top = r.uniform(0.45, 0.85)
     rest = (1 - top) / 2

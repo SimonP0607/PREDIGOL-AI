@@ -184,7 +184,8 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
         pick_id = store.give(conn, reading_id, c, seen.sheet, kept, code_version=code_version, detail=detail)
         if pick_id is None:
             continue
-        given[c.idea.family] = pick_id
+        if c.outcome == "pick":  # one that is only studied takes nobody's place
+            given[c.idea.family] = pick_id
         store.say_now(conn, pick_id, c.price, at=at)
         report.given += c.outcome == "pick"
         report.studied += c.outcome == "estudio"
