@@ -15,7 +15,6 @@ import { isMissing, present } from "@/lib/api/v1/types_intelligence";
 import type { StatsContext, StatsEntity, StatsScope, TeamBody } from "@/lib/api/v1/types_stats";
 import { t } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
-import { cn } from "@/lib/utils";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
@@ -34,6 +33,7 @@ import {
   trendsReading,
   xgReading,
 } from "@/components/analytics/stats/howToRead";
+import { CARD_COLUMNS } from "@/components/analytics/stats/layout";
 import { t as r } from "@/components/analytics/stats/readText";
 import {
   matrixTitle,
@@ -399,16 +399,9 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
         className="relative lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         options={views.map((v) => ({ value: v, label: t(`stats.view.${v}`) }))}
       />
-      {/* On a wide screen, one under another in two columns: by rows, a short card left a hole as tall as its neighbour (UX-580) */}
-      <div className="gap-4 max-lg:grid lg:-mb-4 lg:columns-2">
+      <div className={CARD_COLUMNS}>
         {charts.map((c) => (
-          <div
-            key={c.key}
-            className={cn(
-              "min-w-0 lg:mb-4 lg:break-inside-avoid",
-              c.view !== view && "max-lg:hidden",
-            )}
-          >
+          <div key={c.key} className={c.view === view ? "min-w-0" : "min-w-0 max-lg:hidden"}>
             {c.node}
           </div>
         ))}

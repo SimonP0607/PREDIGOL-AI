@@ -23,6 +23,7 @@ import {
   survivalReading,
   together,
 } from "@/components/analytics/stats/howToRead";
+import { CARD_COLUMNS } from "@/components/analytics/stats/layout";
 import { t as r } from "@/components/analytics/stats/readText";
 import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
@@ -129,7 +130,7 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
           </li>
         ))}
       </ul>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className={CARD_COLUMNS}>
         <ChartCard title={r("readchart.compare.figuresTitle")} className={only("figures")}>
           <FigurePairs
             keys={CROSS_FIGURES}
