@@ -35,8 +35,9 @@ actual (`FBI_NEWS_FEED`, encendida, que lee `ai.evidence`) **no cambia**.
      son un solo origen) · Un solo medio · Rumor. **Un teletipo en cinco medios es un origen**: mismo dominio, mismo grupo editorial, misma
      red de sindicación o títulos casi iguales. Un título escrito como rumor es rumor, sea cual sea la fuente.
 4. **Reglas de moderación** (`moderation-v1`): una historia va a la **cola privada** (`en_moderacion`, oculta en toda proyección pública)
-   cuando tiene texto propio y es de una lesión (`texto_lesion`), cuando un texto se rechazó por un detalle médico (`salud_rechazado`) o
-   cuando tiene texto propio y ninguna de sus fuentes permite ya un resumen (`derechos_retirados`).
+   cuando tiene texto propio y es de una lesión (`texto_lesion`), cuando un texto se rechazó por un detalle médico (`salud_rechazado`),
+   cuando tiene texto propio y ninguna de sus fuentes permite ya un resumen (`derechos_retirados`) o cuando alguien la leyó contra sus
+   páginas y dice otra cosa (`lectura_a_mano`, IA-616: `scripts.ia_general_news hold`).
 5. **Texto propio** — solo con `FBI_NEWS_TEXT=shadow` (apagado por defecto). Ver la sección 2.
 
 ## 2. El titular y el resumen propios (IA-101), solo con `FBI_NEWS_TEXT=shadow`

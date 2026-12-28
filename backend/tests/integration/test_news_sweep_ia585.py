@@ -22,6 +22,7 @@ from typing import Any
 
 import psycopg
 import pytest
+from scripts import ia_general_news
 
 from fbi.ai import exa_cuts, source_policy
 from fbi.ai.config import AiSettings
@@ -33,6 +34,7 @@ from fbi.api.services import news as match_news
 from fbi.api.services import news_v2
 from fbi.narrative import job
 from fbi.news import general, pipeline, store, sweep
+from fbi.newsroom import moderation
 from tests.unit import news_world
 
 pytestmark = pytest.mark.integration
@@ -416,6 +418,24 @@ def world_with_a_bench(*, coach: Mapping[str, Any] = COACH) -> Web:
         hit("radio.ejemplo.invalid", "palacios", "Palacios, al quirófano", text="Estudiantes Ejemplo informó: Tomás Palacios, operado del menisco."),
         hit("otra.ejemplo.invalid", "rumor", "Interés por un central", text="En Quilmes Ejemplo gusta Tomás Palacios, de Estudiantes Ejemplo.")]},
         {"Quilmes ya tiene técnico": coach, "Palacios, al quirófano": OPERATED, "Interés por un central": RUMOUR})
+
+
+def test_a_story_read_by_hand_leaves_the_page_and_no_later_sweep_brings_it_back(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
+    """IA-616: «Néstor Lorenzo sigue cuatro años más», and its page said the federation had offered them."""
+    go(conn, FIRST)
+    key = key_of(conn)
+    assert ia_general_news.hold(conn, key, "los cuatro años son una oferta", at=AT, apply=False) == {
+        "story": key, "held": False, "status": "activa", "dry_run": True}
+    assert ia_general_news.hold(conn, key, "los cuatro años son una oferta", at=AT + timedelta(minutes=1), apply=True)["held"]
+    page = news_v2.build_front(conn, at=AT + timedelta(minutes=5), followed=None, publish=news_v2.publisher(conn)).front
+    assert page is not None and isinstance(page.lead_story, Missing) and [c.id for c in page.queue.items] == [key]
+    (act,) = moderation.log_of(conn, [key])
+    assert (act.rule, act.requested_by, act.decided_by) == ("lectura_a_mano", "sistema", "system") and "una oferta" in act.reason
+    go(conn, Web({}, {}), at=AT + timedelta(hours=3))
+    assert one(conn, "SELECT status FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", key) == "en_moderacion"
+    assert ia_general_news.hold(conn, "st-gen-no-existe", "x", at=AT, apply=True)["status"] is None
+    rows = ia_general_news.pages(conn, since=AT - timedelta(days=2), kind=None)
+    assert "retirada de la vista" in ia_general_news.text_of(rows)
 
 
 def test_what_it_tells_of_a_club_is_told_in_its_next_match_too(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
