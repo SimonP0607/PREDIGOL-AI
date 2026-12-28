@@ -18,7 +18,9 @@ PLAYER_CAREER_VERSION = "1.0.0"
 
 
 class CareerSeason(Contract):
-    season: int = Field(description="The year it begins in: 2025 is 2025-26 where seasons cross the year.")
+    season: int = Field(description="The year it begins in: 2025 is 2025-26 where seasons cross the year (``crosses_year``).")
+    crosses_year: bool | None = Field(default=None, description="Whether that season of the competition ends in another year than it begins in (UX-566): to say 2025-26 or 2025. Null: "
+                                                        "nobody told its dates.")
     competition: str | None = Field(description="Null: nobody told its name.")
     competition_id: int | None = Field(description="PrediGol's competition, for its page; null in the ones it does not follow.")
     competition_country: str | None = Field(description=COMPETITION_COUNTRY)
