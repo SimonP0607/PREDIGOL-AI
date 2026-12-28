@@ -737,6 +737,18 @@ def hedged(text: str, *, english: bool = False) -> bool:
     return _HEDGE.search(low) is not None or any(m[0] not in _NO_CONDITIONAL for m in _CONDITIONAL.finditer(low))
 
 
+_BY_WHOM: Final = re.compile(r"^[Ss]egún [^,]{2,90}, ")
+_ASIDE: Final = ("de ", "con ", "sin ", "que ", "quien ", "tras ", "cedido ", "delantero ", "defensor ", "técnico ", "extremo ", "lateral ", "volante ", "arquero ")
+
+
+def in_doubt(claim: str | None) -> bool:
+    """Whether our sentence tells the news ITSELF in the conditional of what is not confirmed («El Valencia habría presentado una oferta»), and not only what
+    may come of it («fue operado con éxito, por lo que no llegaría al debut»): its first clause that has more than a name, without who tells it (IA-626)."""
+    clauses = [c.strip() for c in re.split(r"[,;:]", _BY_WHOM.sub("", (claim or "").strip())) if c.strip()]
+    main = next((c for c in clauses if len(c.split()) > 4 and not c.startswith(_ASIDE)), clauses[0] if clauses else "")
+    return any(m[0] not in _NO_CONDITIONAL for m in _CONDITIONAL.finditer(main))
+
+
 _NAME: Final = r"[A-ZÁÉÍÓÚÑ0-9][\w.&'\u2019-]*(?: (?:(?:de|del|la|las|los|y|e) )?[A-ZÁÉÍÓÚÑ0-9][\w.&'\u2019-]*){0,4}"
 _TELLER: Final = re.compile(r"\b[Ss]egún (?:(?:informó|informa|contó|cuenta|reveló|revela|publicó|publica|aseguró|asegura|dijo) )?"
                             r"(?:(?:(?:el|la|los|las) )?(?:periodistas?|diario|medio|portal|cadena|programa|emisora|revista|agencia) (?:\w+ )??)?"
@@ -1088,14 +1100,18 @@ def certainty(pages: Sequence[Told]) -> vocab.Level:
     * dos_origenes: two or more independent origins tell it, one of them as a fact;
     * declaracion: what somebody said, whoever carries it;
     * rumor: no page tells it as more than interest, talks or gossip;
-    * un_medio: everything else - one origin tells it."""
+    * un_medio: everything else - one origin tells it.
+
+    A page our own sentence tells in the conditional (``in_doubt``) tells it as a rumour, whatever the reader called it (IA-626): «James Rodríguez usaría la
+    camiseta 10», of one page, and that Nacional had told him so, of another, went out as «Confirmado» over a headline that said «heredaría»."""
+    rumour = [p.entry.stated_as == "rumour" or (p.entry.stated_as != "official" and in_doubt(p.entry.claim)) for p in pages]
     if any(p.official_source and p.entry.stated_as == "official" for p in pages):
         return "oficial"
     if all(p.entry.type in ("statement", "opinion") for p in pages):
         return "declaracion"
-    if all(p.entry.stated_as == "rumour" for p in pages):
+    if all(rumour):
         return "rumor"
-    if origins([p for p in pages if p.entry.stated_as != "rumour"]) >= 2 and not disputed(pages):
+    if origins([p for p, unsure in zip(pages, rumour, strict=True) if not unsure]) >= 2 and not disputed(pages):
         return "dos_origenes"
     return "un_medio"
 

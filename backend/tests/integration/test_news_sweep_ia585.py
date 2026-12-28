@@ -343,6 +343,22 @@ def test_a_rule_that_changes_reaches_the_stories_of_these_days(conn: psycopg.Con
     assert not [k for k in go(conn, empty, at=AT + timedelta(hours=9)).counts if k.startswith("said_again")], "once"
 
 
+def test_a_page_tied_to_another_man_of_the_surname_is_untied_by_the_next_sweep(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
+    """IA-625: «Johan Rojas», of Monterrey, went out with the face of S. Rojas, the only one of Nacional."""
+    go(conn, FIRST)
+    key = key_of(conn)
+    tied = "SELECT entity_id, name_seen, active FROM news.item_entities WHERE entity_type = 'player' AND item_id = %s ORDER BY id"
+    item = one(conn, "SELECT min(s.item_id) FROM news.item_story s WHERE s.story_key = %s", key)
+    right = conn.execute(tied, (item,)).fetchall()
+    assert right == [(club["player"], "Tomás Palacios", True)]
+    brother = one(conn, "INSERT INTO core.players (provider_player_id, name) VALUES (985091, 'S. Palacios') RETURNING id")
+    store.link_entity(conn, item, store.EntityLink("player", brother, "protagonista", "plantilla", 0.8, sweep.VERSION, AT, "Tomás Palacios"))
+    empty = Web({}, {})
+    assert go(conn, empty, at=AT + timedelta(hours=3)).counts["player_tied_to_another"] == 1
+    assert conn.execute(tied, (item,)).fetchall() == [*right, (brother, "Tomás Palacios", True), (brother, "Tomás Palacios", False)], "his own tie stays"
+    assert "player_tied_to_another" not in go(conn, empty, at=AT + timedelta(hours=6)).counts, "once"
+
+
 def test_the_front_page_of_one_outlet_nobody_knows_waits_for_a_second(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
     lone = Web({"es_bajas": [hit("sinfirma.ejemplo.invalid", "p", "Lo de Palacios", text="Tomás Palacios, operado del menisco, informó el club.")]}, {"Lo de Palacios": OPERATED})
     assert go(conn, lone).counts["page_of_a_story_not_shown"] == 1
