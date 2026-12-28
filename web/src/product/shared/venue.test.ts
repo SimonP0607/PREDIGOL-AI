@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { venueFacts, venuePlace, venueSurface } from "./venue";
+import { groundName, venueFacts, venuePlace, venueSurface } from "./venue";
 
 describe("venue", () => {
   it("reads the name and city as sent, and only the details the provider gave", () => {
@@ -20,6 +20,22 @@ describe("venue", () => {
     expect(venueFacts({ id: 1, name: "A", city: null, capacity: 40943, surface: "grass" })).toEqual(
       ["aforo 40.943", "césped"],
     );
+  });
+
+  it("says «Estadio» only of a name that does not say it (UX-558)", () => {
+    const of = (name: string) => groundName(name, (n) => `Estadio ${n}`);
+    expect(of("Villa Park")).toBe("Estadio Villa Park");
+    expect(of("San Siro")).toBe("Estadio San Siro");
+    for (const name of [
+      "Estadio Atanasio Girardot",
+      "Estádio do Dragão",
+      "Emirates Stadium",
+      "Stadion Kanjuruhan",
+      "Stade Vélodrome",
+      "Şükrü Saracoğlu Stadyumu",
+      "Allianz Arena",
+    ])
+      expect(of(name)).toBe(name);
   });
 
   it("translates the provider's surface and keeps an unknown one as sent", () => {
