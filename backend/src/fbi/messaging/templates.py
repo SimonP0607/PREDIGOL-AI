@@ -221,8 +221,14 @@ CHANGES: dict[str, dict[Locale, str]] = {
     "recovery_codes": {"es": ("Se generaron códigos de recuperación nuevos para tu cuenta (los anteriores ya no "
                               "sirven)"),
                        "en": "New recovery codes were made for your account (the previous ones no longer work)"},
+    "telegram": {"es": "Se conectó un Telegram a tu cuenta", "en": "A Telegram was linked to your account"},
 }
-"""A change of credentials an account is told about (plan UX, section 33)."""
+"""A change of credentials an account is told about (plan UX, section 33); and whoever reads and asks in its name from a chat (SEG-043)."""
+UNDO: dict[Locale, tuple[str, str]] = {
+    "es": ("cambia tu contraseña y mira dónde está abierta tu cuenta, en tu perfil", "desconéctalo en tu perfil, en «Avisos y correos», y cambia tu contraseña"),
+    "en": ("change your password and see where your account is open, in your profile", "unlink it in your profile, in «Notices and e-mails», and change your password"),
+}
+"""What to do when it was not them: of any change, and of a Telegram, which a new password alone does not unlink."""
 
 
 def _word(table: dict[str, dict[Locale, str]], key: str, locale: Locale, what: str) -> str:
@@ -360,7 +366,7 @@ def _new_sign_in(params: Mapping[str, str], locale: Locale, clock: Clock) -> dic
 
 
 def _security_change(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
-    return {"change": _word(CHANGES, params["change"], locale, "change"),
+    return {"change": _word(CHANGES, params["change"], locale, "change"), "undo": UNDO[locale][params["change"] == "telegram"],
             "moment": moment(params["when"], locale, clock)}
 
 
@@ -659,14 +665,12 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("Cambio de seguridad en tu cuenta de PrediGol",
                 ("Hola, {name}.",
                  "{change} el {moment}.",
-                 "Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y mira dónde está abierta tu cuenta, en "
-                 "tu perfil."),
+                 "Si fuiste tú, no hagas nada. Si no, {undo}."),
                 "Revisar mi cuenta"),
         en=Copy("A security change in your PrediGol account",
                 ("Hello, {name}.",
                  "{change} on {moment}.",
-                 "If it was you, do nothing. If not, change your password and see where your account is open, in "
-                 "your profile."),
+                 "If it was you, do nothing. If not, {undo}."),
                 "Check my account"),
         values=_security_change, sample=(("change", "password"), ("when", "2026-10-25T18:05:00+00:00")),
         stale_after=timedelta(hours=24),

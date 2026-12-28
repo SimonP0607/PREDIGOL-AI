@@ -10,7 +10,7 @@ from fbi.messaging.clock import Locale
 
 ES: Final[dict[str, str]] = {
     # the menu
-    "linked": "¡Hola, {name}! 👋 Tu cuenta quedó conectada.",
+    "linked": "¡Hola, {name}! 👋 Este Telegram quedó conectado a la cuenta {account}.",
     "hello": "¡Hola, {name}! 👋",
     "what": "¿Qué necesitas?",
     "k_picks": "⚽ Picks de hoy", "k_picks_n": "⚽ Picks de hoy · {n}", "k_matches": "📅 Mis partidos", "k_membership": "⭐ Mi membresía",
@@ -23,6 +23,8 @@ ES: Final[dict[str, str]] = {
     "k_link": "Conectar mi cuenta", "k_register": "Crear una cuenta", "k_whatsapp": "Escribir por WhatsApp",
     "link_first": "Para eso necesito saber quién eres. Conecta tu cuenta: el enlace está en tu perfil, en «Avisos y correos».",
     "code_late": "Ese enlace ya no sirve: dura diez minutos y se usa una sola vez. Pide otro en tu perfil, en «Avisos y correos».",
+    "code_other": "Este Telegram ya está conectado a otra cuenta de PrediGol, así que no cambié nada. Si quieres pasarlo a la del enlace, desconéctalo aquí primero y "
+                  "vuelve a tocar el enlace. Si ese enlace te lo mandó alguien, no lo uses.",
     "gate": "Antes de seguir, entra a PrediGol y acepta los términos.", "k_open": "Abrir PrediGol",
     # the day's picks: the matches, never what is recommended
     "picks_1": "Hoy hay 1 pick", "picks_n": "Hoy hay {n} picks", "picks_past": "Hoy hubo {n}, y sus partidos ya empezaron.", "picks_past_1": "Hoy hubo 1, y su partido ya empezó.",
@@ -108,7 +110,7 @@ ES: Final[dict[str, str]] = {
 }
 
 EN: Final[dict[str, str]] = {
-    "linked": "Hi, {name}! 👋 Your account is linked.",
+    "linked": "Hi, {name}! 👋 This Telegram is linked to the account {account}.",
     "hello": "Hi, {name}! 👋",
     "what": "What do you need?",
     "k_picks": "⚽ Today's picks", "k_picks_n": "⚽ Today's picks · {n}", "k_matches": "📅 My matches", "k_membership": "⭐ My membership",
@@ -120,6 +122,8 @@ EN: Final[dict[str, str]] = {
     "k_link": "Link my account", "k_register": "Create an account", "k_whatsapp": "Write on WhatsApp",
     "link_first": "For that I need to know who you are. Link your account: the link is in your profile, in «Notices and e-mails».",
     "code_late": "That link no longer works: it lasts ten minutes and is used once. Ask for another in your profile, in «Notices and e-mails».",
+    "code_other": "This Telegram is already linked to another PrediGol account, so I changed nothing. To move it to the one in the link, unlink it here first and tap "
+                  "the link again. If somebody sent you that link, don't use it.",
     "gate": "Before we go on, open PrediGol and accept the terms.", "k_open": "Open PrediGol",
     "picks_1": "There is 1 pick today", "picks_n": "There are {n} picks today", "picks_past": "There were {n} today, and their matches have started.",
     "picks_past_1": "There was 1 today, and its match has started.",

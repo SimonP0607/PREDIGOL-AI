@@ -9,7 +9,7 @@ HOW. The group's link asks to join. The bot looks at the membership and opens th
 WHAT IT KEEPS. The group, its topics and its link; and, of each person who asked, the number of their chat and whether they are in (``customer.telegram_group_members``).
 Never their name nor what anybody writes there.
 
-WHAT IT TAKES OUT. Links that are not PrediGol's, phone numbers, e-mails, contacts and what is brought from a channel: whoever wrote it is told in private. And
+WHAT IT TAKES OUT. Links that are not PrediGol's, also behind a button, phone numbers, e-mails, contacts and what is brought from a channel: whoever wrote it is told in private. And
 Telegram's own lines «X joined» and «X was removed»: who comes and who goes is not told to the others.
 
 WHAT IT ANSWERS. Only in its topic of help and with the page's own answers. What is of an account (its picks, its membership, a payment) goes to the private chat:
@@ -322,8 +322,14 @@ def _ours() -> tuple[str, ...]:
     return ("predigolai.com", *([own] if own else []))
 
 
+MISREAD: Final = re.compile(r"[\\\x00-\x20\x7f]")
+"""What a browser reads in an address in another way than Python: «https://evil.example\\@predigolai.com» opens evil.example (SEG-043)."""
+
+
 def _elsewhere(address: str) -> bool:
-    """Whether a link leads out of PrediGol. One that cannot be read does."""
+    """Whether a link leads out of PrediGol. One that cannot be read, or that may be read in two ways, does."""
+    if MISREAD.search(address):
+        return True
     try:
         host = (urlsplit(address if "://" in address else f"https://{address}").hostname or "").lower().rstrip(".")
     except ValueError:
@@ -343,6 +349,8 @@ def promotes(message: Mapping[str, Any]) -> bool:
     """Whether a message brings what the rules leave out: a link that is not PrediGol's, a phone number, an e-mail, a contact or something of a channel."""
     if "contact" in message or _map(message.get("forward_origin")).get("type") == "channel":
         return True
+    if "reply_markup" in message or _map(_map(message.get("story")).get("chat")).get("type") == "channel":
+        return True  # a person's message has no buttons: these come from another bot, with their links in them
     for words_, marks in (("text", "entities"), ("caption", "caption_entities")):
         text = message.get(words_)
         for entity in message.get(marks) or ():
@@ -359,6 +367,13 @@ def promotes(message: Mapping[str, Any]) -> bool:
 SERVICE: Final = ("new_chat_members", "left_chat_member", "pinned_message")
 """Telegram's own lines that are taken out. Those of a topic (made, renamed, closed) cannot be."""
 REPORT: Final = re.compile(r"^/reportar(?:@\w+)?(?:\s|$)", re.IGNORECASE)
+
+
+def who_reports(update: Update) -> int | None:
+    """Who tells of a message with «/reportar», if this is one: how often one person may is the API's to say (fbi.api.routers.telegram_bot)."""
+    name, body = _of(update)
+    text = body.get("text")
+    return _id(body.get("from")) if name == "message" and is_of_a_group(update) and isinstance(text, str) and REPORT.match(text) else None
 
 
 def _answered(message: Mapping[str, Any]) -> Mapping[str, Any]:

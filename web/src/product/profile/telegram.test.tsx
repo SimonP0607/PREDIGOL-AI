@@ -6,6 +6,7 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { QueryClient } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
@@ -18,7 +19,7 @@ import { HelpPage } from "@/product/help/HelpPage";
 import { arrives } from "@/product/push/usePush";
 import { PicksBellView } from "@/product/push/PicksBell";
 import { NotificationsPanel } from "./NotificationsPanel";
-import { TelegramView, type TelegramBusy } from "./TelegramSection";
+import { TelegramView, WhoAsks, type TelegramBusy } from "./TelegramSection";
 
 setLocale("es");
 afterAll(() => setLocale("es"));
@@ -51,6 +52,7 @@ const draw = (
     link?: typeof LINK | null;
     busy?: TelegramBusy;
     failure?: string | null;
+    identity?: ReactNode;
   } = {},
 ) =>
   renderToStaticMarkup(
@@ -59,6 +61,7 @@ const draw = (
       link={more.link ?? null}
       busy={more.busy ?? null}
       failure={more.failure ?? null}
+      identity={more.identity ?? null}
       onConnect={() => {}}
       onNotices={() => {}}
       onDisconnect={() => {}}
@@ -80,6 +83,22 @@ describe("the reader's Telegram", () => {
     expect(html).not.toContain("t.me");
     expect(draw(OFF, { busy: "link" })).toMatch(/disabled=""[^>]*data-testid="telegram-connect"/);
     expect(draw(OFF, { failure: "No se pudo." })).toContain('role="alert"');
+  });
+
+  test("the owner says who he is first: in the place of the button, with what arrives in that chat (SEG-043)", () => {
+    const form = (needsCode: boolean) => (
+      <WhoAsks needsCode={needsCode} busy={false} onSay={() => {}} onCancel={() => {}} />
+    );
+    const html = draw({ ...OFF, identity: true }, { identity: form(true) });
+    expect(status(html)).toBe("off");
+    expect(html).not.toContain('data-testid="telegram-connect"');
+    expect(words(html)).toContain("Aquí te llegarán las preguntas de tus lectores");
+    expect(html).toMatch(/type="password" autoComplete="current-password"/);
+    expect(html).toContain('data-testid="telegram-code"');
+    expect(html).toMatch(/disabled=""[^>]*data-testid="telegram-identity-confirm"/); // nothing written yet
+    expect(draw(OFF, { identity: form(false) })).not.toContain('data-testid="telegram-code"');
+    expect(draw(LINKED, { identity: form(true) })).not.toContain("telegram-identity"); // over once it is linked
+    expect(draw({ ...OFF, identity: true })).toContain('data-testid="telegram-connect"');
   });
 
   test("while they are in Telegram: what to tap there, the link again, and what is never asked", () => {

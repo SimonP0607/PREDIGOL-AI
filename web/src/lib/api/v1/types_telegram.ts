@@ -22,6 +22,14 @@ export interface TelegramState {
   stopped: boolean;
   /** Null (or absent, before the group existed) while there is none. */
   group?: TelegramGroup | null;
+  /** The owner's account: linking asks for his password and code first (SEG-043), because the readers' questions arrive in that chat. */
+  identity?: boolean;
+}
+
+/** Who asks, once more: only while `identity` is true. */
+export interface TelegramLinkIn {
+  password: string;
+  code: string | null;
 }
 
 /** https://t.me/<bot>?start=<code>: works once, for ten minutes, and is given only here. */

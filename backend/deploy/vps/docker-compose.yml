@@ -238,6 +238,8 @@ services:
     command: ["python", "-m", "apps.worker.main"]
     environment:
       <<: *backend-env
+      # It reads what others write - the news, the providers, a language model - and never talks with a reader (SEG-043).
+      FBI_TELEGRAM_READERS_TOKEN: not-here
       FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
       FBI_MEDIA_DIR: /app/data/media
     volumes:
@@ -312,6 +314,7 @@ services:
     command: ["python", "-c", "print('run it with: predigolctl experiments')"]
     environment:
       <<: *backend-env
+      FBI_TELEGRAM_READERS_TOKEN: not-here
       FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
     mem_limit: ${EXPERIMENTS_MEM_LIMIT:-1792m}
     cpus: ${EXPERIMENTS_CPUS:-1}

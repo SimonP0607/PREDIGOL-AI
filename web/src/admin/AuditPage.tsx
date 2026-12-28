@@ -46,6 +46,8 @@ const KNOWN_ACTIONS = [
   "user.email_change_asked",
   "user.email_kept",
   "user.email_changed",
+  "user.telegram_linked",
+  "user.telegram_unlinked",
   "password.changed",
   "password.change_refused",
   "password.reset",

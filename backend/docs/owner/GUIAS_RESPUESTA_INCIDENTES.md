@@ -51,7 +51,7 @@ hora hasta que se arregle.
 | `backup.local`, `restore.test`, `pitr.backup`, `pitr.test` (SEV2) | Una copia o su prueba no se hizo | 2 |
 | `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
 | `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno; o, en menos de 14 días, se llena o deja de caber la prueba de restauración. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
-| `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta, o si es la contraseña de un administrador con un enlace del correo) | Cambio de rol, de MFA o de contraseña de una cuenta. No avisa cuando un lector recupera la suya | 4 |
+| `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta, o si es la contraseña de un administrador con un enlace del correo) | Cambio de rol, de MFA, de contraseña o de correo de una cuenta, o un Telegram conectado a la de un administrador. No avisa cuando un lector recupera la suya. Si dice «No fui yo», alguien te pidió el cambio de un correo que no era suyo: ya está anulado, no lo repitas | 4 si no fuiste tú |
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
@@ -310,7 +310,8 @@ un cambio que no hiciste, el móvil del autenticador perdido o robado.
    La primera pone una contraseña nueva aleatoria y la deja en `/root/predigol-credentials/TU_CORREO.txt` (modo 600; no
    sale por pantalla ni queda en el historial). Léela con `cat`, pásala a tu gestor de contraseñas y borra el fichero
    con `rm`. La segunda te obliga a cambiarla al entrar. La tercera quita el segundo factor y cierra las sesiones: lo
-   configuras otra vez al entrar (es obligatorio para SUPER_ADMIN).
+   configuras otra vez al entrar (es obligatorio para SUPER_ADMIN). La primera también desconecta el Telegram de esa cuenta,
+   donde llegan las preguntas de los lectores: conéctalo otra vez desde tu perfil.
 6. Entra tú, desde un equipo de confianza, y comprueba que funciona. Cambia la contraseña por una tuya.
 
 **Después: ¿qué hizo? (30 minutos)**

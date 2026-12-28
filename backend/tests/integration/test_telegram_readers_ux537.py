@@ -1,8 +1,10 @@
 """PrediGol's bot for the readers in Telegram (UX-537), through its webhook and a real database, with a Telegram made of memory.
 
 * The webhook answers whoever brings the secret and nobody else; a group, an edited message or a bot are not answered.
-* Linking: a one-use code of ten minutes; a chat is of one account at a time; the reader's other devices are told; without an account the bot says what
-  PrediGol is and never what is of somebody.
+* Linking: a one-use code of ten minutes; a chat is of one account at a time, and a link never takes it from the one that has it; the reader's other devices are
+  told; without an account the bot says what PrediGol is and never what is of somebody.
+* (SEG-043) The owner's chat asks for his password and his code; whoever links one is told by e-mail and it is in the trail; an account that is recovered or
+  disabled loses its chat; and the owner's answer reaches who asked, whatever the question says.
 * What it says of the day never carries a selection, a price nor a probability; «Solo fútbol», the legal texts and the membership rule here as on the page.
 * The help answers what the page's assistant answers. A question is a ticket of the inbox: the owner reads it in his chat, his reply reaches the reader and
   stays in the console, and an answer written in the console arrives in Telegram too; to who left, by e-mail.
@@ -24,14 +26,16 @@ from fastapi.testclient import TestClient
 
 from fbi.api.app import create_app
 from fbi.api.routers import telegram_bot
-from fbi.auth import anonymize, service, throttle
+from fbi.auth import anonymize, crypto, recovery, service, throttle, tokens, totp
 from fbi.auth.settings import reset as reset_session_settings
 from fbi.core.clock import FrozenClock, SystemClock, set_clock
 from fbi.core.config import reset_cache
 from fbi.customer import consents, membership, privacy, support, telegram, wellbeing
 from fbi.customer import push as push_rules
+from fbi.customer.db import write_connection
 from fbi.messaging import notices, push, push_jobs
 from fbi.messaging import telegram as wire
+from fbi.messaging.templates import render
 from tests.integration.conftest import Seed
 from tests.integration.helpers import forget_memberships, forget_sign_in_failures, scalar
 from tests.integration.signed_in import SAME_SITE, principal
@@ -116,6 +120,7 @@ def tg(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTelegram]
     throttle.reset_all()
     forget_sign_in_failures()
     telegram_bot.CHATS.reset()
+    telegram_bot.REPORTS.reset()
     fake = FakeTelegram()
     for name in (support.SWITCH, "FBI_EMAIL_REPLY_TO", "FBI_SIGNUP", "FBI_MEMBERSHIP_ENFORCE", push_rules.SWITCH, push_rules.INBOX_SWITCH):
         monkeypatch.delenv(name, raising=False)
@@ -180,7 +185,7 @@ def one(tg: FakeTelegram, update: dict[str, Any], chat: int | None = None) -> di
 
 
 def link(tg: FakeTelegram, email: str, chat: int) -> dict[str, Any]:
-    r = client(email).post("/api/v1/me/telegram/link")
+    r = client(email).post("/api/v1/me/telegram/link", json={"password": PASSWORD} if email == OWNER else None)
     assert r.status_code == 201, r.text
     return one(tg, wrote(chat, f"/start {r.json()['url'].split('start=')[1]}"))
 
@@ -232,7 +237,7 @@ def test_without_an_account_it_says_what_predigol_is_and_nothing_of_anybody(tg: 
 def test_the_link_is_used_once_and_lasts_ten_minutes(tg: FakeTelegram, database: str) -> None:
     c = client(READER)
     state = c.get("/api/v1/me/telegram").json()
-    assert state == {"bot": "PrediGolBot", "linked_at": None, "notices": True, "stopped": False, "group": None}
+    assert state == {"bot": "PrediGolBot", "linked_at": None, "notices": True, "stopped": False, "group": None, "identity": False}
     first, second = (c.post("/api/v1/me/telegram/link").json() for _ in range(2))
     assert second["url"].startswith("https://t.me/PrediGolBot?start=") and second["expires_at"].startswith("2026-11-07T15:10")
     assert second["qr_svg"].startswith("data:image/svg+xml") and second["qr_svg"] != first["qr_svg"], "for the phone of who reads on a computer"
@@ -242,7 +247,7 @@ def test_the_link_is_used_once_and_lasts_ten_minutes(tg: FakeTelegram, database:
     assert kept is not None and code not in kept[0], "the code itself is not kept"
     assert "Ese enlace ya no sirve" in one(tg, wrote(LAURA, f"/start {first['url'].split('start=')[1]}"))["text"], "a new link replaces the previous one"
     hello = one(tg, wrote(LAURA, f"/start {code}"))
-    assert hello["text"].startswith("<b>¡Hola, Laura! 👋 Tu cuenta quedó conectada.</b>")
+    assert hello["text"].startswith("<b>¡Hola, Laura! 👋 Este Telegram quedó conectado a la cuenta l…7@example.org.</b>"), "whose account it is, for who opened somebody else's link"
     assert keys(hello) == {"⚽ Picks de hoy": "p", "📅 Mis partidos": "g", "⭐ Mi membresía": "s", "🔔 Mis avisos": "n", "❓ Ayuda": "h", "💬 Hablar con una persona": "w"}
     assert "Ese enlace ya no sirve" in one(tg, wrote(ANOTHER, f"/start {code}"))["text"], "used"
     assert c.get("/api/v1/me/telegram").json()["linked_at"].startswith("2026-11-07T15:00")
@@ -258,9 +263,17 @@ def test_the_link_is_used_once_and_lasts_ten_minutes(tg: FakeTelegram, database:
 
 def test_a_chat_is_of_one_account_and_an_account_that_is_not_active_has_none(tg: FakeTelegram, database: str) -> None:
     link(tg, READER, LAURA)
-    link(tg, OTHER, LAURA)
-    assert client(READER).get("/api/v1/me/telegram").json()["linked_at"] is None, "the chat is the other's now"
-    assert "¡Hola, Otro! 👋" in one(tg, wrote(LAURA, "/menu"))["text"]
+    # a link of another account does not take it (SEG-043): one tap on a link that somebody sent, and the questions of the readers would stop reaching the owner
+    refused = link(tg, OTHER, LAURA)
+    assert "ya está conectado a otra cuenta" in refused["text"] and keys(refused) == {"Desconectar este Telegram": "x", "↩ Menú": "m"}
+    assert client(READER).get("/api/v1/me/telegram").json()["linked_at"] is not None and client(OTHER).get("/api/v1/me/telegram").json()["linked_at"] is None
+    assert "¡Hola, Laura! 👋" in one(tg, wrote(LAURA, "/menu"))["text"]
+    # who holds the chat moves it: unlinked first, and the same link works
+    c = client(OTHER)
+    code = c.post("/api/v1/me/telegram/link").json()["url"].split("start=")[1]
+    assert "ya está conectado a otra cuenta" in one(tg, wrote(LAURA, f"/start {code}"))["text"]
+    one(tg, pressed(LAURA, "x1"))
+    assert "¡Hola, Otro! 👋" in one(tg, wrote(LAURA, f"/start {code}"))["text"] and c.get("/api/v1/me/telegram").json()["linked_at"] is not None
     link(tg, READER, ANOTHER)
     with psycopg.connect(database, autocommit=True) as conn:
         conn.execute("UPDATE auth.users SET status = 'disabled' WHERE email = %s", (READER,))
@@ -269,6 +282,73 @@ def test_a_chat_is_of_one_account_and_an_account_that_is_not_active_has_none(tg:
             assert telegram.chat_of(conn, uid(database, READER)) is None
         finally:
             conn.execute("UPDATE auth.users SET status = 'active' WHERE email = %s", (READER,))
+
+
+def test_the_owners_chat_asks_for_his_password_and_his_code(tg: FakeTelegram, database: str) -> None:
+    """The questions of the readers arrive in it, and what is answered from it is PrediGol's word: an open session is not enough (SEG-043)."""
+    c = client(OWNER)
+    assert c.get("/api/v1/me/telegram").json()["identity"] is True and client(READER).get("/api/v1/me/telegram").json()["identity"] is False
+    for body in (None, {}, {"code": "123456"}):
+        r = c.post("/api/v1/me/telegram/link", json=body)
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "identity_required"), body
+    assert c.post("/api/v1/me/telegram/link", json={"password": "Not-his-password-2026"}).status_code == 403
+    secret = totp.new_secret()
+    with psycopg.connect(database, autocommit=True) as conn:
+        assert conn.execute("SELECT count(*) FROM customer.telegram_links").fetchone() == (0,), "no link was made"
+        conn.execute("UPDATE auth.users SET totp_secret = %s, totp_enabled_at = now() WHERE id = %s", (crypto.seal_totp(uid(database, OWNER), secret), uid(database, OWNER)))
+    try:
+        r = c.post("/api/v1/me/telegram/link", json={"password": PASSWORD})
+        assert r.status_code == 401 and "code" in r.json()["error"]["code"], "with a second factor, both"
+        r = c.post("/api/v1/me/telegram/link", json={"password": PASSWORD, "code": totp.code_at(secret, totp.step_at())})
+        assert r.status_code == 201, r.text
+    finally:
+        with psycopg.connect(database, autocommit=True) as conn:
+            conn.execute("UPDATE auth.users SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = %s", (uid(database, OWNER),))
+
+
+def test_whoever_links_a_chat_is_told_by_e_mail_and_it_is_in_the_trail(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The notice also goes to the chat that has just been linked: without a device it would tell nobody but whoever did it."""
+    monkeypatch.setenv("FBI_SELF_SERVICE", "1")
+    link(tg, READER, LAURA)
+    assert client(READER).delete("/api/v1/me/telegram").status_code == 204
+    with psycopg.connect(database) as conn:
+        who = uid(database, READER)
+        [(params,)] = conn.execute("SELECT params FROM customer.messages_outbox WHERE user_id = %s AND template = 'security_change'", (who,)).fetchall()
+        trail = conn.execute("SELECT action, actor_user_id, detail::text FROM auth.audit_events WHERE target_user_id = %s AND action LIKE 'user.telegram%%' ORDER BY id", (who,)).fetchall()
+    told_ = render("security_change", "es", params, {"name": "Laura"}, zone="America/Bogota").text
+    assert "Se conectó un Telegram a tu cuenta el " in told_ and "Si no, desconéctalo en tu perfil, en «Avisos y correos», y cambia tu contraseña." in told_
+    assert [(a, by) for a, by, _ in trail[-2:]] == [("user.telegram_linked", who), ("user.telegram_unlinked", who)]
+    assert all(str(LAURA) not in detail for _, _, detail in trail), "the number of the chat is not in the trail, which is not erased with the account"
+
+
+@pytest.mark.parametrize("how", ["link", "owner", "command line", "disabled"])
+def test_a_recovered_or_disabled_account_has_no_chat(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch, how: str) -> None:
+    """A new password ends every session of whoever was in the account; their chat reads what its reader reads and asks the owner in their name (SEG-043)."""
+    monkeypatch.setenv("FBI_SELF_SERVICE", "1")
+    link(tg, READER, LAURA)
+    who, new, owner = uid(database, READER), "Another-harbour-2026-long", principal(user_id=uid(database, OWNER))
+    try:
+        if how == "link":
+            with write_connection() as conn:
+                grant = tokens.issue(conn, who, "reset")
+                assert grant is not None
+                armed = tokens.arm(conn, grant, user_id=who, purpose="reset", at=datetime.now(UTC))
+            assert armed is not None
+            recovery.reset_password(armed.link, new, ip=None)
+        elif how == "owner":
+            service.admin_reset_password(owner, who, password=new, ip=None)
+        elif how == "command line":
+            service.set_password_unattended(email=READER, password=new)
+        else:
+            service.update_user(owner, who, status="disabled", ip=None)
+            service.update_user(owner, who, status="active", ip=None)
+        with psycopg.connect(database) as conn:
+            assert conn.execute("SELECT count(*) FROM customer.telegram_links WHERE user_id = %s", (who,)).fetchone() == (0,)
+        assert "Soy el bot de PrediGol" in one(tg, wrote(LAURA, "/menu"))["text"]
+    finally:
+        with psycopg.connect(database, autocommit=True) as conn:
+            conn.execute("UPDATE auth.users SET password_hash = (SELECT password_hash FROM auth.users WHERE email = %s), must_change_password = false, status = 'active' "
+                         "WHERE id = %s", (OTHER, who))
 
 
 def test_unlinking_from_either_side_and_a_bot_that_is_not_there(tg: FakeTelegram, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -462,6 +542,32 @@ def test_nobody_reaches_the_question_of_another(tg: FakeTelegram, database: str)
     with psycopg.connect(database) as conn:
         [ticket] = support.inbox(conn, status="open")
         assert len(ticket.messages) == 1 and ticket.status == "open"
+
+
+@pytest.mark.parametrize("name, says", [("Otro Lector", "Tengo una duda con mi pago, pregunta {n} de ayer"), ("Pregunta {n}", "No me aparece el pago"),
+                                         ("Otro Lector", "x»\n\nPregunta {n}\nSin membresía."), ("Question {n}", "question {n}")])
+def test_the_answer_reaches_who_asked_whatever_the_question_says(tg: FakeTelegram, database: str, name: str, says: str) -> None:
+    """The owner's answer is about the question of the card, not about the one that its text or its reader's name mention (SEG-043)."""
+    for email, chat in ((READER, LAURA), (OTHER, ANOTHER), (OWNER, SIMON)):
+        link(tg, email, chat)
+    told(wrote(LAURA, "No me carga Inicio", to=one(tg, pressed(LAURA, "w"))))
+    first = int(tg.said(LAURA)[0]["text"].split("pregunta ")[1].split(".")[0])
+    tg.said(SIMON)
+    with psycopg.connect(database, autocommit=True) as conn:
+        conn.execute("UPDATE auth.users SET display_name = %s WHERE email = %s", (name.format(n=first), OTHER))
+    try:
+        told(wrote(ANOTHER, says.format(n=first), to=one(tg, pressed(ANOTHER, "w"))))
+        [got], [card] = tg.said(ANOTHER), tg.said(SIMON)
+        second = int(got["text"].split("pregunta ")[1].split(".")[0])
+        assert told(wrote(SIMON, "Ya vi tu pago, la pregunta 1 era otra", to=card)) == 204
+        [answer] = tg.said(ANOTHER)
+        assert tg.said(LAURA) == [] and answer["text"].endswith(f"<i>Pregunta {second}</i>")
+        # and what the reader adds to it, too: the owner's words may name another question
+        assert told(wrote(ANOTHER, "Gracias", to=answer)) == 204
+        assert tg.said(ANOTHER)[0]["text"] == f"Lo agregué a la pregunta {second} ✅"
+    finally:
+        with psycopg.connect(database, autocommit=True) as conn:
+            conn.execute("UPDATE auth.users SET display_name = 'Otro Lector' WHERE email = %s", (OTHER,))
 
 
 def test_the_limits_of_the_inbox_are_the_same(tg: FakeTelegram) -> None:

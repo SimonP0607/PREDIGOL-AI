@@ -19,12 +19,16 @@ inventar una respuesta: si no sabe, ofrece hablar contigo.
 
 ## Cómo se enciende (cinco minutos, una sola vez)
 
+0. **Antes que nada, protege tu Telegram,** porque quien entre en él se queda con el bot: en Telegram, Ajustes → Privacidad y seguridad →
+   **Verificación en dos pasos**, y pon una contraseña y un correo de recuperación. En Ajustes → Dispositivos, cierra lo que no sea tuyo.
 1. En Telegram, abre **@BotFather** (el que tiene la marca azul) y escríbele `/newbot`. De nombre, `PrediGol`. De usuario, uno que termine en
    `bot`, por ejemplo `PrediGolBot`. Te da una clave larga: **no la pegues en ningún chat, tampoco en este.**
 2. Ponle el escudo: `/setuserpic`, eliges el bot y le mandas la imagen.
 3. En el servidor: `sudo predigolctl secret set FBI_TELEGRAM_READERS_TOKEN`. Te pide la clave, la pegas ahí (no se ve) y él la prueba, la guarda
    y arranca lo que hace falta. Son unos tres minutos.
-4. Entra a tu perfil, en «Avisos y correos», y toca «Conectar Telegram». Así te llegan ahí las preguntas de tus lectores.
+   Es otra clave que la del bot de tus avisos: si pegas esa por error, no la acepta.
+4. Entra a tu perfil, en «Avisos y correos», y toca «Conectar Telegram». A ti te pide tu contraseña y tu código. Así te llegan ahí las preguntas
+   de tus lectores.
 
 No hay más interruptores: con la clave está todo encendido, y sin ella nada de esto aparece en la página.
 
@@ -35,6 +39,17 @@ pulsado y toca «Responder») y le llega con tu nombre. También queda en la con
 preguntó por Telegram, tu respuesta le llega a Telegram. Si desconectó el bot, le llega por correo y te lo digo.
 
 `/menu` te enseña cuántas esperan respuesta.
+
+**Tu respuesta es la palabra de PrediGol.** Por ahí no cambies correos ni contraseñas de nadie, aunque te lo pidan: quien escribe puede no ser el
+dueño de la cuenta. Para eso está su ficha, en la consola.
+
+## Si pierdes el teléfono o entran en tu Telegram
+
+1. En la página, desde un computador: tu perfil → «Avisos y correos» → Telegram → **Desconectar**. Desde ese momento no llegan preguntas ahí ni
+   se puede responder por ti.
+2. En Telegram, desde otro dispositivo tuyo: Ajustes → Dispositivos → **Cerrar las demás sesiones**.
+3. Avisa a Seguridad: hay que cambiar la clave del bot, porque quien tenga tu Telegram puede verla en @BotFather. Está en
+   `SECRETS_AND_ROTATION.md`, «Bot de los lectores».
 
 ## El grupo (UX-538)
 
@@ -68,6 +83,8 @@ pierden nada: sus avisos siguen en su teléfono y sus preguntas siguen en Soport
 
 El número de su chat con el bot, desde cuándo y si quiere avisos ahí (`customer.telegram_links`). Ni su nombre, ni su usuario, ni su teléfono de
 Telegram. Va en la copia de sus datos, se borra al desconectar y se borra con su cuenta. Lo que escribe para hablar contigo es un ticket más.
+También se desconecta solo cuando se recupera la cuenta con una contraseña nueva o cuando la desactivas: si alguien había entrado y conectó su
+Telegram, se queda fuera (SEG-043). Al conectarlo, al lector le llega un correo; y un enlace de otra cuenta no puede quitarle el suyo.
 Telegram, como empresa, ve los mensajes que pasan por ella: por eso el bot pide que no se escriban datos del banco ni contraseñas.
 
 ## Para quien lo mantiene

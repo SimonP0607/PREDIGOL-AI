@@ -23,6 +23,17 @@ class TelegramState(Contract):
     notices: bool = Field(description="Whether the notices of their devices go to the chat too.")
     stopped: bool = Field(description="They stopped the bot in Telegram: nothing arrives until they open it again.")
     group: TelegramGroup | None = Field(None, description="PrediGol's group in Telegram (UX-538); null while there is none.")
+    identity: bool = Field(False, description="Linking asks for the account's password and code first (SEG-043): the owner's, whose chat is where the readers' "
+                                              "questions arrive and are answered.")
+
+
+class TelegramLinkIn(BaseModel):
+    """Who asks, once more: only the owner's account needs it (``identity``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    password: str | None = Field(default=None, max_length=256)
+    code: str | None = Field(default=None, max_length=20)
 
 
 class TelegramLink(Contract):

@@ -2,10 +2,12 @@
 
 THE LINK. The reader asks for it in their profile, signed in. The page gets a code of 32 random bytes in the address that opens the bot; Telegram hands
 it to the bot when they press «Empezar» and the chat becomes theirs. The code works once and for ten minutes, a new one replaces it, and the row keeps
-only its SHA-256 (as ``fbi.customer.calendar_feed`` does). A chat is of one account at a time: linking it to another takes it from the first.
+only its SHA-256 (as ``fbi.customer.calendar_feed`` does). A chat is of one account at a time, and no link takes it from the account that has it: whoever
+holds the chat unlinks it first (SEG-043: a link sent by somebody else is one tap away, and the owner's chat is where the questions arrive).
 
 WHAT IS KEPT. The number of the chat, since when and whether their notices go there too. Never their name, user name or phone in Telegram. Unlinking -
-here, in the bot or by anonymising the account (A7) - deletes the row.
+here, in the bot or by anonymising the account (A7) - deletes the row. So does what closes the account to whoever was in it (SEG-043): a password chosen with a
+recovery link or set by the owner, and the account disabled. A chat is not a session, but it reads what its reader reads and asks in their name.
 
 WHAT IT OPENS. The chat reads what its reader reads and can ask, answer their own questions and choose their notices. It never signs in, never changes the
 account, its password, its address or a payment, and never sees another reader's. ``FBI_TELEGRAM_READERS_TOKEN`` is the bot's key, written on the server
@@ -183,7 +185,8 @@ def owner_chat(conn: psycopg.Connection[Any]) -> int | None:
 
 
 def connect(code: str, chat_id: int, *, at: datetime) -> Reader | None:
-    """The chat becomes the reader's whose code it brings; None when the code is unknown, used or late (the same answer for the three)."""
+    """The chat becomes the reader's whose code it brings; None when the code is unknown, used or late (the same answer for the three). 409 ``chat_taken``
+    when it is another account's: nothing changes, and the code still works once the chat is unlinked from that one."""
     if not CODE.fullmatch(code) or chat_id <= 0:
         return None
     with write_connection() as conn:
@@ -191,7 +194,11 @@ def connect(code: str, chat_id: int, *, at: datetime) -> Reader | None:
                            "WHERE l.code_sha256 = %s AND l.code_expires_at > %s FOR UPDATE OF l", (_hash(code), at)).fetchone()
         if row is None:
             return None
-        conn.execute("DELETE FROM customer.telegram_links WHERE chat_id = %s AND user_id <> %s", (chat_id, row[0]))
+        taken = conn.execute("SELECT 1 FROM customer.telegram_links l JOIN auth.users u ON u.id = l.user_id AND u.status = 'active' "
+                             "WHERE l.chat_id = %s AND l.user_id <> %s", (chat_id, row[0])).fetchone()
+        if taken is not None:
+            raise CustomerError(409, "chat_taken", "the chat is another account's")
+        conn.execute("DELETE FROM customer.telegram_links WHERE chat_id = %s AND user_id <> %s", (chat_id, row[0]))  # of an account that is no longer active
         conn.execute("UPDATE customer.telegram_links SET chat_id = %s, linked_at = %s, blocked_at = NULL, code_sha256 = NULL, code_expires_at = NULL "
                      "WHERE user_id = %s", (chat_id, at, row[0]))
         return _reader(conn, "l.user_id = %s", (row[0],))
@@ -213,6 +220,6 @@ def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, A
 
 
 def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
-    """The account anonymised or disabled: its chat is nobody's."""
+    """The account anonymised, disabled or recovered with a new password (SEG-043): its chat is nobody's, and a code still open stops working."""
     _leave_the_group(conn, user_id)
     conn.execute("DELETE FROM customer.telegram_links WHERE user_id = %s", (user_id,))
