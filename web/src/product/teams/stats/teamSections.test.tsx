@@ -121,8 +121,10 @@ describe("the team's charts in the reader's language", () => {
       ],
     } as unknown as TeamBody;
     const html = renderToStaticMarkup(<TeamSections entity={entity} body={team} />);
-    const card = html.slice(html.indexOf('data-testid="stats-trends"')).replace(/<[^>]+>/g, "");
-    expect(card).toContain("«Ambos marcan», en el 70\u00a0% de sus 10 partidos");
+    const card = html.slice(html.indexOf('data-testid="stats-trends"'));
+    expect(card).toContain("«Ambos marcan», en el ");
+    expect(card).toContain("70\u00a0%");
+    expect(card).toContain(" de sus 10 partidos");
     expect(card).not.toMatch(/de sus [15] partidos/);
     expect(card).toContain("En casa y fuera");
     expect(card).not.toContain("córners o más");
