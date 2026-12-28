@@ -652,10 +652,13 @@ KIND: Final[dict[str, str]] = {"coach": "coach", "transfer": "transfer", "schedu
 
 
 def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, level: news_reader.Level, at: datetime,
-                own_words: bool = True, stood: Stood | None = None, who: Named | None = None) -> evidence.EvidenceIn:
+                own_words: bool = True, stood: Stood | None = None, who: Named | None = None,
+                policy: source_policy.SourcePolicy | None = None) -> evidence.EvidenceIn:
     """What a page tells, as the evidence table keeps it: with no match and no team, marked as general news - as ``copied`` when the sentence is too near
-    the page's own words to be shown, and with what the second look said of its headline (``headline_right`` is what lets a story show it)."""
+    the page's own words to be shown, and with what the second look said of its headline (``headline_right`` is what lets a story show it). ``policy``:
+    whose rights are kept beside it, as with every other fact of the web (``source_policy.rights``)."""
     head_en, claim_en = general.english(e)
+    kind = KIND.get(str(e.type), "news")
     day = general.day_of(e)
     a: dict[str, Any] = {"news_type": e.type, "news_level": level, "level_version": news_reader.LEVEL_VERSION, "stated_as": e.stated_as,
                          "scope": "general", "extract_version": general.VERSION, "rules_version": general.RULES_VERSION, "headline": e.headline,
@@ -671,9 +674,11 @@ def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, l
     if who is not None:
         a |= {**({} if who.known else {"nobody_known": True}), **({} if who.meeting is None else {"match_id": who.meeting}),
               **({"colombian": True} if who.colombian else {})}
+    if policy is not None:
+        a["rights"] = source_policy.rights(policy.standing(page.url), kind)
     published = page.published
     return evidence.EvidenceIn(
-        fixture_id=None, team_id=None, kind=KIND.get(str(e.type), "news"), claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
+        fixture_id=None, team_id=None, kind=kind, claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
         retrieved_at=at, source_url=page.url, published_at=published if published is not None and published <= at else None, story_key=story_key,
         confidence=0.5, relevance=news_reader.RELEVANCE[level], attributes=a)
 
@@ -745,7 +750,8 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     kind = str(e.type)
     player = weight_of(conn, who.player, at=at) if kind == "absence" else "unknown"
     level = general.weight(general.type_of(pages), general.certainty(pages), player=player)
-    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who), at=at)
+    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who,
+                                                  policy=policy), at=at)
     report.counts["told_new" if created else "told_again"] += 1
     teams = [t for t, _ in who.teams]
     country = country_of(pages, teams, world)

@@ -111,6 +111,8 @@ Quién juega no se lleva así: lo busca y lo comprueba la investigación de cada
 
 La regla de las noticias de cada partido: frase propia, nombre del medio y enlace. Nunca el texto, el título, el autor ni la imagen de un tercero. El día que usted firme la regla estricta (`FBI_SOURCE_POLICY=enforce`), los sitios que nadie ha revisado dejan de verse solos. Una noticia se puede retirar desde la consola de moderación y no vuelve aunque otro medio la cuente.
 
+Desde IA-621 (28-dic-2026), cada noticia general guarda al lado los permisos de uso de su fuente, como ya hacían las de un partido: estado en el directorio, si está firmada, qué se puede guardar y qué se puede mostrar. Es la copia del momento en que se escribió; lo que se enseña pregunta siempre a la política vigente. `python -m scripts.ia_team_bank provenance --days 1` las cuenta en su propia columna.
+
 ## Dinero
 
 | Concepto | Cifra |
