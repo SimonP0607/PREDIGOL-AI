@@ -1,0 +1,116 @@
+# Campeonato Mineiro Módulo I, «Campeonato Mineiro SICOOB» (provider league 629), season 2027. FMF Regulamento Específico da Competição
+# (REC) of 18-11-2026 and FMF Regulamento Geral das Competições 2027. Parameters only; the text is not reproduced.
+# 12 clubs in two groups of six; each plays the six of the OTHER group once, so clubs of one group never meet. The first four of each
+# group go to quarter-finals, semi-finals and final, all over two legs: points of the two matches, goal difference, penalties; no extra
+# time. The last of each group goes down.
+# Group A: Atlético, Pouso Alegre, North, Tombense, Betim, Villa Nova. Group B: Cruzeiro, América, URT, Uberlândia, Itabirito,
+# Democrata-SL (REC art. 8 § 1 and FMF news of the Technical Council).
+# No sha256 in `sources`: the PDFs were read as text through a page reader and their files were not kept.
+schema: competition-rules/1
+league_id: 629
+competition: Mineiro - 1
+country: Brazil
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federação Mineira de Futebol
+    title: Regulamento Específico da Competição - Campeonato Mineiro SICOOB 2027 - Módulo I
+    url: https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293010.pdf
+    published: 2026-11-18
+    checked_at: 2026-12-28
+    applies_to: season 2027
+    articles: arts. 1-3, 5-9, 12-16, 18-22, 76, 85, 86
+  - publisher: Federação Mineira de Futebol
+    title: Regulamento Geral das Competições 2027
+    url: https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293037.pdf
+    checked_at: 2026-12-28
+    applies_to: FMF competitions of 2027, where the REC does not say otherwise (points per result, order of level clubs)
+    articles: arts. 3 § 2, 43
+  - publisher: Federação Mineira de Futebol
+    title: Tabela detalhada - Campeonato Mineiro SICOOB 2027 - Módulo I
+    url: https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293009.pdf
+    published: 2026-11-18
+    checked_at: 2026-12-28
+    applies_to: season 2027 (dates of the six rounds)
+  - publisher: Federação Mineira de Futebol
+    title: Clubes definem moldes do Campeonato Mineiro Sicoob 2027 com dois grupos de seis e mata-mata
+    url: https://www.fmf.com.br/VerNoticia.aspx?e=F6A9A7C27ECBC2070F548C98EC293049
+    checked_at: 2026-12-28
+    applies_to: season 2027 (clubs of each group)
+tournaments:
+  - key: season
+    name: Campeonato Mineiro 2027
+    phases:
+      - key: fase_classificatoria
+        name: Fase Classificatória
+        format: groups
+        rounds: ["Group Stage - *", "Regular Season - *", "1st Round - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: other
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: wins, note: "REC art. 8 § 4; RGC art. 43 § 1"}
+            - goal_difference
+            - goals_for
+            - {criterion: red_cards_fewer, note: "comes after the head-to-head, which is skipped between clubs of one group because they do not meet (REC art. 8 § 5)"}
+            - yellow_cards_fewer
+            - {criterion: lots, note: "public draw at the FMF"}
+          note: "REC art. 8 §§ 4-5 and RGC art. 43: one list, for clubs level on points at the end of the phase. The head-to-head, fourth of the list, is only for two clubs that met in it, which two clubs of one group never do: left out here."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, per_group: true, target: quarter-finals, note: "art. 9 § 2"}
+          - {kind: relegation, last: 1, per_group: true, target: Campeonato Mineiro Módulo II 2028, note: "art. 9 § 3"}
+        note: "Art. 8 §§ 2-3: every club plays the six of the other group once, three at home and three away; 36 matches in six rounds, 3 to 23 January 2027. Label expected, not yet used by the provider."
+      - key: quartas
+        name: Quartas de final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "Inside each group: 1st v 4th and 2nd v 3rd (art. 14). Second leg at the club better placed in the overall table (Classificação Geral), which may ask to host the first one instead (art. 12 §§ 2-3)."
+        note: "Art. 12: points of the two matches, then goal difference over them, then penalties; no extra time. 31 January and 6 February 2027 (art. 7). Label expected, not yet used by the provider."
+      - key: semifinal
+        name: Semifinal
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: higher_seed
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "The two quarter-final winners of group A against each other, and the two of group B (art. 15). Second leg at the club better placed in the overall table, with the option of art. 12 § 3."
+        note: "Art. 12: as in the quarter-finals. 14 and 21 February 2027 (art. 7). Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "The winner of group A's side v the winner of group B's side (art. 16). Second leg at the club better placed in the overall table, with the option of art. 12 § 3."
+        note: "Art. 16 §§ 2-3: points of the two matches, goal difference, penalties; no extra time. 28 February and 7 March 2027 (art. 7). Label expected, not yet used by the provider."
+gaps:
+  - topic: table
+    reason: "Art. 9: the overall table (Classificação Geral) goes by group place first (1st and 2nd the two winners, 3rd and 4th the two runners-up, and so on) and orders each pair by points and the criteria of art. 8 § 4, the head-to-head included. It gives home ground in every second leg. The schema has no table by group place: not coded."
+  - topic: format
+    reason: "Arts. 18-20: the Troféu Inconfidência (the four quarter-final losers, semi-finals and final over two legs, same rules) and the Campeão do Interior tie are other trophies played on the same dates; how the provider files them is not known, so they are not phases here. Art. 22: they order places 3 to 8 of the final classification."
+  - topic: promotion
+    reason: "Art. 76: the places in the national competitions of 2028 go by the final classification (art. 22) under the CBF's rules; the REC names neither the competitions nor how many places. Not coded as zones."
+notes:
+  - "Art. 11: yellow cards are wiped at the end of the Fase Classificatória."
+  - "Art. 7 opens the season on 6 January 2027; the FMF's table puts North v URT on 3 January: art. 7 § 7 lets the matches of those two clubs move for the Copa do Brasil."

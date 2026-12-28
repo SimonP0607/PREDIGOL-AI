@@ -46,8 +46,8 @@ reviews:
     before: 2027-01-12
     leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
     title: "Las 28 de la segunda tanda"
-    read: "Con sus partidos ya en el sistema: ver que las rondas son las de su ficha; el reglamento del Mineiro 2027 (cuántos bajan y cómo se desempata); qué decide un empate en los cuartos de la Players Cup femenina (13 de enero), y las fases que faltan de Aruba."
-    known: "Fichas leídas el 27-dic-2026 (IA-606). Muchas reglas de empate son las de 2025-26: semifinales y final de Grecia y Serbia, final de la Coppa Italia Serie C, ASEAN y Bangladés."
+    read: "Con sus partidos ya en el sistema: comparar con las rondas y las tablas los 24 reglamentos escritos, y activar los que coincidan. Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin. Y qué decide un empate en los cuartos de la Players Cup femenina (13 de enero)."
+    known: "Leído el 28-dic-2026 (IA-620): 24 reglamentos en su documento oficial, en sombra. Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31

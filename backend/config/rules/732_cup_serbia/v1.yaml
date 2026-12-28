@@ -1,0 +1,132 @@
+# Kup Srbije, the Mozzart Bet Kup Srbije (provider league 732, named "Cup" there), season 2026/27 (provider season key 2026). Three texts of
+# the FSS adopted by its Executive Committee on 3 July 2026: the Propozicije (arts. 1-45), the decision on the final competition (37 clubs)
+# and the instructions for the draws. Parameters only; the text is not reproduced.
+# Every round is one match. From the round of 32 to the semi-finals a draw goes straight to penalties; only the final has extra time first.
+# Read as text through a page reader that does not keep the files, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 732
+competition: Cup
+country: Serbia
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Fudbalski savez Srbije (FSS)
+    title: Propozicije takmičenja Kup Srbije, sezona 2026/2027
+    url: https://fss.rs/wp-content/uploads/2026/11/propozicije-takmicenja-kup-srbije-26-27.pdf
+    published: 2026-07-03
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 1-6, 8, 13, 16-18, 20, 42, 44, 45
+  - publisher: Fudbalski savez Srbije (FSS)
+    title: Odluka o završnom takmičenju, Kup Srbije 2026/2027
+    url: https://fss.rs/wp-content/uploads/2026/11/odluka-o-zavrsnom-takmicenju-kup-srbije-26-27.pdf
+    published: 2026-07-03
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, preliminary round)
+    articles: arts. 1-7
+  - publisher: Fudbalski savez Srbije (FSS)
+    title: Uputstvo za određivanje parova, Kup Srbije 2026/2027
+    url: https://fss.rs/wp-content/uploads/2026/11/uputstvo-za-odredjivanje-parova-kup-srbije-26-27.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (pots, draws and home side of every round)
+    articles: arts. 3-5
+  - publisher: Fudbalski savez Srbije (FSS)
+    title: Mozzart Bet Kup Srbije 26/27, competition page
+    url: https://fss.rs/takmicenje/mozzart-bet-kup-srbije-26-27/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (matches, results on penalties and dates of the rounds)
+tournaments:
+  - key: cup
+    name: Kup Srbije 2026/27
+    note: "Final competition run by the FSS (Propozicije arts. 3-5; decision arts. 1-4): 37 clubs, the 16 of the Super liga and the 16 of the Prva liga of 2025/26 and 5 winners of regional cups. The rounds before it belong to the regional associations."
+    phases:
+      - key: preliminary
+        name: Preliminary round (predtakmičenje)
+        format: knockout
+        rounds: ["Preliminary Round", "1st Round"]
+        teams: 10
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: []
+          seeding: "Decision arts. 3-4, instructions art. 3: the 12th to 16th of the Prva liga 2025/26 against the 5 regional cup winners, a draw steered by distance; the club from a republic league or lower is at home"
+        note: "Art. 6: one match. Art. 17 does not name this round when it says how a draw is settled: see gaps. Labels expected, not seen yet."
+      - key: round_of_32
+        name: Round of 32 (1/16 finala)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [penalties]
+          seeding: "Instructions art. 4: the 16 Super liga clubs of 2025/26 in one pot; the other 11 of the Prva liga and the 5 winners of the preliminary round in the second, all of them at home"
+        note: "Arts. 6 and 17: one match, no extra time. 27 October to 18 November 2026; three ties went to penalties. Label expected."
+      - key: round_of_16
+        name: Round of 16 (1/8 finala)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "Instructions art. 4: the 8 winners best placed in 2025/26 in one pot, the other 8 in the second; of each pair the club drawn first is at home, but a club that was in a republic league or lower always is"
+        note: "Arts. 6 and 17: one match, no extra time. 2 December 2026; Zemun v Radnički Niš still to be played. Label expected."
+      - key: quarter_finals
+        name: Quarter-finals (1/4 finala)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "Instructions art. 4: one pot; the club drawn first is at home, but a club that was in a republic league or lower in 2025/26 always is"
+        note: "Arts. 6 and 17: one match, no extra time. 3 March 2027. Label expected, not seen yet."
+      - key: semi_finals
+        name: Semi-finals (1/2 finala)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "Instructions art. 4: one pot; the club drawn first is at home, but a club that was in a republic league or lower in 2025/26 always is"
+        note: "Arts. 6 and 17: one match, no extra time. 21 April 2027 on the FSS page. Label expected, not seen yet."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners at a stadium the FSS Executive Committee names by 1 April 2027 (art. 8); the club drawn first is only the formal home side (instructions art. 4)"
+        note: "Art. 17: two periods of 15 minutes, then penalties. 12 May 2027 on the FSS page. Label expected, not seen yet."
+gaps:
+  - topic: playoff
+    reason: "Art. 17 settles a draw from the round of 32 to the semi-finals (penalties) and in the final (extra time, penalties) and does not name the preliminary round. Art. 44 sends what is not covered to the FSS competitions regulation, which gives the length of extra time (art. 19) and no rule for a level cup match: left empty."
+  - topic: continental
+    reason: "Art. 18 only says that the winner has to take part in the UEFA competition and needs a licence: neither the competition nor what happens when it already has a place through the league is stated, and a knock-out file has no table to hold the place. Not coded."
+  - topic: format
+    reason: "The provider's labels are expected, not seen: it could file the preliminary round as «Preliminary Round» or «1st Round». The FSS page gives the dates of the last three rounds with no teams or times yet."
+notes:
+  - "Art. 13: yellow cards from before the round of 32 are cancelled; every second yellow card is a one-match ban."
+  - "Art. 20: video review is compulsory from the quarter-finals on."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

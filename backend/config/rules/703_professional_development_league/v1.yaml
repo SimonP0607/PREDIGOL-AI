@@ -1,0 +1,118 @@
+# Professional Development League, under-21 (provider league 703), season 2026/27 (provider season key 2026). Read: the Premier League's own
+# page on the competition, brought up to 2026/27 (17 clubs). Parameters only; the text is not reproduced.
+# The rules are in the Youth Development Rules, Season 2026/27 (rules 178-191; p. 498 of the Premier League Handbook 2026/27, by its index).
+# The page reader stops both at 120,000 characters (rule 146), and the page does not give the points per result, the order of clubs level on
+# points or what settles a level play-off: all three are in gaps, nothing is assumed.
+# One table for the 9 northern and 8 southern clubs, 24 matches each. The first is the league champion; the first eight then play a second
+# title against places 17-24 of Premier League 2 (provider league 702).
+schema: competition-rules/1
+league_id: 703
+competition: Professional Development League
+country: England
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: The Football Association Premier League Limited
+    title: Professional Development League, Competition Format & History
+    url: https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, matches, table, champion, play-off ties, draws, grounds)
+  - publisher: The Football Association Premier League Limited
+    title: Professional Development League, Competition Format & History, page of the season before
+    url: https://www.premierleague.com/en/youth-competitions/u21/professional-development-league-explained
+    checked_at: 2026-12-28
+    applies_to: season 2025/26, the edition before (single matches in the play-offs; see gaps)
+  - publisher: The Football Association Premier League Limited
+    title: "Premier League 2: Competition format explained"
+    url: https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (rounds of the play-offs with places 17-24 of Premier League 2)
+  - publisher: The Football Association Premier League Limited
+    title: Youth Development Rules, Season 2026/27
+    url: https://resources.premierleague.pulselive.com/premierleague/document/2026/08/04/ed027f9c-8d75-4693-adc2-89342cbb09c5/Handbook_2026-27_PL-Youth-Rules_Digital.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (read up to rule 146; rules 178-191, on this league, were not reached)
+    articles: rules 1.25, 1.91, 1.93, 30
+tournaments:
+  - key: season
+    name: Professional Development League 2026/27
+    note: "Two titles: the league champion is the first of the table, and the winner of the play-offs with Premier League 2 has one of its own (in 2025/26, Brentford and Huddersfield Town)."
+    phases:
+      - key: league
+        name: League stage
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 17
+        schedule: other
+        matches_per_team: 24
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "the page gives no criterion for clubs level on points and the rules on this league were not reached: the order between them is left open"}
+          note: "One combined table of north and south. See gaps."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "the combined table gives the league champion"}
+          - {kind: next_phase, from: 1, to: 8, target: play-offs with places 17-24 of Premier League 2}
+          - {kind: eliminated, from: 9, to: 17}
+        note: "North: 16 matches inside the zone and 8 against the south. South: 14 inside, 9 against the north and one more against a club of its zone. Twelve at home and twelve away. Label expected."
+      - key: round_of_16
+        name: Play-offs, round of 16
+        format: knockout
+        rounds: ["Round of 16", "Play-offs - Round of 16", "8th Finals"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          level: []
+          seeding: "Fixed by the final places: 1st, 2nd, 3rd and 4th v the 24th, 23rd, 22nd and 21st of Premier League 2; its 17th, 18th, 19th and 20th v the 8th, 7th, 6th and 5th"
+        note: "Eight clubs of this league and eight of Premier League 2. Home side and level match not stated: see gaps. Labels expected, not seen yet."
+      - key: quarter_finals
+        name: Play-offs, quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals", "Play-offs - Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: []
+          seeding: "Open draw of the 8 winners"
+        note: "Home side and level match not stated: see gaps. Labels expected, not seen yet."
+      - key: semi_finals
+        name: Play-offs, semi-finals
+        format: knockout
+        rounds: ["Semi-finals", "Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: []
+          seeding: "Open draw of the 4 winners; at the ground of the club designated as home side"
+        note: "Who designates the home side and what settles a level match are not stated: see gaps. Labels expected, not seen yet."
+      - key: final
+        name: Play-offs, final
+        format: knockout
+        rounds: ["Final", "Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "The two semi-final winners, at the ground of the club designated as home side"
+        note: "Who designates the home side and what settles a level match are not stated: see gaps. Labels expected, not seen yet."
+gaps:
+  - topic: table
+    reason: "Points per result are not on the page read; the file keeps the schema's default 3/1/0, the points the Premier League states for Premier League 2."
+  - topic: tiebreak
+    reason: "How clubs level on points are ranked is not on the page; the Youth Development Rules 2026/27 deal with this league in rules 178-191 (p. 498 of the Handbook 2026/27), which the page reader did not reach. The 1st and the 8th place must not be read from a tie."
+  - topic: playoff
+    reason: "What settles a level play-off is not stated by any page read. That each tie is one match comes from the page of 2025/26 on this league (single matches) and from the rounds and grounds of 2026/27, which name one home club; the page of 2026/27 does not say it in words."
+  - topic: seeding
+    reason: "The home side of the round of 16 and of the quarter-finals is not stated, and for the semi-finals and the final the page only says that they are played at the ground of the designated home club, not how it is designated."
+  - topic: format
+    reason: "The labels are expected, not seen. The provider could file these play-offs in its league 702 (Premier League 2), whose title play-offs have the same rounds: the two have to be told apart by their clubs."
+notes:
+  - "No relegation or promotion: which of the two under-21 leagues a club plays in depends on the category of its academy."

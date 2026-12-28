@@ -1,0 +1,115 @@
+# ASEAN Club Championship, «Shopee Cup» (provider league 1129), season 2026/27 (provider season key 2026). AFF Tournament Regulations
+# 2026/27, ratified on 19-05-2026 (file of 24-06-2026), arts. 10, 12, 15-20. Parameters only; the text is not reproduced.
+# Four clubs play two ties for two places; 14 clubs in two groups of seven, one round; the first four of each to single-match
+# quarter-finals; semi-finals and final over two legs. The page reader gave the text as far as art. 35: the appendices were not read.
+# No sha256 in `sources`: the PDF was read as text through a page reader and its file was not kept.
+schema: competition-rules/1
+league_id: 1129
+competition: ASEAN Club Championship
+country: World
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: ASEAN Football Federation (AFF)
+    title: ASEAN Club Championship Shopee Cup 2026/27 Tournament Regulations
+    url: https://www.aseanfootball.org/v3/wp-content/uploads/2026/09/20260624_Attachment-1-ACC-2026-27-Tournament-Regulations.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 10.6, 12.5-12.7, 15.1-15.4, 16.1-16.8, 17.1-17.4, 18.1-18.4, 20.1-20.5
+    edition: ratified 19-05-2026, file of 24-06-2026
+  - publisher: ASEAN United FC (competition site)
+    title: About Shopee Cup
+    url: https://aseanutdfc.com/asean-club-championship/about
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, six group matches each, 56 matches, first and last dates)
+tournaments:
+  - key: season
+    name: ASEAN Club Championship 2026/27
+    note: "Art. 15: three stages, play-off, group and knock-out; the AFF may change the system if clubs withdraw (15.4). A club that withdraws is not replaced and its matches count for nothing (12.5, 12.6.2)."
+    phases:
+      - key: play_off
+        name: Play-off Stage
+        format: knockout
+        rounds: ["Play-offs", "Qualifying Round", "Preliminary Round"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, extra_time, penalties]
+          seeding: "The league winners of the four lowest ranked associations (15.3.1), higher seeds against the lowest possible (16.2); the lower seed is at home in the first leg (16.4)."
+        note: "16.5-16.8: aggregate, extra time and penalties in the second leg; no away-goals rule is stated. The two winners go to the groups. September 2026. Label expected, not yet used by the provider."
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group Stage - *", "Group Stage"]
+        teams: 14
+        groups: 2
+        group_size: 7
+        schedule: single_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "17.2.2-17.2.5: only the group matches between the clubs level on points"}
+            - h2h_goal_difference
+            - {criterion: h2h_goals_for, note: "17.2.6 applies the three again to the matches between the clubs still level"}
+            - {criterion: goal_difference, note: "17.2.8: all group matches"}
+            - {criterion: goals_for, note: "17.2.9: all group matches"}
+            - {criterion: disciplinary_points, note: "17.2.11: the lower score for yellow and red cards, by Appendix 1. 17.2.10 (penalties between two clubs still level that met in their last group match) comes before it and is not coded"}
+            - {criterion: lots, note: "17.2.12"}
+          h2h: {mode: reapply}
+          note: "One list, with no other order for a group still being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, per_group: true, target: quarter-finals, note: "17.4.1"}
+          - {kind: eliminated, from: 5, to: 7, per_group: true, note: "17.4"}
+        note: "17.1: one match, home or away, against each club of the group. Two clubs of one association are not drawn together, unless one is there as the winner of an earlier edition (17.1.1). Label expected, not yet used by the provider."
+      - key: quarter_finals
+        name: Quarter Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [extra_time, penalties]
+          seeding: "18.2: QF1 1A v 4B, QF2 1B v 4A, QF3 2A v 3B, QF4 2B v 3A; no draw. No clause read says which club is at home (see gaps)."
+        note: "18.2.1-18.2.2 and 20.1: two periods of 15 minutes, then penalties. Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "18.3: winner QF3 v winner QF2, and winner QF4 v winner QF1; the second leg is listed with the winners of QF2 and QF1 first."
+        note: "18.3.1-18.3.3: aggregate, extra time and penalties in the second leg; no away-goals rule is stated. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "18.4: winner of semi-final 1 v winner of semi-final 2; the second leg is listed with the winner of semi-final 2 first."
+        note: "18.4.1-18.4.3: as in the semi-finals. Second leg on 30 June 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "No clause read says who is at home in the quarter-finals, nor in words who is at home in each leg of the semi-finals and the final: there the home side is read from the order in which 18.3 and 18.4 list the two legs, the club named first."
+  - topic: tiebreak
+    reason: "17.2.10: two clubs still level after goals scored that met in their last group match are separated by penalties, before the card score. The shoot-out is no figure of the table and is not coded: such a tie stays open. The value of each card is in Appendix 1, which was not read."
+  - topic: table
+    reason: "17.2.1 ranks by points, but the articles read do not give the points of a win or a draw (12.7 gives three for a match awarded): the file keeps the schema's default 3/1/0."
+  - topic: continental
+    reason: "10.6 speaks of clubs that qualify directly for international competitions by their performance here and names neither the competitions nor the places: not coded."

@@ -1,0 +1,57 @@
+# Israel Super Cup, אלוף האלופים (provider league 659), edition of July 2026 (provider season 2026). IFA, Championship Regulations (men), art. 69,
+# and State Cup Regulations (men), Annex B (Toto Cup of Ligat ha'Al), arts. 5-7. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the documents were read on 28-dec-2026 as text, by article, and their files were not kept.
+# One match at the champion's ground. THE RULE FOR A LEVEL MATCH IS NOT IN ART. 69: Annex B makes this match one of the Toto Cup's and sends it
+# straight to penalties, with no extra time. The general rule of the State Cup, which has extra time (art. 7), does not apply to it.
+schema: competition-rules/1
+league_id: 659
+competition: Super Cup
+country: Israel
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Israel Football Association
+    title: State Cup Regulations, men, July 2026 version
+    url: https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: "art. 7; Annex B, arts. 2, 5, 6, 7 and 11"
+    edition: July 2026
+  - publisher: Israel Football Association
+    title: Championship Regulations, men, August 2026 version
+    url: https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 69 and 74
+    edition: "August 2026; in force from 01-07-2026"
+  - publisher: Israel Football Association
+    title: Regulations of the Israel Football Association, list of the versions in force
+    url: https://www.football.org.il/association/aboutassociation/rules/
+    checked_at: 2026-12-28
+    applies_to: "season 2026/27: the two versions above are the ones listed"
+tournaments:
+  - key: super_cup
+    name: Israel Super Cup 2026
+    note: "Two clubs (art. 69(a)): the champion and the State Cup holder of the season before; when one club won both, the 2nd of the league comes in."
+    phases:
+      - key: final
+        name: Super Cup match, משחק אלוף האלופים
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: fixed
+          level: [penalties]
+          seeding: "No draw; played at the ground of the champion (Championship Regulations, art. 69(a))."
+        note: "Annex B of the State Cup Regulations, art. 6: penalties straight after 90 minutes, with no extra time. One match, 16 July 2026. Label expected."
+gaps:
+  - topic: format
+    reason: "The State Cup Regulations are the version of July 2026 and print no day: the text read does not say whether that version was already in force on 16 July 2026, the day of the match. Art. 69 does not say where the match goes when the champion's ground cannot be used."
+notes:
+  - "Annex B, arts. 5(c) and 7: it is also the first match of the Toto Cup of Ligat ha'Al. The winner goes to its semi-finals and the loser plays for its 5th place."
+  - "Annex B, art. 6: its yellow cards count with the Toto Cup's, and five substitutions are allowed. Art. 11: with a club without a UEFA licence, who goes on in the Toto Cup does not depend on the result."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."
