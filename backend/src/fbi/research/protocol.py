@@ -1226,6 +1226,88 @@ B14: Final = Protocol(
 CALIBRACIÓN»): the corners and yellow cards of ``family-v1`` that AD-B07 left without a calibrator."""
 
 
+B15: Final = Protocol(
+    key="AD-B15",
+    version="proto-ad-b15-v1",
+    title="Las cifras sin precio, corregidas con el nivel de cada liga (outcome-cal-v2): más de 2,5, ambos marcan y quién gana",
+    question=(
+        "outcome-cal-v1 corrige las cifras sin ningún precio con una sola pendiente para todas las ligas: acierta en el conjunto y se aparta en "
+        "las ligas de muchos o de pocos goles. Un calibrador con dos pendientes, una para el nivel de la liga y otra para lo que el modelo se "
+        "aparta de ese nivel en el partido, ¿pronostica mejor y deja calibrada cada liga? ¿Y permite decir quién gana sin precio, que AD-B11 no "
+        "dejó decir?"
+    ),
+    null=(
+        "En un mercado, la cifra con el nivel de la liga no baja el log loss de la de hoy, algún resultado queda con ECE > 0,03 o quedan fuera "
+        "más del 5 % de las ligas."
+    ),
+    alternative=(
+        "En un mercado, la cifra con el nivel de la liga baja el log loss de la de hoy, todos sus resultados quedan con ECE ≤ 0,03 y no quedan "
+        "fuera más del 5 % de las ligas."
+    ),
+    unit=(
+        "Un partido terminado de una liga seguida y la cifra que los modelos de producción (poisson para los goles, elo_ologit y poisson para "
+        "quién gana) habrían dicho de él el lunes de su semana, con lo que se sabía entonces."
+    ),
+    data=(
+        "El marcador del tiempo reglamentario de todos los partidos de las ligas seguidas desde el 1-jul-2022 (IA-617). El año del 28-dic-2025 "
+        "al 27-dic-2026 se miró para elegir la forma. El que da el veredicto es el anterior, del 28-dic-2024 al 27-dic-2025, no mirado antes de "
+        "escribir esto. Nivel de una liga: la frecuencia de cada resultado en sus partidos de los 730 días previos, con el peso de 60 partidos "
+        "de la de todas las ligas. Método: en más de 2,5 y ambos marcan, logit(q) = a + b1·nivel + b2·(modelo - nivel); en quién gana, lo mismo "
+        "sobre local y visitante frente al empate, con una pendiente para cada uno de los dos modelos. Penalización L2 de 1 hacia 1 en las "
+        "pendientes."
+    ),
+    split=(
+        "Walk-forward por semanas: los modelos, el nivel y el calibrador de una semana usan solo partidos con saque al menos 3 horas antes de "
+        "que empiece; el calibrador, los de los 28 días previos de todas las ligas juntas (al menos 500). Nada de lo evaluado entra en su "
+        "propio ajuste."
+    ),
+    primary_metric=(
+        "Por mercado, la media de la diferencia pareada del log loss (con el nivel de la liga menos lo de hoy: outcome-cal-v1 en más de 2,5 y "
+        "ambos marcan, y el Elo sin calibrar en quién gana), con su intervalo del 95 % por bootstrap de días de Bogotá del saque (2.000 "
+        "remuestreos, semilla del protocolo)."
+    ),
+    pass_rule=(
+        "PASA cada mercado que cumple las tres en el año anterior: (1) el límite superior del intervalo es < 0; (2) el ECE de cada resultado (10 "
+        "tramos de igual anchura) es ≤ 0,03 en todas las ligas juntas y en las 43 de la primera tanda de IA-604 aparte; (3) no quedan fuera más "
+        "del 5 % de las ligas con 60 partidos o más. Una liga queda fuera cuando lo ocurrido se aparta de lo dicho más de un 5 % y más de 2,5 "
+        "errores del azar (la regla de fbi.market.reader_lines.LEAGUE_LIMITS). Con un PASA el dueño puede firmar que ese mercado use "
+        "outcome-cal-v2. La cifra de una liga que queda fuera en los últimos 12 meses no se dice en ella hasta que pase."
+    ),
+    reject_rule=(
+        "NO PASA si falla alguna: el mercado sigue con outcome-cal-v1, y quién gana sigue sin decirse cuando no hay precio. Un cambio de forma, "
+        "ventana, nivel o umbrales es un protocolo v2 registrado antes de mirar."
+    ),
+    secondary=(
+        "Lo mismo en el año que se miró para elegir la forma, solo informativo.",
+        "La diferencia frente a decir en cada liga su propia frecuencia.",
+        "Quién gana solo con el Elo, y en los partidos que no tienen modelo de goles.",
+        "Liga por liga: lo dicho, lo ocurrido y su error.",
+    ),
+    min_sample=(
+        "Por mercado, al menos 1.500 partidos en al menos 5 días de Bogotá (el mínimo de calib-gate-v1); por liga, 60 partidos. Con menos, no se "
+        "interpreta."
+    ),
+    power_note=(
+        "Con unos 40.000 partidos en 365 días y una desviación típica de la diferencia de unas 0,07, la diferencia mínima detectable es de una "
+        "milésima de log loss (alfa 0,05 bilateral, potencia 0,80)."
+    ),
+    exclusions=(
+        "Partidos sin resultado guardado, aplazados, suspendidos o anulados.",
+        "Partidos sin cifra del modelo: ligas con menos de 100 partidos en 730 días o más de 250 equipos, equipos sin partidos en la ventana y, en "
+        "quién gana, equipos con menos de 10 partidos en el Elo.",
+    ),
+    stopping=(
+        "Una sola evaluación en el año anterior, con la forma ya fija. Se vigila con lo que producción diga desde su firma, cada mes. Nada se "
+        "promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Más de 2,5.", "Ambos marcan.", "Quién gana.", "Las 43 ligas nuevas frente a las demás.", "Liga."),
+    registered_on="2026-12-28",
+    seed=20261228,
+)
+"""IA-617: AD-B15, the figures with no price corrected with the level of each league. Written at 03:09 UTC of 28-dic-2026, before the year that judges
+it was looked at (``docs/owner/IA_617_LA_CORRECCION_POR_LIGA.md``)."""
+
+
 K02: Final = Protocol(
     key="AD-K02",
     version="proto-ad-k02-v1",
@@ -2250,8 +2332,8 @@ the pick of the day by its argument (``fbi.picks.argued``), which chooses the ow
 pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before a match (``fbi.picks.counts_ahead``), registered before the first match
 it reads."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, K02, C08, C09, K03,
-                                                            K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
+                                                            K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of
