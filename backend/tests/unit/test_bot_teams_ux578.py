@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+import yaml
 
+from fbi.core.suggestions import KNOWN_LEAGUES, SUGGESTED_LEAGUES
 from fbi.customer import bot_teams as bt
 from fbi.customer.bot_texts import EN, ES
 
@@ -91,5 +94,9 @@ def test_both_languages_say_the_same_things() -> None:
         assert not any(w in ES[k].lower() for w in ("cuota", "probabilidad", "pronóstico", "gana ")), k
 
 
-def test_nothing_of_the_intelligence_is_loaded() -> None:
-    assert {m.split(".")[1] for m in vars(bt).values() if isinstance(m, str) and m.startswith("fbi.")} <= {"customer"}
+def test_the_leagues_a_reader_knows_are_the_ones_the_owner_put_first() -> None:
+    """``KNOWN_LEAGUES`` is written by hand: each one is once, and is one of the competitions of the owner's editorial priority, never of its last group."""
+    listed = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "coverage" / "prioridad_editorial.yaml").read_text(encoding="utf-8"))["competiciones"]
+    assert KNOWN_LEAGUES[:len(SUGGESTED_LEAGUES)] == SUGGESTED_LEAGUES and len(set(KNOWN_LEAGUES)) == len(KNOWN_LEAGUES)
+    missing = [league for league in KNOWN_LEAGUES if league not in listed or listed[league]["prioridad"] == "P4"]
+    assert not missing, missing

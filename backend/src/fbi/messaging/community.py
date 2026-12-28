@@ -22,7 +22,6 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.core.suggestions import SUGGESTED_LEAGUES
 from fbi.customer import bot as private
 from fbi.customer import bot_teams, community, membership, telegram, updates, votes
 from fbi.customer import community_texts as texts
@@ -172,7 +171,7 @@ def _number(got: wire.Answer) -> int | None:
 def _matches(conn: psycopg.Connection[Any], since: datetime) -> list[dict[str, Any]]:
     """Those that begin from a moment until the end of its day in Colombia."""
     until = datetime.combine(day_of(since) + timedelta(days=1), time(), ZONE)
-    return bot_teams.day_matches(conn, since, until, limit=SHOWN, suggested=SUGGESTED_LEAGUES)
+    return bot_teams.day_matches(conn, since, until, limit=SHOWN)
 
 
 def _sides(m: Mapping[str, Any]) -> tuple[str, str]:

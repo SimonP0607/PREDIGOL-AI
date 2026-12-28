@@ -27,6 +27,7 @@ from psycopg.rows import dict_row
 
 from fbi.core import match_state
 from fbi.core.country_names import COUNTRY_NAMES, team_names
+from fbi.core.suggestions import KNOWN_LEAGUES
 from fbi.customer.bot_help import fold, nearly
 from fbi.messaging import push_texts
 from fbi.messaging.clock import Locale, TimeFormat
@@ -458,27 +459,28 @@ def card(conn: psycopg.Connection[Any], who: Team, t: Mapping[str, str], *, loca
 
 DAY_SQL: Final = """
 SELECT f.id, f.kickoff_at, f.status_short, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national,
-       r.goals_home, r.goals_away, count(*) OVER () AS total
+       count(*) OVER () AS total
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id AND c.is_tracked
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
-  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
- WHERE f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s AND NOT f.status_short = ANY(%(off)s)
+ WHERE f.kickoff_at >= %(first)s AND f.kickoff_at < %(until)s AND NOT f.status_short = ANY(%(off)s) AND (f.kickoff_at >= %(since)s OR f.status_short = ANY(%(playing)s))
  ORDER BY EXISTS (SELECT 1 FROM customer.favorites v WHERE v.user_id = %(user)s AND v.kind = 'team' AND v.team_id IN (f.home_team_id, f.away_team_id)) DESC,
-          array_position(%(suggested)s::int[], c.provider_league_id) NULLS LAST,
-          (SELECT count(*) FROM customer.favorites v WHERE v.kind = 'team' AND v.team_id IN (f.home_team_id, f.away_team_id)) DESC,
-          c.tier NULLS LAST, f.kickoff_at, f.id
+          array_position(%(leagues)s::int[], c.provider_league_id) NULLS LAST,
+          (SELECT count(*) FROM customer.favorites v WHERE v.kind = 'team' AND v.team_id IN (f.home_team_id, f.away_team_id)) DESC, f.kickoff_at, f.id
  LIMIT %(limit)s
 """
-"""A day's matches, the ones that matter most first: the reader's own, the leagues PrediGol suggests, the teams more readers follow (how many, never who) and the better
-leagues. The first morning of the group, 28 December 2026, none of the suggested leagues played: by the hour alone it began with the second division of Saudi Arabia, and
-the vote of the day was on it, with Porto playing in the afternoon."""
+"""The matches of a day that begin from a moment on, and the ones being played then, the ones that matter most first: the reader's own, the leagues they know (``fbi.core.suggestions``) and the teams more readers follow (how
+many, never who). The messenger reads it too, for the group, with its own permissions: neither a score nor what a competition is worth."""
 OFF: Final = sorted(match_state.CANCELLED | match_state.ABANDONED | match_state.NOT_PLAYED | match_state.POSTPONED)
 
 
-def day_matches(conn: psycopg.Connection[Any], since: datetime, until: datetime, *, limit: int, suggested: Sequence[int], user_id: int | None = None) -> list[dict[str, Any]]:
-    """``total`` of each one is how many there are in all."""
+PLAYING: Final = sorted(match_state.IN_PLAY)
+
+
+def day_matches(conn: psycopg.Connection[Any], since: datetime, until: datetime, *, limit: int, user_id: int | None = None, playing: bool = False) -> list[dict[str, Any]]:
+    """``total`` of each one is how many there are in all. ``playing``: the ones that began before ``since`` and are being played, too."""
     with conn.cursor(row_factory=dict_row) as cur:
-        return cur.execute(DAY_SQL, {"since": since, "until": until, "off": OFF, "suggested": list(suggested), "limit": limit, "user": user_id}).fetchall()
+        return cur.execute(DAY_SQL, {"first": since - LASTS if playing else since, "since": since, "until": until, "off": OFF, "playing": PLAYING,
+                                     "leagues": list(KNOWN_LEAGUES), "limit": limit, "user": user_id}).fetchall()

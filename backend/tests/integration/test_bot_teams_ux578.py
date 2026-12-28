@@ -96,8 +96,8 @@ def forget(conn: psycopg.Connection[Any]) -> None:
     conn.execute("DELETE FROM core.squad_members WHERE provider_player_id = %s", (ID,))
     conn.execute("DELETE FROM core.players WHERE provider_player_id = %s", (ID,))
     conn.execute("DELETE FROM core.teams WHERE provider_team_id BETWEEN %s AND %s", (ID, ID + 99))
-    conn.execute("DELETE FROM core.competition_seasons WHERE competition_id IN (SELECT id FROM core.competitions WHERE provider_league_id IN (%s, %s))", (LEAGUE, LEAGUE + 1))
-    conn.execute("DELETE FROM core.competitions WHERE provider_league_id IN (%s, %s)", (LEAGUE, LEAGUE + 1))
+    conn.execute("DELETE FROM core.competition_seasons WHERE competition_id IN (SELECT id FROM core.competitions WHERE provider_league_id IN (%s, %s, 94))", (LEAGUE, LEAGUE + 1))
+    conn.execute("DELETE FROM core.competitions WHERE provider_league_id IN (%s, %s, 94)", (LEAGUE, LEAGUE + 1))
 
 
 @pytest.fixture()
@@ -251,19 +251,22 @@ def test_the_day_is_everybodys(laura: FakeTelegram) -> None:
     assert ask(laura, "partidos de hoy") == "Hoy ya no quedan partidos." and ask(laura, "partidos de mañana") == "Mañana no hay partidos."
 
 
-def test_the_better_leagues_go_first(tg: FakeTelegram, football: Football) -> None:  # noqa: F811
+def test_the_leagues_a_reader_knows_go_first(tg: FakeTelegram, football: Football) -> None:  # noqa: F811
     f = football
-    small = scalar(f.conn.execute("INSERT INTO core.competitions (provider_league_id, name, type, entity_scope, competition_type, tier, is_tracked) "
-                                  "VALUES (%s, 'Segunda', 'league', 'club', 'domestic_league', NULL, true) RETURNING id", (LEAGUE + 1,)))
-    first, f.season = f.season, int(scalar(f.conn.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, 2026) RETURNING id", (small,))))
+    portugal = scalar(f.conn.execute("INSERT INTO core.competitions (provider_league_id, name, type, entity_scope, competition_type, is_tracked) "
+                                     "VALUES (94, 'Primeira Liga', 'league', 'club', 'domestic_league', true) RETURNING id"))
     for hour in range(11, 20):
         f.match("aguilas", "quito", at(7, hour))
-    f.season = first
+    f.season = int(scalar(f.conn.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, 2026) RETURNING id", (portugal,))))
     f.match("nacional", "junior", at(7, 20, 20))
+    f.match("cali", "america", AT - timedelta(minutes=50), state="2H")
+    f.match("caldas", "boca", AT - timedelta(hours=3), state="FT", goals=(1, 0))
+    f.match("bayern", "madeira", AT - timedelta(hours=3))  # nobody has said more of it: it is over
     f.ready()
     link(tg, READER, LAURA)
     said = ask(tg, "¿qué partidos hay hoy?").split("\n")
-    assert said[1:8] == [f"{hour}:00  América \u2013 El Nacional" for hour in range(11, 18)] and said[8] == "20:20  Atlético Nacional \u2013 Junior" and said[-1] == "Y 2 más en la página."
+    assert said[1] == "Deportivo Cali \u2013 América de Cali, en juego"
+    assert said[2:8] == [f"{hour}:00  América \u2013 El Nacional" for hour in range(11, 17)] and said[8] == "20:20  Atlético Nacional \u2013 Junior" and said[-1] == "Y 3 más en la página."
 
 
 def test_who_may_read_it_is_who_may_read_football_on_the_page(laura: FakeTelegram, football: Football, monkeypatch: pytest.MonkeyPatch) -> None:

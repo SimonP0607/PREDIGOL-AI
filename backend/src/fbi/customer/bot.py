@@ -30,7 +30,6 @@ from fbi.auth import account_mail, signup
 from fbi.auth import store as accounts
 from fbi.auth.email_change import masked
 from fbi.core import calendar, match_state
-from fbi.core.suggestions import SUGGESTED_LEAGUES
 from fbi.customer import bot_help as help_
 from fbi.customer import (
     bot_teams,
@@ -456,7 +455,7 @@ def _day(turn: Turn, ahead: int) -> None:
         return
     zone, form = push.zone_of(r.timezone), _time_format(turn)
     since, until = push.day_bounds(push.local_day(turn.at, r.timezone) + timedelta(days=ahead), r.timezone)
-    found = bot_teams.day_matches(turn.conn, since if ahead else turn.at - bot_teams.LASTS, until, limit=MATCHES_SHOWN, suggested=SUGGESTED_LEAGUES, user_id=r.user_id)
+    found = bot_teams.day_matches(turn.conn, since if ahead else turn.at, until, limit=MATCHES_SHOWN, user_id=r.user_id, playing=not ahead)
     see = [turn.key("k_see_matches", page="/matches", main=True)]
     name = "day_1" if ahead else "day"
     if not found:
