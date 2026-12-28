@@ -32,6 +32,7 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "reprocess_fixture_venues",
     "image_mirror",
     "historical_backfill",
+    "player_careers",
     "league_probe",
     "league_expansion",
   ],

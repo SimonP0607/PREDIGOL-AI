@@ -25,6 +25,9 @@ same rows (writes are monotonic on payload time).
 Some units create others: a season's fixtures, once stored, become batches of
 twenty for the detail requests, and the first page of season players tells how
 many pages follow.
+
+An eighth kind, the careers of the players (``fbi.ingestion.careers``, BE-152), waits in the same queue and runs apart: ``run_backfill(only=careers.KIND)``,
+under its own name in the ledger, with its own lane and floor. Without ``only`` a run never takes one.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from psycopg.types.json import Json
 
 from fbi.core.clock import now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
+from fbi.ingestion import careers
 from fbi.ingestion.apply import apply_fixtures_payload
 from fbi.ingestion.availability import record_answer
 from fbi.ingestion.details import (
@@ -68,7 +72,7 @@ STALE_RUNNING = timedelta(minutes=30)
 """A unit 'running' for longer than this belonged to a process that died."""
 DETAIL_BATCH = 20
 KIND_ORDER = ("league_coverage", "fixtures_season", "fixture_details", "standings_season", "injuries_season",
-              "teams_season", "players_season", "player_profiles", "team_squad")
+              "teams_season", "players_season", "player_profiles", "team_squad", careers.KIND)
 
 
 @dataclass(frozen=True, slots=True)
@@ -292,16 +296,18 @@ def _season_row(conn: psycopg.Connection, league_id: int, season: int) -> int | 
 _ORDER_SQL = "CASE kind " + " ".join(f"WHEN '{k}' THEN {i}" for i, k in enumerate(KIND_ORDER)) + " END"
 
 
-def _pending(conn: psycopg.Connection, limit: int, *, at: datetime) -> list[Task]:
+def _pending(conn: psycopg.Connection, limit: int, *, at: datetime, only: str | None = None) -> list[Task]:
+    """The units to run now, in order: those of the kind ``only``, or every kind but the careers' (they run apart)."""
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(
             "SELECT id, kind, provider_league_id, season, page, batch_key, params, tier, plan_id, priority "
             "FROM raw.backfill_tasks "
-            "WHERE status = 'pending' OR (status = 'failed' AND retryable AND attempts < %s) "
-            "OR (status = 'running' AND started_at < %s) "
+            "WHERE (status = 'pending' OR (status = 'failed' AND retryable AND attempts < %s) "
+            "OR (status = 'running' AND started_at < %s)) "
+            f"AND kind {'=' if only else '<>'} %s "
             f"ORDER BY COALESCE(tier, 0), priority, {_ORDER_SQL}, provider_league_id, season DESC, "
             "page NULLS FIRST, id LIMIT %s",
-            (MAX_ATTEMPTS, at - STALE_RUNNING, limit),
+            (MAX_ATTEMPTS, at - STALE_RUNNING, only or careers.KIND, limit),
         )
         return [Task(int(a), str(b), int(c), int(d), e, f, dict(g or {}), h, i, int(j))
                 for a, b, c, d, e, f, g, h, i, j in cur.fetchall()]
@@ -448,6 +454,20 @@ async def _execute(conn: psycopg.Connection, provider: Any, ledger: RunLedger, r
             members += out_squad.members
         counters.rows_inserted += members
         return _Outcome(raw.payload_hash, members, raw.results_count, members)
+    if task.kind == careers.KIND:
+        raw = await provider.fetch_raw("/players", task.params)
+        stored(raw)
+        observed_at = ledger.indexed_at(raw.payload_hash) or raw.fetched_at
+        written = careers.apply(conn, raw.body, payload_hash=raw.payload_hash, fetched_at=observed_at)
+        counters.rows_inserted += written
+        created = 0
+        if task.page == 1:  # a club's season; a player's has no pages
+            with conn.cursor() as cur:
+                for p in careers.pages_after(raw.body):
+                    created += add_unit(cur, kind=task.kind, league_id=task.league_id, season=task.season, endpoint="/players",
+                                        params={**task.params, "page": p}, priority=task.priority, tier=task.tier, page=p,
+                                        batch_key=task.batch_key)
+        return _Outcome(raw.payload_hash, written, raw.results_count, created=created)
     if task.kind == "league_coverage":
         refs, raw = await provider.fetch_coverage(league_id=task.league_id or None)
         stored(raw)
@@ -465,24 +485,27 @@ async def run_backfill(
     daily_budget: int,
     prematch_windows: Iterable[int] = (4320, 2880, 1440, 720, 360, 180),
     at: datetime | None = None,
+    only: str | None = None,
+    floor: int = 0,
 ) -> BackfillReport:
-    """Spend at most ``max_requests`` - and never the live reserve - on pending units."""
+    """Spend at most ``max_requests`` - and never the live reserve, nor the last ``floor`` requests of the day - on pending units.
+    ``only`` a kind of them: a run of its own, whose ``job_type`` is that kind."""
     moment = at or now()
     report = BackfillReport()
-    report.reserve = live_reserve(conn, at=moment, prematch_windows=prematch_windows) + RESERVE_MARGIN
+    report.reserve = max(floor, live_reserve(conn, at=moment, prematch_windows=prematch_windows) + RESERVE_MARGIN)
     report.remaining_before = read_usage(conn, budget=daily_budget).remaining
     report.allowance = max(0, min(max_requests, report.remaining_before - report.reserve))
-    tasks = _pending(conn, report.allowance, at=moment) if report.allowance else []
+    tasks = _pending(conn, report.allowance, at=moment, only=only) if report.allowance else []
     if not tasks:
         report.deferred_reason = (
             "nothing pending" if report.allowance and not tasks
             else f"live capture reserve: {report.remaining_before} remaining, {report.reserve} reserved"
         )
-        log.info("backfill.deferred", reason=report.deferred_reason)
+        log.info("backfill.deferred", reason=report.deferred_reason, only=only)
         return report
 
     ledger = RunLedger(conn)
-    run_id = ledger.open("historical_backfill", params={"allowance": report.allowance, "reserve": report.reserve},
+    run_id = ledger.open(only or "historical_backfill", params={"allowance": report.allowance, "reserve": report.reserve},
                          scheduled_for=moment)
     report.run_id = run_id
     counters = RunCounters()

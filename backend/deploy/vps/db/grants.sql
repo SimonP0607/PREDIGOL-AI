@@ -561,6 +561,7 @@ DECLARE
     'core.person_trophies_latest           futbol      r     r',
     'core.player_absences                  futbol      arwd  r',
     'core.player_availability_obs          futbol      arwd  r',
+    'core.player_career_stats              futbol      arw   r',
     'core.player_national_caps             futbol      arwd  r',
     'core.player_season_stats              futbol      arwd  r',
     'core.player_season_stats_latest       futbol      r     r',
