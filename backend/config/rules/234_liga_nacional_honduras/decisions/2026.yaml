@@ -1,4 +1,5 @@
-# A result the league counts otherwise than the provider, Liga Nacional de Honduras 2026/27 (provider league 234, season 2026) - IA-610.
+# What the federation's committees decided, Liga Nacional de Honduras 2026/27 (provider league 234, season 2026) - IA-610 and IA-618: a result given to
+# Olimpia and three points taken from Choloma, both on 16-nov-2026 and both final.
 schema: competition-decisions/1
 league_id: 234
 season: 2026
@@ -11,10 +12,20 @@ decisions:
     result: {home: 3, away: 0}
     stored: {home: 1, away: 1}
     evidence: >-
-      Olimpia v Olancho, 1-1 for the provider. The league counts it as a win of Olimpia: before round 15 Olimpia had 35 points (11 won, 2
-      drawn, 1 lost) and Olancho, beaten by Olimpia, 17
-      (https://www.lnphn.com/2026/11/20/la-jornada-15-del-apertura-2026-llega-con-dos-clasicos-y-un-derbi-pampero); the results give 33 and
-      18. Olimpia ended with 38, and Estrella Roja and Lobos UPNFM, with 22, took the last two places
-      (https://www.lnphn.com/2026/11/29/la-liguilla-del-apertura-2026-2027-ya-tiene-fecha-y-protagonistas). No article of the league read says
-      why, nor the score: 3-0 is what the goals of the table in en.wikipedia.org give (Olimpia 39-11, Olancho 18-17). Any win gives the same
-      places.
+      Olimpia v Olancho, 7-nov-2026, 1-1 when Olancho refused to go on: the Comisión Nacional de Disciplina gave it 3-0 to Olimpia on 16-nov-2026
+      (arts. 31 and 56 of its code; Once Noticias, https://oncenoticias.hn/deporte/olimpia-olancho-fc-comision-disciplina-fallo-sancion-resultado/), and
+      the term to appeal ran out (Deportes TVC, 25-nov-2026,
+      https://www.deportestvc.com/liga-nacional/jorge-herrera-olancho-fc-olimpia-apelacion-puntos-2026-11-25). The league counted it before round 15:
+      Olimpia 35 points and Olancho 17
+      (https://www.lnphn.com/2026/11/20/la-jornada-15-del-apertura-2026-llega-con-dos-clasicos-y-un-derbi-pampero). The provider keeps the 1-1.
+adjustments:
+  - team: 11685
+    points: -3
+    phase: apertura.clasificacion
+    source: https://www.diez.hn/liganacionaldehonduras/choloma-puntos-comite-apelaciones-liga-nacional-honduras-BB32663075
+    decided_on: 2026-11-16
+    evidence: >-
+      Choloma: the federation's Comisión de Apelaciones took the three points of its 2-0 win over Estrella Roja of 18-sep-2026, played while it was
+      banned over a debt with a player, and gave them to nobody (Diez, 16-nov-2026); the league's president called it final on 18-nov-2026
+      (https://www.diez.hn/liganacionaldehonduras/liga-nacional-confirma-castigo-choloma-revela-que-pasara-olimpia-olancho-andres-salazar-GP32687652). The
+      table published ends with Choloma on 15 points; its results, and the provider's, give 18.

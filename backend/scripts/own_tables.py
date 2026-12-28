@@ -1,4 +1,4 @@
-"""The seasons in play whose table the provider leaves unopened, short of a club or without what the league decided (IA-618), and the one to read.
+"""The seasons in play whose table at the provider is not the season's (IA-618: which cases, in ``fbi.ingestion.own_table``), and the one to read.
 
     python -m scripts.own_tables                    # which ones, and what would be written (read-only)
     python -m scripts.own_tables --league 380       # only that one, row by row
@@ -36,7 +36,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if found is None:
                 continue
             written = args.apply and own_table.complete(conn, int(s["id"]), league=league, season=season, at=now()) is not None
-            print(json.dumps({"league": league, "season": season, "name": f"{s['name']} · {s['country']}", "why": found.why, "rows": len(found.rows),
+            print(json.dumps({"league": league, "season": season, "name": f"{s['name']} · {s['country']}", "why": list(found.why), "rows": len(found.rows),
                               "ours": list(found.ours), "already_told": told, "written": written}, ensure_ascii=False))
             if args.league is not None:
                 for r in found.rows:

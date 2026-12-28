@@ -93,9 +93,9 @@ TOLD: dict[int, dict[int, tuple[str, str]]] = {
     184: places((UP, 1, 1), (PLAYS_UP, 2, 4), (STAYS, 10, 10)), 208: places((UP, 1, 1), (PLAYS_UP, 2, 2), (DOWN, 10, 10)),
     297: places((UP, 1, 2), (PLAYS_UP, 3, 6), (DOWN, 16, 18)),
     435: PRIMERA_FEDERACION, 436: PRIMERA_FEDERACION, 138: SERIE_C, 942: SERIE_C, 943: SERIE_C,
-    589: {}, 494: {}, 234: {}, 340: {},  # not told, or no words at all
+    589: {}, 494: {}, 340: {},  # not told, or no words at all
     339: places((NEXT, 1, 6)),  # IA-615: its rulebook
-    380: places((TITLE, 1, 1), (DOWN, 11, 11)),  # IA-618: its rulebook
+    380: places((TITLE, 1, 1), (DOWN, 11, 11)), 234: places((NEXT, 1, 6), (STAYS, 12, 12)),  # IA-618: their rulebooks
     # IA-610: the ones whose rulebook says what each place gives, and not the provider's words
     110: places((TITLE, 1, 1), (STAYS, 14, 14), (DOWN, 15, 16)), 310: places((TITLE, 1, 1), (STAYS, 9, 9), (DOWN, 10, 10)),
     382: places((NEXT, 1, 8), (STAYS, 14, 14), (DOWN, 15, 16)), 146: places((TITLE, 1, 1), (NEXT, 2, 4)),

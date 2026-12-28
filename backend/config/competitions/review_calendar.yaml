@@ -37,10 +37,10 @@ reviews:
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
-    leagues: [186, 417, 398, 588, 494, 408, 322, 278, 673, 234, 589, 200, 202]
+    leagues: [186, 417, 398, 588, 494, 408, 322, 278, 673, 589, 200, 202, 887]
     title: "Lo que falta de los reglamentos de la primera tanda"
-    read: "Las nueve sin documento (Argelia, Baréin, Bangladés, Myanmar, Grecia, Irlanda del Norte, Jamaica, Malasia y la Liga Femenil BBVA): volver a buscarlo. Las dos en sombra: Honduras, con la primera tabla del Clausura, y Taiwán, si el proveedor ya cerró el AC Taipei - Hang Yuen del 26-nov (1-1). Cuántos bajan en Marruecos y en Túnez. Y leer las zonas de Bangladés y de la Liga Femenil BBVA cuando tengan tabla de esta temporada."
-    known: "Leído el 28-dic-2026: 32 de las 43 tienen su reglamento activo (IA-610, IA-615 e IA-618). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática; los de Argelia no contestan (el suyo se aprobó el 23-abr-2026); Jamaica solo publica el de 2025-26. En Túnez se espera al TAS para repetir el AS Marsa - ES Sahel de la 4.ª jornada. Sin confirmar para 2026-27: los descensos de Túnez, Marruecos, Bangladés, Baréin, Myanmar, Jamaica y Malasia."
+    read: "Las nueve sin documento (Argelia, Baréin, Bangladés, Myanmar, Grecia, Irlanda del Norte, Jamaica, Malasia y la Liga Femenil BBVA): volver a buscarlo. Taiwán, en sombra: si el proveedor ya cerró el AC Taipei - Hang Yuen del 26-nov (1-1). Cuántos bajan en Marruecos y en Túnez. Egipto, segunda división: si los tres puntos de El Mansura siguen descontados (unas fuentes le dan 28 y otras 31). Y leer las zonas de Bangladés y de la Liga Femenil BBVA cuando tengan tabla de esta temporada."
+    known: "Leído el 28-dic-2026: 33 de las 43 tienen su reglamento activo (IA-610, IA-615 e IA-618). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática; los de Argelia no contestan (el suyo se aprobó el 23-abr-2026); Jamaica solo publica el de 2025-26. En Túnez se espera al TAS para repetir el AS Marsa - ES Sahel de la 4.ª jornada. Sin confirmar para 2026-27: los descensos de Túnez, Marruecos, Bangladés, Baréin, Myanmar, Jamaica y Malasia."
   - id: tanda-2-mercados-de-prediccion
     since: 2026-12-31
     before: 2027-01-12

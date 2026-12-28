@@ -19,7 +19,7 @@ from fbi.providers.api_football.details import StandingRef
 
 pytestmark = pytest.mark.integration
 
-SEASONS = json.loads((Path(__file__).parents[1] / "fixtures" / "competitions" / "ia618_five_leagues.json").read_text(encoding="utf-8"))["seasons"]
+SEASONS = json.loads((Path(__file__).parents[1] / "fixtures" / "competitions" / "ia618_seasons.json").read_text(encoding="utf-8"))["seasons"]
 ASKED = datetime(2026, 12, 28, 4, 0, tzinfo=UTC)
 
 
@@ -98,7 +98,7 @@ def test_the_next_result_writes_it_again_and_the_provider_s_own_takes_over(db: p
 def test_a_club_left_out_of_the_table_is_back_in_its_place(db: psycopg.Connection[Any]) -> None:
     comp, cs = stored(db, 202, "Ligue 1", "Tunisia")
     found = ot.complete(db, cs, league=202, season=2026, at=ASKED)
-    assert found is not None and found.why == "short" and snapshots(db, cs) == [(ASKED, 15, 15), (ASKED + ot.AFTER, 16, 0)]
+    assert found is not None and found.why == ("short",) and snapshots(db, cs) == [(ASKED, 15, 15), (ASKED + ot.AFTER, 16, 0)]
     data = center.competition_table(db, comp).data
     assert data is not None and [r.rank for r in data.tables[0].rows] == list(range(1, 17))
     assert (data.tables[0].rows[5].team, data.tables[0].rows[5].points, data.tables[0].rows[5].played) == ("US Monastirienne", 22, 12)
@@ -107,7 +107,7 @@ def test_a_club_left_out_of_the_table_is_back_in_its_place(db: psycopg.Connectio
 def test_the_points_a_committee_took_are_taken_and_the_watch_still_reads_the_provider_s(db: psycopg.Connection[Any]) -> None:
     comp, cs = stored(db, 494, "Super League 2", "Greece")
     found = ot.complete(db, cs, league=494, season=2026, at=ASKED)
-    assert found is not None and found.why == "decided" and snapshots(db, cs) == [(ASKED, 16, 16), (ASKED + ot.AFTER, 16, 0)]
+    assert found is not None and found.why == ("decided",) and snapshots(db, cs) == [(ASKED, 16, 16), (ASKED + ot.AFTER, 16, 0)]
     data = center.competition_table(db, comp).data
     assert data is not None and (data.tables[0].rows[6].team, data.tables[0].rows[6].rank, data.tables[0].rows[6].points) == ("Panserraikos", 7, 27)
     (rows,) = tr.provider_tables(db, 494, 2026).values()
@@ -144,12 +144,12 @@ def test_the_script_says_which_seasons_and_writes_only_when_asked(db: psycopg.Co
     def said(*args: str) -> tuple[dict[str, Any], int]:
         assert own_tables.main(["--league", "380", *args]) == 0
         lines = capsys.readouterr().out.splitlines()
-        (head,) = [json.loads(x) for x in lines if x.startswith("{")]
+        (head,) = [json.loads(x) for x in lines if x.startswith("{") and '"already_told"' in x]  # the log writes lines of its own
         return head, sum(x.startswith("   ") for x in lines)
 
     monkeypatch.setattr("scripts.own_tables.psycopg.connect", lambda *_a, **_k: Same())
     line, rows = said()
-    assert (line["league"], line["why"], line["rows"], line["written"], rows) == (380, "unopened", 11, False, 11) and len(snapshots(db, cs)) == 1
+    assert (line["league"], line["why"], line["rows"], line["written"], rows) == (380, ["unopened"], 11, False, 11) and len(snapshots(db, cs)) == 1
     assert said("--apply")[0]["written"] is True and len(snapshots(db, cs)) == 2
     line, _ = said("--apply")
     assert (line["already_told"], line["written"]) == (True, False) and len(snapshots(db, cs)) == 2

@@ -69,6 +69,8 @@ DECIDED: Final = frozenset({"FT", "AET", "PEN", "AWD", "WO"})
 """Statuses of a match that counts: played to the end, or decided off the pitch (as ``fbi.competitions.tables.DECIDED``)."""
 TO_REPLAY: Final = "PST"
 """IA-618: the status of a match annulled and not played again yet: put off, one more to play."""
+CALLED_OFF: Final = "CANC"
+"""The status of a match that is not one any more: every one of a club that left the season (IA-618)."""
 OFF_PITCH: Final = frozenset({"AWD", "WO"})
 ROUNDINGS: Final = ((2, "half_up"), (3, "half_up"), (2, "down"), (3, "down"))
 """The roundings whose effect on the zones is measured: the regulation states none (art. 32: «Excel»), and the published tables
@@ -170,12 +172,24 @@ class Adjustment(_Model):
         return self
 
 
+class Withdrawal(_Model):
+    """IA-618: a club that left the season with its results annulled: every match of its, played or to come, counts for nobody."""
+
+    team: int = Field(ge=1)
+    """The provider's team id."""
+    source: str = Field(pattern=r"^https://[^\s]+$", max_length=600)
+    decided_on: date
+    evidence: str = Field(min_length=20, max_length=1200)
+    verified: bool = False
+
+
 class Decisions(_Model):
     schema_: Literal["competition-decisions/1"] = Field(alias="schema")
     league_id: int = Field(ge=1)
     season: int = Field(ge=1990, le=2100)
     decisions: tuple[Decision, ...] = ()
     adjustments: tuple[Adjustment, ...] = ()
+    withdrawn: tuple[Withdrawal, ...] = ()
 
 
 def load_decisions(league_id: int, root: Path = RULES_DIR) -> dict[int, Decisions]:
@@ -243,6 +257,11 @@ def apply_decisions(matches: Sequence[Match], decisions: Mapping[int, Decisions]
                             "kind": x.kind, "result": None if x.result is None else [x.result.home, x.result.away],
                             "stored": None if then is None else list(then),
                             "verified": x.verified})
+        for w in d.withdrawn:
+            own = [m for m in matches if m.season == season and w.team in (m.home, m.away)]
+            word = "verified" if w.verified else "unverified"
+            changed.update({m.fixture: replace(m, status=CALLED_OFF, home_goals=None, away_goals=None, pen_home=None, pen_away=None, decision=word) for m in own})
+            applied.append({"season": season, "team": w.team, "kind": "withdrawn", "matches": len(own), "result": None, "verified": w.verified})
     out = tuple(changed.get(m.fixture, m) for m in matches)
     for m in out:
         if m.decided and not m.counts:
