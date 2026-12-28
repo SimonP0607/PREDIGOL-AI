@@ -75,7 +75,8 @@ ES: Final[dict[str, str]] = {
     "om_none": "Sin membresía.", "om_exempt": "Su cuenta no vence.",
     # the group (UX-538): what is said of it in the private chat
     "k_group": "👥 El grupo", "k_g_enter": "Entrar al grupo", "k_g_back": "Volver al grupo", "k_g_go": "Ir al grupo",
-    "g_offer": "El grupo de PrediGol es para hablar de fútbol con quienes también tienen la membresía: los partidos del día, una votación y el reto.",
+    "g_offer": "El grupo de PrediGol es para hablar de fútbol con quienes también tienen la membresía: los partidos del día, una votación y el reto. "
+               "Los demás verán tu nombre de Telegram.",
     "g_need": "El grupo es para quienes tienen la membresía activa. En cuanto la tengas, te abro la puerta.",
     "g_visitor": "¡Hola, {name}! Pediste entrar al grupo de PrediGol. Es para quienes tienen la membresía activa: conecta tu cuenta y te abro la puerta.",
     "g_inside": "Listo ✅ Ya estás dentro del grupo.\n\nTres reglas: respeto; nada de enlaces, teléfonos ni promociones; y solo mayores de 18.",
@@ -167,7 +168,8 @@ EN: Final[dict[str, str]] = {
     "om_grace": "Their membership ended on {end}; they have access until {grace}.", "om_expired": "Their membership ended on {end}.",
     "om_suspended": "With their access paused.", "om_none": "Without a membership.", "om_exempt": "Their account does not expire.",
     "k_group": "👥 The group", "k_g_enter": "Join the group", "k_g_back": "Back to the group", "k_g_go": "Go to the group",
-    "g_offer": "PrediGol's group is for talking football with others who have the membership too: the day's matches, a vote and the challenge.",
+    "g_offer": "PrediGol's group is for talking football with others who have the membership too: the day's matches, a vote and the challenge. "
+               "The others will see your Telegram name.",
     "g_need": "The group is for people with an active membership. As soon as you have it, I'll open the door.",
     "g_visitor": "Hi, {name}! You asked to join PrediGol's group. It is for people with an active membership: link your account and I'll open the door.",
     "g_inside": "Done ✅ You are in the group.\n\nThree rules: respect; no links, phone numbers or promotions; and over 18s only.",

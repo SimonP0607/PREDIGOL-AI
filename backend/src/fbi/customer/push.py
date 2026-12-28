@@ -165,6 +165,14 @@ def sign_in_notice(conn: psycopg.Connection[Any], *, user_id: int, language: str
                  body=w.body, url="/profile#security", at=at, expires_at=at + timedelta(days=1), zone=zone) is not None
 
 
+def email_change_notice(conn: psycopg.Connection[Any], *, user_id: int, language: str | None, zone: str | None, grant: int, at: datetime) -> None:
+    """A change of e-mail was asked for (``fbi.auth.email_change``), told on the reader's devices, in their Telegram and in «Avisos» too: the mailbox in use, where the
+    e-mail goes, may be one that no longer works (SEG-043). Once for each request."""
+    w = texts.email_change_asked(texts.locale_of(language))
+    queue(conn, user_id=user_id, category="account", key=f"account:email_change:{grant}", title=w.title, body=w.body, url="/profile#security",
+          at=at, expires_at=at + timedelta(days=1), zone=zone)
+
+
 # ── what the reader keeps ─────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)

@@ -108,6 +108,9 @@ def test_asking_changes_nothing_and_writes_to_both_mailboxes(owner: TestClient, 
                               "grant": line["detail"]["grant"]}
     who = one(fresh, "SELECT u.email FROM auth.audit_events e JOIN auth.users u ON u.id = e.actor_user_id WHERE e.action = 'customer.email_change'")
     assert who["email"] == OWNER, "his password was asked, and it is written"
+    # and on their devices, for whoever has a mailbox that no longer works (SEG-043)
+    notice = one(fresh, "SELECT category, title, body FROM customer.push_notices WHERE user_id = %s AND dedup_key LIKE 'account:email_change:%%'", (reader,))
+    assert notice["category"] == "account" and notice["title"] == "Pidieron cambiar el correo de tu cuenta" and "@" not in notice["body"]
 
 
 def test_only_the_owner_asks_and_never_for_an_owners_account(owner: TestClient, fresh: str) -> None:  # noqa: F811

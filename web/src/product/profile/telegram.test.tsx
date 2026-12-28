@@ -141,7 +141,7 @@ describe("the reader's Telegram", () => {
     expect(draw(LINKED)).not.toContain("telegram-group");
     const open = draw({ ...LINKED, group: { state: "open", url: LINK_IN } });
     expect(words(open)).toContain(
-      "El grupo de PrediGol Para hablar de fútbol con otros miembros: los partidos del día, una votación y el reto. Entrar al grupo",
+      "El grupo de PrediGol Para hablar de fútbol con otros miembros: los partidos del día, una votación y el reto. Verán tu nombre de Telegram. Entrar al grupo",
     );
     expect(open).toMatch(
       /href="https:\/\/t\.me\/\+AbCdEf123456" target="_blank" rel="noopener noreferrer" data-testid="telegram-group-open"/,
