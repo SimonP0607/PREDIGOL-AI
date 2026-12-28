@@ -29,6 +29,7 @@ ejecución (`raw.ingestion_runs`), el mismo que ya cuenta PM-01-02 en `raw.provi
 | 9 | `ampliacion` | sondas y expansión (`league_probe`, `league_expansion`, `plan_probe`, `window_probe`, `capacity_probe`, `odds_flag_probe`, `half_probe`) | 5.000 | 0 | no |
 | 10 | `reparacion` | `reprocess_fixture_venues` | 1.500 | 0 | no |
 | 11 | `sin_carril` | cualquier trabajo no listado y `/status` | 2.000 | 26 | no |
+| 12 | `carreras` (BE-152, 28-dic-2026) | `player_careers` | 45.000 | — | no |
 
 **Por qué no son los techos del plan.** La sección 6 del plan propone referencia 9.000, históricos 6.000 y estadísticas 2.000. Con el
 consumo real de los 36 días medidos esos techos habrían cortado las rondas semanales de los lunes y martes (lo prueba
@@ -95,12 +96,12 @@ Con `FBI_APIFOOTBALL_DYNAMIC_LIMITS=on` (y los carriles en `measure` o `enforce`
 | Gastado del presupuesto del día | Se pausan hasta las 00:00 UTC |
 | --- | --- |
 | 60 % (36.000) | `historicos`, `ampliacion`, `reparacion`, `sin_carril` |
-| 75 % (45.000) | además `referencia` |
+| 75 % (45.000) | además `referencia` y `carreras` |
 | 88 % (52.800) | además `calendario` y `estadisticas_contexto`: solo quedan `directo`, `cuotas`, `alineaciones`, `resultados` |
 
 * **Reserva de emergencia**: las últimas `FBI_APIFOOTBALL_EMERGENCY_RESERVE` peticiones (7.000) solo las gastan los cuatro carriles
   vitales. Los vitales nunca se pausan: solo los para su techo o el presupuesto entero.
-* **Sin rellenos de 03:50 a 05:00 UTC** (copia PITR y copia diaria): `historicos` y `ampliacion` esperan a las 05:00.
+* **Sin rellenos de 03:50 a 05:00 UTC** (copia PITR y copia diaria): `historicos`, `ampliacion` y `carreras` esperan a las 05:00.
 * El total es el del propio presupuesto (`raw.provider_quota.spent`), leído con los carriles cada 15 s. Al día siguiente todo
   vuelve a empezar a las 00:00 UTC.
 * **Picos del lunes**: el carril de históricos sube a ≈ 6.300 los lunes por el barrido semanal de `/players`; PM-04-03 (BE-062) lo

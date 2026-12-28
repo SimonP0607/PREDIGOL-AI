@@ -29,6 +29,8 @@ OK_BODY = {"response": [{"fixture": {"id": 1}}], "errors": [], "paging": {"curre
 DAY = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 PLAN_LANES = ("directo", "cuotas", "alineaciones", "resultados", "calendario", "estadisticas_contexto", "referencia", "historicos",
               "ampliacion", "reparacion")
+CAREERS = "carreras"
+"""BE-152 (28 Dec 2026): after the plan, and after the lane of the unlisted: the last of all."""
 
 
 @pytest.fixture(autouse=True)
@@ -54,15 +56,15 @@ def measured() -> list[tuple[str, int, str, int]]:
 
 def test_the_table_is_the_ten_lanes_of_the_plan_in_its_order_and_the_lane_of_the_unlisted() -> None:
     names = [lane.name for lane in ln.DEFAULT_LANES]
-    assert names == [*PLAN_LANES, ln.NO_LANE]
-    assert [lane.priority for lane in ln.DEFAULT_LANES] == list(range(1, 12))
+    assert names == [*PLAN_LANES, ln.NO_LANE, CAREERS]
+    assert [lane.priority for lane in ln.DEFAULT_LANES] == list(range(1, 13))
     assert [lane.name for lane in ln.DEFAULT_LANES if lane.vital] == ["directo", "cuotas", "alineaciones", "resultados"]
 
 
 def test_every_job_that_asked_the_provider_in_the_measured_days_has_its_lane() -> None:
     asked = {job for _d, _h, job, n in measured() if n >= 10}
     assert asked <= set(ln.LANE_OF_JOB), sorted(asked - set(ln.LANE_OF_JOB))
-    assert set(ln.LANE_OF_JOB.values()) == set(PLAN_LANES)
+    assert set(ln.LANE_OF_JOB.values()) == {*PLAN_LANES, CAREERS}
     assert q.PROVISIONAL_LANES is ln.LANE_OF_JOB, "PM-01-02 counts each request in the lane the guard decides on"
 
 

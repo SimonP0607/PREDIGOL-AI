@@ -84,7 +84,8 @@
       "teams_season": "Equipos",
       "players_season": "Estadísticas de jugadores",
       "player_profiles": "Datos de los jugadores",
-      "team_squad": "Nóminas"
+      "team_squad": "Nóminas",
+      "player_careers": "Cada temporada de cada jugador"
     }
   },
   "runs": {
