@@ -65,6 +65,7 @@ firmado y, si no, su comando de firma). Códigos de salida: 0 hecho, 1 rechazado
 | `AD-B12` | `proto-ad-b12-v1` | La cifra del modelo sin ajuste, validada en partidos posteriores a su registro (IA-407) | 2026-12-16 | `6e992e8ec015…` | solo la consola C-11 y este comando |
 | `AD-B13` | `proto-ad-b13-v1` | Ambos marcan con un precio de más de 6 horas: logit2 con todos los resultados, en partidos posteriores a su registro (IA-407) | 2026-12-16 | `2669661e73a7…` | solo la consola C-11 y este comando |
 | `AD-B14` | `proto-ad-b14-v1` | Córners y amarillas sin calibrador: el calibrador con todos los resultados y, donde no mejore, la cifra sin ajuste (IA-410) | 2026-12-16 | `be60d616ab0d…` | solo la consola C-11 y este comando |
+| `AD-B15` | `proto-ad-b15-v1` | Las cifras sin precio, corregidas con el nivel de cada liga (outcome-cal-v2): más de 2,5, ambos marcan y quién gana (IA-617) | 2026-12-28 | `2634f9d2cbe3…` | solo la consola C-11 y este comando |
 | `AD-K02` | `proto-ad-k02-v1` | Tablero de validación por mercado y familia (board-v1) | 2026-11-17 | `6eff7d3066cb…` | el tablero `board-v1`: C-03 (seguimiento), C-08 (evaluación posterior), la vista de una selección y `ia_selection_eval` |
 | `AD-C08` | `proto-ad-c08-v1` | Credibilidad de fuentes por tipo de hecho (credibility-v2) | 2026-11-17 | `7ae65569c4f3…` | solo la consola C-11 y este comando |
 | `AD-C09` | `proto-ad-c09-v1` | Medición de la extracción frente a etiquetas humanas de páginas enteras (extract-protocol-v1) | 2026-11-17 | `f0bd0d90c774…` | solo la consola C-11 y este comando |
@@ -116,6 +117,9 @@ docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD
 
 # AD-B14 · Córners y amarillas sin calibrador: el calibrador con todos los resultados y, donde no mejore, la cifra sin ajuste (IA-410)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B14 --fingerprint be60d616ab0d744ed9a31ad81c7ceb20772b15dbcf67643f7b6d1386253bba63 --reason "..." --confirm-owner
+
+# AD-B15 · Las cifras sin precio, corregidas con el nivel de cada liga (outcome-cal-v2): más de 2,5, ambos marcan y quién gana (IA-617)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B15 --fingerprint 2634f9d2cbe3ec7f622a96725010a51432ab3f921162e8d6e84438f9081d2654 --reason "..." --confirm-owner
 
 # AD-K02 · Tablero de validación por mercado y familia (board-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-K02 --fingerprint 6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1 --reason "..." --confirm-owner
