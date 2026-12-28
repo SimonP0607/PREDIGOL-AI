@@ -1,0 +1,63 @@
+# Taiwan Football Premier League, 台灣企業甲級足球聯賽 (provider league 589), season 2026/27. CTFA competition regulations of the league, version
+# of 15 October 2026, arts. 4.6, 7.2-7.3 and 26.1. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 589
+competition: Taiwan Football Premier League
+country: Chinese Taipei
+version: 1
+state: shadow
+pending: "One result is missing in the stored matches: AC Taipei v Hang Yuen of round 5 (provider fixture 1639382), put off and still NS on 27-dec-2026. The provider's table and the CTFA's own count it, a 1-1, so the checker does not compare; with it put in, the table is the same (points, goals, order). To be made active when the result is read."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the first two «AFC Challenge League Playoff», read as play-offs of the league, which has none this season (arts. 4.6, 7.3), and not the title. The regulation names no AFC competition nor how many places there are: only the title is told; nobody goes down."
+  tables:
+    - {labels: ["Taiwan Football Premier League"], teams: 8, places: {"1": title}}
+sources:
+  - publisher: Chinese Taipei Football Association (CTFA)
+    title: 2026/27台灣企業甲級足球聯賽競賽規程
+    url: https://www.ctfa.com.tw/attachments/article/8338/2026-27%E5%8F%B0%E7%81%A3%E4%BC%81%E6%A5%AD%E7%94%B2%E7%B4%9A%E8%B6%B3%E7%90%83%E8%81%AF%E8%B3%BD%E7%AB%B6%E8%B3%BD%E8%A6%8F%E7%A8%8B%E6%96%B0%E5%A2%9E%E6%BD%9B%E5%8A%9B%E7%90%83%E5%93%A1%E5%9C%8B%E7%B1%8D%E8%A6%8F%E5%AE%9A1151015.pdf
+    published: 2026-07-03
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 4.2, 4.6, 5.6, 7.2, 7.2.2, 7.2.3.2, 7.3, 26.1
+    edition: 15 October 2026
+  - publisher: Chinese Taipei Football Association (CTFA)
+    title: 第13屆第11次競賽籌備委員會會議記錄
+    url: https://www.ctfa.com.tw/attachments/article/8510/%E7%AC%AC13%E5%B1%86%E7%AC%AC11%E6%AC%A1%E7%AB%B6%E8%B3%BD%E7%B1%8C%E5%82%99%E5%A7%94%E5%93%A1%E6%9C%83%E6%9C%83%E8%AD%B0%E8%A8%98%E9%8C%84.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, no play-off and ten clubs in 2027/28
+tournaments:
+  - key: season
+    name: Taiwan Football Premier League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 8
+        schedule: other
+        matches_per_team: 21
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 7.2.3.2, matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: fair_play, note: "the higher fair play score"}
+            - lots
+          h2h: {mode: once}
+          note: "Art. 7.2.3.2 orders clubs level on points; it does not set the table during the season apart, nor say whether the head-to-head is run again among clubs still level."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: AFC club competitions, note: "art. 26.1: places go, as many as the AFC gives, to the champion, the runner-up, the President's Cup winner when it is played, and the 3rd"}
+        note: "Art. 7.2: three meetings of every pair; at most eight clubs (art. 4.2), eight this season. No club goes down and there is no play-off: the first eight keep their place, with the club certification, and the best two of the second division come up (arts. 4.6, 7.3)."
+gaps:
+  - topic: continental
+    reason: "Art. 26.1 gives the order of the clubs for the AFC places, not how many there are nor in which competition: the runner-up's is not coded."
+  - topic: relegation
+    reason: "The first eight keep their place only with the CTFA's club certification (art. 4.6); a club that does not get it is outside the table and is not coded."

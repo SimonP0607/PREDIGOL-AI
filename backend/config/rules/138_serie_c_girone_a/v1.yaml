@@ -1,0 +1,72 @@
+# Serie C - Girone A (provider league 138), season 2026/27. FIGC Comunicato Ufficiale N. 209/A of 06-05-2026, the new art. 49 c. 1 lett. c) NOIF
+# (paragraphs I-X), and N. 222/A of the same day (the second teams of Serie A clubs). Parameters only; the text is not reproduced.
+# One of the three groups of the division: files 138, 942 and 943 are the same but for the id, the names and the labels.
+# The promotion play-offs and the play-outs are not under the provider's groups: they are told in the zones and are not phases here.
+# The PDFs were read as text through a page reader, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 138
+competition: Serie C - Girone A
+country: Italy
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Comunicato Ufficiale N. 209/A - Modifica art. 49 NOIF
+    url: https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf
+    published: 2026-05-06
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (its paragraphs VI-IX wait for 2025/26 to end, the others are in force)
+    articles: "art. 49 c. 1 lett. c), paragraphs I-X"
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Comunicato Ufficiale N. 222/A - Seconde Squadre, disposizioni partecipazione al Campionato Serie C 2026/2027
+    url: https://files.figc.it/version/c:MWM3NDFkYTMtNTEzMC00:OTMyZGU1YzgtYzcwNi00/222%20-%20Seconde%20Squadre%20-%20Disposizioni%20partecipazione%20al%20Campionato%20Serie%20C%202026-2027.pdf
+    published: 2026-05-06
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the second teams of Serie A clubs
+    articles: "section I (promotion and relegation)"
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Norme Organizzative Interne della FIGC, Titolo III, aggiornato al C.U. 209/A del 06-05-2026
+    url: https://files.figc.it/view/acePublic/alias/contentid/1qzg5l96u12qfpnd689/0/tit3_noif_art_da47a70_------------aggiornato-al_CU209A_del_06-05-2026.pdf
+    checked_at: 2026-12-27
+    applies_to: home and away, and the points of a match
+    articles: "art. 51 cc. 1-2"
+tournaments:
+  - key: season
+    name: Serie C - Girone A
+    phases:
+      - key: league
+        name: Girone A
+        format: league
+        rounds: ["Girone A - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 49 c. 1 c) X a): a ranking among all the clubs level on points, two or more"}
+            - {criterion: h2h_goal_difference, note: "b), and named again as c): coded once (see gaps)"}
+            - {criterion: goal_difference, note: "d)"}
+            - {criterion: goals_for, note: "e)"}
+            - {criterion: goals_against_fewer, note: "f)"}
+            - {criterion: wins, note: "g)"}
+            - {criterion: away_wins, note: "after the fewest defeats, which cannot separate clubs level on points, wins and matches unless points were deducted"}
+            - {criterion: official_decision, note: "the last one, fewest home defeats, is not a criterion of the schema; X names no drawing of lots after it. The tie is left open here"}
+          h2h: {mode: once, requires_all_played: true}
+          note: "X orders the final table for the direct promotion, the direct relegation, the play-offs and the play-outs: no deciding match. It says nothing of the table during the season (see gaps)."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: winner of the group}
+          - {kind: promotion, from: 1, to: 1, target: Serie B, note: "I. A second team may go up, never to the division of its first team or above it (C.U. 222/A, I)"}
+          - {kind: playoff_place, from: 2, to: 2, target: "promotion play-offs, second national round", note: "II, IV B: seeded. One place in Serie B for the clubs of the three groups (I, V)"}
+          - {kind: playoff_place, from: 3, to: 3, target: "promotion play-offs, first national round", note: "II, IV A: seeded"}
+          - {kind: playoff_place, from: 4, to: 4, target: "promotion play-offs, second round of the group", note: "III B"}
+          - {kind: playoff_place, from: 5, to: 10, target: "promotion play-offs, first round of the group (5 v 10, 6 v 9, 7 v 8)", note: "III A: one match at the better placed club, which goes on if it ends level"}
+          - {kind: playoff_place, from: 11, to: 11, conditional: true, target: "promotion play-offs, first round of the group", note: "II: only when the winner of the Coppa Italia Serie C, or the club that takes its place, finished 4th to 10th in this group"}
+          - {kind: relegation_playoff, from: 16, to: 19, conditional: true, target: "play-out (16 v 19, 17 v 18)", note: "VIII-IX: two matches, the first at the worse placed; goals over both, then the better placed stays up. Not played when more than 8 points separate the two"}
+          - {kind: relegation, from: 18, to: 19, conditional: true, target: Serie D, note: "IX: with no play-out, the 19th when more than 8 points behind the 16th and the 18th when more than 8 behind the 17th"}
+          - {kind: relegation, from: 20, to: 20, target: Serie D, note: "VII: nine clubs of the three groups go down, three of them straight"}
+gaps:
+  - topic: tiebreak
+    reason: "X fixes the final table only: the order during the season is in none of the documents read, and the league's own site (lega-pro.com) could not be opened. Here the head-to-head waits until the clubs level have played all their matches with each other; until then goal difference decides. X names the head-to-head goal difference twice, as b) and as c) (perhaps a recount among the clubs still level): coded once. Fewest defeats and fewest home defeats are not criteria of the schema."
+  - topic: playoff
+    reason: "The play-offs (two rounds in each group in one match, two national rounds and a Final Four over two legs) and the play-outs are not phases of this file: in 2024/25 and 2025/26 the provider's group holds the matches of the table alone, and where it files them is not known. IV-VI also seed and draw across the three groups, which one group's table cannot tell."

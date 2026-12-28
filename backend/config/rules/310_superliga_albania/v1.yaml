@@ -1,0 +1,148 @@
+# Abissnet Superiore of Albania (provider league 310), season 2026/27. FSHF Rregullore e Veprimtarisë Sportive 2026-2027, arts. 19-27: ten
+# clubs, 27 rounds, then the points are halved (rounded down) and the table splits into a Play-Off (1-6, home and away) and a Play-Out (7-10,
+# three meetings). The last goes down, the 9th plays one match to stay and four clubs play for the last Conference League place.
+# Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 310
+competition: Superliga
+country: Albania
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26 in other leagues that split. The 3rd to the 6th of the Play-Off and the 1st and the 2nd of the Play-Out are told nothing: who plays for the last Conference League place depends on the cup winner (art. 19)."
+  tables:
+    - {labels: ["Kategoria Superiore"], teams: 10, places: {"1": title, "9": relegation_playoff, "10": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title, "2": conference_league}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 4, places: {"3": relegation_playoff, "4": relegation}}
+sources:
+  - publisher: Federata Shqiptare e Futbollit (FSHF)
+    title: Abissnet Superiore, Rregullore e Veprimtarisë Sportive 2026-2027
+    url: https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 1.1, 19.1-19.7, 20, 21.1-21.5, 22.4-22.7, 23.1-23.4, 24.1-24.6, 25.1, 26.1-26.3, 27.1-27.4
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 44, Albania: CH, CW, N2, N3"
+tournaments:
+  - key: season
+    name: Abissnet Superiore 2026/27
+    title: play_off
+    phases:
+      - key: regular
+        name: Regular season, three phases of nine rounds
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 27
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 23.4 a)"}
+            - {criterion: h2h_goal_difference, note: "art. 23.4 b)"}
+            - {criterion: goal_difference, note: "art. 23.4 c)"}
+            - {criterion: goals_for, note: "art. 23.4 d)"}
+            - {criterion: lots, note: "art. 23.4 e)"}
+          h2h: {mode: once}
+          note: "Arts. 23.2-23.4: one list for the table the FSHF keeps through the season; the head-to-head counts the matches already played."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Play-Off, note: "arts. 21.3, 22.4"}
+          - {kind: next_phase, from: 7, to: 10, target: Play-Out, note: "arts. 21.3, 22.4"}
+        note: "Art. 21: every club against every other once in each phase; the fixtures of the third (rounds 19-27) follow the places after the second."
+      - key: play_off
+        name: Play-Off (places 1 to 6)
+        format: league
+        rounds: ["Championship Group - *", "Championship Round - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [regular]
+        halved: {odd: down, matches: false}
+        ranking: &split
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 24.6 a), the matches of the phase"}
+            - {criterion: h2h_goal_difference, note: "art. 24.6 b), the matches of the phase"}
+            - {criterion: goal_difference, note: "art. 24.6 c), the whole phase"}
+            - {criterion: h2h_goals_for, note: "art. 24.6 d), the matches of the phase between them"}
+            - {criterion: lots, note: "art. 24.6 e)"}
+          in_progress:
+            - h2h_points
+            - h2h_goal_difference
+            - goal_difference
+            - h2h_goals_for
+            - {criterion: prior_phase_rank, note: "arts. 22.4, 24.1: of clubs level once the points are halved, the better placed after the 27 rounds goes first"}
+          h2h: {mode: once}
+          note: "Arts. 22.4, 22.7, 24.1, 24.5: the clubs start with half the points of the 27 rounds, rounded down, and with no goals; only the matches of the phase count after that."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 25.1"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "art. 19.1 a)"}
+          - {kind: continental, from: 2, to: 2, conditional: true, target: UEFA Conference League, note: "art. 19.1 b); the cup winner has another place (19.1 c)"}
+          - {kind: playoff_place, from: 3, to: 6, conditional: true, target: semi-finals for the last Conference League place, note: "arts. 19.2-19.7: which of them play depends on where the cup winner finishes; the 6th does not when it is a club of the Play-Out or of another division, the 3rd does not when the cup winner is among the first three"}
+        note: "Arts. 21.4, 22.5, 24.2: ten rounds, home and away."
+      - key: play_out
+        name: Play-Out (places 7 to 10)
+        format: league
+        rounds: ["Relegation Group - *", "Relegation Round - *"]
+        teams: 4
+        schedule: other
+        matches_per_team: 9
+        carries: [regular]
+        halved: {odd: down, matches: false}
+        ranking: *split
+        zones:
+          - {kind: playoff_place, from: 1, to: 2, conditional: true, target: semi-final for the last Conference League place, note: "arts. 19.2-19.7: the 1st, or the 2nd when the cup winner is a club of the Play-Out or of another division"}
+          - {kind: relegation_playoff, from: 3, to: 3, target: one match against the losing finalist of the play-off of the Kategoria e Parë, note: "arts. 26.2, 27.1"}
+          - {kind: relegation, from: 4, to: 4, target: Kategoria e Parë, note: "art. 26.1"}
+        note: "Arts. 21.5, 24.3: nine rounds, home, away and home, so three meetings of each pair."
+      - key: conference_semifinals
+        name: Semi-finals for the last Conference League place
+        format: knockout
+        rounds: ["Conference League Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: higher_seed
+          level: [better_league_position]
+          seeding: "by the places of the Play-Off and the Play-Out, a table for each place of the cup winner (arts. 19.2-19.7); at the better placed club"
+        note: "Art. 19: no extra time, a level match goes to the better placed club. Label expected, not seen yet."
+      - key: conference_final
+        name: Final for the last Conference League place
+        format: knockout
+        rounds: ["Conference League Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "the two winners, at a stadium the FSHF chooses (art. 19)"
+        note: "Label expected, not seen yet."
+      - key: relegation_match
+        name: Match for a place in the Superiore
+        format: knockout
+        rounds: ["Relegation - Final", "Relegation Round"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: higher_division
+          level: [extra_time, penalties]
+          seeding: "the 3rd of the Play-Out (9th) v the losing finalist of the play-off of the Kategoria e Parë, at the club of the Superiore (arts. 26.2, 27.1)"
+        note: "Arts. 26.2, 27.3-27.4: extra time is 2 x 15 minutes; the winner plays in the Superiore next season. Label expected, not seen yet."
+gaps:
+  - topic: format
+    reason: "The format is new this season and the provider has no match yet after round 27: the labels of the Play-Off, the Play-Out and the three knock-out ties are the ones expected. In 2025/26 it filed the match for a place in the Superiore as «Final» and two rounds of the second division as «Quarter-finals» and «Semi-finals» of this league; they are not used here, as this season's ties could come under the same names."
+  - topic: tiebreak
+    reason: "Arts. 22.4 and 24.1 put the better placed of the 27 rounds first among clubs level once the points are halved, and art. 24.6 gives another list without it: coded as the order while the phase is played and as the final order. Neither says how the head-to-head works for three or more clubs."
+  - topic: continental
+    reason: "Who plays the semi-finals for the third Conference League place depends on the cup winner's place (arts. 19.2-19.7); the pairings are not coded one by one."

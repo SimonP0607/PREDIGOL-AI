@@ -1,0 +1,55 @@
+# V.League 1 (provider league 340), season 2026/27 (provider key 2027). VPF, Điều lệ Giải bóng đá Vô địch Quốc gia LPBank 2026/27, arts. 3 and
+# 25-28. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 340
+competition: V.League 1
+country: Vietnam
+version: 1
+state: shadow
+pending: "The provider has no match and no table of season 2027 on 27-dec-2026, so its calendar and its table could not be checked. The regulation is clear; with it the table of 2025/26 comes out as the provider's. To be made active when the matches come and the checker agrees."
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Vietnam Professional Football JSC (VPF)
+    title: Điều lệ Giải bóng đá Vô địch Quốc gia LPBank 2026/27
+    url: https://vpf.vn/wp-content/uploads/2026/08/2026-08-26-Dieu-le-Giai-VDQG-LPBank-2026-27.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 3, 25, 26.1, 26.2.1, 26.2.2, 27.1, 27.2, 28
+    edition: update no. 1; it prints 24 September 2025
+tournaments:
+  - key: season
+    name: V.League 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 26.2.2 b), matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: goal_difference, note: "art. 26.2.2 c), all matches"}
+            - goals_for
+            - away_goals_for
+            - {criterion: disciplinary_points, note: "art. 26.2.2 d): yellow 1, second yellow 3, direct red 3, yellow then direct red 4; fewer ranks higher"}
+            - {criterion: playoff, when: decisive, note: "art. 26.2.2 f): a match between the two clubs when a medal place or relegation depends on it; lots for any other place (e)"}
+          in_progress:
+            - {criterion: goal_difference, note: "art. 26.2.1 b)"}
+            - goals_for
+            - away_goals_for
+          h2h: {mode: reapply}
+          note: "Art. 26.2.1 ranks the table after each round, with no head-to-head: clubs still level share the place and are listed by name. Art. 26.2.2 makes the final one: the head-to-head is run again among the clubs still level."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 27.1 a); b): it plays the national Super Cup at home"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: AFC club competitions, note: "art. 27.2: first place for the champion, second for the runner-up; a club without the AFC licence is replaced by the next ones among the first seven"}
+          - {kind: relegation, from: 13, to: 14, target: V.League 2, note: "art. 27.1 c): the National First Division of 2027/28; no play-off"}
+gaps:
+  - topic: continental
+    reason: "Art. 27.2 gives two AFC places in order without naming the competition of each, and one place in the AFF club competition for the champion (the other is the cup winner's); they depend on the licence, and other cases are for the federation."

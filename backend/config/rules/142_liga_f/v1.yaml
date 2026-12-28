@@ -1,0 +1,76 @@
+# Liga F Moeve (provider league 142 «Primera División Femenina», Spain), season 2026/27. RFEF, competition norms of the women's first
+# division 2026-2027, articles 6-11 and 14. Parameters only; the text is not reproduced.
+# 16 clubs, home and away; the first is the champion and the last two go down; no play-off.
+# The PDF was read as text through a page reader that does not keep the file, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 142
+competition: Liga F
+country: Spain
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the 1st and the 2nd «CL women» and the 3rd «women Qualifying»: no reader takes them for the Champions League, and the champion's place is not told. The three places are UEFA's list. The last two go down, as it words them."
+  tables:
+    - {labels: ["Primera División Femenina"], teams: 16, places: {"1": title, "2-3": champions_league, "15-16": relegation}}
+sources:
+  - publisher: Real Federación Española de Fútbol
+    title: Normas reguladoras y bases de competición del Campeonato Nacional de Liga de Primera División de Fútbol Femenino, temporada 2026-2027
+    url: https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_Division_FF.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 6, 7, 8.1-8.5, 9, 10, 11, 14
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 2, Spain: CH RU N3"
+  - publisher: Liga Profesional de Fútbol Femenino (Liga F)
+    title: Clasificación Liga F Moeve 2026-27, the official table while the season is played
+    url: https://ligaf.es/clasificacion/primera_division_femenina
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the order after 14 matches each
+tournaments:
+  - key: season
+    name: Liga F 2026/27
+    phases:
+      - key: league
+        name: Liga
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 10, more than two clubs: a table of the matches between them only; the next criterion only for two clubs still level in it"}
+            - h2h_goal_difference
+            - goal_difference
+            - goals_for
+            - {criterion: fair_play, note: "better place in the fair-play classification"}
+            - {criterion: playoff, note: "match on neutral ground designated by the RFEF; art. 10 lists it for two clubs"}
+          tiebreakers_if_two:
+            - {criterion: h2h_goal_difference, note: "art. 10, two clubs"}
+            - goal_difference
+            - goals_for
+            - fair_play
+            - playoff
+          h2h: {mode: restart, requires_all_played: true}
+          note: "Art. 10 orders the clubs level at the end of the championship. Two clubs still level in the table of three or more are compared on their own two matches (restart): the Primera Federación has the same text and so ended its Group 1 in 2025/26. Until every match between the level clubs is played, goal difference and goals scored: Liga F's own table of 27-dec-2026 has that order."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 8.1"}
+          - {kind: continental, from: 1, to: 3, conditional: true, target: UEFA Women's Champions League, note: "art. 8.2: the best placed, as many as UEFA gives Spain; UEFA women's list for 2027/28, 2 Spain: CH RU N3"}
+          - {kind: relegation, from: 15, to: 16, target: Primera Federación Femenina, note: "art. 8.5; a club excluded or withdrawn is placed last with no points and takes one of the two places (art. 11)"}
+gaps:
+  - topic: tiebreak
+    reason: "Art. 10 gives the order at the end of the championship only. Liga F's table of 27-dec-2026 orders level clubs by goal difference, but its level clubs had met once and the head-to-head gave the same order: it does not prove which of the two it uses. Nor does the article say what follows when three or more clubs stay level in the table between them."
+  - topic: continental
+    reason: "Art. 8.2 leaves the number of places to UEFA; its list for 2027/28 is provisional and does not say here in which round each one enters. The zone is conditional and never certified from the table."
+  - topic: relegation
+    reason: "Art. 14 sends a vacancy to the coordination agreement of the RFEF and Liga F, which is not in the document: whether a relegated club can stay is not known."
+notes:
+  - "The places of the Copa de la Reina and of the Supercopa are fixed in the bases of those competitions (arts. 8.3 and 8.4), not here."
+  - "Art. 9: a reserve side cannot be in the division of its first team."

@@ -1,0 +1,164 @@
+# Liga Bantrab, Liga Nacional de Fútbol de Guatemala (provider league 339), season 2026 = Torneo de Apertura 2026 and Torneo de Clausura 2027.
+# FEDEFUT, Acuerdo CEF-024-2026 (10-07-2026): Reglamento de Competencia 2026-2027, art. 39, and its Anexo I (Sistema de Competencia), arts. 1-5,
+# 8-12, 18-21 and 23. Parameters only; the text is not reproduced.
+# 12 clubs, home and away in each tournament (22 matches); six go on: the first two to the semi-finals, the others to a round before them. The
+# last two of the accumulated table go down.
+# The PDF is a scan without text: it was read through a text recognition, so there is no SHA-256; the numbers were checked against the calendar.
+schema: competition-rules/1
+league_id: 339
+competition: Liga Nacional
+country: Guatemala
+version: 1
+state: shadow
+pending: "One match keeps the provider's table from being this one: Mixco v Comunicaciones (matchday 7), awarded 3-0 to Mixco by the league's disciplinary body (acta T.A. 16-2026-2027). The provider marks it AWD with no score and its table counts a 1-1 (Mixco 36 points and 4th, Comunicaciones 30). With decisions/2026.yaml this file gives the league's own table, points, goals and order (ligagt.org/table/actual: Mixco 38 and 3rd). Compare again when the provider corrects it, or with its table of the Clausura."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: none
+  note: "The provider writes no words on its Apertura table. «Clausura» is the label expected for the second one. No tournament's table relegates anybody: the accumulated one does, and the provider does not give it."
+  tables:
+    - {labels: ["Apertura", "Clausura"], teams: 12, places: {"1-6": next_phase}}
+sources:
+  - publisher: Federación Nacional de Fútbol de Guatemala (FEDEFUT) / Liga Nacional de Fútbol de la República de Guatemala
+    title: Reglamento de Competencia de la Liga Nacional de Fútbol de la República de Guatemala para la Temporada Oficial 2026-2027, con el Anexo I, Sistema de Competencia
+    url: https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf
+    checked_at: 2026-12-27
+    applies_to: Torneo de Apertura 2026 and Torneo de Clausura 2027
+    articles: "art. 39; Anexo I, arts. 1-5, 7-12, 18-21, 23"
+    edition: Acuerdo CEF-024-2026
+  - publisher: Liga Nacional de Fútbol de la República de Guatemala
+    title: Clasificación, Liga Mayor
+    url: https://ligagt.org/table/actual/
+    checked_at: 2026-12-27
+    applies_to: the final table of the classification phase of the Apertura 2026
+tournaments:
+  - key: apertura
+    name: Torneo de Apertura 2026
+    phases:
+      - key: clasificacion
+        name: Fase de Clasificación
+        format: league
+        rounds: ["Apertura - [0-9]*"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &clasificacion
+          tiebreakers:
+            - {criterion: goal_difference, note: "Anexo I, art. 2.1"}
+            - {criterion: goals_for, note: "art. 2.2"}
+            - {criterion: away_goals_for, note: "art. 2.3"}
+            - {criterion: wins, note: "art. 2.4"}
+            - {criterion: away_wins, note: "art. 2.5"}
+            - {criterion: h2h_points, note: "art. 2.6: the direct results between the level clubs; how they are counted is not said"}
+            - {criterion: fair_play, note: "art. 2.7; art. 18 counts 1 point a caution, 2 a double caution and 3 a sending-off, fewest first"}
+            - {criterion: lots, note: "art. 2.8, before the league's Executive Committee"}
+          h2h: {mode: once}
+          note: "Anexo I, art. 2: one list for two or more clubs, for the table at the end of the phase."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "Anexo I, art. 3"}
+          - {kind: next_phase, from: 3, to: 6, target: clasificación a semifinal, note: "Anexo I, arts. 3 and 9: 3rd v 6th and 4th v 5th"}
+      - key: clasificacion_a_semifinal
+        name: Clasificación a Semifinal
+        format: knockout
+        rounds: ["Apertura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "3rd v 6th and 4th v 5th; the better placed at home in the second leg (Anexo I, arts. 5 and 9)"
+        note: "Art. 8.1: goal difference of the two matches, then the better place in the classification phase."
+      - key: semifinales
+        name: Semifinal
+        format: knockout
+        rounds: ["Apertura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "1st v the worse placed of the two winners, 2nd v the better placed; the better placed at home in the second leg (Anexo I, arts. 5 and 10)"
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Apertura - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [aggregate, extra_time, penalties]
+          seeding: "the two semi-final winners; the better placed at home in the second leg (Anexo I, arts. 5 and 11)"
+        note: "Art. 8.2: goal difference of the two matches, 30 minutes of extra time, penalties. The winner is the champion of the tournament (art. 12)."
+  - key: clausura
+    name: Torneo de Clausura 2027
+    phases:
+      - key: clasificacion
+        name: Fase de Clasificación
+        format: league
+        rounds: ["Clausura - [0-9]*"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: *clasificacion
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "Anexo I, art. 3"}
+          - {kind: next_phase, from: 3, to: 6, target: clasificación a semifinal, note: "Anexo I, arts. 3 and 9. A club that goes down by the accumulated table loses its place here: the best of the others comes in and the six are ordered again (art. 20)"}
+      - key: clasificacion_a_semifinal
+        name: Clasificación a Semifinal
+        format: knockout
+        rounds: ["Clausura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "as in the Apertura (Anexo I, arts. 5 and 9)"
+        note: "Labels expected, as the provider's Apertura ones: it lists only the 22 matchdays of the Clausura so far."
+      - key: semifinales
+        name: Semifinal
+        format: knockout
+        rounds: ["Clausura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "as in the Apertura (Anexo I, arts. 5 and 10)"
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Clausura - Final", "Clausura - Play Offs"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [aggregate, extra_time, penalties]
+          seeding: "as in the Apertura (Anexo I, arts. 5 and 11)"
+        note: "'Clausura - Play Offs' in case the provider files a leg under it, as it did in the Clausura 2026."
+tables:
+  - key: acumulada
+    name: Tabla de Posiciones Acumulada
+    kind: aggregate
+    counts: ["apertura.clasificacion", "clausura.clasificacion"]
+    ranking: *clasificacion
+    zones:
+      - {kind: relegation, from: 11, to: 12, target: Primera División de No Aficionados, note: "Anexo I, art. 20: the 11th and the 12th go down straight; winning the Apertura does not save a club"}
+    note: "Anexo I, art. 20: the points of the two classification phases, with the tie-breakers of art. 2. Two clubs come up (art. 21)."
+gaps:
+  - topic: continental
+    reason: "Anexo I, art. 23: up to four places in the Central American Cup 2027, unless Concacaf decides otherwise: the champions, then the runners-up, and the accumulated table only orders them and fills the places left by a club that repeats. The press says Guatemala has three for 2027 (emisorasunidas.com, 20-12-2026). No place is written on the table."
+  - topic: tiebreak
+    reason: "Art. 2 orders the table at the end of the phase; the order while it is played is not fixed. Its sixth criterion, the direct results, is coded as the points between the level clubs."
+notes:
+  - "Apertura 2026: Xelajú champion, Municipal runner-up. Art. 23 gives the champion a place in the Central American Cup 2027 unless it goes down (art. 20); the runner-up's depends on the Clausura and on how many places Concacaf gives."

@@ -1,0 +1,93 @@
+# Liga Leumit, the second division (provider league 382), season 2026/27. IFA Championship Regulations (men), August 2026 version, arts. 7,
+# 49-50 and 53: 30 matches, then an upper play-off (1-8) and a lower play-off (9-16), one round each, and a test match for the 14th.
+# The same document and the same ranking as Ligat ha'Al (383_ligat_haal).
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 382
+competition: Liga Leumit
+country: Israel
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The first eight go to the upper play-off, told as the next phase of the league: its first two go up. The labels of the groups are the ones the provider used in 2024/25 and 2025/26, and their usual variants."
+  tables:
+    - {labels: ["Liga Leumit"], teams: 16, places: {"1-8": next_phase, "14": relegation_playoff, "15-16": relegation}}
+    - {labels: ["*Promotion Group", "*Promotion Round", "*Championship Group", "*Championship Round"], teams: 8, places: {"1-2": promotion}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 8, places: {"6": relegation_playoff, "7-8": relegation}}
+sources:
+  - publisher: Israel Football Association
+    title: Men's Championship Regulations, August 2026 version
+    url: https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "arts. 4b, 7(b), 49, 50(a)-(c), 51(a), 53(a)-(d), 57"
+    edition: "August 2026"
+tournaments:
+  - key: season
+    name: Liga Leumit
+    phases:
+      - key: regular
+        name: Regular season
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking: &ifa
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 50(c)(1)-(2)"}
+            - {criterion: wins, note: "art. 50(c)(3)"}
+            - {criterion: goals_for, note: "art. 50(c)(4)"}
+            - {criterion: official_decision, note: "art. 50(c)(5): the same order on the matches between the tied clubs only (whether the points between them come first is not said, so the tie is left open); (6) for the title, promotion, relegation or a final place: one deciding match on neutral ground, extra time and penalties; (7) for the play-off draw: the places of the previous season"}
+          note: "Art. 50 ranks every league table; it does not distinguish the table while the season is played."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: Upper play-off, note: "art. 53(a)(1)"}
+          - {kind: next_phase, from: 9, to: 16, target: Lower play-off, note: "art. 53(a)(2)"}
+      - key: upper_playoff
+        name: Upper play-off
+        format: league
+        rounds: ["Promotion Group - *", "Promotion Round - *", "Championship Group - *", "Championship Round - *"]
+        teams: 8
+        schedule: single_round_robin
+        matches_per_team: 7
+        carries: [regular]
+        ranking: *ifa
+        note: "Art. 53(a)(3)-(4): one round; the places after the regular season decide who has the home matches. Points and goals of the regular season carried in full, as in 2024/25 and 2025/26 (see gaps: the regulation does not say it). Label 'Promotion Group - N' as the provider used it then."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 51(a): first of the table of its league"}
+          - {kind: promotion, from: 1, to: 2, target: "Ligat ha'Al", note: "art. 53(b)"}
+      - key: lower_playoff
+        name: Lower play-off
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 8
+        schedule: single_round_robin
+        matches_per_team: 7
+        carries: [regular]
+        ranking: *ifa
+        note: "Art. 53(a)(3): one round. Points and goals of the regular season carried in full, as in 2024/25 and 2025/26 (see gaps). Label 'Relegation Round - N' as the provider used it then."
+        zones:
+          - {kind: relegation_playoff, from: 6, to: 6, target: Test match, note: "art. 53(d): place 14 at the end of the lower play-off"}
+          - {kind: relegation, last: 2, target: Liga Alef, note: "art. 53(c): places 15 and 16 at the end of the lower play-off"}
+      - key: test_match
+        name: Test match for a place in Liga Leumit
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: []
+          seeding: "the 14th v the winner of the Liga Alef promotion play-off, on a neutral ground set by the League and Cup Committee (art. 53(d))"
+        note: "The winner plays in Liga Leumit next season. A level match is settled as section 7 of the State Cup regulations says, which was not read. Label as the provider used it in 2024/25 (one match); it was not played in 2025/26."
+gaps:
+  - topic: table
+    reason: "Art. 53 says the clubs are ranked at the end of each play-off but not whether the points and goals of the regular season are carried into it. They are coded as carried in full because the league did so in 2024/25 and 2025/26: the group tables count 37 matches a club."
+  - topic: tiebreak
+    reason: "Art. 50(c)(5) re-applies 'the same order of priorities' to the matches between the tied clubs (whether the points between them come first is not said); it is left open after goals scored, as are the deciding match (6) and the previous-season order for the play-off draw (7)."
+  - topic: relegation
+    reason: "Art. 4b sends down one level a club that fails the financial or youth conditions, without replacing it while the league keeps an even number of at least 12, and art. 57 lets the committee fill a vacancy: neither is coded."

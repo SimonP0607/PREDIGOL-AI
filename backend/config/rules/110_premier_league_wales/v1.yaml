@@ -1,0 +1,170 @@
+# Novira Cymru Premier (provider league 110, "Premier League" of Wales), season 2026/27. FAW Novira Cymru Premier Rules 2026/27, rules 15 and 16,
+# and Men's Pyramid Regulations 2026/27, reg. 3 (f): 16 clubs, 30 rounds, then three conferences with all the points (1-6 and 11-16, five
+# rounds; 7-10, three), the European Play-Offs, two relegated and a play-off for the 14th. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 110
+competition: Premier League
+country: Wales
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the words of its table and the style it used in 2025/26. The 2nd to the 7th are told nothing: who plays the European Play-Offs depends on the Welsh Cup winner."
+  tables:
+    - {labels: ["Premier League"], teams: 16, places: {"1": title, "14": relegation_playoff, "15-16": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Conference League Group", "*Conference League Round"], teams: 4, places: {}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"4": relegation_playoff, "5-6": relegation}}
+sources:
+  - publisher: Football Association of Wales (FAW)
+    title: Novira Cymru Premier Rules 2026/27
+    url: https://d3ltsdzld9nilp.cloudfront.net/20260810160450/Cymru-Premier-Rules-26-27.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (linked from faw.cymru/handbook)
+    articles: rules 15.1, 15.3-15.8, 15.10, 16.1, 16.2, 16.3, 16.4-16.7
+  - publisher: Football Association of Wales (FAW)
+    title: Men's Pyramid Regulations 2026/27
+    url: https://d3ltsdzld9nilp.cloudfront.net/20260810160451/Mens-Pyramid-Regulations-26-27-.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (linked from faw.cymru/handbook)
+    articles: regs. 2 (d), 2 (f), 3 (a), 3 (d), 3 (f)(i)(a)-(k), 3 (g)
+  - publisher: Football Association of Wales (FAW)
+    title: "The new structure: how the Novira Cymru Premier will work"
+    url: https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/
+    checked_at: 2026-12-27
+    applies_to: "season 2026/27: the three conferences, the three European places, relegation"
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 54, Wales: CH, CW, N2"
+tournaments:
+  - key: season
+    name: Novira Cymru Premier 2026/27
+    title: final
+    phases:
+      - key: phase_1
+        name: Phase 1 (rounds 1 to 30)
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking: &faw
+          tiebreakers:
+            - {criterion: goal_difference, note: "rule 15.8.1, all the matches of both phases"}
+            - {criterion: goals_for, note: "rule 15.8.2, all the matches of both phases"}
+            - {criterion: h2h_points, note: "rule 15.8.3"}
+            - {criterion: h2h_goal_difference, note: "rule 15.8.4"}
+            - {criterion: h2h_goals_for, note: "rule 15.8.5"}
+            - {criterion: h2h_away_goals_for, note: "rule 15.8.6"}
+            - {criterion: wins, note: "rule 15.8.7"}
+            - {criterion: away_wins, note: "rule 15.8.8"}
+            - {criterion: disciplinary_points, note: "rule 15.8.9: the lower total of yellow and red cards"}
+            - {criterion: playoff, when: complete, note: "rule 15.8.10: in the format the FAW directs"}
+          h2h: {mode: once}
+          note: "Rule 15.8: one list for clubs level on points in either phase."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Championship Conference (places 1 to 6 at the end), note: "rule 15.3"}
+          - {kind: next_phase, from: 7, to: 10, target: Play-Off Conference (places 7 to 10 at the end), note: "rule 15.3"}
+          - {kind: next_phase, from: 11, to: 16, target: Relegation Conference (places 11 to 16 at the end), note: "rule 15.3"}
+        note: "Rule 15.3: every club against every other, home and away."
+      - key: championship_conference
+        name: Phase 2, Championship Conference
+        format: league
+        rounds: ["Championship Group - *", "Championship Round - *"]
+        teams: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [phase_1]
+        ranking: *faw
+        note: "Rules 15.3-15.5: the points of Phase 1 go on; the 1st to the 3rd have most of the matches at home. The places are in table 'final'. Label expected: the style of 2025/26 and the words of the provider's table."
+      - key: playoff_conference
+        name: Phase 2, Play-Off Conference
+        format: league
+        rounds: ["Conference League Group - *", "Conference League Round - *"]
+        teams: 4
+        schedule: single_round_robin
+        matches_per_team: 3
+        carries: [phase_1]
+        ranking: *faw
+        note: "Rules 15.3-15.5: the points of Phase 1 go on; the 7th and the 8th have most of the matches at home. Label expected, from the words of the provider's table («Conference League Group»)."
+      - key: relegation_conference
+        name: Phase 2, Relegation Conference
+        format: league
+        rounds: ["Relegation Group - *", "Relegation Round - *"]
+        teams: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [phase_1]
+        ranking: *faw
+        note: "Rules 15.3-15.5: the points of Phase 1 go on; the 11th to the 13th have most of the matches at home. Label expected, as in the Championship Conference."
+      - key: european_quarterfinals
+        name: European Play-Offs, quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals", "Conference League Play-offs - 1st Round", "Conference League Play-offs - Quarter-finals"]
+        schedule: ties
+        knockout: &european
+          legs: 1
+          pairing: by_rank
+          home: higher_seed
+          level: [penalties]
+          seeding: "by the league places, a table for each place of the Welsh Cup winner (rules 16.2.4, 16.3.4); at the higher placed club (16.6)"
+        note: "Rules 16.2.4, 16.7: one tie, two when the Welsh Cup winner is 8th or below; a draw after 90 minutes goes to penalties, with no extra time."
+      - key: european_semifinals
+        name: European Play-Offs, semi-finals
+        format: knockout
+        rounds: ["Semi-finals", "Conference League Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout: *european
+        note: "Rules 16.2.4, 16.6-16.7. Labels as the provider used them in 2025/26 and 2024/25."
+      - key: european_final
+        name: European Play-Offs, final
+        format: knockout
+        rounds: ["Final", "Conference League Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: higher_seed
+          level: [penalties]
+          seeding: "the two semi-final winners, at the higher placed club (rules 16.2.5, 16.6)"
+        note: "The winner plays the UEFA Conference League. Labels as the provider used them in 2025/26 and 2024/25."
+      - key: relegation_playoff
+        name: Play-off of the 14th against a club of Tier 2
+        format: knockout
+        rounds: ["Relegation - Final", "Relegation Round"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: lower_division
+          level: [penalties]
+          seeding: "the 14th v the winner of the two-legged tie between the runners-up of the Cymru North and the Cymru South, at the Tier 2 club (reg. 3 (f)(i)(c)-(h))"
+        note: "Reg. 3 (f)(i)(g)-(j): one match, level after 90 minutes goes to penalties; the winner plays in the Cymru Premier next season; both need the Tier 1 licence. Label expected, not seen yet."
+tables:
+  - key: final
+    name: Final table
+    kind: aggregate
+    counts: ["season.phase_1", "season.championship_conference", "season.playoff_conference", "season.relegation_conference"]
+    within: ["season.championship_conference", "season.playoff_conference", "season.relegation_conference"]
+    ranking: *faw
+    zones:
+      - {kind: champion, from: 1, to: 1, note: "rule 15.7"}
+      - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "rule 16.1: with a UEFA licence, otherwise the next highest eligible club"}
+      - {kind: playoff_place, from: 2, to: 7, conditional: true, target: European Play-Offs for a UEFA Conference League place, note: "rule 16.2, three UEFA places: the Welsh Cup winner has the other Conference League place and does not play them; licences required (16.5)"}
+      - {kind: relegation_playoff, from: 14, to: 14, target: one match against a club of the Cymru North or the Cymru South, note: "Pyramid Regulations, reg. 3 (f)(i)(g)-(j)"}
+      - {kind: relegation, from: 15, to: 16, target: Cymru North or Cymru South, note: "Pyramid Regulations, reg. 3 (f)(i)(a)"}
+    note: "Rule 15.6: no club of a lower conference can finish above one of a higher conference, whatever the points."
+gaps:
+  - topic: format
+    reason: "The format is new this season: the provider's labels of the three conferences and of the play-off of the 14th are not known yet; the ones expected are written."
+  - topic: continental
+    reason: "Three places for 2027/28 (UEFA's list, row 54; rule 16.2). Who plays the European Play-Offs and against whom depends on the league place of the Welsh Cup winner and on the UEFA licences; the pairings are not coded one by one."
+  - topic: relegation
+    reason: "The FAW may change how many go down to keep the size of the divisions or where a club loses its licence (Pyramid Regulations, regs. 2 (f), 3 (g)): never certified from the table alone in those cases."

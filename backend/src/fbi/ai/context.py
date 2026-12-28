@@ -684,10 +684,7 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (887, 2026): frozenset({"relegation"}),
     (100, 2026): frozenset({"relegation"}),
     (588, 2026): frozenset({"europe"}),
-    (699, 2026): frozenset({"promotion"}),
     (322, 2026): frozenset({"relegation"}),
-    (387, 2026): frozenset({"europe"}),
-    (492, 2026): frozenset({"relegation"}),
     (589, 2026): frozenset({"playoff"}),
     (327, 2026): frozenset({"europe"}),
 }
@@ -767,17 +764,12 @@ IA-499, the same day: six more, all told by their rulebooks. Three say who goes 
 and the Saudi Pro League (its federation's decision of 29-abr-2026: the first five too). Three say only the title and the relegation, because
 how the federation shares the places of 2027/28 is not published: the UAE, Qatar and Thailand.
 
-IA-605, on 27-dic-2026: six of the 43 leagues of the first batch of the prediction markets, read that day against their 2026-27 season.
+IA-605, on 27-dic-2026: three of the 43 leagues of the first batch of the prediction markets, read that day against their 2026-27 season. There
+were six: the places of Women's Super League 2, the Tweede Divisie and the Jordanian Pro League are told by their rulebooks since IA-610.
 
 * M-League of Myanmar (588, 2026): the 1st is worded «AFC Challenge League»; no source read gives Myanmar's places of 2027/28, and in 2026/27
   the 2nd had one too.
-* Women's Super League 2 (699, 2026): the 2nd is worded «WSL (Promotion)» and the 3rd nothing. The 2nd and the 3rd play each other, and the
-  winner plays the 13th of the WSL (the league's regulations and fixture dates of 2026-27): a distance from below would skip the 3rd.
 * Jamaica Premier League (322, 2026): the 13th and the 14th are worded «Relegation», as in 2025-26; no page of 2026-27 says how many go down.
-* Jordanian Pro League (387, 2026): the 2nd is worded «AFC Champions League 2 (Qualification)». That place is the cup winner's, and the
-  runner-up's only when the champion won the cup too (the federation's regulation of 2026-27).
-* Tweede Divisie (492, 2026): the 16th to the 18th are worded as a play-off and a relegation. They are counted among the 16 first teams alone
-  (KNVB, «Promotie- en degradatieregeling 2026/'27»): each Jong side that ends down there moves the places up one.
 * Taiwan Football Premier League (589, 2026): the 1st and the 2nd are worded «AFC Challenge League Playoff», which reads as the league's own
   play-off. It has none, and the champion alone goes.
 
@@ -800,7 +792,6 @@ ZONE_PLACES: Final[dict[tuple[int, int], dict[str, int]]] = {
     (219, 2026): {"relegation": 2},
     (89, 2026): {"promotion": 2},
     (278, 2026): {"europe": 1},
-    (368, 2026): {"europe": 1},
     (702, 2026): {"playoff": 16},
 }
 """IA-362: how many places a zone has in a competition's season when the provider words more rows for it than the regulations give, by
@@ -818,7 +809,7 @@ nothing is told of them: not the zone, not a distance to it from a side above. A
   mogen promoveren»); the play-off is the four period winners and the two best-placed sides with no period title and no Jong side, not
   the 3rd to the 8th (voetbalnederland.com and sparenti.nl, read on 13-dic-2026). The measurement of that day told «Emmen es 7.º, en
   puestos de playoff de ascenso». The two straight places keep their words.
-* Malaysia Super League and Singapore Premier League 2026-27 (278 and 368, 2026), IA-605: the provider words the 2nd «AFC Champions League 2».
+* Malaysia Super League 2026-27 (278, 2026), IA-605: the provider words the 2nd «AFC Champions League 2».
   That place is the cup winner's, and passes to the league only when the champion won the cup too (read on 27-dic-2026): the 1st alone.
 * Premier League 2 of England 2026-27 (702, 2026), IA-606: the 17th to the 24th are worded with a play-off, the Professional Development
   League's and not its own (premierleague.com, the competition's page of 2026-27; read on 27-dic-2026): the first 16 alone."""

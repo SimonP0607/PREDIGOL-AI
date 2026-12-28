@@ -1,0 +1,76 @@
+# Ninja A-League Women (provider league 190 «A-League Women», Australia), season 2026/27. APL official web page «Official Documents and Rules»,
+# section 4, Ninja A-League Women 2026/27 Competition Rules Summary. Parameters only; the text is not reproduced.
+# 11 clubs, home and away over 22 rounds with two byes each: 20 matches a club, 110 in all; then the first six play the finals series.
+schema: competition-rules/1
+league_id: 190
+competition: A-League Women
+country: Australia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Australian Professional Leagues
+    title: "Official Documents and Rules, section 4: Ninja A-League Women 2026/27 Competition Rules Summary"
+    url: https://aleagues.com.au/more/official-documents/
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "Competition Format - Regular Season; Procedures to Determine Placings; Competition Format - Finals Series; Procedures to Determine the Winner of Finals Matches; Elimination Finals; Semi Finals; Grand Final"
+tournaments:
+  - key: season
+    name: A-League Women
+    phases:
+      - key: regular
+        name: Regular Season
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 11
+        schedule: double_round_robin
+        matches_per_team: 20
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - h2h_points
+            - h2h_goal_difference
+            - {criterion: fair_play, note: "lowest Fair Play Points"}
+            - away_goal_difference
+            - {criterion: official_decision, note: "next: goals per away match, home goal difference, goals per home match, then coin toss or lots; per-match criteria are not computed here, so the tie is left open"}
+          h2h: {mode: once}
+          note: "The criteria are stated for the end of the Regular Season."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: Finals Series semi-finals}
+          - {kind: next_phase, from: 3, to: 6, target: "Finals Series elimination finals (3 v 6, 4 v 5)"}
+          - {kind: eliminated, from: 7, to: 11}
+        note: "A match called off and not played again counts as a goalless draw."
+      - key: elimination_finals
+        name: Elimination Finals
+        format: knockout
+        rounds: ["Elimination Finals", "Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 1, pairing: by_rank, home: higher_seed, level: [extra_time, penalties], seeding: "3rd v 6th and 4th v 5th, hosted by the 3rd and the 4th"}
+        note: "'Quarter-finals' is the label the provider used in 2025/26 and 'Elimination Finals' the one of 2024/25 (2 matches each)."
+      - key: semi_finals
+        name: Semi Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, extra_time, penalties], seeding: "1st v the lowest-ranked elimination final winner, 2nd v the highest-ranked; 1st and 2nd state the leg they prefer to host; no away goals rule"}
+        note: "Label as the provider used it in 2024/25 and 2025/26 (4 matches)."
+      - key: grand_final
+        name: Grand Final
+        format: knockout
+        rounds: ["Final", "Grand Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, home: higher_seed, level: [extra_time, penalties], seeding: "the higher-placed finalist is the home club"}
+        note: "Labels as the provider used them in 2025/26 and 2024/25. The winner is the A-League Women Champion."
+gaps:
+  - topic: tiebreak
+    reason: "Only the end-of-season order is stated; the in-season order is not. Goals per away match, home goal difference and goals per home match are not coded (official_decision ends the list)."
+  - topic: continental
+    reason: "The places in the AFC Women's Champions League are not on the page read; not coded."
+  - topic: format
+    reason: "The source is the APL's official summary of the competition rules; the full regulation was not found published."

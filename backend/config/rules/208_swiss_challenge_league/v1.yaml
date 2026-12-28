@@ -1,0 +1,56 @@
+# dieci Challenge League (provider league 208), season 2026/27. SFL Reglement für den Spielbetrieb (Stand 18.11.2026), arts. 3 (2), 4, 5 (3),
+# 5 (5)-(6), 7, 8, 9, 10, 11: ten clubs, two phases of 18 rounds (36), the first goes up, the 2nd plays the Barrage against the 11th of the
+# Super League and the last goes down. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 208
+competition: Challenge League
+country: Switzerland
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Swiss Football League
+    title: Reglement für den Spielbetrieb der SFL
+    url: https://origins-sportlab-payload-s3.origins-digital.com/sfl/images/SFL_Reglement_Spielbetrieb_18-11-2026_Season
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (version in force)
+    articles: arts. 3 (2), 4 (1), 5 (3), 5 (5), 5 (6), 7 (1), 8, 9, 10, 11
+    edition: Stand 18.11.2026
+  - publisher: Swiss Football League
+    title: Le club de Challenge League jouera à domicile au match aller du barrage
+    url: https://sfl.ch/articles/le-club-de-challenge-league-jouera-a-domicile-au-match-aller-du-barrage
+    published: 2026-09-04
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the home order and the dates of the Barrage
+tournaments:
+  - key: season
+    name: Challenge League
+    phases:
+      - key: league
+        name: League (two phases of 18 rounds)
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 36
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 5 (3)"}
+            - goals_for
+            - {criterion: h2h_goal_difference, note: "art. 5 (3): the goal difference of the direct encounters; the points of those matches are not a criterion here"}
+            - {criterion: away_goals_for, note: "art. 5 (3): away goals in all the matches of the championship"}
+            - {criterion: lots, note: "art. 5 (3): drawn by the SFL Committee"}
+          h2h: {mode: once}
+          note: "art. 5 (3) fixes the final classification, on the points of the whole season. The criteria are not those of the Super League (art. 5 (1)-(2))."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: Challenge-League-Meister, note: "art. 4 (1), 5 (5)"}
+          - {kind: promotion, from: 1, to: 1, target: Super League, note: "art. 8; licence required. If the club gives the place up, the 2nd goes up and the 3rd plays the Barrage (art. 10)"}
+          - {kind: playoff_place, from: 2, to: 2, target: Barrage against the 11th of the Super League, note: "art. 8: two matches; more points over them, then goals, extra time in the second leg, penalties. Home order by lot: the Challenge League club is at home first in 2027. Its matches are under the Super League (provider league 207)"}
+          - {kind: relegation, from: 10, to: 10, target: Promotion League, note: "art. 9"}
+        note: "art. 3 (2): in each phase of 18 rounds every club meets each other at home and away, so four times in all."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 5 (3) fixes the order at the end of the season only; the order of the table on other matchdays is not fixed there. It does not say how the direct encounters work for three or more clubs; they are computed once among the tied clubs."
+  - topic: relegation
+    reason: "Art. 11 fills the places of clubs that give up the division or lose it: a club that leaves can save the last one. Never certified from the table alone when a licence is refused."
+  - topic: table
+    reason: "Points per result are set by the SFV Wettspielreglement, which was not read; the file keeps the schema's default 3/1/0."

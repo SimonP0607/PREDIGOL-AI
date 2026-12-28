@@ -1,0 +1,29 @@
+# Results decided off the pitch, Primera División de Costa Rica 2026/27 (provider league 162, season 2026) - IA-610. Both of matchday 1 of the
+# Apertura, by the league itself.
+schema: competition-decisions/1
+league_id: 162
+season: 2026
+decisions:
+  - fixture: 1551648
+    round: Apertura - 1
+    home: 815
+    away: 2045
+    kind: awarded
+    result: {home: 3, away: 0}
+    stored: {home: 1, away: 1}
+    evidence: >-
+      Herediano v Puntarenas FC, 23-jul-2026: an ineligible player of Puntarenas (Walter Cortés, suspended); 3-0 and the three points to Herediano
+      (UNAFUT, 27-jul-2026, https://www.unafut.com/2026/07/27/herediano-obtiene-los-tres-puntos-del-partido-ante-puntarenas-fc), confirmed by its
+      appeals tribunal (17-aug-2026,
+      https://www.unafut.com/2026/08/17/tribunal-de-apelacion-confirma-resolucion-por-alineacion-indebida-de-walter-cortes-ante-herediano). The
+      provider's table counts it (18 and 22 points); its match keeps 1-1.
+  - fixture: 1598806
+    round: Apertura - 1
+    home: 823
+    away: 17377
+    kind: awarded
+    result: {home: 0, away: 3}
+    evidence: >-
+      San Carlos v Escorpiones de Belén, not played: San Carlos had its licence suspended; 0-3 and the points to Escorpiones (UNAFUT, 23-jul-2026,
+      https://www.unafut.com/2026/07/23/partido-san-carlos-ante-escorpiones-no-se-jugara-debido-a-suspension-de-licencia-del-cuadro-norteno).
+      The provider marks it AWD with no score and its table counts it (28 and 14 points).
