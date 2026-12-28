@@ -35,11 +35,14 @@ with the bad reading stays what it was until the next pass, the other 18 are sto
 count the declined readings. A data fault this check does not foresee (any other integrity or data error of the
 database) costs its batch of at most 20 matches, not the pass: the error is recorded on the run, the payload stays
 indexed, and the next batch goes on.
+
+With ``FBI_LIVE_SCORE`` (BE-153, off by default) the job wakes every 20 seconds and ``fbi.ingestion.live_score`` says which matches to
+read between two whole passes; whatever is read goes through ``capture_live_matches``, so nothing of the above changes.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -110,6 +113,11 @@ class LiveMatchState:
 
     def key(self) -> tuple[Any, ...]:
         return (self.status_short, self.elapsed, self.extra, self.goals_home, self.goals_away)
+
+    @property
+    def goals(self) -> int:
+        """The goals of the match, both sides together; a score not given yet is none."""
+        return (self.goals_home or 0) + (self.goals_away or 0)
 
     def impossible(self) -> str | None:
         """Why the table cannot hold this reading, or None. The same limits as the table's own (the minute from 0 to
@@ -215,6 +223,9 @@ class LiveMatchReport:
     batches_failed: int = 0
     """Batches the database refused for a reason the check above does not foresee (an integrity or data error): rolled
     back to their savepoint, recorded in ``errors``, and the pass went on with the next batch."""
+    behind: list[int] = field(default_factory=list)
+    """Matches (the provider's ids) whose reading had fewer goals than they were known to have at that same moment (``at_least``): it is
+    from before, so nothing of it is stored and the match stays what it was (BE-153)."""
 
 
 STALE_SQL = """
@@ -387,19 +398,28 @@ async def refresh_prematch_lineups(conn: psycopg.Connection, provider: Any, *, a
                          max_requests=max_requests, on_batch=asked)
 
 
+LIVE_JOB = "live_match_capture"
+"""The ledger's name of a pass over EVERY match in play. A pass over some of them has another (``fbi.ingestion.live_score.JOB``): a completed
+run of this one is read as «every match in play was asked» (``fbi.truth.freshness.LIVE_SQL``)."""
+OnBatch = Callable[[Sequence[int], RawResponse, "int | None"], None]
+
+
 async def capture_live_matches(conn: psycopg.Connection, provider: Any, *, at: datetime | None = None,
-                               max_requests: int = 10) -> LiveMatchReport:
-    """One pass over every match that may be in play. Opens its own ledger run
-    only when there is something to follow, so an empty night writes nothing."""
+                               max_requests: int = 10, matches: list[tuple[int, int]] | None = None, job_type: str = LIVE_JOB,
+                               on_batch: OnBatch | None = None, at_least: Mapping[int, int] | None = None) -> LiveMatchReport:
+    """One pass over every match that may be in play - or over ``matches``, under another ``job_type``. Opens its own ledger run
+    only when there is something to follow, so an empty night writes nothing. ``at_least``: the goals a match is known to have at
+    this moment, by the provider's id; a reading with fewer is from before and is declined (``LiveMatchReport.behind``)."""
     moment = at or now()
-    return await _follow(conn, provider, fixtures_to_follow(conn, at=moment), job_type="live_match_capture",
-                         moment=moment, max_requests=max_requests)
+    return await _follow(conn, provider, fixtures_to_follow(conn, at=moment) if matches is None else matches, job_type=job_type,
+                         moment=moment, max_requests=max_requests, on_batch=on_batch, at_least=at_least)
 
 
 async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[int, int]], *, job_type: str,
-                  moment: datetime, max_requests: int,
-                  on_batch: Callable[[Sequence[int], RawResponse, int | None], None] | None = None) -> LiveMatchReport:
+                  moment: datetime, max_requests: int, on_batch: OnBatch | None = None,
+                  at_least: Mapping[int, int] | None = None) -> LiveMatchReport:
     report = LiveMatchReport()
+    known = at_least or {}
     report.followed = len(follow)
     if not follow:
         return report
@@ -433,18 +453,21 @@ async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[in
             readings = list(iter_live_states(raw.body))
             impossible = [s for s in readings if s.impossible() is not None]
             impossible_ids = frozenset(s.provider_fixture_id for s in impossible)
+            behind_ids = frozenset(s.provider_fixture_id for s in readings if s.goals < known.get(s.provider_fixture_id, 0)
+                                   and s.provider_fixture_id not in impossible_ids)
             try:
                 # In a savepoint: a fault of the database in this batch (a value a table refuses) costs this batch of
                 # at most 20 matches, not the pass, and the payload's index row written above stays for whoever looks.
                 with conn.transaction():
                     # A reading that cannot be true is declined everywhere - a final whistle the sink finds too early
-                    # (premature), a minute or a score the table cannot hold (impossible): no fixture row, no result,
+                    # (premature), a minute or a score the table cannot hold (impossible), fewer goals than the match is
+                    # known to have by now (behind): no fixture row, no result,
                     # no live state saying "FT 90'" on the board, no detail of a snapshot that contradicts itself. The
                     # match stays what it was and the next pass asks again.
                     outcome = apply_fixtures_payload(conn, provider, raw.body, payload_hash=raw.payload_hash,
                                                      fetched_at=observed_at, season_ids=season_ids,
-                                                     skip_ids=impossible_ids)
-                    declined = outcome.premature_ids | impossible_ids
+                                                     skip_ids=impossible_ids | behind_ids)
+                    declined = outcome.premature_ids | impossible_ids | behind_ids
                     rep = apply_fixture_details(conn, [d for d in details if d.provider_fixture_id not in declined],
                                                 payload_hash=raw.payload_hash, fetched_at=observed_at, run_id=run_id)
                     written = write_states(conn, [s for s in readings if s.provider_fixture_id not in declined],
@@ -465,6 +488,7 @@ async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[in
             report.premature_finals += len(outcome.premature_ids)
             report.detail_fixtures += rep.fixtures
             report.states_written += written
+            report.behind.extend(sorted(behind_ids))
             if impossible:
                 report.impossible_states += len(impossible)
                 log.warning("live_match.impossible_state", payload_hash=raw.payload_hash,
@@ -483,12 +507,13 @@ async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[in
         declined_note = f", {report.premature_finals} premature final(s) declined" if report.premature_finals else ""
         impossible_note = (f", {report.impossible_states} impossible reading(s) declined"
                            if report.impossible_states else "")
+        behind_note = f", {len(report.behind)} reading(s) from before declined" if report.behind else ""
         failed_note = f", {report.batches_failed} batch(es) not applied" if report.batches_failed else ""
         ledger.close(run_id, counters, notes=(f"{report.followed} followed, {report.requests} requests"
-                                              f"{declined_note}{impossible_note}{failed_note}"))
+                                              f"{declined_note}{impossible_note}{behind_note}{failed_note}"))
         conn.commit()
     log.info(f"{job_type}.done", followed=report.followed, requests=report.requests,
              states=report.states_written, fixtures_updated=report.fixtures_updated,
              results=report.results_written, premature_finals=report.premature_finals,
-             impossible_states=report.impossible_states, batches_failed=report.batches_failed)
+             impossible_states=report.impossible_states, behind=len(report.behind), batches_failed=report.batches_failed)
     return report

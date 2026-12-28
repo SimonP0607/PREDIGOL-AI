@@ -7,7 +7,8 @@ missed since. The schedule is a set of points in minutes before kick-off:
 
 * the model windows, ``FBI_ODDS_PREMATCH_WINDOWS`` (4320, 2880, 1440, 720, 360 and 180 by default): the capture's own;
 * and, while the book refreshes run (``FBI_ODDS_BOOK_REFRESH`` with ``FBI_ODDS_BOOK``), ``refresh_points()``: every 180 min from
-  T-72 h to T-6 h, every 60 min from T-6 h to T-1 h, and at T-30 and T-10 min.
+  T-72 h to T-6 h, every 60 min from T-6 h to T-1 h, and at T-30 and T-10 min;
+* with ``FBI_ODDS_EARLY`` (BE-154), ``early_points()`` too: every 12 h from T-14 d to T-7 d and every 6 h from there to T-72 h.
 
 The tolerance is the capture's, ``FBI_ODDS_WINDOW_TOLERANCE`` (45 min): a point ``p`` is due from ``kick-off - p`` until
 ``tolerance`` minutes later (the band of ``fbi.odds.schedule.CapturePlanner``, which runs FORWARD from the nominal instant), so a point
@@ -29,6 +30,10 @@ FAR_FROM, FAR_TO, FAR_EVERY = 4320, 360, 180
 """From T-72 h to T-6 h, every 3 hours: the provider's documented refresh period."""
 NEAR_FROM, NEAR_TO, NEAR_EVERY = 360, 60, 60
 """From T-6 h to T-1 h, every hour: news and probable line-ups arrive."""
+EARLY_FROM, EARLY_MID, EARLY_FAR_EVERY, EARLY_EVERY = 20_160, 10_080, 720, 360
+"""Before T-72 h (BE-154): from T-14 d every 12 hours, from T-7 d every 6. The provider prices some matches weeks ahead (its first price was
+measured at T-18 d, ``fbi.odds.horizons``) and moves them little: 28-dec-2026, 185 followed matches between 3 and 14 days away already had
+prices, and the readers saw none until the third day."""
 LAST_POINTS = (30, 10)
 """The last hour: in 84 % of the matches the provider updates after the T-180 capture, a median 103 min before kick-off."""
 
@@ -36,18 +41,26 @@ State = Literal["current", "stale"]
 BookState = Literal["current", "stale", "none"]
 
 
-def refresh_points() -> tuple[int, ...]:
-    """The book refreshes' points, in minutes before kick-off, farthest first (30 points with the defaults)."""
+def early_points() -> tuple[int, ...]:
+    """The points before T-72 h (BE-154), farthest first: 14 of them every 12 hours and 16 every 6. T-72 h itself is the capture's."""
+    far = range(EARLY_FROM, EARLY_MID, -EARLY_FAR_EVERY)
+    near = range(EARLY_MID, FAR_FROM, -EARLY_EVERY)
+    return (*far, *near)
+
+
+def refresh_points(*, early: bool = False) -> tuple[int, ...]:
+    """The book refreshes' points, in minutes before kick-off, farthest first (30 points with the defaults; ``early``: 30 more)."""
     far = range(FAR_FROM, FAR_TO - 1, -FAR_EVERY)
     near = range(NEAR_FROM, NEAR_TO - 1, -NEAR_EVERY)
-    return tuple(sorted({*far, *near, *LAST_POINTS}, reverse=True))
+    return tuple(sorted({*far, *near, *LAST_POINTS, *(early_points() if early else ())}, reverse=True))
 
 
-def schedule(windows: Iterable[int], *, refreshes: bool) -> tuple[int, ...]:
-    """Every scheduled point of a match: the model windows, plus the refresh points while the refreshes run. Farthest first."""
+def schedule(windows: Iterable[int], *, refreshes: bool, early: bool = False) -> tuple[int, ...]:
+    """Every scheduled point of a match: the model windows, plus the refresh points while the refreshes run (``early``: from T-14 d).
+    Farthest first."""
     points = {int(w) for w in windows}
     if refreshes:
-        points |= set(refresh_points())
+        points |= set(refresh_points(early=early))
     return tuple(sorted(points, reverse=True))
 
 

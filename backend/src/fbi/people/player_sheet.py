@@ -62,8 +62,9 @@ class Sheet(Protocol):
 
 
 def detailed_sides(sheets: Iterable[Sheet]) -> set[tuple[int, str]]:
-    """(fixture, side) of every team sheet in which at least one player has passes."""
-    return {(s.fixture_id, s.team_side) for s in sheets if s.counts.get(DETAIL_MARK) is not None}
+    """(fixture, side) of every team sheet in which at least one player has passes: more than none. A side whose players all have a written 0
+    did not have its passes counted (BE-155; the writer stores such a sheet without them, ``fbi.ingestion.details.zero_sheet_columns``)."""
+    return {(s.fixture_id, s.team_side) for s in sheets if (s.counts.get(DETAIL_MARK) or 0) > 0}
 
 
 def first_matches(sheets: Iterable[Sheet], detailed: Collection[tuple[int, str]]) -> dict[str, datetime]:

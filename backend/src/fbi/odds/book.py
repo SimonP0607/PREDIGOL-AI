@@ -73,6 +73,7 @@ from fbi.odds.book_parse import (
 from fbi.odds.book_taxonomy import BOOK_TAXONOMY_VERSION, BookSpec, book_spec
 from fbi.odds.quote_current import (
     ASKS_SQL,
+    BOOK_LOOKBACK,
     FIXTURE_SQL,
     LATER_PAGES_SQL,
     LOOKBACK,
@@ -561,7 +562,7 @@ def locate_book_in_force(conn: psycopg.Connection[Any], fixture_id: int) -> Loca
             return None
         kickoff: datetime = fixture["kickoff_at"]
         provider_fixture_id = int(fixture["provider_fixture_id"])
-        lo = kickoff - LOOKBACK
+        lo = kickoff - BOOK_LOOKBACK
         window = {"pid": provider_fixture_id, "lo": lo, "ko": kickoff, "limit": MAX_ASKS}
         cur.execute(ASKS_SQL, window)
         captures = [_ask(r) for r in cur.fetchall()]
@@ -851,7 +852,7 @@ def changed_fixtures(conn: psycopg.Connection[Any], *, since: datetime, now: dat
 
 def held_fixtures(conn: psycopg.Connection[Any], *, kickoff_from: datetime, kickoff_until: datetime | None = None) -> list[int]:
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(HELD_SQL, {"from": kickoff_from, "until": kickoff_until, "lookback": LOOKBACK})
+        cur.execute(HELD_SQL, {"from": kickoff_from, "until": kickoff_until, "lookback": BOOK_LOOKBACK})
         return [int(r[0]) for r in cur.fetchall()]
 
 
