@@ -1,0 +1,18 @@
+# Points a disciplinary body took from a club, Super League 2 of Greece 2026/27 (provider league 494, season 2026) - IA-618. The league has no
+# rulebook on file: its regulation of the season was not found published (coverage.yaml). What the table counts is known all the same.
+schema: competition-decisions/1
+league_id: 494
+season: 2026
+adjustments:
+  - team: 2099
+    points: -4
+    phase: season.league
+    source: https://www.gazzetta.gr/football/superleague-2/2573685/panserraikos-poini-afairesis-4-bathmon-sta-liontaria
+    decided_on: 2026-10-01
+    evidence: >-
+      Panserraikos: four points taken by the Ethics Committee of the EPO over a match with Volos of 2024/25 held to be fixed (Gazzetta,
+      1-oct-2026). Its Appeals Committee turned the club down on 29-oct-2026 (https://www.epo.gr/el/arthra/apofaseis-epitropis-efeseon-98) and the club
+      is before the Court of Arbitration for Sport, with the four points taken meanwhile (Serrespost, 22-nov-2026,
+      https://www.serrespost.gr/2026/11/22/panserraikos-monodromos-i-niki-me-ti-zakyntho-oi-prosfyges-i-machi-sto-cas-gia-to-4-kai-oi-stoichimatikes-apodoseis/). The table after the
+      16th matchday has it 7th with 27, with the note (Goalpost, 21-dec-2026,
+      https://www.goalpost.gr/superbet-league-2-apotelesmata-vathmologia-16i-agonistiki/). The provider's gives it 31 and the third place.

@@ -1,4 +1,4 @@
-"""The seasons in play whose table the provider leaves unopened or short of a club (IA-618), and the one their matches give.
+"""The seasons in play whose table the provider leaves unopened, short of a club or without what the league decided (IA-618), and the one to read.
 
     python -m scripts.own_tables                    # which ones, and what would be written (read-only)
     python -m scripts.own_tables --league 380       # only that one, row by row
@@ -37,7 +37,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 continue
             written = args.apply and own_table.complete(conn, int(s["id"]), league=league, season=season, at=now()) is not None
             print(json.dumps({"league": league, "season": season, "name": f"{s['name']} · {s['country']}", "why": found.why, "rows": len(found.rows),
-                              "ours": list(found.added), "already_told": told, "written": written}, ensure_ascii=False))
+                              "ours": list(found.ours), "already_told": told, "written": written}, ensure_ascii=False))
             if args.league is not None:
                 for r in found.rows:
                     print("  ", *(r[k] for k in own_table.NUMBERS), r["provider_team_id"])

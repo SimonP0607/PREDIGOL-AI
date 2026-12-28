@@ -12,13 +12,14 @@ import psycopg
 import pytest
 
 from fbi.api.services import center
+from fbi.competitions import table_read as tr
 from fbi.ingestion import own_table as ot
 from fbi.ingestion.details import apply_standings
 from fbi.providers.api_football.details import StandingRef
 
 pytestmark = pytest.mark.integration
 
-SEASONS = json.loads((Path(__file__).parents[1] / "fixtures" / "competitions" / "ia618_four_leagues.json").read_text(encoding="utf-8"))["seasons"]
+SEASONS = json.loads((Path(__file__).parents[1] / "fixtures" / "competitions" / "ia618_five_leagues.json").read_text(encoding="utf-8"))["seasons"]
 ASKED = datetime(2026, 12, 28, 4, 0, tzinfo=UTC)
 
 
@@ -101,6 +102,17 @@ def test_a_club_left_out_of_the_table_is_back_in_its_place(db: psycopg.Connectio
     data = center.competition_table(db, comp).data
     assert data is not None and [r.rank for r in data.tables[0].rows] == list(range(1, 17))
     assert (data.tables[0].rows[5].team, data.tables[0].rows[5].points, data.tables[0].rows[5].played) == ("US Monastirienne", 22, 12)
+
+
+def test_the_points_a_committee_took_are_taken_and_the_watch_still_reads_the_provider_s(db: psycopg.Connection[Any]) -> None:
+    comp, cs = stored(db, 494, "Super League 2", "Greece")
+    found = ot.complete(db, cs, league=494, season=2026, at=ASKED)
+    assert found is not None and found.why == "decided" and snapshots(db, cs) == [(ASKED, 16, 16), (ASKED + ot.AFTER, 16, 0)]
+    data = center.competition_table(db, comp).data
+    assert data is not None and (data.tables[0].rows[6].team, data.tables[0].rows[6].rank, data.tables[0].rows[6].points) == ("Panserraikos", 7, 27)
+    (rows,) = tr.provider_tables(db, 494, 2026).values()
+    assert [(r["rank"], r["points"]) for r in rows if r["team"] == 2099] == [(3, 31)], "what is compared with a rulebook is what the provider says"
+    assert ot.complete(db, cs, league=494, season=2026, at=ASKED + timedelta(hours=1)) is None
 
 
 def test_a_whole_table_is_left_as_it_is(db: psycopg.Connection[Any]) -> None:

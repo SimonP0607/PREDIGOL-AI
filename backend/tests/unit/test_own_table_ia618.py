@@ -1,7 +1,8 @@
-"""IA-618 (28-dec-2026): the table the provider leaves unopened, or short of a club, put right from the season's matches; and four rulebooks more of
-the first batch of the prediction markets - Morocco, Tunisia, El Salvador and Hong Kong.
+"""IA-618 (28-dec-2026): the table the provider leaves unopened, short of a club or without what the league decided, put right from the season's matches;
+and four rulebooks more of the first batch of the prediction markets - Morocco, Tunisia, El Salvador and Hong Kong.
 
-``tests/fixtures/competitions/ia618_four_leagues.json`` is what production held on 27-dec-2026 of those four seasons."""
+``tests/fixtures/competitions/ia618_five_leagues.json`` is what production held on 27-dec-2026 of those four seasons and of Greece's second division;
+Guatemala's is in ``ia615_two_leagues.json``."""
 
 from __future__ import annotations
 
@@ -20,7 +21,8 @@ from fbi.ingestion import own_table as ot
 from fbi.ingestion.details import STANDING_COLUMNS
 
 ROOT = Path(__file__).resolve().parents[2]
-SEASONS: dict[str, Any] = json.loads((ROOT / "tests" / "fixtures" / "competitions" / "ia618_four_leagues.json").read_text(encoding="utf-8"))["seasons"]
+SEASONS: dict[str, Any] = {k: v for name in ("ia615_two_leagues.json", "ia618_five_leagues.json")
+                           for k, v in json.loads((ROOT / "tests" / "fixtures" / "competitions" / name).read_text(encoding="utf-8"))["seasons"].items()}
 MARSA, SAHEL, MONASTIR = 10368, 990, 992
 ANNULLED = 1607435
 
@@ -62,7 +64,7 @@ def test_hong_kong_s_table_is_the_one_the_federation_publishes() -> None:
     given, matches, names = held(380)
     assert len(given) == 11 and not any(r["played"] or r["points"] for r in given) and sum(m.counts for m in matches) == 53
     found = ot.righted(given, matches, season=2026, rules=rules_of(380), decisions=st.load_decisions(380))
-    assert found is not None and found.why == "unopened" and len(found.added) == 11
+    assert found is not None and found.why == "unopened" and len(found.ours) == 11
     ours = [f"{names[r['provider_team_id']]} {r['played']} {r['wins']} {r['draws']} {r['losses']} {r['goals_for']} {r['goals_against']} {r['points']}" for r in found.rows]
     assert ours == [" ".join(x.split()) for x in HKFA.split("|")]
     assert [r["rank"] for r in found.rows] == list(range(1, 12)) and {r['"group"'] for r in found.rows} == {"Premier League"}
@@ -98,7 +100,7 @@ def test_tunisia_s_sixth_is_back_in_its_place_and_nobody_else_moves() -> None:
     given, matches, names = held(202)
     assert MONASTIR not in {r["provider_team_id"] for r in given} and names[MONASTIR].startswith("US Monastir")
     found = ot.righted(given, matches, season=2026, rules=None, decisions=st.load_decisions(202))
-    assert found is not None and (found.why, found.added, len(found.rows)) == ("short", (MONASTIR,), 16)
+    assert found is not None and (found.why, found.ours, len(found.rows)) == ("short", (MONASTIR,), 16)
     mine = found.rows[5]
     assert (mine["rank"], mine["points"], mine["played"], mine["wins"], mine["draws"], mine["losses"], mine["goals_for"], mine["goals_against"]) == (6, 22, 12, 6, 4, 2, 17, 11)
     assert [r for r in found.rows if r["provider_team_id"] != MONASTIR] == given, "the rows of the provider, as they came"
@@ -117,12 +119,12 @@ def league_of(n: int) -> tuple[list[ot.Row], list[st.Match]]:
 def test_a_club_is_added_only_where_the_table_shows_the_hole() -> None:
     whole, matches = league_of(8)
     found = ot.righted([r for r in whole if r["rank"] != 3], matches, season=2026, rules=None)
-    assert found is not None and found.added == (3,) and [r["provider_team_id"] for r in found.rows] == list(range(1, 9))
+    assert found is not None and found.ours == (3,) and [r["provider_team_id"] for r in found.rows] == list(range(1, 9))
     assert ot.righted(whole[:-1], matches, season=2026, rules=None) is None, "the last one missing: no place is skipped, it may have been thrown out"
     closed = [{**r, "rank": i} for i, r in enumerate((r for r in whole if r["rank"] != 3), start=1)]
     assert ot.righted(closed, matches, season=2026, rules=None) is None, "a club left out and its place filled: the provider's decision"
     two = ot.righted([r for r in whole if r["rank"] not in (2, 5)], matches, season=2026, rules=None)
-    assert two is not None and two.added == (2, 5)
+    assert two is not None and two.ours == (2, 5)
 
 
 def test_a_table_that_counts_something_else_is_not_ours_to_complete() -> None:
@@ -139,6 +141,65 @@ def test_the_letters_are_the_last_five_and_the_newest_goes_first() -> None:
     said = ot.tallies([st.Match(2026, i, f"Regular Season - {i}", "FT", 1, 2, h, a) for i, (h, a) in enumerate(scores, start=1)])
     assert (said[1]["form"], said[2]["form"]) == ("WDWLD", "LDLWD")
     assert said[1]["home_played"] == 6 and said[1]["away_played"] == 0 and said[2]["away_losses"] == 3
+
+
+# ── a table without what the league decided ─────────────────────────────────────────────────────────────────────────────────
+
+
+def by_name(rows: Iterable[ot.Row], names: dict[int, str]) -> dict[str, tuple[int, int]]:
+    return {names[r["provider_team_id"]]: (r["rank"], r["points"]) for r in rows}
+
+
+def test_guatemala_s_match_is_the_one_its_league_gave() -> None:
+    """ligagt.org, 27-dec-2026: Mixco third with 38, Comunicaciones eighth with 29. The provider counts the 1-1 played: 36 and 30, fourth and seventh."""
+    given, matches, names = held(339)
+    was = by_name(given, names)
+    assert (was["Mixco"], was["Xelajú"], was["Comunicaciones"], was["Cobán Imperial"]) == ((4, 36), (3, 37), (7, 30), (8, 29))
+    found = ot.righted(given, matches, season=2026, rules=rules_of(339), decisions=st.load_decisions(339))
+    assert found is not None and found.why == "decided" and {names[t] for t in found.ours} == {"Mixco", "Comunicaciones"}
+    now = by_name(found.rows, names)
+    assert (now["Mixco"], now["Xelajú"], now["Cobán Imperial"], now["Comunicaciones"]) == ((3, 38), (4, 37), (7, 29), (8, 29))
+    assert [r["rank"] for r in found.rows] == list(range(1, 13))
+    untouched = {names[t] for t in names} - {"Mixco", "Xelajú", "Cobán Imperial", "Comunicaciones"}
+    assert {k: now[k] for k in untouched if k in now} == {k: was[k] for k in untouched if k in was}, "nobody else moves"
+    mixco = next(r for r in found.rows if names[r["provider_team_id"]] == "Mixco")
+    assert (mixco["wins"], mixco["draws"], mixco["losses"], mixco["goals_for"], mixco["goals_against"], mixco["goals_diff"]) == (11, 5, 6, 36, 28, 8)
+    assert mixco["home_played"] + mixco["away_played"] == mixco["played"] == 22, "the matches the table adds up, not the ones of the final phase"
+
+
+def test_greece_s_third_was_the_seventh() -> None:
+    """Goalpost, 21-dec-2026: Panserraikos seventh with 27, four points taken. No rulebook is on file: the others keep the provider's order."""
+    given, matches, names = held(494)
+    assert by_name(given, names)["Panserraikos"] == (3, 31) and isinstance(rl.rules_for(494, 2026), rl.NotCoded)
+    found = ot.righted(given, matches, season=2026, rules=None, decisions=st.load_decisions(494))
+    assert found is not None and (found.why, [names[t] for t in found.ours]) == ("decided", ["Panserraikos"])
+    assert [(names[r["provider_team_id"]], r["points"]) for r in found.rows][:8] == [
+        ("Marko", 34), ("Panionios", 31), ("Larisa", 30), ("Kallithea", 29), ("Ellas Syros", 28), ("Niki Volos", 28), ("Panserraikos", 27), ("Panthrakikos", 22)]
+    counted = [{**r, "points": r["points"] - 4} if r["provider_team_id"] == found.ours[0] else r for r in given]
+    assert ot.righted(counted, matches, season=2026, rules=None, decisions=st.load_decisions(494)) is None, "the day the provider takes them, nothing is taken twice"
+    late = matches[:-1]
+    assert ot.righted(given, late, season=2026, rules=None, decisions=st.load_decisions(494)) is not None, "another club's match not in yet changes nothing"
+
+
+def test_the_words_of_a_place_stay_in_it() -> None:
+    whole, matches = league_of(6)
+    worded = [{**r, "description": {1: "Promotion", 2: "Promotion - Play Offs", 6: "Relegation"}.get(r["rank"])} for r in whole]
+    taken = st.Decisions.model_validate({"schema": "competition-decisions/1", "league_id": 1, "season": 2026, "adjustments": [
+        {"team": 1, "points": -7, "phase": "season.league", "source": "https://federacion.example/acta", "decided_on": "2026-12-01", "evidence": "x" * 30}]})
+    found = ot.righted(worded, matches, season=2026, rules=None, decisions={2026: taken})
+    assert found is not None and [r["provider_team_id"] for r in found.rows] == [2, 3, 1, 4, 5, 6], "15 less 7: between the 9 of one and the 6 of the next"
+    assert [r["description"] for r in found.rows] == ["Promotion", "Promotion - Play Offs", None, None, None, "Relegation"]
+
+
+def test_a_difference_nobody_wrote_down_is_left_to_the_watch() -> None:
+    given, matches, names = held(339)
+    other = next(r["provider_team_id"] for r in given if names[r["provider_team_id"]] == "Marquense")
+    moved = [{**r, "points": r["points"] - 3} if r["provider_team_id"] == other else r for r in given]
+    assert ot.righted(moved, matches, season=2026, rules=rules_of(339), decisions=st.load_decisions(339)) is None
+    for league in (200, 202, 370):  # what these leagues decided is in the provider's table already
+        given, matches, _names = held(league)
+        found = ot.righted(given, matches, season=2026, rules=rules_of(league), decisions=st.load_decisions(league))
+        assert found is None or found.why == "short", league
 
 
 # ── a match annulled ─────────────────────────────────────────────────────────────────────────────────────────────────────────
