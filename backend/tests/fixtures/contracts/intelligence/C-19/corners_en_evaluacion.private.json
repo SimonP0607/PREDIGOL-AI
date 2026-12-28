@@ -199,6 +199,10 @@
             "key": "risk",
             "lines": [
               {
+                "es": "Un pick así falla unas 4 de cada 10 veces.",
+                "en": "A pick like this fails about 4 in 10 times."
+              },
+              {
                 "es": "Evidencia media: a favor hablan la forma con la que llegan y las estadísticas.",
                 "en": "The evidence is medium: the form they arrive with and the statistics speak for it."
               },

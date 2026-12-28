@@ -33,14 +33,14 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn
 from fbi.core.config import settings
 from fbi.market.eligibility import CORE
-from fbi.picks.ideas import answers, criteria, job, measure, store
+from fbi.picks.ideas import answers, criteria, job, measure, store, words
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.measure import Settled
+from fbi.picks.ideas.sheet import Sheet
 from fbi.picks.settlement import Status, market_outcome
 from fbi.research import protocol
 
@@ -72,10 +72,11 @@ SELECT p.id, p.version, p.known_at, p.idea, p.scope, p.band, p.odds, p.second_od
 """
 
 
-def summed(c: Choice) -> dict[str, Any]:
-    """One idea of a match in a line."""
+def summed(c: Choice, s: Sheet) -> dict[str, Any]:
+    """One idea of a match in a line, with why it gave no pick as the page would say it."""
     p = c.price
-    return {"idea": c.idea.name, "outcome": c.outcome, "why_not": c.why_not, "for": list(c.reading.layers_for), "against": list(c.reading.layers_against),
+    return {"idea": c.idea.name, "label": words.idea(c.idea, s.home, s.away)[0], "outcome": c.outcome, "why_not": c.why_not,
+            "why": None if c.why_not is None else words.why_not(store.as_row(c))[0], "for": list(c.reading.layers_for), "against": list(c.reading.layers_against),
             "reasons": [f"{s.code}{'*' * (s.weight - 1)}" for s in c.reading.ordered()], "contrary": [s.code for s in c.reading.speaks_against], "confirmed": c.reading.confirmed,
             **({} if p is None else {"market": p.market, "selection": p.selection, "line": float(p.line), "odds": float(p.odds), "second": None if p.second is None else float(p.second),
                                      "books": p.books, "page": p.page, "houses": p.houses, "band": c.band, "evidence": c.evidence, "strength": c.strength, "unmet": list(c.unmet)})}
@@ -91,7 +92,7 @@ def looked(conn: Conn, fixture_id: int, at: datetime, *, counted: bool = False) 
     picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(kept), "content": kept}
              for c in seen.choices if c.outcome != "sin_pick" for kept in (answers.content(c, s),)]
     return {"fixture": fixture_id, "home": s.home, "away": s.away, "competition": s.competition, "kickoff": s.kickoff_at.isoformat(), "read_at": at.isoformat(), "kind": s.kind,
-            "has_stats": s.has_stats, "lineups": s.lineups, "looked": sorted(s.looked), "ideas": [summed(c) for c in seen.choices], "picks": picks,
+            "has_stats": s.has_stats, "lineups": s.lineups, "looked": sorted(s.looked), "ideas": [summed(c, s) for c in seen.choices], "picks": picks,
             "seconds": round(time.monotonic() - begun, 2)}
 
 
@@ -166,7 +167,7 @@ def over(conn: psycopg.Connection[Any], rows: Sequence[Mapping[str, Any]], at: d
         try:
             with conn.transaction():
                 found = looked(conn, int(r["id"]), at or r["kickoff_at"] - BEFORE, counted=counted)
-        except (psycopg.Error, ApiError, ValueError, KeyError, ArithmeticError) as exc:
+        except job.UNREADABLE as exc:
             print(f"-- {r['id']}: {type(exc).__name__}: {str(exc)[:160]}", file=sys.stderr)
             continue
         if found is not None:
@@ -184,7 +185,7 @@ def tell(m: Mapping[str, Any]) -> str:
     for i in m["ideas"]:
         if holds(i) or i["outcome"] != "sin_pick":
             priced = "" if "market" not in i else f" · {i['market']} {i['selection']} {i['line']:g} a {i['odds']} ({i['books']} casas; página {i['page']}, casas {i['houses']})"
-            why = "" if i["why_not"] is None else f" · {i['why_not']}"
+            why = "" if i["why_not"] is None else f" · {i['why']}"
             lines.append(f"  {i['idea']}: {i['outcome']}{why} · a favor {'+'.join(i['for'])} · en contra {'+'.join(i['against']) or 'nada'} · {', '.join(i['reasons'])}{priced}")
     for p in m["picks"]:
         said = p["content"]["pick"]

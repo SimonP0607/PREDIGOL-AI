@@ -227,6 +227,10 @@
             "key": "risk",
             "lines": [
               {
+                "es": "Un pick así falla unas 5 de cada 10 veces.",
+                "en": "A pick like this fails about 5 in 10 times."
+              },
+              {
                 "es": "Evidencia alta: a favor hablan la forma con la que llegan, las estadísticas y las noticias.",
                 "en": "The evidence is strong: the form they arrive with, the statistics and the news speak for it."
               },
@@ -650,6 +654,10 @@
             "n": 7,
             "key": "risk",
             "lines": [
+              {
+                "es": "Un pick así falla unas 4 de cada 10 veces.",
+                "en": "A pick like this fails about 4 in 10 times."
+              },
               {
                 "es": "Evidencia alta: a favor hablan la forma con la que llegan, las estadísticas y las noticias.",
                 "en": "The evidence is strong: the form they arrive with, the statistics and the news speak for it."
@@ -1317,6 +1325,10 @@
             "n": 7,
             "key": "risk",
             "lines": [
+              {
+                "es": "Un pick así falla unas 7 de cada 10 veces.",
+                "en": "A pick like this fails about 7 in 10 times."
+              },
               {
                 "es": "Evidencia alta: a favor hablan la forma con la que llegan, las estadísticas y las noticias.",
                 "en": "The evidence is strong: the form they arrive with, the statistics and the news speak for it."

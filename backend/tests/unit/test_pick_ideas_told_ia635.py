@@ -158,6 +158,17 @@ def test_once_looked_at_with_the_line_ups_nothing_is_told_as_unknown_that_is_kno
     assert answers.with_the_lineups(now_) == now_, "told twice it is the same"
 
 
+@pytest.mark.parametrize(("page", "fails"), [(0.55, 5), (0.62, 4), (0.65, 4), (0.951, 1), (0.999, 1), (0.02, 9)])
+def test_how_often_one_like_it_fails_is_counted_as_the_page_counts_it(page: float, fails: int) -> None:
+    assert answers.fails_in_ten(page) == fails, "``failsInTen`` of the web: half up, never none and never all ten"
+
+
+def test_the_risk_begins_with_how_often_one_like_it_fails() -> None:
+    kept = kept_of(better_away)
+    risk = next(a for a in kept["answers"] if a["key"] == "risk")
+    assert risk["es"][0] == "Un pick así falla unas 5 de cada 10 veces." and risk["en"][0] == "A pick like this fails about 5 in 10 times." and answers.unbacked(kept) == []
+
+
 def test_one_kept_to_be_studied_says_so_and_waits_for_nothing() -> None:
     sheet = sheet_of(better_away)
     c = next(c for c in choose.decide(reasons.readings(sheet), sheet, board_of(*result(0.42, 0.30, 0.28, odds=(2.3, 3.3, 3.75))), at=sheet.at) if c.outcome != "sin_pick")

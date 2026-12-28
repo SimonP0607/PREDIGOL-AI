@@ -204,9 +204,17 @@ def _like(p: Price, market: str, line: Decimal) -> Price:
     return Price(market, p.key, p.selection, line, p.state, p.odds, p.bookmaker_id, p.bookmaker, p.books, p.asked_at)
 
 
+def fails_in_ten(page: float) -> int:
+    """About how many times in ten a selection fails at the page's figure, as the page says it: never none, for nothing is certain, and never all ten."""
+    return min(9, max(1, int(fx.half_up(round((1 - page) * 10, 6)))))
+
+
 def _risk(c: Choice, dangers: Sequence[Mapping[str, Any]]) -> tuple[list[str], list[str]]:
+    """How often one like it fails, how much there is behind it, whether its price pays for it and what can go wrong."""
     price = c.price
-    assert price is not None
+    assert price is not None and price.page is not None
+    n = fails_in_ten(price.page)
+    fails = (f"Un pick así falla unas {n} de cada 10 veces." if n > 1 else "Un pick así falla más o menos 1 de cada 10 veces.", f"A pick like this fails about {n} in 10 times.")
     grade = {"alta": ("alta", "strong"), "media": ("media", "medium"), "justa": ("justa", "just enough")}[c.evidence]
     es = f"Evidencia {grade[0]}: a favor hablan {words.layers(c.reading.layers_for)[0]}"
     en = f"The evidence is {grade[1]}: {words.layers(c.reading.layers_for)[1]} speak for it"
@@ -216,7 +224,7 @@ def _risk(c: Choice, dangers: Sequence[Mapping[str, Any]]) -> tuple[list[str], l
     over = round((price.over_fair or 0) * 100)
     paid = (("La cuota paga lo justo.", "The price pays what is fair.") if over < 1 else
             (f"La cuota paga {pct(over, True)} más de lo justo.", f"The price pays {pct(over, False)} more than fair."))
-    return ([f"{es}.", paid[0], *(str(d["es"]) for d in dangers)], [f"{en}.", paid[1], *(str(d["en"]) for d in dangers)])
+    return ([fails[0], f"{es}.", paid[0], *(str(d["es"]) for d in dangers)], [fails[1], f"{en}.", paid[1], *(str(d["en"]) for d in dangers)])
 
 
 def _changes(c: Choice, leans: Sequence[Mapping[str, Any]], sheet: Sheet) -> tuple[list[str], list[str]]:
@@ -424,6 +432,6 @@ def unbacked(kept: Mapping[str, Any]) -> list[str]:
         for lang in ("es", "en"):
             has.update(_canonical(t) for t in _NUMBER.findall(str(n.get(lang) or "")))
     if (price := kept.get("pick")) and price.get("page"):
-        has.add(str(round((price["odds"] * price["page"] - 1) * 100)))
+        has |= {str(round((price["odds"] * price["page"] - 1) * 100)), str(fails_in_ten(price["page"])), "10"}
     told = [*(s for a in kept["answers"] for lang in ("es", "en") for s in a[lang]), *(s[lang] for s in kept["text"] for lang in ("es", "en"))]
     return sorted({t for s in told for raw in _NUMBER.findall(s) if (t := _canonical(raw)) not in has})

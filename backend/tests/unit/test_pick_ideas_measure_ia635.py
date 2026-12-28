@@ -109,7 +109,7 @@ def read(*changes: Any, prices: Any = None, score: tuple[int, int] | None = None
     choices = choose.decide(reasons.readings(sheet), sheet, prices or usual_board(), at=AT)
     picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(k), "content": k} for c in choices if c.outcome != "sin_pick" for k in (answers.content(c, sheet),)]
     return {"fixture": 1, "home": sheet.home, "away": sheet.away, "competition": sheet.competition, "kickoff": KICKOFF.isoformat(), "read_at": AT.isoformat(), "kind": None,
-            "has_stats": sheet.has_stats, "lineups": False, "looked": sorted(sheet.looked), "ideas": [tool.summed(c) for c in choices], "picks": picks, "seconds": 0.2,
+            "has_stats": sheet.has_stats, "lineups": False, "looked": sorted(sheet.looked), "ideas": [tool.summed(c, sheet) for c in choices], "picks": picks, "seconds": 0.2,
             **({} if score is None else {"score": list(score)})}
 
 
@@ -120,7 +120,10 @@ def test_it_counts_what_the_readings_said() -> None:
     said = tool.counted([clear, plain, short])
     assert (said["matches"], said["with_stats"], said["given"], said["matches_with_a_pick"], said["by_idea"]) == (3, 3, 1, 1, {"superior:away": 1})
     assert said["ideas_that_hold"] == 2 and said["why_not_of_those_that_hold"] == {"precio_corto": 1} and said["unbacked"] == []
-    assert "Braga" in tool.tell(clear) and ">> " in tool.tell(clear) and ">> " not in tool.tell(short) and "precio_corto" in tool.tell(short)
+    assert "Braga" in tool.tell(clear) and ">> " in tool.tell(clear) and ">> " not in tool.tell(short)
+    assert "Lectura clara, sin pick: la mejor cuota es 1,72 y lo justo es 1,82." in tool.tell(short), "why there is none is said as the page says it"
+    one = next(i for i in short["ideas"] if i["idea"] == "superior:away")
+    assert (one["label"], one["why_not"], one["why"]) == ("Braga es superior", "precio_corto", "Lectura clara, sin pick: la mejor cuota es 1,72 y lo justo es 1,82.")
 
 
 def test_a_simulated_pick_is_graded_and_has_no_closing_price() -> None:

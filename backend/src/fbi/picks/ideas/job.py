@@ -49,6 +49,8 @@ COUNTS_SWITCH: Final = "FBI_PICK_COUNTS"
 nothing."""
 EVERY_MINUTES: Final = 15
 MATCHES_A_PASS: Final = 60
+UNREADABLE: Final = (psycopg.Error, ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError)
+"""What a match with a shape nobody expected can raise: it is told, and it does not stop the others."""
 LEAST_NOTICE: Final = timedelta(minutes=20)
 """A pick is not given when there is no time left to take it."""
 SOON: Final = timedelta(hours=3)
@@ -215,7 +217,7 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
                 with conn.transaction():
                     _one(conn, fid, report, at=at, code_version=code_version)
                 _looked[fid] = at
-            except (psycopg.Error, ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError) as exc:  # a shape nobody expected
+            except UNREADABLE as exc:
                 report.failed += 1
                 log.warning("pick_ideas.match_failed", fixture_id=fid, error=f"{type(exc).__name__}: {exc}"[:300])
         with conn.transaction():
