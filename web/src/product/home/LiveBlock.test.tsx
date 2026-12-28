@@ -180,6 +180,25 @@ describe("«En vivo ahora»", () => {
     expect(page).not.toContain("puestos de descenso");
   });
 
+  test("the reading of a match in play, in the page's language (UX-554)", async () => {
+    const one = {
+      ...flagged(7),
+      analysis: "Antes del partido, PrediGol escribió: llega mejor.",
+      analysis_en: "Before the match, PrediGol wrote: it comes in better form.",
+    };
+    const page = async () =>
+      text(await html(<LiveBlock query={query({ data: home([], [one]) })} hide={NONE} />));
+    expect(await page()).toContain("Antes del partido, PrediGol escribió: llega mejor.");
+    setLocale("en");
+    try {
+      const en = await page();
+      expect(en).toContain("Before the match, PrediGol wrote: it comes in better form.");
+      expect(en).not.toContain("Antes del partido");
+    } finally {
+      setLocale("es");
+    }
+  });
+
   test("a reason the client cannot word leaves no line, never a wrong one", async () => {
     const markup = await block(home([], [flagged(12, [{ code: "tie", params: { home: "A" } }])]));
     expect(markup).toContain('data-fixture="12"');
