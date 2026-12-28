@@ -13,6 +13,9 @@ cp "$SRC/weekly-summary.sh" "$T/bin/"
 cat > "$T/bin/lib.sh" <<LIB
 STATE="$T/state"; PREDIGOL_DATA="$T"; DB_BACKUPS="$T/backups"
 notify() { printf '%s\n' "\$*" >> "$T/sent"; echo one >> "$T/times"; }
+restore_tests_kb() { echo 40; }
+restore_days_left() { echo "\$1" > "$T/asked"; [[ -n "\${DAYS:-}" ]] && echo "\$DAYS"; }
+$(sed -n '/^hour_co() {/,/^}/p; /^when_co() {/,/^}/p' "$SRC/lib.sh")
 LIB
 NOW=$(date -u -d '2026-10-26 08:00:00' +%s)
 ev() { jq -cn --arg at "$1" --arg e "$2" --arg i "$3" --arg k "$4" --arg s "$5" --argjson m "${6:-null}" '{at:$at,event:$e,incident:$i,key:$k,service:($k|split(".")[0]),severity:$s,text:(if $k == "disk.usage" then "el disco del servidor va por el 83 %" else "x" end)} + (if $m == null then {} else {minutes:$m} end)'; }
@@ -48,6 +51,15 @@ rm -f "$T/state/switches.jsonl" "$T/state/tasks.jsonl"
 df() { :; }; mkdir -p "$T/fake"; printf '#!/bin/sh\necho h; echo "x 100 72 28 72%% /"\n' > "$T/fake/df"; chmod +x "$T/fake/df"
 out="$(PATH="$T/fake:$PATH" SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
 case "$out" in *"Disco: al 72 %. Va llegando al límite: díselo a Seguridad."*) ok "the disk, from 70 %" ;; *) no "disk: $out" ;; esac
+# until when it lasts (OPS-041): the day a copy cannot be tested any more
+eq "$(cat "$T/asked")" 68 "the room it is asked about: what is free and what a running test gives back"
+printf '#!/bin/sh\necho h; echo "x 100 52 48 52%% /"\n' > "$T/fake/df"
+out="$(DAYS=37 PATH="$T/fake:$PATH" SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
+case "$out" in *"Disco: al 52 %. A este ritmo alcanza hasta el 2 de diciembre. Última copia"*) ok "until when it lasts" ;; *) no "lasts: $out" ;; esac
+out="$(DAYS=0 PATH="$T/fake:$PATH" SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
+case "$out" in *"Disco: al 52 %. Ya no caben las pruebas de las copias: hace falta uno más grande. Díselo a Seguridad. Última copia"*) ok "it does not last" ;; *) no "it does not last: $out" ;; esac
+out="$(PATH="$T/fake:$PATH" SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
+case "$out" in *"Disco: al 52 %. Última copia"*) ok "when it cannot tell, it does not" ;; *) no "cannot tell: $out" ;; esac
 # a torn last line (power cut) and junk in the register must not turn the week into "0 incidents"
 cp "$T/state/incidents.jsonl" "$T/register.good"
 printf 'basura que no es json\n[1,2]\n' >> "$T/state/incidents.jsonl"; printf '{"at":"2026-10-25T11:00:00Z","event":"op' >> "$T/state/incidents.jsonl"
