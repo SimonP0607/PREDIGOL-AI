@@ -3,7 +3,7 @@ import { setLocale } from "@/lib/i18n";
 import type { MatchSummary, RoundName } from "@/lib/api/v1/types";
 import { matchTitle } from "@/product/match/calendar";
 import { matchHead } from "@/product/teams/matchHead";
-import { matchRound, roundLabel, stageLabel, tableLabel } from "./rounds";
+import { matchRound, ofTournament, roundLabel, stageLabel, tableLabel } from "./rounds";
 
 afterEach(() => setLocale("es"));
 
@@ -64,6 +64,28 @@ describe("IA-510: a round in the reader's words", () => {
     expect(roundLabel("Third place")).toBe("Tercer puesto");
     expect(roundLabel("3rd place")).toBe("Tercer puesto");
     expect(roundLabel("11th place")).toBe("Por el 11.º puesto");
+  });
+
+  test("a group is told once: not again beside a competition that is that group (UX-555)", () => {
+    expect(tableLabel("Serie C: Girone A")).toBe("Grupo A");
+    expect(tableLabel("Segunda B:  Group 2")).toBe("Grupo 2");
+    expect(roundLabel("Girone A - 20", "Serie C · Grupo A")).toBe("Fecha 20");
+    expect(roundLabel("Group 1 - 18", "Primera Federación · Grupo 1")).toBe("Fecha 18");
+    // where the competition is not that group, it is said
+    expect(roundLabel("Girone B - 3", "Serie C")).toBe("Grupo B · Fecha 3");
+    expect(roundLabel("Group A - 2", "Copa Libertadores")).toBe("Grupo A · Fecha 2");
+  });
+
+  test("a table of one of the year's tournaments (UX-555)", () => {
+    expect(ofTournament("Apertura")).toBe(true);
+    expect(ofTournament("Primera Division: Clausura")).toBe(true);
+    expect(ofTournament("Regular Season")).toBe(false);
+    expect(ofTournament("Serie C: Girone A")).toBe(false);
+  });
+
+  test("the two play-offs of the women's league of Belgium (UX-555)", () => {
+    expect(roundLabel("Winners Stage - 2")).toBe("Play-off por el título · Fecha 2");
+    expect(roundLabel("Losers Stage")).toBe("Segundo play-off");
   });
 
   test("a stage that is only the competition's name is not told beside it", () => {

@@ -27,7 +27,7 @@ import {
   type FormatLine,
   type FormatPlaceLine,
 } from "./formatModel";
-import { t } from "./text";
+import { elsewhere, t } from "./text";
 
 const say = (key: string, vars?: Parameters<typeof t>[1]) => t(`competitions.format.${key}`, vars);
 const ICON = "h-4 w-4";
@@ -246,7 +246,7 @@ function WhatItGives({
               {r.to.map(({ competition: c }) =>
                 c.id === null ? (
                   <span key={c.name} className="flex min-h-9 items-center">
-                    {c.name}
+                    {elsewhere(c.name)}
                   </span>
                 ) : (
                   <Link

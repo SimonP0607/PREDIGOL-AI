@@ -32,6 +32,8 @@ export function stageLabel(s: string): string {
   }
   const patterns: Array<[RegExp, string, string]> = [
     [/^Group\s+(.+)$/i, "match.round.group", "name"],
+    // the Serie C's groups, as Italy calls them (UX-555)
+    [/^Girone\s+(.+)$/i, "match.round.group", "name"],
     [/^League\s+([A-Z])$/i, "match.round.league", "name"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying$/i, "match.round.qualifying", "n"],
     // the UEFA's «1st Qualifying Round» and CONMEBOL's «Qualification Round 1» (IA-510)
@@ -68,9 +70,21 @@ export function tableLabel(label: string): string {
     .join(" · ");
 }
 
-/** Is this phase only the competition's own name, as the provider writes it or as the reader has it («World Cup», «Mundial»)? */
+/** A table that says which of the year's tournaments it is: «Apertura», «Primera Division: Clausura». */
+export function ofTournament(label: string): boolean {
+  return /(?:^|[:,]\s*)(?:Apertura|Clausura)\b/i.test(label);
+}
+
+/**
+ * Is this phase only the competition's own name, as the provider writes it or as the reader has it («World Cup», «Mundial»)? Or the group it is
+ * filed by: «Girone A» of «Serie C · Grupo A», «Group 1» of «Primera Federación · Grupo 1» (UX-555).
+ */
 export function repeatsCompetition(phase: string, competition: string): boolean {
-  return plain(phase) === plain(competition) || tournamentName(phase) === competition;
+  return (
+    plain(phase) === plain(competition) ||
+    tournamentName(phase) === competition ||
+    competition.endsWith(` · ${stageLabel(phase)}`)
+  );
 }
 
 /**

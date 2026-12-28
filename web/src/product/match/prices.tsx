@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Lock, Radio, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { fmtLine, formatOdds, fmtPct } from "@/lib/i18n/format";
+import { fmtLine, formatOdds } from "@/lib/i18n/format";
 import { formatDateTime } from "@/lib/time";
 import type { MarketPriceStatus } from "@/lib/api/v1/types";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
@@ -399,55 +399,28 @@ function statusTitle(p: MarketPriceStatus): string {
 }
 
 /**
- * Before kick-off, for each core market without a price: why (not in yet, no bookmaker we
- * receive prices it, not covered) and, where nothing is priced at all, the model's own number
- * - its fair odds and the minimum odds that would carry the rule's margin. Never a price.
+ * Before kick-off, for each core market without a price: why (not in yet, no bookmaker we receive prices it, not covered). The number the
+ * API sends beside it (`model_view`) is the one of the model that watches those markets, not the match's forecast: with the leagues no
+ * bookmaker prices, a page said «Más de 2,5 goles 53 %» and, below, «Menos de 2,5 goles 53 %». PrediGol says one, its forecast (UX-555).
  */
 export function PriceStatusNotes({ ctx }: { ctx: MatchCtx }) {
   const rows = ctx.priceStatus.filter((p) => UNPRICED.has(p.status));
   if (rows.length === 0) return null;
-  const sides = { home: ctx.match.home.name, away: ctx.match.away.name };
-  const evaluation = rows.some((p) => p.model_view?.evaluation_mode);
   return (
     <div className="space-y-2" data-testid="price-status">
       <h3 className="text-label text-subtle-foreground">{t("match.priceStatus.title")}</h3>
-      {rows.map((p) => {
-        const v = p.model_view;
-        return (
-          <div
-            key={`${p.market_key}-${p.line}`}
-            className="rounded-lg border border-border/70 bg-elevated/30 px-3 py-2"
-            data-testid={`price-status-${p.market_key}`}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="text-xs font-medium">{statusTitle(p)}</span>
-              <span className="text-caption text-subtle-foreground">
-                {t(`match.priceStatus.${p.status}`)}
-              </span>
-            </div>
-            {v ? (
-              <p className="mt-1 text-caption text-muted-foreground">
-                {t("match.priceStatus.model", {
-                  selection: tileLabel(
-                    p.market_key,
-                    v.selection,
-                    p.market_key === "OU" ? Number(p.line) : null,
-                    sides,
-                  ),
-                  probability: fmtPct(v.probability, 0),
-                  fair: formatOdds(v.fair_odds),
-                })}{" "}
-                {v.status === "MODEL_INTERESTING_NO_PRICE"
-                  ? t("match.priceStatus.minOdds", { min: formatOdds(v.min_odds) })
-                  : null}
-              </p>
-            ) : null}
-          </div>
-        );
-      })}
-      {evaluation ? (
-        <p className="text-caption text-subtle-foreground">{t("match.priceStatus.notAPick")}</p>
-      ) : null}
+      {rows.map((p) => (
+        <div
+          key={`${p.market_key}-${p.line}`}
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg border border-border/70 bg-elevated/30 px-3 py-2"
+          data-testid={`price-status-${p.market_key}`}
+        >
+          <span className="text-xs font-medium">{statusTitle(p)}</span>
+          <span className="text-caption text-subtle-foreground">
+            {t(`match.priceStatus.${p.status}`)}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
