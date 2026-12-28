@@ -47,6 +47,8 @@
       "round_of_32": "Round of 32",
       "play_offs": "Play-offs",
       "relegation_round": "Relegation round",
+      "winners_stage": "Title play-off",
+      "losers_stage": "Second play-off",
       "championship_round": "Championship round",
       "qualifying_round": "Qualifying round",
       "preliminary_round": "Preliminary round",
@@ -634,10 +636,7 @@
     "title": "Without a bookmaker price",
     "PRICE_PENDING": "No odds yet: they come out from 3 days before the match.",
     "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
-    "NOT_COVERED": "There are no odds available for this competition.",
-    "model": "PrediGol's forecast, not yet checked against the bookmakers: {selection} {probability} · PrediGol's odds {fair}.",
-    "minOdds": "At {min} or more at your bookmaker, the bet would carry the value our rule asks for.",
-    "notAPick": "Not a pick and not a bookmaker's price: no model has beaten the market yet."
+    "NOT_COVERED": "There are no odds available for this competition."
   },
   "providerPrediction": {
     "title": "External forecast",
