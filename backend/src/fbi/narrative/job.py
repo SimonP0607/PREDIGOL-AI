@@ -574,6 +574,11 @@ class NarrativeInput:
     insufficient: str | None = None
     """IA-532: why a thin story has no chronicle of any level (``fbi.api.services.story.Story.insufficient``); None for a story with
     one to write. Only an input built for the code's own chronicle carries it (``build_input(brief=True)``). Not part of the hash."""
+    cup: bool = False
+    """IA-632: the match belongs to a competition that is filed as a cup (``core.competitions.type``: a domestic cup, a continental
+    tournament, a league cup with a table of its own), so the table a side has a place in is the tournament's and not its league's:
+    «es 11.º en la tabla del torneo» (``table_told``). Read only by the code's own sentences: never sent to the model, never part of
+    the hash."""
     league_itself: bool = False
     """IA-515: the match day belongs to the competition itself - by its rules, the one league whose first place is the champion
     (``fbi.competitions.round_words.league_itself``) - so the provider's «Regular Season» is told as «la liga», not as «la fase regular»
@@ -1506,6 +1511,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           insufficient=told.insufficient,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
+                          cup=str(basis.fixture.get("competition_type") or "").strip().lower() == "cup",
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
                           forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
@@ -2750,18 +2756,60 @@ def _side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str], 
     return f"{es}.", f"{en}.", refs, frozenset() if settled else frozenset(lines)
 
 
+_BARE_PLACE: Final = re.compile(r"^ es (?P<rank>\d+)\.º en (?P<where>la tabla|su grupo)\.$")
+"""IA-632: what is left of a side's sentence (``side_table``) after its name when it tells its position and nothing else."""
+_PLACE_IN: Final[dict[tuple[str, bool], tuple[str, str, str]]] = {
+    ("la tabla", False): ("la tabla", "the table", "the table"),
+    ("la tabla", True): ("la tabla del torneo", "the tournament's table", "the tournament's table"),
+    ("su grupo", False): ("su grupo", "its group", "their group"),
+    ("su grupo", True): ("su grupo", "its group", "their group"),
+}
+"""IA-632: where a position alone is - (the words of ``side_table``, the match is of a cup) -> Spanish, English of one side, English of the two."""
+
+
+def _bare_place(team: str, es: str) -> tuple[int, str] | None:
+    """IA-632: (its position, «la tabla» or «su grupo») of a side whose sentence tells its position and nothing else - «Lusail City es
+    6.º en la tabla.» -, None of any other sentence. Pure."""
+    if not team or not es.startswith(team):
+        return None
+    m = _BARE_PLACE.match(es[len(team):])
+    return None if m is None else (int(m.group("rank")), m.group("where"))
+
+
 def table_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """IA-351: the table of the match as the code writes it - {lang: its sentences, the home side's first} - empty when the facts tell
-    nothing of either side, and for a version whose model tells the table itself."""
+    nothing of either side, and for a version whose model tells the table itself.
+
+    IA-632 (UX, 28-dic-2026: «Al-Arabi SC es 11.º en la tabla. Lusail City es 6.º en la tabla.», in the chronicle of a cup, «no dice de qué
+    tabla, y lo dice dos veces igual»): a position told alone says whose table it is in a cup - «en la tabla del torneo» (``inp.cup``:
+    the table read is always the one of the match's own stage, ``story.rank_facts``) -, and two positions told alone are ONE sentence:
+    «En la tabla del torneo, Al-Arabi SC es 11.º y Lusail City es 6.º.». A sentence that tells anything else of the side (its zone, a
+    distance, what it plays for) is the one it was: those words already say what table it is."""
     out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
     if not inp.table_by_code:
         return out
+    sides: list[tuple[str, str, str, list[str], tuple[int, str] | None]] = []
     for side, team in (("home", inp.home), ("away", inp.away)):
         told = side_table(team, [f for f in inp.facts if f.code in TABLE_CODES and f.params.get("side") == side])
         if told is not None:
             es, en, refs = told
-            out["es"].append({"text": es, "refs": refs, "by": BY_CODE})
-            out["en"].append({"text": en, "refs": refs, "by": BY_CODE})
+            sides.append((team, es, en, refs, _bare_place(team, es)))
+    if len(sides) == 2:
+        (home, _, _, refs_h, first), (away, _, _, refs_a, second) = sides
+        if first is not None and second is not None and first[1] == second[1]:
+            where_es, _, where_en = _PLACE_IN[(first[1], inp.cup)]
+            refs = list(dict.fromkeys([*refs_h, *refs_a]))
+            out["es"].append({"text": f"En {where_es}, {home} es {first[0]}.º y {away} es {second[0]}.º.", "refs": refs, "by": BY_CODE})
+            out["en"].append({"text": f"In {where_en}, {home} is {ordinal_en(first[0])} and {away} is {ordinal_en(second[0])}.",
+                              "refs": refs, "by": BY_CODE})
+            return out
+    for team, es, en, refs, bare in sides:
+        if bare is not None and inp.cup:
+            rank, where = bare
+            where_es, where_en, _ = _PLACE_IN[(where, True)]
+            es, en = f"{team} es {rank}.º en {where_es}.", f"{team} is {ordinal_en(rank)} in {where_en}."
+        out["es"].append({"text": es, "refs": refs, "by": BY_CODE})
+        out["en"].append({"text": en, "refs": refs, "by": BY_CODE})
     return out
 
 
