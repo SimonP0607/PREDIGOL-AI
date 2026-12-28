@@ -2,6 +2,7 @@
  * The Match Center's pure logic: phase, live state, best prices per line, in-play
  * prices, events, statistics, form and line-ups. No React here, so it can be tested.
  */
+import { LIVE_EVERY } from "@/lib/api/v1/every";
 import type { MarketQuote, MatchSummary } from "@/lib/api/v1/types";
 import type { PriceFreshness } from "@/lib/api/v1/types_product";
 import type {
@@ -124,6 +125,16 @@ function byNewest(a: LiveState, b: LiveState): number {
 
 /** States observed before the ball is kicked: their "0-0" is no score. */
 const BEFORE_KICKOFF: ReadonlySet<string> = new Set(["NS", "TBD"]);
+
+/**
+ * When a match's detail is asked for again: in play, as often as the live board; in the last 75 minutes before kick-off,
+ * each minute, because the line-ups and the absences land then; once it is over, never.
+ */
+export function askAgainFor(group: string | undefined, toKickoff: number): number | false {
+  if (group === "live") return LIVE_EVERY;
+  if (group === "finished") return false;
+  return toKickoff < 75 * 60_000 ? 60_000 : 120_000;
+}
 
 /**
  * Minute and status from the newest observation; the score from the newest one that has it - never from a state

@@ -2,6 +2,7 @@
 import type { StreakKey, StreakWindow } from "./types_streaks";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { filterParams, v1, type AuditFamily, type MatchQuery } from "./client";
+import { LIVE_EVERY } from "./every";
 import type { StatsContext, StatsScope } from "./types_stats";
 import type { MyPicksFilter } from "./types_mypicks";
 import type { FeedbackSubject } from "./types_feedback";
@@ -393,7 +394,7 @@ export const live = {
     queryFn: () => v1.todayNews("general"),
     refetchInterval: 5 * MINUTE,
   },
-  liveBoard: { queryKey: ["v1", "live"], queryFn: v1.liveBoard, refetchInterval: 15_000 },
+  liveBoard: { queryKey: ["v1", "live"], queryFn: v1.liveBoard, refetchInterval: LIVE_EVERY },
   players: (q: { q?: string | undefined; team_id?: number | undefined }) => ({
     queryKey: ["v1", "players", q.q ?? "", q.team_id ?? 0],
     queryFn: () => v1.players(q),
