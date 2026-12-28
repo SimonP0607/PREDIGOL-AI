@@ -74,7 +74,10 @@ export function matrixTitle(columns: readonly Pick<TrendColumn, "context">[]): s
   return t(favorite ? "stats.matrixTitle" : "stats.matrixTitlePlaces");
 }
 
-/** The table of what repeats, with what its matches say: a row or a column of nothing but dashes is not drawn (UX-559). */
+/**
+ * The table of what repeats, with what its matches say: a row or a column of nothing but dashes is not drawn (UX-559), nor a row that
+ * all the matches together do not say and one of its places does, with a single match («— · — · 0 de 1», UX-562).
+ */
 export function toldMatrix(
   columns: readonly TrendColumn[],
   keys: readonly string[],
@@ -85,9 +88,12 @@ export function toldMatrix(
       rows: c.rows.filter((r) => keys.includes(r.key) && repeats(r, c.matches)),
     }))
     .filter((c) => c.rows.length > 0);
+  const all = told.filter((c) => c.context === "all");
   return {
     columns: told,
-    keys: keys.filter((key) => told.some((c) => c.rows.some((r) => r.key === key))),
+    keys: keys.filter((key) =>
+      (all.length > 0 ? all : told).some((c) => c.rows.some((r) => r.key === key)),
+    ),
   };
 }
 
@@ -99,6 +105,16 @@ export function figName(key: string): string {
 export function figValue(f: StatFigure): string {
   if (isMissing(f.value)) return "—";
   return f.unit === "porcentaje" ? pct(f.value, 1) : num(f.value, 2);
+}
+
+/**
+ * The figures of a player that have where to be put: the band of his position in the league (UX-562). A league with few sheets has none,
+ * and its rows were a loose dot on an empty rail with «0,00» beside ten goals: they said a comparison there was not.
+ */
+export function banded<T extends Pick<StatFigure, "value" | "distribution">>(
+  figures: readonly T[],
+): T[] {
+  return figures.filter((f) => !isMissing(f.distribution) && !isMissing(f.value));
 }
 
 /** The percentile oriented so that higher is better (a «less is better» figure turns round); null when there is none. */

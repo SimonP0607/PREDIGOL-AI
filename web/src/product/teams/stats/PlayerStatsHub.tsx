@@ -22,7 +22,7 @@ import {
 import { t as r } from "@/components/analytics/stats/readText";
 import { DistributionRow } from "@/components/analytics/stats/PositionDistribution";
 import { LastFive, MinutesBars } from "@/components/analytics/stats/SmallCharts";
-import { figName } from "@/components/analytics/stats/format";
+import { banded, figName } from "@/components/analytics/stats/format";
 import { StatsFooter } from "./TeamStatsHub";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { PlayerExtras } from "./PlayerExtras";
@@ -64,6 +64,7 @@ export function PlayerStatsHub({
   const chosen = metric && stripKeys.includes(metric) ? metric : (stripKeys[0] ?? null);
   const posName = position ? her(t(`stats.position.${position}`)).toLowerCase() : "—";
   const name = body.player.name;
+  const placed = banded(body.figures);
   const common = { evidence: "E1", review: READER_REVIEW } as const;
   return (
     <div
@@ -73,19 +74,21 @@ export function PlayerStatsHub({
       <EvidenceChart
         {...common}
         title={r("readchart.player.title")}
-        axes={r("readchart.player.axis")}
+        axes={placed.length > 0 ? r("readchart.player.axis") : undefined}
         reading={playerReading(body, posName)}
         className={view === "rank" ? undefined : "max-lg:hidden"}
         testId="player-distribution"
       >
-        <div className="space-y-3">
-          {body.figures.map((f) => (
-            <DistributionRow
-              key={f.key}
-              players={[{ name, figure: f, color: "var(--color-primary)" }]}
-            />
-          ))}
-        </div>
+        {placed.length > 0 ? (
+          <div className="space-y-3">
+            {placed.map((f) => (
+              <DistributionRow
+                key={f.key}
+                players={[{ name, figure: f, color: "var(--color-primary)" }]}
+              />
+            ))}
+          </div>
+        ) : null}
       </EvidenceChart>
       <div className={cn("flex min-w-0 flex-col gap-4", view !== "last" && "max-lg:hidden")}>
         {chosen ? (

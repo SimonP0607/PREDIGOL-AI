@@ -10,6 +10,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { CATALOGS, type Catalog, type Locale } from "./catalogs";
+import { hasOne, oneOf } from "./oneOf";
 
 export type { Locale } from "./catalogs";
 export const LOCALES: readonly Locale[] = ["es", "en"] as const;
@@ -113,7 +114,8 @@ export function translate(key: string, vars?: Vars, locale: Locale = current): s
     }
     return key;
   }
-  return interpolate(text, vars).replace(PERCENT, "$1\u00a0%");
+  const said = interpolate(text, vars).replace(PERCENT, "$1\u00a0%");
+  return vars && hasOne(vars) ? oneOf(said, locale) : said;
 }
 
 /** Translate if the key exists in either language, otherwise return the fallback as given. */

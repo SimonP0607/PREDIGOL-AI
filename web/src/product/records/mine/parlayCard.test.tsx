@@ -179,7 +179,7 @@ describe("a parlay still to be decided", () => {
     const said = words(
       await draw(<OpenParlayCard parlay={parlay([leg(1, over)], { status: "ACTIVE" })} />),
     );
-    expect(said).toContain("Por confirmar · 0 de 1 acertadas");
+    expect(said).toContain("Por confirmar · 0 de 1 acertada");
     expect(said).toContain("Local 1 2–1 Visita 1 1,85 Por confirmar");
     expect(said).not.toContain("En juego");
   });

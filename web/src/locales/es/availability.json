@@ -40,6 +40,7 @@
     "badge": "Pocos datos",
     "body": "Mostramos {subject} desde {min} partidos. Con {n}, la cifra no dice nada.",
     "bodyCount": "Hay {n} partidos con {subject}: pocos para un porcentaje. Decimos cuántos.",
+    "bodyOne": "Hay un solo partido con {subject}: poco para un porcentaje.",
     "progress": "{n} de {min} partidos",
     "left": "faltan {k}",
     "group": "Pocos datos de {subjects}: decimos cuántos, no un porcentaje."

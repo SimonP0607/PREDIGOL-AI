@@ -28,7 +28,7 @@ import {
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
 import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
-import { toldAxes } from "@/components/analytics/stats/format";
+import { banded, toldAxes } from "@/components/analytics/stats/format";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { DistributionRow } from "@/components/analytics/stats/PositionDistribution";
 import { VolumeAccuracy } from "@/components/analytics/stats/SmallCharts";
@@ -250,23 +250,26 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
     Math.floor(Math.min(a.nineties, b.nineties)),
     Math.ceil(Math.max(a.min_nineties, b.min_nineties)),
   );
+  // a row is a place on the band of their position: without a band there is nothing to compare them on, and the sentence says so
+  const rows = a.figures
+    .map((fa) => ({ fa, fb: b.figures.find((f) => f.key === fa.key) }))
+    .filter(({ fa, fb }) => banded(fb ? [fa, fb] : [fa]).length > 0);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <EvidenceChart
         {...common}
         title={r("readchart.comparePlayers.title")}
-        axes={r("readchart.comparePlayers.axis")}
+        axes={rows.length > 0 ? r("readchart.comparePlayers.axis") : undefined}
         reading={comparePlayersReading(a, b)}
         testId="compare-distributions"
       >
-        <p className="mb-3 text-small text-subtle-foreground">
+        <p className="text-small text-subtle-foreground">
           {a.player.name}: {t("stats.sampleNineties", { n: localFixed(a.nineties, 1) })} ·{" "}
           {b.player.name}: {t("stats.sampleNineties", { n: localFixed(b.nineties, 1) })}
         </p>
-        <div className="space-y-3">
-          {a.figures.map((fa) => {
-            const fb = b.figures.find((f) => f.key === fa.key);
-            return (
+        {rows.length > 0 ? (
+          <div className="mt-3 space-y-3">
+            {rows.map(({ fa, fb }) => (
               <DistributionRow
                 key={fa.key}
                 players={[
@@ -276,9 +279,9 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
                     : []),
                 ]}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        ) : null}
       </EvidenceChart>
       {scatterRead ? (
         <EvidenceChart

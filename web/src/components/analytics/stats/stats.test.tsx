@@ -216,6 +216,15 @@ describe("C-13 drawn", () => {
     expect(html).not.toMatch(/favorito/i);
     expect(html).toContain("En casa y fuera");
     expect(toldMatrix([], ["btts"])).toEqual({ columns: [], keys: [] });
+    // «— · — · 0 de 1»: all of them together do not say it, so one place's single match does not (UX-562)
+    const cards = toldMatrix(
+      [
+        { context: "all", matches: 6, rows: [row("btts", 2, 6), row("cards_over_4_5", 0, 1)] },
+        { context: "away", matches: 2, rows: [row("btts", 0, 2), row("cards_over_4_5", 0, 1)] },
+      ],
+      ["btts", "cards_over_4_5"],
+    );
+    expect(cards.keys).toEqual(["btts"]);
   });
 
   test("a player on the distribution of his position, and his last five", () => {

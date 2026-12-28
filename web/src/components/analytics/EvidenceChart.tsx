@@ -122,7 +122,7 @@ export function EvidenceChart({
         >
           {whole(sentence)}
         </p>
-        <figure aria-describedby={id}>{children}</figure>
+        {children ? <figure aria-describedby={id}>{children}</figure> : null}
         {axes ? <p className="text-small text-subtle-foreground">{axes}</p> : null}
       </div>
     </ChartCard>
