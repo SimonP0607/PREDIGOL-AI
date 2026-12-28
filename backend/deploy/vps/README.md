@@ -229,14 +229,15 @@ El monitor revisa:
 
 Avisa solo cuando cambia el estado: UN mensaje al abrirse un problema («Grave: la página no responde. Díselo a Seguridad ahora.» y, debajo, `web.health · INC-2026-014`), un
 recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «Resuelto» al cerrarse. De 10 p. m. a 7 a. m. en Colombia solo
-suenan un SEV1 y lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`); lo demás llega sin sonido. Los 502 de un despliegue o de
+suenan un SEV1, lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`) y un administrador nuevo en su grupo (`group.admin`); lo demás llega sin sonido. Los 502 de un despliegue o de
 una vuelta atrás no cuentan. Cada problema es un incidente del registro (`state/incidents.jsonl`, que el temporizador de 10
 minutos copia a `audit.incident_events`, para que viaje en las copias de la base). `security-alerts.sh` suma lo que sale de la
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador
 desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración; y
 lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunca se había usado, sin llave o con un usuario que
 no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan). Y le
-pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045).
+pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045). Y quién
+administra el grupo de los lectores: el dueño y el bot, y el bot sin poder nombrar a otros (SEG-047).
 Lo que escriben los demás guiones (una copia que falla, un interruptor, un reinicio) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
 técnico, si hace falta, en la línea de abajo (OPS-039; `tests/unit/test_owner_messages.py` lo mantiene).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer

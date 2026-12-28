@@ -55,7 +55,7 @@ def test_an_alert_says_what_happens_without_a_word_of_ours(key: str, sev: str, t
     said = text.replace("{nombre}", "api")
     assert re.match(r"[a-záéíóúñ0-9]", said), f"{key}: it goes on after «Grave: »"
     own = said.endswith(".")
-    assert not own or re.search(r"[.] (Si|Renuévalo|Cámbiala) .+\.$", said), f"{key}: a text that ends in a stop has to say what to do"
+    assert not own or re.search(r"[.] (Si|Renuévalo|Cámbiala|Quítaselo) .+\.$", said), f"{key}: a text that ends in a stop has to say what to do"
     ours = re.compile(OURS.pattern + r"|\bsesión caducada\b|\bhealth|/login|/auth|5xx|40[13]|\bCPU\b|\bAPI\b(?!-Football)|contenedor|ingesta|liquidar|latir|\bcubo\b|repositorio|PostgreSQL|línea base|\(s\)|\bUTC\b|\bMFA\b")
     assert not (found := ours.search(said.replace("MB al día", ""))), f"{key}: «{found[0] if found else ''}» is a word of ours"
 

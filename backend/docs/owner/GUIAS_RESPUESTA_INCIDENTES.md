@@ -30,8 +30,8 @@ Los avisos llegan por Telegram en dos líneas: qué pasa y qué hacer, y debajo,
 | **Ahora es grave…** o **Baja a importante…** | El mismo incidente cambió de gravedad |
 | **Resuelto: «la página no responde». Duró 12 minutos.** | El problema terminó, lo arreglaras tú o no. Lo que pasa una sola vez (alguien entró, alguien cambió una contraseña) no tiene «Resuelto» |
 
-**De 10 p. m. a 7 a. m. solo suenan un SEV1 y lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`). Lo demás llega sin
-sonido y lo lees por la mañana.
+**De 10 p. m. a 7 a. m. solo suenan un SEV1, lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`) **y un administrador nuevo
+en tu grupo** (`group.admin`). Lo demás llega sin sonido y lo lees por la mañana.
 
 Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores, un reinicio) son frases, sin clave ni
 número: dicen qué pasó y a quién decírselo.
@@ -65,6 +65,8 @@ hora hasta que se arregle.
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
 | `bot.readers`, `bot.owner` (SEV1) | Alguien más tiene la clave de un bot de Telegram: el de los lectores, y puede leer lo que le escriben; o el de tus avisos, y puede escribirte como si fuera PrediGol. Sigue abierto hasta que la clave sea otra, aunque todo parezca en su sitio | **6**, ya |
 | `bot.deaf` (SEV2) | Lo que los lectores escriben al bot no llega a la página, o su clave ya no vale | 1; si acabas de cambiar la clave: 6, paso 3 |
+| `group.admin` (SEV2) | Alguien nuevo administra el grupo de Telegram: puede echar a la gente, borrar lo que escribe y hablarle como si fuera PrediGol. Llega una vez por persona | Nada si lo pusiste tú. Si no: en el grupo, su nombre → Editar → Administradores, quítalo y mira ahí quién lo nombró. El bot: **6** (su clave). Tú: cierra las demás sesiones de tu Telegram (Ajustes → Dispositivos) y cambia su contraseña |
+| `group.bot` (SEV3) | El bot puede nombrar administradores y no lo necesita: quien tuviera su clave dejaría a alguien dentro del grupo aunque la cambies | El aviso dice cómo quitárselo |
 | `config.drift` (SEV2) | Cambió la configuración sin un despliegue | 5 (si fue un cambio tuyo, ver la guía) |
 | `ssh.login` (SEV1) | Alguien entró al servidor (a la máquina, no a la web) desde una red que nunca se había usado, sin llave o con un usuario que no es root; o cambió la lista de llaves que pueden entrar | **5** si no fuiste tú ni una sesión que trabaja para ti (con una VPN nueva o desde otra ciudad es normal que llegue una vez) |
 | `host.resources` (SEV2) | CPU «robada» por el proveedor, o memoria agotada | 1; si es sostenido y no lo explica nada: 5 |

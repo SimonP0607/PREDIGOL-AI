@@ -244,18 +244,20 @@ sounds() {  # key severity -> 1 or 0
 eq "$(sounds web.health SEV1)" 1 "19 a SEV1 sounds"
 eq "$(sounds auth.newdevice SEV2)" 1 "19 somebody in the owner's account sounds"
 eq "$(sounds auth.privileged SEV2)" 1 "19 and what was done from it"
+eq "$(sounds group.admin SEV2)" 1 "19 and somebody new among those who run his group"
+eq "$(sounds group.bot SEV3)" 0 "19 what the bot may do there waits"
 eq "$(sounds disk.usage SEV2)" 0 "19 the disk at 83 % waits"
 eq "$(sounds auth.locked SEV3)" 0 "19 a SEV3 waits"
 eq "${LOUD:-none}" none "19 and nothing is left set"
 
 # 20. what happened once (somebody came in) is not "solved": it is closed in the register, and nobody is told that it is over (OPS-040)
 rm -f "$T/sent" "$STATE/incidents.jsonl" "$STATE/alerts.json" "$STATE/incident.seq"
-for key in ssh.login auth.newdevice auth.privileged auth.locked; do
+for key in ssh.login auth.newdevice auth.privileged auth.locked group.admin; do
   run $((t0 + 9100000)) "$key" SEV2 "entraron desde un navegador nuevo (id 5). Si no fuiste tú, díselo a Seguridad ahora."; n=$(sent)
   run $((t0 + 9103600))
   eq "$(sent):$(jq -c . "$STATE/alerts.json")" "$n:{}" "20 $key: closed, and no message of its end"
 done
-eq "$(jq -r 'select(.event == "close") | .key' "$STATE/incidents.jsonl" | wc -l | tr -d ' ')" 4 "20 the register has the four closings"
+eq "$(jq -r 'select(.event == "close") | .key' "$STATE/incidents.jsonl" | wc -l | tr -d ' ')" 5 "20 the register has the five closings"
 
 # 21. a text that says by itself what to do ends in a stop: nothing is added to it, and at the end only what happened is quoted
 eq "$(head -n 1 "$T/sent")" "Importante: entraron desde un navegador nuevo (id 5). Si no fuiste tú, díselo a Seguridad ahora. · ssh.login · INC-2027-001" "21 as it was written"
