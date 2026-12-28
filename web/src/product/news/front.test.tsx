@@ -167,6 +167,20 @@ describe("the news of each match together (UX-509)", () => {
     );
     // who is back is on the match's own page, and counted: here, only what is not about who plays
     expect(ids(match.others)).toEqual(["s1"]);
+    // unless there is nothing else: then they are what its card says (UX-579)
+    const starter = (id: string, at: string) =>
+      entry(id, at, { fixture: 5, kind: "doubtful", assertion: "starts", status: "PROBABLE" });
+    const only = byMatch([
+      starter("t1", "2026-12-01T09:00:00Z"),
+      starter("t2", "2026-12-01T12:00:00Z"),
+    ])[0]!;
+    expect([ids(only.others), only.missing, only.count]).toEqual([["t2", "t1"], [], 2]);
+    // with anything else to say, they stay on the match's own page
+    const seven = byMatch([
+      ...items,
+      { ...starter("t3", "2026-12-01T09:00:00Z"), match: match.match },
+    ]);
+    expect(ids(seven.find((g) => g.match.fixture_id === 7)!.others)).toEqual(["s1"]);
     expect(byMatch([])).toEqual([]);
     // of the rest, a rumour goes after what is known, however new it is
     const coach = (id: string, at: string, status: NewsStatus) =>

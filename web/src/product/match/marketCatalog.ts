@@ -429,9 +429,14 @@ export type ScoreSide = "home" | "draw" | "away";
 /** Of each column, the scores shown before asking for the rest. */
 export const FEW_SCORES = 3;
 
-/** The exact scores by who wins with them, each list as the view has it (the likeliest first); `at` is the score's place in the view. */
+/**
+ * The exact scores by who wins with them, the likeliest first; `at` is the score's place in the view. By PrediGol's probability where it
+ * says one (`chance`), and the rest behind, as the view has them - by their price: a house pays the 0-10 at its cap of 100, less than
+ * another pays the 0-2, and it went third in FC Porto – Nacional (UX-579).
+ */
 export function scoreColumns(
   view: Pick<MarketView, "columns">,
+  chance: (selection: string) => number | null = () => null,
 ): Array<{ side: ScoreSide; scores: Array<{ at: number; column: ViewColumn }> }> {
   const by: Record<ScoreSide, Array<{ at: number; column: ViewColumn }>> = {
     home: [],
@@ -443,7 +448,11 @@ export function scoreColumns(
     if (h === undefined || a === undefined || Number.isNaN(h) || Number.isNaN(a)) return;
     by[h > a ? "home" : h < a ? "away" : "draw"].push({ at, column });
   });
-  return (["home", "draw", "away"] as const).map((side) => ({ side, scores: by[side] }));
+  const likely = (x: { column: ViewColumn }) => chance(x.column.selection) ?? -1;
+  return (["home", "draw", "away"] as const).map((side) => ({
+    side,
+    scores: by[side].sort((x, y) => likely(y) - likely(x)),
+  }));
 }
 
 /** «Ver 44 marcadores más»: the exact scores kept behind the likeliest three of each column. Any other market shows all its selections. */
