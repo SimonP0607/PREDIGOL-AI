@@ -228,12 +228,17 @@ describe("the reader's houses and markets first (UX-568)", () => {
         <BooksTable view={view} exchanges={answer()} />
       </MyBooksContext.Provider>,
     );
+  /** What each row is called: its first words, past its star. */
   const names = (html: string) =>
-    [
-      ...html.matchAll(
-        /<th scope="row(?:group)?"[^>]*>(?:<span[^>]*>|<svg[\s\S]*?<\/svg>)*([^<]+)/g,
-      ),
-    ].map((m) => m[1]);
+    html
+      .split('<th scope="row')
+      .slice(1)
+      .map((th) =>
+        th
+          .split("<")
+          .map((part) => part.slice(part.indexOf(">") + 1))
+          .find((text) => text !== ""),
+      );
 
   test("theirs in their order, the market among them; under them the rest, and the other markets apart", () => {
     const html = table(books([[2, "Betano"]], true));
