@@ -9,7 +9,7 @@
 #   predigolctl rollback           start the previous versions again (the database is NOT downgraded)
 #   predigolctl backup | restore-test | health | raw-sync [--full]
 #   predigolctl prune [--dry-run]  old images and build cache (bin/prune.sh); a deploy runs it by itself when it is done
-#   predigolctl pitr init|backup|verify|test|status|restore ...   point-in-time recovery (bin/pitr.sh)
+#   predigolctl pitr init|backup|verify|test|status|whole|mark|restore|recover ...   point-in-time recovery (bin/pitr.sh)
 #   predigolctl incident list|show|note|severity|open|close ...   the incident register: causes, users affected, closing (bin/incident.sh)
 #   predigolctl pitr-enable /root/r2.env [--check-only] | --revert   switch point-in-time recovery on (or off): one planned
 #                                  restart of PostgreSQL (bin/pitr-enable.sh)
