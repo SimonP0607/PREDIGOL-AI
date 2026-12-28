@@ -84,7 +84,8 @@
       "teams_season": "Teams",
       "players_season": "Statistics of players",
       "player_profiles": "Data of the players",
-      "team_squad": "Squads"
+      "team_squad": "Squads",
+      "player_careers": "Each season of each player"
     }
   },
   "runs": {

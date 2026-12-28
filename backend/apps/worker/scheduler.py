@@ -808,10 +808,14 @@ async def _historical_backfill() -> None:
     worker never widens the scope on its own. What it does seed is the refresh of
     the scope it already has: a monthly player-profile sweep and a weekly round of
     current squads (fbi.ingestion.people).
+
+    With FBI_PLAYER_CAREERS on (BE-152), what this hour's history leaves of its requests goes to the seasons of
+    the players' careers (fbi.ingestion.careers), under their own name and never the day's last 15,000.
     """
     from scripts.capture_odds import _client
 
     from fbi.coverage import depth as reference_depth
+    from fbi.ingestion import careers
     from fbi.ingestion.backfill import run_backfill, seed_current_details
     from fbi.ingestion.people import seed_people_refresh, seed_player_seasons
     from fbi.providers.api_football import ApiFootballProvider
@@ -833,10 +837,19 @@ async def _historical_backfill() -> None:
                 daily_budget=settings.provider_plan.effective_budget,
                 prematch_windows=settings.odds.prematch_windows,
             )
+            log.info("backfill.tick", done=report.done, refused=report.refused, failed=report.failed,
+                     allowance=report.allowance, reserve=report.reserve, deferred=report.deferred_reason)
+            if careers.enabled() and careers.awake(now()):
+                added = careers.seed(conn, at=now())
+                seasons = await run_backfill(
+                    conn, provider, max_requests=BACKFILL_MAX_PER_RUN - report.attempted,
+                    daily_budget=settings.provider_plan.effective_budget,
+                    prematch_windows=settings.odds.prematch_windows, only=careers.KIND, floor=careers.FLOOR,
+                )
+                log.info("player_careers.tick", added=added, done=seasons.done, failed=seasons.failed, rows=seasons.rows_written,
+                         allowance=seasons.allowance, deferred=seasons.deferred_reason)
         finally:
             await provider.aclose()
-    log.info("backfill.tick", done=report.done, refused=report.refused, failed=report.failed,
-             allowance=report.allowance, reserve=report.reserve, deferred=report.deferred_reason)
 
 
 class OnePass:
@@ -2898,7 +2911,7 @@ EXIT_ANOTHER_WORKER = 75
 
 
 WORKER_JOB_TYPES = frozenset({
-    "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill",
+    "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill", "player_careers",
     "pick_pipeline", "quality_sweep", "context_refresh", "context_due", "results_repair", "final_prematch",
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
