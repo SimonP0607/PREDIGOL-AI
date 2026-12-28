@@ -37,7 +37,7 @@ STAGES: Final[tuple[Stage, ...]] = ("sources", "ingest", "validation", "models",
 State = Literal["ok", "late", "error", "none", "closed"]
 
 STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
-    "sources": ("fixtures_sync", "results_sync", "odds_capture", "live_odds_capture", "live_match_capture", "reference_refresh",
+    "sources": ("fixtures_sync", "results_sync", "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "reference_refresh",
                 "catalogue_refresh", "post_match_detail", "historical_backfill", "signals_ingest", "prediction_markets",
                 "exchange_prices"),
     "ingest": ("odds_quotes_extract", "odds_book_build", "odds_book_refresh", "stats_documents", "stats_recalc", "image_mirror",

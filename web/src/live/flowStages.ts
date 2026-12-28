@@ -33,6 +33,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "odds_capture",
     "live_odds_capture",
     "live_match_capture",
+    "live_score",
     "reference_refresh",
     "catalogue_refresh",
     "post_match_detail",

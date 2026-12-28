@@ -1,4 +1,4 @@
-"""The second teams of clubs, told by their name (IA-312, IA-498, IA-510, IA-609).
+"""The second teams of clubs, told by their name (IA-312, IA-498, IA-510, IA-609, IA-614).
 
 WHY
 ---
@@ -12,6 +12,8 @@ its words. Three clubs of the leagues read on 22-dic-2026 do not:
 * Celta Fortuna, of Celta de Vigo, in the Segunda División of Spain (``club_names.yaml``: the provider writes «Celta de Vigo II»).
 * IA-609 (27-dic-2026): and seven more of Spain, which the provider files as «Real Madrid II» and the like: Atlético Madrileño, Betis Deportivo,
   Bilbao Athletic, Deportivo Fabril, Osasuna Promesas, Real Madrid Castilla and Sevilla Atlético.
+* IA-614 (28-dic-2026): and Juventus Next Gen, in the Serie C of Italy, which the provider files as «Juventus U23». It can go up from there, as
+  its league's rules say (``fbi.ai.context.cannot_go_up``).
 
 WHAT
 ----
@@ -26,7 +28,7 @@ from typing import Final
 
 OWN_NAMES: Final = frozenset({
     "atlético madrileño", "austria vienna (am)", "betis deportivo", "bilbao athletic", "celta fortuna", "deportivo fabril", "fc liefering",
-    "osasuna promesas", "real madrid castilla", "sevilla atletico", "sevilla atlético", "young violets austria wien"})
+    "juventus next gen", "osasuna promesas", "real madrid castilla", "sevilla atletico", "sevilla atlético", "young violets austria wien"})
 
 
 def has_own_name(name: str | None) -> bool:

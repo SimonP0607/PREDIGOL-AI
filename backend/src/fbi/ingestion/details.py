@@ -17,8 +17,8 @@ reprocess, two jobs near the final whistle) take turns instead of the older one 
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -158,6 +158,27 @@ def _clean(value: Decimal | int | bool | None, *, signed: bool = False) -> Decim
     if isinstance(value, bool) or value is None or signed:
         return value
     return None if value < 0 else value
+
+
+TOLD_ALWAYS = frozenset({"minutes", "rating", "is_captain", "is_substitute", "goals", "assists", "yellow_cards", "red_cards"})
+"""What a player's sheet says also in a league without player statistics: who played, and what the match's events carry."""
+
+
+def zero_sheet_columns(players: Iterable[Mapping[str, Any]]) -> frozenset[str]:
+    """The columns that say nothing on ONE side's player sheet (BE-155): empty when somebody has a pass, or when nobody has a
+    written one (that sheet already says it: NULL).
+
+    Without player statistics the provider leaves the counters NULL - and, in some matches, writes a 0 in all of them:
+    Pusamania Borneo - Arema FC (7172805, 27 Dec 2026) came with 42 players, every one with 0 passes and 0 shots, and the home side
+    had five. 272 matches were stored like that, 71 of them of one league. A side in which nobody passed did not play that match:
+    nobody counted it. So a counter nobody of the side has above 0 is not measured there, and it is stored as the other sheets
+    without detail are: NULL, never a 0. ``TOLD_ALWAYS`` stays as sent (its 0 is true: the goals and the cards come from the events)."""
+    rows = list(players)
+    passes = [v for r in rows if (v := _clean(r.get("passes_total"))) is not None]
+    if not passes or any(passes):
+        return frozenset()
+    return frozenset(c for c in PLAYER_STAT_COLUMNS
+                     if c not in TOLD_ALWAYS and not any(_clean(r.get(c)) for r in rows))
 
 
 CONTRADICTIONS: tuple[tuple[str, str], ...] = (
@@ -349,11 +370,13 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                         lu, side=side, fixture_id=fixture_id, payload_hash=payload_hash, run_id=run_id,
                     ))
             if "players" in d.blocks_present:
+                unsaid = {side: zero_sheet_columns(ps.values for ps in d.players if _side(ps.provider_team_id, home, away) == side)
+                          for side in ("home", "away")}
                 for ps in d.players:
                     side = _side(ps.provider_team_id, home, away)
                     if side is None:
                         continue
-                    vals2 = [_clean(ps.values.get(c)) for c in PLAYER_STAT_COLUMNS]
+                    vals2 = [None if c in unsaid[side] else _clean(ps.values.get(c)) for c in PLAYER_STAT_COLUMNS]
                     cols = ", ".join(PLAYER_STAT_COLUMNS)
                     sets = ", ".join(f"{c} = EXCLUDED.{c}" for c in PLAYER_STAT_COLUMNS)
                     cur.execute(
@@ -368,7 +391,10 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                     )
                     report.player_rows += max(cur.rowcount, 0)
                     delivered["player_statistics"] += 1
-                report.player_extras += apply_player_extras(cur, fixture_id, {home: "home", away: "away"}, d.players,
+                # on a zero sheet (``zero_sheet_columns``) the 0 of an extra says nothing either
+                extras = [ps if not unsaid.get(_side(ps.provider_team_id, home, away) or "")
+                          else replace(ps, extras={k: v or None for k, v in ps.extras.items()}) for ps in d.players]
+                report.player_extras += apply_player_extras(cur, fixture_id, {home: "home", away: "away"}, extras,
                                                             payload_hash=payload_hash, observed_at=fetched_at)
             # The payload already names every player and coach it mentions, so
             # identity comes free with the detail: no extra request, and the

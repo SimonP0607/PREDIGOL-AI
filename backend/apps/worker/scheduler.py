@@ -340,6 +340,11 @@ LIVE_MATCH_RESERVE = int(os.environ.get("FBI_LIVE_MATCH_RESERVE", "3000"))
 statistics and line-ups for 20 fixtures per request (fbi.ingestion.live_match). It stops
 when fewer than LIVE_MATCH_RESERVE requests are left today, so the odds capture - which
 comes first - always keeps its share."""
+LIVE_SCORE = os.environ.get("FBI_LIVE_SCORE", "0").strip().lower() in {"1", "on", "true", "yes"}
+"""BE-153: with it, the same job wakes every 20 seconds, asks for the one list of what is in play and reads at once the matches where the
+score, the status or an event moved (fbi.ingestion.live_score); every match is still read whole once every LIVE_MATCH_SECONDS. Off by default:
+the job is then exactly the minute's follow."""
+LIVE_WAKE_SECONDS = min(LIVE_MATCH_SECONDS, 20) if LIVE_SCORE else LIVE_MATCH_SECONDS
 """The sweep reads the database only (about 10 s). It used to be run by hand, so the
 Data Quality page showed whatever the last manual run found - two days old after
 the machine was off."""
@@ -583,9 +588,11 @@ async def _live_tick() -> None:
 
 
 async def _live_match_tick() -> None:
-    """Follow tracked matches in play. Spends nothing when none is."""
+    """Follow tracked matches in play. Spends nothing when none is. With FBI_LIVE_SCORE it wakes three times a minute, and between two whole
+    passes only reads the matches where something moved."""
     from scripts.capture_odds import _client
 
+    from fbi.ingestion import live_score
     from fbi.ingestion.live_match import (
         capture_live_matches,
         fixtures_to_follow,
@@ -598,9 +605,10 @@ async def _live_match_tick() -> None:
     cfg = settings.api_football
     with _connect() as conn:
         moment = now()
-        follow = bool(fixtures_to_follow(conn, at=moment))
-        lineups = bool(prematch_lineups_due(conn, at=moment))
-        if not follow and not lineups:
+        matches = fixtures_to_follow(conn, at=moment)
+        whole = not LIVE_SCORE or live_score.MEMORY.whole_due(moment, every=timedelta(seconds=LIVE_MATCH_SECONDS))
+        lineups = whole and bool(prematch_lineups_due(conn, at=moment))
+        if not matches and not lineups:
             return
         remaining = read_usage(conn, budget=min(cfg.daily_budget, cfg.per_day_limit)).remaining
         if remaining < LIVE_MATCH_RESERVE:
@@ -610,7 +618,9 @@ async def _live_match_tick() -> None:
         provider = ApiFootballProvider(_client())
         report = None
         try:
-            if follow:
+            if matches and LIVE_SCORE:
+                report = await live_score.follow(conn, provider, matches, whole=whole, max_requests=LIVE_MATCH_MAX_REQUESTS)
+            elif matches:
                 report = await capture_live_matches(conn, provider, max_requests=LIVE_MATCH_MAX_REQUESTS)
             if lineups:
                 # the line-ups of the next 75 minutes, before the follow takes those matches (REVIEW point 7)
@@ -2888,7 +2898,7 @@ EXIT_ANOTHER_WORKER = 75
 
 
 WORKER_JOB_TYPES = frozenset({
-    "odds_capture", "live_odds_capture", "live_match_capture", "fixtures_sync", "results_sync", "historical_backfill",
+    "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill",
     "pick_pipeline", "quality_sweep", "context_refresh", "context_due", "results_repair", "final_prematch",
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
@@ -3397,7 +3407,7 @@ async def main() -> None:
     scheduler.add_job(_deadline("live_odds", "live_odds_capture", _live_tick), "interval", seconds=LIVE_TICK_SECONDS, id="live_odds",
                       max_instances=1, coalesce=True,
                       misfire_grace_time=LIVE_TICK_SECONDS, next_run_time=moment)
-    scheduler.add_job(_deadline("live_match", "live_match_capture", _live_match_tick), "interval", seconds=LIVE_MATCH_SECONDS, id="live_match",
+    scheduler.add_job(_deadline("live_match", "live_match_capture", _live_match_tick), "interval", seconds=LIVE_WAKE_SECONDS, id="live_match",
                       max_instances=1, coalesce=True, misfire_grace_time=LIVE_MATCH_SECONDS,
                       next_run_time=moment + timedelta(seconds=20))
     scheduler.add_job(_deadline("fixtures_sync", "fixtures_sync", _daily_fixtures_sync), "interval", hours=FIXTURES_SYNC_HOURS, id="fixtures_sync",

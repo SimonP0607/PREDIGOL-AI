@@ -10,6 +10,7 @@ import pytest
 
 from fbi.ai import context as ctx
 from fbi.ai.reviewed_words import REVIEWED_WORDS
+from fbi.competitions import zone_words
 
 ECUADOR = (242, 2026)
 CHAMPIONSHIP = "Liga Pro: Championship Group"
@@ -47,7 +48,10 @@ def test_every_reviewed_season_has_the_words_its_review_read_and_no_other_season
 def test_a_table_worded_as_its_review_read_it_tells_its_zones_whatever_the_order_of_its_rows() -> None:
     for season, tables in REVIEWED_WORDS.items():
         for group, words in tables.items():
-            table = rows(words, size=max((r for r, _ in words), default=10) + 2)
+            size = max((r for r, _ in words), default=10) + 2
+            told = zone_words.told_table(*season, group, size)  # IA-497: a table of a size its rulebook tells is worded by the rulebook
+            worded = words if told is None else tuple(sorted(zone_words.words(told, range(1, size + 1)).items()))
+            table = rows(worded, size=size)
             assert ctx.words_reviewed(season, group, table), (season, group)
             assert ctx.words_reviewed(season, group, list(reversed(table))), (season, group, "any order")
 

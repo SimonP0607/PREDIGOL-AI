@@ -7,6 +7,8 @@
 # `earlier`: a name this file gave the club before, so `apply` puts the new one on a club already stored with it.
 # IA-609 (27-dic-2026, asked by UX): the clubs of Spain, Portugal and Latin America as their league and their press write them, and Spain's second
 # teams by the name they play under. Where two of them could meet in a cup, what the provider adds to tell them apart stays («Nacional Asunción», «Libertad Asunción»).
+# IA-614 (28-dic-2026): the 595 clubs of the 43 leagues that came in on 27 December were read against each league's own list: 56 had an earlier name
+# («Home United», «Pusamania Borneo», «Imigresen»), one cut short or one typed wrongly.
 schema: provider-club-names/1
 names:
   - provider_team_id: 21137
@@ -1420,3 +1422,339 @@ names:
     why: "Accent left out; the Venezuelan league's own site writes Estudiantes de Mérida."
     source: "https://www.ligafutve.org/"
     checked_on: 2026-12-27
+  - provider_team_id: 2442
+    provider_says: "Pusamania Borneo"
+    name: "Borneo FC Samarinda"
+    why: "An earlier name of the club: the eighteen of Indonesia's Super League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://ileague.id"
+    checked_on: 2026-12-28
+  - provider_team_id: 2444
+    provider_says: "Persepam Madura Utd"
+    name: "Madura United"
+    why: "An earlier name of the club: the eighteen of Indonesia's Super League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://ileague.id"
+    checked_on: 2026-12-28
+  - provider_team_id: 24994
+    provider_says: "Dejan"
+    name: "de Red FC"
+    why: "The club, formerly Dejan, was renamed de Red Football Club for the Indonesian Championship of 2026-27."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Championship_(Indonesia)"
+    checked_on: 2026-12-28
+  - provider_team_id: 11133
+    provider_says: "Bekasi City"
+    name: "Adhyaksa Bekasi"
+    why: "The club changed its official name to Adhyaksa Football Club Bekasi; the table of the Indonesian Championship of 2026-27 writes Adhyaksa Bekasi."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Championship_(Indonesia)"
+    checked_on: 2026-12-28
+  - provider_team_id: 26648
+    provider_says: "Tornado Pekanbaru"
+    name: "Kendal Tornado"
+    why: "Of the twenty of the Indonesian Championship of 2026-27, matched with the provider's one by one, the only Tornado is Kendal Tornado."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Championship_(Indonesia)"
+    checked_on: 2026-12-28
+  - provider_team_id: 4204
+    provider_says: "Home United"
+    name: "Lion City Sailors"
+    why: "An earlier name of the club: the eight of Singapore's Premier League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Singapore_Premier_League"
+    checked_on: 2026-12-28
+  - provider_team_id: 4200
+    provider_says: "Albirex Niigata S"
+    name: "FC Jurong"
+    why: "An earlier name of the club: the eight of Singapore's Premier League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Singapore_Premier_League"
+    checked_on: 2026-12-28
+  - provider_team_id: 10077
+    provider_says: "Tanjong Pagar"
+    name: "Tanjong Pagar United"
+    why: "Cut short: the table of Singapore's Premier League of 2026-27 writes Tanjong Pagar United."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Singapore_Premier_League"
+    checked_on: 2026-12-28
+  - provider_team_id: 2517
+    provider_says: "Kuala Lumpur FA"
+    name: "Kuala Lumpur City"
+    why: "An earlier name of the club: the twelve of Malaysia's Super League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://files.malaysianfootballleague.com/wp-content/uploads/2026/11/JADUAL-PERLAWANAN-UNIFI-LIGA-SUPER-2026-2027-LS1-LS22-KEMASKINI-30112026.pdf"
+    checked_on: 2026-12-28
+  - provider_team_id: 10108
+    provider_says: "Kuching FA"
+    name: "Kuching City"
+    why: "An earlier name of the club: the twelve of Malaysia's Super League 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://files.malaysianfootballleague.com/wp-content/uploads/2026/11/JADUAL-PERLAWANAN-UNIFI-LIGA-SUPER-2026-2027-LS1-LS22-KEMASKINI-30112026.pdf"
+    checked_on: 2026-12-28
+  - provider_team_id: 2505
+    provider_says: "Sabah FA"
+    name: "Sabah FC"
+    why: "The league's own fixture list of 2026-27 writes Sabah FC; the association's name is an earlier one. The other Sabah is of Azerbaijan."
+    source: "https://files.malaysianfootballleague.com/wp-content/uploads/2026/11/JADUAL-PERLAWANAN-UNIFI-LIGA-SUPER-2026-2027-LS1-LS22-KEMASKINI-30112026.pdf"
+    checked_on: 2026-12-28
+  - provider_team_id: 10430
+    provider_says: "Imigresen"
+    name: "Star City FC"
+    why: "An earlier name: in the league's own fixture list of 2026-27 the matches the provider files as Imigresen's (24 and 29 August, 5 and 12 September, the same rivals and grounds) are Star City FC's."
+    source: "https://files.malaysianfootballleague.com/wp-content/uploads/2026/11/JADUAL-PERLAWANAN-UNIFI-LIGA-SUPER-2026-2027-LS1-LS22-KEMASKINI-30112026.pdf"
+    checked_on: 2026-12-28
+  - provider_team_id: 3672
+    provider_says: "Ho Chi Minh"
+    name: "Cong An Ho Chi Minh City"
+    why: "An earlier name of the club: the fourteen of Vietnam's V.League 1 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 3681
+    provider_says: "Viettel"
+    name: "The Cong-Viettel"
+    why: "An earlier name of the club: the fourteen of Vietnam's V.League 1 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 9167
+    provider_says: "Phu Dong"
+    name: "Ninh Binh FC"
+    why: "An earlier name of the club: the fourteen of Vietnam's V.League 1 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 16400
+    provider_says: "Công An Nhân Dân"
+    name: "Cong An Hanoi"
+    why: "An earlier name of the club: the fourteen of Vietnam's V.League 1 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 9161
+    provider_says: "Bình Phước"
+    name: "Dong Nai City"
+    why: "The club that plays at the Binh Phuoc stadium: on 3 September 2026 Truong Tuoi Dong Nai changed its name to Dong Nai City."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 4207
+    provider_says: "Warriors"
+    name: "Lee Man"
+    why: "The Hong Kong association writes Lee Man: of its eleven of 2026-27, matched with the provider's one by one, it is the one left for this name."
+    source: "https://www.hkfa.com/en/hkpl"
+    checked_on: 2026-12-28
+  - provider_team_id: 4457
+    provider_says: "Wofoo Tai Po"
+    name: "Tai Po"
+    why: "An earlier sponsor's name: the Hong Kong association writes Tai Po, and Wofoo is now Kowloon City's."
+    source: "https://www.hkfa.com/en/hkpl"
+    checked_on: 2026-12-28
+  - provider_team_id: 17825
+    provider_says: "Athletic Carpi"
+    name: "AC Carpi"
+    why: "The Serie C's table of 2026-27 writes Carpi; the first letters tell it from the Carpi of before 2021, another club with its own matches."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 1715
+    provider_says: "Juventus U23"
+    name: "Juventus Next Gen"
+    why: "The second team of Juventus has played under this name since 2022; the Serie C's table of 2026-27 writes it so."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 526
+    provider_says: "PRO Vercelli"
+    name: "Pro Vercelli"
+    why: "Typed wrongly: the Serie C's table of 2026-27 writes Pro Vercelli."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 17816
+    provider_says: "Desenzano Calvina"
+    name: "Desenzano"
+    why: "An earlier name: the Serie C's table of 2026-27 writes Desenzano."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 17824
+    provider_says: "Alcione"
+    name: "Alcione Milano"
+    why: "Cut short: the Serie C's table of 2026-27 writes Alcione Milano."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 879
+    provider_says: "Albinoleffe"
+    name: "AlbinoLeffe"
+    why: "Typed wrongly: the club writes its two towns, and the Serie C's table of 2026-27 too: AlbinoLeffe."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 22104
+    provider_says: "Atalanta II"
+    name: "Atalanta U23"
+    why: "The Serie C's table of 2026-27 writes the second team of Atalanta so."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 9510
+    provider_says: "Campobasso FC"
+    name: "Campobasso"
+    why: "The Serie C's table of 2026-27 writes Campobasso."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 1688
+    provider_says: "Forli"
+    name: "Forlì"
+    why: "Accent left out; the Serie C's table of 2026-27 writes Forlì."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 882
+    provider_says: "Guidonia Montecelio 1937"
+    name: "Guidonia Montecelio"
+    why: "The Serie C's table of 2026-27 writes Guidonia Montecelio."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 1587
+    provider_says: "AZ Picerno"
+    name: "Picerno"
+    why: "The Serie C's table of 2026-27 writes Picerno."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C"
+    checked_on: 2026-12-28
+  - provider_team_id: 357
+    provider_says: "GAP Connah S Quay FC"
+    name: "Connah's Quay Nomads"
+    why: "Typed wrongly and with an earlier sponsor: the table of the Cymru Premier of 2026-27 writes Connah's Quay Nomads."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 361
+    provider_says: "Barry Town"
+    name: "Barry Town United"
+    why: "Cut short: the table of the Cymru Premier of 2026-27 writes Barry Town United."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 353
+    provider_says: "Cardiff MET"
+    name: "Cardiff Met"
+    why: "Typed wrongly: the table of the Cymru Premier of 2026-27 writes Cardiff Met."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 2202
+    provider_says: "Cambrian & Clydach"
+    name: "Cambrian United"
+    why: "An earlier name of the club: the sixteen of the Cymru Premier 2026-27 are listed with the ones they play under, and the provider's were matched with them one by one."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 2194
+    provider_says: "Haverfordwest County AFC"
+    name: "Haverfordwest County"
+    why: "The table of the Cymru Premier of 2026-27 writes Haverfordwest County."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 2188
+    provider_says: "Ammanford AFC"
+    name: "Ammanford"
+    why: "The table of the Cymru Premier of 2026-27 writes Ammanford."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 6459
+    provider_says: "Holywell"
+    name: "Holywell Town"
+    why: "Cut short: the table of the Cymru Premier of 2026-27 writes Holywell Town."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 4909
+    provider_says: "Airbus UK"
+    name: "Airbus UK Broughton"
+    why: "Cut short: the table of the Cymru Premier of 2026-27 writes Airbus UK Broughton."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 2201
+    provider_says: "Briton Ferry"
+    name: "Briton Ferry Llansawel"
+    why: "Cut short: the table of the Cymru Premier of 2026-27 writes Briton Ferry Llansawel."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 6479
+    provider_says: "Trefelin"
+    name: "Trefelin BGC"
+    why: "Cut short: the table of the Cymru Premier of 2026-27 writes Trefelin BGC."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier"
+    checked_on: 2026-12-28
+  - provider_team_id: 7291
+    provider_says: "Hanácká"
+    name: "Kroměříž"
+    why: "Cut short: it is Hanácká Slavia Kroměříž, and the table of the Czech second league writes Kroměříž."
+    source: "https://www.chnliga.cz"
+    checked_on: 2026-12-28
+  - provider_team_id: 1280
+    provider_says: "Ijsselmeervogels"
+    name: "IJsselmeervogels"
+    why: "Typed wrongly: the first two letters are one in Dutch; the federation's fixture list of 2026-27 writes IJsselmeervogels."
+    source: "https://www.knvb.nl/downloads/bestand/30112/tweede-divisie-2026-2027"
+    checked_on: 2026-12-28
+  - provider_team_id: 1278
+    provider_says: "HHC"
+    name: "HHC Hardenberg"
+    why: "Cut short: the Dutch federation's fixture list of 2026-27 writes HHC Hardenberg."
+    source: "https://www.knvb.nl/downloads/bestand/30112/tweede-divisie-2026-2027"
+    checked_on: 2026-12-28
+  - provider_team_id: 22018
+    provider_says: "Granada"
+    name: "Granada W"
+    why: "The women's side of Granada, in the Liga F: the only one of its sixteen the provider files without its mark for them."
+    source: "https://ligaf.es/"
+    checked_on: 2026-12-28
+  - provider_team_id: 26154
+    provider_says: "Inter"
+    name: "Inter Santa Tecla"
+    why: "Cut short: the table of the Salvadoran first division of 2026-27 writes Inter Santa Tecla. The first word alone is Milan's."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Primera_Divisi%C3%B3n_de_El_Salvador"
+    checked_on: 2026-12-28
+  - provider_team_id: 3440
+    provider_says: "Humble Lions"
+    name: "Humble Lion"
+    why: "Typed wrongly: Jamaica's press writes Humble Lion."
+    source: "https://iriefm.net/debutants-true-juice-opens-at-home-returning-humble-lion-play-away-when-new-wray-nephew-season-kicks-off-august-23/"
+    checked_on: 2026-12-28
+  - provider_team_id: 10752
+    provider_says: "Khenchela"
+    name: "USM Khenchela"
+    why: "Cut short: the table of the Algerian first division of 2026-27 writes USM Khenchela."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 10715
+    provider_says: "Témouchent"
+    name: "CR Témouchent"
+    why: "Cut short: the table of the Algerian first division of 2026-27 writes CR Témouchent."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 10777
+    provider_says: "MB Rouisset"
+    name: "MB Rouissat"
+    why: "Typed wrongly: the table of the Algerian first division of 2026-27 writes MB Rouissat."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 10792
+    provider_says: "Ben Aknoun"
+    name: "ES Ben Aknoun"
+    why: "Cut short: the table of the Algerian first division of 2026-27 writes ES Ben Aknoun."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1"
+    checked_on: 2026-12-28
+  - provider_team_id: 3449
+    provider_says: "CR Khemis Zemamra"
+    name: "RCA Zemamra"
+    why: "The table of Morocco's Botola Pro of 2026-27 writes RCA Zemamra."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro"
+    checked_on: 2026-12-28
+  - provider_team_id: 964
+    provider_says: "Difaa EL Jadida"
+    name: "Difaa El Jadida"
+    why: "Typed wrongly: the club of El Jadida, DH Jadida in the table of Morocco's Botola Pro of 2026-27, is Difaa El Jadida."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro"
+    checked_on: 2026-12-28
+  - provider_team_id: 980
+    provider_says: "ES Tunis"
+    name: "Espérance de Tunis"
+    why: "Tunisia's press writes Espérance de Tunis."
+    source: "https://www.lapresse.tn/2026/08/19/ligue-1-le-programme-complet-de-la-premiere-journee-2026-2027/"
+    checked_on: 2026-12-28
+  - provider_team_id: 990
+    provider_says: "ES Sahel"
+    name: "Étoile du Sahel"
+    why: "Tunisia's press writes Étoile du Sahel."
+    source: "https://www.lapresse.tn/2026/08/19/ligue-1-le-programme-complet-de-la-premiere-journee-2026-2027/"
+    checked_on: 2026-12-28
+  - provider_team_id: 13976
+    provider_says: "Sabah FA"
+    name: "Sabah FK"
+    why: "Azerbaijan's press writes Sabah, and its own full name is Sabah Futbol Klubu. The last word tells it from the Sabah of Malaysia."
+    source: "https://www.azernews.az/sports/262374.html"
+    checked_on: 2026-12-28
+  - provider_team_id: 2179
+    provider_says: "FC WIL 1900"
+    name: "FC Wil 1900"
+    why: "Typed wrongly: the Swiss league lists the club as FC Wil 1900."
+    source: "https://sfl.ch/de/die-swiss-football-league"
+    checked_on: 2026-12-28
