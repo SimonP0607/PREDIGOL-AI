@@ -167,8 +167,8 @@ class TodayNews(Contract):
                                                    "probable news of the matches not yet over - and, with room left, one "
                                                    "rumour (status RUMOR, the web labels it) - from three hours ago to 36 hours "
                                                    "ahead. Two at most for the reader's own leagues and teams, three for the "
-                                                   "suggested ones; at most two per match. «CONFIRMED» means an official source "
-                                                   "or two distinct outlets; any other reads PROBABLE.")
+                                                   "suggested ones; at most two per match. Each with the status it has "
+                                                   "on the page of its match (IA-631).")
     suggested: bool = Field(default=True, description="The matches are the suggested ones for Colombia (the reader chose "
                                                       "none, or FBI_PERSONALIZATION=0): labelled so.")
 

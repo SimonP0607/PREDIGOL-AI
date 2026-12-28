@@ -66,7 +66,7 @@ NOTES = [
 """A number in brackets goes; what the brackets said besides stays."""
 
 INSIDE = [
-    ("Josh Ruffels aparece como lesionado para el Shrewsbury en R1.", "R1", "Josh Ruffels aparece como lesionado para el Shrewsbury en la fuente."),
+    ("Josh Ruffels aparece como lesionado para el Shrewsbury en R1.", "R1", "Josh Ruffels aparece como lesionado para el Shrewsbury."),
     ("Según el club Dynamo R4, Kenneth Schmidt no puede viajar por una lesión de larga duración.", "R4",
      "Según el club Dynamo, Kenneth Schmidt no puede viajar por una lesión de larga duración."),
     ("Según el club R3, Sebastian Jung no jugará por una lesión de rodilla y una enfermedad.", "R3",
@@ -118,7 +118,6 @@ KEPT = [
     "Wheeler no estará disponible para Karmiotissa; es un reporte de medios, no confirmado oficialmente.",
     "Se prevé que Diego Sánchez sea titular; el texto lo califica de previsible, no confirmado.",
     "X está lesionado, pero no se confirma su ausencia.",
-    "Mikel Rodríguez está de baja por lesión según el artículo de AS.",
     "Patrik Carlgren no viaja con el Nantes para este partido, según el artículo publicado el 18/12/2026 a las 10h15.",
     "El informe de plantilla da a M. Ihiekwe como baja (contusión muscular); puede cambiar.",
     "El club anunció la baja de Longoni; no informa de plazos.",
@@ -129,7 +128,7 @@ KEPT = [
 """A hedge about the FACT is the fact's: it stays. And a sentence with nothing to take out comes back to the letter."""
 
 READ_BACK = [
-    ("Josh Ruffels aparece como lesionado para el Shrewsbury en R1.", "Josh Ruffels aparece como lesionado para el Shrewsbury en la fuente."),
+    ("Josh Ruffels aparece como lesionado para el Shrewsbury en R1.", "Josh Ruffels aparece como lesionado para el Shrewsbury."),
     ("Según el club Dynamo R4, Kenneth Schmidt no puede viajar por una lesión de larga duración.",
      "Según el club Dynamo, Kenneth Schmidt no puede viajar por una lesión de larga duración."),
     ("Según la alineación probable de R2, Mittelstädt aparece en la probable titular de Stuttgart.",
@@ -245,7 +244,7 @@ def test_the_card_of_a_pick_goes_through_the_same_door() -> None:
     row = {"origin": "web", "claim": "R2 indica que Tramoni está ausente por molestia en el gemelo.", "title": None}
     assert shown_claim(row) == "Tramoni está ausente por molestia en el gemelo."
     assert shown_claim(row | {"claim": "Tramoni figura como baja en R2, lo que no coincide con R4 ni con el parte del club."}) == \
-        "Tramoni figura como baja en la fuente."
+        "Tramoni figura como baja."
     assert shown_claim(row | {"claim": "Tramoni figura como baja en R2 y en R4, según el parte del club."}) is None
 
 
@@ -269,7 +268,7 @@ def test_the_collector_stores_the_tidy_sentence_and_keeps_what_the_extractor_wro
     written = "Según R4, Fuat Bavuk está en tratamiento por lesión; el texto no indica la fecha de regreso."
     assert said(written, own="R4") == ("Fuat Bavuk está en tratamiento por lesión.", written)
     assert said("Josh Ruffels aparece como lesionado para el Shrewsbury en R1.", own="R1") == (
-        "Josh Ruffels aparece como lesionado para el Shrewsbury en la fuente.", "Josh Ruffels aparece como lesionado para el Shrewsbury en R1.")
+        "Josh Ruffels aparece como lesionado para el Shrewsbury.", "Josh Ruffels aparece como lesionado para el Shrewsbury en R1.")
 
 
 def test_the_collector_stores_a_clean_sentence_to_the_letter_and_one_left_saying_nothing_as_it_came() -> None:

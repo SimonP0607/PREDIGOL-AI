@@ -1,6 +1,5 @@
-"""Home's summary of the news (plan de Inicio, 3.3), pure: «confirmed» only with an official source or two distinct outlets (two
-pages or two subdomains of one site are one outlet; an aggregator never corroborates), the best few first, at most two from one
-match, and at most one rumour - only with room left and never of low relevance."""
+"""Home's summary of the news (plan de Inicio, 3.3), pure: each with the status of the page of its match (IA-631), the best few first, at
+most two from one match, and at most one rumour - only with room left and never of low relevance."""
 
 from __future__ import annotations
 
@@ -57,38 +56,6 @@ def test_the_outlet_behind_a_source(name: str, url: str | None, expected: str) -
     assert news.outlet_key(source(name, url=url)) == expected
 
 
-def test_one_official_source_confirms() -> None:
-    assert news.corroborated(item("CONFIRMED", sources=[source("laliga.com", "official", "https://laliga.com/x")]))
-
-
-def test_two_distinct_outlets_confirm() -> None:
-    both = [source("www.marca.com", url="https://www.marca.com/1"), source("www.as.com", "journalist", "https://as.com/2")]
-    assert news.corroborated(item("CONFIRMED", sources=both))
-
-
-def test_one_outlet_twice_does_not_confirm() -> None:
-    same = [source("www.marca.com", url="https://www.marca.com/1"), source("es.marca.com", url="https://es.marca.com/2")]
-    assert not news.corroborated(item("CONFIRMED", sources=same))
-    assert news.for_home(item("CONFIRMED", sources=same)).status == "PROBABLE"
-
-
-def test_aggregators_and_social_posts_never_corroborate() -> None:
-    mixed = [source("besoccer.com", "aggregator", "https://besoccer.com/1"), source("x.com", "social", "https://x.com/2"),
-             source("www.marca.com", url="https://www.marca.com/3")]
-    assert not news.corroborated(item("CONFIRMED", sources=mixed))
-
-
-def test_a_contradiction_is_never_confirmed() -> None:
-    official = [source("laliga.com", "official", "https://laliga.com/x")]
-    assert not news.corroborated(item("CONFIRMED", sources=official, claims=2))
-
-
-def test_confirmed_corroborated_stays_and_probable_is_untouched() -> None:
-    official = item("CONFIRMED", sources=[source("laliga.com", "official", "https://laliga.com/x")])
-    assert news.for_home(official).status == "CONFIRMED"
-    assert news.for_home(item("PROBABLE")).status == "PROBABLE"
-
-
 def test_the_summary_is_confirmed_first_then_the_most_relevant_then_the_newest() -> None:
     official = [source("laliga.com", "official", "https://laliga.com/x")]
     old_high = entry(item("PROBABLE", relevance="high", age_h=9), 1)
@@ -99,12 +66,13 @@ def test_the_summary_is_confirmed_first_then_the_most_relevant_then_the_newest()
     assert [g.match.fixture_id for g in got] == [4, 2, 1]
 
 
-def test_a_confirmed_nobody_corroborated_competes_as_probable() -> None:
+def test_a_confirmed_item_is_confirmed_here_too_whoever_told_it() -> None:
+    """IA-631: its status is the one of the page of its match. Until then Home asked again, by the outlets in sight."""
     lone = entry(item("CONFIRMED", relevance="medium", age_h=1), 1)
     high = entry(item("PROBABLE", relevance="high", age_h=5), 2)
     got = news.digest([lone, high], 2)
-    assert [g.match.fixture_id for g in got] == [2, 1]
-    assert [g.item.status for g in got] == ["PROBABLE", "PROBABLE"]
+    assert [g.match.fixture_id for g in got] == [1, 2]
+    assert [g.item.status for g in got] == ["CONFIRMED", "PROBABLE"]
 
 
 def test_at_most_the_limit_and_two_from_one_match() -> None:

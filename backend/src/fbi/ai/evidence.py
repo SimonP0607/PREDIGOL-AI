@@ -58,7 +58,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.ai import club_sources, factor_schema, news_reader, outlet_sources
 from fbi.ai.contracts.mcp import source_class
-from fbi.ai.news_certainty import NOT_LISTED, ON_THE_BENCH, marked
+from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, ON_THE_BENCH, marked
 from fbi.ai.one_man import men_of
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
 
@@ -527,7 +527,7 @@ def _by_sources(rows: list[Row], failing: Collection[str] | None = None) -> tupl
     if any(r.kind == "lineup" and r.origin == "provider" for r in rows):
         return "CONFIRMED", "the confirmed line-up"
     if dated_official:
-        return "CONFIRMED", f"an official source ({dated_official[0].effective_tier}) with a date"
+        return "CONFIRMED", f"{OFFICIAL_SOURCE} ({dated_official[0].effective_tier}) with a date"
     if len(media_domains) >= 2:
         return "CONFIRMED", f"{len(media_domains)} independent media outlets"
     if best.effective_tier == "provider":
