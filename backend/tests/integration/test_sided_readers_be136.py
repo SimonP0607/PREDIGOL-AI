@@ -28,6 +28,8 @@ from fbi.api.services import (
     player_matches,
     season_players,
 )
+from fbi.chronicle import review as chronicle_review
+from fbi.intel import match_review, postmortem
 from fbi.knowledge import season_leaders
 from fbi.people import current_coach_store, player_history, sides
 from fbi.stats import data as stats_data
@@ -142,6 +144,12 @@ def reads(pair: Pair) -> dict[str, Read]:
         "player_history.STAT_ROWS_SQL": Read(player_history.STAT_ROWS_SQL, {"players": [man]}),
         "player_history.LINEUP_SQL": Read(player_history.LINEUP_SQL, {"fixtures": [fid]}),
         "player_history.STATS_SQL": Read(player_history.STATS_SQL, {"fixtures": [fid]}),
+        # IA-634: the readers of Intelligence that ask what is true of a match that is over
+        "review.LINEUP_SQL": Read(chronicle_review.LINEUP_SQL, {"fixture": fid}),
+        "review.STATS_SQL": Read(chronicle_review.STATS_SQL, {"fixture": fid}),
+        "match_review.LINEUP_SQL": Read(match_review.LINEUP_SQL, {"fixture": fid}),
+        "match_review.REGULARS_SQL": Read(match_review.REGULARS_SQL, {"team": pair.home, "kickoff": now}),
+        "postmortem.EVENTS_SQL": Read(postmortem.EVENTS_SQL, {"fixtures": [fid]}),
     }
 
 

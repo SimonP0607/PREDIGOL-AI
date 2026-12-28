@@ -91,11 +91,11 @@ SELECT content->'fixture' AS fixture, content->'absences' AS absences FROM ai.ma
 """
 
 LINEUP_SQL: Final = """
-SELECT team_side, provider_player_id, player_name, is_starter FROM core.fixture_lineup_players WHERE fixture_id = %(fixture)s
+SELECT team_side, provider_player_id, player_name, is_starter FROM core.fixture_lineup_players_sided WHERE fixture_id = %(fixture)s
 """
 
 STATS_SQL: Final = """
-SELECT team_side, provider_player_id, player_name, minutes FROM core.fixture_player_stats WHERE fixture_id = %(fixture)s
+SELECT team_side, provider_player_id, player_name, minutes FROM core.fixture_player_stats_sided WHERE fixture_id = %(fixture)s
 """
 
 EVIDENCE_SQL: Final = """
