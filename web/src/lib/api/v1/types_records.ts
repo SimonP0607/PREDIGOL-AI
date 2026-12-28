@@ -4,6 +4,7 @@
  * Mirrors fbi.api.contracts.records.
  */
 import type { Dec, Iso, MatchPhase } from "./types";
+import type { ExchangeKey } from "./types_exchanges";
 import type {
   CompetitionBadge,
   PickWhy,
@@ -363,6 +364,23 @@ export interface ParlayValidation {
   estimated_probability?: Dec | null;
   /** low / medium / high and why (shared_team, measured_dependence, same_competition_day). */
   dependency?: { level?: "low" | "medium" | "high"; reasons?: string[] };
+  /** What every house pays for each leg, in the order sent; null where it has none (UX-568). Absent from an older API. */
+  houses?: ParlayHouse[];
+  /** The same at the markets where people trade with each other: there each selection is bought by itself. */
+  exchanges?: ParlayExchange[];
+}
+
+export interface ParlayHouse {
+  /** PrediGol's id of the house (`BookmakerBadge.id`). */
+  bookmaker_id: number;
+  name: string;
+  odds: Array<Dec | null>;
+}
+
+export interface ParlayExchange {
+  key: ExchangeKey;
+  name: string;
+  odds: Array<Dec | null>;
 }
 
 export interface UserParlayLeg {

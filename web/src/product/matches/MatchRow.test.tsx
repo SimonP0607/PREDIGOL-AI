@@ -341,7 +341,7 @@ describe("a competition of the day", () => {
   test("UX-489: every competition of the day is in the page, and only what is near the screen is drawn", async () => {
     const { DayList } = await import("./DayList");
     const groups = Array.from({ length: 40 }, (_, k) => group(1, 0, 500 + k));
-    const view = { groups, follow: null, whole: false, key: "hoy" };
+    const view = { groups, follow: null, places: new Map(), whole: false, key: "hoy" };
     const folds = new Map([[503, false]]);
     const out = await signed(<DayList view={view} folds={folds} onToggle={() => {}} />);
     expect(out.match(/data-testid="competition-group"/g)).toHaveLength(40);
@@ -359,7 +359,7 @@ describe("a competition of the day", () => {
   test("the whole day: the big ones open, the rest closed and joined in one card; what the reader opens is shown whole", async () => {
     const { DayList } = await import("./DayList");
     const groups = [group(9, 0, 39), group(12, 0, 601), group(12, 0, 602), group(12, 0, 603)];
-    const view = { groups, follow: null, whole: true, key: "hoy" };
+    const view = { groups, follow: null, places: new Map(), whole: true, key: "hoy" };
     const section = (out: string, id: number) =>
       out.match(new RegExp(`<section[^>]*data-competition="${id}"[^>]*>`))?.[0] ?? "";
     const out = await signed(<DayList view={view} folds={new Map()} onToggle={() => {}} />);
@@ -405,11 +405,14 @@ describe("the row of chips (UX-508)", () => {
         total={live + upcoming + finished}
         mine={null}
         scope="all"
+        houses={null}
+        onlyHouses={false}
         picks={0}
         onlyPick={false}
         expected
         onAll={() => {}}
         onMine={() => {}}
+        onHouses={() => {}}
         onStatus={() => {}}
         onPick={() => {}}
         {...props}
@@ -426,6 +429,24 @@ describe("the row of chips (UX-508)", () => {
           .trim()}${m[1] === "true" ? " *" : ""}`,
     );
   };
+
+  test("UX-568: the reader's houses second, with the matches they have; none on a day they have nothing", () => {
+    const day = { upcoming: 7, finished: 26 };
+    expect(chips({ ...day, houses: 5, mine: 2 }).slice(0, 3)).toEqual([
+      "Todos 33 *",
+      "En mis casas 5",
+      "Mis favoritos 2",
+    ]);
+    expect(chips({ ...day, houses: 0 })).toEqual(chips(day));
+    // on, it takes the mark from «Todos» and stays, to be taken off, even with nothing
+    expect(chips({ ...day, houses: 5, onlyHouses: true }).slice(0, 2)).toEqual([
+      "Todos 33",
+      "En mis casas 5 *",
+    ]);
+    expect(chips({ ...day, houses: 0, onlyHouses: true })[1]).toBe("En mis casas 0 *");
+    // while the day is read, its place without a number
+    expect(chips({ counts: null, houses: 0 })[1]).toBe("En mis casas");
+  });
 
   test("only what has something that day", () => {
     expect(chips({ live: 4, upcoming: 7, finished: 26 })).toEqual([

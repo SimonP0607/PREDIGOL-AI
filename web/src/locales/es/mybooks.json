@@ -1,17 +1,58 @@
 {
-  "title": "Mis casas",
-  "count": "{n} de {max}",
-  "help": "Marca las casas donde juegas. En Mercados verás su mejor cuota cuando no sea la mejor de todas.",
+  "title": "Mis casas y mercados",
+  "lead": "Marca dónde juegas y verás sus cuotas en toda la página.",
+  "search": "Busca tu casa o tu mercado",
+  "group": {
+    "licensed": "Autorizadas en Colombia",
+    "others": "Otras casas",
+    "markets": "Mercados de predicción y de intercambio",
+    "yours": "Las tuyas",
+    "yoursNone": "Ninguna tiene cuota aquí.",
+    "rest": "Las demás"
+  },
+  "more": "Ver las otras {count}",
+  "others": "{count} más",
+  "ask": "¿No está la tuya? Dinos cuál",
+  "askText": "Mi casa o mercado: {name}",
+  "saved": "Guardado",
+  "full": "Puedes marcar hasta {max} casas. Quita una para marcar otra.",
+  "noneFound": "No tenemos ninguna con ese nombre.",
+  "summaryNone": "Ninguna elegida",
   "stale": "sin cuotas",
   "staleNote": "Salen las casas con cuotas en los últimos 30 días. Una casa sin cuotas desde hace más de 30 días sigue guardada hasta que la quites.",
   "never": "Nunca ocultamos una cuota ni guardamos lo que apuestas. Puedes quitar tus casas cuando quieras.",
   "none": "Todavía no hay casas con cuotas recientes para elegir.",
   "yours": "tu casa",
+  "yoursMarket": "tu mercado",
+  "mark": {
+    "best": "(la más alta entre las casas)",
+    "yours": "(la mejor de las tuyas)"
+  },
   "inYours": "En tus casas: {odds} · {house}",
   "notInYours": "No está en tus casas",
   "only": "Solo mis casas",
   "onlyLabel": "Solo los mercados de mis casas",
   "change": "Cambiar",
-  "note": "«En tus casas»: la mejor cuota entre las casas que marcaste en Perfil, cuando no es la mejor de todas; la de Mi parlay sigue siendo la mejor de todas. Nunca ocultamos una cuota.",
-  "onlyEmpty": "Ninguno de estos mercados tiene cuota en tus casas."
+  "note": "«En tus casas»: lo que más paga entre las casas y los mercados que marcaste en Perfil. La cuota grande, y la de Mi parlay, es la mejor entre todas las casas. Nunca ocultamos una cuota.",
+  "onlyEmpty": "Ninguno de estos mercados tiene cuota en tus casas.",
+  "pick": {
+    "title": "En las tuyas",
+    "lead": "Vale la pena si paga más de {odds}, lo que debería pagar según PrediGol.",
+    "above": "Por encima de {odds}",
+    "even": "Justo en {odds}",
+    "below": "Por debajo de {odds}",
+    "missing": "No tiene este mercado",
+    "noPrices": "Ahora no hay cuotas de este mercado en ninguna casa."
+  },
+  "parlay": {
+    "title": "Todo junto, en las tuyas",
+    "whole": "Tiene las {n}",
+    "apart": "Tiene las {n}, por separado",
+    "lacksOne": "Le falta la {n}: {market}",
+    "lacks": "Le faltan {which}",
+    "nth": "la {n}",
+    "none": "No tiene ninguna",
+    "reading": "Mirando sus cuotas…",
+    "note": "Las cuotas de ahora de cada casa, multiplicadas."
+  }
 }

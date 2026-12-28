@@ -274,5 +274,9 @@ describe("the price figures", () => {
         "Bet365",
       ),
     ).toBe("Welbeck: 1,95 en Bet365, la única casa que la ofrece.");
+    // in «Las mías» it is the best of the reader's: another house may pay more, or be the one that also has it (UX-568)
+    expect(
+      priceDescription("Welbeck", { ...price, price_edge: null, of_all: price }, "Bet365"),
+    ).toBe("Welbeck: 1,95 en Bet365, la mejor de las tuyas. La justa sería 1,92.");
   });
 });

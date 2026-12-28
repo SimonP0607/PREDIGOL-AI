@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { FAKE_NOW, fakeRows } from "./fake";
 import type { OddsBoardRow } from "./model";
-import { lineOptions, priceMap, priceMoves, rowReadAt, sameLine } from "./rows";
+import { afterUpdate, lineOptions, priceMap, priceMoves, rowReadAt, sameLine } from "./rows";
 
 const HOUR = 3_600_000;
 const rows = fakeRows("result.1x2", "FT", "main");
@@ -55,6 +55,21 @@ describe("price changes", () => {
       ["7819|Draw||", "down"],
     ]);
     expect(priceMoves(before, priceMap(rows)).size).toBe(0);
+  });
+
+  test("another board starts afresh, and what stays on screen while it comes is nobody's (UX-568)", () => {
+    const best = new Map([["1|Home||", 2.2]]);
+    const theirs = new Map([["1|Home||", 2.03]]);
+    const all = afterUpdate(null, { board: "all", at: 10, prices: best }).held;
+    // «Las mías» chosen: the best of all stays on screen until theirs come, and theirs are not «lower than the last update»
+    const waiting = afterUpdate(all, { board: null, at: 0, prices: best });
+    expect(waiting).toEqual({ held: null, moves: new Map() });
+    const own = afterUpdate(waiting.held, { board: "mine", at: 20, prices: theirs });
+    expect(own.moves?.size).toBe(0);
+    // the same answer again says nothing new; the next update does
+    expect(afterUpdate(own.held, { board: "mine", at: 20, prices: best }).moves).toBeNull();
+    const next = afterUpdate(own.held, { board: "mine", at: 30, prices: best });
+    expect([...(next.moves ?? [])]).toEqual([["1|Home||", "up"]]);
   });
 });
 

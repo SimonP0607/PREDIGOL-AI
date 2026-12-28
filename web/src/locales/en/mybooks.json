@@ -1,17 +1,58 @@
 {
-  "title": "My bookmakers",
-  "count": "{n} of {max}",
-  "help": "Tick the bookmakers you play at. In Markets you will see their best price when it is not the best of all.",
+  "title": "My bookmakers and markets",
+  "lead": "Tick where you play and you will see their odds across the page.",
+  "search": "Find your bookmaker or market",
+  "group": {
+    "licensed": "Authorised in Colombia",
+    "others": "Other bookmakers",
+    "markets": "Prediction markets and exchanges",
+    "yours": "Yours",
+    "yoursNone": "None of them has a price here.",
+    "rest": "The rest"
+  },
+  "more": "See the other {count}",
+  "others": "{count} more",
+  "ask": "Yours is missing? Tell us which",
+  "askText": "My bookmaker or market: {name}",
+  "saved": "Saved",
+  "full": "You can tick up to {max} bookmakers. Untick one to tick another.",
+  "noneFound": "We have none by that name.",
+  "summaryNone": "None chosen",
   "stale": "no odds",
   "staleNote": "The bookmakers with odds in the last 30 days are listed. One without odds for more than 30 days stays saved until you remove it.",
   "never": "We never hide a price or keep what you stake. You can remove your bookmakers whenever you like.",
   "none": "There are no bookmakers with recent odds to choose yet.",
   "yours": "your bookmaker",
+  "yoursMarket": "your market",
+  "mark": {
+    "best": "(the highest among bookmakers)",
+    "yours": "(the best of yours)"
+  },
   "inYours": "At yours: {odds} · {house}",
   "notInYours": "Not at your bookmakers",
   "only": "Only my bookmakers",
   "onlyLabel": "Only the markets of my bookmakers",
   "change": "Change",
-  "note": "«At yours»: the best price among the bookmakers you ticked in Profile, when it is not the best of all; the Mi parlay price is still the best of all. We never hide a price.",
-  "onlyEmpty": "None of these markets has a price at your bookmakers."
+  "note": "«At yours»: the most that the bookmakers and markets you ticked in Profile pay. The big price, and the one in Mi parlay, is the best among all the bookmakers. We never hide a price.",
+  "onlyEmpty": "None of these markets has a price at your bookmakers.",
+  "pick": {
+    "title": "At yours",
+    "lead": "It is worth it above {odds}, what it should pay by PrediGol's figures.",
+    "above": "Above {odds}",
+    "even": "Right at {odds}",
+    "below": "Below {odds}",
+    "missing": "It does not have this market",
+    "noPrices": "No bookmaker has odds for this market right now."
+  },
+  "parlay": {
+    "title": "All together, at yours",
+    "whole": "It has all {n}",
+    "apart": "It has all {n}, one by one",
+    "lacksOne": "It lacks number {n}: {market}",
+    "lacks": "It lacks {which}",
+    "nth": "number {n}",
+    "none": "It has none of them",
+    "reading": "Reading its odds…",
+    "note": "Each bookmaker's odds right now, multiplied."
+  }
 }

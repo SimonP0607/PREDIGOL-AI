@@ -6,7 +6,9 @@
  * from the data layer is `OddsData` below: one hook per endpoint, which `apiData.ts` implements with react-query and the tests with `fake.ts`.
  */
 
+import type { ExchangeKey } from "@/lib/api/v1/types_exchanges";
 import type { FollowSet } from "@/product/favorites/follow";
+import type { MyPlaces } from "@/product/houses/useMyPlaces";
 
 /** A decimal as the API sends it: text, never a float. */
 export type Dec = string;
@@ -98,6 +100,8 @@ export interface OddsSelectionPrice {
   outlier: boolean;
   /** A classic market, not a quarter line, not an outlier, the row not stale and the match not started. */
   parlay_ok: boolean;
+  /** The page's own, in «Las mías» (`board/mine.ts`): the best of all, the one «Mi parlay» takes, while this one is the reader's. */
+  of_all?: OddsSelectionPrice;
 }
 
 export interface OddsBoardRow {
@@ -118,6 +122,12 @@ export interface OddsBoardRow {
   provider_update_at: Iso | null;
   /** "stale": a scheduled capture or refresh was missed (the shared freshness rule). */
   state: "current" | "stale";
+  /** With `houses` (UX-568): every bookmaker's price of the line shown, in the order of `selections`. */
+  books?: Array<{ bookmaker_id: number; odds: Array<Dec | null> }> | null;
+  /** With `houses`: the same line at Kalshi, Polymarket and Smarkets, after their fee. */
+  exchanges?: Array<{ exchange: ExchangeKey; odds: Array<Dec | null> }> | null;
+  /** The page's own, in «Las mías»: the prices of the match that somebody else pays above the reader's, or that theirs do not have. */
+  better?: OddsSelectionPrice[];
 }
 
 export interface BookmakerRef {
@@ -210,6 +220,8 @@ export interface BoardQuery extends FamiliesQuery {
   line: string;
   /** Rows per answer, 200 at most. */
   limit: number;
+  /** Also what every house and every market pays: «Las mías» (UX-568). */
+  houses?: boolean;
 }
 
 export interface MovementQuery {
@@ -261,4 +273,6 @@ export interface OddsData {
   useMovement(fixtureId: number, q: MovementQuery, enabled: boolean): Loadable<OddsMovement>;
   /** What the reader follows; null while unknown or with personalisation off: «Mis equipos y ligas» is not offered then. */
   useFollow(): FollowSet | null;
+  /** The reader's houses and markets: what «Las mías» shows (UX-568). */
+  usePlaces(): MyPlaces;
 }

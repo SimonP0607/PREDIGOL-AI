@@ -9,6 +9,7 @@
   "status": {
     "label": "Estado del partido",
     "all": "Todos",
+    "houses": "En mis casas",
     "mine": "Mis favoritos",
     "live": "En vivo",
     "upcoming": "Próximos",
@@ -85,7 +86,8 @@
       "stay_up": "Por la permanencia",
       "place": "Por una plaza",
       "position": "Por un puesto"
-    }
+    },
+    "houses": "En {names}"
   },
   "empty": {
     "dayTitle": "No hay partidos este día",

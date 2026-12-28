@@ -17,6 +17,8 @@
  * filters (P3); the day and the filters in the URL, what is open in the tab, and «‹ Partidos» back to the same place (P4); one search box
  * for a team or a competition, the filters on as chips, the bar of days and states kept in sight (P3, P6); a search that waits 200 ms
  * and rows drawn again only when they change (P5).
+ *
+ * UX-568 («Mis casas y mercados»): under each match to come, which of the reader's houses and markets have it, and a chip for them alone.
  */
 import {
   useCallback,
@@ -36,7 +38,7 @@ import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import type { MatchSummary } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { t, useI18n } from "@/lib/i18n";
-import { formatDateLong, shiftDay, todayKey, zonedInstant } from "@/lib/time";
+import { dayBounds, formatDateLong, shiftDay, todayKey, zonedInstant } from "@/lib/time";
 import { useHold } from "@/lib/useHold";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonBlock } from "@/product/shared/States";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
@@ -51,6 +53,8 @@ import {
   type Scope,
 } from "@/product/favorites/follow";
 import { NextRow } from "@/product/home/TodayBlocks";
+import { placesByMatch } from "@/product/houses/places";
+import { useMyPlaces } from "@/product/houses/useMyPlaces";
 import { DayList, ownGroup, type DayListView } from "./DayList";
 import { rowForecast, rowHasPick } from "./rowForecast";
 import { inFacets, type Category } from "./facets";
@@ -67,6 +71,7 @@ import {
 import { groupByCompetition, toItems, wantsLiveBoard, type MatchItem } from "./model";
 import { narrowDay } from "./narrow";
 import { dayMatchesQuery } from "./query";
+import { NO_ROW_PLACES, rowPlaces } from "./sectionSize";
 import {
   hasFilters,
   readFolds,
@@ -184,6 +189,7 @@ export function MatchesPage() {
   // written into the URL at once; from then on the URL alone decides, so «Limpiar» leaves it bare.
   const [stored] = useState(readView);
   const [scopeChoice, setScopeChoice] = useState<Scope | null>(stored.scope);
+  const [housesChoice, setHousesChoice] = useState(stored.houses);
   const [restore, setRestore] = useState<MatchesSearch | null>(() => {
     if (hasFilters(search)) return null;
     const saved = searchOf(stored, today);
@@ -195,15 +201,16 @@ export function MatchesPage() {
   }, [restore, navigate]);
   const effective = restore ?? search;
   const view = useMemo(
-    () => viewOf(effective, today, scopeChoice),
-    [effective, today, scopeChoice],
+    () => viewOf(effective, today, scopeChoice, housesChoice),
+    [effective, today, scopeChoice, housesChoice],
   );
   useEffect(() => writeView(view), [view]);
 
   const update = useCallback(
     (patch: Partial<MatchesView>) => {
-      const { scope, ...filters } = patch;
+      const { scope, houses, ...filters } = patch;
       if (scope !== undefined) setScopeChoice(scope);
+      if (houses !== undefined) setHousesChoice(houses);
       if (Object.keys(filters).length === 0) return;
       void navigate({
         search: (prev: MatchesSearch) =>
@@ -240,8 +247,21 @@ export function MatchesPage() {
     () => (reader ? followSet(favorites.data) : null),
     [reader, favorites.data],
   );
-  // which list it opens on is known with the favourites: the list keeps its place until then
-  const undecided = useHold(reader && favorites.isPending);
+  // Which houses and markets have each match: asked only for who chose theirs, of a day with matches to come.
+  const { mine: myPlaces } = useMyPlaces();
+  const span = useMemo(() => dayBounds(view.day), [view.day]);
+  const priced = myPlaces !== null && Date.parse(span.to) > Date.now();
+  const dayHouses = useQuery({ ...live.dayHouses(span.from, span.to), enabled: priced });
+  const places = useMemo(
+    () => (priced && dayHouses.data ? placesByMatch(dayHouses.data.data, myPlaces) : NO_ROW_PLACES),
+    [priced, dayHouses.data, myPlaces],
+  );
+  // «En mis casas» of a day that is over, or whose houses could not be read, is ignored, as a facet of another day is
+  const onlyHouses = view.houses && priced && dayHouses.data !== undefined;
+  // which list it opens on is known with the favourites, and each row's height with the houses: the list keeps its place until then
+  const choosing = useHold(reader && favorites.isPending);
+  const pricing = useHold(priced && dayHouses.isPending, view.day);
+  const undecided = choosing || pricing;
   // Following a league from its star lights it and counts it at once; the order and what is open stay as they are until another day is
   // chosen or the page is opened again: nothing leaves from under the finger.
   const [settled, setSettled] = useState<{ day: string; follow: FollowSet | null } | null>(null);
@@ -268,7 +288,16 @@ export function MatchesPage() {
     () => (noPrices ? 0 : scoped.filter(rowHasPick).length),
     [scoped, noPrices],
   );
-  const items = useMemo(() => (onlyPick ? scoped.filter(rowHasPick) : scoped), [scoped, onlyPick]);
+  const items = useMemo(
+    () =>
+      onlyPick || onlyHouses
+        ? scoped.filter(
+            (it) =>
+              (!onlyPick || rowHasPick(it)) && (!onlyHouses || rowPlaces(it, places) !== undefined),
+          )
+        : scoped,
+    [scoped, onlyPick, onlyHouses, places],
+  );
   // A country, category or competition that does not play this day is ignored (plan Partidos, P2); the state chips
   // count with every other filter on (P3).
   const day = useMemo(
@@ -298,8 +327,9 @@ export function MatchesPage() {
     return {
       all: allItems.filter(passes).length,
       mine: chosen ? ownItems.filter(passes).length : null,
+      houses: scoped.filter((it) => rowPlaces(it, places) !== undefined && passes(it)).length,
     };
-  }, [allItems, ownItems, chosen, country, category, competition, query]);
+  }, [allItems, ownItems, scoped, places, chosen, country, category, competition, query]);
   const groups = useMemo(
     () => followFirst(groupByCompetition(day.visible, locale), placed, ownGroup(placed)),
     [day.visible, locale, placed],
@@ -311,12 +341,13 @@ export function MatchesPage() {
     searching ||
     country !== null ||
     category !== null ||
-    onlyPick;
+    onlyPick ||
+    onlyHouses;
   const listKey = JSON.stringify([view, scope, onlyPick]);
   // The bar, the filters and the counts answer the finger at once; the list, up to a thousand rows, comes right behind (UX-489)
   const list = useMemo<DayListView>(
-    () => ({ groups, follow: placed, whole: !filtered, key: listKey }),
-    [groups, placed, filtered, listKey],
+    () => ({ groups, follow: placed, places, whole: !filtered, key: listKey }),
+    [groups, placed, places, filtered, listKey],
   );
   const drawn = useDeferredValue(list);
   // whether some row carries percents, and whether one of them is a preliminary one: the note above the list says what they are
@@ -342,12 +373,19 @@ export function MatchesPage() {
   const keepScope = useCallback(() => update({ scope }), [update, scope]);
   const showAll = useCallback(() => {
     setOnlyPick(false);
-    update({ status: "all", scope: "all" });
+    update({ status: "all", scope: "all", houses: false });
   }, [update]);
   const clearFilters = useCallback(() => {
     setDraft("");
     setOnlyPick(false);
-    update({ status: "all", competition: null, query: "", country: null, category: null });
+    update({
+      status: "all",
+      competition: null,
+      query: "",
+      country: null,
+      category: null,
+      houses: false,
+    });
   }, [update, setDraft]);
   const resetFacets = useCallback(() => {
     setDraft("");
@@ -591,12 +629,15 @@ export function MatchesPage() {
           total={reach.all}
           mine={reach.mine}
           scope={scope}
+          houses={priced && !dayHouses.isError ? reach.houses : null}
+          onlyHouses={onlyHouses}
           picks={matches.data && !undecided ? pickCount : 0}
           onlyPick={onlyPick}
           // today there is nearly always more than one state: its row keeps its place while the day is read
           expected={view.day === today}
           onAll={showAll}
           onMine={() => update({ scope: scope === "mine" ? "all" : "mine" })}
+          onHouses={() => update({ houses: !onlyHouses })}
           onStatus={(status) => update({ status })}
           onPick={() => setOnlyPick((v) => !v)}
         />

@@ -20,6 +20,7 @@ import { selectionKey, type SlipLeg } from "@/product/records/model";
 import { SlipContext, type SlipValue } from "@/product/records/slipContext";
 import { FAKE_NOW, fakeOddsData, fakeRows, MARKETS, type FakeOptions } from "../data/fake";
 import { oddsLeg } from "../data/legs";
+import { placesOf } from "@/product/houses/places";
 import { OddsBoard } from "./OddsBoard";
 import { DEFAULT_ODDS_STATE, withMarket, type OddsState } from "./state";
 
@@ -267,4 +268,70 @@ test("in English", async () => {
   } finally {
     setLocale("es");
   }
+});
+
+describe("the reader's houses and markets (UX-568)", () => {
+  const places = {
+    on: true,
+    mine: placesOf({
+      bookmakers: [{ id: 5, provider_id: 32, name: "Betano", recent: true, licensed: true }],
+      exchanges: [{ key: "polymarket", name: "Polymarket", kind: "prediction" }],
+    }),
+  };
+
+  test("nothing of it while it is off; an invitation to choose while they chose none", async () => {
+    const off = await page();
+    expect(off.html).not.toContain("odds-houses");
+    const none = await page({}, { places: { on: true, mine: null } });
+    expect(none.text).toContain("Elige tus casas");
+    expect(none.html).toContain('href="/profile/houses"');
+    expect(none.html).not.toContain('data-testid="odds-houses"');
+  });
+
+  test("everybody's prices until they ask for theirs: the same answer as every reader", async () => {
+    const { html, text, data } = await page({}, { places });
+    expect(html).toMatch(/aria-checked="true"[^>]*data-testid="odds-houses-all"/);
+    expect(text).toContain("La mejor cuota entre 8 casas");
+    expect(data.calls.board.every((q) => !q.houses)).toBe(true);
+    // chosen in the address, but none kept: everybody's
+    const gone = await page({ houses: "mine" }, { places: { on: true, mine: null } });
+    expect(gone.data.calls.board.every((q) => !q.houses)).toBe(true);
+  });
+
+  test("theirs: what each one pays, what somebody else pays above it, and how many matches theirs do not have", async () => {
+    const { html, text, data } = await page({ houses: "mine" }, { places });
+    expect(data.calls.board.some((q) => q.houses)).toBe(true);
+    expect(text).toContain("Lo que pagan Betano y Polymarket");
+    const names = new Set(
+      [...html.matchAll(/data-testid="odds-price"[\s\S]*?<\/div>/g)].flatMap(([tile]) =>
+        ["Betano", "Polymarket", "Bet365", "Pinnacle", "Unibet"].filter((n) =>
+          tile.includes(`>${n}</span>`),
+        ),
+      ),
+    );
+    expect([...names].sort()).toEqual(["Betano", "Polymarket"]);
+    expect(text).toContain("La mejor en ");
+    expect(count(html, 'data-kind="better"') + count(html, 'data-kind="best"')).toBe(
+      count(html, 'data-testid="odds-row"'),
+    );
+    // three at most are named under a match, the rest counted
+    const wide = await page({ houses: "mine" }, { places, wide: true });
+    const notes = [...wide.html.matchAll(/data-kind="better"[^>]*>([^<]+)</g)].map((m) => m[1]!);
+    expect(notes.every((n) => n.split(" · ").length <= 4)).toBe(true);
+    expect(notes.some((n) => / · y \d más$/.test(n))).toBe(true);
+    const only = { on: true, mine: placesOf({ bookmakers: [], exchanges: [{ key: "kalshi", name: "Kalshi", kind: "prediction" }] }) }; // prettier-ignore
+    expect((await page({ houses: "mine" }, { places: only })).text).toContain("Lo que paga Kalshi");
+    // a market that only the others price is not «Todavía sin cuotas»
+    const three = await page({ houses: "mine" }, { places: only, wide: true });
+    expect(count(three.html, 'data-testid="odds-row"')).toBe(3);
+    expect(count(three.text, "No está en las tuyas")).toBe(6);
+    expect(three.text).not.toContain("Todavía sin cuotas");
+    const six = ["Uno", "Dos", "Tres", "Cuatro", "Cinco", "Seis"].map((name, i) => ({ id: i, provider_id: 900 + i, name, recent: true })); // prettier-ignore
+    const many = { on: true, mine: placesOf({ bookmakers: six, exchanges: [] }) };
+    expect((await page({ houses: "mine" }, { places: many })).text).toContain(
+      "Lo que pagan Uno, Dos, Tres y 3 más",
+    );
+    // which bookmaker pays the most is not asked of theirs
+    expect(html).not.toContain("odds-bookmaker");
+  });
 });

@@ -58,7 +58,8 @@
       "transparency": "Ver cómo le va a PrediGol",
       "region": "Cambiar el idioma o la hora",
       "how": "Ver cómo funciona PrediGol",
-      "poolRules": "Leer las reglas de la polla"
+      "poolRules": "Leer las reglas de la polla",
+      "houses": "Elegir mis casas"
     },
     "actions": {
       "assistant": "Pregúntale al asistente",
@@ -155,6 +156,10 @@
     "parlay": {
       "q": "¿Cómo funciona un parlay o combinada?",
       "a": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían."
+    },
+    "my_houses": {
+      "q": "¿Cómo veo lo que pagan mis casas?",
+      "a": "En Perfil, en «Mis casas y mercados», marca dónde juegas. Verás qué partidos tienen, lo que pagan en Cuotas con «Las mías» y en cuál puedes armar tu parlay completo. Nunca ocultamos una cuota: si otra casa paga más, te lo decimos."
     },
     "when_settled": {
       "q": "¿Cuándo sé si un pick ganó?",

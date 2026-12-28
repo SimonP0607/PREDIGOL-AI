@@ -32,6 +32,25 @@
     "more": "Más mercados",
     "moreShort": "Más"
   },
+  "mine": {
+    "label": "De qué casas",
+    "all": "Todas las casas",
+    "mine": "Las mías",
+    "choose": "Elige tus casas",
+    "subtitle_one": "Lo que paga {names}",
+    "subtitle_other": "Lo que pagan {names}",
+    "best": "Ninguna otra casa paga más",
+    "better": "La mejor en {sel}: {odds} en {bookmaker}",
+    "also": "{sel}: {odds} en {bookmaker}",
+    "more": "y {count} más",
+    "notHere": "Ninguna de las tuyas tiene este mercado.",
+    "notYours": "No está en las tuyas",
+    "outside_one": "{count} partido no está en las tuyas.",
+    "outside_other": "{count} partidos no están en las tuyas.",
+    "seeAll": "Ver todas las casas",
+    "emptyTitle": "Ninguno de estos partidos está en las tuyas",
+    "emptyBody": "Tus casas todavía no tienen sus cuotas, o no ofrecen este mercado."
+  },
   "picker": {
     "body": "Elige cuál quieres ver en todos los partidos.",
     "search": "Buscar un mercado",
@@ -101,7 +120,6 @@
   "compare": {
     "open": "Comparar las {count} casas",
     "region": "Lo que paga cada casa: {market}",
-    "best": "(la más alta)",
     "margin": "Margen",
     "fair": "Cuota justa",
     "marginHelp": "Margen: de cada 100 que se apuestan, lo que se queda la casa.",
@@ -155,6 +173,7 @@
     "bookmaker": "Casa",
     "sr_one": "{selection}: {odds} en {bookmaker}, la única casa que la ofrece.",
     "sr_other": "{selection}: {odds} en {bookmaker}, la más alta entre {count} casas.",
+    "srMine": "{selection}: {odds} en {bookmaker}, la mejor de las tuyas.",
     "srFair": "La justa sería {fair}.",
     "overFair": "Paga {pct} más que la justa",
     "underFair": "Paga {pct} menos que la justa",

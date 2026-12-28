@@ -1,9 +1,11 @@
 /**
- * /welcome (plan UX, A13; sections 19 and 20): the account's welcome, once, right after the consents - then Inicio. Two
+ * /welcome (plan UX, A13; sections 19 and 20): the account's welcome, once, right after the consents - then Inicio. Three
  * moments and nothing more:
  *
  *   «Tu fútbol»        the leagues and teams the reader follows, the ones suggested for Colombia already ticked; saving
  *                      makes them the reader's, skipping keeps the suggested ones (labelled as suggested)
+ *   «¿Dónde juegas?»   their houses and markets (UX-568), the same chooser as in Perfil: a tap keeps one at once - a new account only,
+ *                      while readers may keep them
  *   «Qué es PrediGol»  three sentences, the way to «Cómo le va a PrediGol» when it is open, and the optional tour
  *                      - a new account only: an account from before A13 sees the favourites alone
  *
@@ -40,10 +42,14 @@ import {
 import { useOnboardingState, welcomeSteps } from "@/product/favorites/onboarding";
 import { HOW_PATH } from "@/product/help/howItWorks";
 import { useGuides } from "@/product/guides/context";
+import { HousesPanel } from "@/product/houses/HousesPanel";
 import { afterWelcome, welcomeExit } from "./next";
 
 const PRIMARY = buttonVariants({ variant: "primary", size: "lg" });
 const SECONDARY = buttonVariants({ variant: "secondary", size: "lg", wrap: true });
+/** The sheet's foot (A09): the one action stays in reach on a phone while the lists scroll under it. */
+const FOOT =
+  "sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-border bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none";
 
 function Football({
   last,
@@ -107,8 +113,7 @@ function Football({
           {t("onboarding.welcome.failed")}
         </p>
       ) : null}
-      {/* the sheet's foot (A09): the one action stays in reach on a phone while the lists scroll under it */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-border bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className={FOOT}>
         <button
           type="button"
           onClick={() => void save()}
@@ -123,6 +128,30 @@ function Football({
       <p className="text-caption text-muted-foreground">
         {t("onboarding.welcome.football.skipHelp")}
       </p>
+    </>
+  );
+}
+
+/** Their houses and markets: the section of Perfil as it is, a tap keeps one at once, and the way on. */
+function Houses({ last, busy, onDone }: { last: boolean; busy: boolean; onDone: () => void }) {
+  return (
+    <>
+      <h1 className="text-display text-balance">{t("onboarding.welcome.houses.title")}</h1>
+      <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
+        {t("onboarding.welcome.houses.intro")}
+      </p>
+      <HousesPanel />
+      <div className={FOOT}>
+        <button
+          type="button"
+          onClick={onDone}
+          disabled={busy}
+          data-testid="welcome-houses-done"
+          className={PRIMARY}
+        >
+          {t(last ? "onboarding.welcome.houses.enter" : "onboarding.welcome.houses.next")}
+        </button>
+      </div>
     </>
   );
 }
@@ -264,6 +293,14 @@ export function WelcomePage() {
     if (exit !== null) void navigate({ to: exit as never, replace: true });
   }, [exit, navigate]);
 
+  // each step starts at its top, and a screen reader goes on from there: the button that led to it is gone
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (index === 0) return;
+    window.scrollTo({ top: 0 });
+    body.current?.focus({ preventScroll: true });
+  }, [index]);
+
   const step: WelcomeStep = steps[index] ?? "football";
   const name = (auth.user?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
   const last = index >= steps.length - 1;
@@ -314,10 +351,10 @@ export function WelcomePage() {
         <div className="px-safe mx-auto flex h-14 max-w-3xl items-center gap-3">
           <BrandLogo size={30} tagline={t("common.tagline")} />
           <LanguageSwitch className="ml-auto" />
-          {step === "football" ? (
+          {step !== "about" ? (
             <button
               type="button"
-              onClick={() => skip("football")}
+              onClick={() => skip(step)}
               disabled={saving || busy}
               data-testid="welcome-skip"
               className={buttonVariants({ variant: "text", size: "sm" })}
@@ -329,8 +366,10 @@ export function WelcomePage() {
       </header>
       <main className="px-safe mx-auto w-full max-w-3xl py-6">
         <div
+          ref={body}
+          tabIndex={-1}
           className={cn(
-            "space-y-4",
+            "space-y-4 focus:outline-none",
             step === "about" && "card-surface rounded-feature p-5 shadow-xl",
           )}
         >
@@ -375,6 +414,8 @@ export function WelcomePage() {
               onDone={advance}
               onBusy={setSaving}
             />
+          ) : step === "houses" ? (
+            <Houses last={last} busy={busy} onDone={advance} />
           ) : (
             <About
               transparency={Boolean(auth.user?.transparency)}

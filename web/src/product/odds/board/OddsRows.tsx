@@ -13,7 +13,7 @@ import { Versus } from "@/components/football/TeamInline";
 import { priceKey } from "../data/rows";
 import { LONG, shownPrices, type ColumnGroup } from "./columns";
 import type { Cell, OddsLine } from "./model";
-import { notesOf } from "./notes";
+import { mineNote, notesOf } from "./notes";
 import { OddsTile, type TileEnv } from "./OddsTile";
 
 export interface RowsEnv extends TileEnv {
@@ -21,6 +21,8 @@ export interface RowsEnv extends TileEnv {
   /** Beside each match: when it starts (by league) or its league (by hour). */
   aside: "time" | "league";
   onOpen: (line: OddsLine, market: string) => void;
+  /** In «Las mías», what somebody has (`match|market`): a market that only the others price is not one without prices (UX-568). */
+  elsewhere?: ReadonlySet<string>;
 }
 
 function cellsOf(line: OddsLine, columns: readonly ColumnGroup[]): Cell[] {
@@ -36,7 +38,9 @@ function Aside({ line, aside }: { line: OddsLine; aside: RowsEnv["aside"] }) {
 }
 
 function Notes({ line, env }: { line: OddsLine; env: RowsEnv }) {
-  const notes = notesOf(cellsOf(line, env.columns), env.bookmakers, env.now);
+  const cells = cellsOf(line, env.columns);
+  const own = mineNote(cells, env.bookmakers, { home: line.home.name, away: line.away.name });
+  const notes = [...(own ? [own] : []), ...notesOf(cells, env.bookmakers, env.now)];
   if (notes.length === 0) return null;
   return (
     <ul className="space-y-0.5 text-caption" data-testid="odds-notes">
@@ -49,7 +53,7 @@ function Notes({ line, env }: { line: OddsLine; env: RowsEnv }) {
             n.kind === "late" ? "text-warning" : "text-muted-foreground",
           )}
         >
-          {n.kind === "late" ? (
+          {n.kind === "better" || n.kind === "best" ? null : n.kind === "late" ? (
             <Clock aria-hidden className="mt-[0.1875rem] h-3 w-3 shrink-0" />
           ) : (
             <Info aria-hidden className="mt-[0.1875rem] h-3 w-3 shrink-0" />
@@ -81,7 +85,11 @@ function Prices({
         className="flex min-h-12 items-center justify-center rounded-control border border-dashed border-border px-2 text-center text-caption text-muted-foreground"
         data-testid="odds-no-market"
       >
-        {t("oddspage.noMarket")}
+        {t(
+          env.elsewhere?.has(`${line.id}|${group.key}`)
+            ? "oddspage.mine.notYours"
+            : "oddspage.noMarket",
+        )}
       </p>
     );
   const prices = shownPrices(cell);

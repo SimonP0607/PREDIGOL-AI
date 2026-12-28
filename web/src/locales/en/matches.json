@@ -9,6 +9,7 @@
   "status": {
     "label": "Match status",
     "all": "All",
+    "houses": "At my bookmakers",
     "mine": "My favourites",
     "live": "Live",
     "upcoming": "Upcoming",
@@ -85,7 +86,8 @@
       "stay_up": "To stay up",
       "place": "For a place",
       "position": "Placement tie"
-    }
+    },
+    "houses": "At {names}"
   },
   "empty": {
     "dayTitle": "No matches on this day",

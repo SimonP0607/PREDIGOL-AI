@@ -52,6 +52,16 @@ CENT: Final = Decimal("0.01")
 
 FIXTURE_SQL: Final = "SELECT id, kickoff_at FROM core.fixtures WHERE id = %(f)s"
 BOOK_SQL: Final = "SELECT exchange, read_at, apart, body FROM market.exchange_book WHERE fixture_id = %(f)s AND prices > 0"
+PART_SQL: Final = """
+SELECT fixture_id, exchange, read_at, kickoff_at,
+       jsonb_build_object('shape', body -> 'shape', 'rows', jsonb_path_query_array(
+           body -> 'rows', 'strict $[*] ? (@[0] == $market && @[1] == $period)',
+           jsonb_build_object('market', %(market)s::text, 'period', %(period)s::text))) AS body
+  FROM market.exchange_book
+ WHERE prices > 0 AND (apart IS NULL OR apart <= %(apart)s) AND kickoff_at > %(at)s AND kickoff_at >= %(after)s AND kickoff_at <= %(until)s
+   AND (%(fixtures)s::bigint[] IS NULL OR fixture_id = ANY(%(fixtures)s::bigint[]))
+"""
+"""One market of many matches (UX-568): only its rows leave the database, not each whole reading."""
 
 
 def match(conn: Conn, fixture_id: int) -> Envelope[MatchExchanges]:
@@ -76,6 +86,40 @@ def _cached(conn: Conn, fixture_id: int) -> Envelope[MatchExchanges]:
     if not body.markets:
         return unavailable(MatchExchanges(fixture_id=fixture_id, kickoff_at=kickoff_at), "sin_cuotas_de_mercados", status=DataStatus.EMPTY, count=0)
     return ok(body, count=len(body.markets), data_as_of=min(s.read_at for s in body.exchanges))
+
+
+Told = dict[Exchange, list[Price]]
+"""The prices of one market of a match worth telling, exchange by exchange."""
+
+
+def of_market(conn: Conn, market: str, period: str, *, at: datetime, until: datetime, after: datetime | None = None,
+              fixtures: Sequence[int] | None = None) -> dict[int, Told]:
+    """One market of the matches still to start at ``at`` - from ``after`` on when it is given - and up to ``until`` (or of ``fixtures`` among them) at the
+    exchanges that are shown (UX-568): the same prices as the match's page, but for a reading that is late, which is left out: here nothing says its hour.
+    Empty while they are off."""
+    if not exchanges_on():
+        return {}
+    out: dict[int, Told] = defaultdict(dict)
+    for r in fetch_all(conn, PART_SQL, {"market": market, "period": period, "apart": APART, "at": at, "after": after or at, "until": until,
+                                        "fixtures": None if fixtures is None else list(fixtures)}):
+        exchange = cast(Exchange, r["exchange"])
+        if not exchange_shown(exchange) or missed(r["read_at"], r["kickoff_at"], at):
+            continue
+        if prices := told(exchange, unpacked(r["body"])):
+            out[int(r["fixture_id"])][exchange] = prices
+    return {fixture: {e: by[e] for e in EXCHANGES if e in by} for fixture, by in out.items()}
+
+
+def beside(prices: Told, line: Decimal | None, selections: Sequence[tuple[str, str | None]]) -> dict[Exchange, list[Decimal | None]]:
+    """What each selection of a line of the book pays at each exchange that has one of them, after its fee. A selection is its word and its player. Pure."""
+    keys = [(s, "" if player is None else alias_key(player)) for s, player in selections]
+    out: dict[Exchange, list[Decimal | None]] = {}
+    for exchange, mine in prices.items():
+        by = {(p.selection if p.player is None else PLAYER_SELECTION, "" if p.player is None else alias_key(p.player)): p for p in reversed(mine) if p.line == line}
+        odds = [_odds(exchange, by.get(k), fee=True) for k in keys]
+        if any(o is not None for o in odds):
+            out[exchange] = odds
+    return out
 
 
 def missed(read_at: datetime, kickoff_at: datetime, at: datetime) -> bool:

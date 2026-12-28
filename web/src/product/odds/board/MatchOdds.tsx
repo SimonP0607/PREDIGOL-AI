@@ -22,6 +22,16 @@ import { GlossaryLink } from "@/components/system/GlossaryTerm";
 import { fieldVariants } from "@/components/ui/field";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Segmented } from "@/components/ui/segmented";
+import {
+  GroupHeading,
+  OWN_GROUND,
+  OwnHeading,
+  OwnName,
+  TopMark,
+  restHeading,
+} from "@/product/houses/OwnRows";
+import { apart, topOf, type Places } from "@/product/houses/places";
+import { useMyPlaces } from "@/product/houses/useMyPlaces";
 import { catalogTarget } from "@/product/match/marketLink";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { bookWithMatrix, MatrixNotes, useMatrixReading } from "@/product/shared/matrixModules";
@@ -40,13 +50,15 @@ import type {
 import { sameLine } from "../data/rows";
 import { selectionLabel } from "../data/selections";
 import { ExchangeNote, ExchangeRows, useExchanges } from "../ExchangeRows";
+import { t as exchangeText } from "../exchangesText";
 import { bestMargin } from "./bestMargin";
 import { timeExtent } from "../movement";
 import { Chip } from "./Chip";
 import { LineChips } from "./LineChips";
 import { marketAbout, marketNameOf, marketWords } from "../data/marketNames";
 import type { Cell } from "./model";
-import { notesOf } from "./notes";
+import { mineNames, mineRow } from "./mine";
+import { mineNote, notesOf } from "./notes";
 import { OddsTile, type TileEnv } from "./OddsTile";
 
 const MovementChart = lazy(() => import("./MovementChart"));
@@ -159,6 +171,45 @@ const SHOWN = 6;
 /** With more selections than this a table of bookmakers is a wall: the exact score has more than a hundred. */
 const COMPARED = 9;
 
+/** A price of the table: ringed when it is the best of all; in green when it is the best of the reader's own. */
+function Price({
+  odds,
+  best,
+  top = false,
+  className,
+}: {
+  odds: string | null;
+  best: boolean;
+  top?: boolean;
+  className: string;
+}) {
+  return (
+    <td
+      className={cn(
+        className,
+        "numeric",
+        top
+          ? "font-bold text-primary"
+          : best
+            ? "font-bold text-foreground"
+            : "text-muted-foreground",
+      )}
+    >
+      {odds === null ? (
+        <>
+          <span aria-hidden>—</span>
+          <span className="sr-only">{t("oddspage.noPrice")}</span>
+        </>
+      ) : (
+        <span className={cn(best && "rounded px-1 py-0.5 ring-1 ring-primary/60")}>
+          {formatOdds(odds)}
+          <TopMark best={best} top={top} />
+        </span>
+      )}
+    </td>
+  );
+}
+
 /** What each bookmaker pays, what it keeps, and the fair price: the table under a market, opened by a tap. */
 function CompareTable({
   m,
@@ -188,11 +239,30 @@ function CompareTable({
     ? [...grid.rows].sort((a, b) => (a.margin ?? Infinity) - (b.margin ?? Infinity))
     : grid.rows;
   const cell = "px-2 py-2 text-right max-sm:px-1.5";
+  const name = "sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium max-sm:px-1.5";
+  const columns = line.selections.length + (margins ? 2 : 1);
   // what the exchanges pay in the same line, under the houses and apart from them (UX-546)
   const others = exchangeRows(
     useExchanges(String(fixtureId)),
     { market: m.info.key, period: m.period, line: line.line },
     line.selections,
+  );
+  // the reader's houses and markets first (UX-568); the rest, as always
+  const { mine } = useMyPlaces();
+  const table = apart(mine, rows, others, (r, my) => my.providers.get(r.bookmaker_id));
+  const own = table.own.map((l) =>
+    l.house !== null
+      ? { ...l.place, kind: null, margin: l.house.margin, cells: l.house.cells }
+      : {
+          ...l.place,
+          kind: l.market.kind,
+          margin: null,
+          cells: l.market.cells.map((odds) => ({ odds, best: false })),
+        },
+  );
+  const tops = topOf(
+    own.map((r) => r.cells.map((c) => c.odds)),
+    line.selections.length,
   );
   return (
     <div className="space-y-2 pt-2" data-testid="odds-compare">
@@ -207,10 +277,7 @@ function CompareTable({
         <table className="w-full min-w-max border-collapse text-small">
           <thead>
             <tr className="border-b border-border/70 text-muted-foreground">
-              <th
-                scope="col"
-                className="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium"
-              >
+              <th scope="col" className={name}>
                 {t("oddspage.price.bookmaker")}
               </th>
               {grid.selections.map((s) => (
@@ -228,38 +295,48 @@ function CompareTable({
               ) : null}
             </tr>
           </thead>
+          {mine ? (
+            <tbody className="divide-y divide-border/60" data-testid="odds-compare-own">
+              <OwnHeading columns={columns} className={name} none={own.length === 0} />
+              {own.map((r) => (
+                <tr key={r.key} data-testid="odds-compare-row" className={OWN_GROUND}>
+                  <th scope="row" className={cn(name, OWN_GROUND)}>
+                    <OwnName
+                      name={r.name}
+                      kind={r.kind ? exchangeText(`exchanges.kind.${r.kind}`) : null}
+                    />
+                  </th>
+                  {r.cells.map((c, i) => (
+                    <Price
+                      key={i}
+                      className={cell}
+                      odds={c.odds}
+                      best={c.best}
+                      top={c.odds !== null && toNumber(c.odds) === tops[i]}
+                    />
+                  ))}
+                  {margins ? (
+                    <td className={cn(cell, "numeric text-muted-foreground")}>
+                      {r.margin === null ? (r.kind ? null : "—") : fmtPct(r.margin)}
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          ) : null}
           <tbody className="divide-y divide-border/60">
-            {rows.map((r) => (
+            {mine && table.houses.length > 0 ? (
+              <GroupHeading columns={columns} className={name}>
+                {restHeading()}
+              </GroupHeading>
+            ) : null}
+            {table.houses.map((r) => (
               <tr key={r.bookmaker_id} data-testid="odds-compare-row">
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium"
-                >
+                <th scope="row" className={name}>
                   {r.bookmaker}
                 </th>
                 {r.cells.map((c, i) => (
-                  <td
-                    key={i}
-                    className={cn(
-                      cell,
-                      "numeric",
-                      c.best ? "font-bold text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {c.odds === null ? (
-                      <>
-                        <span aria-hidden>—</span>
-                        <span className="sr-only">{t("oddspage.noPrice")}</span>
-                      </>
-                    ) : (
-                      <span className={cn(c.best && "rounded px-1 py-0.5 ring-1 ring-primary/60")}>
-                        {formatOdds(c.odds)}
-                        {c.best ? (
-                          <span className="sr-only"> {t("oddspage.compare.best")}</span>
-                        ) : null}
-                      </span>
-                    )}
-                  </td>
+                  <Price key={i} className={cell} odds={c.odds} best={c.best} />
                 ))}
                 {margins ? (
                   <td className={cn(cell, "numeric text-muted-foreground")}>
@@ -270,10 +347,7 @@ function CompareTable({
             ))}
             {fair ? (
               <tr data-testid="odds-compare-fair" className="text-muted-foreground">
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium"
-                >
+                <th scope="row" className={name}>
                   {t("oddspage.compare.fair")}
                 </th>
                 {line.selections.map((s) => (
@@ -286,9 +360,9 @@ function CompareTable({
             ) : null}
           </tbody>
           <ExchangeRows
-            rows={others}
-            columns={line.selections.length + (margins ? 2 : 1)}
-            head="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium"
+            rows={table.markets}
+            columns={columns}
+            head={name}
             cell={cn(cell, "text-muted-foreground")}
             narrow
           />
@@ -321,20 +395,42 @@ function MarketCard({
   match,
   state,
   env,
+  mine,
 }: {
   entry: BookEntry;
   match: OddsMatch;
   state: string;
   env: TileEnv;
+  mine: Places | null;
 }) {
   const { market: m, only } = entry;
   const [asked, setAsked] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const seen = useExchanges(String(match.id), mine !== null && mine.exchanges.size > 0);
   const line = lineAt(m, asked);
   if (!line) return null;
   const sides = { home: match.home.name, away: match.away.name };
-  const cell = cellOf(match, m, line, state);
-  const named = only ? line.selections.filter((s) => only.has(keyOf(s))) : line.selections;
+  const place = { market: m.info.key, period: m.period, line: line.line };
+  const every = cellOf(match, m, line, state);
+  // «Las mías»: what theirs pay in place of the best of all, where one of them has it
+  const theirs = mine
+    ? mineRow(
+        {
+          ...every.row,
+          books: line.books,
+          exchanges: exchangeRows(seen, place, line.selections).map((r) => ({
+            exchange: r.key,
+            odds: r.cells,
+          })),
+        },
+        mine,
+        true,
+      )
+    : null;
+  const own = theirs?.selections.some((s) => s.of_all) ? theirs : null;
+  const cell = own ? { ...every, row: own, prices: own.selections } : every;
+  const selections = cell.row.selections;
+  const named = only ? selections.filter((s) => only.has(keyOf(s))) : selections;
   const long = named.length > SHOWN;
   const odds = (s: (typeof named)[number]) => toNumber(s.best_odds) ?? Infinity;
   const shown = long && !all ? [...named].sort((a, b) => odds(a) - odds(b)).slice(0, SHOWN) : named;
@@ -342,7 +438,21 @@ function MarketCard({
   const shape = shapeOf(m.info);
   const houses = line.books.filter((b) => b.odds.some((o) => o !== null)).length;
   const about = LEAD_MARKETS.includes(m.info.key) ? "" : marketAbout(m.info);
-  const notes = notesOf([{ ...cell, prices: shown }], env.bookmakers, env.now);
+  // only of the prices on show: a search may have left one player
+  const better = own?.better?.filter((b) => shown.some((s) => s.of_all === b));
+  const above =
+    own && shown.some((s) => s.of_all)
+      ? mineNote(
+          [{ ...cell, row: { ...own, selections: shown, better: better ?? [] } }],
+          env.bookmakers,
+          sides,
+          true,
+        )
+      : null;
+  const notes = [
+    ...(above ? [above] : []),
+    ...notesOf([{ ...cell, prices: shown }], env.bookmakers, env.now),
+  ];
   const columns = shown.length <= 3 ? shown.length : shown.length === 4 ? 2 : 3;
   return (
     <section
@@ -386,10 +496,15 @@ function MarketCard({
       </div>
       {notes.map((n) => (
         <p key={n.text} className="flex items-start gap-1.5 text-caption text-muted-foreground">
-          <Info aria-hidden className="mt-[0.1875rem] h-3 w-3 shrink-0" />
+          {n === above ? null : <Info aria-hidden className="mt-[0.1875rem] h-3 w-3 shrink-0" />}
           {n.text}
         </p>
       ))}
+      {mine && !own ? (
+        <p className="text-caption text-muted-foreground" data-testid="odds-match-not-mine">
+          {t("oddspage.mine.notHere")}
+        </p>
+      ) : null}
       {long ? (
         <button
           type="button"
@@ -431,10 +546,12 @@ function Markets({
   match,
   market,
   period,
+  mine,
 }: {
   match: OddsMatch;
   market: string | null;
   period: string;
+  mine: Places | null;
 }) {
   const [q, setQ] = useState("");
   const book = useQuery(live.matchOddsBook(match.id));
@@ -460,12 +577,17 @@ function Markets({
   }, [book.data]);
   const env = useMemo<TileEnv>(
     () => ({
-      bookmakers: new Map((book.data?.data?.bookmakers ?? []).map((b) => [b.id, b.name])),
+      bookmakers: new Map(
+        [...(book.data?.data?.bookmakers ?? []), ...(mine ? mineNames(mine) : [])].map((b) => [
+          b.id,
+          b.name,
+        ]),
+      ),
       now: Date.now(),
       moves: new Map(),
       version: 0,
     }),
-    [book.data],
+    [book.data, mine],
   );
   if (book.isPending) return <LoadingBlock className="h-40" />;
   if (book.isError) return <ErrorState error={book.error} onRetry={() => void book.refetch()} />;
@@ -478,6 +600,7 @@ function Markets({
       match={match}
       state={shown.state}
       env={env}
+      mine={mine}
     />
   );
   return (
@@ -631,6 +754,7 @@ export function MatchOdds({
   tab,
   onTab,
   onMarket,
+  mine = null,
 }: {
   match: OddsMatch;
   /** The market the reader came from: it goes first. */
@@ -639,6 +763,8 @@ export function MatchOdds({
   tab: MatchTab;
   onTab: (tab: MatchTab) => void;
   onMarket: (market: string) => void;
+  /** «Las mías» (UX-568): what the reader's houses and markets pay, in place of the best of all. */
+  mine?: Places | null;
 }) {
   return (
     <div className="space-y-4" data-testid="odds-match-body" data-tab={tab}>
@@ -655,7 +781,7 @@ export function MatchOdds({
         ]}
       />
       {tab === "odds" ? (
-        <Markets match={match} market={market} period={period} />
+        <Markets match={match} market={market} period={period} mine={mine} />
       ) : (
         <Moves match={match} market={market} period={period} onMarket={onMarket} />
       )}

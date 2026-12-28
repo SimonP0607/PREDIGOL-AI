@@ -155,7 +155,7 @@ describe("the help centre", () => {
     const pages = [
       /^\/help\/glossary(#term-[A-Za-z]+)?$/,
       /^\/help\/how-it-works(#card-[A-Za-z]+)?$/,
-      /^\/profile(#(membership|notifications|privacy|security|region))?$/,
+      /^\/profile(#(membership|notifications|privacy|security|region)|\/houses)?$/,
       /^\/picks$/,
       /^\/transparency$/,
       /^\/my-picks$/,

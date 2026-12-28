@@ -67,7 +67,7 @@ export const TOPICS = [
   { id: "membership", faq: ["renew", "membership_ends", "trial"] },
   { id: "picks", faq: ["what_pick", "no_pick", "forecast_pick", "no_forecast", "own_selection"] },
   { id: "parlays", faq: ["parlay", "when_settled", "void_half", "units"] },
-  { id: "odds", faq: ["guarantee", "should_bet"] },
+  { id: "odds", faq: ["my_houses", "guarantee", "should_bet"] },
   { id: "notices", faq: ["emails", "push", "push_iphone", "install"] },
   { id: "privacy", faq: ["my_data", "delete_account", "report_context"] },
 ] as const satisfies readonly { id: string; faq: readonly FaqId[] }[];

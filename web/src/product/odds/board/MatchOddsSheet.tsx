@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { CompetitionName } from "@/components/football/Logos";
 import { Versus } from "@/components/football/TeamInline";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import type { Places } from "@/product/houses/places";
 import { MatchOdds, type MatchTab } from "./MatchOdds";
 import type { OddsLine } from "./model";
 
@@ -16,6 +17,7 @@ export function MatchOddsSheet({
   market,
   period,
   wide,
+  mine,
   onClose,
 }: {
   line: OddsLine;
@@ -23,6 +25,8 @@ export function MatchOddsSheet({
   market: string;
   period: string;
   wide: boolean;
+  /** «Las mías» was on in the list: the match goes on with it (UX-568). */
+  mine: Places | null;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<MatchTab>("odds");
@@ -67,6 +71,7 @@ export function MatchOddsSheet({
           tab={tab}
           onTab={setTab}
           onMarket={setOn}
+          mine={mine}
         />
       </SheetContent>
     </Sheet>

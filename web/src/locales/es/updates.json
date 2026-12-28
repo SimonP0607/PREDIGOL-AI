@@ -1,5 +1,9 @@
 {
   "items": {
+    "myPlaces": {
+      "title": "Mis casas y mercados",
+      "body": "Marca en Perfil las casas y los mercados donde juegas. Desde ahí ves qué partidos tienen, lo que pagan en Cuotas, si un pick vale la pena en la tuya y en cuál puedes armar tu parlay completo. Si otra casa paga más, te lo decimos."
+    },
     "pool": {
       "title": "La polla: tus marcadores contra tus amigos",
       "body": "Pon el marcador de cada partido, invita a tus amigos con un enlace y mira quién va ganando. PrediGol también juega, y hay una abierta a todos con la Liga BetPlay. Sin plata y sin premios: solo puntos."
@@ -258,7 +262,8 @@
     "inbox": "Ver tus avisos",
     "streaks": "Ver las rachas",
     "challenge": "Jugar el de hoy",
-    "pool": "Ir a La polla"
+    "pool": "Ir a La polla",
+    "houses": "Elegir mis casas"
   },
   "older": "Ver novedades anteriores"
 }

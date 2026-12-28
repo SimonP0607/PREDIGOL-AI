@@ -13,7 +13,7 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import { t } from "@/lib/i18n";
-import { useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { marketName } from "@/product/shared/markets";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -21,8 +21,7 @@ import { CalendarFeed } from "./CalendarFeed";
 import { FavoritesPicker } from "./FavoritesPicker";
 import { trackChanges } from "./analytics";
 import { catalogKeyName } from "./catalogName";
-import { beforeOf, bodyOf, changes, choiceOf, limitsOf, withBooks, type Choice } from "./model";
-import { t as tb } from "./myBooksText";
+import { beforeOf, bodyOf, changes, choiceOf, limitsOf, type Choice } from "./model";
 
 const CHIP =
   "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs";
@@ -119,8 +118,8 @@ function Teams({ view }: { view: FavoritesView }) {
   );
 }
 
-/** Everything the reader follows, by kind: teams, leagues, players, the markets they read and their houses. */
-function Current({ view, books }: { view: FavoritesView; books: boolean }) {
+/** Everything the reader follows, by kind: teams, leagues, players and the markets they read. Their houses have a section of their own (UX-568). */
+function Current({ view }: { view: FavoritesView }) {
   const noPrices = useNoPrices();
   const markets = noPrices
     ? []
@@ -161,25 +160,12 @@ function Current({ view, books }: { view: FavoritesView; books: boolean }) {
           </li>
         ))}
       </Chips>
-      {/* what the reader chose is kept, and back when the mode ends (PM-14-07) */}
-      <Chips title={tb("mybooks.title")} testId="my-books">
-        {(books && !noPrices ? (view.bookmakers ?? []) : []).map((b) => (
-          <li key={b.id} className={CHIP}>
-            {b.name}
-            {b.recent ? null : (
-              <span className="text-muted-foreground"> · {tb("mybooks.stale")}</span>
-            )}
-          </li>
-        ))}
-      </Chips>
     </div>
   );
 }
 
 export function FootballPanel() {
   const qc = useQueryClient();
-  const { myBooks } = useUxFixSwitches();
-  const noPrices = useNoPrices();
   const favorites = useQuery(live.favorites);
   const [editing, setEditing] = useState<Choice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -251,7 +237,7 @@ export function FootballPanel() {
       ) : (
         <>
           <Card as="div" className="space-y-4 p-4">
-            <Current view={view} books={myBooks} />
+            <Current view={view} />
             {saved ? (
               <p role="status" className="text-sm text-positive" data-testid="football-saved">
                 {t("onboarding.panel.saved")}
@@ -260,7 +246,7 @@ export function FootballPanel() {
             <button
               type="button"
               onClick={() => {
-                setEditing(myBooks ? withBooks(choiceOf(view), view) : choiceOf(view));
+                setEditing(choiceOf(view));
                 setSaved(false);
               }}
               data-testid="football-edit"

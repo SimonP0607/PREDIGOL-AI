@@ -32,6 +32,8 @@ export interface OddsState extends OddsFilters {
   /** "main" (each match at its own main line) or a decimal: "2.5", "-0.25". */
   line: string;
   order: OddsOrder;
+  /** «Las mías»: what the reader's houses and markets pay, in place of the best of all (UX-568). */
+  houses: "all" | "mine";
 }
 
 export const NO_FILTERS: OddsFilters = {
@@ -49,6 +51,7 @@ export const DEFAULT_ODDS_STATE: OddsState = {
   period: null,
   line: "main",
   order: "league",
+  houses: "all",
 };
 
 /** A URL value as a router hands it: text, a number or a boolean (JSON search), or a list (a repeated key). */
@@ -106,6 +109,7 @@ export function parseOddsSearch(search: Readonly<Record<string, unknown>>): Odds
     period: period !== null && PERIODS.includes(period) ? period : null,
     line: normalizeLine(search["l"]) ?? "main",
     order: scalar(search["sort"]) === "time" ? "time" : "league",
+    houses: flag(search["casas"]) ? "mine" : "all",
     q: (scalar(search["q"]) ?? "").slice(0, 80),
     mine: flag(search["mine"]),
     bookmaker: positiveInt(search["bk"]),
@@ -123,6 +127,7 @@ export function serializeOddsState(state: OddsState): Record<string, string> {
   if (state.market && line !== null) out["l"] = line;
   if (state.day !== "today") out["h"] = state.day;
   if (state.order !== "league") out["sort"] = state.order;
+  if (state.houses === "mine") out["casas"] = "1";
   if (state.q.trim()) out["q"] = state.q.trim();
   if (state.mine) out["mine"] = "1";
   if (state.bookmaker !== null) out["bk"] = String(state.bookmaker);

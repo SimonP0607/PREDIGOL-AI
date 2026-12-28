@@ -7,7 +7,7 @@
  *   is dropped, never an error. What equals its default (today, every state, nothing chosen) is left out.
  * - The same view is kept for this browser tab (sessionStorage) as a fallback: a bare `/matches` - the menu's link -
  *   opens on it. The URL wins whenever it says anything. A view saved on another calendar day is dropped: "today" has
- *   moved on. The scope (Tus ligas / Todos) is kept there only.
+ *   moved on. The scope (Tus ligas / Todos) and «En mis casas», which are the reader's own, are kept there only.
  * - The competitions the reader opened and closed are kept for this tab too.
  */
 import { todayKey } from "@/lib/time";
@@ -28,6 +28,8 @@ export interface MatchesView {
    * have chosen favourites, every match while they are the suggested ones.
    */
   scope: Scope | null;
+  /** «En mis casas» (UX-568): only the matches some house or market of the reader has. */
+  houses: boolean;
 }
 
 /** The view as the URL carries it: only what differs from the default. */
@@ -55,6 +57,7 @@ export function defaultView(): MatchesView {
     country: null,
     category: null,
     scope: null,
+    houses: false,
   };
 }
 
@@ -109,8 +112,13 @@ export function hasFilters(search: MatchesSearch): boolean {
   return Object.values(search).some((v) => v !== undefined);
 }
 
-/** The URL's view; what it leaves out is the default. The scope is not in the URL. */
-export function viewOf(search: MatchesSearch, today: string, scope: Scope | null): MatchesView {
+/** The URL's view; what it leaves out is the default. The scope and «En mis casas» are not in the URL. */
+export function viewOf(
+  search: MatchesSearch,
+  today: string,
+  scope: Scope | null,
+  houses = false,
+): MatchesView {
   return {
     day: search.day ?? today,
     status: search.status ?? "all",
@@ -119,6 +127,7 @@ export function viewOf(search: MatchesSearch, today: string, scope: Scope | null
     country: search.country ?? null,
     category: search.category ?? null,
     scope,
+    houses,
   };
 }
 
@@ -157,6 +166,7 @@ export function readView(): MatchesView {
         ? (saved.category as Category)
         : null,
       scope: saved.scope === "all" || saved.scope === "mine" ? saved.scope : null,
+      houses: saved.houses === true,
     };
   } catch {
     return fallback;

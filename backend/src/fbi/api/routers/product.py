@@ -16,12 +16,20 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from fbi.api.contracts.builder import BuiltParlay
 from fbi.api.contracts.explanation import PickExplanation
+from fbi.api.contracts.houses import PickHouses
 from fbi.api.contracts.product import Home, Parlay, ParlayWhy, PicksBoard, StartedPick
 from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import App
-from fbi.api.services import explanation, featured, parlay_states, parlay_why, product
+from fbi.api.services import (
+    explanation,
+    featured,
+    houses,
+    parlay_states,
+    parlay_why,
+    product,
+)
 from fbi.auth.roles import Permission
 from fbi.auth.service import Principal
 from fbi.parlays import builder
@@ -82,6 +90,13 @@ def get_pick_explanation(conn: Db, principal: App, pick_id: Annotated[int, Path(
     data of the match's reading, the market, the risks and how picks are decided - with the state a reader is shown. 404 for a
     pick a reader may not see: a shadow pick is the owner's preview only, labelled EVALUATION, never a recommendation."""
     return explanation.pick_explanation(conn, pick_id, preview=_shadow(preview, principal))
+
+
+@router.get("/picks/{pick_id}/houses", response_model=Envelope[PickHouses])
+def get_pick_houses(conn: Db, principal: App, pick_id: Annotated[int, Path(ge=1, le=2**62)], preview: Preview = None) -> Envelope[PickHouses]:
+    """What each house and each market pays now for a pick's selection («En las tuyas», UX-568): the same for every reader, and the page keeps the ones they
+    chose. 404 for a pick a reader may not see; empty once its match starts."""
+    return houses.of_pick(conn, pick_id, preview=_shadow(preview, principal))
 
 
 @router.get("/picks/started", response_model=Envelope[list[StartedPick]])

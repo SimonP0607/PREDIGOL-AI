@@ -1,5 +1,9 @@
 {
   "items": {
+    "myPlaces": {
+      "title": "My bookmakers and markets",
+      "body": "Tick in Profile the bookmakers and markets where you play. From then on you see which matches they have, what they pay in Odds, whether a pick is worth it at yours and where you can put your whole parlay together. If another bookmaker pays more, we say so."
+    },
     "pool": {
       "title": "The score pool: your scores against your friends",
       "body": "Give the score of each match, invite your friends with a link and see who is ahead. PrediGol plays too, and there is one open to everyone with the Liga BetPlay. No money and no prizes: only points."
@@ -258,7 +262,8 @@
     "inbox": "See your notices",
     "streaks": "See the streaks",
     "challenge": "Play today's",
-    "pool": "Go to the score pool"
+    "pool": "Go to the score pool",
+    "houses": "Choose my bookmakers"
   },
   "older": "See earlier updates"
 }

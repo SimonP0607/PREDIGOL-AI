@@ -26,6 +26,7 @@ import type {
 } from "./model";
 import { isQuarterLine } from "@/product/records/model";
 import type { FollowSet } from "@/product/favorites/follow";
+import { NO_PLACES, type MyPlaces } from "@/product/houses/useMyPlaces";
 import { sameLine } from "./rows";
 
 export const FAKE_NOW = Date.parse("2026-11-08T12:00:00Z");
@@ -406,7 +407,50 @@ export function fakeRows(
   return rows;
 }
 
-/** One bookmaker's book of a line: the best one gets the best price, the others a little less, one misses a selection. */
+/** Every bookmaker's prices of a line: the best one gets the best price, the others a little less, one misses a selection. */
+function books(
+  m: OddsMarketInfo,
+  selections: readonly OddsSelectionPrice[],
+): { bookmaker_id: number; odds: (Dec | null)[] }[] {
+  return BOOKMAKERS.slice(0, m.max_books).map((b, bi) => ({
+    bookmaker_id: b.id,
+    odds: selections.map((s, si): Dec | null => {
+      if (bi === 5 && si === 0) return null;
+      if (b.id === s.bookmaker_id) return s.best_odds;
+      return odds(Number(s.best_odds) * (0.93 + noise(`${b.id}|${si}`) * 0.05));
+    }),
+  }));
+}
+
+/** The board's answer with `houses`: what every bookmaker pays and, in the first three matches, Polymarket and - only who wins - Kalshi. */
+export function fakeHouses(
+  rows: readonly OddsBoardRow[],
+  m: OddsMarketInfo,
+  polymarket: readonly number[] = FIXTURES.slice(0, 3).map((f) => f.id),
+): OddsBoardRow[] {
+  return rows.map((r) => ({
+    ...r,
+    books: books(m, r.selections),
+    exchanges: polymarket.includes(r.fixture_id)
+      ? [
+          {
+            exchange: "polymarket",
+            odds: r.selections.map((s) => odds(Number(s.best_odds) * 0.99)),
+          },
+          ...(m.key === "result.1x2"
+            ? [
+                {
+                  exchange: "kalshi" as const,
+                  odds: r.selections.map((s) => odds(Number(s.best_odds) * 0.97)),
+                },
+              ]
+            : []),
+        ]
+      : [],
+  }));
+}
+
+/** A match's book in one family. */
 export function fakeBook(fixtureId: number, family: string, now: number = FAKE_NOW): MatchOddsBook {
   const f = FIXTURES.find((x) => x.id === fixtureId) ?? (FIXTURES[0] as FakeFixture);
   const markets = (MARKETS[family] ?? []).flatMap((m) =>
@@ -422,14 +466,7 @@ export function fakeBook(fixtureId: number, family: string, now: number = FAKE_N
           return {
             line: l === null ? null : String(l),
             selections,
-            books: BOOKMAKERS.slice(0, m.max_books).map((b, bi) => ({
-              bookmaker_id: b.id,
-              odds: selections.map((s, si): Dec | null => {
-                if (bi === 5 && si === 0) return null;
-                if (b.id === s.bookmaker_id) return s.best_odds;
-                return odds(Number(s.best_odds) * (0.93 + noise(`${b.id}|${si}`) * 0.05));
-              }),
-            })),
+            books: books(m, selections),
           };
         }),
       };
@@ -535,6 +572,8 @@ export interface FakeOptions {
   /** How many pages are loaded («Cargar más» was tapped). */
   pages?: number;
   follow?: FollowSet | null;
+  /** The reader's houses and markets («Las mías»); none by default. */
+  places?: MyPlaces;
   families?: OddsFamilies;
   now?: number;
   /** Cut the board by `day` as the server does (AP-C01); off, every fixture answers whatever the day (older tests). */
@@ -587,7 +626,8 @@ export function fakeOddsData(o: FakeOptions = {}): OddsData & { calls: FakeCalls
       const pages: OddsBoardPage[] = [];
       const market = marketsOf(q.market, q.period);
       for (let i = 0; i < loaded && market; i++) {
-        const rows = all.slice(i * size, (i + 1) * size);
+        const some = all.slice(i * size, (i + 1) * size);
+        const rows = q.houses ? fakeHouses(some, market) : some;
         if (i > 0 && rows.length === 0) break;
         pages.push({
           market,
@@ -621,6 +661,9 @@ export function fakeOddsData(o: FakeOptions = {}): OddsData & { calls: FakeCalls
     },
     useFollow() {
       return o.follow ?? null;
+    },
+    usePlaces() {
+      return o.places ?? NO_PLACES;
     },
   };
 }

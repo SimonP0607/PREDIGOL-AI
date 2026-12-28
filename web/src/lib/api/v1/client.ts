@@ -99,6 +99,7 @@ import type {
   IntelState,
 } from "./types_intel";
 import type { IntelFamilies } from "./types_families";
+import type { DayHouses, PickHouses } from "./types_houses";
 import type { ScheduleDifficultyOut } from "./types_difficulty";
 import type {
   MatchStreaks,
@@ -820,6 +821,9 @@ export const v1 = {
     getJson<Envelope<KeptExplanation>>(`/admin/intelligence/explanations/${pickId}`),
   pickExplanation: (pickId: number, q: Preview = {}) =>
     getJson<Envelope<PickExplanation>>(`/picks/${pickId}/explanation`, q),
+  /** What every house and every market pays now for a pick's selection (UX-568; 60 s on the server). */
+  pickHouses: (pickId: number, q: Preview = {}) =>
+    getJson<Envelope<PickHouses>>(`/picks/${pickId}/houses`, q),
   /** «Explícame» (plan UX, B9): one question of a match or a pick. */
   explain: (entity: "match" | "pick", id: number, intent: ExplainIntent, q: Preview = {}) =>
     getJson<Envelope<Explanation>>("/explain", { entity, id, intent, ...q }),
@@ -838,6 +842,9 @@ export const v1 = {
   /** One market's board: a row per match, filtered, ordered and paged on the server (`cursor` from `next_cursor`). */
   oddsBoard: (q: OddsBoardQuery & { cursor?: string | undefined }) =>
     getJson<Envelope<OddsBoardPage>>("/odds/board", q as unknown as Params),
+  /** Which houses and markets have each match that starts between two instants (UX-568; 60 s on the server). */
+  dayHouses: (kickoff_after: string, kickoff_before: string) =>
+    getJson<Envelope<DayHouses>>("/odds/houses", { kickoff_after, kickoff_before }),
   /** A match's whole book in force, or one family of it. */
   matchOddsBook: (fixtureId: number | string, q: MatchOddsBookQuery = {}) =>
     getJson<Envelope<MatchOddsBook>>(`/matches/${fixtureId}/odds-book`, q as Params),

@@ -11,6 +11,7 @@
  * kick-off; `stale` when one was missed - shown dimmed, never parlay-ready, left out of `sort=edge`.
  */
 import type { Dec, Iso } from "./types";
+import type { ExchangeKey } from "./types_exchanges";
 import type { CompetitionBadge, TeamBadge } from "./types_product";
 
 export type OddsSubject = "match" | "home" | "away" | "player" | "keeper";
@@ -113,6 +114,21 @@ export interface OddsBoardRow {
   /** The provider's own update stamp of that body. */
   provider_update_at: Iso | null;
   state: OddsRowState;
+  /** With `houses` (UX-568): every bookmaker's price of the line shown, by id. */
+  books?: OddsBookPrices[] | null;
+  /** With `houses`: the same line at the markets where people trade with each other, after their fee. */
+  exchanges?: OddsExchangePrices[] | null;
+}
+
+/** What each selection of a line pays at a market, after its fee; never part of `best_odds`. */
+export interface OddsExchangePrices {
+  exchange: ExchangeKey;
+  odds: Array<Dec | null>;
+}
+
+export interface OddsExchange {
+  key: ExchangeKey;
+  name: string;
 }
 
 export interface OddsBookmaker {
@@ -141,6 +157,8 @@ export interface OddsBoardPage {
   competitions: OddsCompetition[];
   /** The bookmakers the rows name (a dictionary). */
   bookmakers: OddsBookmaker[];
+  /** With `houses`: the markets the rows name (a dictionary). */
+  exchanges?: OddsExchange[];
   generated_at: Iso;
 }
 
@@ -268,6 +286,8 @@ export interface OddsBoardQuery extends OddsFamiliesQuery {
   fair_only?: boolean | undefined;
   sort?: OddsBoardSort | undefined;
   limit?: number | undefined;
+  /** Also what every bookmaker and every market pays for the line shown (UX-568). */
+  houses?: boolean | undefined;
 }
 
 /** GET /matches/{id}/odds-book. */

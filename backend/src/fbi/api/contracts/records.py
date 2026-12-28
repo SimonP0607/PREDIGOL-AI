@@ -10,6 +10,7 @@ from typing import Any, Literal
 from pydantic import AwareDatetime, BaseModel, Field
 
 from fbi.api.contracts.common import Contract, MatchPhase, StatusReason, UserStatus
+from fbi.api.contracts.exchanges import ExchangeKey
 from fbi.api.contracts.product import CompetitionBadge, PickWhy, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 
@@ -286,6 +287,22 @@ class ParlayIn(BaseModel):
     legs: list[LegInBody] = Field(min_length=1, max_length=12)
 
 
+class ParlayHouse(Contract):
+    """What one house pays for each selection of a parlay (UX-568)."""
+
+    bookmaker_id: int = Field(description="PrediGol's id of the house, the one ``GET /me/favorites`` gives in ``bookmakers[].id``.")
+    name: str
+    odds: list[Decimal | None] = Field(description="Its price in force of each leg, in the order sent; null where it has none.")
+
+
+class ParlayExchange(Contract):
+    """What one market pays for each selection of a parlay, after its fee (UX-568). There each selection is bought by itself: they are not one bet."""
+
+    key: ExchangeKey
+    name: str
+    odds: list[Decimal | None]
+
+
 class ParlayValidation(Contract):
     ok: bool
     errors: list[dict[str, Any]]
@@ -303,6 +320,9 @@ class ParlayValidation(Contract):
         "Every leg wins by PrediGol's model (the market's where the model did not price a leg), adjusted for the "
         "measured dependence of legs of the same competition and day."))
     dependency: dict[str, Any] = Field(default_factory=dict, description="level low / medium / high and its reasons.")
+    houses: list[ParlayHouse] = Field(default_factory=list, description="Every house with a price of some leg, by name (UX-568): the page says in "
+                                                                        "which of the reader's the whole parlay can be put together.")
+    exchanges: list[ParlayExchange] = Field(default_factory=list, description="The same at Kalshi, Polymarket and Smarkets.")
 
 
 class UserParlayLeg(Contract):

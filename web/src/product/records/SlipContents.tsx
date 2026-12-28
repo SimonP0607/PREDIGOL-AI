@@ -33,9 +33,10 @@ import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time"
 import { v1 } from "@/lib/api/v1/client";
 import type { ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
+import { ParlayAtMine } from "@/product/houses/ParlayAtMine";
 import { keepable } from "@/product/odds/parlay";
 import { errorMessage } from "@/product/shared/States";
-import { selectionLabel } from "@/product/shared/markets";
+import { marketName, selectionLabel } from "@/product/shared/markets";
 import { hundredsText, RiskPill } from "./chance";
 import { useRefreshMine } from "./hooks";
 import { KeepOne } from "./KeepOne";
@@ -640,6 +641,12 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
                     validation={validation}
                     waiting={waiting}
                   />
+                  {failed ? null : (
+                    <ParlayAtMine
+                      legs={legs.map((l) => l.market_label ?? marketName(l.market_key))}
+                      validation={validation}
+                    />
+                  )}
                   <div className="flex">
                     <ExplainButton
                       entity="parlay"

@@ -61,7 +61,15 @@ function summary(over: Partial<AccountSummary> = {}): AccountSummary {
 const INTERNAL = /ROLE_|\bUSER\b|SUPER_ADMIN|SHADOW|QUALIFIED|shadow|qualified/;
 
 /** The rows of the list: the account and the membership have cards of their own above it. */
-const ROWS = ["football", "notifications", "region", "wellbeing", "privacy", HELP] as const;
+const ROWS = [
+  "football",
+  "houses",
+  "notifications",
+  "region",
+  "wellbeing",
+  "privacy",
+  HELP,
+] as const;
 
 describe("the lines of the index", () => {
   test("the sections in the order a reader looks for them; Ayuda is a page, not one of them (UX-515)", () => {
@@ -69,6 +77,7 @@ describe("the lines of the index", () => {
       "account",
       "membership",
       "football",
+      "houses",
       "notifications",
       "region",
       "wellbeing",

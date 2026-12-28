@@ -9,7 +9,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Pause, Play, SearchX, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, Pause, Play, SearchX, Store, TrendingUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { t } from "../oddsText";
 import { formatRelative, formatTime } from "@/lib/time";
@@ -19,7 +19,9 @@ import { cn } from "@/lib/utils";
 import { CompetitionLogo, CountryFlag } from "@/components/football/Logos";
 import { Loading } from "@/components/system/Loading";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
+import { Segmented } from "@/components/ui/segmented";
 import { followFirst } from "@/product/favorites/follow";
+import { namesOf } from "@/product/houses/names";
 import { useGuideScreen } from "@/product/guides/context";
 import { countryLabel } from "@/product/matches/country";
 import { SearchBox } from "@/product/matches/Filters";
@@ -50,6 +52,7 @@ import { LineChips } from "./LineChips";
 import { MarketPicker } from "./MarketPicker";
 import { marketAbout, marketNameOf } from "../data/marketNames";
 import { MatchOddsSheet } from "./MatchOddsSheet";
+import { minePages } from "./mine";
 import {
   aboveFair,
   byHour,
@@ -62,6 +65,7 @@ import {
   openHours,
   payingBookmakers,
   type LeagueGroup,
+  type MarketPages,
   type OddsLine,
 } from "./model";
 import { OddsList, type ListGroup } from "./OddsList";
@@ -186,6 +190,10 @@ export function OddsBoard({
   const [said, announce] = useAnnouncer();
   useSlipAnnouncer(announce);
   const follow = data.useFollow();
+  // «Las mías» (UX-568): the same day with what the reader's houses and markets pay
+  const places = data.usePlaces();
+  const mine = state.houses === "mine" ? places.mine : null;
+  const houses = mine !== null;
 
   // ── the markets on show ────────────────────────────────────────────────────────────────────────────────────────────
   const main = mainOf(state);
@@ -208,13 +216,13 @@ export function OddsBoard({
   // each member of OddsData is a hook: always the same ones, in the same order
   const [r, g, b] = MAIN_MARKETS;
   const live = { paused, enabled: three };
-  const whole = { day: state.day, period: "FT", limit: DAY_ROWS };
+  const whole = { day: state.day, period: "FT", limit: DAY_ROWS, houses };
   const result = data.useBoard({ ...whole, market: r.key, line: r.line }, live);
   const goals = data.useBoard({ ...whole, market: g.key, line: g.line }, live);
   const btts = data.useBoard({ ...whole, market: b.key, line: b.line }, live);
   const other = sameMarket(
     data.useBoard(
-      { day: state.day, market, period, line, limit: long ? LONG_ROWS : DAY_ROWS },
+      { day: state.day, market, period, line, limit: long ? LONG_ROWS : DAY_ROWS, houses },
       { paused: paused || long, enabled: !three && chosen !== null },
     ),
     market,
@@ -232,20 +240,26 @@ export function OddsBoard({
   const shown = three
     ? MAIN_MARKETS.flatMap((m, i) => (keys.includes(m.key) ? (mains[i] ?? []) : []))
     : [other];
-  const day = useMemo(
+  const answers = useMemo<MarketPages[]>(
     () =>
       three
-        ? joinDay([
-            {
-              key: MAIN_MARKETS[0].key,
-              pages: result.data,
-              selections: MAIN_MARKETS[0].selections,
-            },
-            { key: MAIN_MARKETS[1].key, pages: goals.data, selections: MAIN_MARKETS[1].selections },
-            { key: MAIN_MARKETS[2].key, pages: btts.data, selections: MAIN_MARKETS[2].selections },
-          ])
-        : joinDay([{ key: market, pages: other.data }]),
+        ? [result.data, goals.data, btts.data].flatMap((pages, i) => {
+            const m = MAIN_MARKETS[i];
+            return m ? [{ key: m.key, pages, selections: m.selections }] : [];
+          })
+        : [{ key: market, pages: other.data }],
     [three, market, result.data, goals.data, btts.data, other.data],
+  );
+  const everyone = useMemo(() => joinDay(answers), [answers]);
+  const own = useMemo(
+    () => (mine ? joinDay(answers.map((x) => ({ ...x, pages: minePages(x.pages, mine) }))) : null),
+    [answers, mine],
+  );
+  const day = own ?? everyone;
+  const elsewhere = useMemo(
+    () =>
+      new Set(own ? everyone.lines.flatMap((l) => Object.keys(l.cells).map((k) => `${l.id}|${k}`)) : []), // prettier-ignore
+    [own, everyone],
   );
 
   // ── loading, failing ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -254,8 +268,8 @@ export function OddsBoard({
     : families.isPending || (chosen !== null && other.isPending);
   // the columns come together, two seconds at most: with the first alone, the matches changed place when the others came (UX-488)
   const held = useHold(asking, `${state.day}|${keys.join()}`);
-  const pending = held || (asking && day.lines.length === 0);
-  const failed = !pending && day.lines.length === 0 && shown.some((x) => x.isError);
+  const pending = held || (asking && everyone.lines.length === 0);
+  const failed = !pending && everyone.lines.length === 0 && shown.some((x) => x.isError);
   const dim = shown.some((x) => x.isPlaceholderData);
   const stale = !failed && shown.some((x) => x.isError);
   useGuideScreen("odds", { ready: guide && !pending });
@@ -270,6 +284,22 @@ export function OddsBoard({
     [onShow, state, follow, keys],
   );
   const filtered = activeFilters(state) > 0;
+  // the matches that none of the reader's has: never gone without a word
+  const outside = useMemo(
+    () =>
+      own
+        ? Math.max(
+            0,
+            filterLines(
+              everyone.lines.filter((l) => keys.some((k) => l.cells[k])),
+              state,
+              follow,
+              keys,
+            ).length - lines.length,
+          )
+        : 0,
+    [own, everyone, state, follow, keys, lines],
+  );
   const leagues = useMemo(
     () =>
       state.order === "league"
@@ -319,11 +349,11 @@ export function OddsBoard({
     () =>
       three
         ? aboveFair(
-            day.lines,
+            everyone.lines,
             MAIN_MARKETS.map((m) => m.key),
           )
         : [],
-    [three, day.lines],
+    [three, everyone.lines],
   );
   const bookmakers = useMemo(
     () => payingBookmakers(onShow, keys, day.bookmakers),
@@ -335,7 +365,9 @@ export function OddsBoard({
   );
   const moved = usePriceMoves(
     rows,
-    `${state.day}|${keys.join()}|${period}|${line}`,
+    dim
+      ? null
+      : `${state.day}|${keys.join()}|${period}|${line}|${mine?.all.map((x) => x.name).join() ?? ""}`,
     Math.max(0, ...shown.map((x) => x.updatedAt)),
   );
   const open = useCallback(
@@ -350,6 +382,7 @@ export function OddsBoard({
     columns,
     aside: state.order === "league" ? "time" : "league",
     onOpen: open,
+    elsewhere,
   };
 
   // ── what the reader chooses ────────────────────────────────────────────────────────────────────────────────────────
@@ -382,6 +415,8 @@ export function OddsBoard({
     announce(paused ? t("oddspage.update.resumed") : t("oddspage.update.paused"));
     setPaused(!paused);
   };
+
+  const seeAll = () => change({ houses: "all" });
 
   const days = families.data?.days;
   const next = nextDayWithPrices(state.day, days);
@@ -548,6 +583,21 @@ export function OddsBoard({
         />
       </Card>
     );
+  else if (own && onShow.length === 0 && everyone.lines.length > 0)
+    body = (
+      <Card>
+        <EmptyState
+          icon={<Store aria-hidden className="h-6 w-6" />}
+          title={t("oddspage.mine.emptyTitle")}
+          body={t("oddspage.mine.emptyBody")}
+          action={
+            <button type="button" onClick={seeAll} data-testid="odds-houses-all" className={ACTION}>
+              {t("oddspage.mine.seeAll")}
+            </button>
+          }
+        />
+      </Card>
+    );
   else if (onShow.length === 0) {
     const missing = !three && !chosen;
     body = (
@@ -649,10 +699,15 @@ export function OddsBoard({
         {...(guide ? { guide: "odds" as const } : {})}
         title={t("nav.odds")}
         subtitle={
-          // a day with no prices yet read «entre 0 casas»: the count only when there is one
-          day.bookmakers.size > 1
-            ? t("oddspage.subtitle", { count: day.bookmakers.size })
-            : t("oddspage.subtitleNone")
+          mine
+            ? t("oddspage.mine.subtitle", {
+                count: mine.all.length,
+                names: namesOf(mine.all.map((x) => x.name)),
+              })
+            : // a day with no prices yet read «entre 0 casas»: the count only when there is one
+              day.bookmakers.size > 1
+              ? t("oddspage.subtitle", { count: day.bookmakers.size })
+              : t("oddspage.subtitleNone")
         }
         right={
           <OddsFilterSheet
@@ -661,7 +716,8 @@ export function OddsBoard({
             onDraft={onSearch}
             onChange={(patch) => change(patch)}
             onReset={reset}
-            bookmakers={bookmakers}
+            // which bookmaker pays the most is a question about all of them
+            bookmakers={own ? null : bookmakers}
             follow={follow !== null}
             shown={pending ? null : lines.length}
             search={!wide}
@@ -670,6 +726,30 @@ export function OddsBoard({
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <DayTabs value={state.day} days={days} onChange={(d) => change({ day: d })} />
+        {places.mine ? (
+          <Segmented<OddsState["houses"]>
+            label={t("oddspage.mine.label")}
+            value={state.houses}
+            onChange={(next) => change({ houses: next, bookmaker: null })}
+            testId="odds-houses"
+            full={!wide}
+            className={wide ? undefined : "w-full"}
+            options={[
+              { value: "all", label: t("oddspage.mine.all") },
+              { value: "mine", label: t("oddspage.mine.mine") },
+            ]}
+          />
+        ) : places.on ? (
+          <Link
+            to="/profile/$section"
+            params={{ section: "houses" }}
+            data-testid="odds-houses-choose"
+            className="tap-y relative inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Store aria-hidden className="h-4 w-4" />
+            {t("oddspage.mine.choose")}
+          </Link>
+        ) : null}
         {wide ? (
           <>
             <SearchBox
@@ -701,6 +781,21 @@ export function OddsBoard({
           {hint}
           {stale ? <StaleNote onRetry={() => shown.forEach((x) => x.refetch())} /> : null}
           {body}
+          {outside > 0 && lines.length > 0 ? (
+            <p
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground"
+              data-testid="odds-houses-outside"
+            >
+              {t("oddspage.mine.outside", { count: outside })}
+              <button
+                type="button"
+                onClick={seeAll}
+                className="tap relative font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("oddspage.mine.seeAll")}
+              </button>
+            </p>
+          ) : null}
           {!pending && shown.some((x) => x.hasNextPage) ? (
             <div className="flex justify-center">
               <button
@@ -762,6 +857,7 @@ export function OddsBoard({
           market={opened.market}
           period={opened.period}
           wide={wide}
+          mine={mine}
           onClose={() => setOpened(null)}
         />
       ) : null}

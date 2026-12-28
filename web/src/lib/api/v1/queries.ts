@@ -129,6 +129,13 @@ export const live = {
     staleTime: MINUTE,
     retry: false,
   }),
+  /** «En las tuyas» (UX-568): asked only for a reader who chose their houses, before the match. */
+  pickHouses: (pickId: number, preview: Preview) => ({
+    queryKey: ["v1", "pick-houses", pickId, preview ?? "qualified"],
+    queryFn: () => v1.pickHouses(pickId, { preview }),
+    staleTime: MINUTE,
+    retry: false,
+  }),
   /**
    * «Explícame» (plan UX, B9): asked for when the reader picks a question (the sheet sets `enabled`); the same answer for every
    * reader of a match or a pick, kept a minute.
@@ -188,6 +195,12 @@ export const live = {
       getNextPageParam: (last) => last.data.next_cursor ?? undefined,
       staleTime: MINUTE,
     }),
+  /** Which houses and markets have each match of a day of the reader (UX-568): the page marks the ones they chose. */
+  dayHouses: (from: string, to: string) => ({
+    queryKey: ["v1", "day-houses", from, to],
+    queryFn: () => v1.dayHouses(from, to),
+    staleTime: 5 * MINUTE,
+  }),
   /** A match's book in force: every family, or one (`family`). */
   matchOddsBook: (id: number | string, family?: string) => ({
     queryKey: ["v1", "match-odds-book", String(id), family ?? "all"],

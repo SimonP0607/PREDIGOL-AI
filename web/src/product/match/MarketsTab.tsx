@@ -78,11 +78,12 @@ import {
 import { MarketFold } from "./MarketFold";
 import { MarketFoldV3 } from "./MarketFoldV3";
 import { groupMarkets, type MarketGroup } from "./marketGroups";
-import { MyBooksContext, pricedByMine } from "./myBooks";
-import { t as tb } from "@/product/favorites/myBooksText";
+import { housesAt, idsOf, MyBooksContext, pricedByMine, type MyBooks } from "./myBooks";
+import { t as tb } from "@/product/houses/housesText";
+import { namesOf } from "@/product/houses/names";
+import { useMyPlaces } from "@/product/houses/useMyPlaces";
+import { useExchanges } from "@/product/odds/ExchangeRows";
 import { Switch } from "@/components/ui/switch";
-import { getLocale } from "@/lib/i18n";
-import type { BookmakerBadge } from "@/lib/api/v1/types_favorites";
 import { familyViews } from "./marketFamilies";
 import {
   catalogChooser,
@@ -551,7 +552,14 @@ function FoldList({
 }) {
   // «Solo mis casas» (BE-132, P16): the markets one of the reader's houses prices; the prices shown stay the best of all
   const books = useContext(MyBooksContext);
-  const shown = books?.only ? views.filter((v) => pricedByMine(v.rows, books.mine)) : views;
+  const shown = books?.only
+    ? views.filter((v) =>
+        pricedByMine(
+          v.rows.map((r) => ({ houses: housesAt(v, r, books) })),
+          books.mine,
+        ),
+      )
+    : views;
   if (books?.only && shown.length === 0 && views.length > 0)
     return (
       <p className="text-sm text-muted-foreground" data-testid="my-books-none">
@@ -628,13 +636,11 @@ function MyBooksBar({
   only,
   onOnly,
 }: {
-  books: readonly BookmakerBadge[];
+  books: readonly { name: string }[];
   only: boolean;
   onOnly: (next: boolean) => void;
 }) {
-  const names = new Intl.ListFormat(getLocale() === "en" ? "en" : "es", {
-    type: "conjunction",
-  }).format(books.map((b) => b.name));
+  const names = namesOf(books.map((b) => b.name));
   return (
     <div
       className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
@@ -646,7 +652,7 @@ function MyBooksBar({
           {names} ·{" "}
           <Link
             to="/profile/$section"
-            params={{ section: "football" }}
+            params={{ section: "houses" }}
             className="font-semibold text-primary hover:underline"
           >
             {tb("mybooks.change")}
@@ -800,18 +806,16 @@ export function PrematchMarkets({
 }) {
   const { markets, phase, match: m } = ctx;
   const { probs } = useStatsSwitches();
-  const { marketsV3: v3, myBooks } = useUxFixSwitches();
+  const { marketsV3: v3 } = useUxFixSwitches();
   const sides = { home: m.home.name, away: m.away.name };
-  // «Mis casas» (BE-132, P16), with Mercados as a bookmaker lays them out (V3) and FBI_MY_BOOKS on
-  const favorites = useQuery({ ...queries.favorites, enabled: v3 && myBooks });
-  const myList = v3 && myBooks ? (favorites.data?.bookmakers ?? null) : null;
+  // «Mis casas y mercados» (BE-132, P16; UX-568), with Mercados as a bookmaker lays them out (V3) and FBI_MY_BOOKS on
+  const { mine } = useMyPlaces();
+  const places = v3 ? mine : null;
+  const traded = useExchanges(ctx.fixtureId, places !== null && places.exchanges.size > 0);
   const [onlyMine, setOnlyMine] = useState(false);
-  const booksCtx = useMemo(
-    () =>
-      myList && myList.length > 0
-        ? { mine: new Set(myList.map((b) => b.id)) as ReadonlySet<number>, only: onlyMine }
-        : null,
-    [myList, onlyMine],
+  const booksCtx = useMemo<MyBooks | null>(
+    () => (places ? { places, mine: idsOf(places), only: onlyMine, exchanges: traded } : null),
+    [places, onlyMine, traded],
   );
   const quotes = markets.status === "ok" ? markets.data : [];
   const before = phase === "scheduled";
@@ -884,8 +888,8 @@ export function PrematchMarkets({
                 </>
               )}
             </p>
-            {booksCtx && myList ? (
-              <MyBooksBar books={myList} only={onlyMine} onOnly={setOnlyMine} />
+            {booksCtx ? (
+              <MyBooksBar books={booksCtx.places.all} only={onlyMine} onOnly={setOnlyMine} />
             ) : null}
             <ChipGroup<MarketsView>
               label={v3 ? t3("marketsv3.familiesLabel") : t("match.catalog.categories")}

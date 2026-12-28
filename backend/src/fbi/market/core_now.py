@@ -133,3 +133,21 @@ def best_now(conn: psycopg.Connection[Any], asked: Collection[tuple[int, str]]) 
             out[(int(r["fixture_id"]), market_key, selection, line)] = BestNow(
                 best.odds, best.bookmaker, r["read_at"], None if p is None else Decimal(str(p)), 1 + len(others))
     return out
+
+
+def every_house(conn: psycopg.Connection[Any], asked: Collection[Key]) -> dict[Key, dict[int, tuple[str, Decimal]]]:
+    """What every house pays for these selections of the five, by PrediGol's id of the house (UX-568: in which of the reader's houses a parlay can be put
+    together). Nothing for one the book does not hold."""
+    wanted = set(asked)
+    rows = _rows(conn, {fixture for fixture, *_ in wanted}, {market for _, market, *_ in wanted})
+    if not rows:
+        return {}
+    houses = _houses(conn, rows)
+    out: dict[Key, dict[int, tuple[str, Decimal]]] = {}
+    for r in rows:
+        market_key = str(core_specs()[int(r["bet_id"])].market_key)
+        for q in _quotes(r, houses):
+            key = (int(r["fixture_id"]), market_key, q.selection, q.line)
+            if key in wanted:
+                out.setdefault(key, {})[q.bookmaker_id] = (q.bookmaker, q.odds)
+    return out

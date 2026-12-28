@@ -8,6 +8,8 @@ import type { MembershipSummary } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
 import { formatDateLong, zoneName } from "@/lib/time";
+import { t as housesText } from "@/product/houses/housesText";
+import { namesOf } from "@/product/houses/names";
 import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 
 /** The sections, each also its own address: /profile/privacy, and /profile#privacy as the e-mails write it. */
@@ -15,6 +17,7 @@ export const BLOCKS = [
   "account",
   "membership",
   "football",
+  "houses",
   "notifications",
   "region",
   "wellbeing",
@@ -87,11 +90,12 @@ export interface WellbeingLine {
 /** The rows of the index: the account and the membership have cards of their own above them. */
 export type RowKey = Exclude<BlockKey, "account" | "membership"> | typeof HELP;
 
-/** The line a row says. */
+/** The line a row says. `places`: the names of the reader's houses and markets, which are not in the account's summary (UX-568). */
 export function blockSummary(
   key: RowKey,
   a: AccountSummary,
   wellbeing: WellbeingLine = { footballOnly: false, pausedUntil: null },
+  places: readonly string[] = [],
 ): string {
   switch (key) {
     case "football": {
@@ -104,6 +108,8 @@ export function blockSummary(
       ].filter((p): p is string => p !== null);
       return parts.join(" · ");
     }
+    case "houses":
+      return places.length > 0 ? namesOf(places) : housesText("mybooks.summaryNone");
     case "region": {
       const language =
         LOCALE_NAMES[a.region.language as keyof typeof LOCALE_NAMES] ?? a.region.language;

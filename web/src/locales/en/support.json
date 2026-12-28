@@ -58,7 +58,8 @@
       "transparency": "See how PrediGol is doing",
       "region": "Change the language or the time",
       "how": "See how PrediGol works",
-      "poolRules": "Read the rules of the pool"
+      "poolRules": "Read the rules of the pool",
+      "houses": "Choose my bookmakers"
     },
     "actions": {
       "assistant": "Ask the assistant",
@@ -155,6 +156,10 @@
     "parlay": {
       "q": "How does a parlay work?",
       "a": "You put several selections together in one set of odds. The odds multiply, but one wrong selection is enough to lose it. In “My parlay” you see how much it pays and how many out of 100 like it would win."
+    },
+    "my_houses": {
+      "q": "How do I see what my bookmakers pay?",
+      "a": "In Profile, under “My bookmakers and markets”, tick where you play. You will see which matches they have, what they pay in Odds with “Mine” and at which one you can put your whole parlay together. We never hide a price: if another bookmaker pays more, we say so."
     },
     "when_settled": {
       "q": "When do I know if a pick won?",

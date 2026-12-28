@@ -1,8 +1,8 @@
 /**
  * One match in the day list: kick-off (or the live minute, or "Final") and the two teams, each with its goals or, before the match,
  * its chance of winning. Under them, only when there is something to say: its state when unusual, a pick, what it is for, a derby's
- * name and why it is the reader's. The whole row is one link, to the match (UX-508: how many houses price it was a chip of its own in
- * every row; the match's Mercados and Cuotas say it).
+ * name and why it is the reader's; and, for who chose their houses, which of them have it (UX-568). The whole row is one link, to the
+ * match (UX-508: how many houses price it was a chip of its own in every row; the match's Mercados and Cuotas say it).
  */
 import { memo } from "react";
 import { Link } from "@tanstack/react-router";
@@ -10,6 +10,8 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "@/product/home/why";
+import { HouseTags, samePlaces } from "@/product/houses/HouseTags";
+import type { Place } from "@/product/houses/places";
 import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
 import { Soon } from "@/product/shared/Soon";
@@ -131,7 +133,16 @@ function StatusTag({ group }: { group: MatchItem["group"] }) {
   );
 }
 
-function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null }) {
+function MatchRowView({
+  item,
+  why = null,
+  places,
+}: {
+  item: MatchItem;
+  why?: Why | null;
+  /** Which of the reader's houses and markets have it (`rowPlaces`). */
+  places?: readonly Place[] | undefined;
+}) {
   const { match, group } = item;
   const off = group === "postponed" || group === "cancelled";
   const forecast = rowForecast(item);
@@ -190,6 +201,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
             {why ? <WhyChip why={why} testId="match-why" className="text-micro" /> : null}
           </span>
         ) : null}
+        {places ? <HouseTags places={places} /> : null}
       </span>
     </Link>
   );
@@ -206,5 +218,8 @@ function whyKey(why: Why | null): string {
  */
 export const MatchRow = memo(
   MatchRowView,
-  (a, b) => sameItem(a.item, b.item) && whyKey(a.why ?? null) === whyKey(b.why ?? null),
+  (a, b) =>
+    sameItem(a.item, b.item) &&
+    whyKey(a.why ?? null) === whyKey(b.why ?? null) &&
+    samePlaces(a.places, b.places),
 );

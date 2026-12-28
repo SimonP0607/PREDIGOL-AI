@@ -14,9 +14,13 @@ import { cn } from "@/lib/utils";
 import { exchangesQuery, type ExchangeRow } from "./data/exchanges";
 import { t } from "./exchangesText";
 
-/** What the exchanges pay in a match, asked by whoever draws a comparison: one answer for all its markets. Null while it is off, unknown or loading. */
-export function useExchanges(fixtureId: string): MatchExchanges | null {
-  const { exchanges: on } = useUxFixSwitches();
+/**
+ * What the exchanges pay in a match, asked by whoever draws a comparison: one answer for all its markets. Null while it is off, unknown or
+ * loading, or nobody needs it (`wanted`).
+ */
+export function useExchanges(fixtureId: string, wanted = true): MatchExchanges | null {
+  const { exchanges } = useUxFixSwitches();
+  const on = exchanges && wanted;
   const q = useQuery({ ...exchangesQuery(fixtureId), enabled: on });
   return on ? (q.data?.data ?? null) : null;
 }

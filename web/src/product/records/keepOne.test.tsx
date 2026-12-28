@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-router";
 import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
+import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import type { ParlayValidation } from "@/lib/api/v1/types_records";
 import type { SlipLeg } from "./model";
 import { SlipCard } from "./SlipCard";
@@ -80,8 +81,11 @@ async function draw(
   legs: SlipLeg[],
   over: Partial<ParlayValidation> = {},
   p_model: string | null = "0.5",
+  /** The reader's houses and markets (UX-568); none by default. */
+  mine: Pick<FavoritesView, "bookmakers" | "exchanges"> | null = null,
 ): Promise<string> {
   const client = new QueryClient();
+  if (mine) client.setQueryData(["me", "favorites"], mine);
   const body = legs.map((l) => ({
     fixture_id: l.fixture_id,
     market_key: l.market_key,
@@ -92,7 +96,7 @@ async function draw(
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
-        <AuthContextForTests.Provider value={{ user: null } as never}>
+        <AuthContextForTests.Provider value={{ user: mine ? { my_books: true } : null } as never}>
           <QueryClientProvider client={client}>
             <SlipContext.Provider value={value(legs)}>{node}</SlipContext.Provider>
           </QueryClientProvider>
@@ -208,5 +212,55 @@ describe("what the figures of Mi parlay mean (UX-513)", () => {
     });
     expect(said(html)).toContain("Las selecciones 1 y 2 son de la misma competición y día");
     expect(html).not.toContain('data-testid="slip-issues"');
+  });
+});
+
+describe("«Todo junto, en las tuyas» (UX-568)", () => {
+  const house = (id: number, name: string) => ({ id, provider_id: 100 + id, name, recent: true });
+  const mine = {
+    bookmakers: [house(1, "Bet365"), house(2, "Betano"), house(3, "Bwin")],
+    exchanges: [{ key: "kalshi" as const, name: "Kalshi", kind: "prediction" as const }],
+  };
+  const legs = [leg(1), leg(2, "OU"), leg(3)];
+  const paid = {
+    houses: [
+      { bookmaker_id: 1, name: "Bet365", odds: ["2.00", "1.80", "1.50"] },
+      { bookmaker_id: 2, name: "Betano", odds: ["2.05", "1.85", "1.52"] },
+      { bookmaker_id: 3, name: "Bwin", odds: ["2.10", null, "1.55"] },
+      { bookmaker_id: 9, name: "Otra", odds: ["2.20", "1.90", "1.60"] },
+    ],
+    exchanges: [{ key: "kalshi" as const, name: "Kalshi", odds: ["2.00", "1.80", "1.50"] }],
+  };
+  /** Each one's name, what it says and what it pays, in the order they are drawn. */
+  const rows = (html: string) =>
+    [
+      ...(html.split('data-testid="slip-at-mine"')[1] ?? "").matchAll(
+        /text-sm font-semibold">([^<]*)<\/span><span[^>]*data-missing="\d+"[^>]*>([^<]*)<\/span><\/span><span class="numeric[^>]*>(?:<span[^>]*>)?([^<]*)</g,
+      ),
+    ].map((m) => `${m[1]} · ${m[2]} · ${m[3]}`);
+
+  test("where it can be put together and what it pays there, the most first; and what is missing in the rest", async () => {
+    const html = await draw(sheet, legs, paid, "0.5", mine);
+    expect(rows(html)).toEqual([
+      "Betano · Tiene las 3 · 5,76",
+      "Bet365 · Tiene las 3 · 5,40",
+      "Kalshi · Tiene las 3, por separado · —",
+      "Bwin · Le falta la 2: Más/Menos goles · —",
+    ]);
+    // the total of the parlay stays the best of all, and a house that is not theirs is not named
+    expect(html).not.toContain("Otra");
+  });
+
+  test("several missing by their numbers, and none at all", async () => {
+    const some = { houses: [{ bookmaker_id: 1, name: "Bet365", odds: ["2.00", null, null] }], exchanges: [] }; // prettier-ignore
+    const html = await draw(sheet, legs, some, "0.5", mine);
+    expect(rows(html)[0]).toBe("Bet365 · Le faltan la 2 y la 3 · —");
+    expect(rows(html)[1]).toBe("Betano · No tiene ninguna · —");
+  });
+
+  test("nothing for who chose none, for one selection, nor from an answer that names nobody", async () => {
+    expect(await draw(sheet, legs, paid)).not.toContain("slip-at-mine");
+    expect(await draw(sheet, [leg(1)], paid, "0.5", mine)).not.toContain("slip-at-mine");
+    expect(await draw(sheet, legs, {}, "0.5", mine)).not.toContain("slip-at-mine");
   });
 });

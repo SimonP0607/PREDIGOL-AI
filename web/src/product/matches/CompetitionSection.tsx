@@ -15,7 +15,7 @@ import { countryLabel } from "./country";
 import { MatchRow } from "./MatchRow";
 import type { CompetitionGroup, MatchItem } from "./model";
 import { firstOf } from "./open";
-import { SIZED, sizeStyle } from "./sectionSize";
+import { NO_ROW_PLACES, rowPlaces, SIZED, sizeStyle, type RowPlaces } from "./sectionSize";
 
 /**
  * Closed competitions one after another are one card with a line between them, a table of contents of the day: whether the one before
@@ -45,6 +45,7 @@ function CompetitionSectionView({
   onToggle,
   onStar,
   rowWhy,
+  places = NO_ROW_PLACES,
   limit,
   kept,
 }: {
@@ -59,6 +60,8 @@ function CompetitionSectionView({
   onStar?: (() => void) | undefined;
   /** Why one of its matches is the reader's when the competition is not: a team they follow plays it. */
   rowWhy?: ((item: MatchItem) => Why | null) | undefined;
+  /** Which of the reader's houses and markets have each match. */
+  places?: RowPlaces | undefined;
   /**
    * How many matches show before «Ver los N partidos» (lámina P01): the first ones by kick-off, and any of a team they follow. Only a
    * competition with more than one match beyond it is cut; one the reader follows or opened, a search or a filter passes none and
@@ -80,7 +83,7 @@ function CompetitionSectionView({
     // what is far from the screen is there - for a search of the page, a screen reader, a link - and not drawn until it comes near
     <section
       aria-labelledby={headingId}
-      style={sizeStyle(items, { more: cut, folded: !open }, kept)}
+      style={sizeStyle(items, { more: cut, folded: !open }, kept, places)}
       className={cn("card-surface", APART[apart], UP[up], DOWN[down], SIZED)}
       data-testid="competition-group"
       data-competition={group.id}
@@ -172,7 +175,11 @@ function CompetitionSectionView({
         >
           {items.map((item) => (
             <li key={item.match.id}>
-              <MatchRow item={item} why={rowWhy ? rowWhy(item) : null} />
+              <MatchRow
+                item={item}
+                why={rowWhy ? rowWhy(item) : null}
+                places={rowPlaces(item, places)}
+              />
             </li>
           ))}
           {cut ? (
@@ -213,5 +220,6 @@ export const CompetitionSection = memo(
     a.limit === b.limit &&
     a.onToggle === b.onToggle &&
     a.onStar === b.onStar &&
-    a.rowWhy === b.rowWhy,
+    a.rowWhy === b.rowWhy &&
+    a.places === b.places,
 );

@@ -441,6 +441,7 @@ describe("the view kept for the tab", () => {
         country: "NL",
         category: "league",
         scope: "all",
+        houses: true,
       });
       expect(readView()).toEqual({
         day: "2026-01-02",
@@ -450,11 +451,14 @@ describe("the view kept for the tab", () => {
         country: "NL",
         category: "league",
         scope: "all",
+        houses: true,
       });
       const saved = JSON.parse(store.get("predigol.matches.view") ?? "{}") as object;
       // Plan UX, B2: a view kept before the scope existed, or with a scope it cannot read, leaves it to the page's default.
       store.set("predigol.matches.view", JSON.stringify({ ...saved, scope: "x" }));
       expect(readView().scope).toBeNull();
+      store.set("predigol.matches.view", JSON.stringify({ ...saved, houses: "sí" }));
+      expect(readView().houses).toBe(false);
       store.set("predigol.matches.view", JSON.stringify({ ...saved, savedOn: "1999-01-01" }));
       expect(readView().status).toBe("all");
     } finally {

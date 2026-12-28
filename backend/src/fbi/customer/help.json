@@ -108,6 +108,13 @@
     "page": "/help#faq-parlay"
    },
    {
+    "id": "faq:my_houses",
+    "title": "¿Cómo veo lo que pagan mis casas?",
+    "text": "En Perfil, en «Mis casas y mercados», marca dónde juegas. Verás qué partidos tienen, lo que pagan en Cuotas con «Las mías» y en cuál puedes armar tu parlay completo. Nunca ocultamos una cuota: si otra casa paga más, te lo decimos.",
+    "page": "/profile/houses",
+    "open": "Elegir mis casas"
+   },
+   {
     "id": "faq:when_settled",
     "title": "¿Cuándo sé si un pick ganó?",
     "text": "Cuando el partido termina y el resultado es oficial, casi siempre a los pocos minutos. Si después corrigen el marcador, corregimos también tu pick.",
@@ -569,6 +576,7 @@
     "label": "Ganar y perder",
     "intro": "Sobre ganar y perder. ¿Cuál es tu duda?",
     "answers": [
+     "faq:my_houses",
      "faq:guarantee",
      "faq:should_bet"
     ]
@@ -797,6 +805,13 @@
     "title": "How does a parlay work?",
     "text": "You put several selections together in one set of odds. The odds multiply, but one wrong selection is enough to lose it. In “My parlay” you see how much it pays and how many out of 100 like it would win.",
     "page": "/help#faq-parlay"
+   },
+   {
+    "id": "faq:my_houses",
+    "title": "How do I see what my bookmakers pay?",
+    "text": "In Profile, under “My bookmakers and markets”, tick where you play. You will see which matches they have, what they pay in Odds with “Mine” and at which one you can put your whole parlay together. We never hide a price: if another bookmaker pays more, we say so.",
+    "page": "/profile/houses",
+    "open": "Choose my bookmakers"
    },
    {
     "id": "faq:when_settled",
@@ -1260,6 +1275,7 @@
     "label": "Winning and losing",
     "intro": "About winning and losing. What is your question?",
     "answers": [
+     "faq:my_houses",
      "faq:guarantee",
      "faq:should_bet"
     ]

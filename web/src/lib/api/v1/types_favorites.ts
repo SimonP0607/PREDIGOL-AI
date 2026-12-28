@@ -3,6 +3,7 @@
  * returns them. Mirrors fbi.api.contracts.favorites. The favourites order and filter what a reader is shown; they never
  * change a pick, a probability, a state or a price.
  */
+import type { ExchangeKey } from "./types_exchanges";
 import type { CompetitionBadge, TeamBadge } from "./types_product";
 import type { FollowedMarketKey } from "./types_records";
 
@@ -25,6 +26,15 @@ export interface BookmakerBadge {
   name: string;
   /** A closing price in a match of the last 30 days; a house the reader keeps stays when it stops pricing. */
   recent: boolean;
+  /** In Coljuegos' list of authorised operators (UX-568). Absent from an API older than the page. */
+  licensed?: boolean;
+}
+
+/** A prediction market or a betting exchange: people trade with each other there, beside the houses and apart from them (UX-568). */
+export interface ExchangeBadge {
+  key: ExchangeKey;
+  name: string;
+  kind: "prediction" | "betting";
 }
 
 export interface FavoritesView {
@@ -56,6 +66,8 @@ export interface FavoritesView {
   /** «Mis casas» (BE-132), in the order chosen; empty while FBI_MY_BOOKS is off. Absent from an older API. */
   bookmakers?: BookmakerBadge[];
   max_bookmakers?: number;
+  /** The markets the reader uses beside their houses (UX-568), in the order chosen. Absent from an older API. */
+  exchanges?: ExchangeBadge[];
 }
 
 export interface FavoritesIn {
@@ -69,6 +81,8 @@ export interface FavoritesIn {
   catalog_markets?: string[];
   /** «Mis casas» (BE-132), PrediGol's ids: left out, the houses stay; [] clears them. Ignored while FBI_MY_BOOKS is off. */
   bookmakers?: number[];
+  /** The markets the reader uses (UX-568): left out, they stay; [] clears them. */
+  exchanges?: ExchangeKey[];
 }
 
 export interface FavoriteOptions {
@@ -85,14 +99,16 @@ export interface FavoriteOptions {
   players: PlayerBadge[];
   /** «Mis casas» (BE-132): the houses with a price in the last 30 days, by name, and the kept ones that no longer price. */
   bookmakers?: BookmakerBadge[];
+  /** The markets a reader may keep beside their houses (UX-568); none while they are off. */
+  exchanges?: ExchangeBadge[];
 }
 
-export type WelcomeStep = "football" | "about";
+export type WelcomeStep = "football" | "houses" | "about";
 export type HintKey = "picks" | "match" | "parlay" | "my_picks";
 
 export interface OnboardingState {
   welcome_due: boolean;
-  /** football: the favourites; about: «Qué es PrediGol» - only for a new account. */
+  /** football: the favourites; houses: «Mis casas y mercados», and about: «Qué es PrediGol» - only for a new account. */
   welcome_steps: WelcomeStep[];
   onboarded_at: string | null;
   hints_seen: string[];

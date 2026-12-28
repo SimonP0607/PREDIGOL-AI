@@ -10,10 +10,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fbi.api.contracts.common import Contract
+from fbi.api.contracts.exchanges import ExchangeKey
 from fbi.api.contracts.personal import FollowedMarketKey
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 
-WelcomeStep = Literal["football", "about"]
+WelcomeStep = Literal["football", "houses", "about"]
 Hint = Literal["picks", "match", "parlay", "my_picks"]
 
 
@@ -36,6 +37,17 @@ class BookmakerBadge(Contract):
     recent: bool = Field(description="True when the house has a closing price in a match of the last 30 days. A house the "
                                      "reader keeps stays when it stops pricing: the page says «Sin cuotas en los últimos 30 "
                                      "días».")
+    licensed: bool = Field(default=False, description="True when the house is in Coljuegos' list of authorised operators "
+                                                      "(``fbi.api.licensed``): the page lists those apart, first (UX-568).")
+
+
+class ExchangeBadge(Contract):
+    """A prediction market or a betting exchange of «Mis casas y mercados» (UX-568)."""
+
+    key: ExchangeKey
+    name: str
+    kind: Literal["prediction", "betting"] = Field(description="prediction: a prediction market. betting: an exchange where people "
+                                                               "bet with each other.")
 
 
 class FavoritesView(Contract):
@@ -63,6 +75,9 @@ class FavoritesView(Contract):
                                              "plays at, in the order chosen. Empty while FBI_MY_BOOKS is off (``my_books`` "
                                              "in ``/auth/me``).")
     max_bookmakers: int = Field(default=10, description="How many houses a reader may keep.")
+    exchanges: list[ExchangeBadge] = Field(default_factory=list, description="The markets the reader uses beside their houses "
+                                           "(UX-568), in the order chosen. Empty while FBI_MY_BOOKS or FBI_EXCHANGES is off; one "
+                                           "the owner leaves out is kept and not named.")
 
 
 class FavoritesIn(BaseModel):
@@ -81,6 +96,9 @@ class FavoritesIn(BaseModel):
                                          "the houses: left out, the houses the reader keeps stay; [] clears them. A new one "
                                          "must have a closing price in a match of the last 30 days. Ignored while "
                                          "FBI_MY_BOOKS is off.")
+    exchanges: list[ExchangeKey] | None = Field(default=None, max_length=10, description="The markets the reader uses (UX-568): left "
+                                                "out, the ones they keep stay; [] clears them. Ignored while FBI_MY_BOOKS or "
+                                                "FBI_EXCHANGES is off.")
 
 
 class FavoriteOptions(Contract):
@@ -96,11 +114,13 @@ class FavoriteOptions(Contract):
     bookmakers: list[BookmakerBadge] = Field(default_factory=list, description="«Mis casas» (BE-132): the houses with a "
                                              "closing price in a match of the last 30 days, by name, and the ones the reader "
                                              "keeps that no longer price (``recent`` false). Empty while FBI_MY_BOOKS is off.")
+    exchanges: list[ExchangeBadge] = Field(default_factory=list, description="The markets a reader may keep beside their houses "
+                                           "(UX-568). Empty while FBI_MY_BOOKS or FBI_EXCHANGES is off.")
 
 
 class OnboardingState(Contract):
     welcome_due: bool
-    welcome_steps: list[WelcomeStep] = Field(description="football: the favourites; about: «Qué es PrediGol» - only for a "
+    welcome_steps: list[WelcomeStep] = Field(description="football: the favourites; houses: «Mis casas y mercados», and about: «Qué es PrediGol» - only for a "
                                                          "new account (an existing one sees the favourites alone).")
     onboarded_at: datetime | None
     hints_seen: list[str]

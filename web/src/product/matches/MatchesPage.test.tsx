@@ -18,10 +18,11 @@ import {
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { MatchSummary } from "@/lib/api/v1/types";
+import type { ExchangeKey } from "@/lib/api/v1/types_exchanges";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
-import { setTimeZone } from "@/lib/time";
+import { dayBounds, setTimeZone } from "@/lib/time";
 import { MatchesPage } from "./MatchesPage";
 import { dayMatchesQuery } from "./query";
 import { parseMatchesSearch } from "./viewState";
@@ -102,6 +103,8 @@ interface Day {
   favorites?: Record<string, unknown> | null;
   role?: "USER" | "ADMIN";
   at?: string;
+  /** Which bookmakers have each match, by its id, and which markets (UX-568); undefined: not read yet. */
+  houses?: { fixture_id: number; bookmakers: number[]; exchanges: ExchangeKey[] }[];
 }
 
 async function page({
@@ -111,11 +114,12 @@ async function page({
   favorites = null,
   role = "USER",
   at,
+  houses,
 }: Day): Promise<string> {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(["auth", "me"], { id: 1, role });
+  client.setQueryData(["auth", "me"], { id: 1, role, my_books: true });
   client.setQueryData(live.favorites.queryKey, {
     leagues: [],
     teams: [],
@@ -140,6 +144,12 @@ async function page({
         fetchStatus: "idle",
       });
   else client.setQueryData(key, { rows, total: rows.length, status: "ok", generatedAt: "" });
+  if (houses) {
+    const { from, to } = dayBounds(day);
+    client.setQueryData(live.dayHouses(from, to).queryKey, {
+      data: { matches: houses, bookmakers: [], exchanges: [], generated_at: "" },
+    });
+  }
   client.setQueryData(live.liveBoard.queryKey, {
     data: { matches: rows.filter((m) => m.status_group === "live").map(follow) },
   });
@@ -337,5 +347,65 @@ describe("a day with nothing to list", () => {
     const out = await page({ failed: true });
     expect(out).not.toContain("No hay partidos este día");
     expect(out).toContain("Reintentar");
+  });
+});
+
+describe("the reader's houses and markets (UX-568)", () => {
+  const book = (id: number, provider_id: number, name: string) => ({ id, provider_id, name, recent: true }); // prettier-ignore
+  const favorites = {
+    bookmakers: [book(1, 32, "Betano"), book(2, 8, "Bet365")],
+    exchanges: [{ key: "polymarket", name: "Polymarket", kind: "prediction" }],
+  };
+  const day = () => {
+    const rows = [...matches("premier", 3, 3), ...matches("colombia", 2, -5)];
+    const [a, b, c, over] = rows.map((m) => m.id) as [number, number, number, number];
+    const houses = [
+      { fixture_id: a, bookmakers: [4, 8, 32], exchanges: ["polymarket" as const] },
+      { fixture_id: b, bookmakers: [8, 11], exchanges: [] },
+      { fixture_id: c, bookmakers: [4, 11], exchanges: ["kalshi" as const] },
+      { fixture_id: over, bookmakers: [8, 32], exchanges: [] },
+    ];
+    return { rows, houses };
+  };
+  /** What each row says of the reader's houses, for the eye. */
+  const said = (out: string): string[] =>
+    out
+      .split('data-testid="match-row"')
+      .slice(1)
+      .map((r) =>
+        [
+          ...(r.split('data-testid="match-houses"')[1] ?? "").matchAll(
+            /<span class="truncate">([^<]*)</g,
+          ),
+        ]
+          .map((m) => m[1])
+          .join(" "),
+      );
+
+  test("under each match to come, the ones that have it, in the reader's order; nothing under one that is over", async () => {
+    const out = await page({ ...day(), favorites });
+    // Colombia's two, over, come first
+    expect(said(out)).toEqual(["", "", "Betano Bet365 Polymarket", "Bet365", ""]);
+    expect(out).toContain("En Betano, Bet365 y Polymarket");
+    expect(chips(out)).toContain("En mis casas 2");
+  });
+
+  test("who chose none, or a day that is over, sees the page as it was", async () => {
+    const none = await page(day());
+    expect(none).not.toContain("match-houses");
+    expect(chips(none).join()).not.toContain("En mis casas");
+    const past = await page({
+      day: "2026-12-25",
+      rows: matches("premier", 2, -30),
+      favorites,
+    });
+    expect(chips(past).join()).not.toContain("En mis casas");
+    expect(drawn(past)).toHaveLength(1);
+  });
+
+  test("the list keeps its place until they are read: a row never grows under the finger", async () => {
+    const out = await page({ rows: day().rows, favorites });
+    expect(drawn(out)).toEqual([]);
+    expect(chips(out)).toContain("En mis casas");
   });
 });

@@ -32,7 +32,7 @@ from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import App
-from fbi.api.services import mypicks, mypicks_sheet, records, xlsx
+from fbi.api.services import houses, mypicks, mypicks_sheet, records, xlsx
 from fbi.api.services.market_probs import parlay_policy
 from fbi.api.services.pick_filter import FilterError, PickFilter
 from fbi.auth.roles import Permission
@@ -200,13 +200,16 @@ def _legs(body: ParlayIn) -> list[userdata.LegIn]:
 
 @router.post("/me/parlays/validate", response_model=Envelope[ParlayValidation])
 def validate_my_parlay(body: ParlayIn, conn: Db, principal: App) -> Envelope[ParlayValidation]:
-    """Check a parlay against the rules without storing it."""
-    v = userdata.validate_parlay(conn, _legs(body), at=now(), policy=parlay_policy())
+    """Check a parlay against the rules without storing it, and say what each house and each market pays for its legs (UX-568)."""
+    legs, at = _legs(body), now()
+    v = userdata.validate_parlay(conn, legs, at=at, policy=parlay_policy())
+    paid = houses.of_legs(conn, legs, at=at)
     return ok(ParlayValidation(ok=v.ok, errors=v.errors, warnings=v.warnings, legs=v.legs,
                                combined_odds=v.combined_odds, fair_probability=v.fair_probability,
                                model_probability=v.model_probability, expected_value=v.expected_value,
                                risk=v.risk, n_legs=len(v.legs), correlation=v.correlation,  # type: ignore[arg-type]
-                               estimated_probability=v.estimated_probability, dependency=v.dependency))
+                               estimated_probability=v.estimated_probability, dependency=v.dependency,
+                               houses=paid.houses, exchanges=paid.exchanges))
 
 
 @router.post("/me/parlays", response_model=Envelope[dict[str, Any]], status_code=201)

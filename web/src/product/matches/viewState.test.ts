@@ -101,13 +101,14 @@ describe("the URL of the list", () => {
       country: null,
       category: null,
       scope: "all",
+      houses: true,
     };
     expect(searchOf(view, TODAY)).toEqual({});
     expect(hasFilters(searchOf(view, TODAY))).toBe(false);
     expect(hasFilters({ status: "live" })).toBe(true);
   });
 
-  test("a copied link reproduces the view (the scope stays in the tab)", () => {
+  test("a copied link reproduces the view (the scope and «En mis casas» stay in the tab)", () => {
     const view: MatchesView = {
       day: "2026-11-09",
       status: "upcoming",
@@ -116,6 +117,7 @@ describe("the URL of the list", () => {
       country: "ES",
       category: "league",
       scope: "mine",
+      houses: true,
     };
     const search = searchOf(view, TODAY);
     expect(search).toEqual({
@@ -127,7 +129,7 @@ describe("the URL of the list", () => {
       category: "league",
     });
     expect(parseMatchesSearch({ ...search })).toEqual(search);
-    expect(viewOf(parseMatchesSearch({ ...search }), TODAY, "mine")).toEqual(view);
+    expect(viewOf(parseMatchesSearch({ ...search }), TODAY, "mine", true)).toEqual(view);
     expect(viewOf({}, TODAY, null)).toEqual({
       day: TODAY,
       status: "all",
@@ -136,6 +138,7 @@ describe("the URL of the list", () => {
       country: null,
       category: null,
       scope: null,
+      houses: false,
     });
   });
 });
