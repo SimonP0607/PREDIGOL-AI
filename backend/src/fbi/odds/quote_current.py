@@ -8,9 +8,10 @@ row" is therefore not "the price now". This module reads the price in force the 
    before kick-off says WHICH body is in force, whether that body was new or one we had seen before.
 2. ``market.odds_extractions`` (unique ``payload_hash``) says which ledger row read that body, and its ``id`` is the
    ``extraction_id`` of exactly the quotes that body produced. Those rows - and only those - are the prices in force: a price the
-   provider stopped quoting is not carried forward from an older body. (This rests on every body keeping all its rows: a
-   compaction of ``odds_quotes`` that dropped repeated prices, which the owner's notes keep as a later option, must change this
-   reader at the same time.)
+   provider stopped quoting is not carried forward from an older body. (This rests on every body keeping all its rows, which is
+   true until a match is settled: ``fbi.odds.settled_prices``, BE-156, then keeps the last row of each price. Of those matches
+   ``read_in_force`` reads the body in force AND the provider's own last word on the match, and of each price the newer row: the
+   rows that went are exactly the ones the other body says again.)
 
 The choices, each the safer of two:
 
@@ -38,7 +39,7 @@ kick-off. Database only: no provider request, nothing written.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -46,6 +47,9 @@ from typing import Any, Literal
 
 import psycopg
 from psycopg.rows import dict_row
+
+from fbi.core.clock import now
+from fbi.odds.settled_prices import is_settled
 
 LOOKBACK = timedelta(days=4)
 """Asks and bodies older than this before kick-off are not read (the widest capture window is 72 h)."""
@@ -276,6 +280,12 @@ SELECT q.bookmaker_id, b.name AS bookmaker, d.provider_bet_id AS bet_id, d.famil
 """The quotes of exactly the bodies in force. The ``captured_at`` bounds are those bodies' own instants: they prune the monthly
 partitions, and the primary key (fixture_id, ...) finds the rows."""
 
+LAST_WORD_SQL = """
+SELECT id, captured_at FROM market.odds_extractions
+ WHERE fixture_id = %(f)s AND captured_at >= %(lo)s AND captured_at < %(ko)s AND status = 'ok' AND stamped_by = 'provider_update'
+"""
+"""What the provider said after the match its last prices had been (``final_prematch``): read only of a settled match (``odds_extractions_fixture_idx``)."""
+
 
 def _reading(row: Mapping[str, Any]) -> Reading:
     return Reading(extraction_id=int(row["id"]), payload_hash=str(row["payload_hash"]), status=str(row["status"]),
@@ -323,6 +333,16 @@ def locate_in_force(conn: psycopg.Connection[Any], fixture_id: int) -> Located |
                    in_force=in_force, payload_hashes=payload_hashes)
 
 
+def _newest(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Of each house, bet, selection and line, its newest row."""
+    kept: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for r in rows:
+        key = (r["bookmaker_id"], r["bet_id"], r["selection"], r["line"])
+        if key not in kept or r["captured_at"] > kept[key]["captured_at"]:
+            kept[key] = r
+    return list(kept.values())
+
+
 def read_in_force(conn: psycopg.Connection[Any], fixture_id: int) -> CurrentBook | None:
     """The match's prices in force, in the structured families. None when the match does not exist."""
     located = locate_in_force(conn, fixture_id)
@@ -333,11 +353,17 @@ def read_in_force(conn: psycopg.Connection[Any], fixture_id: int) -> CurrentBook
         quotes: list[CurrentQuote] = []
         if in_force.bodies:
             since = {b.extraction_id: b.since for b in in_force.bodies}
-            cur.execute(QUOTES_SQL, {"f": fixture_id, "x": sorted(since),
-                                     "lo": min(b.captured_at for b in in_force.bodies),
-                                     "hi": max(b.captured_at for b in in_force.bodies),
+            moments = [b.captured_at for b in in_force.bodies]
+            settled = is_settled(kickoff, now())
+            if settled:
+                cur.execute(LAST_WORD_SQL, {"f": fixture_id, "lo": kickoff - LOOKBACK, "ko": kickoff})
+                for r in cur.fetchall():
+                    since.setdefault(int(r["id"]), r["captured_at"])
+                    moments.append(r["captured_at"])
+            cur.execute(QUOTES_SQL, {"f": fixture_id, "x": sorted(since), "lo": min(moments), "hi": max(moments),
                                      "families": list(CATALOG_FAMILIES)})
-            for r in cur.fetchall():
+            rows = cur.fetchall()
+            for r in _newest(rows) if settled else rows:
                 quotes.append(CurrentQuote(
                     bookmaker_id=int(r["bookmaker_id"]), bookmaker=str(r["bookmaker"]), bet_id=int(r["bet_id"]),
                     family=str(r["family"]), period=str(r["period"]), subject=str(r["subject"]), kind=str(r["kind"]),

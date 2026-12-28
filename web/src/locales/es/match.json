@@ -1063,7 +1063,7 @@
   "captures": {
     "title": "Capturas de cuotas",
     "summary": "{captures} capturas · {quotes} cotizaciones de {books} casas",
-    "help": "Cada captura guarda el precio de cada casa, opción y línea en ese momento. Aquí se muestran todas, pasen o no los filtros de los picks.",
+    "help": "Cada captura guarda el precio de cada casa, opción y línea en ese momento, pase o no los filtros de los picks. De un partido de hace más de un mes queda la última de cada casa.",
     "chip": "{when} · {quotes}",
     "none": "Todavía no se ha capturado ninguna cuota de este partido."
   },
