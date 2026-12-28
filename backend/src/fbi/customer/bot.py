@@ -222,8 +222,8 @@ def _pressed(turn: Turn, data: str) -> None:
         _others(turn, rest)
     elif what == "ok":
         turn.say(e(turn.t["served"]), [turn.key("k_menu", "m")])
-    elif what in ("t1", "t2") and _ids(rest):
-        _ticket_key(turn, _ids(rest)[0], solved=what == "t1")
+    elif what in ("t1", "t2") and rest.isdigit():
+        _ticket_key(turn, int(rest), solved=what == "t1")
     else:
         _menu(turn)
 
