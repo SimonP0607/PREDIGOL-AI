@@ -305,7 +305,7 @@
     },
     "alias": {
       "label": "Apodo",
-      "help": "Así te saluda PrediGol. No puede ser igual al de otra persona.",
+      "help": "Así te saluda PrediGol y así te ven los demás en La polla. No puede ser igual al de otra persona.",
       "empty": "Escribe un apodo.",
       "long": "Como mucho, {max} caracteres.",
       "save": "Guardar",

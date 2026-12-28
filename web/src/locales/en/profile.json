@@ -305,7 +305,7 @@
     },
     "alias": {
       "label": "Nickname",
-      "help": "It is how PrediGol greets you. It cannot be the same as someone else's.",
+      "help": "It is how PrediGol greets you and how others see you in a score pool. It cannot be the same as someone else's.",
       "empty": "Type a nickname.",
       "long": "{max} characters at most.",
       "save": "Save",

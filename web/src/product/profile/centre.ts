@@ -149,9 +149,10 @@ export function blockSummary(
   }
 }
 
-export const ALIAS_MAX = 80;
+/** The server's rule (`fbi.auth.names`, SEG-044): the same for whoever signs up and for whoever changes it later. */
+export const ALIAS_MAX = 24;
 
-/** The alias as the server will keep it, or the reason it cannot be: never empty, never longer than 80. */
+/** The alias as the server will keep it, or the reason it cannot be: never empty, never longer than 24. */
 export function aliasProblem(raw: string): "empty" | "long" | null {
   const value = raw.trim();
   if (!value) return "empty";

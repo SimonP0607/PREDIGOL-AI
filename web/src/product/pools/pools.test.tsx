@@ -440,7 +440,9 @@ describe("a new one", () => {
     const html = await renderPage(
       <NewPoolForm data={{ ...data, seen_as: "simon.p", must_name: true }} onMake={none} />,
     );
-    expect(words(html)).toContain("Tu nombre de ahora muestra parte de tu correo. Elige otro.");
+    expect(words(html)).toContain(
+      "Elige con qué nombre te verán. El de ahora no se puede enseñar a los demás.",
+    );
     expect(html).toMatch(/disabled=""[^>]*data-testid="pool-submit"/);
     expect(html.split("<form")).toHaveLength(2); // a form inside another one is not one: its button opened a new page
   });

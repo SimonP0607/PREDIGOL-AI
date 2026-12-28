@@ -1,0 +1,77 @@
+# Ligue Professionnelle 1 of Tunisia (provider league 202 «Ligue 1»), season 2026/27 (provider season 2026) - IA-618. FTF, Règlements
+# Généraux and Règlements Sportifs, edition of July 2025: a standing text, with no season on it (Règlements Sportifs, art. 7: every season runs
+# from 1 July to 30 June), and the FTF's site shows no later edition on 28-dec-2026. Règlements Sportifs, arts. 1, 6, 7, 11, 16-19, 21, 22.
+# Parameters only; the text is not reproduced. No sha256 in `sources`: the documents were read as text, by article, and their files not kept.
+# The reader cuts the file inside art. 24: the articles on each league (35-36 in the edition of 2019/20) were not read. The size of the league
+# is the FTF's own, in its specifications for the VAR of the seasons 2025 to 2028.
+# THE ORDER OF LEVEL CLUBS IS ONLY THE FINAL TABLE'S: art. 22 ranks the clubs at the end of the championship, so every criterion waits for the
+# last match and clubs level on points share the place until then.
+# NOT CODED: how many clubs go down.
+# With a match annulled, decisions/2026.yaml. THE PROVIDER'S TABLE IS SHORT OF A CLUB: on 28-dec-2026 it gives fifteen of the sixteen, with US
+# Monastir and its sixth place missing. Readers see it with the club's own row (fbi.ingestion.own_table) until the provider gives it.
+schema: competition-rules/1
+league_id: 202
+competition: Ligue 1
+country: Tunisia
+version: 1
+state: coded
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Fédération Tunisienne de Football (FTF)
+    title: Règlements Généraux et Règlements Sportifs, édition juillet 2025
+    url: https://www.ftf.org.tn/fr/wp-content/uploads/2025/08/REGLEMENTS-GENERAUX-Juillet2025-1.pdf
+    checked_at: 2026-12-28
+    applies_to: every season from 2025/26, until replaced (no later edition found)
+    articles: Règlements Sportifs, arts. 1, 6, 7, 11, 16-19, 21, 22
+    edition: July 2025
+  - publisher: Fédération Tunisienne de Football (FTF)
+    title: Cahier des charges, projet VAR 2025
+    url: https://www.ftf.org.tn/fr/wp-content/uploads/2025/06/cahier-des-charges-var.pdf
+    checked_at: 2026-12-28
+    applies_to: "seasons 2025 to 2028 of the Ligue 1: clubs, rounds and matches"
+    articles: section 3, page 3
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Regulations of the CAF Champions League
+    url: https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf
+    checked_at: 2026-12-28
+    applies_to: CAF club competitions, edition in force on the day read
+    articles: arts. IV.1, IV.2, IV.6
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Regulations of the CAF Confederation Cup
+    url: https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf
+    checked_at: 2026-12-28
+    applies_to: CAF club competitions, edition in force on the day read
+    articles: arts. IV.1, IV.2, IV.6
+tournaments:
+  - key: season
+    name: Ligue Professionnelle 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, when: complete, note: "art. 22.2: the matches between the clubs level"}
+            - {criterion: h2h_goal_difference, when: complete, note: "art. 22.3: home and away; away goals do not count double"}
+            - {criterion: official_decision, when: complete, note: "then the goal difference and the goals scored in the first half of the season only (22.4-22.5), the goals between them (22.6), the fair play table (22.7) and lots drawn by the FTF (22.8): the schema has no criterion for the first half alone, so the tie is left open here"}
+          h2h: {mode: once}
+          note: "Art. 22 sets the order at the end of the championship and gives none before: clubs level on points share the place while the season is played."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "arts. 1, 6, 22"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: CAF Champions League, note: "CAF regulations IV.1-IV.2: the champion, and the runner-up of the twelve best associations of the last five years"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: CAF Confederation Cup, note: "CAF regulations IV.1-IV.2: beside the cup winner, the third of the twelve best associations"}
+        note: "FTF, VAR specifications: 16 clubs, home and away, 30 rounds of 8 matches, 240 in all. Arts. 16-19: a forfeit is a 0-2 and takes one point from the club. On 27-dec-2026 the calendar goes up to round 21."
+gaps:
+  - topic: relegation
+    reason: "No text of the FTF or the LNFP on how many clubs go down in 2026/27 was found on 28-dec-2026, and the reader does not reach the articles on each league in the edition of July 2025. The FTF told the press in August 2025 that three would go down in 2025/26; the provider words the 14th to the 16th «Relegation - Ligue 2». No place is coded as relegated."
+  - topic: tiebreak
+    reason: "Arts. 22.4 and 22.5 count only the matches of the first half of the season, which the schema cannot express in a league of one phase. Art. 22 does not say whether the matches between the clubs are counted again among those still level once one of them is told apart; coded as once."
+  - topic: continental
+    reason: "The places are CAF's regulations: the 2nd and the 3rd only while Tunisia is one of the twelve best associations of the last five years, a ranking not read here. The articles read of the Règlements Sportifs do not say which clubs are entered."
+notes:
+  - "AS Marsa v ES Sahel, round 4, 12-09-2026: https://www.webdo.tn/fr/actualite/sport/asm-ess-la-commission-dappel-confirme-le-verdict-de-la-ligue/406483/ (02-11-2026). No new date on 25-12-2026: https://www.kawarji.com/actu-104940-ligue-1-la-date-du-match-as-marsa-etoile-du-sahel-toujours-inconnue.html"
