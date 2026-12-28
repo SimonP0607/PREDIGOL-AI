@@ -17,7 +17,9 @@
           "kickoff_at": "2026-12-30T20:00:00Z",
           "competition": {
             "id": 990,
-            "name": "Liga Andina"
+            "name": "Liga Andina",
+            "country": null,
+            "flag_url": null
           },
           "home": {
             "id": 701,
@@ -192,6 +194,10 @@
             "key": "risk",
             "lines": [
               {
+                "es": "Un pick así falla unas 5 de cada 10 veces.",
+                "en": "A pick like this one fails about 5 times in 10."
+              },
+              {
                 "es": "Las razones son fuertes: vienen de tres partes distintas del partido.",
                 "en": "The reasons are strong: they come from three different parts of the match."
               },
@@ -220,8 +226,8 @@
             "key": "when",
             "lines": [
               {
-                "es": "Publicado el 29 de diciembre a las 10:12 a. m., con los datos de las 9:40 a. m. y las cuotas de las 10:05 a. m.",
-                "en": "Published on 29 December at 10:12 am, with data from 9:40 am and odds from 10:05 am."
+                "es": "Lo volvemos a mirar con cada dato nuevo y con la alineación oficial.",
+                "en": "We look at it again with every new fact and with the official line-ups."
               }
             ]
           },
@@ -311,7 +317,8 @@
                 "en": "Lucas Prado, Costa Verde's first-choice goalkeeper, is suspended and does not play."
               },
               "outlet": "Diario del Puerto",
-              "seen_at": "2026-12-29T13:20:00Z"
+              "seen_at": "2026-12-29T13:20:00Z",
+              "id": "n1"
             },
             {
               "level": "probable",
@@ -321,7 +328,8 @@
                 "en": "Mario Soto trained on his own and is a doubt for tomorrow."
               },
               "outlet": "La Tribuna Andina",
-              "seen_at": "2026-12-29T11:05:00Z"
+              "seen_at": "2026-12-29T11:05:00Z",
+              "id": "n2"
             }
           ]
         },
@@ -389,7 +397,9 @@
           "kickoff_at": "2026-12-30T20:00:00Z",
           "competition": {
             "id": 990,
-            "name": "Liga Andina"
+            "name": "Liga Andina",
+            "country": null,
+            "flag_url": null
           },
           "home": {
             "id": 701,
@@ -537,6 +547,10 @@
             "key": "risk",
             "lines": [
               {
+                "es": "Un pick así falla unas 5 de cada 10 veces.",
+                "en": "A pick like this one fails about 5 times in 10."
+              },
+              {
                 "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
                 "en": "Over 9.5 corners, at 1.83 with Casa Tres."
               }
@@ -557,8 +571,8 @@
             "key": "when",
             "lines": [
               {
-                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
-                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+                "es": "Lo volvemos a mirar con cada dato nuevo y con la alineación oficial.",
+                "en": "We look at it again with every new fact and with the official line-ups."
               }
             ]
           },

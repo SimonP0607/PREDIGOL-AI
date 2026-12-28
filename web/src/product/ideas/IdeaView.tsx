@@ -41,6 +41,7 @@ import { fmtPct, fmtSignedPct, formatOdds, localFixed } from "@/lib/i18n/format"
 import { formatDateTime, formatKickoff, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { StatusChip } from "@/product/news/NewsCard";
+import { useNews } from "@/product/news/useNews";
 import { Units } from "@/product/records/Badges";
 import { OddsPill, ProbCompare } from "@/product/shared/Bits";
 import { whole } from "@/product/shared/whole";
@@ -380,37 +381,83 @@ function CameLine({ reason, side }: { reason: IdeaReason; side: keyof typeof CAM
   );
 }
 
-/** What answers a question: its lines as they come; the news, each with how sure it is, who says it and since when. */
-function Answer({ pick, question }: { pick: IdeaPick; question: IdeaPick["answers"][number] }) {
-  if (question.key === "news" && pick.news.items.length > 0)
-    return (
-      <ul className="space-y-3">
-        {pick.news.items.map((n, i) => {
-          const text = said(n.text);
-          const outlet = given(n.outlet);
-          return text ? (
-            <li key={i} className="space-y-1.5">
-              <p className="break-words text-sm leading-relaxed text-foreground/90">
+const SENTENCE = "break-words text-sm leading-relaxed text-foreground/90";
+
+/** The news behind the pick: how sure each is, who says it and since when, and the way to its page while the match still has it. */
+function PickNews({ pick }: { pick: IdeaPick }) {
+  const fixtureId = String(pick.match.fixture_id);
+  const { items: told } = pick.news;
+  const load = useNews(fixtureId);
+  const here = new Set(
+    load.status === "success" ? load.envelope.data?.items.map((i) => i.id) : undefined,
+  );
+  return (
+    <ul className="space-y-3">
+      {told.map((n) => {
+        const text = said(n.text);
+        const outlet = given(n.outlet);
+        return text ? (
+          <li key={n.id} className="space-y-1.5">
+            {here.has(n.id) ? (
+              <Link
+                to="/news/item/$fixtureId/$itemId"
+                params={{ fixtureId, itemId: n.id }}
+                className={cn(SENTENCE, "tap-y relative block py-0.5 hover:text-primary")}
+                data-testid="idea-news-link"
+              >
                 {whole(text)}
-              </p>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-                <StatusChip status={n.level === "confirmada" ? "CONFIRMED" : "PROBABLE"} />
-                <span>{[outlet, formatRelative(n.seen_at)].filter(Boolean).join(" · ")}</span>
-              </p>
-            </li>
-          ) : null;
-        })}
-      </ul>
-    );
+                <ChevronRight
+                  aria-hidden
+                  className="ml-0.5 inline-block h-4 w-4 align-[-0.2em] text-subtle-foreground"
+                />
+              </Link>
+            ) : (
+              <p className={SENTENCE}>{whole(text)}</p>
+            )}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
+              <StatusChip status={n.level === "confirmada" ? "CONFIRMED" : "PROBABLE"} />
+              <span>{[outlet, formatRelative(n.seen_at)].filter(Boolean).join(" · ")}</span>
+            </p>
+          </li>
+        ) : null;
+      })}
+    </ul>
+  );
+}
+
+const TIMES = ["given", "data", "figure", "price"] as const;
+
+/** What answers a question: its lines as they come. The hours are said here, in the reader's clock, and not in a sentence of the server's. */
+export function IdeaAnswer({
+  pick,
+  question,
+}: {
+  pick: IdeaPick;
+  question: IdeaPick["answers"][number];
+}) {
+  const { items: told } = pick.news;
+  if (question.key === "news" && told.length > 0) return <PickNews pick={pick} />;
   const lines = question.lines.map((l) => said(l)).filter((l): l is string => l !== null);
   return (
-    <ul className="space-y-2">
-      {lines.map((line, i) => (
-        <li key={i} className="break-words text-sm leading-relaxed text-foreground/90">
-          {whole(line)}
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3">
+      <ul className="space-y-2">
+        {lines.map((line, i) => (
+          <li key={i} className={SENTENCE}>
+            {whole(line)}
+          </li>
+        ))}
+      </ul>
+      {question.key === "when" ? (
+        <dl className="space-y-1.5 text-sm" data-testid="idea-times">
+          {TIMES.map((key) => (
+            <div key={key} className="flex items-baseline justify-between gap-4">
+              <dt className="text-muted-foreground">{t(`ideas.times.${key}`)}</dt>
+              <dd className="numeric shrink-0">{formatDateTime(pick.times[`${key}_at`])}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
   );
 }
 
@@ -476,7 +523,7 @@ function TenQuestions({ pick }: { pick: IdeaPick }) {
               </h3>
               {on ? (
                 <div id={`${id}-${a.key}`} className="pb-4 pl-12 pr-4" data-testid="idea-answer">
-                  <Answer pick={pick} question={a} />
+                  <IdeaAnswer pick={pick} question={a} />
                 </div>
               ) : null}
             </li>

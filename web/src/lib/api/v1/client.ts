@@ -1332,6 +1332,8 @@ export const v1 = {
   /** The picks that come out of a match's reading (C-19): of the next hours and the last 36. 404 while they are not made. */
   ideaPicks: (hours = 48) =>
     getJson<Envelope<IdeaPicks>>("/admin/intelligence/idea-picks", { hours }),
+  /** Those of its match, by the number of one of them, of any day: 404 when there is none with it. */
+  ideaPick: (id: number) => getJson<Envelope<IdeaPicks>>(`/admin/intelligence/idea-picks/${id}`),
   /** Those of one match, with what its reading said of each idea and why there was no pick. */
   matchIdeaPicks: (fixtureId: number) =>
     getJson<Envelope<IdeaPicks>>(`/admin/intelligence/matches/${fixtureId}/idea-picks`),

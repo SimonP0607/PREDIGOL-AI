@@ -1,6 +1,6 @@
 /**
- * A pick of a match's reading, by its number (UX-581): the owner's alone until he decides that readers see them. The list brings the next
- * two days and the last 36 hours; the match's own answer, the names of the other picks this one is tied to.
+ * A pick of a match's reading, by its number (UX-581): the owner's alone until he decides that readers see them. The answer is its match's,
+ * so it names the other picks this one is tied to.
  */
 import { useQuery } from "@tanstack/react-query";
 import { Loading } from "@/components/system/Loading";
@@ -14,12 +14,9 @@ import { ideaPick } from "./model";
 
 export function IdeaPickPage({ id }: { id: number }) {
   const owner = useAuth().showAdmin;
-  const q = useQuery({ ...live.ideaPicks, enabled: owner });
-  const pick = ideaPick(q.data?.data, id);
-  const match = useQuery({
-    ...live.matchIdeaPicks(pick?.match.fixture_id ?? 0),
-    enabled: owner && pick !== null && pick.related.items.length > 0,
-  });
+  const q = useQuery({ ...live.ideaPick(id), enabled: owner });
+  const match = q.data?.data ?? null;
+  const pick = ideaPick(match, id);
   if (owner && q.isPending)
     return (
       <Loading className="space-y-5">
@@ -33,6 +30,6 @@ export function IdeaPickPage({ id }: { id: number }) {
     return (
       <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
     );
-  const studied = q.data?.data.studied?.items.some((p) => p.id === id) ?? false;
-  return <IdeaView pick={pick} match={match.data?.data ?? null} studied={studied} />;
+  const studied = match?.studied?.items.some((p) => p.id === id) ?? false;
+  return <IdeaView pick={pick} match={match} studied={studied} />;
 }

@@ -56,6 +56,12 @@
       "unknown": "What is still unknown?"
     }
   },
+  "times": {
+    "given": "Published",
+    "data": "The match's data",
+    "figure": "The probability",
+    "price": "The odds"
+  },
   "came": {
     "title": "What came true",
     "yes": "It came true",

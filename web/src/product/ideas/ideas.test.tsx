@@ -8,7 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { IdeaPick, IdeaPicks } from "@/lib/api/v1/types_idea_picks";
 import type { PickCard } from "@/lib/api/v1/types_product";
-import { formatKickoff } from "@/lib/time";
+import { live } from "@/lib/api/v1/queries";
+import { formatDateTime, formatKickoff } from "@/lib/time";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { MatchPickSlide } from "@/product/match/MatchPickSlide";
 import { UpcomingPicksView } from "@/product/match/PicksTab";
@@ -22,7 +23,8 @@ import sinPick from "./fixtures/sin_pick.json";
 import { IdeaAtReadingView } from "./IdeaAtReading";
 import { FIRST_IDEA_PICK, isIdeaPick, tablePickId } from "./ideaId";
 import { IdeasApartView } from "./IdeasApart";
-import { IdeaView } from "./IdeaView";
+import { IdeaPickPage } from "./IdeaPickPage";
+import { IdeaAnswer, IdeaView } from "./IdeaView";
 import { ideaPick, layersOf, resultOf, sentences, standing } from "./model";
 
 setLocale("es");
@@ -111,6 +113,46 @@ describe("the page of a pick of a reading", () => {
     } finally {
       setLocale("es");
     }
+  });
+
+  test("«¿Cuándo lo miramos?» says its hours in the reader's own clock", async () => {
+    const when = WIN.answers.find((a) => a.key === "when") as IdeaPick["answers"][number];
+    const text = words(await renderPage(<IdeaAnswer pick={WIN} question={when} />));
+    expect(text).toContain(`Publicado ${formatDateTime(WIN.times.given_at)}`);
+    expect(text).toContain(`La cuota ${formatDateTime(WIN.times.price_at)}`);
+    const other = WIN.answers.find((a) => a.key === "risk") as IdeaPick["answers"][number];
+    expect(await renderPage(<IdeaAnswer pick={WIN} question={other} />)).not.toContain(
+      "idea-times",
+    );
+  });
+
+  test("a piece of news leads to its page while the match still has it", async () => {
+    const news = WIN.answers.find((a) => a.key === "news") as IdeaPick["answers"][number];
+    const { items: told } = WIN.news;
+    const [first] = told;
+    const said = (items: { id: string }[]) =>
+      renderPage(<IdeaAnswer pick={WIN} question={news} />, (c) =>
+        c.setQueryData(live.matchNews("9101").queryKey, {
+          status: "ok",
+          data: { items },
+        } as never),
+      );
+    expect(await said([{ id: first?.id ?? "" }])).toContain(`href="/news/item/9101/${first?.id}"`);
+    const gone = await said([{ id: "another" }]);
+    expect(gone).not.toContain("href=");
+    expect(words(gone)).toContain("Lucas Prado, arquero titular de Costa Verde");
+  });
+
+  test("by its number, whatever its day: its match's answer brings the others too", async () => {
+    const asked = (permissions: string[]) =>
+      renderPage(<IdeaPickPage id={WIN.id} />, (c) => {
+        c.setQueryData(["auth", "me"], { id: 1, permissions });
+        c.setQueryData(live.ideaPick(WIN.id).queryKey, { status: "ok", data: MATCH } as never);
+      }).then(words);
+    const owner = await asked(["admin"]);
+    expect(owner).toContain("Gana Puerto Azul");
+    expect(owner).toContain("Otro pick de este partido Más de 9,5 córners");
+    expect(await asked([])).toContain("No encontramos este pick");
   });
 
   test("the other lines go inside it, and the other pick of the match is named with a warning", async () => {

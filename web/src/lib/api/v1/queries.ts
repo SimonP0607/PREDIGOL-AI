@@ -138,6 +138,13 @@ export const live = {
     refetchInterval: 2 * MINUTE,
     retry: false,
   },
+  ideaPick: (id: number) => ({
+    queryKey: ["v1", "idea-pick", id],
+    queryFn: () => v1.ideaPick(id),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+    retry: false,
+  }),
   matchIdeaPicks: (fixtureId: number) => ({
     queryKey: ["v1", "match-idea-picks", fixtureId],
     queryFn: () => v1.matchIdeaPicks(fixtureId),

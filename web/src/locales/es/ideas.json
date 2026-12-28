@@ -56,6 +56,12 @@
       "unknown": "¿Qué falta por saber?"
     }
   },
+  "times": {
+    "given": "Publicado",
+    "data": "Los datos del partido",
+    "figure": "La probabilidad",
+    "price": "La cuota"
+  },
   "came": {
     "title": "Qué se cumplió",
     "yes": "Se cumplió",
