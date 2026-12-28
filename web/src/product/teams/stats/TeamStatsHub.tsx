@@ -34,7 +34,13 @@ import {
   xgReading,
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
-import { toldAxes, unmeasured } from "@/components/analytics/stats/format";
+import {
+  matrixTitle,
+  repeats,
+  toldAxes,
+  toldMatrix,
+  unmeasured,
+} from "@/components/analytics/stats/format";
 import { PercentileBars } from "@/components/analytics/stats/PercentileBars";
 import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
@@ -144,14 +150,16 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
   const survival = present(body.survival);
   const states = present(body.states);
   const halves = present(body.halves);
-  const matrix = present(body.matrix);
-  const streaks = body.trends.items.filter((r) => STREAK_KEYS.includes(r.key));
   const name = body.team.name;
   const matches = body.record.matches;
+  const matrix = toldMatrix(present(body.matrix) ?? [], MATRIX_KEYS);
+  const repeated = body.trends.items.filter((r) => repeats(r, matches));
+  const streaks = repeated.filter((r) => STREAK_KEYS.includes(r.key));
   const xg = xgReading(name, body.series);
+  // what stands out, of the matches chosen: a row of the table under it is of a few of them, and the sentence did not say which (UX-559)
   const trends = trendsReading(
     name,
-    [...streaks, ...(matrix?.flatMap((c) => c.rows) ?? [])],
+    repeated.filter((r) => STREAK_KEYS.includes(r.key) || MATRIX_KEYS.includes(r.key)),
     matches,
   );
   const common = { evidence: "E1", review: READER_REVIEW } as const;
@@ -186,7 +194,7 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
         </EvidenceChart>
       ),
     },
-    ...(streaks.length > 0 || matrix
+    ...(streaks.length > 0 || matrix.keys.length > 0
       ? [
           {
             key: "trends",
@@ -198,12 +206,12 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
                     <WilsonRow key={row.key} label={t(`stats.trend.${row.key}`)} row={row} />
                   ))}
                 </div>
-                {matrix ? (
+                {matrix.keys.length > 0 ? (
                   <div className="space-y-2 pt-3">
                     <h3 className="text-small font-semibold text-muted-foreground">
-                      {t("stats.matrixTitle")}
+                      {matrixTitle(matrix.columns)}
                     </h3>
-                    <TrendMatrix columns={matrix} keys={MATRIX_KEYS} />
+                    <TrendMatrix columns={matrix.columns} keys={matrix.keys} />
                   </div>
                 ) : null}
               </TrendsCard>

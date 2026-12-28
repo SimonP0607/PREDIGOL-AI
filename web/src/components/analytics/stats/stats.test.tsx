@@ -7,7 +7,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { Probability } from "@/lib/api/v1/types_intelligence";
-import type { MarketProbs, StatsProfile, TeamBody, PlayerBody } from "@/lib/api/v1/types_stats";
+import type {
+  MarketProbs,
+  StatsProfile,
+  TeamBody,
+  PlayerBody,
+  TrendColumn,
+  TrendRow,
+} from "@/lib/api/v1/types_stats";
 import preview from "./fixtures/c13_preview.json";
 import player from "./fixtures/c13_player.json";
 import probs from "./fixtures/c14_match.json";
@@ -23,7 +30,7 @@ import { SurvivalCurve } from "./SurvivalCurve";
 import { TrendMatrix, WilsonRow } from "./Trends";
 import { DistributionRow } from "./PositionDistribution";
 import { LastFive, StateBar } from "./SmallCharts";
-import { figValue, goodness, missingText, toldAxes, unmeasured } from "./format";
+import { figValue, goodness, missingText, toldAxes, toldMatrix, unmeasured } from "./format";
 import {
   MarketCard,
   PROBABILITIES_REVIEW,
@@ -187,6 +194,28 @@ describe("C-13 drawn", () => {
     expect(matrix).toContain("Gana");
     // a least width of 320 px left the last context past the edge of a 360 px phone (UX-465)
     expect(matrix).not.toMatch(/min-w-\[/);
+  });
+
+  test("what repeats is of most of its matches: no row nor column of dashes (UX-559)", () => {
+    const row = (key: string, hits: number, n: number) =>
+      ({ ...home.trends.items[0]!, key, hits, n }) as TrendRow;
+    const columns: TrendColumn[] = [
+      { context: "all", matches: 10, rows: [row("btts", 6, 10), row("corners_over_9_5", 1, 2)] },
+      { context: "away", matches: 6, rows: [row("btts", 4, 6), row("corners_over_9_5", 1, 1)] },
+      { context: "favorite", matches: 0, rows: [] },
+    ];
+    const told = toldMatrix(columns, ["over_2_5", "btts", "corners_over_9_5"]);
+    expect(told.keys).toEqual(["btts"]);
+    expect(told.columns.map((c) => [c.context, c.rows.map((r) => r.key)])).toEqual([
+      ["all", ["btts"]],
+      ["away", ["btts"]],
+    ]);
+    const html = renderToStaticMarkup(<TrendMatrix columns={told.columns} keys={told.keys} />);
+    expect(html).toContain("6/10");
+    expect(html).not.toContain("—");
+    expect(html).not.toMatch(/favorito/i);
+    expect(html).toContain("En casa y fuera");
+    expect(toldMatrix([], ["btts"])).toEqual({ columns: [], keys: [] });
   });
 
   test("a player on the distribution of his position, and his last five", () => {

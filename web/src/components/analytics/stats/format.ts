@@ -4,7 +4,13 @@
 import { t } from "@/lib/i18n";
 import { localFixed } from "@/lib/i18n/format";
 import { isMissing, type Maybe, type Missing } from "@/lib/api/v1/types_intelligence";
-import type { RadarAxis, RadarKey, StatFigure } from "@/lib/api/v1/types_stats";
+import type {
+  RadarAxis,
+  RadarKey,
+  StatFigure,
+  TrendColumn,
+  TrendRow,
+} from "@/lib/api/v1/types_stats";
 
 /** A number in the reader's language, or the dash for a value that is not there. */
 export function num(v: Maybe<number> | null | undefined, digits = 2): string {
@@ -55,6 +61,34 @@ export function toldAxes(sides: readonly { axes: readonly RadarAxis[] }[]): Rada
   return RADAR_ORDER.filter((key) =>
     sides.some((s) => s.axes.some((a) => a.key === key && !isMissing(a.percentile))),
   );
+}
+
+/** A rate of the matches it names: at least half of them say it. «10 córners o más, 1 de 1» of ten matches is not what repeats (UX-559). */
+export function repeats(row: Pick<TrendRow, "n">, matches: number): boolean {
+  return row.n > 0 && 2 * row.n >= matches;
+}
+
+/** «En casa, fuera y como favorito», or without the last where no house said who was: a league without odds (UX-559). */
+export function matrixTitle(columns: readonly Pick<TrendColumn, "context">[]): string {
+  const favorite = columns.some((c) => c.context === "favorite");
+  return t(favorite ? "stats.matrixTitle" : "stats.matrixTitlePlaces");
+}
+
+/** The table of what repeats, with what its matches say: a row or a column of nothing but dashes is not drawn (UX-559). */
+export function toldMatrix(
+  columns: readonly TrendColumn[],
+  keys: readonly string[],
+): { columns: TrendColumn[]; keys: string[] } {
+  const told = columns
+    .map((c) => ({
+      ...c,
+      rows: c.rows.filter((r) => keys.includes(r.key) && repeats(r, c.matches)),
+    }))
+    .filter((c) => c.rows.length > 0);
+  return {
+    columns: told,
+    keys: keys.filter((key) => told.some((c) => c.rows.some((r) => r.key === key))),
+  };
 }
 
 export function figName(key: string): string {

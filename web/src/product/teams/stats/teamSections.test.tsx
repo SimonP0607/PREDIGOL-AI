@@ -96,6 +96,38 @@ describe("the team's charts in the reader's language", () => {
     expect(html).not.toContain("<polygon");
   });
 
+  test("what repeats: the sentence is of the matches chosen, and the table has no favourite where no house said one (UX-559)", () => {
+    setLocale("es");
+    const row = (key: string, hits: number, n: number, deviation_pts: number) => ({
+      ...body.trends.items[0]!,
+      key,
+      hits,
+      n,
+      pct: (100 * hits) / n,
+      league_pct: 30,
+      deviation_pts,
+    });
+    const team = {
+      ...body,
+      record: { ...body.record, matches: 10 },
+      trends: {
+        ...body.trends,
+        items: [row("btts", 7, 10, 40), row("corners_over_9_5", 1, 1, 70)],
+      },
+      matrix: [
+        { context: "all", matches: 10, rows: [row("btts", 7, 10, 40)] },
+        { context: "home", matches: 5, rows: [row("btts", 5, 5, 70)] },
+        { context: "favorite", matches: 0, rows: [] },
+      ],
+    } as unknown as TeamBody;
+    const html = renderToStaticMarkup(<TeamSections entity={entity} body={team} />);
+    const card = html.slice(html.indexOf('data-testid="stats-trends"')).replace(/<[^>]+>/g, "");
+    expect(card).toContain("«Ambos marcan», en el 70\u00a0% de sus 10 partidos");
+    expect(card).not.toMatch(/de sus [15] partidos/);
+    expect(card).toContain("En casa y fuera");
+    expect(card).not.toContain("córners o más");
+  });
+
   test("English reads in English", () => {
     setLocale("en");
     const html = renderToStaticMarkup(<TeamSections entity={entity} body={body} />);

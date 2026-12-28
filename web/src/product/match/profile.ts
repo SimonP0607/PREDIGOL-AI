@@ -1,6 +1,6 @@
 /** How a pre-match profile figure reads (REVIEW PREDIGOL, point 5): null when no match carries its data. */
 import { fmtPct, toNumber } from "@/lib/i18n/format";
-import type { ProfileMetric, ProfileValue } from "@/lib/api/v1/types_profile";
+import type { ProfileMetric, ProfileScope, ProfileValue } from "@/lib/api/v1/types_profile";
 import { fmtDecimal } from "./model";
 
 export function profileText(
@@ -16,7 +16,16 @@ export function profileText(
   return fmtDecimal(value, 2);
 }
 
-/** The figures at least one side has. «Sin dato» twice in a row told nothing, and a league without match figures had one for each (UX-557). */
-export function toldMetrics(metrics: readonly ProfileMetric[]): ProfileMetric[] {
-  return metrics.filter((m) => profileText(m, m.home) !== null || profileText(m, m.away) !== null);
+/**
+ * The figures that are of the matches the block names: at least half of one side's say them. «Sin dato» twice in a row told nothing
+ * (UX-557), and «6,00 córners, 2 de 10 con dato» is not how a team arrives (UX-559).
+ */
+export function toldMetrics(
+  scope: Pick<ProfileScope, "metrics" | "home_matches" | "away_matches">,
+): ProfileMetric[] {
+  const told = (m: ProfileMetric, v: ProfileValue, matches: number) =>
+    profileText(m, v) !== null && 2 * v.n >= matches;
+  return scope.metrics.filter(
+    (m) => told(m, m.home, scope.home_matches) || told(m, m.away, scope.away_matches),
+  );
 }

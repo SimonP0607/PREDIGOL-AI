@@ -232,7 +232,7 @@ function GroupTable({
     ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
     : null;
   const shown = group ?? rows.filter((r) => mine.has(r.team_id));
-  return <FullTable rows={shown} mine={mine} label={tableLabel(label)} marks reviewed={reviewed} />;
+  return <FullTable rows={shown} mine={mine} label={label} marks reviewed={reviewed} />;
 }
 
 /** Whether the page has the whole table and not only the two rows of the match. */
@@ -256,6 +256,10 @@ function FullTables({
   const tables = matchTables(rows, ctx.center.data?.standings_tables);
   if (!wholeTables(ctx, rows)) return null;
   const mine = new Set([ctx.match.home.id, ctx.match.away.id]);
+  // the one table there is goes by the name over it, also for who hears it («W-League Women» is the A-League's; UX-559)
+  const [only, ...others] = captionLabels(rows, ctx.match.competition.name);
+  const nameOf = (label: string) =>
+    tableLabel(tables.length === 1 && only && others.length === 0 ? only : label);
   return (
     <div className="mt-2">
       {onToggle ? (
@@ -273,7 +277,7 @@ function FullTables({
             <div key={tb.key} className="mt-2">
               {tables.length > 1 ? (
                 <p className="mb-1 text-caption font-medium text-muted-foreground">
-                  {tableLabel(tb.label)}
+                  {nameOf(tb.label)}
                 </p>
               ) : null}
               {mixedGroups(tb.rows) ? (
@@ -281,7 +285,7 @@ function FullTables({
                   ctx={ctx}
                   rows={tb.rows}
                   stage={tb.stage}
-                  label={tb.label}
+                  label={nameOf(tb.label)}
                   mine={mine}
                   reviewed={tb.zones_reviewed === true}
                 />
@@ -289,7 +293,7 @@ function FullTables({
                 <FullTable
                   rows={tb.rows}
                   mine={mine}
-                  label={tableLabel(tb.label)}
+                  label={nameOf(tb.label)}
                   marks
                   reviewed={tb.zones_reviewed === true}
                 />
