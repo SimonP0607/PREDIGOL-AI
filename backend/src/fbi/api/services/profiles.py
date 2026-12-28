@@ -305,9 +305,14 @@ def own_absences(rows: Iterable[Row], provider_team_id: int, squad: Sequence[tup
 def _availability_of(conn: Conn, team_id: int, fixture_id: int, squad: Sequence[tuple[int, str]], at: datetime, *,
                      own: int | None = None) -> _Report:
     """What is known of who plays the match. ``own``: only the provider's rows of this team (its provider id); a player's profile
-    asks for himself and reads whatever the report says of him."""
+    asks for himself and reads whatever the report says of him.
+
+    A report that names nobody says «available» only where there is one: in a competition whose absences the provider does not report - or of which nobody
+    knows whether it does - its empty answer is no check (``provider_facts.availability_word``: never «nobody is out» from an absence of data). Asked by UX on
+    28-dec-2026 (IA-613): every player of the Super League of Indonesia read «Apto · No figura en el parte de bajas»."""
     season = fetch_value(conn, q.SEASON_OF_FIXTURE, {"id": fixture_id})
-    checked = provider_absences.checked_at_as_of(conn, int(season), at) if season is not None else None
+    reported = season is not None and fetch_value(conn, q.REPORTS_ABSENCES, {"id": int(season)}) is True
+    checked = provider_absences.checked_at_as_of(conn, int(season), at) if season is not None and reported else None
     listed = provider_absences.absences_as_of(conn, fixture_id, at)
     if own is not None:
         listed = own_absences(listed, own, squad)
