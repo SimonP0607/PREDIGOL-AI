@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Literal, cast
 
+from fbi.api.contracts.explanation import ExplanationMarket, PickExplanation
 from fbi.api.contracts.product import (
     CompetitionBadge,
     PickArgument,
@@ -27,16 +28,20 @@ from fbi.api.contracts.product import (
     StartedPick,
     TeamBadge,
 )
+from fbi.api.contracts.reading import NarrativeSection, NarrativeSentence, ReadingNarrative
 from fbi.api.contracts.records import DailyItem, DailySet
 from fbi.api.envelope import Envelope, ok
-from fbi.api.repositories import Conn, Row, fetch_all
+from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.repositories import product as repo
 from fbi.api.services import price_now
 from fbi.core import side_names
 from fbi.core.said_here import said_here
 from fbi.parlays.engine import Reject
 from fbi.picks.daily import DAY_TZ, day_bounds
+from fbi.picks.ideas import answers, words
 from fbi.picks.ideas.catalogue import BY_NAME, COUNTS_VERSION, FRONT, VERSION
+from fbi.picks.ideas.prices import least_odds
+from fbi.picks.ideas.words import Pair
 
 Q6: Final = Decimal("0.000001")
 TOP_WINDOW: Final = timedelta(hours=24)
@@ -78,13 +83,33 @@ def told(text: str, of: side_names.Marks, *, spanish: bool) -> str:
     return said_here(text) if spanish else text
 
 
-def why(r: Row, *, match: bool) -> PickWhy:
+def step(e: Mapping[str, Any]) -> Pair:
+    """A step of a pick's life in words, with who it found that plays or does not."""
+    page = None if e["page"] is None else float(e["page"])
+    return words.step(str(e["event"]), str(e["moved_by"]), e["reason"], price=e["odds"], least=None if page is None else least_odds(page), lineups=bool(e["lineups"]),
+                      new=e.get("new") or ())
+
+
+def text(kept: Mapping[str, Any], last: Mapping[str, Any], *, started: bool) -> list[dict[str, Any]]:
+    """The justification as it stands. It is told as it was written, but for its last sentence, what the pick still waits for: once somebody has looked at it again, how
+    that look ended («Confirmado con la alineación oficial»); and if its match started before anybody could look at it with the line-ups, that."""
+    if last["event"] == "publicado":
+        now_ = words.LINEUPS_NEVER if started and not last["lineups"] else None
+    else:
+        now_ = step(last)
+        if last["event"] == "confirmado" and not last["lineups"]:
+            pending = words.LINEUPS_NEVER if started else words.LINEUPS_TO_COME
+            now_ = f"{now_[0]} {pending[0]}", f"{now_[1]} {pending[1]}"
+    return [dict(s) if now_ is None or s["role"] != "depends" else {**s, "es": now_[0], "en": now_[1]} for s in kept["text"]]
+
+
+def why(r: Row, *, match: bool, started: bool = False) -> PickWhy:
     """The reason of most weight for its card and, in the answer of one match, the whole justification."""
     kept, of = r["content"], _marks(r)
     first = kept["reasons"][0]
     full = PickArguments(data_at=kept["times"]["data_at"], sentences=[
         PickArgument(es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=list(s["refs"]), side="against" if s["role"] == "against" else "for")
-        for s in kept["text"]]) if match else None
+        for s in text(kept, r["step"], started=started)]) if match else None
     return PickWhy(verdict="explicable", es=told(first["es"], of, spanish=True), en=told(first["en"], of, spanish=False), facts=[str(x["ref"]) for x in kept["reasons"]],
                    against=bool(kept["against"]), has_full=True, full=full)
 
@@ -135,7 +160,7 @@ def started(conn: Conn, *, moment: datetime, since: datetime, fixture_id: int | 
         page, houses, taken = _dec(r["p_model"]), _dec(r["p_market"]), _dec(r["odds_taken"])
         row = {**r, "market_key": market_key(r), "pick_status": "shadow", "model": COUNTS_VERSION if apart(r) else VERSION, "fair_odds": (1 / houses).quantize(Decimal("0.001"), ROUND_HALF_UP), "edge": page - houses,
                "ev": (taken * page - 1).quantize(Q6, ROUND_HALF_UP), "evaluations": 1, "review_reason": None, "near_close_odds": None, "line_value": None}
-        out.append(started_pick(row, moment).model_copy(update={"why": why(r, match=fixture_id is not None)}))
+        out.append(started_pick(row, moment).model_copy(update={"why": why(r, match=fixture_id is not None, started=True)}))
     return out
 
 
@@ -155,6 +180,47 @@ def board(conn: Conn, *, moment: datetime, started_from: datetime, competition_i
         markets=sorted({p.market_key for p in every if p.model == VERSION}), window_hours=hours, reason="no_shadow_picks" if not every else "no_picks_match_filters" if not shown else None,
         started=[p for p in started(conn, moment=moment, since=started_from, fixture_id=fixture_id) if asked(p)])
     return ok(body, count=len(shown), data_as_of=max((p.price_at for p in shown if p.price_at is not None), default=None))
+
+
+def explanation(conn: Conn, pick_id: int, *, moment: datetime) -> Envelope[PickExplanation] | None:
+    """«¿Por qué este pick?» of one of these, in the shape the page already draws, until it draws their own sheet (C-19): its justification in the place of the
+    chronicle - marked ``basic``: the code writes it from the data, no model does -, everything that speaks against it and what it depends on among the risks. None when
+    there is no such pick, or it no longer stands."""
+    from fbi.api.services.records import MATCH_COLS, MATCH_JOINS, match_of
+
+    r = fetch_one(conn, ONE_SQL.format(cols=MATCH_COLS, joins=MATCH_JOINS.format(alias="p"), step=repo.IDEA_STEP,
+                                       life=repo.IDEA_LIFE.format(before="AND (f.kickoff_at > %(now)s OR x.at < f.kickoff_at)")), {"pick": pick_id, "now": moment})
+    if r is None:
+        return None
+    match, began = match_of(r, moment), r["m_kickoff_at"] <= moment
+    named = {**r, "home_name": match.home.name, "away_name": match.away.name}
+    of, kept = _marks(named), answers.with_the_lineups(r["content"]) if r["step"]["lineups"] else r["content"]
+    sentences = text(kept, r["step"], started=began)
+    doubt = next((n for n in kept["notes"] if n["code"] == "doubt"), None)  # the last sentence tells of him
+    contrary = [*({"es": x["es"], "en": x["en"], "refs": [x["ref"]]} for x in (*kept["against"], *(n for n in kept["notes"] if n is not doubt))),
+                *(s for s in sentences if s["role"] == "depends")]
+    about = cast(Literal["home", "away", "h2h"], kept["idea"]["side"] or "h2h")  # the page tells the three together: the side it is about, or the two
+
+    def sections(lang: Literal["es", "en"]) -> list[NarrativeSection]:
+        def said(of_: list[dict[str, Any]]) -> list[NarrativeSentence]:
+            return [NarrativeSentence(text=told(s[lang], of, spanish=lang == "es"), refs=list(s["refs"])) for s in of_]
+
+        return [NarrativeSection(key=about, sentences=said([s for s in sentences if s["role"] in ("idea", "reason")])), NarrativeSection(key="risks", sentences=said(contrary))]
+
+    looked = bool(r["looked"]) and not began
+    price = r["now_odds"] if looked else None
+    page, houses = (r["now_page"], r["now_houses"]) if looked and r["now_page"] is not None else (r["p_page"], r["p_houses"])
+    data_at = kept["times"]["data_at"]
+    body = PickExplanation(
+        pick_id=int(r["pick_id"]), version=COUNTS_VERSION if apart(r) else VERSION, match=match, market_key=market_key(r), selection=r["selection"], line=_dec(r["line"]),
+        started=began, user_status="EVALUATION", status_reason="evaluation", context_pending=False, day=None, reading_shown=True, reading_complete=True, reading_at=data_at,
+        context=[], narrative=ReadingNarrative(version=str(kept["words"]), written_at=r["known_at"], data_at=data_at, es=sections("es"), en=sections("en"), level="basic"),
+        market=ExplanationMarket(
+            p_model=_dec(page), p_low=None, p_market=None if houses is None else _dec(houses), published_odds=_dec(r["odds"]), published_bookmaker=r["bookmaker"],
+            published_at=r["known_at"], odds_now=None if price is None else _dec(price), bookmaker_now=r["now_bookmaker"] if looked else None,
+            price_at=r["now_price_at"] if looked else None, value_now=None if began else price is not None and _dec(price) >= _dec(r["min_odds"])),
+        risks=[], review=None)
+    return ok(body, data_as_of=body.reading_at)
 
 
 def _stage(before: timedelta) -> Literal["T-24h", "T-12h", "T-6h", "T-3h"]:
@@ -188,6 +254,16 @@ def _item(i: int, r: Row, now_: Any, match: Any) -> DailyItem:
         user_status="EVALUATION", status_reason="evaluation", context_pending=False, price_now=now_, why=why(named, match=False))
 
 
+ONE_SQL: Final = """
+SELECT p.id AS pick_id, p.fixture_id, p.idea, p.market_key, p.selection, p.line, p.known_at, p.odds, p.min_odds, p.bookmaker, p.p_page, p.p_houses, p.content,
+       th.is_national AS home_is_national, {step}, n.pick_id IS NOT NULL AS looked, n.p_page AS now_page, n.p_houses AS now_houses, n.odds AS now_odds,
+       n.bookmaker AS now_bookmaker, n.price_at AS now_price_at, {cols}
+  FROM intel.idea_picks p
+{joins}{life}
+  LEFT JOIN intel.idea_pick_now n ON n.pick_id = p.id
+ WHERE p.id = %(pick)s AND p.scope = 'pick' AND e.event IN ('publicado', 'confirmado')
+"""
+"""One pick while it stands; of a match that has started, if it stood when it did."""
 DAY_SQL: Final = """
 SELECT p.id AS pick_id, p.fixture_id, p.market_key, p.selection, p.line, p.known_at, p.odds, p.bookmaker, p.price_at, p.p_page, p.p_houses, p.content,
        th.is_national AS home_is_national, pr.status AS result, pr.profit_units, pr.settled_at, {cols}

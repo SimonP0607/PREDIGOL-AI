@@ -11,17 +11,19 @@ the price is worth it again, as it was given.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.api.services import reading as reading_service
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import counts
+from fbi.picks.ideas.catalogue import SIDES, Side
 from fbi.picks.ideas.choose import Choice, agrees
 from fbi.picks.ideas.prices import Board, Price
-from fbi.picks.ideas.reasons import Reading, notes
-from fbi.picks.ideas.sheet import Sheet
+from fbi.picks.ideas.reasons import Reading, missing, notes
+from fbi.picks.ideas.sheet import Sheet, obj, whole
 from fbi.picks.ideas.store import Event, Held, MovedBy
 
 FIGURE_SLACK: Final = 0.02
@@ -51,6 +53,50 @@ def who_plays(reading: Reading, sheet: Sheet) -> list[str]:
 def state_of(reading: Reading, sheet: Sheet) -> dict[str, Any]:
     """What an event keeps to be compared with on the next look."""
     return {"who_plays": who_plays(reading, sheet), "lineups": sheet.lineups, "for": list(reading.layers_for), "against": list(reading.layers_against)}
+
+
+HOW: Final = ("out", "bench", "doubt")
+"""How a player who may miss the match is, the heaviest first: he does not play, he does not start, or he is in doubt."""
+
+
+def _each(told: Sequence[str]) -> dict[tuple[str, str], str]:
+    """Each player ``who_plays`` names, with how he is."""
+    out: dict[tuple[str, str], str] = {}
+    for x in told:
+        code, side, names = str(x).split(":", 2)
+        how = {"not_starting": "bench", "doubt": "doubt"}.get(code, "out")
+        for name in names.split("|"):
+            if (was := out.get((side, name))) is None or HOW.index(how) < HOW.index(was):
+                out[side, name] = how
+    return out
+
+
+def _since(sheet: Sheet, side: Side, name: str, was: str) -> str | None:
+    """How a player is who was missing or in doubt and whom the idea does not name any more: a doubt who does not start or is out, one who starts, or one who is off
+    the list. None when he is as he was, or when the line-up does not say."""
+    eleven, scorer = sheet.eleven(side), sheet.scorer(side)
+    here = next((a for a in missing(sheet, side) if a.player == name), None)
+    if here is not None:
+        return "out" if here.out and was != "out" else "bench" if was == "doubt" and not here.out and eleven is not None else None
+    if eleven is None:
+        return "back"
+    listed = obj(obj(sheet.content.get("absences")).get(side)).get("players") or []
+    ids = [whole(p.get("player_id")) for p in listed if isinstance(p, Mapping) and p.get("name") and reading_service.spelled(p["name"]) == name]
+    ids += [scorer.id] if scorer is not None and scorer.name == name else []
+    known = [i for i in ids if i is not None]
+    return None if not known else "starts" if any(i in eleven for i in known) else "bench"
+
+
+def who_is_new(before: Sequence[str], sheet: Sheet, reading: Reading) -> list[dict[str, str]]:
+    """What this look found of who plays that the last one did not know, of the players the idea touches: who is out, who does not start and who is in doubt now; and,
+    of one who was, whether he starts or is off the list."""
+    was, is_ = _each(before), _each(who_plays(reading, sheet))
+    new = {who: how for who, how in is_.items() if was.get(who) != how}
+    for side in SIDES:
+        new |= {(side, name): how for (s, name), before_ in was.items() if s == side and (s, name) not in is_ and (how := _since(sheet, side, name, before_)) is not None}
+    order = (*HOW, "starts", "back")
+    return [{"player": name, "side": side, "team": sheet.team("home" if side == "home" else "away"), "how": how}
+            for (side, name), how in sorted(new.items(), key=lambda x: (order.index(x[1]), x[0]))]
 
 
 def _figure_fails(reading: Reading, price: Price | None, board: Board) -> bool:
@@ -87,6 +133,8 @@ def review(held: Held, choices: Sequence[Choice], sheet: Sheet, board: Board, *,
     detail = state_of(reading, sheet)
     first_with_lineups = sheet.lineups and not held.with_lineups
     news = detail["who_plays"] != held.detail.get("who_plays")
+    if news and (found := who_is_new(held.detail.get("who_plays") or (), sheet, reading)):
+        detail["new"] = found
     moved_by: MovedBy = "alineacion" if first_with_lineups else "noticia" if news else "dato"
     reading_fails = reading.why_not if reading.why_not in ("sin_razones", "en_contra") else None
     if reading.idea.apart and not counts.of_the_count(reading):

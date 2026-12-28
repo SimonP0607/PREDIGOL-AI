@@ -62,7 +62,7 @@ ON CONFLICT (pick_id) DO UPDATE SET at = EXCLUDED.at, p_page = EXCLUDED.p_page, 
 HELD_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.scope, p.known_at, p.kickoff_at, p.market_key, p.selection, p.line, p.odds, p.min_odds, p.p_page,
        e.event, e.moved_by, e.at AS event_at, e.detail,
-       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.moved_by = 'alineacion') AS with_lineups
+       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND (x.moved_by = 'alineacion' OR x.detail->'lineups' = 'true'::jsonb)) AS with_lineups
   FROM intel.idea_picks p
   JOIN LATERAL (SELECT * FROM intel.idea_pick_events e WHERE e.pick_id = p.id ORDER BY e.at DESC, e.id DESC LIMIT 1) e ON true
  WHERE p.fixture_id = %(f)s AND p.version = ANY(%(v)s)
@@ -92,7 +92,7 @@ class Held:
     event_at: datetime
     detail: Mapping[str, Any] = field(default_factory=dict)
     with_lineups: bool = False
-    """Whether it has been looked at with the official line-ups."""
+    """Whether it has been looked at with the official line-ups, or was given with them: then they confirm nothing a quarter of an hour later."""
 
     @property
     def stands(self) -> bool:

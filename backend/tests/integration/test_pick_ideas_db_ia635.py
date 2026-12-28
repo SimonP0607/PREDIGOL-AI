@@ -21,8 +21,8 @@ from fbi.api.cache import clear as clear_cache
 from fbi.api.contracts.intelligence.base import Probability
 from fbi.api.contracts.reading import NarrativeSection, NarrativeSentence, ReadingNarrative
 from fbi.api.deps import get_db
+from fbi.api.services import explanation, idea_picks, market_probs, product, records
 from fbi.api.services import forecast as forecast_service
-from fbi.api.services import idea_picks, market_probs, product, records
 from fbi.api.services import reading as reading_service
 from fbi.api.switches import READER_LINES
 from fbi.market import in_force
@@ -173,12 +173,46 @@ def test_a_price_under_the_least_withdraws_a_pick_and_one_that_is_back_confirms_
 
 def test_the_official_line_ups_confirm_a_pick_or_withdraw_it(match: Match) -> None:
     match.run(AT)
-    lined_up = packet()
-    lined_up["lineups"] = {"confirmed": True, "home": {"starters": [7, *range(100, 110)]}, "away": {"starters": list(range(200, 211))}}
-    match.packet(lined_up, AT + LATER)
+    match.packet(lined_up(), AT + LATER)
     match.run(AT + LATER + timedelta(minutes=5))
     match.run(AT + LATER + timedelta(minutes=20))
     assert match.life() == {n: [("publicado", "pase", None), ("confirmado", "alineacion", None)] for n in ("superior:home", "abierto")}
+
+
+def lined_up(*home: int, base: Callable[[], dict[str, Any]] = packet) -> dict[str, Any]:
+    """The same match with its official line-ups in: the scorer and these of the home side."""
+    c = base()
+    c["lineups"] = {"confirmed": True, "home": {"starters": [7, *home, *range(100, 110 - len(home))]}, "away": {"starters": list(range(200, 211))}}
+    return c
+
+
+def test_a_pick_given_with_the_line_ups_in_is_not_confirmed_with_them_a_quarter_of_an_hour_later(match: Match) -> None:
+    match.packet(lined_up(), AT - timedelta(minutes=30))
+    match.run(AT)
+    assert match.run(AT + timedelta(minutes=15)).rows == 0
+    assert match.life() == {n: [("publicado", "pase", None)] for n in ("superior:home", "abierto")} and all(h.with_lineups for h in store.held(match.db, match.fid))
+
+
+def test_the_line_ups_say_whether_the_one_in_doubt_starts(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    def doubtful() -> dict[str, Any]:
+        c = packet()
+        c["absences"]["home"]["players"] = [{"player_id": 55, "name": "Luke Shaw", "type": "Questionable", "reason": "Injury", "key": True}]
+        return c
+
+    match.packet(doubtful(), AT - timedelta(minutes=30))
+    match.run(AT)
+    first = asked(match, monkeypatch, "/picks", fixture_id=match.fid)["picks"][0]
+    waits = "Falta la alineación oficial y Luke Shaw está en duda: cuando salga, lo volvemos a mirar."
+    assert first["market_key"] == "1X2" and first["why"]["full"]["sentences"][-1]["es"] == waits
+    match.packet(lined_up(55, base=doubtful), AT + LATER)
+    match.run(AT + LATER + timedelta(minutes=5))
+    kept = next(r for r in match.rows("idea_picks") if r["idea"] == "superior:home")
+    assert kept["content"]["text"][-1]["es"] == waits, "what was said is never written over"
+    at, says = AT + LATER + timedelta(minutes=10), f"Confirmado con la alineación oficial: Luke Shaw ({first['home']['name']}) es titular."
+    assert asked(match, monkeypatch, "/picks", at=at, fixture_id=match.fid)["picks"][0]["why"]["full"]["sentences"][-1]["es"] == says
+    sheet = next(p for p in private(match, monkeypatch, f"/matches/{match.fid}/idea-picks", at=at).json()["data"]["picks"]["items"] if p["id"] == kept["id"])
+    assert (sheet["life"][-1]["text"]["es"], sheet["text"][-1]["es"], sheet["stands"]) == (says, says, "confirmado")
+    assert "Luke Shaw" not in str(sheet["risks"]) and sheet["answers"][9]["key"] == "unknown" and "alineaciones" not in str(sheet["answers"][9]["lines"])
 
 
 def test_a_pick_whose_reasons_are_gone_is_withdrawn_and_says_why(match: Match) -> None:
@@ -358,6 +392,34 @@ def test_a_pick_whose_match_started_stays_as_it_was_taken_with_its_result(match:
     assert asked(match, monkeypatch, "/picks", at=after, fixture_id=match.fid)["started"][0]["why"]["full"] is not None
 
 
+def test_every_door_to_why_this_pick_answers_for_the_owner_and_for_nobody_else(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The match's page, the day's cards and the pick's own page ask GET /picks/{id}/explanation: it answers with the pick's own justification while it stands."""
+    def why(at: datetime, *, role: str = "SUPER_ADMIN", mode: str = "on") -> Any:
+        monkeypatch.setenv(job.SWITCH, mode)
+        monkeypatch.setattr(explanation, "clock_now", lambda: at)
+        clear_cache()
+        app = signed_in(create_app(), role)
+        app.dependency_overrides[get_db] = lambda: match.db
+        return TestClient(app, headers=SAME_SITE).get(f"/api/v1/picks/{win['id']}/explanation", params={"preview": "shadow"} if role == "SUPER_ADMIN" else {})
+
+    match.run(AT)
+    win = next(r for r in match.rows("idea_picks") if r["idea"] == "superior:home")
+    soon = AT + timedelta(minutes=30)
+    e = why(soon).json()["data"]
+    assert (e["pick_id"], e["version"], e["market_key"], e["selection"], e["user_status"], e["started"], e["day"]) == (win["id"], "ideas-v1", "1X2", "Home", "EVALUATION", False, None)
+    assert {k: float(e["market"][k]) for k in ("p_model", "published_odds", "odds_now")} == {"p_model": 0.5, "published_odds": 2.05, "odds_now": 2.05} and e["market"]["value_now"] is True
+    told = {s["key"]: [x["text"] for x in s["sentences"]] for s in e["narrative"]["es"]}
+    assert e["narrative"]["level"] == "basic" and list(told) == ["home", "risks"] and len(told["home"]) >= 2
+    assert told["risks"][-1] == "Falta la alineación oficial: cuando salga, lo volvemos a mirar."
+    assert [why(soon, role="USER").status_code, why(soon, mode="shadow").status_code, why(soon, mode="off").status_code] == [404, 404, 404]
+    started = why(KO + timedelta(minutes=20)).json()["data"]
+    assert (started["started"], started["market"]["odds_now"], started["market"]["value_now"]) == (True, None, None)
+    assert [x["text"] for x in started["narrative"]["es"][1]["sentences"]][-1] == "El partido empezó antes de que pudiéramos mirarlo con la alineación oficial."
+    match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
+    match.run(AT + LATER)
+    assert why(AT + LATER + timedelta(minutes=5)).status_code == 404, "one that was withdrawn is on no page"
+
+
 # ── the contract for the pick's own sheet (C-19) ───────────────────────────────────────────────────────────────────────────────────────
 
 def private(match: Match, monkeypatch: pytest.MonkeyPatch, path: str, *, at: datetime, mode: str = "shadow", role: str = "SUPER_ADMIN") -> Any:
@@ -432,9 +494,7 @@ def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> N
 
 def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
     match.run(AT)
-    lined_up = packet()
-    lined_up["lineups"] = {"confirmed": True, "home": {"starters": [7, *range(100, 110)]}, "away": {"starters": list(range(200, 211))}}
-    match.packet(lined_up, AT + LATER)
+    match.packet(lined_up(), AT + LATER)
     missed = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER)
     assert missed["lineups"] == {"of": 2, "right": 0, "share": 0.0, "wrong": [str(r["id"]) for r in match.rows("idea_picks")]} and not missed["met"]
     match.run(AT + LATER + timedelta(minutes=5))

@@ -273,7 +273,11 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     out.append(_said("figure", (
         f"Le damos {pct(price.pct, True)}{houses[0]}; la mejor cuota es {odds(price.odds, True)} y lo justo es {odds(price.least, True)}.",
         f"We give it {pct(price.pct, False)}{houses[1]}; the best price is {odds(price.odds, False)} and the fair one {odds(price.least, False)}."), "P:page"))
-    return [*out, _said("depends", _last(sheet, dangers), "P:lineups")]
+    return [*out, _said("depends", _STUDIED, "P:page") if c.outcome == "estudio" else _said("depends", _last(sheet, dangers), "P:lineups")]
+
+
+_STUDIED: Final[Pair] = (f"Paga más de {odds(cat.HIGHEST, True)}: queda en estudio, para medirlo, y no sale como pick.",
+                         f"It pays over {odds(cat.HIGHEST, False)}: it is kept to be studied and measured, and is not given as a pick.")
 
 
 def _who(price: Price) -> Pair:
@@ -301,12 +305,36 @@ def _last(sheet: Sheet, dangers: Sequence[Mapping[str, Any]]) -> Pair:
     """What the pick still depends on."""
     doubt = next((d for d in dangers if d["code"] == "doubt"), None)
     if sheet.lineups:
-        return "Las alineaciones oficiales ya están y la idea se mantiene.", "The official line-ups are out and the idea stands."
+        return words.LINEUPS_IN
     if doubt is not None:
         name = doubt["params"]["player"]
         return (f"Falta la alineación oficial y {name} está en duda: cuando salga, lo volvemos a mirar.",
                 f"The official line-ups are still to come and {name} is a doubt: when they are out we look at it again.")
-    return "Falta la alineación oficial: cuando salga, lo volvemos a mirar.", "The official line-ups are still to come: when they are out we look at it again."
+    return words.LINEUPS_TO_COME
+
+
+def _gaps(missing: Sequence[str]) -> Pair:
+    """What is not known yet, in one sentence."""
+    gaps = [words.UNKNOWN[g] for g in missing]
+    if not gaps:
+        return "Nada de lo que miramos falta a esta hora.", "Nothing we look at is missing at this time."
+    return sentence(joined([g[0] for g in gaps], True)), sentence(joined([g[1] for g in gaps], False))
+
+
+def with_the_lineups(kept: Mapping[str, Any]) -> dict[str, Any]:
+    """What a pick keeps, told once it has been looked at with the official line-ups: without the players who were in doubt, nor what their coming could change, nor
+    the line-ups among what is not known. What is kept does not change: this is only how it is told from then on."""
+    doubts = [n for n in kept["notes"] if n["code"] == "doubt"]
+    missing = [g for g in kept["unknown"] if g != "lineups"]
+
+    def now_(a: Mapping[str, Any]) -> dict[str, Any]:
+        if a["key"] == "risk":
+            return {**a, **{lang: [x for x in a[lang] if x not in {n[lang] for n in doubts}] for lang in ("es", "en")}}
+        if a["key"] == "changes":  # the price is what can still move it, and it is told last
+            return {**a, **{lang: a[lang][-1:] for lang in ("es", "en")}}
+        return {**a, "es": [_gaps(missing)[0]], "en": [_gaps(missing)[1]]} if a["key"] == "unknown" else dict(a)
+
+    return {**kept, "notes": [n for n in kept["notes"] if n["code"] != "doubt"], "unknown": missing, "answers": [now_(a) for a in kept["answers"]]}
 
 
 def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
@@ -329,7 +357,6 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
     who, says = _who(price), ("dice", "says") if price.houses_in == 1 else ("dicen", "say")
     figure = (sentence(f"{pct(price.pct, True)}{'' if price.houses_pct is None else f', y {who[0]} {says[0]} {pct(price.houses_pct, True)}'}"),
               sentence(f"{pct(price.pct, False)}{'' if price.houses_pct is None else f', and {who[1]} {says[1]} {pct(price.houses_pct, False)}'}"))
-    gaps = [words.UNKNOWN[g] for g in missing]
     answers: list[Pair | tuple[list[str], list[str]]] = [
         ([f"{sentence(chosen['es'])[:-1]}, a {odds(price.odds, True)} en {price.bookmaker}. {'La cotiza una sola casa' if price.books == 1 else f'La dan {price.books} casas'}.",
           f"Cuota mínima: {odds(price.least, True)}."],
@@ -341,8 +368,7 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
         ("No hay noticias confirmadas ni probables que toquen esta idea.", "There is no confirmed or probable news that touches this idea."),
         contrary, figure, risk, changes,
         ("El análisis lleva la hora de los datos del partido, de la cifra y de la cuota.", "The analysis carries the time of the match's data, of the figure and of the price."),
-        (sentence(joined([g[0] for g in gaps], True)), sentence(joined([g[1] for g in gaps], False))) if gaps else
-        ("Nada de lo que miramos falta a esta hora.", "Nothing we look at is missing at this time.")]
+        _gaps(missing)]
     text = justification(c, sheet, against, dangers, seed)
     return {
         "v": VERSION, "words": words.VERSION, "idea": {"name": c.idea.name, "key": c.idea.key, "family": c.idea.family, "side": c.idea.side, "apart": c.idea.apart, "es": idea_es, "en": idea_en},
@@ -358,8 +384,8 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
 # ── every number of the words is one of the data ───────────────────────────────────────────────────────────────────────────────────────
 
 _NUMBER: Final = re.compile(r"\d+(?:[.,]\d+)*")
-_ALWAYS: Final = frozenset({"100", "90", "1.30"})
-"""«de cada 100», «los 90 minutos» and the least price a single pick may have."""
+_ALWAYS: Final = frozenset({"100", "90", "1.30", "3.00"})
+"""«de cada 100», «los 90 minutos», the least price a single pick may have and the one it is only studied from."""
 DATA: Final = ("pick", "alternatives", "reasons", "against", "notes", "news", "leans_on")
 
 

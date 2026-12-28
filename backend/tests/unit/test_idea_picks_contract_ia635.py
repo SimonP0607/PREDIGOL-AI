@@ -67,8 +67,10 @@ NEWS = (news_item("n1", kind="suspension", player="Lucas Prado", es="Lucas Prado
                   en="Mario Soto trained apart", outlet="Diario del Puerto", tier="media"))
 
 
-def event(name: str, by: str = "pase", *, hours: float = 0, page: float = 0.55, odds: float | None = 1.86, reason: str | None = None, lineups: bool = False) -> dict[str, Any]:
-    return {"at": (AT + timedelta(hours=hours)).isoformat(), "event": name, "moved_by": by, "reason": reason, "page": page, "odds": odds, "lineups": lineups, "replaced_by": None}
+def event(name: str, by: str = "pase", *, hours: float = 0, page: float = 0.55, odds: float | None = 1.86, reason: str | None = None, lineups: bool = False,
+          new: list[dict[str, str]] | None = None) -> dict[str, Any]:
+    return {"at": (AT + timedelta(hours=hours)).isoformat(), "event": name, "moved_by": by, "reason": reason, "page": page, "odds": odds, "lineups": lineups, "new": new,
+            "replaced_by": None}
 
 
 def rows(sheet: Sheet, board: Board, *, life: list[dict[str, Any]] | None = None, first: int = 1_000_000_000_101, **more: Any) -> list[dict[str, Any]]:
@@ -115,10 +117,12 @@ def before_the_match() -> c19.IdeaPicksPrivate:
 
 
 def after_the_match() -> c19.IdeaPicksPrivate:
-    """The same match once it is over: one confirmed with the line-ups that won, one withdrawn when its price fell; and one over 3,00 kept to be studied."""
+    """The same match once it is over: one confirmed with the line-ups - who was in doubt started - that won, one withdrawn when its price fell; and one over 3,00 kept
+    to be studied."""
     sheet = sheet_of(invented, news=NEWS, names=NAMES)
     after, ended = KICKOFF + timedelta(hours=3), {"result": "win", "settled_at": KICKOFF + timedelta(hours=2), "reg_goals_home": 0, "reg_goals_away": 2}
-    confirmed = [event("publicado"), event("confirmado", "alineacion", hours=7, odds=1.80, lineups=True)]
+    starts = [{"player": "Mario Soto", "side": "away", "team": NAMES[1], "how": "starts"}]
+    confirmed = [event("publicado"), event("confirmado", "alineacion", hours=7, odds=1.80, lineups=True, new=starts)]
     withdrawn = [event("publicado", page=0.61, odds=1.70), event("retirado", "cuota", hours=5, page=0.61, odds=1.58, reason="precio_corto")]
     win, over = rows(sheet, prices())
     match = grade.Played(0, 2, {"home": {"xg": 0.7, "sot": 3.0}, "away": {"xg": 1.9, "sot": 6.0}}, frozenset({7, 9, 31}), frozenset({7, 9}))

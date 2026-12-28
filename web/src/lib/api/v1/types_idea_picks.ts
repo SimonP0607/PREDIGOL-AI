@@ -144,9 +144,12 @@ export interface IdeaPick {
         pays: boolean;
       }
     | IdeaMissing;
-  /** Four to six; the first leads, `against` goes apart. */
+  /**
+   * Four to six, as it stands now; the first leads, `against` goes apart. The last one (`depends`) says what the pick still waits for and, once it has been
+   * looked at again, how that look ended: «Confirmado con la alineación oficial: Mario Soto (Puerto Azul) es titular.».
+   */
   text: { role: IdeaSentenceRole; es: string; en: string; refs: string[] }[];
-  /** The ten, in their order. */
+  /** The ten, in their order: of the moment it was given and, once it was looked at with the official line-ups, without what they settled. */
   answers: { n: number; key: IdeaQuestion; lines: IdeaWords[] }[];
   reasons: IdeaReason[];
   against: IdeaList<IdeaReason>;

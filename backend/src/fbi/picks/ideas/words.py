@@ -367,19 +367,39 @@ _BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "wit
                                "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}
 
 
-def step(event: str, moved_by: str, reason: str | None, *, price: Any, least: Any, lineups: bool) -> Pair:
-    """A step of a pick's life, as a reader is told it."""
-    by = _BY[moved_by]
+_HOW: Final[dict[str, tuple[Pair, Pair]]] = {
+    "out": (("no juega", "no juegan"), ("is out", "are out")), "bench": (("no sale desde el inicio", "no salen desde el inicio"), ("does not start", "do not start")),
+    "doubt": (("está en duda", "están en duda"), ("is a doubt", "are doubts")), "starts": (("es titular", "son titulares"), ("starts", "start")),
+    "back": (("ya no figura entre las bajas", "ya no figuran entre las bajas"), ("is no longer listed as missing", "are no longer listed as missing"))}
+LINEUPS_TO_COME: Final[Pair] = ("Falta la alineación oficial: cuando salga, lo volvemos a mirar.", "The official line-ups are still to come: when they are out we look at it again.")
+LINEUPS_IN: Final[Pair] = ("Las alineaciones oficiales ya están y la idea se mantiene.", "The official line-ups are out and the idea stands.")
+LINEUPS_NEVER: Final[Pair] = ("El partido empezó antes de que pudiéramos mirarlo con la alineación oficial.", "The match started before we could look at it with the official line-ups.")
+
+
+def who_is_new(new: Sequence[Mapping[str, Any]]) -> Pair | None:
+    """«Lucas Prado (Costa Verde) no juega y Mario Soto (Puerto Azul) es titular»: what a look found of who plays that the last one did not know; None when it was nothing."""
+    groups: dict[tuple[str, str], list[str]] = {}
+    for x in new:
+        groups.setdefault((str(x["how"]), str(x["team"])), []).append(str(x["player"]))
+    told = [tuple(f"{joined(names, i == 0)} ({team}) {_HOW[how][i][len(names) > 1]}" for i in (0, 1)) for (how, team), names in groups.items()]
+    return (joined([t[0] for t in told], True), joined([t[1] for t in told], False)) if told else None
+
+
+def step(event: str, moved_by: str, reason: str | None, *, price: Any, least: Any, lineups: bool, new: Sequence[Mapping[str, Any]] = ()) -> Pair:
+    """A step of a pick's life, as a reader is told it. ``new``: who it found that plays or does not, which the look before did not know."""
+    by, who = _BY[moved_by], who_is_new(new) or ("", "")
+    after = (f": {who[0]}", f": {who[1]}") if who[0] else ("", "")
     if event == "publicado":
         return ("Publicado con la alineación oficial.", "Given with the official line-ups.") if lineups else \
             ("Publicado, a la espera de la alineación oficial.", "Given, waiting for the official line-ups.")
     if event == "cambiado":
-        return f"Cambiado por otro pick de este partido {by[0]}.", f"Changed for another pick of this match {by[1]}."
+        return f"Cambiado por otro pick de este partido {by[0]}{after[0]}.", f"Changed for another pick of this match {by[1]}{after[1]}."
     if event == "confirmado":
         return (f"Confirmado: vuelve a pagar lo justo, {odds(price, True)}.", f"Confirmed: it pays what is fair again, {odds(price, False)}.") if moved_by == "cuota" and price is not None \
-            else (f"Confirmado {by[0]}.", f"Confirmed {by[1]}.")
+            else (f"Confirmado {by[0]}{after[0]}.", f"Confirmed {by[1]}{after[1]}.")
     if reason in _BECAUSE:
-        return f"Retirado {by[0]}: {_BECAUSE[reason][0]}.", f"Withdrawn {by[1]}: {_BECAUSE[reason][1]}."
+        said = tuple(f"{who[i]}; {_BECAUSE[reason][i]}" if who[i] else _BECAUSE[reason][i] for i in (0, 1))
+        return f"Retirado {by[0]}: {said[0]}.", f"Withdrawn {by[1]}: {said[1]}."
     if price is None:
         return "Retirado: la cuota ya no paga lo justo.", "Withdrawn: the price no longer pays what is fair."
     return (f"Retirado: la cuota bajó a {odds(price, True)} y lo justo es {odds(least, True)}.",

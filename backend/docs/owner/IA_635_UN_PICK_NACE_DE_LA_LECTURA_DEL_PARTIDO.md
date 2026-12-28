@@ -101,6 +101,19 @@ El worker pasa cada quince minutos (`pick_ideas`).
 
 No se da un pick nuevo a menos de 20 minutos del inicio. No se le pide nada al proveedor ni a ningún modelo de lenguaje: no hay gasto nuevo.
 
+## Cómo se cuenta después de mirarlo otra vez
+
+Lo guardado no se reescribe. Cada mirada que encuentra algo es un paso nuevo, con su hora, y dice quién es la novedad:
+
+| Paso | Cómo se lee |
+|---|---|
+| Alineación oficial | «Confirmado con la alineación oficial: Mario Soto (Puerto Azul) es titular.» |
+| Noticia de quién juega | «Confirmado tras una novedad sobre quién juega: Mario Soto (Puerto Azul) está en duda.» |
+| Se cae la razón | «Retirado con la alineación oficial: Lucas Prado (Costa Verde) es titular; ya no quedan dos razones de capas distintas.» |
+| La cuota | «Retirado: la cuota bajó a 1,58 y lo justo es 1,64.» |
+
+La justificación termina con de qué depende el pick. Cuando ya se miró otra vez, esa última frase es la del paso, para que nadie lea «falta la alineación oficial» debajo de la alineación oficial. Con la alineación mirada tampoco se cuentan como pendientes las dudas ni las alineaciones. Si el partido empezó antes de poder mirarlo con ella, se dice.
+
 ## Quién lo ve
 
 | `FBI_PICK_IDEAS` | Worker | Vista del dueño | Lector |
@@ -108,6 +121,8 @@ No se da un pick nuevo a menos de 20 minutos del inicio. No se le pide nada al p
 | `off` | Nada | Los picks de antes | Nada |
 | `shadow` | Guarda | Los de antes; el contrato C-19 ya responde en la Admin Console | Nada |
 | `on` | Guarda | Los nuevos, en «Picks», «Ya empezaron» y «Pick del día» | Nada |
+
+«¿Por qué este pick?» contesta también para los nuevos mientras UX dibuja su ficha: `GET /picks/{id}/explanation` lleva su propia justificación, solo para el dueño y solo con `on`. Como la escribe el código y no una IA, la página no dice «Escrito con IA» debajo.
 
 El contrato para UX es **C-19**: la ficha del pick y el pick al final de la crónica. Los ejemplos están en `tests/fixtures/contracts/intelligence/C-19/`.
 

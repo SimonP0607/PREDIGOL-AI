@@ -160,7 +160,8 @@ class Alternative(IntelligenceModel):
 
 
 class Sentence(IntelligenceModel):
-    role: Role = Field(description="idea (it leads), reason, against (what can go wrong: apart), figure, depends.")
+    role: Role = Field(description="idea (it leads), reason, against (what can go wrong: apart), figure, depends (the last one: what it still waits for and, once it has been "
+                                   "looked at again, how that look ended).")
     es: str = Field(min_length=1)
     en: str = Field(min_length=1)
     refs: list[str] = Field(description="What it rests on; empty for a sentence that says that nothing was found.")
@@ -180,7 +181,7 @@ class Step(IntelligenceModel):
     at: UtcDatetime
     event: Event
     moved_by: MovedBy
-    text: Words = Field(description="«Confirmado con la alineación oficial», «Retirado: la cuota bajó a 1,70 y lo justo es 1,82».")
+    text: Words = Field(description="«Confirmado con la alineación oficial: Mario Soto (Puerto Azul) es titular», «Retirado: la cuota bajó a 1,70 y lo justo es 1,82».")
     pct: int | Missing
     odds: float | Missing
 
@@ -210,8 +211,9 @@ class IdeaPick(IntelligenceModel):
     evidence: Evidence
     selection: Selection
     now: Now | Missing = Field(description="``sin_datos`` once the match has started.")
-    text: list[Sentence] = Field(min_length=4, max_length=6)
-    answers: list[Answer] = Field(min_length=ANSWERS, max_length=ANSWERS)
+    text: list[Sentence] = Field(min_length=4, max_length=6, description="Its justification, as it stands now.")
+    answers: list[Answer] = Field(min_length=ANSWERS, max_length=ANSWERS, description="Of the moment it was given; once it has been looked at with the official line-ups, without "
+                                                                                        "what they settled: who was in doubt, who might be missing.")
     reasons: list[Reason] = Field(min_length=2)
     against: ItemList[Reason] = Field(description="Empty: the layers that were looked at have nothing against it (``sin_datos``), as the fifth answer says.")
     risks: ItemList[Risk]

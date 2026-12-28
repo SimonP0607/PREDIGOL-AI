@@ -122,8 +122,8 @@
           },
           {
             "role": "depends",
-            "es": "Falta la alineación oficial y Mario Soto está en duda: cuando salga, lo volvemos a mirar.",
-            "en": "The official line-ups are still to come and Mario Soto is a doubt: when they are out we look at it again.",
+            "es": "Confirmado con la alineación oficial: Mario Soto (Puerto Azul) es titular.",
+            "en": "Confirmed with the official line-ups: Mario Soto (Puerto Azul) starts.",
             "refs": [
               "P:lineups"
             ]
@@ -235,10 +235,6 @@
                 "en": "The price pays 2% more than fair."
               },
               {
-                "es": "Mario Soto, titular de Puerto Azul, está en duda.",
-                "en": "Mario Soto, Puerto Azul's regular starter, is a doubt."
-              },
-              {
                 "es": "Puerto Azul juega a 1.200 km de su estadio.",
                 "en": "Puerto Azul play 1,200 km from their ground."
               }
@@ -248,10 +244,6 @@
             "n": 8,
             "key": "changes",
             "lines": [
-              {
-                "es": "Que falte Iván Ferro en Puerto Azul: lleva 7 goles en sus últimos 10 partidos.",
-                "en": "Iván Ferro missing for Puerto Azul: 7 goals in the last 10 matches."
-              },
               {
                 "es": "Que la cuota baje de 1,82: por debajo ya no paga lo justo.",
                 "en": "The price falling under 1.82: below it, it no longer pays what is fair."
@@ -273,8 +265,8 @@
             "key": "unknown",
             "lines": [
               {
-                "es": "Las alineaciones oficiales.",
-                "en": "The official line-ups."
+                "es": "Nada de lo que miramos falta a esta hora.",
+                "en": "Nothing we look at is missing at this time."
               }
             ]
           }
@@ -350,13 +342,6 @@
         },
         "risks": {
           "items": [
-            {
-              "code": "doubt",
-              "text": {
-                "es": "Mario Soto, titular de Puerto Azul, está en duda.",
-                "en": "Mario Soto, Puerto Azul's regular starter, is a doubt."
-              }
-            },
             {
               "code": "trip",
               "text": {
@@ -435,8 +420,8 @@
             "event": "confirmado",
             "moved_by": "alineacion",
             "text": {
-              "es": "Confirmado con la alineación oficial.",
-              "en": "Confirmed with the official line-ups."
+              "es": "Confirmado con la alineación oficial: Mario Soto (Puerto Azul) es titular.",
+              "en": "Confirmed with the official line-ups: Mario Soto (Puerto Azul) starts."
             },
             "pct": 55,
             "odds": 1.8
@@ -577,8 +562,8 @@
           },
           {
             "role": "depends",
-            "es": "Falta la alineación oficial y Mario Soto está en duda: cuando salga, lo volvemos a mirar.",
-            "en": "The official line-ups are still to come and Mario Soto is a doubt: when they are out we look at it again.",
+            "es": "Retirado: la cuota bajó a 1,58 y lo justo es 1,64.",
+            "en": "Withdrawn: the price fell to 1.58 and the fair one is 1.64.",
             "refs": [
               "P:lineups"
             ]
@@ -1228,10 +1213,10 @@
           },
           {
             "role": "depends",
-            "es": "Falta la alineación oficial y Mario Soto está en duda: cuando salga, lo volvemos a mirar.",
-            "en": "The official line-ups are still to come and Mario Soto is a doubt: when they are out we look at it again.",
+            "es": "Paga más de 3,00: queda en estudio, para medirlo, y no sale como pick.",
+            "en": "It pays over 3.00: it is kept to be studied and measured, and is not given as a pick.",
             "refs": [
-              "P:lineups"
+              "P:page"
             ]
           }
         ],

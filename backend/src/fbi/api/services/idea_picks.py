@@ -16,13 +16,12 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, told
+from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, step, text, told
 from fbi.api.switches import pick_ideas_kept
 from fbi.core import side_names
 from fbi.core.clock import now
-from fbi.picks.ideas import words
+from fbi.picks.ideas import answers, words
 from fbi.picks.ideas.catalogue import BY_NAME, FRONT, VERSION
-from fbi.picks.ideas.prices import least_odds
 from fbi.statmath import formulas as fx
 
 STARTED_FOR: Final = timedelta(hours=36)
@@ -36,7 +35,7 @@ SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.ma
        c.id AS competition_id, c.name AS competition_name,
        n.at AS now_at, n.p_page AS now_page, n.odds AS now_odds, n.bookmaker AS now_bookmaker,
        (SELECT jsonb_agg(jsonb_build_object('at', x.at, 'event', x.event, 'moved_by', x.moved_by, 'reason', x.reason, 'page', x.p_page, 'odds', x.odds,
-                                            'lineups', x.detail->'lineups', 'replaced_by', x.replaced_by) ORDER BY x.at, x.id)
+                                            'lineups', x.detail->'lineups', 'new', x.detail->'new', 'replaced_by', x.replaced_by) ORDER BY x.at, x.id)
           FROM intel.idea_pick_events x WHERE x.pick_id = p.id) AS life,
        (SELECT jsonb_agg(jsonb_build_object('speaks', g.speaks, 'place', g.place, 'code', g.code, 'went', g.went, 'seen', g.seen)) FROM intel.idea_reason_grades g
          WHERE g.pick_id = p.id) AS grades,
@@ -96,10 +95,8 @@ def stands(life: list[Mapping[str, Any]]) -> c19.Stands:
     return "confirmado" if any(e["lineups"] for e in life) else "a_la_espera"
 
 
-def _step(e: Mapping[str, Any]) -> c19.Step:
-    page = None if e["page"] is None else float(e["page"])
-    es, en = words.step(str(e["event"]), str(e["moved_by"]), e["reason"], price=e["odds"], least=None if page is None else least_odds(page), lineups=bool(e["lineups"]))
-    return c19.Step(at=e["at"], event=e["event"], moved_by=e["moved_by"], text=c19.Words(es=es, en=en), pct=_pct(page), odds=_odds(e["odds"]))
+def _step(e: Mapping[str, Any], of: side_names.Marks) -> c19.Step:
+    return c19.Step(at=e["at"], event=e["event"], moved_by=e["moved_by"], text=_words(*step(e), of), pct=_pct(e["page"]), odds=_odds(e["odds"]))
 
 
 def _result(r: Row) -> c19.Result | Missing:
@@ -128,8 +125,9 @@ def _reasons(r: Row, speaks: str, rows: list[Mapping[str, Any]], of: side_names.
 
 def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickPrivate:
     """One pick, as it was given, with its life and what it is worth now."""
-    kept, of = r["content"], _marks(r)
-    chosen, life = kept["pick"], r["life"]
+    life, of = r["life"], _marks(r)
+    kept = answers.with_the_lineups(r["content"]) if any(e["lineups"] for e in life) else r["content"]  # as it is told since then: what is kept does not change
+    chosen, started = kept["pick"], r["kickoff_at"] <= moment
     clv = (r["closing"] or {}).get("clv")
     selection = c19.SelectionPrivate(
         market_key=r["market_key"], selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
@@ -137,14 +135,15 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
                               evaluation_version=NOTHING, interval=NOTHING),
         houses=NOTHING if chosen["houses_pct"] is None else c19.Houses(pct=chosen["houses_pct"], books=max(1, int(chosen["houses_in"]))), odds=float(r["odds"]),
         bookmaker=r["bookmaker"], books=int(r["houses"]), price_at=r["price_at"], least_odds=float(r["min_odds"]), second_odds=_odds(r["second_odds"]))
-    current: c19.Now | Missing = NOTHING if r["now_at"] is None or r["kickoff_at"] <= moment else c19.Now(
+    current: c19.Now | Missing = NOTHING if r["now_at"] is None or started else c19.Now(
         at=r["now_at"], pct=_pct(r["now_page"]), odds=_odds(r["now_odds"]), bookmaker=r["now_bookmaker"] or NOTHING,
         pays=r["now_odds"] is not None and r["now_odds"] >= r["min_odds"])
     return c19.IdeaPickPrivate(
         id=int(r["id"]), match=c19.Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=Ref(id=int(r["competition_id"]), name=r["competition_name"]),
                                          home=Ref(id=int(r["home_id"]), name=r["home_name"]), away=Ref(id=int(r["away_id"]), name=r["away_name"])),
         idea=_idea(str(r["idea"]), r, of), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
-        now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"]) for s in kept["text"]],
+        now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"])
+                           for s in text(kept, life[-1], started=started and r["scope"] == "pick")],  # nobody looks again at one that is only studied
         answers=[c19.Answer(n=a["n"], key=a["key"], lines=[_words(es, en, of) for es, en in zip(a["es"], a["en"], strict=True)]) for a in kept["answers"]],
         reasons=_reasons(r, "for", kept["reasons"], of), against=_list(c19.Reason, _reasons(r, "against", kept["against"], of)),
         risks=_list(c19.Risk, [c19.Risk(code=x["code"], text=_words(x["es"], x["en"], of)) for x in kept["notes"]]),
@@ -152,7 +151,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
                               for n in kept["news"]]),
         alternatives=_list(c19.Alternative, [c19.Alternative(role=a["role"], label=_words(a["es"], a["en"], of), pct=int(a["pct"]), odds=a["odds"]) for a in kept["alternatives"]]),
         times=c19.Times(given_at=r["known_at"], data_at=kept["times"]["data_at"], figure_at=r["p_page_at"], price_at=r["price_at"]),
-        life=[_step(e) for e in life], replaced_by=next((int(e["replaced_by"]) for e in reversed(life) if e["replaced_by"]), NOTHING), related=_list(int, list(related)), result=_result(r),
+        life=[_step(e, of) for e in life], replaced_by=next((int(e["replaced_by"]) for e in reversed(life) if e["replaced_by"]), NOTHING), related=_list(int, list(related)), result=_result(r),
         strength=int(r["strength"]), layers_for=kept["layers_for"], layers_against=kept["layers_against"], closing_value_pct=NOTHING if clv is None else round(float(clv) * 100, 1))
 
 

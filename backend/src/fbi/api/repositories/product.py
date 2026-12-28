@@ -105,20 +105,24 @@ SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """,
  ORDER BY f.kickoff_at DESC, f.id, p.ev DESC, p.id
 """
 
-_IDEA_LIFE = """
-  JOIN LATERAL (SELECT x.event, x.moved_by, x.reason, x.at FROM intel.idea_pick_events x WHERE x.pick_id = p.id {before}
+IDEA_LIFE = """
+  JOIN LATERAL (SELECT x.event, x.moved_by, x.reason, x.at, x.p_page, x.odds, x.detail->'lineups' AS lineups, x.detail->'new' AS new
+                  FROM intel.idea_pick_events x WHERE x.pick_id = p.id {before}
                  ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true
 """
 """How a pick stands: what its last event says (IA-635); of a match that has started, the last one before it did."""
+IDEA_STEP = """jsonb_build_object('at', e.at, 'event', e.event, 'moved_by', e.moved_by, 'reason', e.reason, 'page', e.p_page, 'odds', e.odds,
+       'lineups', e.lineups, 'new', e.new) AS step"""
+"""That last event, as the life of a pick tells its steps (``idea_board.step``)."""
 
 IDEA_PICKS = """
 SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """, th.is_national AS home_is_national,
        p.idea, p.family, p.market_key, p.selection, p.line, p.strength, p.band, p.known_at, p.p_page, p.p_houses, p.odds, p.min_odds, p.bookmaker, p.price_at,
-       p.content, e.event, n.p_page AS now_page, n.p_houses AS now_houses, n.odds AS now_odds, n.bookmaker AS now_bookmaker, n.price_at AS now_price_at,
+       p.content, e.event, """ + IDEA_STEP + """, n.p_page AS now_page, n.p_houses AS now_houses, n.odds AS now_odds, n.bookmaker AS now_bookmaker, n.price_at AS now_price_at,
        n.pick_id IS NOT NULL AS looked
   FROM intel.idea_picks p
   JOIN core.fixtures f ON f.id = p.fixture_id
-""" + _BADGE_JOINS + _IDEA_LIFE.format(before="") + """
+""" + _BADGE_JOINS + IDEA_LIFE.format(before="") + """
   LEFT JOIN intel.idea_pick_now n ON n.pick_id = p.id
  WHERE p.scope = 'pick' AND e.event IN ('publicado', 'confirmado')
    AND f.kickoff_at >= %(now)s AND f.kickoff_at < %(until)s AND (%(fixture)s::bigint IS NULL OR f.id = %(fixture)s)
@@ -129,12 +133,12 @@ SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """, th.is_national AS hom
 IDEA_STARTED = """
 SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """, th.is_national AS home_is_national, f.status_short,
        p.idea, p.family, p.market_key, p.selection, p.line, p.strength, p.known_at AS created_at, p.price_at AS taken_at, p.odds AS odds_taken, p.bookmaker,
-       p.p_page AS p_model, coalesce(p.p_houses, p.p_page) AS p_market, p.content,
+       p.p_page AS p_model, coalesce(p.p_houses, p.p_page) AS p_market, p.content, """ + IDEA_STEP + """,
        ls.elapsed AS live_minute, ls.extra AS live_extra, ls.goals_home AS live_home, ls.goals_away AS live_away,
        r.reg_goals_home AS score_home, r.reg_goals_away AS score_away, pr.status AS result_status, pr.profit_units, pr.settled_at
   FROM intel.idea_picks p
   JOIN core.fixtures f ON f.id = p.fixture_id
-""" + _BADGE_JOINS + _IDEA_LIFE.format(before="AND x.at < f.kickoff_at") + """
+""" + _BADGE_JOINS + IDEA_LIFE.format(before="AND x.at < f.kickoff_at") + """
   LEFT JOIN core.fixture_results r ON r.fixture_id = p.fixture_id
   LEFT JOIN LATERAL (SELECT x.status, x.profit_units, x.settled_at FROM intel.idea_pick_results x WHERE x.pick_id = p.id
                       ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) pr ON true
