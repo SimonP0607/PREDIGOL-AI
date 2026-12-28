@@ -827,6 +827,23 @@ main:has([role="status"][aria-busy="true"]) + footer {
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* a chart draws itself once: its line from the left, its shade and its bars from the zero (UX-573) */
+@keyframes chart-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes chart-fill {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes chart-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 @keyframes motion-fade-in {
   from {
     opacity: 0;

@@ -1,21 +1,14 @@
 /**
- * «Subidas y bajadas» of a market, loaded only when a reader opens it (React.lazy): recharts never travels in the page's own bundle
- * (plan Cuotas, E17). One selection a row: in words - what it pays now, and from where it came - and its line beside them, on a shared
- * time axis and each with its own price range (a favourite at 1,20 and an outsider at 19,50 cannot share one).
+ * «Subidas y bajadas» of a market, loaded only when a reader opens it (React.lazy; plan Cuotas, E17). One selection a row: in words - what it
+ * pays now, and from where it came - and its line beside them, on a shared time axis and each with its own price range (a favourite at 1,20
+ * and an outsider at 19,50 cannot share one).
  */
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { t } from "../oddsText";
 import { fmtSignedPct, formatOdds } from "@/lib/i18n/format";
 import { dayKey, formatDate, formatDay, formatTime } from "@/lib/time";
+import { linePath } from "@/components/charts/geometry";
+import { AXIS, Plot } from "@/components/charts/Plot";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { t as r } from "@/components/analytics/stats/readText";
@@ -32,36 +25,13 @@ const stamp = (v: number) => `${formatDate(v)} ${formatTime(v)}`;
 const ROOM_FOR_WEEKDAYS = 150;
 
 /** The first and the last instant, each inside its end of the axis: centred on it, the chart cut the last one in half (UX-436). */
-function EndTick({
-  x,
-  y,
-  index,
-  payload,
-  width,
-  sameDay,
-}: {
-  x?: number;
-  y?: number;
-  index?: number;
-  payload?: { value: number };
-  /** The axis' own, from the chart. */
-  width?: number;
-  sameDay: boolean;
-}) {
-  if (!payload) return null;
-  const date = width !== undefined && width < ROOM_FOR_WEEKDAYS ? formatDay : formatDate;
-  return (
-    <text
-      x={x}
-      y={y}
-      dy="0.71em"
-      textAnchor={index === 0 ? "start" : "end"}
-      fontSize={12}
-      fill="var(--color-subtle-foreground)"
-    >
-      {sameDay ? formatTime(payload.value) : date(payload.value)}
-    </text>
-  );
+function ends(extent: [number, number], width: number) {
+  const sameDay = dayKey(extent[0]) === dayKey(extent[1]);
+  const said = sameDay ? formatTime : width < ROOM_FOR_WEEKDAYS ? formatDay : formatDate;
+  return [
+    { at: 0, label: said(extent[0]), anchor: "start" as const },
+    { at: 1, label: said(extent[1]), anchor: "end" as const },
+  ];
 }
 
 export interface ChartLine {
@@ -105,7 +75,7 @@ export default function MovementChart({
   lines: readonly ChartLine[];
   extent: [number, number];
 }) {
-  const sameDay = dayKey(extent[0]) === dayKey(extent[1]);
+  const at = (instant: number) => (instant - extent[0]) / (extent[1] - extent[0] || 1);
   const reading = movementReading(lines);
   if (!reading) return null;
   return (
@@ -127,54 +97,46 @@ export default function MovementChart({
             >
               <Words line={l} />
               <div aria-hidden className="h-24">
-                <ResponsiveContainer width="100%" height="100%">
-                  {/* hidden from a screen reader, which has the table below: the keyboard does not stop on it either */}
-                  <LineChart
-                    data={l.points}
-                    margin={{ top: 8, right: 6, bottom: 0, left: 0 }}
-                    accessibilityLayer={false}
-                  >
-                    <CartesianGrid vertical={false} stroke="var(--color-border)" />
-                    <XAxis
-                      dataKey="t"
-                      type="number"
-                      scale="time"
-                      domain={extent}
-                      ticks={extent}
-                      interval={0}
-                      height={18}
-                      tickLine={false}
-                      axisLine={{ stroke: "var(--color-border-strong)" }}
-                      tick={<EndTick sameDay={sameDay} />}
-                    />
-                    <YAxis
-                      dataKey="odds"
-                      type="number"
-                      domain={domain}
-                      ticks={oddsTicks(domain)}
-                      allowDataOverflow
-                      width={42}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v: number) => formatOdds(v)}
-                      tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-                    />
-                    <Tooltip
-                      content={<PointTip />}
-                      cursor={{ stroke: "var(--color-border-strong)", strokeWidth: 1 }}
-                      isAnimationActive={false}
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="odds"
-                      stroke={LINE}
-                      strokeWidth={2}
-                      isAnimationActive={false}
-                      dot={l.points.length <= 8 ? { r: 3, fill: LINE, stroke: SURFACE } : false}
-                      activeDot={{ r: 4, fill: LINE, stroke: SURFACE, strokeWidth: 2 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                {/* a screen reader has the table below; the keyboard does not stop on it either */}
+                <Plot
+                  margin={{ top: 8, right: 6, bottom: 22, left: 0 }}
+                  y={{ domain, ticks: oddsTicks(domain), format: formatOdds, width: 42 }}
+                  xTicks={(width) => ends(extent, width)}
+                  spots={l.points.map((p) => at(p.t))}
+                  tip={(i) => <PointTip point={l.points[i]!} />}
+                >
+                  {(scale, spot) => (
+                    <>
+                      <line
+                        x1={scale.left}
+                        x2={scale.right}
+                        y1={scale.bottom}
+                        y2={scale.bottom}
+                        stroke={AXIS}
+                      />
+                      <path
+                        d={linePath(l.points.map((p) => [scale.x(at(p.t)), scale.y(p.odds)]))}
+                        fill="none"
+                        stroke={LINE}
+                        strokeWidth={2}
+                        strokeLinejoin="round"
+                      />
+                      {l.points.map((p, i) =>
+                        l.points.length <= 8 || i === spot ? (
+                          <circle
+                            key={p.t}
+                            cx={scale.x(at(p.t))}
+                            cy={scale.y(p.odds)}
+                            r={i === spot ? 4 : 3}
+                            fill={LINE}
+                            stroke={SURFACE}
+                            strokeWidth={i === spot ? 2 : 1}
+                          />
+                        ) : null,
+                      )}
+                    </>
+                  )}
+                </Plot>
               </div>
               {/* What the line draws, as a table for a screen reader. */}
               <div className="sr-only">
@@ -206,20 +168,12 @@ export default function MovementChart({
   );
 }
 
-function PointTip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: readonly { payload?: unknown }[];
-}) {
-  const point = payload?.[0]?.payload as MovePoint | undefined;
-  if (!active || !point) return null;
+function PointTip({ point }: { point: MovePoint }) {
   return (
-    <div className="rounded-md border border-border-strong bg-popover px-2.5 py-1.5 shadow-lg">
+    <>
       <div className="numeric text-sm font-semibold text-foreground">{formatOdds(point.odds)}</div>
       <div className="text-small text-muted-foreground">{point.bookmaker}</div>
       <div className="numeric text-small text-muted-foreground">{stamp(point.t)}</div>
-    </div>
+    </>
   );
 }

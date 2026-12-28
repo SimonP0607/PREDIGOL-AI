@@ -2,18 +2,8 @@
  * The small figures of plan EA: the xG line with its moving mean (catalogue n.º 11), the game-state bar (n.º 4), the last-five
  * strip of a player (V2·2) and his minutes of the last ten, the volume x accuracy scatter of a position (n.º 8) and the halves.
  */
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ZAxis,
-} from "recharts";
+import { linePath, namesUnder, niceTicks, type Point } from "@/components/charts/geometry";
+import { Plot, TipRow } from "@/components/charts/Plot";
 import { t } from "@/lib/i18n";
 import { localDecimalText, localFixed } from "@/lib/i18n/format";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
@@ -28,16 +18,6 @@ import { cn } from "@/lib/utils";
 import { roundTicks } from "./axes";
 import { figName, num } from "./format";
 
-const tooltipStyle = {
-  contentStyle: {
-    background: "var(--color-card)",
-    border: "1px solid var(--color-border-strong)",
-    borderRadius: 8,
-    fontSize: 12,
-  },
-  labelStyle: { color: "var(--color-muted-foreground)" },
-} as const;
-
 /** A number of an axis, as it comes («2.85»), with the reader's decimal mark: «2,85». */
 const axisNumber = (v: number): string => localDecimalText(String(v));
 
@@ -49,55 +29,68 @@ export function XgLine({ series, testId }: { series: MatchPoint[]; testId?: stri
     a: isMissing(p.xg_against_avg5) ? null : p.xg_against_avg5,
   }));
   const ticks = roundTicks(data.flatMap((d) => [d.f, d.a]));
+  const at = (i: number) => (data.length > 1 ? i / (data.length - 1) : 0.5);
+  const lines = [
+    { key: "a", name: t("stats.xgAgainst"), color: "var(--color-negative)", width: 2 },
+    { key: "f", name: t("stats.xgFor"), color: "var(--color-primary)", width: 2.5 },
+  ] as const;
+  const said = (v: number | null) => (v === null ? "—" : localFixed(v, 2));
   return (
     <div data-testid={testId}>
       <div className="h-44 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={data}
-            margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
-            accessibilityLayer
-          >
-            <CartesianGrid stroke="var(--color-border)" vertical={false} />
-            <XAxis
-              dataKey="i"
-              tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-              tickLine={false}
-            />
-            <YAxis
-              domain={[0, ticks.at(-1) ?? 1]}
-              ticks={ticks}
-              interval={0}
-              tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-              tickFormatter={axisNumber}
-              tickLine={false}
-              width={30}
-            />
-            <Tooltip
-              {...tooltipStyle}
-              labelFormatter={(_, p) => String(p?.[0]?.payload?.opponent ?? "")}
-              formatter={(v: unknown, name: unknown) => [localFixed(Number(v), 2), String(name)]}
-            />
-            <Line
-              type="monotone"
-              dataKey="f"
-              name={t("stats.xgFor")}
-              stroke="var(--color-primary)"
-              strokeWidth={2.5}
-              dot={false}
-              connectNulls
-            />
-            <Line
-              type="monotone"
-              dataKey="a"
-              name={t("stats.xgAgainst")}
-              stroke="var(--color-negative)"
-              strokeWidth={2}
-              dot={false}
-              connectNulls
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        <Plot
+          label={t("stats.xgTitle")}
+          margin={{ top: 6, right: 8, bottom: 24, left: 0 }}
+          y={{ domain: [0, ticks.at(-1) ?? 1], ticks, format: axisNumber, width: 30 }}
+          xTicks={(width) =>
+            namesUnder(
+              data.map((d) => String(d.i)),
+              at,
+              width,
+              10,
+            )
+          }
+          spots={data.map((_, i) => at(i))}
+          tip={(i) => (
+            <>
+              <p className="text-muted-foreground">{data[i]!.opponent}</p>
+              {[...lines].reverse().map((l) => (
+                <TipRow key={l.key} color={l.color} name={l.name} value={said(data[i]![l.key])} />
+              ))}
+            </>
+          )}
+        >
+          {(scale, spot) =>
+            lines.map((l) => {
+              const points = data.flatMap((d, i): Point[] =>
+                d[l.key] === null ? [] : [[scale.x(at(i)), scale.y(d[l.key]!)]],
+              );
+              const here = spot === null ? null : data[spot]![l.key];
+              return (
+                <g key={l.key}>
+                  <path
+                    d={linePath(points, true)}
+                    fill="none"
+                    stroke={l.color}
+                    strokeWidth={l.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {here !== null ? (
+                    <circle
+                      cx={scale.x(at(spot!))}
+                      cy={scale.y(here)}
+                      r={4}
+                      fill={l.color}
+                      stroke="var(--color-card)"
+                      strokeWidth={2}
+                    />
+                  ) : null}
+                </g>
+              );
+            })
+          }
+        </Plot>
       </div>
       <div className="sr-only">
         <table>
@@ -305,50 +298,54 @@ export function VolumeAccuracy({
   players: { name: string; point: ScatterPoint | null; color: string }[];
   testId?: string;
 }) {
+  const cloud = [
+    ...background.map((point) => ({ point, name: null, color: "var(--color-border-strong)" })),
+    ...players.flatMap((p) => (p.point ? [{ ...p, point: p.point }] : [])),
+  ].sort((a, b) => a.point.shots_per90 - b.point.shots_per90);
+  const across = niceTicks(cloud.map((c) => c.point.shots_per90));
+  const most = across.at(-1) ?? 1;
+  const at = (v: number) => v / most;
   return (
     <div data-testid={testId}>
       <div className="h-56 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 8, right: 10, left: -12, bottom: 4 }} accessibilityLayer>
-            <CartesianGrid stroke="var(--color-border)" />
-            <XAxis
-              type="number"
-              dataKey="shots_per90"
-              name={t("stats.scatterX")}
-              tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-              tickFormatter={axisNumber}
-            />
-            <YAxis
-              type="number"
-              dataKey="on_target_pct"
-              name={t("stats.scatterY")}
-              domain={[0, 100]}
-              tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-            />
-            <ZAxis range={[28, 28]} />
-            <Tooltip
-              {...tooltipStyle}
-              formatter={(v: unknown, name: unknown) => [axisNumber(Number(v)), String(name)]}
-            />
-            <Scatter
-              data={background}
-              fill="var(--color-border-strong)"
-              isAnimationActive={false}
-            />
-            {players.map((p) =>
-              p.point ? (
-                <Scatter
-                  key={p.name}
-                  name={p.name}
-                  data={[p.point]}
-                  fill={p.color}
-                  shape="circle"
-                  isAnimationActive={false}
+        <Plot
+          label={t("stats.scatterTitle")}
+          margin={{ top: 8, right: 10, bottom: 24, left: 0 }}
+          y={{ domain: [0, 100], ticks: [0, 25, 50, 75, 100], format: axisNumber, width: 34 }}
+          xTicks={() => across.map((v) => ({ at: at(v), label: axisNumber(v) }))}
+          verticals
+          cursor="none"
+          spots={cloud.map((c) => at(c.point.shots_per90))}
+          heights={cloud.map((c) => c.point.on_target_pct)}
+          tip={(i) => {
+            const { point, name } = cloud[i]!;
+            return (
+              <>
+                {name ? <p className="font-semibold">{name}</p> : null}
+                <TipRow name={t("stats.scatterX")} value={axisNumber(point.shots_per90)} />
+                <TipRow name={t("stats.scatterY")} value={axisNumber(point.on_target_pct)} />
+              </>
+            );
+          }}
+        >
+          {(scale, spot) =>
+            // the players compared go over the rest, and with a ring: they are what the chart is for
+            cloud
+              .map((c, i) => ({ ...c, i }))
+              .sort((a, b) => Number(a.name !== null) - Number(b.name !== null))
+              .map(({ point, name, color, i }) => (
+                <circle
+                  key={i}
+                  cx={scale.x(at(point.shots_per90))}
+                  cy={scale.y(point.on_target_pct)}
+                  r={(name ? 5 : 3) + (spot === i ? 1.5 : 0)}
+                  fill={color}
+                  stroke={name || spot === i ? "var(--color-card)" : "none"}
+                  strokeWidth={2}
                 />
-              ) : null,
-            )}
-          </ScatterChart>
-        </ResponsiveContainer>
+              ))
+          }
+        </Plot>
       </div>
       <div className="sr-only">
         <table>
