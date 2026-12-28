@@ -20,6 +20,7 @@ import { Block } from "./ProfileBlock";
 import { formPoints, formSummary, playedMatches } from "./playerModel";
 import { nextOf, playerNextApi, stateFor, type PlayerState } from "./playerNext";
 import { t } from "./profileText";
+import { useOfWomen } from "@/product/shared/Women";
 
 const LOOK = {
   disponible: { icon: CircleCheck, tone: "text-positive" },
@@ -31,6 +32,7 @@ const LOOK = {
 /** «Apto»: the provider's report of absences was read and he is not in it. Whoever else says something is named. */
 export function StateTile({ state }: { state: PlayerState }) {
   const { icon: Icon, tone } = LOOK[state.status];
+  const her = useOfWomen();
   const said =
     state.basis === "proveedor"
       ? ts(`matchsheets.nextMatch.${state.status === "disponible" ? "notListed" : "listed"}`)
@@ -47,7 +49,7 @@ export function StateTile({ state }: { state: PlayerState }) {
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-semibold">
           <Icon aria-hidden className={cn("h-4 w-4 shrink-0", tone)} />
-          {ts(`matchsheets.nextMatch.state.${state.status}`)}
+          {her(ts(`matchsheets.nextMatch.state.${state.status}`))}
         </p>
         {state.basis === "proveedor" ? null : (
           <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-micro font-semibold text-foreground-soft">

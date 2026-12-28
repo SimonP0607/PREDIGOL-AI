@@ -18,10 +18,19 @@ import { PAGE } from "./hubApi";
 import { cellText, COLUMNS, SHORT_IN_GREY } from "./hubModel";
 import { t } from "./hubText";
 import { PlayerLink } from "./pieces";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 /** «Delantero»; on a phone «Del.», as lámina J01 has it: «Frosinone · Centroc…» was cut (UX-438). */
-function Place({ position, short }: { position: PositionKey; short: boolean }) {
-  const whole = tp(`playerprofile.position.${position}`);
+function Place({
+  position,
+  short,
+  women,
+}: {
+  position: PositionKey;
+  short: boolean;
+  women: boolean;
+}) {
+  const whole = ofWomen(tp(`playerprofile.position.${position}`), women);
   if (!short) return <>{whole}</>;
   return (
     <abbr title={whole} className="no-underline">
@@ -131,7 +140,13 @@ export function ExploreTable({
                       {r.team?.name}
                       {/* never a position alone in its line: it goes with the club's last word */}
                       {r.team?.name && r.position ? "\u00a0·\u00a0" : null}
-                      {r.position ? <Place position={r.position} short={!tablet} /> : null}
+                      {r.position ? (
+                        <Place
+                          position={r.position}
+                          short={!tablet}
+                          women={womenSide(r.team?.name)}
+                        />
+                      ) : null}
                     </span>
                   </PlayerLink>
                 </th>

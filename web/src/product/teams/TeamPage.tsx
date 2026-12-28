@@ -60,6 +60,7 @@ import { venuePlace } from "@/product/shared/venue";
 import { MissingPage } from "@/product/shared/MissingPage";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
+import { OfSide, useOfWomen } from "@/product/shared/Women";
 
 /** «Estadísticas», with the charts' library, comes when it is opened (UX-364). */
 const TeamStatsHub = onDemand(
@@ -594,16 +595,17 @@ function Squad({
   report: ClubExtras["report"];
 }) {
   const q = useQuery(live.players({ team_id: teamId }));
+  const her = useOfWomen();
   const players = q.data?.data ?? [];
   const states = new Map(report?.absences.map((a) => [a.player_id, a.status as AbsenceState]));
   return (
     <Block
-      title={title}
+      title={her(title)}
       icon={<Users className="h-4 w-4" />}
       right={
         players.length > 0 ? (
           <span className="numeric text-caption text-muted-foreground">
-            {tt("teamtable.squad.count", { n: players.length })}
+            {her(tt("teamtable.squad.count", { n: players.length }))}
           </span>
         ) : null
       }
@@ -618,7 +620,7 @@ function Squad({
       ) : (
         <>
           <SquadTable players={players} stateOf={(id) => states.get(id) ?? null} />
-          <p className="text-caption text-muted-foreground">{squadNote(players)}</p>
+          <p className="text-caption text-muted-foreground">{her(squadNote(players))}</p>
         </>
       )}
     </Block>
@@ -948,72 +950,74 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
       : null,
   ].filter((x) => x !== null);
   return (
-    <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6"
-      data-testid="team-page"
-      data-kind={kind}
-    >
-      {/* lámina 11: crest, «Club · país», the name, where it stands now, the follow button (across on a phone) and the facts */}
-      <header className="space-y-4" data-testid="entity-header" data-kind={kind}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
-            <TeamLogo src={detail.team.logo_url} name={detail.team.name} size={64} />
-            <div className="min-w-0 flex-1">
-              <p className="text-label text-muted-foreground">
-                {[
-                  tt(kind === "nation" ? "teamtable.nation" : "teamtable.club"),
-                  countryName(detail.team.country),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <h1 className="break-words font-display text-[1.75rem] font-medium leading-tight md:text-[2rem]">
-                {teamLabel(detail.team)}
-              </h1>
-              {kind === "club" ? <StandingLine detail={detail} /> : null}
+    <OfSide side={detail.team.name}>
+      <div
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6"
+        data-testid="team-page"
+        data-kind={kind}
+      >
+        {/* lámina 11: crest, «Club · país», the name, where it stands now, the follow button (across on a phone) and the facts */}
+        <header className="space-y-4" data-testid="entity-header" data-kind={kind}>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
+              <TeamLogo src={detail.team.logo_url} name={detail.team.name} size={64} />
+              <div className="min-w-0 flex-1">
+                <p className="text-label text-muted-foreground">
+                  {[
+                    tt(kind === "nation" ? "teamtable.nation" : "teamtable.club"),
+                    countryName(detail.team.country),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <h1 className="break-words font-display text-[1.75rem] font-medium leading-tight md:text-[2rem]">
+                  {teamLabel(detail.team)}
+                </h1>
+                {kind === "club" ? <StandingLine detail={detail} /> : null}
+              </div>
+            </div>
+            {/* from a tablet on, beside the name: across the page it was a button of 1,100 px (UX-511) */}
+            <div className="empty:hidden sm:w-44 sm:shrink-0">
+              <FollowStar
+                wide
+                labels={{ follow: tt("teamtable.follow"), following: tt("teamtable.following") }}
+                team={{
+                  id: detail.team.id,
+                  name: detail.team.name,
+                  logo_url: detail.team.logo_url ?? null,
+                }}
+              />
             </div>
           </div>
-          {/* from a tablet on, beside the name: across the page it was a button of 1,100 px (UX-511) */}
-          <div className="empty:hidden sm:w-44 sm:shrink-0">
-            <FollowStar
-              wide
-              labels={{ follow: tt("teamtable.follow"), following: tt("teamtable.following") }}
-              team={{
-                id: detail.team.id,
-                name: detail.team.name,
-                logo_url: detail.team.logo_url ?? null,
-              }}
-            />
-          </div>
-        </div>
-        {facts.length > 0 ? (
-          <dl
-            className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4"
-            data-testid="profile-facts"
-          >
-            {facts.map((f) => (
-              <div key={f.label} className="min-w-0">
-                <dt className="text-caption text-muted-foreground">{f.label}</dt>
-                <dd className="break-words text-sm font-semibold">
-                  {f.value ?? <SkeletonBlock className="mt-1 h-4 w-24" />}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </header>
-      <ProfileTabs
-        value={tab}
-        onChange={(v) =>
-          void navigate({
-            to: ".",
-            search: (v === "summary" ? {} : { tab: v }) as never,
-            replace: true,
-          })
-        }
-      />
-      <Body detail={detail} tab={tab} kind={kind} extras={extras} />
-    </div>
+          {facts.length > 0 ? (
+            <dl
+              className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4"
+              data-testid="profile-facts"
+            >
+              {facts.map((f) => (
+                <div key={f.label} className="min-w-0">
+                  <dt className="text-caption text-muted-foreground">{f.label}</dt>
+                  <dd className="break-words text-sm font-semibold">
+                    {f.value ?? <SkeletonBlock className="mt-1 h-4 w-24" />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </header>
+        <ProfileTabs
+          value={tab}
+          onChange={(v) =>
+            void navigate({
+              to: ".",
+              search: (v === "summary" ? {} : { tab: v }) as never,
+              replace: true,
+            })
+          }
+        />
+        <Body detail={detail} tab={tab} kind={kind} extras={extras} />
+      </div>
+    </OfSide>
   );
 }
 

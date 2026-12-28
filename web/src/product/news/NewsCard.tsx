@@ -38,6 +38,7 @@ import {
   whenTitle,
 } from "./news";
 import { whole } from "@/product/shared/whole";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 const STATUS_TONE: Readonly<Record<NewsStatus, string>> = {
   CONFIRMED: "border-positive/40 bg-positive-soft text-positive",
@@ -163,7 +164,7 @@ function ClaimView({ item, claim }: { item: NewsItem; claim: NewsClaim }) {
   return (
     <div className="space-y-1" data-testid="news-claim" data-assertion={claim.assertion}>
       <p className="text-caption font-semibold text-muted-foreground">
-        {kindLabel(item.kind, claim.assertion)}
+        {ofWomen(kindLabel(item.kind, claim.assertion), womenSide(item.team?.name))}
       </p>
       <p
         className="text-sm leading-relaxed text-foreground/90"

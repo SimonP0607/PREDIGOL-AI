@@ -43,6 +43,7 @@ import {
 import { t } from "./hubText";
 import { LeadersBlock } from "./Leaders";
 import { Face, PillSelect, PlayerLink } from "./pieces";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 export interface HubSearch {
   c?: number | undefined;
@@ -86,7 +87,7 @@ export function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
                 <span className="block break-words text-caption text-muted-foreground">
                   {[
                     p.team,
-                    pos ? tp(`playerprofile.position.${pos}`) : null,
+                    pos ? ofWomen(tp(`playerprofile.position.${pos}`), womenSide(p.team)) : null,
                     p.nationality ? nationLabel(p.nationality) : null,
                   ]
                     .filter(Boolean)

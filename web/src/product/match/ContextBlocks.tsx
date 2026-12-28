@@ -24,7 +24,8 @@ import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormCh
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
-import { Block, CenterSection, FormChips, MoreButton, SectionNote } from "./ui";
+import { Block, CenterSection, FormChips, MoreButton, Nobody, SectionNote } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 const SIDES: readonly Side[] = ["home", "away"];
 
@@ -619,11 +620,12 @@ export function idleText(idle: Absence["idle"], kickoff: string | null | undefin
  * that page told goes in its place, with who told it and the way there: «Lesión de rodilla, según AS» (UX-539).
  */
 export function AbsenceReason({ absence }: { absence: Absence }) {
+  const her = useOfWomen();
   const { cause } = absence;
   const reason = cause?.reason ?? absence.reason;
   return (
     <span data-testid="absence-reason">
-      {injuryLabel(reason) ?? t(`match.absences.reason.${absenceReason(reason)}`)}
+      {her(injuryLabel(reason) ?? t(`match.absences.reason.${absenceReason(reason)}`))}
       {cause ? (
         <>
           {", "}
@@ -651,6 +653,7 @@ export function AbsenceReason({ absence }: { absence: Absence }) {
 }
 
 function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
+  const her = useOfWomen();
   const groups: Array<{ side: Side | null; rows: Absence[] }> = [
     { side: "home", rows: rows.filter((a) => a.side === "home") },
     { side: "away", rows: rows.filter((a) => a.side === "away") },
@@ -715,7 +718,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                             admin={ctx.showAdmin}
                             className="tap-y relative block min-w-0 break-words font-medium leading-snug"
                           >
-                            {a.player ?? t("match.events.unknownPlayer")}
+                            {a.player ?? <Nobody />}
                           </PlayerSummary>
                           <span
                             className={cn(
@@ -730,7 +733,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                           <AbsenceReason absence={a} />
                           {weight ? (
                             <span className="font-semibold text-warning">
-                              {t(`match.absences.key.${weight}`)}
+                              {her(t(`match.absences.key.${weight}`))}
                             </span>
                           ) : null}
                         </p>

@@ -13,14 +13,15 @@ import type { ClubExtras } from "./clubProfile";
 import { positionKey } from "./playerTabs";
 import { t as tp } from "./profileText";
 import { t } from "./teamTableText";
+import { useOfWomen } from "@/product/shared/Women";
 
 type Absence = NonNullable<ClubExtras["report"]>["absences"][number];
 
 /** His position and who says it, when it is not the provider's report (that one is named once, under the list). */
-function about(a: Absence): string {
+function about(a: Absence, her: (text: string) => string): string {
   const position = positionKey(a.position);
   return [
-    position ? tp(`playerprofile.position.${position}`) : null,
+    position ? her(tp(`playerprofile.position.${position}`)) : null,
     ...(a.basis === "proveedor"
       ? []
       : [t(`teamtable.basis.${a.basis}`), a.source, formatRelative(a.known_at)]),
@@ -30,7 +31,7 @@ function about(a: Absence): string {
 }
 
 function Row({ a }: { a: Absence }) {
-  const by = about(a);
+  const by = about(a, useOfWomen());
   const body = (
     <>
       <span className="min-w-0 flex-1">
@@ -60,6 +61,7 @@ function Row({ a }: { a: Absence }) {
 
 export function ClubAbsences({ report }: { report: NonNullable<ClubExtras["report"]> }) {
   const { absences, checkedAt } = report;
+  const her = useOfWomen();
   return (
     <>
       <Card className="px-4 py-1 sm:px-5">
@@ -81,7 +83,9 @@ export function ClubAbsences({ report }: { report: NonNullable<ClubExtras["repor
           {[
             checkedAt ? t("teamtable.absences.source", { when: formatRelative(checkedAt) }) : null,
             // his page says why when the provider does; a press report has no reason to show
-            absences.some((a) => a.basis === "proveedor") ? t("teamtable.absences.hint") : null,
+            absences.some((a) => a.basis === "proveedor")
+              ? her(t("teamtable.absences.hint"))
+              : null,
           ]
             .filter(Boolean)
             .join(" ")}

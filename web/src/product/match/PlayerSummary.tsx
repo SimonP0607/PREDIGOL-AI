@@ -25,6 +25,7 @@ import { t as ts } from "@/product/shared/matchSheetsText";
 import { cardFigures, cardLines, played, type MomentKind, type PlayerMoment } from "./playerCard";
 import { HisChances } from "./StarterChances";
 import { BallIcon, CardIcon, RatingBadge } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 /** A figure over its name, the same tile for the match and for the season. */
 function Tile({
@@ -229,6 +230,7 @@ export function PlayerCard({
   className?: string | undefined;
 }) {
   const { season, playerId } = p;
+  const her = useOfWomen();
   const { over, under } = cardLines(p);
   const share = season ? seasonShare(season) : null;
   return (
@@ -236,7 +238,7 @@ export function PlayerCard({
       <div className="flex items-center gap-3">
         <PlayerPhoto src={p.photo ?? null} name={label} size={56} />
         <div className="min-w-0">
-          {over ? <p className="text-label text-muted-foreground">{over}</p> : null}
+          {over ? <p className="text-label text-muted-foreground">{her(over)}</p> : null}
           {heading}
           {under ? <p className="text-caption text-muted-foreground">{under}</p> : null}
         </div>
@@ -281,7 +283,7 @@ export function PlayerCard({
             </p>
           </>
         ) : (
-          <p className="text-caption text-muted-foreground">{t("match.playerCard.none")}</p>
+          <p className="text-caption text-muted-foreground">{her(t("match.playerCard.none"))}</p>
         )}
       </section>
       {profiles && playerId !== null ? (
@@ -347,7 +349,8 @@ export function PlayerSummary({
   const [open, setOpen] = useState<"card" | "sheet" | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const label = plainName(card.name) ?? t("match.events.unknownPlayer");
+  const her = useOfWomen();
+  const label = plainName(card.name) ?? her(t("match.events.unknownPlayer"));
   const body = (heading: ReactNode) => (
     <PlayerCard {...card} label={label} heading={heading} profiles={profiles} />
   );

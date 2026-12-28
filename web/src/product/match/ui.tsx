@@ -17,6 +17,7 @@ import type { CenterState } from "./context";
 import { fmtDecimal, fmtStat, type FormChip, type ResultLetter, type StatRow } from "./model";
 import { hasPlayerPage } from "./people";
 import { plainName } from "@/lib/plainName";
+import { useOfWomen } from "@/product/shared/Women";
 
 /** A card with a small heading row. */
 export function Block({
@@ -167,6 +168,11 @@ export function CenterSection<T>({
   return <>{children(section.data)}</>;
 }
 
+/** Of whom the match has no name: «Jugador sin identificar», or «Jugadora» in a women's match (UX-551). */
+export function Nobody() {
+  return <>{useOfWomen()(t("match.events.unknownPlayer"))}</>;
+}
+
 /** A player's name; a link to the player's research page for the admin only. */
 export function PlayerName({
   name,
@@ -179,7 +185,7 @@ export function PlayerName({
   admin: boolean;
   className?: string | undefined;
 }) {
-  const label = plainName(name) ?? t("match.events.unknownPlayer");
+  const label = plainName(name) ?? <Nobody />;
   // the reader's profile of the player (UX-156) while FBI_PROFILES is on
   const profiles = useProfilesOpen();
   if (profiles && id !== null && hasPlayerPage(id, name)) {

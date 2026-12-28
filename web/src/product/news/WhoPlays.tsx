@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
 import { t } from "@/lib/i18n";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 import { cn } from "@/lib/utils";
 import { plainName } from "@/lib/plainName";
 import { whole } from "@/product/shared/whole";
@@ -70,7 +71,7 @@ function Player({
               <InSpanish claim={claim} />
             </>
           ) : (
-            kindLabel(item.kind, claim.assertion)
+            ofWomen(kindLabel(item.kind, claim.assertion), womenSide(item.team?.name))
           )}
         </span>
       </span>

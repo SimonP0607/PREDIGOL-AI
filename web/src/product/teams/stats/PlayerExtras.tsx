@@ -21,6 +21,7 @@ import { NotOffered, PartialCoverage, ThinSample, UnderReview } from "@/product/
 import { Card } from "@/product/shared/States";
 import { hasValues, playerExtrasView, type ShownFigure } from "./extrasModel";
 import { t } from "./playerText";
+import { useOfWomen } from "@/product/shared/Women";
 
 function figureValue(f: ShownFigure): string {
   if (f.value === null) return "—";
@@ -110,6 +111,7 @@ export function PlayerExtrasView({
   level: CoverageLevel | null;
 }) {
   const v = playerExtrasView(body, level);
+  const her = useOfWomen();
   const sampleLine = t("players.sample", {
     n: v.sample.appearances,
     minutes: localInt(v.sample.minutes),
@@ -125,7 +127,7 @@ export function PlayerExtrasView({
   if (v.state === "muestra_corta")
     return (
       <ThinSample
-        subject={t("players.thinSubject")}
+        subject={her(t("players.thinSubject"))}
         n={v.sample.appearances}
         icon={<Target aria-hidden className="h-5 w-5" />}
       />
@@ -134,7 +136,7 @@ export function PlayerExtrasView({
     v.state === "parcial" ? <PartialCoverage subjects={[t("players.partialSubject")]} /> : null;
   return (
     <section
-      aria-label={t("players.title")}
+      aria-label={her(t("players.title"))}
       className="grid gap-4 lg:grid-cols-2"
       data-testid="player-extras"
       data-keeper={v.keeper}
@@ -144,7 +146,7 @@ export function PlayerExtrasView({
           title={t("players.blocks.underPosts")}
           icon={<Hand className="h-4 w-4" />}
           figures={v.underPosts}
-          source={t("players.sourceMixed")}
+          source={her(t("players.sourceMixed"))}
           testId="extras-under-posts"
         >
           <p className="text-caption text-muted-foreground">{sampleLine}</p>
@@ -162,7 +164,7 @@ export function PlayerExtrasView({
           title={t("players.blocks.withBall")}
           icon={<Target className="h-4 w-4" />}
           figures={v.withBall}
-          source={t("players.sourcePredigol")}
+          source={her(t("players.sourcePredigol"))}
           testId="extras-with-ball"
         />
       ) : null}

@@ -27,6 +27,7 @@ import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
 import { chosenTab, competitionKind, competitionTabs, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { averageText, noZoneWord } from "./seasonZones";
+import { OfSide } from "@/product/shared/Women";
 
 afterAll(() => setLocale("es"));
 
@@ -349,6 +350,24 @@ describe("the leaders", () => {
     expect(out).toContain('href="/players/77"');
     expect(out).toContain(">12<");
     expect(out).not.toContain("Fuente");
+  });
+
+  test("a women's league has «Goleadoras» (UX-551)", async () => {
+    const [list] = reference.leaders.data;
+    if (!list) throw new Error("no list");
+    const two: CompetitionReference = {
+      ...reference,
+      leaders: { ...reference.leaders, data: [list, { ...list, kind: "topassists" }] },
+    };
+    const men = await html(<LeadersTab reference={two} />);
+    expect(men).toContain("Goleadores");
+    const women = await html(
+      <OfSide women>
+        <LeadersTab reference={two} />
+      </OfSide>,
+    );
+    expect(women).toContain("Goleadoras");
+    expect(women).not.toContain("Goleadores");
   });
 
   test("a list counted from the matches says how many, and the goals nobody is named for", async () => {

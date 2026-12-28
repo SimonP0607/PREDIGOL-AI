@@ -34,6 +34,7 @@ import { openedFromList } from "@/product/matches/backToList";
 import { GuideButton } from "@/product/guides/GuideButton";
 import { useGuideScreen } from "@/product/guides/context";
 import { BACK_LINK } from "@/components/layout/nav";
+import { OfSide } from "@/product/shared/Women";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
@@ -413,56 +414,61 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const advanced = tab === "advanced";
 
   return (
-    <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
-      {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
-      <div className="flex items-center justify-between gap-3">
-        <BackLink />
-        <div className="flex items-center gap-2">
-          {/* the owner's research view (decision 11): a button of the page, no longer a tab; the same permission */}
-          {auth.showAdmin ? (
-            <button
-              type="button"
-              aria-pressed={advanced}
-              onClick={() => openSection(advanced ? "summary" : "advanced")}
-              data-testid="match-advanced"
-              className={buttonVariants({
-                variant: advanced ? "primary" : "secondary",
-                size: "xs",
-              })}
-            >
-              <ShieldCheck aria-hidden />
-              {/* on a phone, the shield alone: with its words the row was 21 px wider than the screen (UX-534) */}
-              <span className="max-sm:sr-only">{t("match.tabs.advanced")}</span>
-            </button>
-          ) : null}
-          <ShareMatch id={ctx.match.id} name={`${ctx.match.home.name} – ${ctx.match.away.name}`} />
-          <GuideButton guide="match" />
+    <OfSide side={match.home.name}>
+      <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
+        {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
+        <div className="flex items-center justify-between gap-3">
+          <BackLink />
+          <div className="flex items-center gap-2">
+            {/* the owner's research view (decision 11): a button of the page, no longer a tab; the same permission */}
+            {auth.showAdmin ? (
+              <button
+                type="button"
+                aria-pressed={advanced}
+                onClick={() => openSection(advanced ? "summary" : "advanced")}
+                data-testid="match-advanced"
+                className={buttonVariants({
+                  variant: advanced ? "primary" : "secondary",
+                  size: "xs",
+                })}
+              >
+                <ShieldCheck aria-hidden />
+                {/* on a phone, the shield alone: with its words the row was 21 px wider than the screen (UX-534) */}
+                <span className="max-sm:sr-only">{t("match.tabs.advanced")}</span>
+              </button>
+            ) : null}
+            <ShareMatch
+              id={ctx.match.id}
+              name={`${ctx.match.home.name} – ${ctx.match.away.name}`}
+            />
+            <GuideButton guide="match" />
+          </div>
         </div>
+        <MatchHeader ctx={ctx} />
+        <div id="match-tabs-anchor" aria-hidden className="mb-0" />
+        {undecided ? (
+          <SkeletonBlock className="h-11 w-full" />
+        ) : (
+          <TabBar
+            fixtureId={fixtureId}
+            tabs={tabs}
+            active={tab}
+            onSelect={openSection}
+            live={phase === "live"}
+          />
+        )}
+        <div
+          {...(advanced
+            ? { role: "region", "aria-label": t("match.tabs.advanced") }
+            : { role: "tabpanel", "aria-labelledby": `match-tab-${tab}` })}
+          id={`match-panel-${tab}`}
+          tabIndex={0}
+          className="rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          {panel}
+        </div>
+        <ReportWrongData matchId={Number(fixtureId)} />
       </div>
-      <MatchHeader ctx={ctx} />
-      <div id="match-tabs-anchor" aria-hidden className="mb-0" />
-      {undecided ? (
-        <SkeletonBlock className="h-11 w-full" />
-      ) : (
-        <TabBar
-          fixtureId={fixtureId}
-          tabs={tabs}
-          active={tab}
-          onSelect={openSection}
-          live={phase === "live"}
-        />
-      )}
-      <div
-        {...(advanced
-          ? { role: "region", "aria-label": t("match.tabs.advanced") }
-          : { role: "tabpanel", "aria-labelledby": `match-tab-${tab}` })}
-        id={`match-panel-${tab}`}
-        tabIndex={0}
-        className="rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        {panel}
-      </div>
-      <ReportWrongData matchId={Number(fixtureId)} />
-    </div>
+    </OfSide>
   );
 }

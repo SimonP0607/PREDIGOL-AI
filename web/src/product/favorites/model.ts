@@ -13,6 +13,7 @@ import { fold, holds } from "@/lib/fold";
 import { intlTag } from "@/lib/i18n";
 import { countryLabel } from "@/product/matches/country";
 import { positionLabel } from "@/product/shared/position";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 export { fold };
 
@@ -147,7 +148,10 @@ export function hasPlayer(choice: Choice, id: number): boolean {
 
 /** «Centrocampista · Millonarios», to tell two players of one name apart: the provider writes the position «M» or «Midfielder». */
 export function playerDetail(player: PlayerBadge): string {
-  return [player.position ? positionLabel(player.position) : null, player.team]
+  return [
+    player.position ? ofWomen(positionLabel(player.position), womenSide(player.team)) : null,
+    player.team,
+  ]
     .filter(Boolean)
     .join(" · ");
 }

@@ -26,6 +26,7 @@ import {
   type TimelineItem,
 } from "./model";
 import { BallIcon, Block, CardIcon, CenterSection, MoreButton } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 function slug(s: string): string {
   return s
@@ -70,9 +71,9 @@ function varDetail(e: MatchEvent): string {
 }
 
 /** What happened, in one line of the reader's words: «Gol de N. Castaño», «Amarilla a C. Mosquera», «Entra S. Barragán»; whose it is, the crest at the end of the row says. */
-function eventText(e: MatchEvent): { main: string; sub: string } {
+function eventText(e: MatchEvent, unknown: string): { main: string; sub: string } {
   const kind = eventKind(e);
-  const who = e.player ?? t("match.events.unknownPlayer");
+  const who = e.player ?? unknown;
   switch (kind) {
     case "goal":
       return {
@@ -96,9 +97,7 @@ function eventText(e: MatchEvent): { main: string; sub: string } {
       };
     case "sub":
       return {
-        main: t("match.events.list.subIn", {
-          name: e.assist ?? t("match.events.unknownPlayer"),
-        }),
+        main: t("match.events.list.subIn", { name: e.assist ?? unknown }),
         sub: e.player ? t("match.events.list.subOut", { name: e.player }) : "",
       };
     default:
@@ -122,6 +121,7 @@ function markMinute(label: "ht" | "et" | "pens" | "ft", extraTime: boolean): str
 
 function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
   const { match: m, phase, center } = ctx;
+  const unknown = useOfWomen()(t("match.events.unknownPlayer"));
   const c = center.data;
   const states = c?.live_states.status === "ok" ? c.live_states.data : [];
   const status = ctx.live?.status ?? m.status_short;
@@ -199,7 +199,7 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
           const e = it.event;
           const team = e.side ? sideTeam[e.side] : null;
           if (it.kind === "kick") {
-            const name = e.player ?? t("match.events.unknownPlayer");
+            const name = e.player ?? unknown;
             return (
               <li
                 key={e.seq}
@@ -226,7 +226,7 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
               </li>
             );
           }
-          const text = eventText(e);
+          const text = eventText(e, unknown);
           const scoring = it.running !== null;
           return (
             <li
