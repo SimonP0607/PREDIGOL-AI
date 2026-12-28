@@ -12,6 +12,7 @@ from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Signal
 
 Pair = tuple[str, str]
+COUNT: Final[tuple[Pair, ...]] = (("cero", "no"), ("un", "one"), ("dos", "two"), ("tres", "three"), ("cuatro", "four"), ("cinco", "five"), ("seis", "six"))
 NAMES: Final[dict[str, Pair]] = {"corners": ("córners", "corners"), "cards": ("tarjetas", "cards"), "shots": ("tiros", "shots")}
 IDEAS: Final[dict[str, Pair]] = {
     "muchos_corners": ("partido de muchos córners", "a match with many corners"), "pocos_corners": ("partido de pocos córners", "a match with few corners"),
@@ -37,13 +38,33 @@ def market(p: Price, home: str, away: str, num: Callable[[Any, bool], str]) -> P
     return f"{'más' if more else 'menos'} de {num(p.line, True)} {es}", f"{'over' if more else 'under'} {num(p.line, False)} {en}"
 
 
+def goals_down(gap: int) -> Pair:
+    """«un gol», «tres goles»."""
+    es, en = COUNT[gap] if gap < len(COUNT) else (str(gap), str(gap))
+    return f"{es} {'gol' if gap == 1 else 'goles'}", f"{en} {'goal' if gap == 1 else 'goals'}"
+
+
+def in_matches(first: tuple[int, int, str], second: tuple[int, int, str], *, few: bool = False) -> Pair:
+    """In how many of the last matches of each side, as it is said: «en 8 de los últimos 10 partidos de {home_team} y en los 10 de {away_team}», «… y en ninguno de los
+    de {away_team}». Each side is how many, of how many, and the name its place has in the sentence. ``few``: in English the «only» goes with the number."""
+    (x, n, a), (y, m, b) = first, second
+    es = "los últimos" if x == n else "ninguno de los últimos" if x == 0 else f"{x} de los últimos"
+    en = "all of the last" if x == n else "none of the last" if x == 0 else f"{'only ' if few else ''}{x} of the last"
+    if m != n:
+        then = ("ninguno" if y == 0 else str(y)) + f" de los últimos {m} de"
+        then_en = ("none" if y == 0 else str(y)) + f" of the last {m} of"
+    else:
+        then = f"los {m} de" if y == m else "ninguno de los de" if y == 0 else f"{y} de los de"
+        then_en = "all of those of" if y == m else "none of those of" if y == 0 else f"{y} of those of"
+    return f"en {es} {n} partidos de {{{a}}} y en {then} {{{b}}}", f"in {en} {n} matches of {{{a}}} and in {then_en} {{{b}}}"
+
+
 def _seen(s: Signal) -> Pair:
-    es, en = NAMES[str(s.params["count"])]
+    (es, en), p = NAMES[str(s.params["count"])], s.params
     way = ("más", "more than") if s.points == "more" else ("menos", "fewer than")
-    return (f"hubo {way[0]} de {{line}} {es} en {{home}} de los últimos {{n}} partidos de {{home_team}} y en {{away}} de los de {{away_team}}, "
-            "cuando lo habitual en esta competencia es {usual} de cada 100",
-            f"there were {way[1]} {{line}} {en} in {{home}} of the last {{n}} matches of {{home_team}} and in {{away}} of those of {{away_team}}, "
-            "when the usual in this competition is {usual} in 100")
+    where = in_matches((int(p["home"]), int(p["n"]), "home_team"), (int(p["away"]), int(p["n"]), "away_team"))
+    return (f"hubo {way[0]} de {{line}} {es} {where[0]}, cuando lo habitual en esta competencia es {{usual}} de cada 100",
+            f"there were {way[1]} {{line}} {en} {where[1]}, when the usual in this competition is {{usual}} in 100")
 
 
 def _volume(s: Signal) -> Pair:
@@ -53,7 +74,8 @@ def _volume(s: Signal) -> Pair:
 
 
 def _chances(s: Signal) -> Pair:
-    return "en los partidos de los dos hay ocasiones para {total} goles en promedio", "the matches of the two have chances worth {total} goals on average"
+    few = ("", "") if s.points == "more" else ("apenas ", "only ")
+    return f"en los partidos de los dos {few[0]}hay ocasiones para {{total}} goles en promedio", f"the matches of the two have {few[1]}chances worth {{total}} goals on average"
 
 
 _STANDS: Final[dict[tuple[str, str], Pair]] = {
@@ -86,9 +108,8 @@ def _both_settled(s: Signal) -> Pair:
 
 
 def _chase(s: Signal) -> Pair:
-    one = int(s.params["gap"]) == 1
-    return (f"{{team}} llega {'un gol' if one else '{gap} goles'} abajo de la ida y tiene que ir a buscarlo",
-            f"{{team}} are {'a goal' if one else '{gap} goals'} down from the first leg and have to go and get it")
+    es, en = goals_down(int(s.params["gap"]))  # as the goals tell it (``words``)
+    return f"{{team}} llega a la vuelta {es} abajo y tiene que salir a buscarlo", f"{{team}} go into the second leg {en} down and have to go and get it"
 
 
 def _only_a_win(s: Signal) -> Pair:

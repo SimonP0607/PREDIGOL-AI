@@ -132,8 +132,9 @@ def review(held: Held, choices: Sequence[Choice], sheet: Sheet, board: Board, *,
         price = None  # nobody has asked for it lately: it says nothing
     detail = state_of(reading, sheet)
     first_with_lineups = sheet.lineups and not held.with_lineups
-    news = detail["who_plays"] != held.detail.get("who_plays")
-    if news and (found := who_is_new(held.detail.get("who_plays") or (), sheet, reading)):
+    found = who_is_new(held.detail.get("who_plays") or (), sheet, reading)
+    news = bool(found)  # and not only that the idea names others: nothing is said when nothing happened
+    if news:
         detail["new"] = found
     moved_by: MovedBy = "alineacion" if first_with_lineups else "noticia" if news else "dato"
     reading_fails = reading.why_not if reading.why_not in ("sin_razones", "en_contra") else None

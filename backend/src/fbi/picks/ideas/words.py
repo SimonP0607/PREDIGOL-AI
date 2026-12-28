@@ -7,6 +7,7 @@ the most repeated ones, by the match, so that a day's picks do not read as one t
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Final
@@ -35,7 +36,8 @@ STATUS: Final[dict[str, Pair]] = {"CONFIRMED": ("confirmada", "confirmed"), "PRO
 KINDS: Final[dict[str, Pair]] = {"injury": ("lesión", "injury"), "suspension": ("sanción", "suspended"), "illness": ("enfermedad", "illness"),
                                  "fitness": ("condición física", "fitness")}
 ROLES: Final[dict[str, Pair]] = {"keeper": ("arquero titular", "first-choice goalkeeper"), "scorer": ("goleador", "top scorer"), "starter": ("titular", "regular starter")}
-COUNT: Final[tuple[Pair, ...]] = (("cero", "no"), ("un", "one"), ("dos", "two"), ("tres", "three"), ("cuatro", "four"), ("cinco", "five"), ("seis", "six"))
+COUNT: Final = count_words.COUNT
+_BEFORE_I: Final = re.compile(r"\by (?=(?:[iíIÍ]|[hH][iíIÍ])(?![aeouáéóúAEOUÁÉÓÚ]))")
 
 
 def num(x: Any, spanish: bool, *, places: int | None = None) -> str:
@@ -60,12 +62,16 @@ def ordinal(n: Any, spanish: bool) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
+def linked(es: str) -> str:
+    """«y» as it is said before the sound of an i: «e Inter», «e Hibernian»; and «y Iago», «y hierro»."""
+    return _BEFORE_I.sub("e ", es)
+
+
 def joined(parts: Sequence[str], spanish: bool) -> str:
     if len(parts) < 2:
         return "".join(parts)
-    last = parts[-1]
-    link = (" e " if last.lower().startswith(("i", "hi")) and not last.lower().startswith("hie") else " y ") if spanish else " and "
-    return f"{', '.join(parts[:-1])}{link}{last}"
+    told = f"{', '.join(parts[:-1])} {'y' if spanish else 'and'} {parts[-1]}"
+    return linked(told) if spanish else told
 
 
 def sentence(text: str) -> str:
@@ -73,9 +79,14 @@ def sentence(text: str) -> str:
     return f"{text[:1].upper()}{text[1:]}{'' if text.endswith(('.', '?', '!')) else '.'}"
 
 
+_RATES: Final = frozenset({"made", "allowed", "rival_made", "rival_allowed", "value", "total", "cards"})
+"""The figures that are an average of several matches."""
+
+
 def _read(p: Mapping[str, Any], spanish: bool) -> dict[str, Any]:
     """The figures of a fact as they are read; a distance with its thousands apart."""
     out = {k: num(v, spanish) if isinstance(v, int | float | Decimal) and not isinstance(v, bool) else v for k, v in p.items()}
+    out |= {k: num(v, spanish, places=1) for k, v in p.items() if k in _RATES and isinstance(v, float) and v == 1}  # «1,0 goles por partido», never «1 goles»
     if isinstance(p.get("km"), int):
         out["km"] = f"{p['km']:,}".replace(",", "." if spanish else ",")
     return out
@@ -155,18 +166,24 @@ def _met(s: Signal, seed: int) -> Pair:
 def _met_goals(s: Signal, seed: int) -> Pair:
     if s.params["over"] == 0:
         return "ninguno de los últimos {n} cruces entre los dos tuvo tres goles", "none of the last {n} meetings between the two had three goals"
+    if s.params["over"] == s.params["n"]:
+        return "los últimos {n} cruces entre los dos tuvieron tres goles o más", "the last {n} meetings between the two had three goals or more"
     only = ("solo ", "only ") if s.points == "closed" else ("", "")
     return (f"{only[0]}{{over}} de los últimos {{n}} cruces entre los dos {'tuvo' if s.params['over'] == 1 else 'tuvieron'} tres goles o más",
             f"{only[1]}{{over}} of the last {{n}} meetings between the two had three goals or more")
 
 
 def _seen(s: Signal, seed: int) -> Pair:
-    only = ("solo ", "only ") if s.points == "closed" else ("", "")
+    p, few = s.params, s.points == "closed"
+    home, away = (int(p["home"]), int(p["home_n"]), "home_team"), (int(p["away"]), int(p["away_n"]), "away_team")
+    usual = "cuando lo habitual en esta competencia es {usual} de cada 100", "where {usual} in 100 is usual in this competition"
     what = ("marcaron los dos equipos", "both sides scored") if s.code == "both_scored" else ("hubo tres goles o más", "there were three goals or more")
-    return (f"{only[0]}{what[0]} en {{home}} de los últimos {{home_n}} partidos de {{home_team}} y en {{away}} de los de {{away_team}}, "
-            "cuando lo habitual en esta competencia es {usual} de cada 100",
-            f"{what[1]} in {only[1]}{{home}} of the last {{home_n}} matches of {{home_team}} and {{away}} of those of {{away_team}}, "
-            "where {usual} in 100 is usual in this competition")
+    if few and home[0] == 0 == away[0] and home[1] == away[1]:
+        never = ("no marcaron los dos equipos", "both sides did not score") if s.code == "both_scored" else ("no hubo tres goles", "there were not three goals")
+        return (f"{never[0]} en ninguno de los últimos {{home_n}} partidos de {{home_team}} ni de {{away_team}}, {usual[0]}",
+                f"{never[1]} in any of the last {{home_n}} matches of {{home_team}} or of {{away_team}}, {usual[1]}")
+    where = count_words.in_matches(*((away, home) if home[0] == 0 else (home, away)), few=few)  # «solo … en 2 de los de uno y en ninguno de los del otro», in this order
+    return f"{'solo ' if few else ''}{what[0]} {where[0]}, {usual[0]}", f"{what[1]} {where[1]}, {usual[1]}"
 
 
 def _total(s: Signal, seed: int) -> Pair:
@@ -188,10 +205,12 @@ def _absent(s: Signal, seed: int) -> Pair:
             else:
                 rest.append(name)
         more = int(s.params["count"]) - len(first)
+        many = COUNT[more][i] if more < len(COUNT) else str(more)
         if rest and first:
-            first.append(joined(rest, i == 0) if more == len(rest) else (f"otros {more} titulares" if i == 0 else f"{more} other regular starters"))
+            first += rest if more == len(rest) else [f"otros {many} titulares" if i == 0 else f"{many} other regular starters"]
         elif rest:
-            first = [(f"{more} titulares: " if i == 0 else f"{more} regular starters: ") + joined(rest, i == 0)]
+            told = (": " if more == len(rest) else ", entre ellos " if i == 0 else ", among them ") + joined(rest, i == 0)
+            first = [(f"{many} titulares" if i == 0 else f"{many} regular starters") + told]
         out.append((", ni a " if i == 0 else ", and ").join(first))
     return f"{{team}} no tendrá a {out[0]}", f"{{team}} will be without {out[1]}"
 
@@ -211,10 +230,8 @@ _FIXED: Final[dict[str, Pair]] = {
 
 
 def _behind(s: Signal, seed: int) -> Pair:
-    gap = int(s.params["gap"])
-    es, en = COUNT[min(gap, len(COUNT) - 1)]
-    return (f"{{team}} llega a la vuelta {es} {'gol' if gap == 1 else 'goles'} abajo y tiene que salir a buscarlo",
-            f"{{team}} go into the second leg {en} {'goal' if gap == 1 else 'goals'} down and have to go and get it")
+    es, en = count_words.goals_down(int(s.params["gap"]))
+    return f"{{team}} llega a la vuelta {es} abajo y tiene que salir a buscarlo", f"{{team}} go into the second leg {en} down and have to go and get it"
 
 
 def _one_out(s: Signal, seed: int) -> Pair:
@@ -246,20 +263,27 @@ def clause(s: Signal, seed: int = 0) -> Pair:
     else:
         es, en = _BY_CODE[s.code](s, seed) if s.code in _BY_CODE else count_words.CLAUSES[s.code](s) if s.code in count_words.CLAUSES else _FIXED[s.code]
     ranks = {f"{k}_en": ordinal(s.params[k], False) for k in ("rank", "rival_rank", "first", "last") if s.params.get(k) is not None}
-    return es.format(**_read(s.params, True)), en.format(**(_read(s.params, False) | ranks))
+    return linked(es.format(**_read(s.params, True))), en.format(**(_read(s.params, False) | ranks))
 
 
 _NOTES: Final[dict[str, Pair]] = {
-    "rotation": ("{team} llega con {days} días de descanso, y con tan pocos repite {repeated_short} titulares en promedio en vez de {repeated_longer}",
-                 "{team} come {days} days after their last match, and after so few they repeat {repeated_short} starters on average rather than {repeated_longer}"),
-    "next_match": ("{team} juega {days} días después en {competition} y puede rotar", "{team} play again {days} days later in {competition} and may rotate"),
-    "rest": ("{team} descansó {days} días y {rival}, {rival_days}", "{team} had {days} days of rest and {rival} {rival_days}"),
+    "rotation": ("{team} llega con {rested} de descanso, y con tan pocos repite {repeated_short} titulares en promedio en vez de {repeated_longer}",
+                 "{team} come {rested} after their last match, and after so few they repeat {repeated_short} starters on average rather than {repeated_longer}"),
+    "next_match": ("{team} vuelve a jugar {rested} después ({competition}) y puede rotar", "{team} play again {rested} later ({competition}) and may rotate"),
+    "rest": ("{team} descansó {rested} y {rival}, {rival_rested}", "{team} had {rested} of rest and {rival} {rival_rested}"),
     "busy": ("es el {nth}.º partido de {team} en {days} días", "it is the {nth_en} match of {team} in {days} days"),
     "trip": ("{team} juega a {km} km de su estadio", "{team} play {km} km from their ground"),
-    "ninety": ("solo cuentan los 90 minutos: el tiempo extra no entra", "only the 90 minutes count: extra time does not"),
-    "houses_lower": ("las casas lo ven menos probable que nosotros: {houses_pct} %", "the houses see it less likely than we do: {houses_pct}%"),
+    "ninety": ("solo cuentan los 90 minutos, sin el tiempo extra", "only the 90 minutes count, without extra time"),
+    "houses_lower": ("las casas le dan menos que nosotros, un {houses_pct} %", "the houses give it less than we do, {houses_pct}%"),
     "drift": ("las casas lo daban al {opened_pct} % cuando abrieron y ahora al {houses_pct} %", "the houses had it at {opened_pct}% when they opened and at {houses_pct}% now"),
 }
+
+
+def _days(x: Any, spanish: bool) -> str:
+    """«un día», «tres días», «12 días», as the chronicle says them."""
+    n = int(x)
+    told = COUNT[n][0 if spanish else 1] if 0 < n < len(COUNT) else str(n)
+    return f"{told} {'día' if spanish else 'day'}{'' if n == 1 else 's'}"
 
 
 def note(n: Note) -> Pair:
@@ -276,7 +300,8 @@ def note(n: Note) -> Pair:
                 (f"hay noticias de un cambio de técnico en {p['team']}", f"there is news of a change of coach at {p['team']}"))
     es, en = _NOTES[n.code]
     ranks = {"nth_en": ordinal(p["nth"], False)} if p.get("nth") is not None else {}
-    return es.format(**_read(p, True)), en.format(**(_read(p, False) | ranks))
+    rested = [{f"{who}rested": _days(p[f"{who}days"], spanish) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
+    return linked(es.format(**(_read(p, True) | rested[0]))), en.format(**(_read(p, False) | rested[1] | ranks))
 
 
 # ── the idea and its market ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -378,10 +403,15 @@ LINEUPS_NEVER: Final[Pair] = ("El partido empezó antes de que pudiéramos mirar
 
 def who_is_new(new: Sequence[Mapping[str, Any]]) -> Pair | None:
     """«Lucas Prado (Costa Verde) no juega y Mario Soto (Puerto Azul) es titular»: what a look found of who plays that the last one did not know; None when it was nothing."""
-    groups: dict[tuple[str, str], list[str]] = {}
+    groups: dict[str, list[tuple[str, str]]] = {}
     for x in new:
-        groups.setdefault((str(x["how"]), str(x["team"])), []).append(str(x["player"]))
-    told = [tuple(f"{joined(names, i == 0)} ({team}) {_HOW[how][i][len(names) > 1]}" for i in (0, 1)) for (how, team), names in groups.items()]
+        groups.setdefault(str(x["how"]), []).append((str(x["player"]), str(x["team"])))
+
+    def named(of: Sequence[tuple[str, str]], spanish: bool) -> str:  # the side is said once when all are of the same one
+        teams = {t for _, t in of}
+        return f"{joined([n for n, _ in of], spanish)} ({teams.pop()})" if len(teams) == 1 else joined([f"{n} ({t})" for n, t in of], spanish)
+
+    told = [tuple(f"{named(of, i == 0)} {_HOW[how][i][len(of) > 1]}" for i in (0, 1)) for how, of in groups.items()]
     return (joined([t[0] for t in told], True), joined([t[1] for t in told], False)) if told else None
 
 
@@ -400,7 +430,7 @@ def step(event: str, moved_by: str, reason: str | None, *, price: Any, least: An
     if reason in _BECAUSE:
         said = tuple(f"{who[i]}; {_BECAUSE[reason][i]}" if who[i] else _BECAUSE[reason][i] for i in (0, 1))
         return f"Retirado {by[0]}: {said[0]}.", f"Withdrawn {by[1]}: {said[1]}."
-    if price is None:
+    if price is None or least is None:  # nobody prices it, or the page has no figure for it any more
         return "Retirado: la cuota ya no paga lo justo.", "Withdrawn: the price no longer pays what is fair."
     return (f"Retirado: la cuota bajó a {odds(price, True)} y lo justo es {odds(least, True)}.",
             f"Withdrawn: the price fell to {odds(price, False)} and the fair one is {odds(least, False)}.")

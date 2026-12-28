@@ -528,8 +528,8 @@ def _signal(code: str, **params: Any) -> Signal:
     (_signal("table_gap", rank=2, points=34, played=15, rival_rank=9, rival_points=20, rival_played=12), "Marítimo es 2.º con 34 puntos en 15 partidos y Braga, 9.º con 20 en 12"),
     (_signal("absent", count=1, players=[{"name": "Lucas França", "mark": "keeper", "kind": "suspension"}]), "Marítimo no tendrá a su arquero titular, Lucas França (sanción)"),
     (_signal("absent", count=5, players=[{"name": "A", "mark": "keeper", "kind": None}, {"name": "B", "mark": "scorer", "kind": "injury"}, {"name": "C", "mark": "starter", "kind": None}]),
-     "Marítimo no tendrá a su arquero titular, A, ni a su goleador, B (lesión), ni a otros 3 titulares"),
-    (_signal("absent", count=3, players=[{"name": n, "mark": "starter", "kind": None} for n in ("A", "B", "Ibrahim")]), "Marítimo no tendrá a 3 titulares: A, B e Ibrahim"),
+     "Marítimo no tendrá a su arquero titular, A, ni a su goleador, B (lesión), ni a otros tres titulares"),
+    (_signal("absent", count=3, players=[{"name": n, "mark": "starter", "kind": None} for n in ("A", "B", "Ibrahim")]), "Marítimo no tendrá a tres titulares: A, B e Ibrahim"),
     (_signal("tie_behind", gap=1), "Marítimo llega a la vuelta un gol abajo y tiene que salir a buscarlo"),
     (_signal("stands_out", metric="sot_against", end="most", value=5.57, total=78, n=14), "Marítimo es el que más tiros al arco recibe de su tabla: 5,57 por partido")])
 def test_the_words_of_a_fact(signal: Signal, es: str) -> None:

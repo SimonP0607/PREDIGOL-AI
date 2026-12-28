@@ -386,6 +386,8 @@ def missing(s: Sheet, side: Side) -> list[Absent]:
         mark = marks.get(name) or ("keeper" if p.get("first_choice_gk") else "starter" if p.get("key") else None)
         if eleven is not None and p.get("player_id") in eleven:
             continue  # the official line-up has the last word: he plays
+        if any(a.player == name for a in out):
+            continue  # listed twice, with two reasons: he is one man
         out.append(Absent(name, mark, not doubtful, kinds.get(name), f"P:absences.{side}.{i}", whole(p.get("player_id"))))
     return out
 
@@ -430,7 +432,7 @@ def _absent(s: Sheet, side: Side) -> Iterator[Signal]:
         told = [*first, *by["starter"]]
         weight = 2 if len(first) > 1 or (first and len(by["starter"]) > 1) else 1
         yield Signal("result", other(side), "noticias", "absent", weight, told[0].ref, side, {
-            "team": s.team(side), "count": len(told), "players": [{"name": a.player, "mark": a.mark, "kind": a.kind} for a in told[:3]]}, confirmed=True, who=_ids(told))
+            "team": s.team(side), "count": len(told), "others": len(told) - len(first), "players": [{"name": a.player, "mark": a.mark, "kind": a.kind} for a in told[:3]]}, confirmed=True, who=_ids(told))
     if by["keeper"]:
         yield Signal("goals", "open", "noticias", "keeper_out", 1, by["keeper"][0].ref, side,
                      {"team": s.team(side), "player": by["keeper"][0].player, "kind": by["keeper"][0].kind}, confirmed=True, who=_ids(by["keeper"][:1]))

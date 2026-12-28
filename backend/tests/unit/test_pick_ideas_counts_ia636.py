@@ -220,7 +220,7 @@ def _s(code: str, points: str = "more", **params: Any) -> Signal:
     (_s("count_stands_out", metric="corners", end="most", value=6.8), "Marítimo es el que más córners saca de su tabla: 6,8 por partido"),
     (_s("referee", referee="Soares Dias", cards=6.4, matches=31, line=4.5), "el árbitro, Soares Dias, saca 6,4 tarjetas por partido en 31 partidos, con 4,5 como referencia de esta competencia"),
     (_s("rivalry", es="el derbi del Miño", en="the Minho derby"), "es el derbi del Miño"), (_s("same_fight", pressure="relegation"), "los dos pelean por no descender"),
-    (_s("chase", gap=1), "Marítimo llega un gol abajo de la ida y tiene que ir a buscarlo"), (_s("chase", gap=2), "Marítimo llega 2 goles abajo de la ida y tiene que ir a buscarlo"),
+    (_s("chase", gap=1), "Marítimo llega a la vuelta un gol abajo y tiene que salir a buscarlo"), (_s("chase", gap=2), "Marítimo llega a la vuelta dos goles abajo y tiene que salir a buscarlo"),
     (_s("corners_ahead", made=6.6, allowed=3.8, rival_made=3.9, rival_allowed=6), "Marítimo saca 6,6 córners por partido y concede 3,8; Braga, 3,9 y 6"),
     (_s("corners_ground", ground="away", made=6.4, rival_made=4), "Marítimo saca 6,4 córners por partido fuera y Braga, 4 en casa, en los últimos cinco de cada uno")])
 def test_the_words_of_a_count(signal: Signal, es: str) -> None:

@@ -566,7 +566,7 @@
           {
             "role": "idea",
             "es": "Esperamos un partido con goles: hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
-            "en": "We expect a match with goals: there were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition.",
+            "en": "We expect a match with goals: there were three goals or more in 8 of the last 10 matches of Costa Verde and in 7 of those of Puerto Azul, where 50 in 100 is usual in this competition.",
             "refs": [
               "P:markets.goals"
             ]
@@ -651,7 +651,7 @@
             "lines": [
               {
                 "es": "Hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
-                "en": "There were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition."
+                "en": "There were three goals or more in 8 of the last 10 matches of Costa Verde and in 7 of those of Puerto Azul, where 50 in 100 is usual in this competition."
               },
               {
                 "es": "En los partidos de los dos hay ocasiones para 3,45 goles en promedio.",
@@ -767,7 +767,7 @@
             "layer": "llegada",
             "text": {
               "es": "Hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
-              "en": "There were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition."
+              "en": "There were three goals or more in 8 of the last 10 matches of Costa Verde and in 7 of those of Puerto Azul, where 50 in 100 is usual in this competition."
             },
             "confirmed": false,
             "came_true": {

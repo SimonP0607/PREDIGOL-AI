@@ -18,7 +18,7 @@ from typing import Any, Final
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import words
 from fbi.picks.ideas.catalogue import LAYERS, SIDES, Idea, Side, other
-from fbi.picks.ideas.choose import Choice, SaidAs
+from fbi.picks.ideas.choose import GOAL_LINE, Choice, SaidAs
 from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Note, Signal, notes
 from fbi.picks.ideas.sheet import OF_WHO_PLAYS, NewsLine, Sheet, number, obj
@@ -51,9 +51,11 @@ _LEAD_COUNT: Final[tuple[Pair, ...]] = (("Esperamos un {idea}: {why}.", "We expe
 _LEAD_WHO: Final[tuple[Pair, ...]] = (("Esperamos que {team} saque más córners: {why}.", "We expect {team} to take more corners: {why}."),)
 
 
-def _lead(c: Choice, sheet: Sheet, seed: int, first: Pair) -> Pair:
-    """The sentence that leads: the idea with its first reason."""
-    i = c.idea
+def _lead(c: Choice, sheet: Sheet, seed: int, reason: Signal) -> Pair:
+    """The sentence that leads: the idea with its first reason. A side is named once: «Vemos a Braga superior: lleva 9 partidos sin perder»."""
+    i, first = c.idea, words.clause(reason, seed)
+    if i.side is not None and reason.params.get("team") == (team := sheet.team(i.side)) and all(x.startswith(f"{team} ") for x in first):
+        first = first[0][len(team) + 1:], f"they {first[1][len(team) + 1:]}"
     if i.apart and i.side is None:
         named = words.idea(i, sheet.home, sheet.away)
         es, en = _LEAD_COUNT[seed % len(_LEAD_COUNT)]
@@ -187,8 +189,7 @@ def _why_this(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
     first = f"La idea es que {idea_es}, y se dice con «{es}»." if c.idea.side is not None else f"La idea es un {idea_es}, y se dice con «{es}»."
     first_en = f"The idea is that {idea_en}, and it is said with “{en}”." if c.idea.side is not None else f"The idea is {idea_en}, and it is said with “{en}”."
     if said in ("margin", "goals_next"):
-        before = {"margin": words.market(_like(price, "1X2", Decimal(0)), sheet.home, sheet.away),
-                  "goals_next": words.market(_like(price, "OU", Decimal("2.5")), sheet.home, sheet.away)}[said]
+        before = words.market(_like(price, "1X2", Decimal(0)) if said == "margin" else _like(price, "OU", GOAL_LINE), sheet.home, sheet.away)
         low = (odds(cat.LOWEST, True), odds(cat.LOWEST, False))
         first += f" «{sentence(before[0])[:-1]}» paga menos de {low[0]}, y las razones alcanzan para la línea siguiente."
         first_en += f" “{sentence(before[1])[:-1]}” pays under {low[1]}, and the reasons reach the next line."
@@ -209,8 +210,8 @@ def _why_count(c: Choice, sheet: Sheet, said: SaidAs, market: Pair, idea: Pair) 
         return f"{es} La línea anterior paga menos de {odds(cat.LOWEST, True)}.", f"{en} The line before it pays under {odds(cat.LOWEST, False)}."
     central = Decimal(str(sheet.count(count).get("line")))
     return ((f"{es} Es la línea que parte en dos los partidos de esta competencia.", f"{en} It is the line that parts the matches of this competition in two.") if price.line == central else
-            (f"{es} Es la que tiene cuota más cerca de la que parte en dos los partidos de esta competencia, {num(central, True)}.",
-             f"{en} It is the priced one nearest to the line that parts the matches of this competition in two, {num(central, False)}."))
+            (f"{es} La línea que parte en dos los partidos de esta competencia es {num(central, True)}, y esta es la más cercana que tiene cuota.",
+             f"{en} The line that parts the matches of this competition in two is {num(central, False)}, and this is the nearest one with a price."))
 
 
 def _like(p: Price, market: str, line: Decimal) -> Price:
@@ -246,8 +247,9 @@ def _changes(c: Choice, leans: Sequence[Mapping[str, Any]], sheet: Sheet) -> tup
     es, en = [], []
     if not sheet.lineups:
         for x in leans:
-            es.append(f"Que falte {x['player']} en {x['team']}: lleva {x['goals']} goles en sus últimos {x['matches']} partidos.")
-            en.append(f"{x['player']} missing for {x['team']}: {x['goals']} goals in the last {x['matches']} matches.")
+            one = x["matches"] == 1
+            es.append(f"Que falte {x['player']} en {x['team']}: lleva {x['goals']} goles en {'su último partido' if one else 'sus últimos ' + str(x['matches']) + ' partidos'}.")
+            en.append(f"{x['player']} missing for {x['team']}: {x['goals']} goals in the last {'match' if one else str(x['matches']) + ' matches'}.")
         if not leans:
             es.append("Una alineación con cambios que toquen la idea.")
             en.append("A line-up with changes that touch the idea.")
@@ -278,13 +280,13 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     price = c.price
     assert price is not None and price.pct is not None and price.least is not None
     told = c.reading.ordered()[:3]
-    out = [_said("idea", _lead(c, sheet, seed, words.clause(told[0], seed)), told[0].ref)]
+    out = [_said("idea", _lead(c, sheet, seed, told[0]), told[0].ref)]
     out += [_said("reason", _both(o, seed, words.clause(s, seed + i)), s.ref) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
     danger = next((d for d in dangers if d["code"] != "doubt"), None)  # who is in doubt is told in the last sentence
     if against:
-        out.append(_said("against", (f"En contra: {_lower(against[0], 'es')}.", f"Against it: {_lower(against[0], 'en')}."), str(against[0]["ref"])))
+        out.append(_said("against", (f"En contra: {_lower(against[0], 'es', sheet)}.", f"Against it: {_lower(against[0], 'en', sheet)}."), str(against[0]["ref"])))
     elif danger is not None:
-        out.append(_said("against", (f"El riesgo: {_lower(danger, 'es')}.", f"The risk: {_lower(danger, 'en')}."), str(danger["ref"])))
+        out.append(_said("against", (f"El riesgo: {_lower(danger, 'es', sheet)}.", f"The risk: {_lower(danger, 'en', sheet)}."), str(danger["ref"])))
     else:
         names = words.layers([x for x in LAYERS if x in c.reading.looked])
         out.append(_said("against", (f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}.")))
@@ -310,16 +312,11 @@ def _said(role: str, told: Pair, *refs: str) -> dict[str, Any]:
     return {"role": role, "es": told[0], "en": told[1], "refs": list(refs)}
 
 
-def _lower(of: Mapping[str, Any], lang: str) -> str:
-    """A fact's sentence after a colon: its first word in lower case when it is a word and not a name."""
-    text = _clean(str(of[lang]))
-    first = text.split(" ", 1)[0]
-    return text[:1].lower() + text[1:] if first.lower() in _COMMON[lang] or of.get("code") == "few_houses" else text
-
-
-_COMMON: Final[dict[str, frozenset[str]]] = {
-    "es": frozenset({"hubo", "solo", "ninguno", "marcaron", "en", "a", "los", "es", "hay", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete"}),
-    "en": frozenset({"there", "only", "none", "both", "the", "a", "it"})}
+def _lower(of: Mapping[str, Any], lang: str, sheet: Sheet) -> str:
+    """A fact's sentence after a colon: its first letter in lower case, unless it begins with a name - «Los Angeles FC», «Las Palmas», a player's."""
+    text, params = _clean(str(of[lang])), of.get("params") or {}
+    names = [sheet.home, sheet.away, *(str(v) for v in params.values() if isinstance(v, str)), *(str(p["name"]) for p in params.get("players") or ())]
+    return text if any(n and text.startswith(n) for n in names) else text[:1].lower() + text[1:]
 
 
 def _last(sheet: Sheet, dangers: Sequence[Mapping[str, Any]]) -> Pair:
@@ -416,6 +413,8 @@ def _numbers(x: Any) -> Iterable[str]:
         return
     if isinstance(x, int | float):
         value = Decimal(str(x))
+        if value == value.to_integral_value():
+            yield f"{abs(value):.1f}"  # «1,0 goles por partido»
         yield f"{value.normalize():f}"
         yield f"{abs(value):.2f}"
         yield f"{abs(value).normalize():f}"
