@@ -74,7 +74,7 @@ def _note(n: Note) -> dict[str, Any]:
 def priced(p: Price, sheet: Sheet) -> dict[str, Any]:
     """A selection with the page's figure and its price, as it is kept and served."""
     es, en = words.market(p, sheet.home, sheet.away)
-    return {"market": p.market, "key": p.key, "selection": p.selection, "line": float(p.line), "es": es, "en": en, "page": p.page, "pct": p.pct,
+    return {"market": p.market, "key": p.key, "selection": p.selection, "line": float(p.line), "es": es, "en": en, "page": p.page, "pct": p.pct, "origin": p.origin, "base": p.base,
             "houses": p.houses, "houses_pct": p.houses_pct, "houses_in": p.houses_in, "odds": float(p.odds),
             "second": None if p.second is None else float(p.second), "bookmaker": p.bookmaker, "books": p.books, "least": None if p.least is None else float(p.least)}
 
@@ -223,10 +223,11 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     team = "" if c.idea.side is None else sheet.team(c.idea.side)
     out = [_said("idea", _both(_LEAD[c.idea.key], seed, words.clause(told[0], seed), team=team), told[0].ref)]
     out += [_said("reason", _both(o, seed, words.clause(s, seed + i)), s.ref) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
+    danger = next((d for d in dangers if d["code"] != "doubt"), None)  # who is in doubt is told in the last sentence
     if against:
         out.append(_said("against", (f"En contra: {_lower(against[0], 'es')}.", f"Against it: {_lower(against[0], 'en')}."), str(against[0]["ref"])))
-    elif dangers:
-        out.append(_said("against", (f"El riesgo: {_lower(dangers[0], 'es')}.", f"The risk: {_lower(dangers[0], 'en')}."), str(dangers[0]["ref"])))
+    elif danger is not None:
+        out.append(_said("against", (f"El riesgo: {_lower(danger, 'es')}.", f"The risk: {_lower(danger, 'en')}."), str(danger["ref"])))
     else:
         names = words.layers([x for x in LAYERS if x in c.reading.looked])
         out.append(_said("against", (f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}.")))

@@ -11,9 +11,11 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Final
 
+from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.catalogue import Idea, Layer
-from fbi.picks.ideas.prices import Price
+from fbi.picks.ideas.prices import Price, least_odds
 from fbi.picks.ideas.reasons import Note, Signal
+from fbi.statmath import formulas as fx
 
 VERSION: Final = "idea-words-v1"
 Pair = tuple[str, str]
@@ -21,7 +23,7 @@ Pair = tuple[str, str]
 
 LAYER_NAMES: Final[dict[Layer, Pair]] = {
     "formato": ("el formato del torneo", "the format of the competition"), "en_juego": ("lo que se juega cada uno", "what each side plays for"),
-    "llegada": ("cómo llegan", "how they arrive"), "estadistica": ("las estadísticas", "the statistics"),
+    "llegada": ("la forma con la que llegan", "the form they arrive with"), "estadistica": ("las estadísticas", "the statistics"),
     "noticias": ("las noticias", "the news")}
 UNKNOWN: Final[dict[str, Pair]] = {
     "lineups": ("las alineaciones oficiales", "the official line-ups"), "absences": ("la lista de bajas", "the list of absences"),
@@ -296,3 +298,71 @@ def market(p: Price, home: str, away: str) -> Pair:
 
 def layers(of: Sequence[Layer]) -> Pair:
     return joined([LAYER_NAMES[x][0] for x in of], True), joined([LAYER_NAMES[x][1] for x in of], False)
+
+
+# ── why there is no pick, and the life of one ──────────────────────────────────────────────────────────────────────────────────────────
+
+CONDITIONS: Final[dict[str, Pair]] = {
+    "hecho_confirmado": ("un hecho confirmado de este partido", "a confirmed fact of this match"), "partidos": ("ocho partidos de cada equipo", "eight matches of each side"),
+    "del_mercado": ("razones de lo que mide ese mercado", "reasons of what that market measures"),
+    "en_contra_escrito": ("algo en contra que se pueda decir", "something against it that can be told"),
+    "valor": ("una cifra tres puntos sobre las casas y una cuota 2 % sobre lo justo", "a figure three points over the houses and a price 2% over fair")}
+_WHY_NOT: Final[dict[str, Pair]] = {
+    "amistoso": ("Es un amistoso, y de los amistosos no damos picks.", "It is a friendly, and we give no picks of friendlies."),
+    "sin_estadistica": ("La liga no trae estadísticas de los partidos, y sin ellas no hay pick.", "The league comes without match statistics, and without them there is no pick."),
+    "sin_buscar": ("Todavía falta información para leer el partido.", "There is not enough information yet to read the match."),
+    "sin_razones": ("No hay dos razones de capas distintas a favor.", "There are not two reasons of different layers for it."),
+    "en_contra": ("Hay tanto en contra como a favor.", "There is as much against it as for it."),
+    "sin_cifra": ("La página no tiene una cifra calibrada para esto.", "The page has no calibrated figure for it."),
+    "cifra_en_contra": ("La lectura lo dice y nuestra cifra no: {pct}.", "The reading says so and our figure does not: {pct}."),
+    "sin_cuota": ("Ninguna casa lo cotiza ahora.", "No house prices it now."),
+    "pocas_casas": ("Lo cotizan menos de tres casas.", "Fewer than three houses price it."),
+    "cuota_vieja": ("La cuota no se ha actualizado hace horas.", "The price has not been updated for hours."),
+    "cuota_atipica": ("Una casa paga muy por encima de las demás: parece un error suyo.", "One house pays far more than the others: it looks like a mistake of theirs."),
+    "cuota_baja": ("Paga {odds}, menos de {lowest}: no sale como pick suelto.", "It pays {odds}, under {lowest}: it is no pick by itself."),
+    "precio_corto": ("Lectura clara, sin pick: la mejor cuota es {odds} y lo justo es {least}.", "A clear reading, no pick: the best price is {odds} and the fair one {least}."),
+    "condiciones": ("De {priority} a {highest} pedimos más, y le falta {unmet}.", "From {priority} to {highest} we ask for more, and it lacks {unmet}."),
+    "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
+    "otra_idea": ("Otra idea de este partido tiene más respaldo.", "Another idea of this match has more behind it.")}
+_NO_PAGE: Final[Pair] = ("La lectura lo dice y nuestra cifra no.", "The reading says so and our figure does not.")
+
+
+def why_not(row: Mapping[str, Any]) -> Pair:
+    """Why an idea gave no pick, from its row of a kept reading (``store.as_row``)."""
+    price, code = row.get("price") or {}, str(row["why_not"])
+    page = price.get("page")
+    out = []
+    for i, spanish in ((0, True), (1, False)):
+        said = {"odds": odds(price["odds"], spanish) if price.get("odds") else "", "least": odds(least_odds(page), spanish) if page else "",
+                "pct": pct(int(fx.half_up(page * 100)), spanish) if page else "", "lowest": odds(cat.LOWEST, spanish), "priority": odds(cat.PRIORITY_TO, spanish),
+                "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish)}
+        text = (_NO_PAGE if code == "cifra_en_contra" and not page else _WHY_NOT[code])[i]
+        out.append(text.format(**said))
+    return out[0], out[1]
+
+
+_BECAUSE: Final[dict[str, Pair]] = {
+    "en_contra": ("ya hay tanto en contra como a favor", "there is now as much against it as for it"),
+    "sin_razones": ("ya no quedan dos razones de capas distintas", "two reasons of different layers are no longer there"),
+    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it")}
+_BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "with the official line-ups"), "noticia": ("tras una novedad sobre quién juega", "after news of who plays"),
+                               "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}
+
+
+def step(event: str, moved_by: str, reason: str | None, *, price: Any, least: Any, lineups: bool) -> Pair:
+    """A step of a pick's life, as a reader is told it."""
+    by = _BY[moved_by]
+    if event == "publicado":
+        return ("Publicado con la alineación oficial.", "Given with the official line-ups.") if lineups else \
+            ("Publicado, a la espera de la alineación oficial.", "Given, waiting for the official line-ups.")
+    if event == "cambiado":
+        return f"Cambiado por otro pick de este partido {by[0]}.", f"Changed for another pick of this match {by[1]}."
+    if event == "confirmado":
+        return (f"Confirmado: vuelve a pagar lo justo, {odds(price, True)}.", f"Confirmed: it pays what is fair again, {odds(price, False)}.") if moved_by == "cuota" and price is not None \
+            else (f"Confirmado {by[0]}.", f"Confirmed {by[1]}.")
+    if reason in _BECAUSE:
+        return f"Retirado {by[0]}: {_BECAUSE[reason][0]}.", f"Withdrawn {by[1]}: {_BECAUSE[reason][1]}."
+    if price is None:
+        return "Retirado: la cuota ya no paga lo justo.", "Withdrawn: the price no longer pays what is fair."
+    return (f"Retirado: la cuota bajó a {odds(price, True)} y lo justo es {odds(least, True)}.",
+            f"Withdrawn: the price fell to {odds(price, False)} and the fair one is {odds(least, False)}.")

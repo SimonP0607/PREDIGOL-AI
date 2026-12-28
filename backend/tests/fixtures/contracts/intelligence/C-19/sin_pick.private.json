@@ -1,0 +1,101 @@
+{
+  "contract": "C-19",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-28T14:05:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "catalogue": "ideas-v1",
+  "picks": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "front": [],
+  "reading": {
+    "read_at": "2026-12-28T14:00:00Z",
+    "ideas": [
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "home",
+          "label": {
+            "es": "Costa Verde es superior",
+            "en": "Costa Verde are the better side"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 1,
+        "contrary": 8
+      },
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "away",
+          "label": {
+            "es": "Puerto Azul es superior",
+            "en": "Puerto Azul are the better side"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "Lectura clara, sin pick: la mejor cuota es 1,72 y lo justo es 1,82.",
+          "en": "A clear reading, no pick: the best price is 1.72 and the fair one 1.82."
+        },
+        "reasons": 8,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "abierto",
+          "family": "goles",
+          "side": null,
+          "label": {
+            "es": "partido abierto",
+            "en": "an open match"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "Lectura clara, sin pick: la mejor cuota es 1,55 y lo justo es 1,64.",
+          "en": "A clear reading, no pick: the best price is 1.55 and the fair one 1.64."
+        },
+        "reasons": 3,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "cerrado",
+          "family": "goles",
+          "side": null,
+          "label": {
+            "es": "partido cerrado",
+            "en": "a tight match"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 3
+      }
+    ]
+  },
+  "studied": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  }
+}

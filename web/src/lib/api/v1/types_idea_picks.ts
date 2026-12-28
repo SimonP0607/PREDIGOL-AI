@@ -1,0 +1,202 @@
+/**
+ * C-19 (IA-635): the picks born from the reading of their match - the pick's own sheet and the pick at the end of the chronicle.
+ *
+ * Owner only today: `GET /admin/intelligence/idea-picks?hours=` (the list) and `GET /admin/intelligence/matches/{id}/idea-picks` (one match, with `reading`:
+ * what was said of each idea and why there is no pick); both answer 404 while FBI_PICK_IDEAS is off. The public projection is the same without what is marked
+ * «private» here, and has no route yet. The examples to draw with: `backend/tests/fixtures/contracts/intelligence/C-19/*.json`.
+ *
+ * The words come written in the two languages. One figure: `selection.figure` is the page's when the pick was given and `now.pct` the one of the last look (a quarter
+ * of an hour ago at most). «N puntos más que las casas» is not said of these picks (the owner's sixth decision).
+ */
+import type { Iso } from "./types";
+
+/** A field without value says why (`Missing` of the Intelligence contracts). */
+export interface IdeaMissing {
+  missing_reason: string;
+}
+
+/** A list that says why when it is empty. */
+export interface IdeaList<T> {
+  items: T[];
+  missing_reason?: string;
+}
+
+export interface IdeaWords {
+  es: string;
+  en: string;
+}
+
+interface IdeaRef {
+  id: number;
+  name: string;
+}
+
+export type IdeaLayer = "formato" | "en_juego" | "llegada" | "estadistica" | "noticias";
+/** Given and waiting for the official line-ups; looked at with them; changed for another (`replaced_by`); withdrawn. */
+export type IdeaStands = "a_la_espera" | "confirmado" | "cambiado" | "retirado";
+export type IdeaSentenceRole = "idea" | "reason" | "against" | "figure" | "depends";
+export type IdeaQuestion =
+  | "market"
+  | "why_market"
+  | "data"
+  | "news"
+  | "against"
+  | "probability"
+  | "risk"
+  | "changes"
+  | "when"
+  | "unknown";
+export type IdeaWhyNot =
+  | "amistoso"
+  | "sin_estadistica"
+  | "sin_buscar"
+  | "sin_razones"
+  | "en_contra"
+  | "sin_cifra"
+  | "cifra_en_contra"
+  | "sin_cuota"
+  | "pocas_casas"
+  | "cuota_vieja"
+  | "cuota_atipica"
+  | "cuota_baja"
+  /** «Lectura clara, sin pick»: the reading holds, and the price already has it. */
+  | "precio_corto"
+  | "condiciones"
+  | "en_estudio"
+  | "otra_idea";
+
+export interface IdeaIdea {
+  key: "superior" | "abierto" | "cerrado";
+  family: "resultado" | "goles";
+  /** Null when the idea is about the goals. */
+  side: "home" | "away" | null;
+  label: IdeaWords;
+}
+
+export interface IdeaSelection {
+  market_key: string;
+  selection: string;
+  line: number;
+  label: IdeaWords;
+  /** The page's own figure, sealed (C-14): draw `pct`, never recompute it. */
+  figure: { value: number; pct: number; as_of: Iso };
+  houses: { pct: number; books: number } | IdeaMissing;
+  odds: number;
+  bookmaker: string;
+  books: number;
+  price_at: Iso;
+  /** «Cuota mínima». */
+  least_odds: number;
+  /** Private. */
+  second_odds?: number | IdeaMissing;
+}
+
+export interface IdeaReason {
+  layer: IdeaLayer;
+  text: IdeaWords;
+  /** A fact of this very match - who is missing - and not of the ones before it. */
+  confirmed: boolean;
+}
+
+export interface IdeaPick {
+  id: number;
+  match: {
+    fixture_id: number;
+    kickoff_at: Iso;
+    competition: IdeaRef;
+    home: IdeaRef;
+    away: IdeaRef;
+  };
+  idea: IdeaIdea;
+  stands: IdeaStands;
+  /** 1,30 to 2,20, or 2,20 to 3,00 (more risk). */
+  band: "prioridad" | "alta";
+  evidence: "alta" | "media" | "justa";
+  selection: IdeaSelection;
+  /** `sin_datos` once the match has started. */
+  now:
+    | {
+        at: Iso;
+        pct: number | IdeaMissing;
+        odds: number | IdeaMissing;
+        bookmaker: string | IdeaMissing;
+        /** Whether it still pays its least odds. */
+        pays: boolean;
+      }
+    | IdeaMissing;
+  /** Four to six; the first leads, `against` goes apart. */
+  text: { role: IdeaSentenceRole; es: string; en: string; refs: string[] }[];
+  /** The ten, in their order. */
+  answers: { n: number; key: IdeaQuestion; lines: IdeaWords[] }[];
+  reasons: IdeaReason[];
+  against: IdeaList<IdeaReason>;
+  risks: IdeaList<{ code: string; text: IdeaWords }>;
+  news: IdeaList<{
+    level: "confirmada" | "probable";
+    side: "home" | "away" | null;
+    text: IdeaWords;
+    outlet: string | IdeaMissing;
+    seen_at: Iso;
+  }>;
+  alternatives: IdeaList<{
+    role: "prudente" | "arriesgada";
+    label: IdeaWords;
+    pct: number;
+    odds: number;
+  }>;
+  times: { given_at: Iso; data_at: Iso; figure_at: Iso; price_at: Iso };
+  /** Its whole life, from when it was given. */
+  life: {
+    at: Iso;
+    event: "publicado" | "confirmado" | "cambiado" | "retirado";
+    moved_by: "pase" | "noticia" | "alineacion" | "cuota" | "dato";
+    text: IdeaWords;
+    pct: number | IdeaMissing;
+    odds: number | IdeaMissing;
+  }[];
+  replaced_by: number | IdeaMissing;
+  /** `sin_datos` until the match ends. */
+  result:
+    | {
+        result: "pending" | "win" | "loss" | "push" | "void" | "half_win" | "half_loss";
+        profit_units: number | IdeaMissing;
+        score: string | IdeaMissing;
+        settled_at: Iso | IdeaMissing;
+      }
+    | IdeaMissing;
+  /** Private: what they are put in order by; never the value. */
+  strength?: number;
+  /** Private. */
+  layers_for?: IdeaLayer[];
+  /** Private. */
+  layers_against?: IdeaLayer[];
+  /** Private: the price taken against the last one of the houses, in per cent. */
+  closing_value_pct?: number | IdeaMissing;
+}
+
+export interface IdeaPicks {
+  contract: "C-19";
+  contract_version: string;
+  projection: "public" | "private";
+  freshness: { generated_at: Iso; stale: boolean; stale_reason: string | null };
+  catalogue: string;
+  picks: IdeaList<IdeaPick>;
+  /** The ids to show first, five at most, in order. */
+  front: number[];
+  /** Of one match only. */
+  reading:
+    | {
+        read_at: Iso;
+        ideas: {
+          idea: IdeaIdea;
+          outcome: "pick" | "sin_pick";
+          why_not: IdeaWhyNot | null;
+          why_text: IdeaWords | null;
+          reasons: number;
+          contrary: number;
+        }[];
+      }
+    | IdeaMissing;
+  /** Private: over 3,00, kept to be studied. */
+  studied?: IdeaList<IdeaPick>;
+}

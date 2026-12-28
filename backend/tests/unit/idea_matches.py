@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 from fbi.ai import market_form
-from fbi.api.services.story import Result, story_facts
+from fbi.api.services.story import NewsKey, Result, story_facts
 from fbi.picks.ideas.prices import Board, Price
 from fbi.picks.ideas.sheet import NewsLine, Sheet
 from fbi.statmath import formulas as fx
@@ -92,14 +92,17 @@ def absent(name: str, *, player_id: int = 90, reason: str = "Injury", doubt: boo
     return {"player_id": player_id, "name": name, "type": "Questionable" if doubt else "Missing Fixture", "reason": reason, "key": False, "first_choice_gk": False} | marks
 
 
-def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine] = (), at: datetime = AT, kickoff: datetime = KICKOFF) -> Sheet:
+def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine] = (), at: datetime = AT, kickoff: datetime = KICKOFF,
+             names: tuple[str, str] = (HOME, AWAY)) -> Sheet:
     """The sheet of a match: the plain one with each change made to its packet, and its facts as the chronicle reads them."""
     content = league_match()
     for change in changes:
         change(content)
-    results = [Result(side, HOME if side == "home" else AWAY, "Otro", "home", 1, 1, "Primeira Liga") for side in ("home", "away") for _ in range(3)]
-    told = story_facts(content, results, [])
-    return Sheet(FIXTURE, kickoff, HOME, AWAY, "Primeira Liga", False, told.facts, content, tuple(news), 99, at - timedelta(minutes=40), at)
+    for side, name in zip(("home", "away"), names, strict=True):
+        content["fixture"][side]["name"] = name
+    results = [Result(side, name, "Otro", "home", 1, 1, "Primeira Liga") for side, name in zip(("home", "away"), names, strict=True) for _ in range(3)]
+    told = story_facts(content, results, [NewsKey(i, n.status, n.kind, n.side, "0" * 32) for i, n in enumerate(news, start=1)])
+    return Sheet(FIXTURE, kickoff, *names, "Primeira Liga", False, told.facts, content, tuple(news), 99, at - timedelta(minutes=40), at)
 
 
 def news_item(key: str = "n1", **changes: Any) -> NewsLine:

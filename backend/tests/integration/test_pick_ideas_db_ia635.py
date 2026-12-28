@@ -20,7 +20,7 @@ from fbi.api.cache import clear as clear_cache
 from fbi.api.contracts.intelligence.base import Probability
 from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
-from fbi.api.services import market_probs, product, records
+from fbi.api.services import idea_picks, market_probs, product, records
 from fbi.api.switches import READER_LINES
 from fbi.market import in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, InForce
@@ -326,3 +326,45 @@ def test_a_pick_whose_match_started_stays_as_it_was_taken_with_its_result(match:
     assert [(p["market_key"], float(p["odds_taken"]), float(p["p_model"]), p["result_status"], float(p["profit_units"])) for p in found] == [
         ("1X2", 2.05, 0.5, "win", 1.05), ("OU", 1.66, 0.62, "loss", -1.0)]
     assert asked(match, monkeypatch, "/picks", at=after, fixture_id=match.fid)["started"][0]["why"]["full"] is not None
+
+
+# ── the contract for the pick's own sheet (C-19) ───────────────────────────────────────────────────────────────────────────────────────
+
+def private(match: Match, monkeypatch: pytest.MonkeyPatch, path: str, *, at: datetime, mode: str = "shadow", role: str = "SUPER_ADMIN") -> Any:
+    monkeypatch.setenv(job.SWITCH, mode)
+    monkeypatch.setattr(idea_picks, "now", lambda: at)
+    app = signed_in(create_app(), role)
+    app.dependency_overrides[get_db] = lambda: match.db
+    return TestClient(app, headers=SAME_SITE).get(f"/api/v1/admin/intelligence{path}")
+
+
+def test_the_sheet_of_a_pick_tells_its_ten_answers_and_its_whole_life(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
+    match.run(AT + LATER)
+    at = AT + LATER + timedelta(minutes=5)
+    for path in ("/idea-picks", f"/matches/{match.fid}/idea-picks"):
+        body = private(match, monkeypatch, path, at=at).json()["data"]
+        found = {p["selection"]["market_key"]: p for p in body["picks"]["items"]}
+        assert (body["contract"], body["catalogue"], body["projection"]) == ("C-19", "ideas-v1", "private") and body["front"] == [found["OU"]["id"]]
+        assert (found["1X2"]["stands"], found["1X2"]["now"]["pays"], found["1X2"]["now"]["odds"], found["1X2"]["selection"]["odds"]) == ("retirado", False, 1.9, 2.05)
+        assert [s["text"]["es"] for s in found["1X2"]["life"]] == ["Publicado, a la espera de la alineación oficial.", "Retirado: la cuota bajó a 1,90 y lo justo es 2,00."]
+        assert (found["OU"]["stands"], found["OU"]["selection"]["figure"]["pct"], found["OU"]["now"]["pct"]) == ("a_la_espera", 62, 62)
+        assert all(len(p["answers"]) == 10 and p["reasons"] for p in found.values())
+    assert [(i["idea"]["key"], i["outcome"]) for i in body["reading"]["ideas"]] == [("superior", "pick"), ("superior", "sin_pick"), ("abierto", "pick"), ("cerrado", "sin_pick")]
+
+
+def test_a_match_with_a_clear_reading_and_no_pick_says_why(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
+    match.run(AT)
+    body = private(match, monkeypatch, f"/matches/{match.fid}/idea-picks", at=AT + timedelta(minutes=5)).json()["data"]
+    said = {(i["idea"]["key"], i["idea"]["side"]): i["why_text"] for i in body["reading"]["ideas"]}
+    assert said["superior", "home"]["es"] == "Lectura clara, sin pick: la mejor cuota es 1,90 y lo justo es 2,00." and said["abierto", None] is None
+
+
+def test_the_sheets_are_the_owner_s_alone_and_there_are_none_while_nothing_is_kept(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    at = AT + timedelta(minutes=5)
+    assert private(match, monkeypatch, "/idea-picks", at=at, role="USER").status_code == 403
+    assert private(match, monkeypatch, "/idea-picks", at=at, mode="off").status_code == 404
+    assert private(match, monkeypatch, "/matches/999999999/idea-picks", at=at).status_code == 404

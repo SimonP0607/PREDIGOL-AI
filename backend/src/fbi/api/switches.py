@@ -575,6 +575,11 @@ def pick_ideas_on() -> bool:
     return (environment().get(PICK_IDEAS) or "").strip().lower() == "on"
 
 
+def pick_ideas_kept() -> bool:
+    """Whether those picks are being kept at all (``shadow`` or ``on``): what the owner's private routes of them (C-19) ask."""
+    return (environment().get(PICK_IDEAS) or "").strip().lower() in ("shadow", "on")
+
+
 WELLBEING: Final = "FBI_WELLBEING"
 """The reader's «solo fútbol» mode and voluntary pause (plan PM, PM-14-07): OFF while the line is absent - nothing is read, nothing is
 hidden, ``/me/wellbeing`` answers 404 - and ``=1`` lets a reader choose to see no price, pick or parlay anywhere (the routes that carry
