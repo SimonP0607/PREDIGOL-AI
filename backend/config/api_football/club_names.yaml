@@ -5,6 +5,8 @@
 # or typed wrongly.
 # IA-516 (23-dic-2026, asked by UX): Colombia's clubs with their accents, as their league's press writes them - the provider leaves them out.
 # `earlier`: a name this file gave the club before, so `apply` puts the new one on a club already stored with it.
+# IA-609 (27-dic-2026, asked by UX): the clubs of Spain, Portugal and Latin America as their league and their press write them, and Spain's second
+# teams by the name they play under. Where two of them could meet in a cup, what the provider adds to tell them apart stays («Nacional Asunción», «Libertad Asunción»).
 schema: provider-club-names/1
 names:
   - provider_team_id: 21137
@@ -518,3 +520,903 @@ names:
     why: "The provider leaves the accent out. Win Sports lists the eight clubs through to the cuadrangulares of the 2026-I Torneo BetPlay: «Bogotá»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/torneo-betplay-2026-1-conoce-los-8-clasificados-a-cuadrangulares-424134"
     checked_on: 2026-12-22
+  - provider_team_id: 459
+    provider_says: "Arsenal Sarandi"
+    name: "Arsenal de Sarandí"
+    why: "Accent and the word 'de' left out; its Spanish Wikipedia article says the club is known simply as Arsenal de Sarandí."
+    source: "https://es.wikipedia.org/wiki/Arsenal_F%C3%BAtbol_Club"
+    checked_on: 2026-12-27
+  - provider_team_id: 455
+    provider_says: "Atletico Tucuman"
+    name: "Atlético Tucumán"
+    why: "Accents left out; the Liga Profesional's own club list writes Atlético Tucumán."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 440
+    provider_says: "Belgrano Cordoba"
+    name: "Belgrano"
+    why: "Accent left out and a city the league does not add; the Liga Profesional's own club list writes Belgrano."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1065
+    provider_says: "Central Cordoba de Santiago"
+    name: "Central Córdoba"
+    why: "Accent left out and the city cut in half; the Liga Profesional's own club list writes Central Córdoba."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 448
+    provider_says: "Colon Santa Fe"
+    name: "Colón de Santa Fe"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the Argentine first division writes Colón de Santa Fe."
+    source: "https://es.wikipedia.org/wiki/Primera_Divisi%C3%B3n_de_Argentina"
+    checked_on: 2026-12-27
+  - provider_team_id: 1954
+    provider_says: "Deportivo Maipu"
+    name: "Deportivo Maipú"
+    why: "Accent left out; ESPN Argentina's 2026-27 Primera Nacional table writes Deportivo Maipú."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 469
+    provider_says: "Deportivo Moron"
+    name: "Deportivo Morón"
+    why: "Accent left out; ESPN Argentina's 2026-27 Primera Nacional table writes Deportivo Morón."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 1936
+    provider_says: "CA Estudiantes"
+    name: "Estudiantes de Buenos Aires"
+    why: "Cut short: it does not say which Estudiantes it is; its Spanish Wikipedia article says it is known as Estudiantes de Buenos Aires."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Estudiantes"
+    checked_on: 2026-12-27
+  - provider_team_id: 450
+    provider_says: "Estudiantes L.P."
+    name: "Estudiantes de La Plata"
+    why: "City cut down to initials; ESPN Argentina's 2026 Liga Profesional table writes Estudiantes de La Plata."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2424
+    provider_says: "Estudiantes de Rio Cuarto"
+    name: "Estudiantes de Río Cuarto"
+    why: "Accent left out; the Liga Profesional's own club list writes Estudiantes de Río Cuarto."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 434
+    provider_says: "Gimnasia L.P."
+    name: "Gimnasia La Plata"
+    why: "City cut down to initials; ESPN Argentina's 2026 Liga Profesional table writes Gimnasia La Plata."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 479
+    provider_says: "Gimnasia Jujuy"
+    name: "Gimnasia de Jujuy"
+    why: "The word 'de' left out; its Spanish Wikipedia article says the club is known as Gimnasia de Jujuy."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Gimnasia_y_Esgrima_(Jujuy)"
+    checked_on: 2026-12-27
+  - provider_team_id: 1066
+    provider_says: "Gimnasia M."
+    name: "Gimnasia de Mendoza"
+    why: "City cut down to one letter; the Liga Profesional's own club list writes Gimnasia de Mendoza."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 3969
+    provider_says: "Club Atlético Güemes"
+    name: "Güemes"
+    why: "Carries the words Club Atlético, which the press leaves out; ESPN Argentina's 2026-27 Primera Nacional table writes Güemes."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 445
+    provider_says: "Huracan"
+    name: "Huracán"
+    why: "Accent left out; the Liga Profesional's own club list writes Huracán."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 473
+    provider_says: "Independ. Rivadavia"
+    name: "Independiente Rivadavia"
+    why: "First word cut short with a full stop; the Liga Profesional's own club list writes Independiente Rivadavia."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 478
+    provider_says: "Instituto Cordoba"
+    name: "Instituto de Córdoba"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the Primera Nacional writes Instituto de Córdoba."
+    source: "https://es.wikipedia.org/wiki/Primera_Nacional"
+    checked_on: 2026-12-27
+  - provider_team_id: 446
+    provider_says: "Lanus"
+    name: "Lanús"
+    why: "Accent left out; the Liga Profesional's own club list writes Lanús."
+    source: "https://www.ligaprofesional.ar/clubes/"
+    checked_on: 2026-12-27
+  - provider_team_id: 466
+    provider_says: "Atletico Mitre"
+    name: "Mitre"
+    why: "Accent left out and a first word the press drops; its Spanish Wikipedia article says the club is better known as Mitre, as in ESPN's table."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Mitre_(Santiago_del_Estero)"
+    checked_on: 2026-12-27
+  - provider_team_id: 457
+    provider_says: "Newells Old Boys"
+    name: "Newell's Old Boys"
+    why: "Apostrophe left out; ESPN Argentina's 2026 Liga Profesional table writes Newell's Old Boys."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1957
+    provider_says: "Racing Cordoba"
+    name: "Racing de Córdoba"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia article on its ground, the Estadio Miguel Sancho, writes Racing de Córdoba."
+    source: "https://es.wikipedia.org/wiki/Estadio_Miguel_Sancho"
+    checked_on: 2026-12-27
+  - provider_team_id: 1935
+    provider_says: "San Martin Formosa"
+    name: "San Martín de Formosa"
+    why: "Accent and the word 'de' left out; ESPN Argentina's list of Copa Argentina clubs writes San Martín de Formosa."
+    source: "https://www.espn.com.ar/futbol/equipos/_/liga/arg.copa"
+    checked_on: 2026-12-27
+  - provider_team_id: 461
+    provider_says: "San Martin S.J."
+    name: "San Martín de San Juan"
+    why: "Accent left out and the city cut down to initials; its Spanish Wikipedia article writes San Martín de San Juan."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_San_Mart%C3%ADn_(San_Juan)"
+    checked_on: 2026-12-27
+  - provider_team_id: 485
+    provider_says: "San Martin Tucuman"
+    name: "San Martín de Tucumán"
+    why: "Accents and the word 'de' left out; its Spanish Wikipedia article writes San Martín de Tucumán."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_San_Mart%C3%ADn_(Tucum%C3%A1n)"
+    checked_on: 2026-12-27
+  - provider_team_id: 474
+    provider_says: "Sarmiento Junin"
+    name: "Sarmiento de Junín"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the Primera Nacional writes Sarmiento de Junín."
+    source: "https://es.wikipedia.org/wiki/Primera_Nacional"
+    checked_on: 2026-12-27
+  - provider_team_id: 456
+    provider_says: "Talleres Cordoba"
+    name: "Talleres de Córdoba"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the Primera Nacional writes Talleres de Córdoba."
+    source: "https://es.wikipedia.org/wiki/Primera_Nacional"
+    checked_on: 2026-12-27
+  - provider_team_id: 1927
+    provider_says: "Talleres Remedios"
+    name: "Talleres de Remedios de Escalada"
+    why: "Name of the town cut in half; its Spanish Wikipedia article says the club is known as Talleres de Remedios de Escalada."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Talleres_(Remedios_de_Escalada)"
+    checked_on: 2026-12-27
+  - provider_team_id: 1965
+    provider_says: "Tristan Suarez"
+    name: "Tristán Suárez"
+    why: "Accents left out; ESPN Argentina's 2026-27 Primera Nacional table writes Tristán Suárez."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 441
+    provider_says: "Union Santa Fe"
+    name: "Unión de Santa Fe"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the Primera Nacional writes Unión de Santa Fe."
+    source: "https://es.wikipedia.org/wiki/Primera_Nacional"
+    checked_on: 2026-12-27
+  - provider_team_id: 438
+    provider_says: "Velez Sarsfield"
+    name: "Vélez Sarsfield"
+    why: "Accent left out; ESPN Argentina's 2026 Liga Profesional table writes Vélez Sarsfield."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/arg.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 22266
+    provider_says: "Gualberto Villarroel SJ"
+    name: "GV San José"
+    why: "San José cut down to initials; ESPN's Apertura 2026 table of the Bolivian league writes GV San José."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/bol.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 28293
+    provider_says: "Mineros Potosi"
+    name: "Mineros Potosí"
+    why: "Accent left out; the Bolivian daily Los Tiempos (16 December 2026) writes FC Mineros Potosí."
+    source: "https://www.lostiempos.com/deportes/futbol/20261216/mineros-abb-se-enfrentan-hoy-ascenso-descenso-indirecto-villa-imperial"
+    checked_on: 2026-12-27
+  - provider_team_id: 125
+    provider_says: "America Mineiro"
+    name: "América Mineiro"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes América Mineiro."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 144
+    provider_says: "Atletico Goianiense"
+    name: "Atlético Goianiense"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Atlético Goianiense."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 1062
+    provider_says: "Atletico-MG"
+    name: "Atlético Mineiro"
+    why: "Accent left out and the second word cut down to the state's initials; the federation's 2026 Série A page writes Atlético Mineiro."
+    source: "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 145
+    provider_says: "Avai"
+    name: "Avaí"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Avaí."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 2618
+    provider_says: "Botafogo SP"
+    name: "Botafogo-SP"
+    why: "Hyphen left out; ESPN Brasil's 2026 Série B table writes Botafogo-SP."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 141
+    provider_says: "Brasil DE Pelotas"
+    name: "Brasil de Pelotas"
+    why: "A word in capitals; its Portuguese Wikipedia article says that it is known as Brasil de Pelotas."
+    source: "https://pt.wikipedia.org/wiki/Gr%C3%AAmio_Esportivo_Brasil"
+    checked_on: 2026-12-27
+  - provider_team_id: 129
+    provider_says: "Ceara"
+    name: "Ceará"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Ceará."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 140
+    provider_says: "Criciuma"
+    name: "Criciúma"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Criciúma."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 1193
+    provider_says: "Cuiaba"
+    name: "Cuiabá"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Cuiabá."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 151
+    provider_says: "Goias"
+    name: "Goiás"
+    why: "Accent left out; ESPN Brasil's 2026 Série B table writes Goiás."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 130
+    provider_says: "Gremio"
+    name: "Grêmio"
+    why: "Accent left out; the federation's 2026 Série A page writes Grêmio."
+    source: "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 138
+    provider_says: "Guarani Campinas"
+    name: "Guarani"
+    why: "Carries a city that Brazil does not add to the name; ESPN Brasil's 2026 Campeonato Paulista table writes just Guarani."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.camp.paulista"
+    checked_on: 2026-12-27
+  - provider_team_id: 1201
+    provider_says: "Inter De Limeira"
+    name: "Inter de Limeira"
+    why: "Capital letter misplaced in 'de'; ESPN Brasil's 2025 Campeonato Paulista table writes Inter de Limeira."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.camp.paulista/temporada/2025"
+    checked_on: 2026-12-27
+  - provider_team_id: 755
+    provider_says: "Nautico Recife"
+    name: "Náutico"
+    why: "Accent left out and a city that Brazil does not add; ESPN Brasil's 2026 Série B table writes Náutico."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/bra.2"
+    checked_on: 2026-12-27
+  - provider_team_id: 1223
+    provider_says: "Operario-PR"
+    name: "Operário-PR"
+    why: "Accent left out; the federation's 2026 Série B page writes Operário-PR."
+    source: "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-b/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 126
+    provider_says: "Sao Paulo"
+    name: "São Paulo"
+    why: "Tilde left out; the federation's 2026 Série A page writes São Paulo."
+    source: "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 136
+    provider_says: "Vitoria"
+    name: "Vitória"
+    why: "Accent left out; the federation's 2026 Série A page writes Vitória."
+    source: "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 2329
+    provider_says: "A. Italiano"
+    name: "Audax Italiano"
+    why: "First word cut down to one letter; the Chilean league's own site writes Audax Italiano."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2316
+    provider_says: "Curico Unido"
+    name: "Curicó Unido"
+    why: "Accent left out; the Chilean league's own site writes Curicó Unido."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2343
+    provider_says: "Deportes Copiapo"
+    name: "Deportes Copiapó"
+    why: "Accent left out; the Chilean league's own site writes Deportes Copiapó."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2341
+    provider_says: "D. La Serena"
+    name: "Deportes La Serena"
+    why: "First word cut down to one letter; the Chilean league's own site writes Deportes La Serena."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2339
+    provider_says: "D. Melipilla"
+    name: "Deportes Melipilla"
+    why: "Name cut short; its Spanish Wikipedia article is titled Deportes Melipilla."
+    source: "https://es.wikipedia.org/wiki/Deportes_Melipilla"
+    checked_on: 2026-12-27
+  - provider_team_id: 2342
+    provider_says: "D. Puerto Montt"
+    name: "Deportes Puerto Montt"
+    why: "First word cut down to one letter; the Chilean league's own site writes Deportes Puerto Montt."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2325
+    provider_says: "Everton de Vina"
+    name: "Everton de Viña del Mar"
+    why: "The ñ left out and the city cut short; its Spanish Wikipedia article is titled Everton de Viña del Mar."
+    source: "https://es.wikipedia.org/wiki/Everton_de_Vi%C3%B1a_del_Mar"
+    checked_on: 2026-12-27
+  - provider_team_id: 2994
+    provider_says: "U. Catolica"
+    name: "Universidad Católica"
+    why: "First word cut down to one letter and accent left out; the Chilean league's own site writes Universidad Católica."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2324
+    provider_says: "Universidad de Concepcion"
+    name: "Universidad de Concepción"
+    why: "Accent left out; the Chilean league's own site writes Universidad de Concepción."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2321
+    provider_says: "Union Espanola"
+    name: "Unión Española"
+    why: "Accent and ñ left out; the Chilean league's own site writes Unión Española."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2326
+    provider_says: "Union La Calera"
+    name: "Unión La Calera"
+    why: "Accent left out; the Chilean league's own site writes Unión La Calera."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2340
+    provider_says: "Union San Felipe"
+    name: "Unión San Felipe"
+    why: "Accent left out; the Chilean league's own site writes Unión San Felipe."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2337
+    provider_says: "Nublense"
+    name: "Ñublense"
+    why: "The Ñ left out; the Chilean league's own site writes Ñublense."
+    source: "https://www.campeonatochileno.cl/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1130
+    provider_says: "Huila"
+    name: "Atlético Huila"
+    why: "Name cut short; its Spanish Wikipedia article writes Atlético Huila."
+    source: "https://es.wikipedia.org/wiki/Atl%C3%A9tico_Huila"
+    checked_on: 2026-12-27
+  - provider_team_id: 1146
+    provider_says: "Cortulua"
+    name: "Cortuluá"
+    why: "Accent left out; its Spanish Wikipedia article writes Cortuluá, the name it played under until it became Internacional de Palmira in January 2024."
+    source: "https://es.wikipedia.org/wiki/Cortulu%C3%A1"
+    checked_on: 2026-12-27
+  - provider_team_id: 820
+    provider_says: "CS Cartagines"
+    name: "Cartaginés"
+    why: "Accent left out and initials the press drops; ESPN's 2026-27 table of the Costa Rican league writes Cartaginés."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/crc.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 819
+    provider_says: "Perez Zeledon"
+    name: "Pérez Zeledón"
+    why: "Accents left out; ESPN's 2026-27 table of the Costa Rican league writes Pérez Zeledón."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/crc.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 824
+    provider_says: "Santos DE Guapiles"
+    name: "Santos de Guápiles"
+    why: "A word in capitals and an accent left out; its Spanish Wikipedia article is titled Santos de Guápiles."
+    source: "https://es.wikipedia.org/wiki/Santos_de_Gu%C3%A1piles"
+    checked_on: 2026-12-27
+  - provider_team_id: 2047
+    provider_says: "Sporting San Jose"
+    name: "Sporting San José"
+    why: "Accent left out; ESPN's 2026-27 table of the Costa Rican league writes Sporting San José."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/crc.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 27548
+    provider_says: "Atletico FC"
+    name: "Atlético FC"
+    why: "Accent left out; the Ecuadorian site Ecuagol, in a LigaPro headline of 26 December 2026, writes Atlético FC."
+    source: "https://www.ecuagol.com/noticias/ligapro/atletico-fc-renueva-a-jean-humanante/228120/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1149
+    provider_says: "Delfin SC"
+    name: "Delfín"
+    why: "Accent left out and initials the press drops; ESPN's 2026 LigaPro table writes Delfín."
+    source: "https://www.espn.com.ec/futbol/posiciones/_/liga/ecu.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1155
+    provider_says: "Macara"
+    name: "Macará"
+    why: "Accent left out; ESPN's 2026 LigaPro table writes Macará."
+    source: "https://www.espn.com.ec/futbol/posiciones/_/liga/ecu.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1151
+    provider_says: "Tecnico Universitario"
+    name: "Técnico Universitario"
+    why: "Accent left out; ESPN's 2026 LigaPro table writes Técnico Universitario."
+    source: "https://www.espn.com.ec/futbol/posiciones/_/liga/ecu.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1157
+    provider_says: "Universidad Catolica"
+    name: "Universidad Católica de Quito"
+    why: "Accent left out; ESPN's 2026 LigaPro table writes Universidad Católica (Quito). With its city, as there: Chile's plays the same cups almost every year."
+    source: "https://www.espn.com.ec/futbol/posiciones/_/liga/ecu.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 28018
+    provider_says: "Atletico Balboa"
+    name: "Atlético Balboa"
+    why: "Accent left out; its Spanish Wikipedia article is titled Atlético Balboa."
+    source: "https://es.wikipedia.org/wiki/Atl%C3%A9tico_Balboa"
+    checked_on: 2026-12-27
+  - provider_team_id: 28005
+    provider_says: "Atletico Independiente"
+    name: "Atlético Independiente"
+    why: "Accent left out; its Spanish Wikipedia article, on the club from Siguatepeque, writes Atlético Independiente."
+    source: "https://es.wikipedia.org/wiki/Atl%C3%A9tico_Independiente"
+    checked_on: 2026-12-27
+  - provider_team_id: 1059
+    provider_says: "Lobos Upnfm"
+    name: "Lobos UPNFM"
+    why: "The initials UPNFM are written as if they were a word; its Spanish Wikipedia article says the club is known as Lobos UPNFM."
+    source: "https://es.wikipedia.org/wiki/Lobos_UPNFM"
+    checked_on: 2026-12-27
+  - provider_team_id: 1050
+    provider_says: "CD Marathon"
+    name: "Marathón"
+    why: "Accent left out; ESPN's Apertura 2026 table of the Honduran league writes Club Deportivo Marathón."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/hon.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1058
+    provider_says: "Real Espana"
+    name: "Real España"
+    why: "The ñ left out; ESPN's Apertura 2026 table of the Honduran league writes Real España."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/hon.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2287
+    provider_says: "Club America"
+    name: "América"
+    why: "Accent left out and the word Club, which the press drops; ESPN México's 2026-27 Liga MX table writes América."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 19024
+    provider_says: "CA La Paz"
+    name: "Atlético La Paz"
+    why: "The word Atlético cut down to initials; its Spanish Wikipedia article writes Atlético La Paz."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_La_Paz"
+    checked_on: 2026-12-27
+  - provider_team_id: 2314
+    provider_says: "Atletico San Luis"
+    name: "Atlético San Luis"
+    why: "Accent left out; its Spanish Wikipedia article writes Atlético San Luis (and also Atlético de San Luis)."
+    source: "https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_de_San_Luis"
+    checked_on: 2026-12-27
+  - provider_team_id: 2298
+    provider_says: "FC Juarez"
+    name: "FC Juárez"
+    why: "Accent left out; ESPN México's 2026-27 Liga MX table writes FC Juárez."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2278
+    provider_says: "Guadalajara Chivas"
+    name: "Guadalajara"
+    why: "Name and nickname run together; ESPN México's 2026-27 Liga MX table writes Guadalajara."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2289
+    provider_says: "Leon"
+    name: "León"
+    why: "Accent left out; ESPN México's 2026-27 Liga MX table writes León."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2296
+    provider_says: "Lobos Buap"
+    name: "Lobos BUAP"
+    why: "Its initials are typed as a word; its Spanish Wikipedia article is titled Lobos BUAP."
+    source: "https://es.wikipedia.org/wiki/Lobos_BUAP"
+    checked_on: 2026-12-27
+  - provider_team_id: 2286
+    provider_says: "U.N.A.M. - Pumas"
+    name: "Pumas UNAM"
+    why: "Initials with full stops and the words in reverse order; ESPN México's 2026-27 Liga MX table writes Pumas UNAM."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2290
+    provider_says: "Club Queretaro"
+    name: "Querétaro"
+    why: "Accent left out and the word Club, which the press drops; ESPN México's 2026-27 Liga MX table writes Querétaro."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2280
+    provider_says: "Club Tijuana"
+    name: "Tijuana"
+    why: "Carries the word Club, which the press drops; ESPN México's 2026-27 Liga MX table writes Tijuana."
+    source: "https://www.espn.com.mx/futbol/posiciones/_/liga/mex.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 26157
+    provider_says: "SD Atletico Nacional"
+    name: "SD Atlético Nacional"
+    why: "Accent left out; the Spanish Wikipedia page of the Panamanian league writes SD Atlético Nacional."
+    source: "https://es.wikipedia.org/wiki/Liga_Paname%C3%B1a_de_F%C3%BAtbol"
+    checked_on: 2026-12-27
+  - provider_team_id: 27364
+    provider_says: "Union Cocle"
+    name: "Unión Coclé"
+    why: "Accents left out; the club's page on the Panamanian league site is headed Unión Coclé FC."
+    source: "https://lpf.com.pa/clubes/cocle-fc/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2882
+    provider_says: "CD Arabe Unido"
+    name: "Árabe Unido"
+    why: "Accent left out; the club's page on the Panamanian league site writes Árabe Unido."
+    source: "https://lpf.com.pa/clubes/dep-arabe-unido/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1176
+    provider_says: "Cerro Porteno"
+    name: "Cerro Porteño"
+    why: "The ñ left out; the Paraguayan federation's 2026 table writes Cerro Porteño."
+    source: "https://www.apf.org.py/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1189
+    provider_says: "Deportivo Santani"
+    name: "Deportivo Santaní"
+    why: "Accent left out; its Spanish Wikipedia article writes Club Deportivo Santaní."
+    source: "https://es.wikipedia.org/wiki/Club_Deportivo_Santan%C3%AD"
+    checked_on: 2026-12-27
+  - provider_team_id: 1174
+    provider_says: "Club Guarani"
+    name: "Guaraní"
+    why: "Accent left out and the word Club, which the press drops; the Paraguayan federation's 2026 table writes Guaraní."
+    source: "https://www.apf.org.py/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1179
+    provider_says: "Libertad Asuncion"
+    name: "Libertad Asunción"
+    why: "Accent left out. The Paraguayan federation's 2026 table writes Libertad; the city stays, as the provider writes it, because Ecuador's Libertad plays the same cups."
+    source: "https://www.apf.org.py/"
+    checked_on: 2026-12-27
+  - provider_team_id: 1175
+    provider_says: "Nacional Asuncion"
+    name: "Nacional Asunción"
+    why: "Accent left out; ESPN's table and the results of the Paraguayan federation write Nacional Asunción. The city stays: Uruguay and Portugal have a Nacional too."
+    source: "https://www.espn.com.ar/futbol/posiciones/_/liga/par.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 1183
+    provider_says: "Sportivo Luqueno"
+    name: "Sportivo Luqueño"
+    why: "The ñ left out; the Paraguayan federation's site writes Sportivo Luqueño."
+    source: "https://www.apf.org.py/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2125
+    provider_says: "Club Sp. San Lorenzo"
+    name: "Sportivo San Lorenzo"
+    why: "The word Sportivo cut down to 'Sp.'; the Paraguayan federation's site writes Sportivo San Lorenzo."
+    source: "https://www.apf.org.py/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2560
+    provider_says: "Alianza Atletico"
+    name: "Alianza Atlético"
+    why: "Accent left out; ESPN's 2026 Liga 1 table writes Alianza Atlético."
+    source: "https://www.espn.com.pe/futbol/posiciones/_/liga/per.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2564
+    provider_says: "Atletico Grau"
+    name: "Atlético Grau"
+    why: "Accent left out; ESPN's 2026 Liga 1 table writes Atlético Grau."
+    source: "https://www.espn.com.pe/futbol/posiciones/_/liga/per.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2541
+    provider_says: "Cesar Vallejo"
+    name: "César Vallejo"
+    why: "Accent left out; its Spanish Wikipedia article says that it is known as César Vallejo or UCV."
+    source: "https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_C%C3%A9sar_Vallejo"
+    checked_on: 2026-12-27
+  - provider_team_id: 22489
+    provider_says: "UCV Moquegua"
+    name: "Deportivo Moquegua"
+    why: "Old name: its Spanish Wikipedia article says UCV Moquegua was renamed Club Deportivo Moquegua in December 2024; ESPN writes Deportivo Moquegua."
+    source: "https://es.wikipedia.org/wiki/Club_Deportivo_Moquegua"
+    checked_on: 2026-12-27
+  - provider_team_id: 2572
+    provider_says: "Club Deportivo Los Chankas"
+    name: "Los Chankas"
+    why: "Carries the words Club Deportivo, which the press drops; ESPN's 2026 Liga 1 table writes Los Chankas."
+    source: "https://www.espn.com.pe/futbol/posiciones/_/liga/per.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2549
+    provider_says: "U. San Martin"
+    name: "Universidad San Martín"
+    why: "Name cut short and accent left out; its Spanish Wikipedia article writes Universidad San Martín."
+    source: "https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_de_San_Mart%C3%ADn_de_Porres"
+    checked_on: 2026-12-27
+  - provider_team_id: 2552
+    provider_says: "Union Comercio"
+    name: "Unión Comercio"
+    why: "Accent left out; its Spanish Wikipedia article writes Club Deportivo Unión Comercio."
+    source: "https://es.wikipedia.org/wiki/Club_Deportivo_Uni%C3%B3n_Comercio"
+    checked_on: 2026-12-27
+  - provider_team_id: 239
+    provider_says: "Academica"
+    name: "Académica"
+    why: "Accent left out; ESPN Brasil's list of Taça de Portugal clubs writes Académica de Coimbra."
+    source: "https://www.espn.com.br/futebol/times/_/liga/por.taca.portugal"
+    checked_on: 2026-12-27
+  - provider_team_id: 238
+    provider_says: "Academico Viseu"
+    name: "Académico de Viseu"
+    why: "Accent and the word 'de' left out; ESPN Brasil's 2026-27 table of the Portuguese league writes Académico de Viseu."
+    source: "https://www.espn.com.br/futebol/classificacao/_/liga/por.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 242
+    provider_says: "Famalicao"
+    name: "Famalicão"
+    why: "The ã left out; the league table on the Portuguese site Maisfutebol writes Famalicão."
+    source: "https://maisfutebol.iol.pt/"
+    checked_on: 2026-12-27
+  - provider_team_id: 244
+    provider_says: "Leixoes"
+    name: "Leixões"
+    why: "The õ left out; its Portuguese Wikipedia article writes Leixões."
+    source: "https://pt.wikipedia.org/wiki/Leix%C3%B5es_Sport_Club"
+    checked_on: 2026-12-27
+  - provider_team_id: 214
+    provider_says: "Maritimo"
+    name: "Marítimo"
+    why: "Accent left out; the league table on the Portuguese site Maisfutebol writes Marítimo."
+    source: "https://maisfutebol.iol.pt/"
+    checked_on: 2026-12-27
+  - provider_team_id: 234
+    provider_says: "Pacos Ferreira"
+    name: "Paços de Ferreira"
+    why: "The ç and the word 'de' left out; ESPN Brasil's list of Taça de Portugal clubs writes Paços de Ferreira."
+    source: "https://www.espn.com.br/futebol/times/_/liga/por.taca.portugal"
+    checked_on: 2026-12-27
+  - provider_team_id: 542
+    provider_says: "Alaves"
+    name: "Alavés"
+    why: "Accent left out; the official LaLiga EA Sports 2026/27 list writes Deportivo Alavés."
+    source: "https://www.laliga.com/laliga-easports/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 711
+    provider_says: "Alcorcon"
+    name: "Alcorcón"
+    why: "Accent left out; BeSoccer's 2026/27 Primera Federación table writes Alcorcón."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 723
+    provider_says: "Almeria"
+    name: "Almería"
+    why: "Accent left out; the official LaLiga Hypermotion 2026/27 list writes UD Almería."
+    source: "https://www.laliga.com/laliga-hypermotion/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 9578
+    provider_says: "Arenas Getxo"
+    name: "Arenas de Getxo"
+    why: "The word 'de' left out; BeSoccer's 2026/27 Primera Federación table writes Arenas de Getxo."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 9570
+    provider_says: "Atlético Madrid II"
+    name: "Atlético Madrileño"
+    why: "The second team of Atlético de Madrid plays under a name of its own: Atlético Madrileño in the 2026/27 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 530
+    provider_says: "Atletico Madrid"
+    name: "Atlético de Madrid"
+    why: "Accent and the word 'de' left out; the official LaLiga EA Sports 2026/27 list writes Atlético de Madrid."
+    source: "https://www.laliga.com/laliga-easports/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 1910
+    provider_says: "Atletico Madrid W"
+    name: "Atlético de Madrid W"
+    why: "Accent and the word 'de' left out; the official Liga F 2026/27 club list writes Atlético de Madrid. W marks the women's side."
+    source: "https://ligaf.es/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 19896
+    provider_says: "FC Levante Badalona W"
+    name: "Badalona W"
+    why: "Old name with a word no longer used (Levante); the official Liga F 2026/27 club list writes FC Badalona Women. W marks the women's side."
+    source: "https://ligaf.es/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 9765
+    provider_says: "Real Betis II"
+    name: "Betis Deportivo"
+    why: "The second team of Real Betis plays under a name of its own: Betis Deportivo in the 2025/26 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 9579
+    provider_says: "Athletic Club II"
+    name: "Bilbao Athletic"
+    why: "The second team of Athletic Club plays under a name of its own: Bilbao Athletic in the 2026/27 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 593
+    provider_says: "Europa Fc"
+    name: "CE Europa"
+    why: "FC written with a small c, and not the club's initials; BeSoccer's 2026/27 Primera Federación table writes CE Europa."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 538
+    provider_says: "Celta Vigo"
+    name: "Celta de Vigo"
+    why: "The word 'de' left out; the Spanish Wikipedia page of the first division writes Celta de Vigo."
+    source: "https://es.wikipedia.org/wiki/Primera_Divisi%C3%B3n_de_Espa%C3%B1a"
+    checked_on: 2026-12-27
+  - provider_team_id: 1913
+    provider_says: "Granad. Tenerife W"
+    name: "Costa Adeje Tenerife W"
+    why: "Old name cut short with a full stop; the official Liga F 2026/27 club list writes Costa Adeje Tenerife. W marks the women's side."
+    source: "https://ligaf.es/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 724
+    provider_says: "Cadiz"
+    name: "Cádiz"
+    why: "Accent left out; the official LaLiga Hypermotion 2026/27 list writes Cádiz CF."
+    source: "https://www.laliga.com/laliga-hypermotion/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 713
+    provider_says: "Cordoba"
+    name: "Córdoba"
+    why: "Accent left out; the official LaLiga Hypermotion 2026/27 list writes Córdoba CF."
+    source: "https://www.laliga.com/laliga-hypermotion/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 9610
+    provider_says: "Deportivo La Coruña II"
+    name: "Deportivo Fabril"
+    why: "The second team of Deportivo de La Coruña plays under a name of its own: Deportivo Fabril in the 2026/27 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 544
+    provider_says: "Deportivo La Coruna"
+    name: "Deportivo de La Coruña"
+    why: "The ñ and the word 'de' left out; the Spanish Wikipedia page of the second division writes Deportivo de La Coruña."
+    source: "https://es.wikipedia.org/wiki/Segunda_Divisi%C3%B3n_de_Espa%C3%B1a"
+    checked_on: 2026-12-27
+  - provider_team_id: 714
+    provider_says: "Gimnastic"
+    name: "Gimnàstic de Tarragona"
+    why: "Accent and city left out; its Spanish Wikipedia article writes Gimnàstic de Tarragona, with the Catalan accent the club uses."
+    source: "https://es.wikipedia.org/wiki/Club_Gimn%C3%A0stic_de_Tarragona"
+    checked_on: 2026-12-27
+  - provider_team_id: 15359
+    provider_says: "Juventud Torremolinos"
+    name: "Juventud de Torremolinos"
+    why: "The word 'de' left out; its Spanish Wikipedia article writes Juventud de Torremolinos."
+    source: "https://es.wikipedia.org/wiki/Juventud_de_Torremolinos_Club_de_F%C3%BAtbol"
+    checked_on: 2026-12-27
+  - provider_team_id: 537
+    provider_says: "Leganes"
+    name: "Leganés"
+    why: "Accent left out; the official LaLiga Hypermotion 2026/27 list writes CD Leganés."
+    source: "https://www.laliga.com/laliga-hypermotion/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 1923
+    provider_says: "Edf Logrono W"
+    name: "Logroño United W"
+    why: "Old name, with the ñ left out and EDF in small letters; the official Liga F 2026/27 club list writes Logroño United. W marks the women's side."
+    source: "https://ligaf.es/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 799
+    provider_says: "Mirandes"
+    name: "Mirandés"
+    why: "Accent left out; BeSoccer's 2026/27 Primera Federación table writes Mirandés."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 535
+    provider_says: "Malaga"
+    name: "Málaga"
+    why: "Accent left out; the official LaLiga EA Sports 2026/27 list writes Málaga CF."
+    source: "https://www.laliga.com/laliga-easports/clubes"
+    checked_on: 2026-12-27
+  - provider_team_id: 9584
+    provider_says: "Osasuna II"
+    name: "Osasuna Promesas"
+    why: "The second team of Osasuna plays under a name of its own: Osasuna Promesas in the 2025/26 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef/2026"
+    checked_on: 2026-12-27
+  - provider_team_id: 9409
+    provider_says: "Racing Ferrol"
+    name: "Racing de Ferrol"
+    why: "The word 'de' left out; the Spanish Wikipedia page of the second division writes Racing de Ferrol."
+    source: "https://es.wikipedia.org/wiki/Segunda_Divisi%C3%B3n_de_Espa%C3%B1a"
+    checked_on: 2026-12-27
+  - provider_team_id: 4665
+    provider_says: "Racing Santander"
+    name: "Racing de Santander"
+    why: "The word 'de' left out; the Spanish Wikipedia page of the first division writes Racing de Santander."
+    source: "https://es.wikipedia.org/wiki/Primera_Divisi%C3%B3n_de_Espa%C3%B1a"
+    checked_on: 2026-12-27
+  - provider_team_id: 9575
+    provider_says: "Real Madrid II"
+    name: "Real Madrid Castilla"
+    why: "The second team of Real Madrid plays under a name of its own: RM Castilla in the 2026/27 table of the Primera Federación, Real Madrid Castilla in full."
+    source: "https://es.wikipedia.org/wiki/Real_Madrid_Castilla"
+    checked_on: 2026-12-27
+  - provider_team_id: 9585
+    provider_says: "Real Sociedad II"
+    name: "Real Sociedad B"
+    why: "The second team of Real Sociedad is Real Sociedad B in the 2026/27 table of the Segunda División."
+    source: "https://es.besoccer.com/competicion/clasificacion/segunda"
+    checked_on: 2026-12-27
+  - provider_team_id: 730
+    provider_says: "Sevilla Atletico"
+    name: "Sevilla Atlético"
+    why: "Accent left out; its Spanish Wikipedia article is titled Sevilla Atlético."
+    source: "https://es.wikipedia.org/wiki/Sevilla_Atl%C3%A9tico"
+    checked_on: 2026-12-27
+  - provider_team_id: 731
+    provider_says: "Sporting Gijon"
+    name: "Sporting de Gijón"
+    why: "Accent and the word 'de' left out; the Spanish Wikipedia page of the second division writes Sporting de Gijón."
+    source: "https://es.wikipedia.org/wiki/Segunda_Divisi%C3%B3n_de_Espa%C3%B1a"
+    checked_on: 2026-12-27
+  - provider_team_id: 9595
+    provider_says: "Villarreal II"
+    name: "Villarreal B"
+    why: "The second team of Villarreal is Villarreal B in the 2026/27 table of the Primera Federación."
+    source: "https://es.besoccer.com/competicion/clasificacion/primera_division_rfef"
+    checked_on: 2026-12-27
+  - provider_team_id: 2368
+    provider_says: "Central Espanol"
+    name: "Central Español"
+    why: "The ñ left out; the Uruguayan federation's club list writes Central Español Fútbol Club."
+    source: "https://www.auf.org.uy/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2357
+    provider_says: "Fenix"
+    name: "Fénix"
+    why: "Accent left out; the Uruguayan federation's club list writes Centro Atlético Fénix."
+    source: "https://www.auf.org.uy/"
+    checked_on: 2026-12-27
+  - provider_team_id: 19410
+    provider_says: "Paysandu"
+    name: "Paysandú"
+    why: "Accent left out; the Uruguayan federation's club list writes Paysandú Fútbol Club."
+    source: "https://www.auf.org.uy/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2348
+    provider_says: "Penarol"
+    name: "Peñarol"
+    why: "The ñ left out; ESPN's 2026 table of the Uruguayan league writes Peñarol."
+    source: "https://www.espn.com.uy/futbol/posiciones/_/liga/uru.1"
+    checked_on: 2026-12-27
+  - provider_team_id: 2377
+    provider_says: "Sportivo Huracan"
+    name: "Sportivo Huracán"
+    why: "Accent left out; the Spanish Wikipedia lists the club of Paso de la Arena, in Montevideo, as Sportivo Huracán Fútbol Club. The first word tells it from the one of Buenos Aires."
+    source: "https://es.wikipedia.org/wiki/Hurac%C3%A1n_(desambiguaci%C3%B3n)"
+    checked_on: 2026-12-27
+  - provider_team_id: 2374
+    provider_says: "Tacuarembo"
+    name: "Tacuarembó"
+    why: "Accent left out; the Uruguayan federation's club list writes Tacuarembó Fútbol Club."
+    source: "https://www.auf.org.uy/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2807
+    provider_says: "Deportivo Tachira FC"
+    name: "Deportivo Táchira"
+    why: "Accent left out; the Venezuelan league's own site writes Deportivo Táchira."
+    source: "https://www.ligafutve.org/"
+    checked_on: 2026-12-27
+  - provider_team_id: 2818
+    provider_says: "Estudiantes de Merida FC"
+    name: "Estudiantes de Mérida"
+    why: "Accent left out; the Venezuelan league's own site writes Estudiantes de Mérida."
+    source: "https://www.ligafutve.org/"
+    checked_on: 2026-12-27
