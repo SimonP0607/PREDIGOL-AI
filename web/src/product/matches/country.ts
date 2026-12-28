@@ -219,7 +219,7 @@ export function competitionLabel(c: {
 }
 
 /** «Division Profesional - Apertura» -> «division_profesional_apertura», the key of a name in the dictionary. */
-function nameKey(name: string | null | undefined): string {
+export function nameKey(name: string | null | undefined): string {
   return (name ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
