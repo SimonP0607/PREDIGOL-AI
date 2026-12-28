@@ -18,6 +18,10 @@
   "hideBooks": "Hide bookmakers",
   "personalize": "Personalize markets",
   "help": "The best odds of each option among the bookmakers we check.",
+  "whoPlays": {
+    "alineaciones_oficiales": "These forecasts already take the official line-ups into account.",
+    "bajas_conocidas": "These forecasts already take the known absences into account."
+  },
   "lookup": "Only to look at",
   "lookupDefault": "This market is not part of My parlay.",
   "part": {

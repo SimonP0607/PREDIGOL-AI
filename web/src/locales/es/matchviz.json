@@ -37,6 +37,43 @@
     "redLong": "roja",
     "cardsLegend": "«A» es amarilla y «R», roja."
   },
+  "starters": {
+    "title": "La probabilidad de cada titular",
+    "subtitle": "Con las alineaciones oficiales. Toca un nombre para verlas todas.",
+    "choose": "Qué probabilidad ver",
+    "chip": {
+      "goals": "Marcar",
+      "assists": "Asistir",
+      "shots_on": "Tirar al arco",
+      "fouls": "Cometer falta",
+      "cards": "Ver tarjeta"
+    },
+    "of": {
+      "goals": "Probabilidad de marcar",
+      "assists": "Probabilidad de asistir",
+      "shots_on": "Probabilidad de tirar al arco",
+      "fouls": "Probabilidad de cometer falta",
+      "cards": "Probabilidad de ver tarjeta"
+    },
+    "lit": "Con color, los que más probabilidad tienen en cada equipo.",
+    "how": "PrediGol la calcula con lo que se espera de su equipo en este partido, lo que suele aportar cada titular y los minutos que suele jugar.",
+    "card": {
+      "before": "Su probabilidad en este partido",
+      "after": "Su probabilidad antes del partido"
+    },
+    "line": {
+      "goals": "Marcar",
+      "assists": "Dar una asistencia",
+      "shots_on": "Tirar al arco",
+      "fouls": "Cometer una falta",
+      "cards": "Ver una tarjeta"
+    },
+    "more": {
+      "2": "Dos o más",
+      "3": "tres o más",
+      "4": "cuatro o más"
+    }
+  },
   "coverage": {
     "facts": "Hechos del acta",
     "factsNote": "Sale de los eventos del partido.",

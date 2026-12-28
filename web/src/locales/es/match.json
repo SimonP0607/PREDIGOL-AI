@@ -322,7 +322,8 @@
     "source": "Actualizado {when}.",
     "seasonLine_one": "{count} partido · {starts} de titular",
     "seasonLine_other": "{count} partidos · {starts} de titular",
-    "after": "Quiénes no estuvieron"
+    "after": "Quiénes no estuvieron",
+    "toldBy": "según {source}"
   },
   "lineups": {
     "title": "Alineaciones",
@@ -335,7 +336,7 @@
     "noBench": "Sin suplentes registrados.",
     "pitchLabel": "Formaciones: {home} {homeFormation}, {away} {awayFormation}",
     "position": {
-      "G": "POR",
+      "G": "ARQ",
       "D": "DEF",
       "M": "MED",
       "F": "DEL"
@@ -1133,7 +1134,8 @@
     },
     "football": {
       "caveat": "Es lo más probable, no una recomendación."
-    }
+    },
+    "refreshing": "Se está actualizando con lo último."
   },
   "understand": {
     "pick": "{selection}: PrediGol le da {model} de probabilidad y el mercado, {market}{gap}.",
@@ -1702,7 +1704,17 @@
       "info": "Sin decir si juega"
     },
     "readAt": "Leer en {source}",
-    "newTab": ", se abre en una pestaña nueva"
+    "newTab": ", se abre en una pestaña nueva",
+    "confirmedBy": {
+      "official": "por una fuente oficial",
+      "list": "por la lista del partido",
+      "media": "por dos medios o más"
+    },
+    "confirmedWhy": {
+      "official": "Lo dice una fuente oficial con fecha, o la alineación oficial del partido.",
+      "list": "La lista oficial del partido no lo nombra.",
+      "media": "Lo cuentan dos medios independientes o más."
+    }
   },
   "catalog": {
     "featured": "Destacados",

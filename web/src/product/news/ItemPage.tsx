@@ -35,7 +35,7 @@ import {
   headline,
   kindBeside,
   kindLabel,
-  statusHelp,
+  levelHelp,
   summary,
   summaryLang,
   told,
@@ -69,12 +69,12 @@ function Level({ item }: { item: NewsItem }) {
     <Section title={t("newsitem.level.title")} testId="item-level">
       <div className="space-y-2 p-4">
         <StatusChip status={item.status} bare />
-        <p className="text-sm leading-relaxed text-foreground/90">{statusHelp(item.status)}</p>
+        <p className="text-sm leading-relaxed text-foreground/90">{levelHelp(item)}</p>
         <p className="text-caption text-muted-foreground" data-testid="item-basis">
           {t("newsitem.level.basis", { count })}{" "}
           {official > 0
             ? t("newsitem.level.official", { count: official })
-            : confirmedByList(item)
+            : confirmedByList(item) || item.confirmed_by === "official"
               ? null
               : t("newsitem.level.noOfficial")}
         </p>

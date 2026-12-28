@@ -37,6 +37,43 @@
     "redLong": "red",
     "cardsLegend": "«Y» is yellow and «R», red."
   },
+  "starters": {
+    "title": "Each starter's chance",
+    "subtitle": "With the official line-ups. Tap a name to see them all.",
+    "choose": "Which chance to see",
+    "chip": {
+      "goals": "Score",
+      "assists": "Assist",
+      "shots_on": "Shot on target",
+      "fouls": "Commit a foul",
+      "cards": "Get a card"
+    },
+    "of": {
+      "goals": "Chance to score",
+      "assists": "Chance to assist",
+      "shots_on": "Chance of a shot on target",
+      "fouls": "Chance to commit a foul",
+      "cards": "Chance to get a card"
+    },
+    "lit": "In colour, the ones with the highest chance in each team.",
+    "how": "PrediGol works it out from what is expected of the team in this match, what each starter usually adds and the minutes they usually play.",
+    "card": {
+      "before": "Chances in this match",
+      "after": "Chances before the match"
+    },
+    "line": {
+      "goals": "Score",
+      "assists": "Give an assist",
+      "shots_on": "Shot on target",
+      "fouls": "Commit a foul",
+      "cards": "Get a card"
+    },
+    "more": {
+      "2": "Two or more",
+      "3": "three or more",
+      "4": "four or more"
+    }
+  },
   "coverage": {
     "facts": "Match sheet facts",
     "factsNote": "From the match events.",
