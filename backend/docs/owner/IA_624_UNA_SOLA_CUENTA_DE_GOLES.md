@@ -47,7 +47,7 @@ Con la cuenta nueva y 857 partidos más, **960 de 1.001 líneas pasan su prueba*
 |---|---|---|
 | Quién gana la segunda mitad: el empate | 33,9 % | 32,0 % |
 
-Ese mercado y su doble oportunidad se quedan sin porcentaje hasta que pasen.
+Ese mercado y su doble oportunidad se quedan sin porcentaje hasta que pasen. Pasan desde IA-628, con el reparto de los goles entre las dos mitades medido de nuevo.
 
 ## Volver atrás
 

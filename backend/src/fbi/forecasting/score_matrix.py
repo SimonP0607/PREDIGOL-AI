@@ -48,7 +48,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 from itertools import pairwise
-from typing import Final
+from typing import Any, Final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -339,23 +339,64 @@ def both_score_many(figures: NDArray[np.float64], *, home_by: tuple[float, float
 
 # -- the two halves ------------------------------------------------------------------------------------------------------------------------
 
-@lru_cache(maxsize=8)
-def _falls(share: float, size: int) -> NDArray[np.float64]:
-    """P(k of m goals fall in a half that takes ``share`` of them), as [k, m]."""
-    if not 0.0 < share < 1.0:
-        raise ValueError(f"the share of a half is between 0 and 1, not {share}")
-    out = np.zeros((size, size))
+@dataclass(frozen=True, slots=True)
+class Split:
+    """How the goals of a match fall in its two halves once its final score is known (IA-628). With each goal on its own a match that ends h-a has i-j at
+    half time as often as two binomials of ``share`` say; the other numbers say how much likelier than that some of those ways are, on the log scale.
+
+    On 139,308 matches with their half-time score (Dec 2022 - Dec 2026) one goal after another says too few matches with a goal in both halves (55.4 in a
+    hundred; there were 56.5), too many second halves that end level (35.7; 34.7) and too few comebacks (4.2; 4.8). Learnt on the 94,447 matches
+    before 18 Dec 2025 and judged on the 44,861 after it, the six numbers say how the goals fell better by 1.6 thousandths a match, five sampling
+    errors."""
+
+    share: float
+    """The part of the goals that falls in the first half."""
+    even: float = 0.0
+    """How alike the halves are: for each pair of goals with one in each half."""
+    level_first: float = 0.0
+    """A first half that ends level."""
+    level_second: float = 0.0
+    """A second half that ends level."""
+    home_first: float = 0.0
+    """For each goal by which the home side is ahead at half time (and against each it is behind): the home side scores a little earlier."""
+    turned: float = 0.0
+    """The side ahead at half time loses."""
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.share < 1.0:
+            raise ValueError(f"the share of a half is between 0 and 1, not {self.share}")
+        if not all(math.isfinite(x) for x in (self.even, self.level_first, self.level_second, self.home_first, self.turned)):
+            raise ValueError(f"how the goals fall in the halves is told with finite numbers, not {self}")
+
+
+Goals = NDArray[np.integer[Any]]
+
+
+def at_half_time(i: Goals, j: Goals, h: Goals, a: Goals) -> dict[str, NDArray[np.float64]]:
+    """What each number of a ``Split`` but its share is multiplied by in a match that ends h-a with i-j at half time."""
+    counts = {"even": (i + j) * (h + a - i - j), "level_first": i == j, "level_second": h - i == a - j, "home_first": i - j, "turned": np.sign(i - j) * np.sign(h - a) < 0}
+    return {name: np.asarray(x, dtype=np.float64) for name, x in counts.items()}
+
+
+@lru_cache(maxsize=16)
+def falls(split: Split, size: int, second: bool = False) -> NDArray[np.float64]:
+    """P(i goals of the home side and j of the away side fall in the first half - or in the second - | the match ends h-a), as [i, j, h, a]."""
+    one = np.zeros((size, size))
     for m in range(size):
         for k in range(m + 1):
-            out[k, m] = math.comb(m, k) * share ** k * (1.0 - share) ** (m - k)
-    return out
+            one[k, m] = math.comb(m, k) * split.share ** k * (1.0 - split.share) ** (m - k)
+    i, j, h, a = np.indices((size, size, size, size))
+    q = one[i, h] * one[j, a] * np.exp(sum(getattr(split, name) * x for name, x in at_half_time(i, j, h, a).items()))
+    q = q / q.sum(axis=(0, 1))
+    if second:  # what is left of the score once the first half is taken away
+        q = np.where((i <= h) & (j <= a), q[np.maximum(h - i, 0), np.maximum(a - j, 0), h, a], 0.0)
+    return np.asarray(q, dtype=np.float64)
 
 
-def half(matrix: ScoreMatrix, share: float) -> ScoreMatrix:
-    """IA-571: the score of a half of the match in which each goal falls with probability ``share``, whoever scores it and whatever the
-    rest. The two halves (``share`` and one minus it) are read off the match's own distribution, so they say with it who wins."""
-    t = _falls(share, matrix.p.shape[0])
-    return ScoreMatrix(t @ matrix.p @ t.T, matrix.params, matrix.truncated_mass)
+def half(matrix: ScoreMatrix, split: Split, *, second: bool = False) -> ScoreMatrix:
+    """IA-571: the score of the first half of the match, or of the ``second``, its goals falling as ``split`` says. Both are read off the match's own
+    distribution, so they say with it who wins."""
+    return ScoreMatrix(np.tensordot(falls(split, matrix.p.shape[0], second), matrix.p, axes=2), matrix.params, matrix.truncated_mass)
 
 
 @dataclass(frozen=True, slots=True)
@@ -370,46 +411,44 @@ class ByHalves:
 
 
 @lru_cache(maxsize=16)
-def _ways(size: int, share: float) -> tuple[NDArray[np.int64], ...]:
+def _ways(size: int, split: Split) -> tuple[NDArray[np.int64], ...]:
     """The goals of each side in each half of every score a matrix of this size holds, the cell of that score and the chance of the split."""
     h1, a1, h2, a2 = (x.ravel() for x in np.indices((size, size, size, size)))
     inside = (h1 + h2 < size) & (a1 + a2 < size)
     h1, a1, h2, a2 = h1[inside], a1[inside], h2[inside], a2[inside]
-    t = _falls(share, size)
-    return h1, a1, h2, a2, (h1 + h2) * size + a1 + a2, t[h1, h1 + h2] * t[a1, a1 + a2]
+    return h1, a1, h2, a2, (h1 + h2) * size + a1 + a2, falls(split, size)[h1, a1, h1 + h2, a1 + a2]
 
 
-def by_halves(matrix: ScoreMatrix, share: float) -> ByHalves:
-    """IA-577: the goals of each side in each half, each goal of the match falling in the first with probability ``share``: what a bet on both halves
-    at once is read off."""
-    h1, a1, h2, a2, cell, split = _ways(matrix.p.shape[0], share)
-    return ByHalves(h1, a1, h2, a2, matrix.p.ravel()[cell] * split)
+def by_halves(matrix: ScoreMatrix, split: Split) -> ByHalves:
+    """IA-577: the goals of each side in each half, the goals of the match falling as ``split`` says: what a bet on both halves at once is read off."""
+    h1, a1, h2, a2, cell, chance = _ways(matrix.p.shape[0], split)
+    return ByHalves(h1, a1, h2, a2, matrix.p.ravel()[cell] * chance)
 
 
 RESULTS: Final = ("Home", "Draw", "Away")
 
 
-def half_time_full_time(matrix: ScoreMatrix, share: float) -> dict[tuple[str, str], float]:
-    """(result at half time, result at the end) -> its probability, the first half taking ``share`` of the goals. Whatever the half time, the
-    three ends add up to the result of the match."""
+def half_time_full_time(matrix: ScoreMatrix, split: Split) -> dict[tuple[str, str], float]:
+    """(result at half time, result at the end) -> its probability. Whatever the half time, the three ends add up to the result of the match."""
     n = matrix.p.shape[0]
-    t = _falls(share, n)
+    q = falls(split, n)
     i, j = np.indices((n, n))
     ahead = np.sign(i - j)
     out: dict[tuple[str, str], float] = {}
     for first, a in zip(RESULTS, (1, 0, -1), strict=True):
-        at_half = t.T @ (ahead == a).astype(np.float64) @ t  # P(this half time | the final score)
+        at_half = q[ahead == a].sum(axis=0)  # P(this half time | the final score)
         for last, b in zip(RESULTS, (1, 0, -1), strict=True):
             out[(first, last)] = float((at_half * matrix.p * (ahead == b)).sum())
     return out
 
 
-def busier_half(goals: NDArray[np.float64], share: float) -> tuple[float, float, float]:
-    """(more goals in the first half, as many in each, more in the second) of a count of goals whose distribution is ``goals``."""
-    n = goals.shape[0]
-    k, m = np.indices((n, n))
-    p = _falls(share, n) * goals
-    return float(p[2 * k > m].sum()), float(p[2 * k == m].sum()), float(p[(2 * k < m)].sum())
+def busier_half(matrix: ScoreMatrix, split: Split, side: str = "") -> tuple[float, float, float]:
+    """(more goals in the first half, as many in each, more in the second): of the match, or of one side (``HOME``, ``AWAY``)."""
+    n = matrix.p.shape[0]
+    i, j, h, a = np.indices((n, n, n, n))
+    first, whole = {"": (i + j, h + a), "HOME": (i, h), "AWAY": (j, a)}[side]
+    p = falls(split, n) * matrix.p
+    return float(p[2 * first > whole].sum()), float(p[2 * first == whole].sum()), float(p[2 * first < whole].sum())
 
 
 # -- the markets -----------------------------------------------------------------------------------------------------------------------------

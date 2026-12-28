@@ -46,7 +46,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -632,19 +632,19 @@ EVERY_SCORE: Final = "every score of "
 """What the distribution over the scores of a period is kept under, beside the ones that are measured one by one."""
 
 
-def _whole(asked: tuple[Mapping[str, float], tuple[float, float], float]) -> Said | None:
+def _whole(asked: tuple[Mapping[str, float], tuple[float, float], sm.Split]) -> Said | None:
     """What is said of a match with this calibrated forecast."""
-    figures, home_by, share = asked
-    w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, share=share)
+    figures, home_by, split = asked
+    w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, split=split)
     return None if w is None else {**_read(w), **{EVERY_SCORE + period: w.part(period).score.p.ravel().tolist() for period in PERIODS}}
 
 
-def _known(home: int, away: int, share: float) -> Said:
+def _known(home: int, away: int, split: sm.Split) -> Said:
     """What is said of the halves of a match whose final score is known: only how its goals fall in them is left to say."""
     size = max(home, away, 1) + 1
     p = np.zeros((size, size))
     p[home, away] = 1.0
-    return _read(service.WholeMatch(service.Goals.of(sm.from_array(p)), share, AT))
+    return _read(service.WholeMatch(service.Goals.of(sm.from_array(p)), split, AT))
 
 
 class Scores:
@@ -712,24 +712,55 @@ def home_wins(scores: Scores, late: NDArray[np.bool_]) -> HomeWins:
     return HomeWins(scores.fit(np.ones(scores.n, dtype=bool)), halves, float(better.mean()), float(better.std() / math.sqrt(scores.n)))
 
 
-def first_half_share(first: Mapping[int, Match], second: Mapping[int, Match], *, before: datetime | None = None) -> float:
-    """The part of the goals that falls in the first half, over every match with its half-time score."""
-    pairs = [(first[f], second[f]) for f in first if f in second and (before is None or first[f].kickoff_at < before)]
-    early = sum(a.home + a.away for a, _ in pairs)
-    return early / (early + sum(b.home + b.away for _, b in pairs))
+SPLIT_RIDGE: Final = 100.0
+"""What holds the halves to «each goal on its own» when there is little to learn from: nothing beside a few thousand matches."""
+
+
+def fall(first: Mapping[int, Match], second: Mapping[int, Match], *, before: datetime | None = None) -> sm.Split:
+    """How the goals of a match fall in its halves (``score_matrix.Split``), over every match with its half-time score: the six numbers at which the
+    half times are the likeliest, given how each match ended. Each of them multiplies something that is counted (``ways``), so the likeliest are
+    the ones that say each count as often as it was seen, and there is one such set."""
+    seen: dict[tuple[int, int], Array] = {}
+    for f, one in first.items():
+        if f in second and (before is None or one.kickoff_at < before):
+            end = (int(one.home + second[f].home), int(one.away + second[f].away))
+            seen.setdefault(end, np.zeros((end[0] + 1, end[1] + 1)))[int(one.home), int(one.away)] += 1
+    names = [f.name for f in fields(sm.Split)][1:]
+    alone = math.log(rl.FIRST_HALF / (1.0 - rl.FIRST_HALF))
+    ways: list[tuple[Array, Array, Array]] = []
+    for (h, a), times in seen.items():
+        i, j = (np.asarray(x) for x in np.indices(times.shape))
+        own = np.array([[math.lgamma(h + 1) - math.lgamma(x + 1) - math.lgamma(h - x + 1) + math.lgamma(a + 1) - math.lgamma(y + 1) - math.lgamma(a - y + 1)
+                         for y in range(a + 1)] for x in range(h + 1)])
+        counted = sm.at_half_time(i, j, np.full_like(i, h), np.full_like(i, a))
+        ways.append((own.ravel(), np.stack([(i + j).astype(float), *(counted[name] for name in names)], axis=-1).reshape(-1, 1 + len(names)), times.ravel()))
+    matches = max(sum(float(t.sum()) for _, _, t in ways), 1.0)
+    start = np.array([alone, *(0.0 for _ in names)])
+
+    def loss(x: Array) -> tuple[float, Array]:
+        out, slope = 0.5 * SPLIT_RIDGE * float(((x - start) ** 2).sum()), SPLIT_RIDGE * (x - start)
+        for own, counted, times in ways:
+            told = own + counted @ x
+            total = float(np.logaddexp.reduce(told))
+            out -= float(times @ told) - float(times.sum()) * total
+            slope = slope - counted.T @ (times - times.sum() * np.exp(told - total))
+        return out / matches, slope / matches
+
+    found = minimize(loss, start, jac=True, method="BFGS", options={"gtol": 1e-8})
+    return sm.Split(round(1.0 / (1.0 + math.exp(-float(found.x[0]))), 4), **{name: round(float(x), 4) for name, x in zip(names, found.x[1:], strict=True)})
 
 
 def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapping[int, Match]], *, days: int = 31 * MONTHS,
               workers: int = 2) -> tuple[list[dict[str, Any]], HomeWins]:
     """The goals of the match and of its halves as they are read off the last calibrated forecast before kick-off: totals, each side's,
     handicaps, the result and what is made of it, both teams to score, odd or even, half time / full time and the half with more goals. The home
-    side's wins of each part of the matches are told apart with what the other part taught, and the share of the first half is the one of
-    the matches played before the window. A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
+    side's wins of each part of the matches are told apart with what the other part taught, and the goals fall in the halves as in the matches played
+    before the window (``fall``). A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
     final score known, on every match of the ``days`` of the window."""
     kept = [d for d in read_lines(path) if all(f"{m}|{s}" in d["p"] for m, s, _ in STATED) and all(
         f"{m}:CALIBRATED" in d["cal"] and f"{m}:UNCALIBRATED" not in d["cal"] for m, _, _ in service.SAID)]
     since = min(end - timedelta(days=days), min(datetime.fromisoformat(d["k"]) for d in kept))
-    share = first_half_share(*halves, before=since)
+    split = fall(*halves, before=since)
     with ProcessPoolExecutor(workers) as pool:
         near = list(pool.map(_nearest, [d["p"] for d in kept], chunksize=50))
         use = [(d, n) for d, n in zip(kept, near, strict=True) if n is not None]
@@ -737,7 +768,7 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
         yh, ya = np.array([float(d["h"]) for d, _ in use]), np.array([float(d["a"]) for d, _ in use])
         late = ago <= float(np.median(ago))
         wins = home_wins(Scores(np.array([sm.build(sm.Params(*n)).p for _, n in use]), [d["p"] for d, _ in use], yh, ya), late)
-        found = list(pool.map(_whole, [(d["p"], wins.of(bool(x)), share) for (d, _), x in zip(use, late, strict=True)], chunksize=50))
+        found = list(pool.map(_whole, [(d["p"], wins.of(bool(x)), split) for (d, _), x in zip(use, late, strict=True)], chunksize=50))
     said = [w for w in found if w is not None]
     if len(said) != len(use):
         raise SystemExit("a forecast with a matrix near it has no distribution that says it")
@@ -746,15 +777,15 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
     played = [f for f in halves[0] if f in halves[1] and since <= halves[0][f].kickoff_at <= end]
     print(f"the goals: {len(kept)} matches with the result and the total calibrated, {len(use)} with a score matrix near them; the home side by two and by "
           f"three or more {wins.every}, from each part {wins.halves}: {1000 * wins.gain:+.2f} thousandths a match, error {1000 * wins.error:.2f}; the "
-          f"first half takes {share:.4f} of the goals, seen on its own in {len(played)} matches", file=sys.stderr)
+          f"halves as {split}, seen on their own in {len(played)} matches", file=sys.stderr)
     of_the_match = _rows_of_goals("FT", said, (yh, ya), ago)
     finals = [(halves[0][f].home + halves[1][f].home, halves[0][f].away + halves[1][f].away) for f in played]
-    by_score = {k: _known(*k, share) for k in set(finals)}
-    split = [by_score[k] for k in finals]
+    by_score = {k: _known(*k, split) for k in set(finals)}
+    once_known = [by_score[k] for k in finals]
     when = np.array([(end - halves[0][f].kickoff_at) / timedelta(days=1) for f in played])
     of_the_halves = _rows_of_halves([said[i] for i in known], _scores_of([ids[i] for i in known], halves), ago[known])
     with _nothing_at_the_ends():
-        alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(split, _scores_of(played, halves), when)}
+        alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(once_known, _scores_of(played, halves), when)}
     for r in of_the_halves:
         for s, m in r["selections"].items():
             m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b")}
@@ -915,11 +946,11 @@ def measure(args: argparse.Namespace) -> int:
         if path:
             rows += count_half_rows(walks[name], read_halves(Path(path)))
     window = walks["corners_ft"].window
-    wins, share = None, rl.FIRST_HALF
+    wins, split = None, service.EACH_GOAL_ALONE
     if args.forecasts:
         first, second = ({m.fixture_id: m for ms in cli.read_csv(Path(p)).values() for m in ms} for p in args.halves)
         goals, wins = goal_rows(Path(args.forecasts), window.end, (first, second))
-        rows, share = rows + goals, first_half_share(first, second)
+        rows, split = rows + goals, fall(first, second)
     rows.sort(key=lambda r: (r["unit"], r["line"]))
     if len({(r["unit"], r["line"]) for r in rows}) != len(rows):
         raise SystemExit("a line was measured twice")
@@ -927,7 +958,8 @@ def measure(args: argparse.Namespace) -> int:
     body = {"version": rl.VERSION, "measured_at": args.measured_at or datetime.now(UTC).isoformat(timespec="minutes"),
             "window": [window.start.isoformat(), window.end.isoformat()], "recent_days": RECENT_DAYS, "shape_days": SHAPE_DAYS,
             "limits": dict(rl.LIMITS), "home_by": list(wins.every) if wins is not None else [0.0, 0.0],
-            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4),
+            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None,
+            "first_half": split.share, "halves": {name: x for name, x in asdict(split).items() if name != "share"},
             "together": {count: t.every for count, t in learnt.items()}, "together_parts": {count: list(t.halves) for count, t in learnt.items()},
             "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])],
             "ends": ends, "lines": rows}

@@ -21,7 +21,7 @@ Una apuesta tiene una sola cifra en toda la página. En este orden:
 | Resultado, más o menos de 2,5, ambos marcan | El pronóstico calibrado del partido. Igual que antes, al dígito |
 | Córners, tarjetas y mitades que usted firmó | El número que ya enseña la página del partido |
 | Las demás líneas de goles, los hándicaps, doble oportunidad, sin empate, goles de cada equipo | Una sola distribución de los marcadores posibles: la más cercana a ese pronóstico, movida lo mínimo para que diga exactamente su resultado, su 2,5 y su ambos marcan |
-| Goles de cada mitad, descanso y final, mitad con más goles | La misma distribución. Cada gol cae en la primera mitad con una probabilidad del 44,5 %, medida en 139.209 partidos de cuatro años |
+| Goles de cada mitad, descanso y final, mitad con más goles | La misma distribución. Cada gol cae en la primera mitad con una probabilidad del 44,5 %, medida en 139.209 partidos de cuatro años; desde IA-628, con seis números en vez de uno (`IA_628_LOS_GOLES_DE_CADA_MITAD.md`) |
 | Córners, tarjetas, tiros | El modelo de cada familia con el nivel reajustado cada semana (IA-564, IA-567); en tarjetas, amarillas y tiros, también con el de su liga (IA-575). Donde hace falta, la forma corregida |
 | Córners de cada mitad | Los del partido, repartidos con la parte que cae en cada mitad (IA-563) |
 | Líneas enteras y de cuarto | De las medias líneas de al lado. Es la probabilidad de ganar sin contar lo que se devuelve, que es la que se compara con la cuota |

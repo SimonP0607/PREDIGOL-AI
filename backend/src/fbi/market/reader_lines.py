@@ -24,8 +24,9 @@ what the other part taught.
 THE DIFFERENCE OF CORNERS OR OF CARDS (IA-577) is made of the count of each side, and the two do not go their own way: how much they go together
 is one number per count (``Gate.together``, ``fbi.market.count_difference``), learnt and judged like the home side's wins.
 
-THE GOALS OF A HALF are read off that same distribution: each goal falls in the first half with one probability for every match
-(``Gate.first_half``, measured on every match with its half-time score). A family of its own states the halves too
+THE GOALS OF A HALF are read off that same distribution, falling in the two halves as they were measured to (``Gate.first_half`` and ``Gate.halves``,
+six numbers learnt on every match with its half-time score; IA-628): the halves are more alike than one goal after another would make them, a second
+half ends level less often, the home side scores a little earlier and there are more comebacks. A family of its own states the halves too
 (``fbi.families``), without the price and with a share of its own for each match; on the same 3,935 matches this says them much better (the
 result of the first half by 24 thousandths a match and of the second by 25, some seven sampling errors each; half time / full time by 51)
 and says them WITH the match: whoever is likelier to win it is likelier to be ahead at half time.
@@ -192,10 +193,13 @@ class Gate:
     ends: Mapping[str, tuple[float, int]] = field(default_factory=dict)
     """The markets where a figure under half a point can be told as «less than 1 %» and one over 99.5 as «more than 99 %» (``ends_hold``), with the
     (error, matches) those figures were found at: the larger distance of the two bands."""
+    halves: Mapping[str, float] = field(default_factory=dict)
+    """The rest of how the goals fall in the two halves, by its name in ``score_matrix.Split``; empty where it was not measured (each goal on its own)."""
 
     def every_line(self) -> Gate:
         """The same corrections with every line let through: what a figure at an end is read off, a line of its own or not."""
-        return _Every(self.shapes, self.passed, self.home_by, self.first_half, self.together, self.quiet, self.ones, self.errors, self.ends)
+        return _Every(self.shapes, self.passed, self.home_by, self.first_half, self.together, self.quiet, self.ones, self.errors, self.ends,
+                      self.halves)
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
@@ -256,7 +260,8 @@ def parse(body: Mapping[str, Any]) -> Gate:
                 {str(count): float(t) for count, t in (body.get("together") or {}).items()},
                 frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(ones), errors,
                 {str(unit): (max(abs(float(b["said"]) - float(b["happened"])) for b in m["bands"]), int(m["matches"]))
-                 for unit, m in (body.get("ends") or {}).items() if ends_hold(m)})
+                 for unit, m in (body.get("ends") or {}).items() if ends_hold(m)},
+                {str(name): float(x) for name, x in (body.get("halves") or {}).items()})
 
 
 @lru_cache(maxsize=1)
