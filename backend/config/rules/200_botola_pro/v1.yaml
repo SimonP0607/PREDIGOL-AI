@@ -1,6 +1,9 @@
 # Botola Pro D1 (provider league 200), season 2026/27 (provider season 2026). Règlement des compétitions de la FRMF, adopted on 06-08-2025
-# and in force since the season 2025/26 (arts. 69-70); no later edition was found. Arts. 6, 15, 16, 52, 54, 55. Parameters only; the text
-# is not reproduced.
+# and in force since the season 2025/26 (arts. 69-70); no later edition was found on 28-dec-2026. Arts. 6, 15, 16, 52, 54, 55. Parameters only;
+# the text is not reproduced. No sha256 in `sources`: the documents were read as text, by article, and their files were not kept.
+# THE ORDER OF LEVEL CLUBS IS ONLY THE FINAL TABLE'S: art. 54.2 ranks the clubs once the championship is over, so every criterion waits for
+# the last match and clubs level on points share the place until then.
+# With a sanction of four points, decisions/2026.yaml (IA-618).
 # NOT CODED: how many clubs go down and who plays the barrages. The regulation leaves both to rules published before each season (arts. 15
 # and 55), and that text was not found.
 schema: competition-rules/1
@@ -8,33 +11,38 @@ league_id: 200
 competition: Botola Pro
 country: Morocco
 version: 1
-state: shadow
-pending: "The provider gives Widad Témara 9 points, its results 13. Wikipedia tells a league decision of 7-nov-2026 on its 3-1 win at Wydad AC in round 1 (0-3 and one point off) with no source; MAP still gave the club 13 on 27-dec-2026, and the provider does not give Wydad AC the win. Clubs level on points differ too: the provider orders them by overall goal difference, and art. 54.2 gives no order for the season in progress. The rules of 2026/27 on who goes down and who plays the barrages (arts. 15, 55) were not found."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: Fédération Royale Marocaine de Football (FRMF)
     title: Règlement des compétitions de la FRMF
     url: https://prod-media.frmf.ma/media/reglement-des-competitions-de-la-frmf-2025-692c20e648d7b004323130.pdf
-    checked_at: 2026-12-27
+    checked_at: 2026-12-28
     applies_to: from season 2025/26, until amended (no later edition found)
     articles: arts. 1, 6, 15, 16, 50, 52, 54, 55, 57, 69, 70
     edition: Comité Directeur, 6 August 2025
+  - publisher: Fédération Royale Marocaine de Football (FRMF)
+    title: Code Disciplinaire de la FRMF
+    url: https://prod-media.frmf.ma/media/code-disciplinaire-de-la-frmf-2025-692c20945b1f0356956172.pdf
+    checked_at: 2026-12-28
+    applies_to: edition of 2025, the one on the federation's site (match lost for fielding a player who is not qualified)
+    articles: arts. 55, 67, 93
   - publisher: Ligue Nationale de Football Professionnel (LNFP)
     title: Ligue Nationale de Football Professionnel, official site
     url: https://lnfp.ma/
-    checked_at: 2026-12-27
+    checked_at: 2026-12-28
     applies_to: Botola Pro 1 and Botola Pro 2 (16 clubs each)
   - publisher: Confédération Africaine de Football (CAF)
     title: Regulations of the CAF Champions League
     url: https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf
-    checked_at: 2026-12-27
+    checked_at: 2026-12-28
     applies_to: CAF club competitions, edition in force on the day read
     articles: arts. IV.1, IV.2, IV.6
   - publisher: Confédération Africaine de Football (CAF)
     title: Regulations of the CAF Confederation Cup
     url: https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf
-    checked_at: 2026-12-27
+    checked_at: 2026-12-28
     applies_to: CAF club competitions, edition in force on the day read
     articles: arts. IV.1, IV.2, IV.6
 tournaments:
@@ -50,17 +58,17 @@ tournaments:
         matches_per_team: 30
         ranking:
           tiebreakers:
-            - {criterion: goal_difference, note: "art. 54.2 c), more than two clubs: the whole championship"}
-            - wins
-            - goals_for
+            - {criterion: goal_difference, when: complete, note: "art. 54.2 c), more than two clubs: the whole championship"}
+            - {criterion: wins, when: complete}
+            - {criterion: goals_for, when: complete}
             - {criterion: playoff, when: complete, note: "art. 54.2 c): match on neutral ground, extra time and penalties if needed"}
           tiebreakers_if_two:
-            - {criterion: h2h_goal_difference, note: "art. 54.2 b), two clubs: the home and away matches between them; no criterion of points between them"}
-            - wins
-            - goals_for
+            - {criterion: h2h_goal_difference, when: complete, note: "art. 54.2 b), two clubs: the home and away matches between them; no criterion of points between them"}
+            - {criterion: wins, when: complete}
+            - {criterion: goals_for, when: complete}
             - {criterion: playoff, when: complete, note: "art. 54.2 b): match on neutral ground, extra time and penalties if needed"}
           h2h: {mode: once, requires_all_played: true}
-          note: "Art. 54.2 is written for the final table; it gives no order for the season in progress."
+          note: "Art. 54.2 sets the order at the end of the championship and no other article gives one before: clubs level on points share the place while the season is played."
         zones:
           - {kind: champion, from: 1, to: 1, note: "art. 54.2 a)"}
           - {kind: continental, from: 1, to: 2, conditional: true, target: CAF Champions League, note: "CAF regulations IV.1-IV.2: the champion, and the runner-up of the twelve best associations of the last five years; art. 16: the FRMF enters the clubs"}
@@ -68,11 +76,12 @@ tournaments:
         note: "Art. 6: one group of at most 16 clubs. Art. 54.1: home and away; a match lost by decision counts 0-3 and takes one or three points from the club."
 gaps:
   - topic: relegation
-    reason: "Art. 55: the FRMF, or the body that runs the competition, publishes the rules of promotion and relegation before each season. Those of 2026/27 were not found (frmf.ma refuses the reader, lnfp.ma prints none), so no place is coded as relegated."
+    reason: "Art. 55: the FRMF, or the body that runs the competition, publishes the rules of promotion and relegation before each season. Those of 2026/27 were not found on 28-dec-2026: frmf.ma refuses the reader, and the LNFP's notices the press prints (20-aug-2026, same format of 16 clubs; 25-sep-2026, conditions to go up) do not say how many go down. No place is coded as relegated."
   - topic: playoff
-    reason: "Arts. 1 and 15 allow a barrage for clubs neither promoted nor relegated directly, decided before the season and laid down in a circular, not found. The provider filed those matches as «Relegation Round» (2024/25) and «Final» (2025/26); no phase covers them here."
+    reason: "Arts. 1 and 15 allow a barrage for clubs neither promoted nor relegated directly, decided before the season and laid down in a circular, not found. The press tells the FRMF approved them in March 2024 (13th and 14th against the 4th and the 3rd of the second division, two legs) and they were played in July 2026; nothing read says it for 2026/27. The provider filed them as «Relegation Round» (2024/25) and «Final» (2025/26); no phase covers them here."
   - topic: tiebreak
     reason: "Art. 54.2 b) and c) do not say whether the wins and the goals scored are those of the whole championship or of the matches between the clubs; coded as the whole championship (with two clubs level on goal difference between them, their two matches cannot tell them apart)."
 notes:
   - "2025/26, under this same text: Olympique Dcheira and Yacoub El Mansour ended level on 30 points. Dcheira went to the barrages as 14th (Le Matin, 15-07-2026), the order art. 54.2 b) gives (1-0 and 1-1 between them); the provider's table has the two the other way round, by overall goal difference."
-  - "Arts. 52 and 54.1: a match lost by decision is a 0-3 with no points, and takes one or three points more from the club."
+  - "On 17-jul-2026 the FRMF's board approved putting off a club's match when more than three of its players are called up (Le Matin, 19-07-2026); no new text of the regulation was found."
+  - "Arts. 52 and 54.1: a match lost by decision is a 0-3 with no points, and takes one or three points more from the club. Widad Témara's of round 1 is kept 3-1 in the goals of both clubs, as the provider has it: a tie on goal difference at the end would need the official table. Le360's own table of 8-dec-2026 had not taken its four points."

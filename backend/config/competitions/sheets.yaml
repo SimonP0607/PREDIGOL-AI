@@ -4452,7 +4452,7 @@ competitions:
     scope: national
     format: league
     reserves: none_playing
-    final_phase: "Sin segunda fase; once equipos a doble vuelta y decide la tabla. El descenso por puestos volvió en 2025-26 (bajaba el último); cuántos bajan en 2026-27 está sin confirmar"
+    final_phase: "Sin segunda fase; once equipos a doble vuelta y decide la tabla. Baja el último a la Primera División"
     feeds:
       - {to: "Hong Kong First Division League", via: relegation}
       - {to: "AFC Champions League Two", via: qualification}
@@ -4460,14 +4460,14 @@ competitions:
     evidence:
       - {field: aka, url: "https://www.hkfa.com/en/news/latest-news/22571/detail"}
       - {field: format, url: "https://www.hkfa.com/en/news/latest-news/22564/detail"}
-      - {field: feeds, url: "https://en.wikipedia.org/wiki/Hong_Kong_Premier_League", official: false}
+      - {field: final_phase, url: "https://resource.hkfa.com/upload/rules/2026-27%E4%B8%AD%E9%8A%80%E4%BA%BA%E5%A3%BD%E9%A6%99%E6%B8%AF%E8%B6%85%E7%B4%9A%E8%81%AF%E8%B3%BD%20-%20%E8%B3%BD%E4%BA%8B%E7%AB%A0%E5%89%87%20BOC%20Life%20Hong%20Kong%20Premier%20League%20-%20Competition%20Regulations.pdf"}
+      - {field: feeds, url: "https://resource.hkfa.com/upload/rules/2026-27%E4%B8%AD%E9%8A%80%E4%BA%BA%E5%A3%BD%E9%A6%99%E6%B8%AF%E8%B6%85%E7%B4%9A%E8%81%AF%E8%B3%BD%20-%20%E8%B3%BD%E4%BA%8B%E7%AB%A0%E5%89%87%20BOC%20Life%20Hong%20Kong%20Premier%20League%20-%20Competition%20Regulations.pdf"}
       - {field: reserves, url: "https://www.hkfa.com/en/hkpl"}
     changes:
       - {season: 2026, what: "Desaparece la segunda fase, que partía la tabla en un grupo por el título y otro de los cinco últimos; los once equipos juegan una sola liga a doble vuelta.", what_en: "The second phase, which split the table into a title group and one of the bottom five, disappears; the eleven teams play a single double round-robin.", source: "https://www.hkfa.com/en/news/latest-news/22564/detail"}
       - {season: 2026, what: "Pasa de 10 a 11 clubes; sube Supreme Sha Tin y al último de 2025-26, HKFC, se le perdona el descenso.", what_en: "It grows from 10 to 11 clubs; Supreme Sha Tin come up and HKFC, bottom in 2025-26, are spared relegation.", source: "https://www.scmp.com/sport/football/article/3364855/hong-kong-premier-league-kitchee-fend-lee-man-and-rule-again-shock-relegation-tip", official: false}
     review_by: 2027-04-15
-    unconfirmed: [final_phase]
-    note: "2026-27: 11 clubes y 22 jornadas con un equipo que descansa en cada una (20 partidos por club), del 21-ago-2026 al 22 o 23-may-2027. El reglamento de esta temporada no se encontró; el de 2025-26 bajaba solo al último."
+    note: "2026-27: 11 clubes y 22 jornadas con un equipo que descansa en cada una (20 partidos por club), del 21-ago-2026 al 22 o 23-may-2027. El último baja (reglamento de 2026-27, art. 15.1); las plazas de la AFC no están en los artículos leídos."
     research: C
   - league_id: 274
     name: "Liga 1"

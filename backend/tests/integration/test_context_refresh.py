@@ -98,6 +98,37 @@ async def test_tables_and_injuries_are_refreshed_and_counted(migrated_database: 
             assert calls == counters.api_calls and status in ("completed", "partial")
 
 
+async def test_a_table_short_of_a_club_is_completed_in_the_same_pass(migrated_database: str, seed: Seed, current_league: dict[str, int]) -> None:
+    """IA-618: the provider gives the second of two clubs and nobody first; the match between them says who."""
+    class Short(FakeProvider):
+        async def fetch_standings(self, *, league_id: int, season: int) -> Any:
+            refs, raw = await super().fetch_standings(league_id=league_id, season=season)
+            return [StandingRef(self.league, self.season, self.away, 2, 0, 1, 0, 0, 1, 0, 1, "L", refs[0].group)], raw
+
+    provider = Short(current_league["league"], current_league["season"], current_league["home"], current_league["away"])
+    with psycopg.connect(migrated_database) as conn:
+        before = conn.execute("SELECT status_group, status_short FROM core.fixtures WHERE id = %s", (seed.fixture_id,)).fetchone()
+        conn.execute("UPDATE core.fixtures SET status_group = 'finished', status_short = 'FT' WHERE id = %s", (seed.fixture_id,))
+        kept = conn.execute("SELECT goals_home, goals_away FROM core.fixture_results WHERE fixture_id = %s", (seed.fixture_id,)).fetchone()
+        conn.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away) VALUES (%s, 1, 0) "
+                     "ON CONFLICT (fixture_id) DO UPDATE SET goals_home = 1, goals_away = 0", (seed.fixture_id,))
+        conn.commit()
+        try:
+            await refresh_context(conn, provider)
+            told = conn.execute("SELECT s.snapshot_at, array_agg((s.rank, s.points, s.payload_hash IS NULL)::text ORDER BY s.rank) FROM core.standings s "
+                                "WHERE s.competition_season_id = %s GROUP BY 1 ORDER BY 1", (seed.season_id,)).fetchall()
+            assert [x[1] for x in told] == [["(2,0,f)"], ["(1,3,t)", "(2,0,t)"]]
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM audit.data_repairs WHERE rule = 'standings_from_the_matches' AND entity_id = %s", (seed.season_id,))
+            if kept is None:
+                conn.execute("DELETE FROM core.fixture_results WHERE fixture_id = %s", (seed.fixture_id,))
+            else:
+                conn.execute("UPDATE core.fixture_results SET goals_home = %s, goals_away = %s WHERE fixture_id = %s", (*kept, seed.fixture_id))
+            conn.execute("UPDATE core.fixtures SET status_group = %s, status_short = %s WHERE id = %s", (*before, seed.fixture_id))  # type: ignore[misc]
+            conn.commit()
+
+
 # ── the whole table row, and the job that follows matches ───────────────────
 
 def _refs(league: int, season: int, team: int) -> list[StandingRef]:

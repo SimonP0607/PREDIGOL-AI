@@ -1,0 +1,15 @@
+# Points a disciplinary body took from a club, Ligue 1 2026/27 (provider league 61, season 2026) - IA-618, by the league itself.
+schema: competition-decisions/1
+league_id: 61
+season: 2026
+adjustments:
+  - team: 81
+    points: -1
+    phase: season.league
+    source: https://www.lfp.fr/article/decision-de-la-commission-de-controle-des-clubs-professionnels-du-17-12-2026
+    decided_on: 2026-12-17
+    evidence: >-
+      Olympique de Marseille: one point taken from the table with immediate effect by the Commission de Contrôle des Clubs Professionnels of the
+      LFP (DNCG), with its transfers under control for 2026/27 (LFP, 17-dec-2026). The club does not appeal (Olympique et Lyonnais, 18-dec-2026,
+      https://www.olympique-et-lyonnais.com/ligue-1-lom-sanctionne-lol-revient-a-trois-points-de-la-deuxieme-place,417214.html). The provider's table of
+      15-dec-2026, the last before the winter break, gives it the 27 points of its results.

@@ -1,0 +1,15 @@
+# A club that left with its results annulled, I-League (Indian Football League) 2026/27 (provider league 324, season 2026) - IA-618. The league has no
+# rulebook on file: its regulation of the season was not found published (coverage.yaml).
+schema: competition-decisions/1
+league_id: 324
+season: 2026
+withdrawn:
+  - team: 15585
+    source: https://www.easternmirrornagaland.com/mohammedan-sporting-club-withdrawn-from-indian-football-league-2026-27
+    decided_on: 2026-12-01
+    evidence: >-
+      Mohammedan SC did not take the field against Chanmari and the league withdrew it under art. 4.4 of its regulations: the results of the matches
+      already played are null and void and the ones to come are cancelled (Eastern Mirror, 1-dec-2026). The league's table has ten clubs, with Sreenidi
+      Deccan first on 15 points of 8 matches (Goal, https://www.goal.com/en-in/competition/indian-football-league/table/4pohvulrkgzx38eoqse6b5cdg, the table
+      the winter break left). The provider's keeps the eleventh and its results: Nagaland United, Chanmari and Gokulam have 16 there and 13 in the
+      league's.

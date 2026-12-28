@@ -22,8 +22,8 @@ EXPANSION = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "ex
 CANDIDATES = {int(c["league_id"]): c for c in EXPANSION["candidates"]}
 BATCH = {int(b["batch"]): b for b in EXPANSION["batches"]}[10]
 LEAGUES: tuple[int, ...] = tuple(BATCH["leagues"])
-NOT_READ = {398, 380, 275, 673, 346}
-"""Bangladesh (last season's table), Hong Kong (an empty one), Indonesia's Championship, the Liga MX Femenil and the Czech second division (none)."""
+NOT_READ = {398, 275, 673, 346}
+"""Bangladesh (last season's table), Indonesia's Championship, the Liga MX Femenil and the Czech second division (none)."""
 
 
 def entry(league: int) -> sh.CompetitionEntry:
@@ -81,7 +81,7 @@ PRIMERA_FEDERACION = places((UP, 1, 1), (PLAYS_UP, 2, 5), (DOWN, 16, 20))
 AFRICA = ((TITLE, 1, 1), (CL["CAF"], 2, 2), (ABROAD, 3, 3))
 SIZE = {310: 10, 186: 16, 190: 11, 419: 12, 418: 10, 417: 12, 588: 12, 146: 8, 162: 10, 370: 12, 184: 10, 373: 10, 142: 16, 435: 20, 436: 20,
         110: 16, 494: 16, 339: 12, 234: 12, 274: 18, 699: 12, 408: 12, 382: 16, 138: 20, 942: 20, 943: 20, 322: 14, 387: 10, 278: 12, 200: 16,
-        91: 10, 492: 18, 368: 8, 208: 10, 297: 18, 589: 8, 202: 16, 340: 14}
+        91: 10, 492: 18, 368: 8, 208: 10, 297: 18, 589: 8, 202: 16, 340: 14, 380: 11}
 TOLD: dict[int, dict[int, tuple[str, str]]] = {
     408: places((TITLE, 1, 1)),  # it splits: the half gives no place
     186: places(*AFRICA, (DOWN, 14, 16)), 202: places(*AFRICA, (DOWN, 14, 16)), 200: places(*AFRICA, (STAYS, 13, 14), (DOWN, 15, 16)),
@@ -93,8 +93,9 @@ TOLD: dict[int, dict[int, tuple[str, str]]] = {
     184: places((UP, 1, 1), (PLAYS_UP, 2, 4), (STAYS, 10, 10)), 208: places((UP, 1, 1), (PLAYS_UP, 2, 2), (DOWN, 10, 10)),
     297: places((UP, 1, 2), (PLAYS_UP, 3, 6), (DOWN, 16, 18)),
     435: PRIMERA_FEDERACION, 436: PRIMERA_FEDERACION, 138: SERIE_C, 942: SERIE_C, 943: SERIE_C,
-    589: {}, 494: {}, 234: {}, 340: {},  # not told, or no words at all
+    589: {}, 494: {}, 340: {},  # not told, or no words at all
     339: places((NEXT, 1, 6)),  # IA-615: its rulebook
+    380: places((TITLE, 1, 1), (DOWN, 11, 11)), 234: places((NEXT, 1, 6), (STAYS, 12, 12)),  # IA-618: their rulebooks
     # IA-610: the ones whose rulebook says what each place gives, and not the provider's words
     110: places((TITLE, 1, 1), (STAYS, 14, 14), (DOWN, 15, 16)), 310: places((TITLE, 1, 1), (STAYS, 9, 9), (DOWN, 10, 10)),
     382: places((NEXT, 1, 8), (STAYS, 14, 14), (DOWN, 15, 16)), 146: places((TITLE, 1, 1), (NEXT, 2, 4)),
