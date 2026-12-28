@@ -1,9 +1,10 @@
 /**
  * C-19 (IA-635): the picks born from the reading of their match - the pick's own sheet and the pick at the end of the chronicle.
  *
- * Owner only today: `GET /admin/intelligence/idea-picks?hours=` (the list) and `GET /admin/intelligence/matches/{id}/idea-picks` (one match, with `reading`:
- * what was said of each idea and why there is no pick); both answer 404 while FBI_PICK_IDEAS is off. The public projection is the same without what is marked
- * «private» here, and has no route yet. The examples to draw with: `backend/tests/fixtures/contracts/intelligence/C-19/*.json`.
+ * Owner only today: `GET /admin/intelligence/idea-picks?hours=` (the list), `GET /admin/intelligence/matches/{id}/idea-picks` (one match, with `reading`: what was
+ * said of each idea and why there is no pick) and `GET /admin/intelligence/idea-picks/{id}` (the same answer, looked up by one of its picks, of any day); 404 while
+ * FBI_PICK_IDEAS is off. The public projection is the same without what is marked «private» here, and has no route yet. The examples to draw with:
+ * `backend/tests/fixtures/contracts/intelligence/C-19/*.json`.
  *
  * The words come written in the two languages. One figure: `selection.figure` is the page's when the pick was given and `now.pct` the one of the last look (a quarter
  * of an hour ago at most). «N puntos más que las casas» is not said of these picks (the owner's sixth decision).
@@ -123,7 +124,8 @@ export interface IdeaPick {
   match: {
     fixture_id: number;
     kickoff_at: Iso;
-    competition: IdeaRef;
+    /** With its country, as a card has it: «Primera División» is of several. */
+    competition: IdeaRef & { country: string | null; flag_url: string | null };
     home: IdeaRef;
     away: IdeaRef;
   };
@@ -155,6 +157,8 @@ export interface IdeaPick {
   against: IdeaList<IdeaReason>;
   risks: IdeaList<{ code: string; text: IdeaWords }>;
   news: IdeaList<{
+    /** The item's own in GET /matches/{id}/news, of the moment the pick was given: it leads to its page while that item is there. */
+    id: string;
     level: "confirmada" | "probable";
     side: "home" | "away" | null;
     text: IdeaWords;

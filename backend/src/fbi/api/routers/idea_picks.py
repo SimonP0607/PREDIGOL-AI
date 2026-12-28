@@ -27,3 +27,9 @@ def get_idea_picks(conn: Db, hours: Annotated[int, Query(ge=1, le=72)] = 48) -> 
 def get_match_idea_picks(conn: Db, fixture_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[IdeaPicksPrivate]:
     """C-19, private projection, of one match: its picks and what its reading said of each idea, with why there is no pick where there is none."""
     return idea_picks.private_match(conn, fixture_id)
+
+
+@admin_router.get("/intelligence/idea-picks/{pick_id}", response_model=Envelope[IdeaPicksPrivate])
+def get_idea_pick(conn: Db, pick_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[IdeaPicksPrivate]:
+    """C-19, private projection, looked up by one of its picks, of any day: the same answer as its match's, with that pick among the ``picks`` or the ``studied``."""
+    return idea_picks.private_pick(conn, pick_id)

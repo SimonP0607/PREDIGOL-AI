@@ -86,6 +86,7 @@ def rows(sheet: Sheet, board: Board, *, life: list[dict[str, Any]] | None = None
             "second_odds": p.second, "bookmaker": "Casa Uno", "houses": p.books, "price_at": p.asked_at, "min_odds": p.least,
             "content": json.loads(json.dumps(answers.content(c, sheet)).replace("Bet365", "Casa Uno")), "kickoff_at": sheet.kickoff_at, "home_id": 11, "home_name": sheet.home,
             "home_is_national": False, "away_id": 22, "away_name": sheet.away, "competition_id": 3, "competition_name": "Liga del Litoral",
+            "competition_country": "Litoral", "competition_flag": None,
             "now_at": sheet.at, "now_page": p.page, "now_odds": p.odds, "now_bookmaker": "Casa Uno", "life": life or [event("publicado", page=float(p.page or 0), odds=float(p.odds))],
             "result": None, "profit_units": None, "settled_at": None, "closing": None, "reg_goals_home": None, "reg_goals_away": None, "grades": None} | more)
     return out

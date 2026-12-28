@@ -17,7 +17,9 @@
           "kickoff_at": "2026-12-28T22:00:00Z",
           "competition": {
             "id": 3,
-            "name": "Liga del Litoral"
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
           },
           "home": {
             "id": 11,
@@ -147,6 +149,14 @@
               {
                 "es": "La idea es un partido de muchos córners, y se dice con «más de 9,5 córners». Es la línea que parte en dos los partidos de esta competencia.",
                 "en": "The idea is a match with many corners, and it is said with “over 9.5 corners”. It is the line that parts the matches of this competition in two."
+              },
+              {
+                "es": "Más prudente: «Más de 8,5 córners». Le damos 70 % y paga 1,55.",
+                "en": "More prudent: “Over 8.5 corners”. We give it 70% and it pays 1.55."
+              },
+              {
+                "es": "Más arriesgado: «Más de 10,5 córners». Le damos 43 % y paga 2,50; pediría más de lo que dicen las razones.",
+                "en": "Riskier: “Over 10.5 corners”. We give it 43% and it pays 2.50; it would ask for more than the reasons say."
               }
             ]
           },

@@ -32,7 +32,7 @@ PICKS_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.market_key, p.selection, p.line, p.p_page, p.p_page_at, p.p_houses, p.odds,
        p.second_odds, p.bookmaker, p.houses, p.price_at, p.min_odds, p.content,
        f.kickoff_at, th.id AS home_id, th.name AS home_name, th.is_national AS home_is_national, ta.id AS away_id, ta.name AS away_name,
-       c.id AS competition_id, c.name AS competition_name,
+       c.id AS competition_id, c.name AS competition_name, c.country AS competition_country, c.flag_url AS competition_flag,
        n.at AS now_at, n.p_page AS now_page, n.odds AS now_odds, n.bookmaker AS now_bookmaker,
        (SELECT jsonb_agg(jsonb_build_object('at', x.at, 'event', x.event, 'moved_by', x.moved_by, 'reason', x.reason, 'page', x.p_page, 'odds', x.odds,
                                             'lineups', x.detail->'lineups', 'new', x.detail->'new', 'replaced_by', x.replaced_by) ORDER BY x.at, x.id)
@@ -139,7 +139,8 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
         at=r["now_at"], pct=_pct(r["now_page"]), odds=_odds(r["now_odds"]), bookmaker=r["now_bookmaker"] or NOTHING,
         pays=r["now_odds"] is not None and r["now_odds"] >= r["min_odds"])
     return c19.IdeaPickPrivate(
-        id=int(r["id"]), match=c19.Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=Ref(id=int(r["competition_id"]), name=r["competition_name"]),
+        id=int(r["id"]), match=c19.Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=c19.Competition(
+                                             id=int(r["competition_id"]), name=r["competition_name"], country=r["competition_country"], flag_url=r["competition_flag"]),
                                          home=Ref(id=int(r["home_id"]), name=r["home_name"]), away=Ref(id=int(r["away_id"]), name=r["away_name"])),
         idea=_idea(str(r["idea"]), r, of), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
         now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"])
@@ -147,7 +148,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
         answers=[c19.Answer(n=a["n"], key=a["key"], lines=[_words(es, en, of) for es, en in zip(a["es"], a["en"], strict=True)]) for a in kept["answers"]],
         reasons=_reasons(r, "for", kept["reasons"], of), against=_list(c19.Reason, _reasons(r, "against", kept["against"], of)),
         risks=_list(c19.Risk, [c19.Risk(code=x["code"], text=_words(x["es"], x["en"], of)) for x in kept["notes"]]),
-        news=_list(c19.News, [c19.News(level=cast(c19.Level, LEVELS[n["status"]]), side=n["side"], text=_words(n["es"], n["en"], of), outlet=n["outlet"] or NOTHING, seen_at=n["seen_at"])
+        news=_list(c19.News, [c19.News(id=str(n["id"]), level=cast(c19.Level, LEVELS[n["status"]]), side=n["side"], text=_words(n["es"], n["en"], of), outlet=n["outlet"] or NOTHING, seen_at=n["seen_at"])
                               for n in kept["news"]]),
         alternatives=_list(c19.Alternative, [c19.Alternative(role=a["role"], label=_words(a["es"], a["en"], of), pct=int(a["pct"]), odds=a["odds"]) for a in kept["alternatives"]]),
         times=c19.Times(given_at=r["known_at"], data_at=kept["times"]["data_at"], figure_at=r["p_page_at"], price_at=r["price_at"]),
@@ -198,4 +199,13 @@ def private_match(conn: Conn, fixture_id: int) -> Envelope[c19.IdeaPicksPrivate]
     return ok(build(conn, moment=now(), fixture_id=fixture_id))
 
 
-__all__ = ["FIRST_ID", "build", "pick", "private_list", "private_match", "reading", "reading_of", "stands"]
+def private_pick(conn: Conn, pick_id: int) -> Envelope[c19.IdeaPicksPrivate]:
+    """The match of one pick, whenever it was played: a pick's own page opens with its number alone."""
+    _open()
+    r = fetch_one(conn, "SELECT fixture_id FROM intel.idea_picks WHERE id = %(p)s", {"p": pick_id})
+    if r is None:
+        raise ApiError(404, "not_found", "no such pick")
+    return ok(build(conn, moment=now(), fixture_id=int(r["fixture_id"])))
+
+
+__all__ = ["FIRST_ID", "build", "pick", "private_list", "private_match", "private_pick", "reading", "reading_of", "stands"]

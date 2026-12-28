@@ -159,7 +159,25 @@ def unknown(sheet: Sheet, i: Idea) -> list[str]:
 
 # ── the ten answers ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
+def _other_ways(c: Choice, sheet: Sheet) -> tuple[list[str], list[str]]:
+    """The same idea said in its more prudent way and in its riskier one, a line each, with the page's figure and the price: they are inside, never picks of their own."""
+    es, en = [], []
+    for a in c.alternatives:
+        name, prudent = words.market(a.price, sheet.home, sheet.away), a.role == "prudente"
+        es.append(f"{'Más prudente' if prudent else 'Más arriesgado'}: «{sentence(name[0])[:-1]}». Le damos {pct(a.price.pct, True)} y paga {odds(a.price.odds, True)}"
+                  f"{'.' if prudent else '; pediría más de lo que dicen las razones.'}")
+        en.append(f"{'More prudent' if prudent else 'Riskier'}: “{sentence(name[1])[:-1]}”. We give it {pct(a.price.pct, False)} and it pays {odds(a.price.odds, False)}"
+                  f"{'.' if prudent else '; it would ask for more than the reasons say.'}")
+    return es, en
+
+
+def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> tuple[list[str], list[str]]:
+    """Why that market and that line, and the other ways of saying the same idea."""
+    first, ways = _why_this(c, sheet, said), _other_ways(c, sheet)
+    return [first[0], *ways[0]], [first[1], *ways[1]]
+
+
+def _why_this(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
     price = c.price
     assert price is not None
     es, en = words.market(price, sheet.home, sheet.away)
@@ -177,12 +195,7 @@ def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
     elif said == "both":
         first += " Las razones hablan de que marcan los dos, no de cuántos goles habrá."
         first_en += " The reasons are about both sides scoring, not about how many goals there will be."
-    risky = next((a.price for a in c.alternatives if a.role == "arriesgada"), None)
-    if risky is None or risky.pct is None:
-        return first, first_en
-    r_es, r_en = words.market(risky, sheet.home, sheet.away)
-    return (f"{first} «{sentence(r_es)[:-1]}» pediría más de lo que dicen las razones: le damos {pct(risky.pct, True)}.",
-            f"{first_en} “{sentence(r_en)[:-1]}” would ask for more than the reasons say: we give it {pct(risky.pct, False)}.")
+    return first, first_en
 
 
 def _why_count(c: Choice, sheet: Sheet, said: SaidAs, market: Pair, idea: Pair) -> Pair:

@@ -70,10 +70,15 @@ class Words(IntelligenceModel):
     en: str = Field(min_length=1)
 
 
+class Competition(Ref):
+    country: str | None = Field(description="Whose it is, as the page's cards have it: «Primera División» is of several countries. Null when it is of none.")
+    flag_url: str | None
+
+
 class Match(IntelligenceModel):
     fixture_id: int
     kickoff_at: UtcDatetime
-    competition: Ref
+    competition: Competition
     home: Ref
     away: Ref
 
@@ -136,13 +141,15 @@ class Reason(IntelligenceModel):
 
 
 class Risk(IntelligenceModel):
-    """What the pick depends on or can go wrong with it: a doubt, little rest, a cup match in four days, houses that see it less likely."""
+    """What the pick depends on or can go wrong with it: a doubt, little rest, a cup match in four days, houses that see it less likely. The seventh answer tells each."""
 
     code: str = Field(pattern=CODE_PATTERN)
     text: Words
 
 
 class News(IntelligenceModel):
+    id: str = Field(min_length=1, description="The item's own in the news of its match (``GET /matches/{id}/news``), of the moment the pick was given: it leads to its page while "
+                                              "that item is there.")
     level: Level
     side: Side | None
     text: Words = Field(description="PrediGol's own sentence, never the source's.")
@@ -151,7 +158,7 @@ class News(IntelligenceModel):
 
 
 class Alternative(IntelligenceModel):
-    """The same idea said another way, with its own figure. Never a pick of its own."""
+    """The same idea said another way, with its own figure. Never a pick of its own. The second answer tells them in words."""
 
     role: Literal["prudente", "arriesgada"]
     label: Words

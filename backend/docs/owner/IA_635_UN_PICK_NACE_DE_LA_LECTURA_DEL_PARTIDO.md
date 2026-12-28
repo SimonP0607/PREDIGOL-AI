@@ -126,6 +126,12 @@ La justificación termina con de qué depende el pick. Cuando ya se miró otra v
 
 El contrato para UX es **C-19**: la ficha del pick y el pick al final de la crónica. Los ejemplos están en `tests/fixtures/contracts/intelligence/C-19/`.
 
+| Ruta, solo para el dueño | Qué da |
+|---|---|
+| `GET /admin/intelligence/idea-picks?hours=48` | Los de las próximas horas y los de las últimas 36 |
+| `GET /admin/intelligence/matches/{id}/idea-picks` | Los de un partido, con lo que la lectura dijo de cada idea |
+| `GET /admin/intelligence/idea-picks/{id}` | Lo mismo, buscando por el número de un pick, sea del día que sea: así se abre su página |
+
 ## Cómo se sabrá si funciona
 
 Protocolo `SA-IA635-IDEAS`, registrado el 28-dic-2026 antes del primer pick. Huella `ab8aaa87…`.

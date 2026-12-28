@@ -446,6 +446,23 @@ def test_the_sheet_of_a_pick_tells_its_ten_answers_and_its_whole_life(match: Mat
     assert [(i["idea"]["key"], i["outcome"]) for i in body["reading"]["ideas"]] == [("superior", "pick"), ("superior", "sin_pick"), ("abierto", "pick"), ("cerrado", "sin_pick")]
 
 
+def test_a_pick_of_any_day_is_found_by_its_number(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its page opens with the number alone, and the list only goes a day and a half back."""
+    match.run(AT)
+    numbers, days_later = {r["idea"]: r["id"] for r in match.rows("idea_picks")}, KO + timedelta(days=5)
+    assert private(match, monkeypatch, "/idea-picks", at=days_later).json()["data"]["picks"]["items"] == []
+    of_the_match = private(match, monkeypatch, f"/matches/{match.fid}/idea-picks", at=days_later).json()["data"]
+    for number in numbers.values():
+        found = private(match, monkeypatch, f"/idea-picks/{number}", at=days_later).json()["data"]
+        assert found == of_the_match and number in [p["id"] for p in found["picks"]["items"]]
+    assert {k: found["picks"]["items"][0]["match"]["competition"][k] for k in ("country", "flag_url")} == dict(zip(("country", "flag_url"), match.db.execute(
+        "SELECT c.country, c.flag_url FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id "
+        "WHERE f.id = %s", (match.fid,)).fetchone() or (), strict=True))
+    assert private(match, monkeypatch, "/idea-picks/999", at=days_later).status_code == 404
+    assert private(match, monkeypatch, f"/idea-picks/{numbers['abierto']}", at=days_later, mode="off").status_code == 404
+    assert private(match, monkeypatch, f"/idea-picks/{numbers['abierto']}", at=days_later, role="USER").status_code == 403
+
+
 def test_a_match_with_a_clear_reading_and_no_pick_says_why(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
     match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
     match.run(AT)

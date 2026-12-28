@@ -17,7 +17,9 @@
           "kickoff_at": "2026-12-28T22:00:00Z",
           "competition": {
             "id": 3,
-            "name": "Liga del Litoral"
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
           },
           "home": {
             "id": 11,
@@ -153,8 +155,16 @@
             "key": "why_market",
             "lines": [
               {
-                "es": "La idea es que Puerto Azul es superior, y se dice con «gana Puerto Azul». «Puerto Azul gana por dos goles o más» pediría más de lo que dicen las razones: le damos 31 %.",
-                "en": "The idea is that Puerto Azul are the better side, and it is said with “Puerto Azul to win”. “Puerto Azul to win by two goals or more” would ask for more than the reasons say: we give it 31%."
+                "es": "La idea es que Puerto Azul es superior, y se dice con «gana Puerto Azul».",
+                "en": "The idea is that Puerto Azul are the better side, and it is said with “Puerto Azul to win”."
+              },
+              {
+                "es": "Más prudente: «Puerto Azul gana o empata». Le damos 79 % y paga 1,20.",
+                "en": "More prudent: “Puerto Azul to win or draw”. We give it 79% and it pays 1.20."
+              },
+              {
+                "es": "Más arriesgado: «Puerto Azul gana por dos goles o más». Le damos 31 % y paga 2,94; pediría más de lo que dicen las razones.",
+                "en": "Riskier: “Puerto Azul to win by two goals or more”. We give it 31% and it pays 2.94; it would ask for more than the reasons say."
               }
             ]
           },
@@ -391,6 +401,7 @@
         "news": {
           "items": [
             {
+              "id": "n1",
               "level": "confirmada",
               "side": "home",
               "text": {
@@ -401,6 +412,7 @@
               "seen_at": "2026-12-28T11:00:00Z"
             },
             {
+              "id": "n2",
               "level": "probable",
               "side": "away",
               "text": {
@@ -482,7 +494,9 @@
           "kickoff_at": "2026-12-28T22:00:00Z",
           "competition": {
             "id": 3,
-            "name": "Liga del Litoral"
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
           },
           "home": {
             "id": 11,
@@ -618,8 +632,16 @@
             "key": "why_market",
             "lines": [
               {
-                "es": "La idea es un partido con goles, y se dice con «más de 2,5 goles». «Más de 3,5 goles» pediría más de lo que dicen las razones: le damos 37 %.",
-                "en": "The idea is a match with goals, and it is said with “over 2.5 goals”. “Over 3.5 goals” would ask for more than the reasons say: we give it 37%."
+                "es": "La idea es un partido con goles, y se dice con «más de 2,5 goles».",
+                "en": "The idea is a match with goals, and it is said with “over 2.5 goals”."
+              },
+              {
+                "es": "Más prudente: «Más de 1,5 goles». Le damos 82 % y paga 1,24.",
+                "en": "More prudent: “Over 1.5 goals”. We give it 82% and it pays 1.24."
+              },
+              {
+                "es": "Más arriesgado: «Más de 3,5 goles». Le damos 37 % y paga 2,70; pediría más de lo que dicen las razones.",
+                "en": "Riskier: “Over 3.5 goals”. We give it 37% and it pays 2.70; it would ask for more than the reasons say."
               }
             ]
           },
@@ -800,6 +822,7 @@
         "news": {
           "items": [
             {
+              "id": "n1",
               "level": "confirmada",
               "side": "home",
               "text": {
@@ -810,6 +833,7 @@
               "seen_at": "2026-12-28T11:00:00Z"
             },
             {
+              "id": "n2",
               "level": "probable",
               "side": "away",
               "text": {
