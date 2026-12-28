@@ -176,12 +176,13 @@ def write(picture: Pixels, text: str, style: Style, size: int, x: float, y: int,
 
 _SKIP: Final = re.compile(r"^(fc|cf|sc|ac|cd|ud|club|de|the|y|and)$", re.IGNORECASE)
 _YOUTH: Final = re.compile(r"\s+(?:sub|u)[\s-]?\d{2}$", re.IGNORECASE)
+_WOMEN: Final = re.compile(r"\s+(?:femenin[oa]|women|w)$", re.IGNORECASE)
 
 
 def code_of(name: str) -> str:
     """``crestCode``: one word gives its first three letters; several, the first of the first and the first two of the last. A youth side has the letters
-    of its country («URU», not «U20»)."""
-    name = _YOUTH.sub("", name)
+    of its country («URU», not «U20»), and a women's side the ones of its club («ARS», not «AFE»: UX-550)."""
+    name = _WOMEN.sub("", _YOUTH.sub("", name))
     words = [w for w in re.sub(r"[^\w\s]|_", " ", name).split() if not _SKIP.match(w)] or name.split()
     if not words:
         return "?"

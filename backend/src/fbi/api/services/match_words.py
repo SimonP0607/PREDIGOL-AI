@@ -18,6 +18,7 @@ from typing import Final
 from fbi.api.services import competition_words
 from fbi.api.services.round_names import TOURNAMENTS, round_name
 from fbi.competitions import stages
+from fbi.core.country_names import club_side
 from fbi.people.identity import localized
 
 ROUNDS: Final[Mapping[str, str]] = {
@@ -33,8 +34,11 @@ _GROUP: Final = re.compile(r"^Group ([A-Z]|\d{1,2})$", re.IGNORECASE)
 
 
 def team(name: str, *, national: bool = False) -> str:
-    """A national side by its country's name («España», «Brasil Sub-20»); a club by its own."""
-    return next((n.text for n in localized.team_names(name) if national and n.language == "es"), name)
+    """A national side by its country's name («España», «Brasil Sub-20»); a club by its own, but for the mark of its women's and age-group sides
+    («Arsenal Femenino», «Chelsea Sub-21»: UX-550)."""
+    if not national:
+        return club_side(name) or name
+    return next((n.text for n in localized.team_names(name) if n.language == "es"), name)
 
 
 def competition(name: str, of: str | None) -> str:

@@ -493,3 +493,13 @@ def team_names(provider_name: str) -> Iterator[LocalizedName]:
         yield LocalizedName(base + (" Femenina" if women else "") + (f" Sub-{age}" if age else ""), "es")
     for base in en_names:
         yield LocalizedName(base + (" Women" if women else "") + (f" U{age}" if age else ""), "en")
+
+
+def club_side(provider_name: str, language: str = "es") -> str | None:
+    """A club's women's or age-group side by its name in the reader's language: «Arsenal W» → «Arsenal Femenino», «Chelsea U21» → «Chelsea
+    Sub-21» (UX-550), as the page writes it (``matches.national`` of the web's catalogue). None for a name with neither mark: a club keeps its own."""
+    m = _TEAM.match(provider_name.strip())
+    if m is None or (m["women"] is None and m["age"] is None):
+        return None
+    women, age = (" Femenino", " Sub-") if language == "es" else (" Women", " U")
+    return m["base"] + (women if m["women"] else "") + (f"{age}{m['age']}" if m["age"] else "")

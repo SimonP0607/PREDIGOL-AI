@@ -108,6 +108,7 @@
   },
   "national": {
     "women": "Femenina",
+    "club": "Femenino",
     "under": "Sub-{n}"
   },
   "tournament": {

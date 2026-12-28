@@ -18,6 +18,7 @@ from fbi.api.services.mypicks import EXPORT_PARLAYS_SQL, EXPORT_PICKS_SQL, langu
 from fbi.api.services.pick_filter import PickFilter
 from fbi.core import selection_words as words
 from fbi.core.clock import now
+from fbi.core.country_names import club_side
 from fbi.market import closing_value
 
 Column = xlsx.Column
@@ -72,9 +73,12 @@ def _moment(lang: words.Language, time_format: str) -> str:
 
 
 def _side(r: Mapping[str, Any], side: str, lang: words.Language) -> str:
-    """A club by its own name; a national side by its country's, in the reader's language."""
-    name = str(r[side])
-    return match_words.team(name, national=bool(r[f"{side}_national"])) if lang == "es" else name
+    """A club by its own name, but for the mark of its women's and age-group sides (UX-550); a national side by its country's, in the reader's
+    language."""
+    name, national = str(r[side]), bool(r[f"{side}_national"])
+    if lang == "es":
+        return match_words.team(name, national=national)
+    return name if national else club_side(name, "en") or name
 
 
 def _league(r: Mapping[str, Any], lang: words.Language) -> str:
