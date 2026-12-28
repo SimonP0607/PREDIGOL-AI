@@ -31,6 +31,10 @@ IA-516 (23-dic-2026, asked by UX): Colombia's clubs were written without their a
 IA-609 (27-dic-2026, asked by UX): and those of Spain, Portugal and the rest of Latin America - «Penarol», «U. Catolica», «U.N.A.M. - Pumas» -, read
 name by name in each league's list: 150 more lines. Whatever compares names does it without accents, and knows each club by its other names too
 (``core.entity_aliases_live``), so none of them stops being found in the news nor on the exchanges (``test_club_names_ia609.py``).
+
+IA-614 (28-dic-2026): the 595 clubs of the 43 leagues that came in the day before, against each league's own list: 56 more lines. «Home United» is
+Lion City Sailors since 2020 and «Pusamania Borneo», Borneo FC Samarinda; «Imigresen» was told by its matches, the ones the league files as Star City
+FC's; and the match of Borneo with Madura on 28 December was the only one of our calendar that none of the three exchanges could place.
 """
 
 from __future__ import annotations
