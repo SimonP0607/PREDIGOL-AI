@@ -37,12 +37,18 @@ function reading(
   thinKey = "readchart.thin",
 ): TextReading {
   const thin = n < minSample;
+  const note = n === 1 && thinKey === "readchart.thin" ? "readchart.thinOne" : thinKey;
   return {
     kind: "text",
-    sentence: thin ? `${sentence} ${t(thinKey, { n: localInt(n) })}` : sentence,
+    sentence: thin ? `${sentence} ${t(note, { n: localInt(n) })}` : sentence,
     n,
     minSample,
   };
+}
+
+/** The sentence of a chart with nothing to say yet: there is no figure in it to take as an anecdote (UX-562). */
+function nothing(sentence: string, n: number, minSample = MIN_MATCHES): TextReading {
+  return { kind: "text", sentence, n, minSample };
 }
 
 /** A figure's name inside a sentence: «goles a favor», not «Goles a favor». */
@@ -78,7 +84,7 @@ export function performanceReading(
     .map((f) => ({ f, good: goodness(f) }))
     .filter((x): x is { f: StatFigure; good: number } => x.good !== null);
   const n = String(teams);
-  if (placed.length === 0) return reading(t("readchart.perf.none", { team }), matches);
+  if (placed.length === 0) return nothing(t("readchart.perf.none", { team }), matches);
   const best = placed.reduce((a, b) => (b.good > a.good ? b : a));
   const worst = placed.reduce((a, b) => (b.good < a.good ? b : a));
   if (best.f.key === worst.f.key)
@@ -245,7 +251,7 @@ export function radarReading(team: string, axes: RadarAxis[], matches: number): 
   const placed = axes.filter(
     (a): a is RadarAxis & { percentile: number } => !isMissing(a.percentile),
   );
-  if (placed.length < 2) return reading(t("readchart.perf.none", { team }), matches);
+  if (placed.length < 2) return nothing(t("readchart.perf.none", { team }), matches);
   const best = placed.reduce((a, b) => (b.percentile > a.percentile ? b : a));
   const worst = placed.reduce((a, b) => (b.percentile < a.percentile ? b : a));
   // all in the same place (a season just begun): the best and the lowest would be the same one, said twice
@@ -315,13 +321,7 @@ export function playerReading(p: PlayerBody, position: string): TextReading {
   const nineties = Math.floor(p.nineties);
   const e = extremes(p.figures);
   const minSample = Math.ceil(p.min_nineties);
-  if (!e)
-    return reading(
-      t("readchart.player.none", { name: p.player.name }),
-      nineties,
-      minSample,
-      "readchart.thinPlayer",
-    );
+  if (!e) return nothing(t("readchart.player.none", { name: p.player.name }), nineties, minSample);
   return reading(
     t(e.best.f.key === e.worst.f.key ? "readchart.player.one" : "readchart.player.read", {
       name: p.player.name,
@@ -344,12 +344,12 @@ export function lastFiveReading(name: string, strip: StripItem[], metric: string
   const known = values.filter((v): v is number => typeof v === "number");
   const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
   if (mean === null)
-    return reading(t("readchart.last5.none", { name, fig: inside(metric) }), known.length, 3);
+    return nothing(t("readchart.last5.none", { name, fig: inside(metric) }), known.length, 3);
   return reading(
-    t("readchart.last5.read", {
+    t(strip.length === 1 ? "readchart.last5.one" : "readchart.last5.read", {
       name,
       fig: inside(metric),
-      n: localInt(known.length),
+      n: localInt(strip.length),
       values: values
         .map((v) => (typeof v === "number" ? localFixed(v, v % 1 ? 1 : 0) : "—"))
         .join(" · "),
@@ -363,7 +363,7 @@ export function lastFiveReading(name: string, strip: StripItem[], metric: string
 export function minutesReading(p: PlayerBody): TextReading {
   const sum = p.recent_minutes.reduce((a, m) => a + m.minutes, 0);
   return reading(
-    t("readchart.minutes.read", {
+    t(p.appearances === 1 ? "readchart.minutes.one" : "readchart.minutes.read", {
       name: p.player.name,
       starts: localInt(p.starts),
       of: localInt(p.appearances),
@@ -392,7 +392,7 @@ export function compareRadarReading(
         typeof x.pa === "number" && typeof x.pb === "number",
     );
   if (pairs.length === 0)
-    return reading(t("readchart.compareRadar.none", { a: a.name, b: b.name }), matches);
+    return nothing(t("readchart.compareRadar.none", { a: a.name, b: b.name }), matches);
   const top = pairs.reduce((m, x) => (Math.abs(x.pa - x.pb) > Math.abs(m.pa - m.pb) ? x : m));
   return reading(
     t("readchart.compareRadar.read", {
@@ -418,11 +418,10 @@ export function comparePlayersReading(a: PlayerBody, b: PlayerBody): TextReading
         x.fb !== undefined && x.ga !== null && x.gb !== null,
     );
   if (pairs.length === 0)
-    return reading(
+    return nothing(
       t("readchart.comparePlayers.none", { a: a.player.name, b: b.player.name }),
       nineties,
       minSample,
-      "readchart.thinPlayer",
     );
   const top = pairs.reduce((m, x) => (Math.abs(x.ga - x.gb) > Math.abs(m.ga - m.gb) ? x : m));
   return reading(

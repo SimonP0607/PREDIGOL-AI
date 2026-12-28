@@ -293,7 +293,7 @@ describe("the picker as it renders", () => {
       { ...EMPTY, leagues: [league(1, "Liga BetPlay")] },
       { leagues: 1, teams: 20, players: 20, markets: 5, catalog: 10 },
     );
-    expect(html).toContain("Llegaste a 1 ligas");
+    expect(html).toContain("Llegaste a 1 liga");
     expect(html).toMatch(/aria-pressed="false" disabled=""/);
   });
 });

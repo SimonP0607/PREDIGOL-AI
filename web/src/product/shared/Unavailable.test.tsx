@@ -70,6 +70,16 @@ describe("the five states", () => {
     expect(words).not.toMatch(/\d+ ?%/);
   });
 
+  test("3 · thin sample of one match, inside a sentence (UX-562)", () => {
+    setLocale("es");
+    const said = (n: number) =>
+      text(renderToStaticMarkup(<ThinSample subject="Datos del jugador" n={n} />));
+    expect(said(1)).toContain(
+      "Hay un solo partido con datos del jugador: poco para un porcentaje.",
+    );
+    expect(said(2)).toContain("Hay 2 partidos con datos del jugador: pocos para un porcentaje.");
+  });
+
   test("4 · under review: a warning band with what still holds", () => {
     setLocale("es");
     const html = renderToStaticMarkup(

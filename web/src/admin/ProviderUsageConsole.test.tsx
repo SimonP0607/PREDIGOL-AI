@@ -104,7 +104,7 @@ describe("the console of the provider's requests", () => {
     expect(words).toContain("Media de la ventana 17.845");
     expect(words).toContain("Mediana 15.802 · 30 días");
     expect(words).toContain("Máximo de un día normal 23.430");
-    expect(words).toContain("1 días con el presupuesto agotado (máximo 60.000)");
+    expect(words).toContain("1 día con el presupuesto agotado (máximo 60.000)");
     expect(words).toContain("Margen 42.836 (71,4 %) sobre el presupuesto de 60.000");
   });
 
