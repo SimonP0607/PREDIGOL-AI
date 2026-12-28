@@ -11,6 +11,7 @@ import json
 import math
 import pickle
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +20,7 @@ from typing import Any
 import numpy as np
 import pytest
 from pydantic import ValidationError
+from scripts import families as cli
 from scripts import ia_reader_lines as tool
 from scripts import ia_reader_lines_score as board
 
@@ -26,7 +28,7 @@ from fbi.api.contracts.intelligence.market_probs import MEASURED_ORIGIN, MarketP
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reader_lines as service
 from fbi.families import derive, evaluate, rows, variants
-from fbi.families.fit import Dispersion, Prediction, prediction
+from fbi.families.fit import Dispersion, Match, Prediction, prediction
 from fbi.familylevel import league, level, own, pairs
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, half_corners, half_counts
@@ -183,11 +185,13 @@ def test_what_was_learnt_of_the_home_sides_wins_moves_the_handicaps_and_nothing_
     assert told.margin.over[D("1.5")] < plain.margin.over[D("1.5")] - 0.02 and told.margin.over[D("2.5")] < plain.margin.over[D("2.5")]
     assert told.margin.over[D("0.5")] == pytest.approx(0.47) and told.margin.over[D("-1.5")] == pytest.approx(plain.margin.over[D("-1.5")], abs=0.01)
     assert sm.coherence(sm.derive(told.score), tol=1e-8) == []
-    gate = rl.parse({"version": rl.VERSION, "home_by": [-0.2, -0.25], "first_half": 0.4, "lines": []})
+    gate = rl.parse({"version": rl.VERSION, "home_by": [-0.2, -0.25], "first_half": 0.4, "halves": {"even": 0.05, "turned": 0.1}, "lines": []})
     empty = rl.parse({"version": rl.VERSION, "lines": []})
-    assert (gate.home_by, gate.first_half) == ((-0.2, -0.25), 0.4) and (empty.home_by, empty.first_half) == ((0.0, 0.0), rl.FIRST_HALF)
+    every = gate.every_line()
+    assert (gate.home_by, gate.first_half, gate.halves) == ((-0.2, -0.25), 0.4, {"even": 0.05, "turned": 0.1}) == (every.home_by, every.first_half, every.halves)
+    assert (empty.home_by, empty.first_half, empty.halves) == ((0.0, 0.0), rl.FIRST_HALF, {})
     read_with = service.ReaderLines(gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={}).whole
-    assert read_with is not None and read_with.goals.margin == told.margin and read_with.share == 0.4
+    assert read_with is not None and read_with.goals.margin == told.margin and read_with.split == sm.Split(0.4, even=0.05, turned=0.1)
 
 
 @pytest.mark.parametrize("params", [sm.Params(1.62, 1.08, -0.06, "dixon_coles"), sm.Params(2.7, 0.6, -0.1, "dixon_coles")])
@@ -556,6 +560,25 @@ def test_what_the_scores_say_of_the_home_sides_wins_is_found_and_judged_on_the_o
     assert all(x == pytest.approx(planted, abs=0.45) for x in wins.halves) and wins.gain > 2 * wins.error > 0
 
 
+def test_how_the_goals_fall_in_the_halves_is_learnt_from_the_matches_played() -> None:
+    """IA-628: the likeliest six numbers, given how each match ended."""
+    planted, n = sm.Split(0.44, even=0.06, level_first=0.1, level_second=-0.15, home_first=0.05, turned=0.4), 6
+    first: dict[int, Match] = {}
+    second: dict[int, Match] = {}
+    falls = sm.falls(planted, n)
+    for f in range(30000):
+        h, a = min(int(RNG.poisson(1.5)), n - 1), min(int(RNG.poisson(1.2)), n - 1)
+        at_half = int(RNG.choice(n * n, p=falls[:, :, h, a].ravel()))
+        i, j = divmod(at_half, n)
+        for of, home, away in ((first, i, j), (second, h - i, a - j)):
+            of[f] = Match(fixture_id=f, kickoff_at=AT - timedelta(days=f % 300), home_id=1, away_id=2, home=home, away=away)
+    learnt = tool.fall(first, second)
+    for name, x in asdict(planted).items():
+        assert getattr(learnt, name) == pytest.approx(x, abs=0.015 if name == "share" else 0.08), name
+    assert tool.fall({}, {}) == sm.Split(round(rl.FIRST_HALF, 4)), "with nothing to learn from, each goal on its own"
+    assert tool.fall(first, second, before=AT - timedelta(days=150)) != learnt
+
+
 def fake_walk(path: Path, measure: str, home: float, away: float, *, n: int = 9000, louder: Mapping[int, float] | None = None) -> None:
     """``n`` matches of nine competitions said before they were played; ``louder``: how many times what was said a competition gives."""
     end = datetime(2026, 12, 20, tzinfo=UTC)
@@ -598,8 +621,10 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
     assert all(abs(x) < 3 for x in body["home_by"]), "forty matches teach next to nothing"
     assert rl.parse(body).home_by == tuple(body["home_by"]) and len(body["home_by_parts"]) == 2
     printed = capsys.readouterr()
-    assert "the first half takes 0.4400 of the goals, seen on its own in 39 matches" in printed.err, "judged with the share of the matches played before"
-    assert rl.parse(body).first_half == body["first_half"] != 0.44, "and the file keeps the share of them all"
+    first, second = ({m.fixture_id: m for ms in cli.read_csv(tmp_path / f"{half}.csv").values() for m in ms} for half in ("first", "second"))
+    before, every = tool.fall(first, second, before=AT - timedelta(days=390)), tool.fall(first, second)
+    assert f"halves as {before}, seen on their own in 39 matches" in printed.err, "judged with how the goals fell in the matches played before"
+    assert sm.Split(rl.parse(body).first_half, **rl.parse(body).halves) == every != before, "and the file keeps what all of them teach"
     assert by[("OU", 2.5)]["selections"]["Over"]["matches"] == 40 and not by[("OU", 2.5)]["passes"], "forty matches decide nothing"
     assert by[("AH", -1.5)]["selections"].keys() == {"Home"} and ("AH", 0.0) in by and ("DNB", 0.0) in by
     assert by[("1X2_1H", 0.0)]["selections"]["Draw"]["matches"] == by[("OU_2H", 1.5)]["selections"]["Over"]["matches"] == 39
