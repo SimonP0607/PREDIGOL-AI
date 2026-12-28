@@ -78,12 +78,16 @@ DEFAULT_LANES: tuple[Lane, ...] = (
                                          "odds_flag_probe", "half_probe"), "Ampliación", PAUSE_FILLS, quiet=True),
     Lane("reparacion", 10, 1_500, False, ("reprocess_fixture_venues",), "Reparación", PAUSE_FILLS),
     Lane(NO_LANE, 11, 2_000, False, (), "Sin carril", PAUSE_FILLS),
+    Lane("carreras", 12, 45_000, False, ("player_careers",), "Carreras de los jugadores", PAUSE_REFERENCE, quiet=True),
 )
 """Measured 15 Oct - 19 Nov 2026 (``raw.ingestion_runs.api_calls`` by day and job), the largest day of each lane: directo 5,606 ·
 cuotas 3,217 · alineaciones 788 · resultados 163 · calendario 718 · estadísticas 2,527 (29 Oct; otherwise at most 952) · referencia
 14,343 (a Tuesday: the weekly people round; its structural top is 300 a run, 14,400 a day) · históricos 6,533 (a Monday: the
 weekly /players sweep) · ampliación and reparación 0 · sin carril: the ad-hoc probes and ``/status``. Mean day 16,400 over 60,000.
-Every ceiling is at least the measured top; no measured day would have been refused (``tests/unit/test_quota_lanes.py``)."""
+Every ceiling is at least the measured top; no measured day would have been refused (``tests/unit/test_quota_lanes.py``).
+
+``carreras`` (BE-152, 28 Dec 2026) came later and is the last of all: what every player did in each season of his career, with the requests the others leave. It stops
+by itself with 15,000 of the day's 60,000 left (``fbi.ingestion.careers.FLOOR``), the same share its pause says."""
 
 
 def _check(lanes: Iterable[Lane]) -> tuple[Lane, ...]:

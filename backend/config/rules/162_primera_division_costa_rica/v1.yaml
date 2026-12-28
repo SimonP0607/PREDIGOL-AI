@@ -9,8 +9,7 @@ league_id: 162
 competition: Primera División
 country: Costa-Rica
 version: 1
-state: shadow
-pending: "The provider's Apertura table has an eleventh row, Municipal Liberia with no match (a club of 2025/26, not one of the ten), so the check pairs no table with the regular phase. With the ten good rows it is IGUAL: points, goals and order, the two results of decisions/2026.yaml counted. It waits for the provider to drop that row, or for a check that leaves out a club with no match in the season."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

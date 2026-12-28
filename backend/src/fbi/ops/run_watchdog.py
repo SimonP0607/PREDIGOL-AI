@@ -135,6 +135,7 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "player_history": timedelta(hours=3),
     "historical_validation": timedelta(hours=2),
     "historical_backfill": timedelta(hours=3),
+    "player_careers": timedelta(hours=3),
     "research_monitor": timedelta(hours=3),
     "synthetic_journey": timedelta(minutes=5),
     # The readers' narrative (plan UX, A11): at most twelve matches a run, no new one after eight minutes, a call 90 s at most.

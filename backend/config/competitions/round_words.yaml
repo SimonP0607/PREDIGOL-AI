@@ -594,6 +594,15 @@ competitions:
     rounds:
       final/Apertura - Play Offs: {es: la final del Apertura, en: the Apertura final, decides: title, said: [final], title: true, last: true}
       final/Clausura - Play Offs: {es: la final del Clausura, en: the Clausura final, decides: title, said: [final], title: true, last: true}
+  162:  # Primera División (Costa Rica): the winner of the second phase meets the first of the regular one in the Gran Final, unless it is the same club
+    title: [semifinales]
+    rounds:
+      final: {es: la final de la segunda ronda, en: the final of the second phase, said: [final], title: true, decides: advance, decides_es: "quién juega la Gran Final, o el título si también ganó la fase regular", decides_en: "who plays in the Gran Final, or the title if it also won the regular phase"}
+      gran_final: {es: la Gran Final, en: the Gran Final, decides: title, said: [final], title: true, last: true}
+  339:  # Liga Nacional (Guatemala): the 3rd to the 6th play for two places in the semi-finals
+    title: [semifinales, final]
+    rounds:
+      clasificacion_a_semifinal: {es: la clasificación a semifinales, en: the round before the semi-finals, said: [quarter, semi], title: true, decides: advance, decides_es: quién juega las semifinales, decides_en: who plays in the semi-finals}
   73:  # Copa do Brasil: phases with a number up to the fifth
     rounds:
       fase_1: {es: la primera fase, en: the first phase, title: true}

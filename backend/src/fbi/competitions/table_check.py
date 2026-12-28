@@ -19,6 +19,9 @@ WHAT IT GUARANTEES
 * Figures first: an order that differs while the points or the goals differ too says nothing about the tie-breakers
   (``Check.wrong_points`` / ``Check.wrong_order`` tell the two apart).
 
+* IA-615: a row of a club that is not in the season is not compared: no match counted, and none of its own in the calendar, played or to come.
+  The provider kept Municipal Liberia, of 2025/26, eleventh of ten in the Apertura of Costa Rica, and no table of that size was the rulebook's.
+
 * A cup has no table to compare: what is checked is its calendar (``calendar``) - every round the provider files is one of the
   rulebook's phases, and each pairing has the matches the phase says. The rulebook of the Primera B of Colombia had expected the label
   «Clausura - Final» for the final of its second tournament; the provider filed the play-off for promotion under it and the final as
@@ -83,6 +86,12 @@ class Check:
 def _same(difference: Mapping[str, Any], *keys: str) -> bool:
     at = [FIGURES.index(k) for k in keys]
     return all(difference["provider"][i] == difference["computed"][i] for i in at)
+
+
+def in_season(provider: Provider, matches: Sequence[st.Match], season: int) -> dict[str, list[Mapping[str, Any]]]:
+    """The provider's tables without the rows of clubs that are not in the season (IA-615): no match counted there, and none in the calendar."""
+    clubs = {t for m in matches if m.season == season for t in (m.home, m.away)}
+    return {label: [r for r in rows if int(r["played"]) > 0 or int(r["team"]) in clubs] for label, rows in provider.items()}
 
 
 def compositions(provider: Provider) -> dict[str, list[int]]:
@@ -155,6 +164,7 @@ def check(rules: CompetitionRules, season: int, matches: Sequence[st.Match], pro
           decisions: Mapping[int, st.Decisions] | None = None, cup_winners: Mapping[str, int] | None = None) -> list[Check]:
     """Every ranked phase and aggregate table of the season against the provider's table of the same clubs, each compared on the matches
     the provider's counts. Of several provider tables that qualify, the closest."""
+    provider = in_season(provider, matches, season)
     groups = compositions(provider)
 
     def read(ms: Sequence[st.Match]) -> st.Reading:

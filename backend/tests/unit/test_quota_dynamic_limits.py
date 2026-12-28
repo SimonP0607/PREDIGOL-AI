@@ -59,8 +59,8 @@ def at(hour: int, minute: int = 0) -> datetime:
     (35_999, set()),
     (36_000, {"historicos", "ampliacion", "reparacion", "sin_carril"}),
     (44_999, {"historicos", "ampliacion", "reparacion", "sin_carril"}),
-    (45_000, {"historicos", "ampliacion", "reparacion", "sin_carril", "referencia"}),
-    (52_800, {"historicos", "ampliacion", "reparacion", "sin_carril", "referencia", "calendario", "estadisticas_contexto"}),
+    (45_000, {"historicos", "ampliacion", "reparacion", "sin_carril", "referencia", "carreras"}),
+    (52_800, {"historicos", "ampliacion", "reparacion", "sin_carril", "referencia", "carreras", "calendario", "estadisticas_contexto"}),
 ])
 def test_the_lanes_pause_lowest_first_at_60_75_and_88_percent(total: int, paused: set[str]) -> None:
     policy = dynamic()

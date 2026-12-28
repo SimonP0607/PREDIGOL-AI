@@ -9,8 +9,7 @@ league_id: 339
 competition: Liga Nacional
 country: Guatemala
 version: 1
-state: shadow
-pending: "One match keeps the provider's table from being this one: Mixco v Comunicaciones (matchday 7), awarded 3-0 to Mixco by the league's disciplinary body (acta T.A. 16-2026-2027). The provider marks it AWD with no score and its table counts a 1-1 (Mixco 36 points and 4th, Comunicaciones 30). With decisions/2026.yaml this file gives the league's own table, points, goals and order (ligagt.org/table/actual: Mixco 38 and 3rd). Compare again when the provider corrects it, or with its table of the Clausura."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 provider_zones:

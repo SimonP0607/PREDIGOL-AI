@@ -37,10 +37,10 @@ reviews:
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
-    leagues: [186, 417, 398, 588, 494, 408, 322, 380, 278, 202, 673, 162, 234, 339, 370, 340, 589, 200]
-    title: "Las 18 de la primera tanda sin reglamento activo"
-    read: "Las siete escritas en sombra: ver si el proveedor ya corrigió lo que las separa de su tabla (Costa Rica, Guatemala, El Salvador, Honduras y Taiwán), si llegaron los partidos de Vietnam, y la circular de descensos de Marruecos. Las once sin documento: volver a buscarlo. Y leer las zonas de Bangladés, Hong Kong y la Liga Femenil BBVA cuando tengan tabla de esta temporada."
-    known: "Leído el 27-dic-2026 (IA-610): 25 de las 43 tienen su reglamento activo. Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática. Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica, y cuántos bajan en Hong Kong y Malasia."
+    leagues: [186, 417, 398, 588, 494, 408, 322, 380, 278, 202, 673, 234, 370, 589, 200]
+    title: "Las 15 de la primera tanda sin reglamento activo"
+    read: "Las cuatro escritas en sombra: ver si el proveedor ya corrigió lo que las separa de su tabla (El Salvador, Honduras y Taiwán) y la circular de descensos de Marruecos. Las once sin documento: volver a buscarlo. Y leer las zonas de Bangladés, Hong Kong y la Liga Femenil BBVA cuando tengan tabla de esta temporada."
+    known: "Leído el 27-dic-2026 (IA-610): 28 de las 43 tienen su reglamento activo, con Costa Rica, Guatemala y Vietnam desde el 28-dic (IA-615). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática. Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica, y cuántos bajan en Hong Kong y Malasia."
   - id: tanda-2-mercados-de-prediccion
     since: 2026-12-31
     before: 2027-01-12
