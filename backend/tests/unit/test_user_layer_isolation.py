@@ -41,7 +41,7 @@ USER_ROUTERS = ("system", "auth", "account", "product", "records", "football", "
                 "explain", "odds_explorer", "stats", "availability", "calendar_feed", "period_stats", "wellbeing", "reader_odds",
                 "referee_block", "schedule_difficulty", "expected_table", "competition_format",
                 "player_matches", "player_leaders", "streaks", "challenge", "votes", "team_needs", "starters", "exchanges",
-                "telegram")
+                "telegram", "pools")
 """``fbi.api.routers`` modules mounted on the public and app tiers by ``create_app`` (every other router is ``/admin``)."""
 
 CALLS_OUT = ("fbi.ai.providers", "fbi.analyst.agent", "fbi.analyst.search", "anthropic", "openai", "httpx", "requests",

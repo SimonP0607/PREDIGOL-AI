@@ -173,6 +173,20 @@
           "es": "5fd5f7dc7f293cafd9af886fe27110bb8d0b9bfd796e41e2a45be6ffd4675d36",
           "en": "3b75f737af54fc79150b3bcd1c598b1fd68c3ec3a62a0ce25e6a2d34eae42e61"
         }
+      },
+      {
+        "version": "2026-12-28-v3",
+        "date": "2026-12-28",
+        "draft": false,
+        "material": false,
+        "changes": {
+          "es": "Se añade La polla, para quien quiera jugar. No cambia nada para los demás: no hay que aceptar de nuevo.",
+          "en": "The score pool is added, for whoever wants to play. Nothing changes for anyone else: there is nothing to accept again."
+        },
+        "sha256": {
+          "es": "8c1a5d56460769ca7e29c9f55b8f65f625b3dec10971696f81031817daf6d3b3",
+          "en": "ebc6d1815bb24218d311379a885ba9310d92d72987d47b34c24614a274f734e2"
+        }
       }
     ]
   },

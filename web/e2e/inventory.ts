@@ -21,6 +21,7 @@ export const READER_PAGES = [
   "/donde-verlo",
   "/que-le-sirve",
   "/reto",
+  "/polla",
   "/profile",
   "/transparency",
   "/transparency/methodology",

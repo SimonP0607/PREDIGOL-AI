@@ -1,5 +1,9 @@
 {
   "items": {
+    "pool": {
+      "title": "The score pool: your scores against your friends",
+      "body": "Give the score of each match, invite your friends with a link and see who is ahead. PrediGol plays too, and there is one open to everyone with the Liga BetPlay. No money and no prizes: only points."
+    },
     "moreLeagues": {
       "title": "More leagues to follow",
       "body": "43 competitions join: Italy's Serie C, Spain's Primera Federación, Liga MX Femenil and the leagues of Costa Rica, Honduras, Guatemala and El Salvador, among others. Find them in “Competitions” and follow yours."
@@ -253,7 +257,8 @@
     "parlays": "See the parlays",
     "inbox": "See your notices",
     "streaks": "See the streaks",
-    "challenge": "Play today's"
+    "challenge": "Play today's",
+    "pool": "Go to the score pool"
   },
   "older": "See earlier updates"
 }

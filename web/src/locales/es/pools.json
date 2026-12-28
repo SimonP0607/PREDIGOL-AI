@@ -1,0 +1,260 @@
+{
+  "title": "La polla",
+  "subtitle": "Pon tus marcadores y mídete con tus amigos.",
+  "money": "Sin plata y sin premios: solo puntos.",
+  "official": "La polla de PrediGol",
+  "openToAll": "abierta a todos",
+  "me": "Tú",
+  "back": "La polla",
+  "missing": {
+    "title_one": "Te falta 1 marcador",
+    "title_other": "Te faltan {count} marcadores",
+    "only": "Cierra {when}.",
+    "first": "El primero cierra {when}.",
+    "go_one": "Ponerlo",
+    "go_other": "Ponerlos"
+  },
+  "list": {
+    "title": "Tus pollas",
+    "toAll": "Abierta a todos",
+    "of": "de {count}",
+    "people_one": "1 persona",
+    "people_other": "{count} personas",
+    "over": "Terminadas",
+    "closed": "Cerrada",
+    "make": "Crear una polla",
+    "join": "Entrar",
+    "none": {
+      "title": "Todavía no estás en ninguna",
+      "text": "Crea la tuya e invita a tus amigos, o entra con el enlace que te manden."
+    },
+    "rules": "Cómo se juega"
+  },
+  "tabs": {
+    "label": "Partes de la polla",
+    "scores": "Marcadores",
+    "table": "Tabla",
+    "group": "Grupo"
+  },
+  "until": {
+    "round": "Solo {round}"
+  },
+  "rounds": {
+    "previous": "La anterior",
+    "next": "La siguiente",
+    "played_one": "Va 1 fecha",
+    "played_other": "Van {count} fechas",
+    "none": {
+      "title": "Todavía no hay partidos",
+      "text": "Salen aquí en cuanto se sepan."
+    }
+  },
+  "score": {
+    "saved": "Guardado",
+    "saving": "Guardando…",
+    "missing": "Falta el tuyo",
+    "failed": "No se guardó",
+    "retry": "Reintentar",
+    "closed": "Cerrado",
+    "live": "En juego",
+    "finished": "Terminado",
+    "postponed": "Aplazado",
+    "void": "No cuenta",
+    "less": "Un gol menos para {team}",
+    "more": "Un gol más para {team}",
+    "goals": "Goles de {team}",
+    "unsaid": "sin poner",
+    "yours": "El tuyo: {score}",
+    "none": "No pusiste marcador",
+    "points": "+{count}",
+    "kept": "El tuyo queda guardado: cuenta el día que se juegue.",
+    "each": "Así le fue a cada uno",
+    "eachNow": "Lo que puso cada uno"
+  },
+  "others": {
+    "title": "PrediGol también juega.",
+    "with": "Sus marcadores y los de los demás se ven cuando empieza cada partido.",
+    "text": "Los marcadores de los demás se ven cuando empieza cada partido."
+  },
+  "closes": "Cada marcador cierra al empezar su partido. Vale el de los 90 minutos.",
+  "table": {
+    "exact_one": "1 exacto",
+    "exact_other": "{count} exactos",
+    "up": "Subió",
+    "down": "Bajó",
+    "none": "Todavía no termina ningún partido. La tabla empieza con el primero.",
+    "last": "Tu {round}",
+    "points_one": "punto",
+    "points_other": "puntos",
+    "exacts_one": "exacto",
+    "exacts_other": "exactos",
+    "ofRound": "de la fecha",
+    "share": "Compartir mi puesto",
+    "how": "3 puntos por el marcador exacto y 1 por el resultado.",
+    "label": "Tabla de {name}",
+    "place": "Puesto",
+    "who": "Quién",
+    "pointsHead": "Puntos"
+  },
+  "ended": {
+    "won": "Terminó, y la ganaste.",
+    "place": "Terminó. Quedaste {place} de {count}.",
+    "over": "Terminó.",
+    "closed": "Quien la creó la cerró. La tabla queda como está."
+  },
+  "game": {
+    "finished": "Terminado · así le fue a cada uno",
+    "live": "En juego · lo que puso cada uno",
+    "none": "No puso",
+    "split": "Lo que más puso el grupo",
+    "draw": "Empate",
+    "page": "Ver la página del partido",
+    "notYet": {
+      "title": "Todavía no empieza",
+      "text": "Los marcadores de los demás se ven cuando empieza el partido."
+    }
+  },
+  "group": {
+    "invite": "Invita con este enlace",
+    "inviteText": "Entra quien tenga la membresía activa.",
+    "copy": "Copiar el enlace",
+    "copied": "Enlace copiado",
+    "copyFailed": "No pudimos copiarlo. El enlace es {link}",
+    "whatsapp": "Enviar por WhatsApp",
+    "message": "Te invito a «{name}», la polla de {competition} en PrediGol. Entra con este enlace:",
+    "people": "Quiénes están",
+    "count": "{count} de {most}",
+    "owner": "La creó",
+    "outTitle": "Los que sacaste",
+    "putOut": "Sacar",
+    "putOutTitle": "¿Sacar a {name}?",
+    "putOutText": "Deja de ver esta polla y el enlace ya no le sirve. Puedes dejarle volver cuando quieras.",
+    "letBack": "Dejarle volver",
+    "rename": "Cambiar el nombre",
+    "renameTitle": "Cómo se llama",
+    "save": "Guardar",
+    "close": "Cerrar la polla",
+    "closeTitle": "¿Cerrar «{name}»?",
+    "closeText": "La tabla queda como está y ya nadie puede entrar ni poner marcadores. No se puede volver a abrir.",
+    "leave": "Salir de la polla",
+    "leaveTitle": "¿Salir de «{name}»?",
+    "leaveText": "Dejas de verla y sales de la tabla. Con el enlace puedes volver.",
+    "leaveOverText": "Dejas de verla y sales de la tabla. Como ya terminó, no podrás volver.",
+    "official": "Está abierta a todos los que tienen la membresía activa."
+  },
+  "seen": {
+    "as": "Los demás te ven como «{name}».",
+    "change": "Cambiar",
+    "label": "Cómo te verán los demás",
+    "need": "Tu nombre de ahora muestra parte de tu correo. Elige otro.",
+    "taken": "Ese nombre ya lo tiene otra persona.",
+    "only": "Solo lo ven quienes están en tus pollas."
+  },
+  "make": {
+    "title": "Crear una polla",
+    "subtitle": "Dos datos y la invitas.",
+    "name": "Cómo se llama",
+    "placeholder": "La polla de la oficina",
+    "competition": "De qué competición",
+    "other": "Buscar otra",
+    "search": "Escribe una competición o un país",
+    "nothing": "Ninguna con partidos por jugar se llama así.",
+    "until": "Hasta cuándo",
+    "end": "El final del torneo",
+    "round": "Solo esta fecha",
+    "starts": "Empieza {when} · {round}",
+    "predigol": "Que PrediGol juegue también",
+    "submit": "Crear e invitar",
+    "after": "Al crearla te damos el enlace, para WhatsApp o para copiar.",
+    "limits": "Hasta 50 personas por polla. Quien la crea puede cambiarle el nombre, sacar a alguien o cerrarla.",
+    "none": {
+      "title": "No hay partidos por jugar",
+      "text": "En cuanto salga el próximo calendario podrás crear una."
+    }
+  },
+  "invited": {
+    "title": "Te invitaron a una polla",
+    "official": "Una polla abierta a todos",
+    "with_one": "Pon tus marcadores y mídete con 1 más",
+    "with_other": "Pon tus marcadores y mídete con {count} más",
+    "first": "Pon tus marcadores y mídete con tus amigos",
+    "predigol": "Y con PrediGol, que juega también.",
+    "enter": "Entrar a la polla",
+    "account": "Entrar con mi cuenta",
+    "noAccount": "Para jugar necesitas una cuenta de PrediGol con la membresía activa.",
+    "member": "Para jugar necesitas la membresía activa.",
+    "membership": "Ver mi membresía",
+    "over": "Esta polla ya terminó.",
+    "full": "Esta polla ya está llena: caben 50 personas.",
+    "gone": {
+      "title": "Este enlace no lleva a ninguna polla",
+      "text": "Pídele a quien te invitó que te lo mande otra vez."
+    },
+    "adults": "Sin plata y sin premios: solo puntos. Mayores de 18 años."
+  },
+  "how": {
+    "title": "Cómo se juega",
+    "one": "Pones el marcador de cada partido antes de que empiece.",
+    "two": "3 puntos si es exacto, 1 si aciertas quién gana o el empate.",
+    "three": "La tabla se mueve sola al terminar cada partido."
+  },
+  "rules": {
+    "title": "Las reglas de la polla",
+    "points": {
+      "title": "Los puntos",
+      "text": "3 por el marcador exacto. 1 por acertar quién gana, o el empate."
+    },
+    "score": {
+      "title": "Qué marcador vale",
+      "text": "El de los 90 minutos con su adición, sin tiempo extra ni penales."
+    },
+    "closes": {
+      "title": "Cuándo cierra",
+      "text": "Cada marcador, al empezar su partido. Después no se cambia."
+    },
+    "level": {
+      "title": "Si empatan en puntos",
+      "text": "Va primero quien tenga más exactos. Si siguen iguales, comparten el puesto."
+    },
+    "postponed": {
+      "title": "Si aplazan un partido",
+      "text": "Tu marcador queda guardado y cuenta el día que se juegue."
+    },
+    "predigol": {
+      "title": "PrediGol",
+      "text": "Juega con el marcador que ve más probable. Lo deja puesto antes de empezar, como todos."
+    },
+    "seen": {
+      "title": "Quién te ve",
+      "text": "Solo tu nombre visible y tus marcadores, y solo quienes están en tu polla. Nunca tu correo."
+    },
+    "notices": {
+      "title": "Los avisos",
+      "text": "Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto. Se quitan en Perfil."
+    }
+  },
+  "share": {
+    "text": "Voy {place} de {count} en «{name}», la polla de {competition} en PrediGol.",
+    "ended": "Quedé {place} de {count} en «{name}», la polla de {competition} en PrediGol.",
+    "copied": "Copiado",
+    "failed": "No pudimos copiarlo. El enlace es {link}"
+  },
+  "errors": {
+    "invalid_name": "Ponle un nombre de 3 a 40 letras.",
+    "name_goes_elsewhere": "El nombre no puede llevar enlaces, correos ni teléfonos.",
+    "nothing_to_play": "Esa competición no tiene partidos por jugar.",
+    "too_many_made": "Puedes tener 10 pollas tuyas a la vez. Cierra una para crear otra.",
+    "too_many_in": "Puedes estar en 30 pollas a la vez. Sal de una para entrar a otra.",
+    "pool_full": "Esta polla ya está llena: caben 50 personas.",
+    "pool_over": "Esta polla ya terminó.",
+    "put_out": "Quien creó esta polla te sacó de ella. Pídele que te deje volver.",
+    "match_started": "Ese partido ya empezó.",
+    "failed": "No pudimos hacerlo. Inténtalo otra vez."
+  },
+  "home": {
+    "title_one": "Te falta 1 marcador en la polla",
+    "title_other": "Te faltan {count} marcadores en la polla",
+    "only": "Cierra {when}",
+    "first": "El primero cierra {when}"
+  }
+}

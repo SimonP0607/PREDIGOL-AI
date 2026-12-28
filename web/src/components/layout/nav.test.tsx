@@ -89,6 +89,8 @@ describe("five destinations", () => {
       ["/donde-verlo", "more"],
       ["/que-le-sirve", "more"],
       ["/reto", "more"],
+      ["/polla", "more"],
+      ["/polla/12", "more"],
       ["/transparency", "more"],
       ["/help", "more"],
       ["/help/glossary", "more"],
@@ -108,6 +110,7 @@ describe("five destinations", () => {
     expect(moreNav.map((i) => i.to)).toEqual([
       "/parlays",
       "/odds",
+      "/polla",
       "/streaks",
       "/donde-verlo",
       "/que-le-sirve",

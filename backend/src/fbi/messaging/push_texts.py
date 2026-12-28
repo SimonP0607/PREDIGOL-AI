@@ -191,6 +191,32 @@ def picks_today(count: int, first_home: str, first_away: str, kickoff: datetime,
     return Words("1 pick today", f"{match}, {at}.") if count == 1 else Words(f"{count} picks today", f"The first: {match}, {at}.")
 
 
+def pool_missing(count: int, first_home: str, first_away: str, kickoff: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h", *,
+                 today: bool) -> Words:
+    """The scores a reader has still to say in «La polla» (UX-563), and until when the first one is taken."""
+    match, at = match_name(first_home, first_away), at_words(kickoff, zone, time_format, locale)
+    if locale == "es":
+        day = "hoy" if today else "mañana"
+        if count == 1:
+            return Words("Te falta 1 marcador", f"{match} cierra {day} {at}.")
+        return Words(f"Te faltan {count} marcadores", f"El primero cierra {day} {at}: {match}.")
+    day = "today" if today else "tomorrow"
+    if count == 1:
+        return Words("You have 1 score left to give", f"{match} closes {day} {at}.")
+    return Words(f"You have {count} scores left to give", f"The first closes {day} {at}: {match}.")
+
+
+def _ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def pool_ended(name: str, place: int, players: int, locale: Locale) -> Words:
+    """Where a reader ended in a group of «La polla», once its last match was played."""
+    if locale == "es":
+        return Words(f"Terminó «{name}»", f"Quedaste {place}.º de {players}." + (" ¡Ganaste!" if place == 1 else ""))
+    return Words(f"“{name}” is over", f"You finished {_ordinal(place)} of {players}." + (" You won!" if place == 1 else ""))
+
+
 def membership_ends(*, trial: bool, today: bool, locale: Locale) -> Words:
     if locale == "es":
         what, when = "Tu prueba" if trial else "Tu membresía", "hoy" if today else "mañana"

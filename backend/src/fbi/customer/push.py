@@ -2,7 +2,7 @@
 
     devices      the browsers the reader allowed: subscribed with a known push service only (no request to an address a
                  client chose), listed, revoked by the reader; at most MAX_DEVICES live at once
-    categories   the result of what they saved, their teams' line-ups, the day's summary, the day's picks (UX-521) and
+    categories   the result of what they saved, their teams' line-ups, the day's summary, the day's picks (UX-521), «La polla» (UX-563) and
                  their account: on until the reader switches one off (the day's picks too, since UX-535). Reminders exist
                  only when the reader rings a match's bell
     bells        «avísame N minutos antes» (15, 30 or 60) on a match that has not started and starts within 7 days; at
@@ -11,7 +11,7 @@
                  sends it (``fbi.messaging.push_jobs.dispatch``)
     rules        quiet hours 22:00-08:00 in the reader's zone: what falls inside waits for 08:00 and is dropped if it is
                  no longer useful by then - a reminder the reader asked for goes anyway; at most DAILY_CAP a day of
-                 results, line-ups, summaries and the day's picks; the account's notices and the reader's own test are not counted
+                 results, line-ups, summaries, the day's picks and «La polla»; the account's notices and the reader's own test are not counted
 
 Nothing is offered or sent unless FBI_PUSH is on (on while the line is absent: the owner approved the plan; =0 stops
 everything without a deploy) AND the owner has set PrediGol's VAPID key (P12). Nothing of PrediGol Intelligence reads
@@ -42,9 +42,9 @@ from fbi.messaging.templates import SYSTEMS as SYSTEM_WORDS
 log = structlog.get_logger("customer.push")
 
 SWITCH: Final = "FBI_PUSH"
-CATEGORIES: Final = ("result", "lineup", "digest", "picks", "account")
+CATEGORIES: Final = ("result", "lineup", "digest", "picks", "pools", "account")
 """What a reader can switch on and off. ``reminder`` exists only when they ring a bell; ``test`` is their own."""
-CAPPED: Final = ("result", "lineup", "digest", "picks")
+CAPPED: Final = ("result", "lineup", "digest", "picks", "pools")
 DAILY_CAP: Final = 3
 QUIET_START: Final = time(22, 0)
 QUIET_END: Final = time(8, 0)
@@ -60,7 +60,7 @@ FAMILIES: Final = ("chrome", "firefox", "safari", "edge", "other")
 SYSTEMS: Final = ("android", "ios", "windows", "macos", "linux", "other")
 _ON: Final = frozenset({"1", "on", "true", "yes"})
 
-Category = Literal["result", "lineup", "digest", "picks", "reminder", "account", "test"]
+Category = Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
 PAGE: Final = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """The page of PrediGol a notice opens: a path, never another site (not even ``//host``) - customer.push_notices.url."""
 
@@ -452,9 +452,9 @@ def purge(conn: psycopg.Connection[Any], *, at: datetime, mode: Literal["off", "
 
 INBOX_DAYS: Final = 30
 INBOX_FILTERS: Final[dict[str, tuple[str, ...]]] = {
-    "all": ("result", "digest", "picks", "lineup", "reminder", "account"),
+    "all": ("result", "digest", "picks", "pools", "lineup", "reminder", "account"),
     "picks": ("result", "picks", "digest"),
-    "matches": ("lineup", "reminder"),
+    "matches": ("lineup", "reminder", "pools"),
     "account": ("account",),
 }
 """What each filter of the page lists. A reader's own test is never one of them."""

@@ -185,9 +185,10 @@ def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_ac
         finals = [v for v in legal.register()[name] if not v.draft]
         assert not legal.current(name).draft and finals[0].material
         assert legal.valid_versions(name) == frozenset(v.version for v in finals), "and what was accepted of a final text still holds"
-    bot, group = legal.register()["privacy"][-2:]
+    bot, group, pools = legal.register()["privacy"][-3:]
     assert (bot.version, bot.material) == ("2026-12-28-v1", False), "UX-537: one more way to write to us, for whoever uses it: nobody accepts again"
-    assert (group.version, group.material) == (legal.current("privacy").version, False) and group.version == "2026-12-28-v2", "UX-538: the group, for whoever joins it"
+    assert (group.version, group.material) == ("2026-12-28-v2", False), "UX-538: the group, for whoever joins it"
+    assert (pools.version, pools.material) == (legal.current("privacy").version, False), "UX-563: the score pools, for whoever plays"
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:
@@ -276,12 +277,14 @@ def test_a_broken_register_is_refused_before_it_reaches_a_reader(monkeypatch: py
 
 
 def test_the_policy_names_what_a_reader_chooses_and_answers() -> None:
-    """UX-526 and UX-527: nothing of a reader's is kept that the policy does not name."""
-    for locale, words in (("es", ("favoritos", "alertas", "avisos", "calendario", "votos", "El reto del día", "encuestas")),
-                          ("en", ("favourite", "alerts", "notices", "calendar", "votes", "Daily challenge", "surveys"))):
+    """UX-526, UX-527 and UX-563: nothing of a reader's is kept that the policy does not name - nor seen by other readers without saying it."""
+    for locale, words in (("es", ("favoritos", "alertas", "avisos", "calendario", "votos", "El reto del día", "La polla", "encuestas")),
+                          ("en", ("favourite", "alerts", "notices", "calendar", "votes", "Daily challenge", "score pools", "surveys"))):
         text = json.loads((legal.TEXTS / locale / "privacy.json").read_text(encoding="utf-8"))
         kept = " ".join(text["sections"][1]["blocks"][0]["ul"])
         assert all(word in kept for word in words), (locale, [w for w in words if w not in kept])
+        shared = " ".join(b.get("p", "") for b in text["sections"][3]["blocks"])
+        assert ("solo te ven, por tu nombre visible, quienes están en tu polla" if locale == "es" else "only the people in your pool see you, by your visible name") in shared
 
 
 def test_the_policy_names_what_the_usage_statistics_measure() -> None:

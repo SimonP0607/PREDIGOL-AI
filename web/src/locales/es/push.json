@@ -82,6 +82,7 @@
     "category": {
       "result": "Cómo terminó lo que guardas",
       "picks": "Hoy hay picks",
+      "pools": "La polla",
       "lineup": "Alineaciones de tus equipos",
       "digest": "Resumen del día",
       "account": "Tu cuenta"
@@ -89,6 +90,7 @@
     "categoryHelp": {
       "result": "Si tu pick o tu parlay ganó o perdió, en cuanto el resultado sea oficial.",
       "picks": "Un aviso al día, cuando PrediGol publica los picks. Los días sin picks no llega nada.",
+      "pools": "Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto.",
       "lineup": "En cuanto se confirman las de un partido de tus equipos.",
       "digest": "Por la mañana: los partidos de hoy de tus equipos y tus ligas.",
       "account": "Un día antes de que termine tu membresía y cuando entras desde un dispositivo nuevo."

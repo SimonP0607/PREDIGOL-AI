@@ -14,6 +14,7 @@ import type { AuthStatus } from "@/lib/auth/AuthProvider";
 import { isAccountPath } from "@/product/auth/accountPaths";
 import { isLegalPath } from "@/product/legal/links";
 import { isLimitedPath } from "@/product/membership/membership";
+import { isInvitePath } from "@/product/pools/paths";
 
 export const inConsole = (path: string): boolean => path === "/admin" || path.startsWith("/admin/");
 
@@ -64,6 +65,8 @@ function placeOf(path: string) {
     account: isAccountPath(path),
     // The account's welcome (plan UX, A13): once, after the consents - its own page, whatever the address asked for.
     welcome: path === "/welcome",
+    // the link of a «polla» (UX-563): anyone reads what it is before having an account, or its membership
+    invite: isInvitePath(path),
     // the profile and each of its sections, a screen each since decision 7 of the plan maestro UX/UI 2026
     profile: path === "/profile" || path.startsWith("/profile/"),
   };
@@ -114,7 +117,8 @@ export function frameOf(reader: Reader, shown: string): Frame {
   // The password was right but a step is owed (second factor, setting it up, a new password): that step, whatever the address; the
   // page the reader wanted shows once it is done.
   if (reader.status === "staged") return "step";
-  if (reader.status === "anonymous") return at.legal ? "public" : at.login ? "bare" : "splash";
+  if (reader.status === "anonymous")
+    return at.legal || at.invite ? "public" : at.login ? "bare" : "splash";
   if (at.login) return "splash";
   // The current consents are owed (plan UX, A4; the server refuses the product with 403 consent_required): the boxes, whatever the
   // address - except the texts themselves and the profile, where the reader can still take a copy of their data or ask for its deletion
@@ -126,7 +130,7 @@ export function frameOf(reader: Reader, shown: string): Frame {
   // The membership has ended or is suspended (plan UX, A8; the server refuses the product with 403 membership_expired /
   // membership_suspended): what a limited account can do, on every page but those it still opens - its profile, its saved picks, the
   // help and the legal texts.
-  if (reader.limited && !at.console && !isLimitedPath(shown)) return "limited";
+  if (reader.limited && !at.console && !at.invite && !isLimitedPath(shown)) return "limited";
   // «Solo fútbol» or a pause (PM-14-07; FBI_WELLBEING): an address that IS a price, a pick or a parlay says so instead of drawing it.
   if (reader.noPrices && !at.console && isPriceAddress(shown)) return "noPrices";
   if (at.console) return reader.console ? "console" : "forbidden";

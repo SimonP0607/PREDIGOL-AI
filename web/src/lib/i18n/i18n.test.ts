@@ -49,6 +49,7 @@ import "@/product/favorites/myBooksText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
 import "@/product/challenge/text";
+import "@/product/pools/text";
 import "@/product/streaks/text";
 import "@/product/votes/text";
 import "@/product/serves/text";

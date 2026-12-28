@@ -83,6 +83,8 @@ const PHRASES: readonly (readonly [string, Expect])[] = [
   ["membrecia", { faq: "renew" }],
   ["notificaciones", { faq: "push" }],
   ["borrar mis datos", { faq: "delete_account" }],
+  ["como se juega la polla", { faq: "pool" }],
+  ["quiniela con mis amigos", { faq: "pool" }],
 ];
 
 function outcome(turns: Turn[], expected: Expect): boolean {
@@ -99,9 +101,9 @@ function outcome(turns: Turn[], expected: Expect): boolean {
   return bot.kind === "none" && bot.suggest.length === 3;
 }
 
-describe("62 phrases readers write", () => {
+describe("64 phrases readers write", () => {
   test("nine in ten lead where they should; none is an error", () => {
-    expect(PHRASES.length).toBe(62);
+    expect(PHRASES.length).toBe(64);
     const missed: string[] = [];
     for (const [phrase, expected] of PHRASES) {
       const turns = answerTo(phrase, FAQ_IDS);

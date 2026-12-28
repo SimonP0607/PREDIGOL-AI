@@ -58,8 +58,8 @@ def test_without_the_owners_key_nothing_is_offered(monkeypatch: pytest.MonkeyPat
 
 
 def test_the_plans_categories_and_limits() -> None:
-    assert push.CATEGORIES == ("result", "lineup", "digest", "picks", "account")
-    assert push.CAPPED == ("result", "lineup", "digest", "picks") and push.DAILY_CAP == 3
+    assert push.CATEGORIES == ("result", "lineup", "digest", "picks", "pools", "account")
+    assert push.CAPPED == ("result", "lineup", "digest", "picks", "pools") and push.DAILY_CAP == 3
     assert (push.QUIET_START.hour, push.QUIET_END.hour) == (22, 8)
     assert push.ALERT_MINUTES == (15, 30, 60) and push.ALERT_AHEAD.days == 7
     assert push.RETENTION.days == 90

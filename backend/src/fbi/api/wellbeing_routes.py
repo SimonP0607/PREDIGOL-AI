@@ -44,7 +44,7 @@ MIXED: Final[frozenset[str]] = frozenset({
 })
 OPEN_PREFIXES: Final[tuple[str, ...]] = (
     "/announcements", "/auth/", "/availability/", "/challenge", "/competitions", "/email/", "/events", "/health", "/legal/", "/monitoring/",
-    "/news", "/players", "/search", "/streaks", "/support/", "/teams", "/telegram/", "/today/news",
+    "/news", "/players", "/pools", "/search", "/streaks", "/support/", "/teams", "/telegram/", "/today/news",
     "/me/account", "/me/calendar-feed", "/me/challenge", "/me/consents", "/me/export", "/me/favorites", "/me/feedback", "/me/guides", "/me/hints",
     "/me/inbox", "/me/match-alerts", "/me/membership", "/me/needs", "/me/onboarding", "/me/payment-request", "/me/preferences",
     "/me/privacy-requests", "/me/push", "/me/support", "/me/telegram", "/me/updates", "/me/wellbeing",

@@ -9,7 +9,7 @@ export type PushFamily = "chrome" | "firefox" | "safari" | "edge" | "other";
 export type PushSystem = "android" | "ios" | "windows" | "macos" | "linux" | "other";
 /** What a reader switches on and off: all on until they leave one. The bell's
  *  reminders exist only when they ring it. */
-export type PushCategory = "result" | "picks" | "lineup" | "digest" | "account";
+export type PushCategory = "result" | "picks" | "pools" | "lineup" | "digest" | "account";
 export type NoticeCategory = PushCategory | "reminder" | "test";
 
 export interface PushDevice {
@@ -23,8 +23,11 @@ export interface PushDevice {
   last_ok_at: Iso | null;
 }
 
-/** `picks` comes from an API that has it (UX-521): without it, the web does not offer it. */
-export type PushCategories = Record<Exclude<PushCategory, "picks">, boolean> & { picks?: boolean };
+/** `picks` (UX-521) and `pools` (UX-563) come from an API that has them: without them, the web does not offer them. */
+export type PushCategories = Record<Exclude<PushCategory, "picks" | "pools">, boolean> & {
+  picks?: boolean;
+  pools?: boolean;
+};
 
 export interface PushState {
   /** FBI_PUSH on and PrediGol's VAPID key set (P12): false hides every invitation. */
