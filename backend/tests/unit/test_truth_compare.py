@@ -362,6 +362,10 @@ def test_a_price_is_fresh_when_it_follows_the_capture_plan() -> None:
     far = price_state(kickoff=NOW + timedelta(days=5), at=NOW, last_capture=None, last_asked=None, covered=True,
                       windows=windows, tolerance=tol)
     assert far[0] is Freshness.FRESH and "no capture window" in far[1]
+    # BE-154: the current-price book asks from T-14 d. That ask is of no window: it does not hide a T-72 h capture that never came
+    just_in = {"kickoff": NOW + timedelta(hours=71), "at": NOW, "last_capture": None, "covered": True, "windows": windows, "tolerance": tol}
+    assert price_state(last_asked=NOW - timedelta(hours=5), **just_in)[0] is Freshness.STALE  # type: ignore[arg-type]
+    assert price_state(last_asked=NOW - timedelta(minutes=10), **just_in)[0] is Freshness.UNAVAILABLE  # type: ignore[arg-type]
 
 
 def test_a_table_is_judged_against_the_last_match_it_should_show() -> None:

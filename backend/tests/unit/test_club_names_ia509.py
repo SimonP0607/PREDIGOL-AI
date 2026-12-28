@@ -28,4 +28,5 @@ def test_the_list_is_one_line_per_club_with_the_page_that_says_it() -> None:
 def test_a_women_s_side_keeps_the_mark_the_code_knows_it_by() -> None:
     """« W»: what tells the news of the women's side of a club from the men's (IA-360)."""
     assert "Chicago Stars W" in [n.name for n in club_names.read().values() if n.provider_says.endswith(" W")]
-    assert all(n.name.endswith(" W") == n.provider_says.endswith(" W") for n in club_names.read().values())
+    unmarked = {n.provider_team_id for n in club_names.read().values() if n.name.endswith(" W") != n.provider_says.endswith(" W")}
+    assert unmarked == {22018}, "Granada, of the Liga F: the provider leaves its mark out, and it is given back (IA-614)"

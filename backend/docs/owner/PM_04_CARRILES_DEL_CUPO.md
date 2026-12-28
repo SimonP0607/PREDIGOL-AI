@@ -18,7 +18,7 @@ ejecución (`raw.ingestion_runs`), el mismo que ya cuenta PM-01-02 en `raw.provi
 
 | Prioridad | Carril | Trabajos | Techo | Mayor día medido (15-oct–19-nov) | Vital |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `directo` | `live_match_capture`, `live_odds_capture` | 15.000 | 5.606 | sí |
+| 1 | `directo` | `live_match_capture`, `live_score` (BE-153), `live_odds_capture` | 15.000 | 5.606 | sí |
 | 2 | `cuotas` | `odds_capture`, `odds_book_refresh`, `final_prematch` | 10.000 | 3.217 | sí |
 | 3 | `alineaciones` | `prematch_lineups`, `lineup_watch` | 1.500 | 788 | sí |
 | 4 | `resultados` | `results_sync`, `results_repair`, `post_match_detail` | 1.500 | 163 | sí |

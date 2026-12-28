@@ -6,8 +6,7 @@ league_id: 340
 competition: V.League 1
 country: Vietnam
 version: 1
-state: shadow
-pending: "The provider has no match and no table of season 2027 on 27-dec-2026, so its calendar and its table could not be checked. The regulation is clear; with it the table of 2025/26 comes out as the provider's. To be made active when the matches come and the checker agrees."
+state: coded
 seasons: [2027]
 points: {win: 3, draw: 1, loss: 0}
 sources:

@@ -635,7 +635,7 @@
   },
   "priceStatus": {
     "title": "Without a bookmaker price",
-    "PRICE_PENDING": "No odds yet: they come out from 3 days before the match.",
+    "PRICE_PENDING": "No odds for this match yet: they come out in the days before it.",
     "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
     "NOT_COVERED": "There are no odds available for this competition."
   },
