@@ -31,6 +31,13 @@ jobs:
           PR_BRANCH: ${{ github.head_ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 .github/scripts/check_pr_title.py
+      - name: Dos PR no traen la misma migración
+        # CI-028. Va aquí porque este trabajo es obligatorio y corre en todas las PR.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/check_migration_numbers.py
       - name: Etiquetar área y tipo
         # Los PR de Dependabot tienen token de solo lectura: aquí no debe romper nada.
         continue-on-error: true
