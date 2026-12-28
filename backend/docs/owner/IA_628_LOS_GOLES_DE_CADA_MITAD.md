@@ -2,7 +2,7 @@
 
 **Estado (28-dic-2026): construido. Sin migración y sin interruptor nuevo: cambia lo que dice `FBI_READER_LINES` en los mercados de cada mitad.**
 
-Sexto eje del dueño: «quiero que cada cuota tenga su probabilidad». Tres mercados que cotizan casi todas las casas salían con su cuota sola, porque no pasaban su prueba: quién gana la segunda mitad, su doble oportunidad y gana al menos una mitad. En los 125 partidos del 28 y el 29-dic eran 859 cuotas.
+Sexto eje del dueño: «quiero que cada cuota tenga su probabilidad». Tres mercados que cotizan casi todas las casas salían con su cuota sola, porque no pasaban su prueba: quién gana la segunda mitad, su doble oportunidad y «el visitante gana al menos una mitad».
 
 ## Qué pasaba
 
@@ -31,12 +31,21 @@ El reparto usa seis números en vez de uno: la parte de los goles que cae en la 
 | Segunda mitad: empate | 33,0 % | 32,0 % |
 | Segunda mitad: gana el visitante | 29,5 % | 30,1 % |
 | Doble oportunidad de la segunda mitad, las tres | 70,5 · 67,1 · 62,5 % | 69,9 · 68,0 · 62,1 % |
-| El local gana al menos una mitad | 58,0 % | 58,2 % |
 | El visitante gana al menos una mitad | 46,8 % | 47,2 % |
 
 | Sale | Dijimos | Ocurrió |
 |---|---:|---:|
-| Más de 1 gol del local en la primera mitad (la línea entera, que casi nadie cotiza) | 25,5 % | 24,0 % |
+| Más o menos de 1 gol del local en la primera mitad | 25,5 % | 24,0 % |
+
+En los 126 partidos con cuotas del 28 y el 29-dic, 859 cuotas ganan su probabilidad y 248 la pierden:
+
+| Cuotas con probabilidad | Antes | Ahora |
+|---|---:|---:|
+| Ligas de siempre | 96,9 % | 97,6 % |
+| Ligas nuevas | 80,0 % | 80,8 % |
+| Inglesas de quinta a octava | 76,7 % | 77,3 % |
+
+A las dos últimas les faltan sobre todo los córners: de esas ligas no hay estadísticas.
 
 «Local al descanso y local al final» sigue sin pasar por una centésima de punto: 27,4 dicho, 25,9 ocurrido. Se vuelve a medir el 30-dic.
 
