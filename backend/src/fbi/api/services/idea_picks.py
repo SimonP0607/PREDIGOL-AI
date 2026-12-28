@@ -111,7 +111,7 @@ def pick(r: Row, moment: datetime) -> c19.IdeaPickPrivate:
     clv = (r["closing"] or {}).get("clv")
     selection = c19.SelectionPrivate(
         market_key=r["market_key"], selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
-        figure=Probability.of(float(r["p_page"]), calibration="calibrada", as_of=r["p_page_at"], origin=chosen.get("origin") or "forecast-v1", evaluation=NOTHING,
+        figure=Probability.of(float(r["p_page"]), calibration="calibrada", as_of=r["p_page_at"], origin=str(chosen["origin"]), evaluation=NOTHING,
                               evaluation_version=NOTHING, interval=NOTHING),
         houses=NOTHING if chosen["houses_pct"] is None else c19.Houses(pct=chosen["houses_pct"], books=max(1, int(chosen["houses_in"]))), odds=float(r["odds"]),
         bookmaker=r["bookmaker"], books=int(r["houses"]), price_at=r["price_at"], least_odds=float(r["min_odds"]), second_odds=_odds(r["second_odds"]))

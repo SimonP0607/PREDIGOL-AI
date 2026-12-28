@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from scripts import ia_pick_ideas as tool
 
 from fbi.api.app import create_app
 from fbi.api.cache import clear as clear_cache
@@ -25,7 +26,8 @@ from fbi.api.switches import READER_LINES
 from fbi.market import in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, InForce
 from fbi.picks.daily import DAY_TZ
-from fbi.picks.ideas import answers, job, reviews, store
+from fbi.picks.ideas import answers, job, measure, reviews, store
+from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import sheet as sheet_module
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
@@ -84,6 +86,14 @@ class Match:
     def run(self, at: datetime) -> job.Report:
         self.houses.asked_at = at - timedelta(minutes=20)
         return job.run_pass(self.db, at=at, code_version="test", fixture_ids=[self.fid], commit=False)
+
+    def ends(self, home: int, away: int) -> None:
+        self.db.execute("UPDATE core.fixtures SET status_short = 'FT', status_group = 'finished' WHERE id = %s", (self.fid,))
+        self.db.execute("DELETE FROM core.fixture_results WHERE fixture_id = %s", (self.fid,))
+        self.db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, settled_at) VALUES (%s, %s, %s, %s)", (self.fid, home, away, KO + timedelta(hours=2)))
+
+    def settle(self, at: datetime) -> job.Report:
+        return job.run_pass(self.db, at=at, code_version="test", fixture_ids=[], commit=False)
 
     def rows(self, table: str, order: str = "id") -> list[dict[str, Any]]:
         with self.db.cursor(row_factory=dict_row) as cur:
@@ -192,22 +202,16 @@ def test_every_pick_is_settled_once_and_again_when_the_result_is_corrected(match
     match.run(AT)
     match.db.execute("INSERT INTO market.market_consensus (fixture_id, market_key, selection, line, as_of, devig_method, p_fair, n_bookmakers, overround, best_odds, best_bookmaker_id) "
                      "SELECT %s, '1X2', 'Home', 0, %s, 'shin', 0.53, 5, 0.05, 1.9, id FROM market.bookmakers LIMIT 1", (match.fid, KO - timedelta(minutes=6)))
-
-    def ends(home: int, away: int) -> None:
-        match.db.execute("UPDATE core.fixtures SET status_short = 'FT', status_group = 'finished' WHERE id = %s", (match.fid,))
-        match.db.execute("DELETE FROM core.fixture_results WHERE fixture_id = %s", (match.fid,))
-        match.db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, settled_at) VALUES (%s, %s, %s, %s)", (match.fid, home, away, KO + timedelta(hours=2)))
-
-    ends(2, 0)
+    match.ends(2, 0)
     for hours in (3, 4):
-        job.run_pass(match.db, at=KO + timedelta(hours=hours), code_version="test", fixture_ids=[], commit=False)
+        match.settle(KO + timedelta(hours=hours))
     names = {r["id"]: r["idea"] for r in match.rows("idea_picks")}
     found = {names[r["pick_id"]]: r for r in match.rows("idea_pick_results")}
     assert len(match.rows("idea_pick_results")) == 2 and {n: (r["status"], str(r["profit_units"])) for n, r in found.items()} == {
         "superior:home": ("win", "1.0500"), "abierto": ("loss", "-1.0000")}
     assert float(found["superior:home"]["closing_fair"]) == 0.53 and found["superior:home"]["detail"]["clv"] == pytest.approx(2.05 * 0.53 - 1)
-    ends(2, 1)
-    job.run_pass(match.db, at=KO + timedelta(hours=5), code_version="test", fixture_ids=[], commit=False)
+    match.ends(2, 1)
+    match.settle(KO + timedelta(hours=5))
     last = [(names[r["pick_id"]], r["status"]) for r in match.rows("idea_pick_results")]
     assert last == [("superior:home", "win"), ("abierto", "loss"), ("abierto", "win")], "what was said before stays, and the last one stands"
 
@@ -368,3 +372,33 @@ def test_the_sheets_are_the_owner_s_alone_and_there_are_none_while_nothing_is_ke
     assert private(match, monkeypatch, "/idea-picks", at=at, role="USER").status_code == 403
     assert private(match, monkeypatch, "/idea-picks", at=at, mode="off").status_code == 404
     assert private(match, monkeypatch, "/matches/999999999/idea-picks", at=at).status_code == 404
+
+
+# ── the script that tries it on production, over a read only connection ──────────────────────────────────────────────
+
+def test_the_script_reads_the_matches_ahead_and_the_ones_already_played(match: Match) -> None:
+    ahead = tool._rows(match.db, tool.AHEAD_SQL, {"at": AT, "until": KO, "only": None, "limit": 60, "skip": 0})
+    assert [r["id"] for r in ahead] == [match.fid] and tool._rows(match.db, tool.AHEAD_SQL, {"at": AT, "until": KO, "only": match.fid + 1, "limit": 60, "skip": 0}) == []
+    seen = tool.over(match.db, ahead, AT)[0]
+    assert {i["idea"]: i["outcome"] for i in seen["ideas"]} == {"superior:home": "pick", "superior:away": "sin_pick", "abierto": "pick", "cerrado": "sin_pick"}
+    assert [len(p["content"]["answers"]) for p in seen["picks"]] == [10, 10] and all(p["unbacked"] == [] for p in seen["picks"]) and "score" not in seen
+    assert match.rows("pick_readings") == [] and match.rows("idea_picks") == [], "it writes nothing"
+    match.ends(2, 0)
+    played = tool._rows(match.db, tool.PAST_SQL, {"since": KO - timedelta(days=1), "until": KO + timedelta(hours=1), "limit": 300, "skip": 0})
+    match.houses.asked_at = KO - timedelta(minutes=20)
+    past = tool.over(match.db, played, None)
+    assert past[0]["score"] == [2, 0] and past[0]["read_at"] == (KO - tool.BEFORE).isoformat()
+    assert [(r.idea, r.won, r.closing) for r in tool.simulated(past)] == [("superior:home", True, None), ("abierto", False, None)]
+    assert "2-0" in tool.tell(past[0]) and tool.counted(past)["given"] == 2
+
+
+def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> None:
+    match.run(AT)
+    asked = {"version": cat.VERSION, "since": AT - timedelta(days=1)}
+    waiting = tool._rows(match.db, tool.KEPT_SQL, asked)
+    assert tool.progress(waiting) == {"protocol": measure.PROTOCOL, "given": 2, "settled": 0, "with_close": 0, "days": 0, "needs": {"picks": [200, 400], "days": 21}}
+    match.ends(2, 0)
+    match.settle(KO + timedelta(hours=3))
+    done = tool.settled(tool._rows(match.db, tool.KEPT_SQL, asked))
+    assert [(r.idea, r.won, r.stood, r.odds, round(r.said, 2)) for r in done] == [("superior:home", True, True, 2.05, 0.5), ("abierto", False, True, 1.66, 0.62)]
+    assert tool._rows(match.db, tool.KEPT_SQL, asked | {"since": AT + timedelta(days=1)}) == []

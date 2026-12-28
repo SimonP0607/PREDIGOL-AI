@@ -249,13 +249,15 @@ PINNED_SA = {
 PINNED_IA477 = {"SA-IA477-PICKS": "b2b93754895cee244db675979c6428107ed863e34bbb42f597196bca07f29c2d"}
 PINNED_IA598 = {"SA-IA598-COUNTS": "43b60063bbabe0af5df9ed28d626fce464078a00f34c1a601ea9d97426dd2a79"}
 """The prices of the counts a day before a match (``fbi.picks.counts_ahead``): what it says is held in tests/unit/test_counts_ahead_ia598.py."""
+PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b4fea8a6624830074fc5"}
+"""The picks born from the reading of their match (``fbi.picks.ideas``): what it says is held in tests/unit/test_pick_ideas_measure_ia635.py."""
 
 
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in PINNED_IA598.items())
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635}.items())
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)
