@@ -6,6 +6,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -166,3 +168,80 @@ def test_the_docs_name_the_files_that_exist() -> None:
     for rel in re.findall(r"`((?:\.github|docs|backend)/[A-Za-z0-9_./-]+\.(?:md|json|yml|py))`", doc):
         assert (REPO / rel).exists(), rel
     assert (REPO / "CONTRIBUTING.md").exists() and (GH / "CODEOWNERS").exists()
+
+
+# --- CI-028: two open pull requests may not bring two migrations with one number ---------------------------------------------------------------------------
+
+NUMBERS = GH / "scripts" / "check_migration_numbers.py"
+spec = importlib.util.spec_from_file_location("check_migration_numbers", NUMBERS)
+assert spec and spec.loader
+N = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(N)
+WHERE = "backend/migrations/versions/"
+BOT, CAREERS = N.migrations([WHERE + "0209_telegram_links.py", WHERE + "0210_telegram_group.py"]), N.migrations([WHERE + "0209_player_careers.py"])
+
+
+def test_only_the_migrations_of_a_pull_request_are_looked_at() -> None:
+    paths = [WHERE + "0209_telegram_links.py", WHERE + "__init__.py", "backend/tests/integration/test_migration_0209.py", "docs/0209_x.py", "web/src/a.ts"]
+    assert N.migrations(paths) == {"0209": {"0209_telegram_links.py"}}
+
+
+def test_the_newer_one_fails_and_the_older_one_is_only_told() -> None:
+    """The case of 27-dec-2026: #1203 (the readers' bot) and #1237 (the careers of the players), both with a 0209 and both green."""
+    errors, warnings = N.clashes(CAREERS, {1203: BOT, 1189: BOT, 1235: {}}, 1237)
+    assert len(errors) == 1 and "La migración 0209 también la trae #1189, #1203 (0209_telegram_links.py), de antes" in errors[0] and not warnings
+    errors, warnings = N.clashes(BOT, {1237: CAREERS}, 1203)
+    assert not errors and len(warnings) == 1 and "#1237" in warnings[0]
+
+
+def test_a_branch_that_holds_another_one_is_not_a_clash() -> None:
+    """#1189 is inside #1190, and both inside #1203: the same files, with the same names."""
+    assert N.clashes(BOT, {1189: N.migrations([WHERE + "0209_telegram_links.py"])}, 1190) == ([], [])
+
+
+def test_a_number_that_the_destination_already_has_fails_too() -> None:
+    assert N.repeated(BOT) == []
+    [error] = N.repeated(N.migrations([WHERE + "0209_telegram_links.py", WHERE + "0209_player_careers.py"]))
+    assert "0209 está dos veces: 0209_player_careers.py y 0209_telegram_links.py" in error
+
+
+def _run_numbers(tmp_path: Path, gh: str, number: str = "1237") -> subprocess.CompletedProcess[str]:
+    """The script as the workflow calls it, with a `gh` that answers what the test says."""
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "gh").write_text("#!/bin/sh\n" + gh)
+    (tmp_path / "bin" / "gh").chmod(0o755)
+    env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "GH_REPO": "o/r", "PR_NUMBER": number, "PYTHONUTF8": "1"}
+    return subprocess.run([sys.executable, str(NUMBERS)], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30, check=False)
+
+
+ANSWERS = """case "$*" in
+  *"pulls?state=open"*) echo '[[{"number":1237,"head":{"ref":"feat/BE-152-x","sha":"cccc"}},{"number":1235,"head":{"ref":"feat/OPS-039-x","sha":"bbbb"}}],
+    [{"number":1203,"head":{"ref":"feat/UX-544-x","sha":"aaaa"}},{"number":986,"head":{"ref":"dependabot/pip/x","sha":"dddd"}}]]' ;;
+  *compare/aaaa...bbbb*) echo "4 0" ;;
+  *compare/bbbb...aaaa*) echo "0 4" ;;
+  *compare/*) echo "12 30" ;;
+  *pulls/1237/files*) echo '[[{"filename":"backend/migrations/versions/0209_player_careers.py","status":"added"}]]' ;;
+  *pulls/1203/files*) echo '[[{"filename":"backend/x.py","status":"modified"}],[{"filename":"backend/migrations/versions/0209_telegram_links.py","status":"added"}]]' ;;
+  *pulls/1235/files*) echo '[[{"filename":"backend/migrations/versions/0209_otro_nombre.py","status":"renamed"}]]' ;;
+  *) exit 9 ;;
+esac
+"""
+
+
+def test_the_script_stops_the_newer_one_and_never_anybody_when_github_does_not_answer(tmp_path: Path) -> None:
+    for name, gh, number, code, says in (
+        ("choque", ANSWERS, "1237", 1, "::error::La migración 0209 también la trae #1203, #1235"),
+        ("la-de-antes", ANSWERS, "1203", 0, "::warning::Ojo: la migración 0209 también la trae #1237 ("),
+        ("la-apilada", ANSWERS, "1235", 0, "::warning::Ojo: la migración 0209 también la trae #1237 ("),  # it holds #1203 whole and gave its file another name
+        ("sin-github", "exit 1\n", "1237", 0, "::warning::No se pudo mirar qué migraciones traen las demás PR"),
+    ):
+        folder = tmp_path / name
+        folder.mkdir()
+        done = _run_numbers(folder, gh, number)
+        assert done.returncode == code and says in done.stdout, (name, done.stdout, done.stderr)
+
+
+def test_it_runs_in_the_job_that_every_pull_request_has_to_pass() -> None:
+    steps = yaml.safe_load((GH / "workflows" / "pr-title.yml").read_text(encoding="utf-8"))["jobs"]["convenciones"]["steps"]
+    [step] = [s for s in steps if "check_migration_numbers.py" in s.get("run", "")]
+    assert set(step["env"]) == {"GH_TOKEN", "GH_REPO", "PR_NUMBER"} and "continue-on-error" not in step
