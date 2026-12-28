@@ -80,6 +80,7 @@ Dos fallos, uno a cada lado:
 | Se conocen los nombres con que sale en las alineaciones | Si el proveedor lo ha escrito así dos veces o más | En la plantilla del Marítimo es «Jesús Santiago»; en las alineaciones y en la prensa, «Yellu Santiago» |
 | Quien ha marcado o visto tarjeta con el club | En los dos últimos años; un gol en propia puerta no cuenta | Los clubes de la sexta a la octava división inglesa, de los que no hay plantilla |
 | **Un nombre de pila que dice otro no es él** | Tiene que parecerse en algo: la inicial, una letra de diferencia, uno dentro del otro o las mismas consonantes. También en las noticias generales, y cada barrido suelta los enlaces que no la cumplen | «Ali Fawzi» ya no es Mohamed Samir Saad Ali |
+| Un apellido con otras vocales es el suyo | Las mismas consonantes en el mismo orden, cuatro o más, y el mismo nombre de pila | «Hassan Timbukti» es Tambakti; «Youssef Belamri», Belammari |
 | Antes de llevar una noticia al otro equipo se pregunta por el suyo | Si en su equipo hay alguien con ese nombre, es él | Dylan Jones, del Chippenham |
 | Una lista de nombres no es un jugador | «Ugrinic o Pepelu», «Kamous, Richter» | No se dice ninguno |
 | El mismo jugador con dos números en el proveedor es uno | Con el nombre completo igual y una de las dos fichas vacía, vale el último visto | Jaze Kabia, del Leyton Orient |
@@ -88,13 +89,14 @@ Medido en producción, solo lectura, sobre las mismas 14.136 noticias de 14 día
 
 | | Antes | Ahora |
 |---|---:|---:|
-| Sin saber quién es el jugador | 1.943 | 1.559 |
-| Pasan a decir quién es | — | 422 |
+| Sin saber quién es el jugador | 1.943 | 1.547 |
+| Pasan a decir quién es | — | 434 |
 | Cambian de jugador: antes decían otro | — | 20 |
 | Dejan de decir un jugador | — | 38 |
 
 - Leídas una por una las 242 parejas de nombre y jugador nuevas, las 14 que cambian y las 33 que se retiran. Las que cambian estaban mal y ahora están bien. De las retiradas, unas dos de cada tres decían a otro; las demás eran apodos sin parecido con el nombre («Mani» por Emmanuel) y salen con el nombre como lo escribe la página.
 - Tarda lo mismo: 121 milésimas por partido; antes, 125.
+- De las bajas del 26 al 28-dic que nombran a alguien, el 95 % dice quién es (antes, el 89 %). Las de la sexta a la octava división inglesa bajan esa cuenta: de varios de sus clubes el proveedor no da ni la plantilla ni las alineaciones.
 - **Lo que queda**: nombres en otro alfabeto (787), jugadores que el proveedor no tiene y entrenadores o técnicos en el campo del jugador.
 
 ## Dónde está

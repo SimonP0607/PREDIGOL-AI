@@ -142,3 +142,14 @@ def test_a_name_the_sentence_writes_in_another_alphabet_keeps_what_it_says() -> 
     """«우에다 유타 (Ueda Yuta)» of Kyoto was told of Yuta Kamiya, of the other team: neither word is in the sentence, so none was added to it."""
     kyoto = known([member(10, 351, "Y. Kamiya", "Yuta", "Kamiya", name="Kamiya Yuta"), member(20, 352, "K. Sakai")])
     assert place("우에다 유타 (Ueda Yuta)", "우에다 유타는 결장한다.", side="away", known=kyoto) == Placed("away", 20, None, "nobody")
+
+
+@pytest.mark.parametrize(("written", "listed", "first", "last", "same"), [
+    ("Youssef Belamri", "Y. Belammari", "Youssef", "Belammari", True), ("Hassan Timbukti", "H. Tambakti", "Hassan", "Al Tambakti", True),
+    ("Peerapat Khamintong", "P. Kaminthong", "Peerapat", "Kaminthong", True), ("Bart Majers", "B. Meijers", "Bart", "Meijers", True),
+    ("Juan Marino", "J. Moreno", "Juan", "Moreno", False),  # three consonants
+    ("Pedro Martins", "P. Martinez", "Pedro", "Martínez", False), ("Karim Belamri", "Y. Belammari", "Youssef", "Belammari", False),
+])
+def test_a_surname_with_other_vowels_is_his_when_its_consonants_are(written: str, listed: str, first: str, last: str, same: bool) -> None:
+    placed = place(written, f"{written} es baja.", side="away", known=known([member(20, 361, listed, first, last)]))
+    assert placed == (Placed("away", 20, 361, "spelt") if same else Placed("away", 20, None, "nobody"))

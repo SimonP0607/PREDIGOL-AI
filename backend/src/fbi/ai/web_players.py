@@ -367,6 +367,13 @@ def _called(player: str, own: int, known: Squads) -> int | None:
     return next(iter(ids)) if len(ids) == 1 else None
 
 
+def _same_sound(a: str, b: str) -> bool:
+    """Whether two surnames have the same consonants in the same order and only their vowels, or a doubled letter, change: «Belamri» and «Belammari». Four
+    consonants at least: with three, «Moreno» is «Marino»."""
+    x, y = (re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiouyhw]", "", w)) for w in (a, b))
+    return x == y and len(x) >= 4 and abs(len(a) - len(b)) <= 2
+
+
 def _spelt(player: str, own: int, known: Squads) -> int | None:
     """IA-622: the one player of the two teams whose surname is the one written but for a letter, with the same given name; None when there is
     none, when there are two, or when he is not of the team ``own``."""
@@ -375,7 +382,7 @@ def _spelt(player: str, own: int, known: Squads) -> int | None:
     if len(seq) < 2 or len(surname) < MIN_SPELT or seq[0] == surname:
         return None
     found = {c.id for cat in (known.catalogue, known.wider) if cat is not None for c in cat.players
-             if any(s[0] == surname[0] and one_letter(s, surname) for s in c.surnames) and _same_given(seq[0], c)}
+             if any(s[0] == surname[0] and (one_letter(s, surname) or _same_sound(s, surname)) for s in c.surnames) and _same_given(seq[0], c)}
     return next(iter(found)) if len(found) == 1 and found <= known.members.get(own, frozenset()) | known.seen.get(own, frozenset()) else None
 
 
