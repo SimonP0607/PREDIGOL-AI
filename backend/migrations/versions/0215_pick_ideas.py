@@ -42,7 +42,7 @@ def upgrade() -> None:
         CREATE TABLE intel.pick_readings (
             id           BIGSERIAL    PRIMARY KEY,
             fixture_id   BIGINT       NOT NULL REFERENCES core.fixtures(id),
-            version      TEXT         NOT NULL CHECK (version ~ '^ideas-v[0-9]+$'),
+            version      TEXT         NOT NULL CHECK (version ~ '^(ideas|counts)-v[0-9]+$'),
             known_at     TIMESTAMPTZ  NOT NULL,
             kickoff_at   TIMESTAMPTZ  NOT NULL,
             packet_id    BIGINT       NOT NULL CHECK (packet_id > 0),
@@ -64,7 +64,7 @@ def upgrade() -> None:
             id           BIGINT       GENERATED ALWAYS AS IDENTITY (START WITH 1000000000000) PRIMARY KEY,
             reading_id   BIGINT       NOT NULL REFERENCES intel.pick_readings(id),
             fixture_id   BIGINT       NOT NULL REFERENCES core.fixtures(id),
-            version      TEXT         NOT NULL CHECK (version ~ '^ideas-v[0-9]+$'),
+            version      TEXT         NOT NULL CHECK (version ~ '^(ideas|counts)-v[0-9]+$'),
             idea         TEXT         NOT NULL,
             family       TEXT         NOT NULL,
             scope        TEXT         NOT NULL CHECK (scope IN ('pick', 'estudio')),
@@ -158,17 +158,17 @@ def upgrade() -> None:
             code      TEXT         NOT NULL,
             layer     TEXT         NOT NULL,
             side      TEXT         CHECK (side IN ('home', 'away')),
-            points    TEXT         NOT NULL CHECK (points IN ('home', 'away', 'draw', 'open', 'closed')),
+            points    TEXT         NOT NULL CHECK (points IN ('home', 'away', 'draw', 'open', 'closed', 'more', 'fewer')),
             weight    SMALLINT     NOT NULL CHECK (weight IN (1, 2)),
-            went      BOOLEAN      NOT NULL,
+            went      BOOLEAN,
             seen      BOOLEAN,
             found     JSONB        NOT NULL DEFAULT '{}'::jsonb,
             graded_at TIMESTAMPTZ  NOT NULL,
             CONSTRAINT idea_reason_grades_once UNIQUE (pick_id, speaks, place)
         );
         COMMENT ON TABLE intel.idea_reason_grades IS
-          'IA-635: what became of each reason of a pick once its match is over. went: the match ended where it pointed. seen: the fact itself was seen in the match; '
-          'null when the match does not say it. The raw material of what is learnt from the picks: one match proves nothing. Append-only.';
+          'IA-635: what became of each reason of a pick once its match is over. went: the match ended where it pointed. seen: the fact itself was seen in the match. '
+          'Null when the match does not say it. The raw material of what is learnt from the picks: one match proves nothing. Append-only.';
     """)
     for table in reversed(KEPT):
         op.execute(f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION ai.refuse_change()")

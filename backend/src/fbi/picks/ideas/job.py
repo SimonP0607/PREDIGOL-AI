@@ -191,7 +191,7 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
                 with conn.transaction():
                     _one(conn, fid, report, at=at, code_version=code_version)
                 _looked[fid] = at
-            except (psycopg.Error, ApiError, ValueError, KeyError, ArithmeticError) as exc:
+            except (psycopg.Error, ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError) as exc:  # a shape nobody expected
                 report.failed += 1
                 log.warning("pick_ideas.match_failed", fixture_id=fid, error=f"{type(exc).__name__}: {exc}"[:300])
         with conn.transaction():
