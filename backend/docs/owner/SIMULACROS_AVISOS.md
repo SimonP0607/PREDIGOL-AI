@@ -18,7 +18,7 @@ Casi todo lo hace la sesión. En total son unos 30 minutos, y tú sobre todo mir
 * **Ten el móvil en la mano**, con Telegram abierto en el chat del bot de avisos y el sonido puesto.
 * **No escribas nada en el servidor.** La sesión te dice en el chat qué va a enviar antes de cada paso.
 * **Haz capturas del chat, en orden**, cuando la sesión te lo pida: que se vean el texto y la hora de cada mensaje. No hace
-  falta una por mensaje: los 38 de golpe caben en unas pocas capturas desplazando el chat.
+  falta una por mensaje: los 41 de golpe caben en unas pocas capturas desplazando el chat.
 * **Dos cosas con tus manos:** crear antes, y borrar al final, el monitor temporal de la Tabla C; y mirar tu correo, donde
   llegan los tres avisos que no vienen por el bot de Telegram (el del monitor externo, el de Sentry y el de GitHub).
 
@@ -49,7 +49,7 @@ confirmas lo que solo tú ves:
 1. **El canal.** `predigolctl alert-test` envía un mensaje de prueba y dice con qué bot salió: debe decir
    `the server's alert bot`, el de `PREDIGOL_ALERT_*`. Tú confirmas que llegó.
 2. **El ensayo en seco.** La sesión corre el registro entero y cada check de Healthchecks con `--dry-run`, que no envía ni
-   escribe nada: el registro muestra sus 38 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
+   escribe nada: el registro muestra sus 41 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
    (sin imprimirla) o qué variable falta.
 
    ```bash
@@ -94,6 +94,9 @@ nombre.
 | 13 | `backup.offsite` | SEV1 | la última copia de seguridad fuera del servidor tiene más de 3 días |  |
 | 13 | `backup.offsite` | SEV2 | la última copia de seguridad fuera del servidor tiene 30 horas | ● |
 | 13 | `backup.offsite` | SEV3 | todavía no hay ninguna copia de seguridad comprobada fuera del servidor |  |
+| — | `bot.deaf` | SEV2 | lo que los lectores escriben al bot no llega a la página (12 sin entregar) | ● |
+| — | `bot.owner` | SEV1 | alguien más tiene la clave del bot de tus avisos: no abras enlaces ni hagas lo que te pida. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora. | ● |
+| — | `bot.readers` | SEV1 | alguien más tiene la clave del bot de los lectores y puede leer lo que le escriben. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora. | ● |
 | 32 | `config.drift` | SEV2 | alguien cambió ajustes del servidor a mano: Caddyfile | ● |
 | 10 | `db.connections` | SEV2 | la base de datos está muy ocupada: usa el 85 % de sus conexiones | ● |
 | 8 | `disk.forecast` | SEV2 | a este ritmo, el disco del servidor llega al 90 % en unos 9 días (crece 4600 MB al día) | ● |
@@ -192,7 +195,7 @@ predigolctl alert-test
 predigolctl alert-drill --all --dry-run
 ```
 
-**3. La sesión: el registro entero.** Los 38 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
+**3. La sesión: el registro entero.** Los 41 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
 rechaza tres seguidos, se detiene y dice cuáles faltan. Tú haces las capturas.
 
 ```bash

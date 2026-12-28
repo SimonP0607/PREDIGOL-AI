@@ -729,6 +729,7 @@ ALERT_SCRIPTS = (
     "alerts_checks.sh",
     "security-alerts.sh",
     "security_alerts_ssh.sh",
+    "security_alerts_bots.sh",
     "incident-dump.sh",
 )
 ALERT_CALL = re.compile(
