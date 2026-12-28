@@ -178,7 +178,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 |---|---|
 | `predigolctl status` / `health` | contenedores, versiones y veredicto del monitor / el monitor, ahora |
 | `predigolctl logs worker` | logs en vivo de un servicio |
-| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
+| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora; si la última copia ya pasó hoy no la repite: con su nombre, sí |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |

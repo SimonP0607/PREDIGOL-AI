@@ -2,7 +2,7 @@
 # Weekly proof that the newest dump restores: into a THROWAWAY PostgreSQL container with no network, never the
 # live server (a restore test on the live server once held it for five hours and stopped the capture).
 #
-#   bin/restore-test.sh [DUMP_NAME]          (default: the newest predigol-*.dump)
+#   bin/restore-test.sh [DUMP_NAME]          (default: the newest predigol-*.dump, unless it is the one that passed within the day: see below)
 #
 # Checks: the file's sha256 is the one recorded at backup time; pg_restore succeeds; the schema revision comes
 # back; every key table holds exactly what the backup counted in the dump's own snapshot (OPS-038; the two counts of a manifest
@@ -17,6 +17,15 @@ NAME="${NAME%.dump}"
 DUMP="$DB_BACKUPS/$NAME.dump"
 MANIFEST="$DB_BACKUPS/$NAME.json"
 [[ -f "$DUMP" && -f "$MANIFEST" ]] || { log "restore-test: no dump with its manifest ($NAME)"; exit 1; }
+# Nobody named one, and the newest has already passed within the day and is still the same file: there is nothing to prove again (OPS-042). On Monday 28 Dec 2026 the weekly
+# test began two minutes after a deploy had proved that very dump, and the deploy waited 45 minutes for it. To test it all the same: by its name.
+if (( $# == 0 )) && jq -e --arg dump "$NAME" --argjson since "$(( $(date +%s) - 86400 ))" \
+     '.dump == $dump and .passed == true and ((.failures // []) | length == 0) and (.tested_at | fromdateiso8601) >= $since' "$STATE/restore-test.json" > /dev/null 2>&1 \
+   && [[ "$(sha256sum "$DUMP" | cut -d' ' -f1)" == "$(jq -r .sha256 "$MANIFEST")" ]]; then
+  log "restore-test: the newest copy, $NAME, passed at $(jq -r .tested_at "$STATE/restore-test.json") and has not changed: nothing to prove again"
+  ping_hc "${HC_PING_RESTORE_TEST:-}"
+  exit 0
+fi
 echo "$NAME" > "$STATE/restore-test.now"   # which one, for as long as this holds its lock: a copy that ends meanwhile leaves it alone (lib.sh, testing_now)
 BOX="predigol-restore-test"
 RESULT="$STATE/restore-test.json"

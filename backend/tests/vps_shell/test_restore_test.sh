@@ -124,5 +124,21 @@ eq "$(flock "$ST/restore-test.lock" bash -c "$(declare -f now); SRC='$SRC' T='$T
 eq "$(flock "$ST/restore-test.lock" "$SRC/restore-test.sh" "$NAME" > "$T/out" 2>&1; echo $?)" 1 "7 a second test at the same time: exit 1"
 eq "$(cat "$ST/restore-test.now")" predigol-20261119T190000Z-auto-other "7 and it leaves the name of the first"
 
+
+# 8. OPS-042: without a name, the newest one that passed within the day is not tested again, if it is still the same file
+weekly() { rm -f "$T/argv" "$T/out"; "$SRC/restore-test.sh" > "$T/out" 2>&1; echo $?; }
+tested() { if grep -q -- "--network none" "$T/argv" 2> /dev/null; then echo yes; else echo no; fi; }
+run 7 7 7 > /dev/null; before="$(cat "$ST/restore-test.json")"
+eq "$(weekly)" 0 "8 the newest has just passed: exit 0"; eq "$(tested)" no "8 it is not restored again"; has "nothing to prove again" "8 it says so"
+eq "$(cat "$ST/restore-test.json")" "$before" "8 the result is the one of the real test"
+eq "$(rm -f "$T/argv"; "$SRC/restore-test.sh" "$NAME" > "$T/out" 2>&1; echo $?) $(tested)" "0 yes" "8 by its name it is tested all the same"
+again() { jq "$1" <<< "$before" > "$ST/restore-test.json"; weekly; }
+eq "$(again '.tested_at = (now - 90000 | todate)') $(tested)" "0 yes" "8 it passed more than a day ago: tested"
+eq "$(again '.passed = false') $(tested)" "0 yes" "8 it did not pass: tested"
+eq "$(again '.passed = null') $(tested)" "0 yes" "8 it was skipped: tested"
+eq "$(again '.dump = "predigol-20261118T041900Z"') $(tested)" "0 yes" "8 the one that passed is another: tested"
+echo "$before" > "$ST/restore-test.json"; echo "a dump that rotted" > "$DUMPS/$NAME.dump"
+eq "$(weekly)" 1 "8 the file has changed: exit 1"; has "sha256 differs" "8 and it says what is wrong with it"
+
 echo "RESULT: $PASS ok, $FAIL failed"
 [[ $FAIL -eq 0 ]]
