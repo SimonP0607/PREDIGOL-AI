@@ -124,6 +124,7 @@ import type {
 } from "./types_pools";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
+import type { PlayerCareer } from "./types_career";
 import type {
   PairStatus,
   RefereeActionResult,
@@ -1140,6 +1141,8 @@ export const v1 = {
       competition_id: competitionId,
       season,
     }),
+  /** BE-152: what he did in each season of his career, wherever he played. 404 while FBI_PROFILES is off. */
+  playerCareer: (id: number | string) => getJson<Envelope<PlayerCareer>>(`/players/${id}/career`),
   /** BE-133: his latest `limit` matches of every competition (1 to 20). Before BE-133 the API ignores `scope`. */
   playerMatchesAll: (id: number | string, limit: number) =>
     getJson<Envelope<PlayerMatchesOut>>(`/players/${id}/matches`, { scope: "all", limit }),

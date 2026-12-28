@@ -169,6 +169,22 @@ def test_the_page_tells_his_career(queue: psycopg.Connection, seed: Seed, monkey
         player_career.build(queue, 2**40)
 
 
+def test_a_season_says_whether_it_crosses_the_year(queue: psycopg.Connection, seed: Seed) -> None:
+    """UX-566: 2025-26 in one country and 2025 in another. The one in play is dated to its last known match, still in the year it began in: it goes by the one before."""
+    clear_cache()
+    for league, name, season, start, end, current in ((914, "La que cruza", 2025, "2025-08-15", "2026-05-24", False), (914, "La que cruza", 2026, "2026-08-14", "2026-12-20", True),
+                                                      (915, "La del año", 2025, "2025-01-24", "2025-12-16", False), (915, "La del año", 2026, "2026-01-16", "2026-12-20", True)):
+        queue.execute("INSERT INTO raw.league_coverage (provider_league_id, season, league_name, start_date, end_date, is_current, payload_hash, observed_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
+                      "ON CONFLICT (provider, provider_league_id, season) DO UPDATE SET league_name = EXCLUDED.league_name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, "
+                      "is_current = EXCLUDED.is_current", (league, season, name, start, end, current, seed.payload_hash, NOW))
+    careers.apply(queue, answer([(OURS[1], [stat(CLUB, league, season, 10) for league, season in ((914, 2025), (914, 2026), (915, 2025), (915, 2026), (916, 2025))])]),
+                  payload_hash=seed.payload_hash, fetched_at=NOW)
+    pid = int(scalar(queue.execute("SELECT id FROM core.players WHERE provider_player_id = %s", (OURS[1],))))
+    said = {(s.season, s.competition): s.crosses_year for s in player_career.build(queue, pid, at=NOW).seasons}
+    assert said == {(2026, "La que cruza"): True, (2025, "La que cruza"): True, (2026, "La del año"): False, (2025, "La del año"): False, (2025, None): None}, \
+        "and nobody told the dates of the last one"
+
+
 def test_in_the_competitions_we_hold_his_seasons_are_the_ones_his_page_counts(db: psycopg.Connection[Any], seed: Seed) -> None:
     clear_cache()
     _cs, ids, _fixtures = world(db, seed)

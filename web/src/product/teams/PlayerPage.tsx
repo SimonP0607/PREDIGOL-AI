@@ -34,6 +34,8 @@ import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/St
 import { MissingPage } from "@/product/shared/MissingPage";
 import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
+import { CareerSeasonsView, useCareer } from "./CareerSeasons";
+import { linesOf } from "./career";
 import { PlayerNextMatch } from "./PlayerNextMatch";
 import { ChipGroup } from "@/product/picks/Controls";
 import { Block } from "./ProfileBlock";
@@ -659,11 +661,6 @@ function Career({ d }: { d: PlayerDetail }) {
             ) : (
               <span className="font-semibold">{s.team ?? "—"}</span>
             )}
-            {s.matches > 0 ? (
-              <span className="block text-caption text-muted-foreground">
-                {t("playerprofile.matchesN", { count: s.matches })}
-              </span>
-            ) : null}
           </span>
           {/* dates without a time: read in UTC, or a reader west of Greenwich sees the day before (UX-328) */}
           <span className="numeric shrink-0 text-caption text-muted-foreground">
@@ -978,13 +975,21 @@ function Trophies({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** Trayectoria: his clubs, transfers, honours and caps. */
-function CareerTab({ d }: { d: PlayerDetail }) {
+/** Trayectoria: his seasons one by one (UX-566), and his clubs, transfers, honours, injuries and caps. */
+function CareerTab({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const p = d.player;
   const caps = (d.national_caps?.data ?? []).filter((c) => c.appeared === true);
   const nation = countryFromEnglish(p.national_team ?? p.nationality) ?? p.national_team ?? "";
+  const career = useCareer(playerId);
+  // told season by season, they are not told again with the matches held here alone: that would be two numbers of the same (UX-566)
+  const capsTold = linesOf(career?.seasons ?? [], true).length > 0;
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="min-w-0 empty:hidden lg:col-span-2">
+        {career ? (
+          <CareerSeasonsView career={career} keeper={positionKey(p.position) === "Goalkeeper"} />
+        ) : null}
+      </div>
       <Block title={t("playerprofile.clubs")}>
         <Career d={d} />
       </Block>
@@ -997,18 +1002,20 @@ function CareerTab({ d }: { d: PlayerDetail }) {
       <Block title={ts("matchsheets.availability.history")} testId="player-injuries-block">
         <Injuries d={d} />
       </Block>
-      <Block title={t("profiles.player.caps")} testId="player-caps">
-        <p className="text-sm">
-          {caps.length > 0
-            ? t("profiles.player.capsN", {
-                count: caps.length,
-                team: nation,
-                // since the first one there is: it is not his whole career with them
-                year: Math.min(...caps.map((c) => new Date(c.kickoff_at).getUTCFullYear())),
-              })
-            : t("profiles.player.capsNone")}
-        </p>
-      </Block>
+      {capsTold ? null : (
+        <Block title={t("profiles.player.caps")} testId="player-caps">
+          <p className="text-sm">
+            {caps.length > 0
+              ? t("profiles.player.capsN", {
+                  count: caps.length,
+                  team: nation,
+                  // since the first one there is: it is not his whole career with them
+                  year: Math.min(...caps.map((c) => new Date(c.kickoff_at).getUTCFullYear())),
+                })
+              : t("profiles.player.capsNone")}
+          </p>
+        </Block>
+      )}
     </div>
   );
 }
@@ -1068,7 +1075,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           ) : tab === "stats" ? (
             <StatsTab d={d} playerId={playerId} statsV2={statsV2} />
           ) : tab === "career" ? (
-            <CareerTab d={d} />
+            <CareerTab d={d} playerId={playerId} />
           ) : (
             <SummaryTab d={d} playerId={playerId} onTab={go} />
           )}
