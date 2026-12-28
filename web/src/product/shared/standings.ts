@@ -88,6 +88,26 @@ export function rankedRows(rows: TableRow[], split: Split): RankedRow[] {
   return sorted.map((x, i) => ({ rank: i + 1, ...x }));
 }
 
+export interface Docked {
+  row: TableRow;
+  /** How many. */
+  points: number;
+}
+
+/**
+ * The clubs of a table with points taken away (UX-574): their wins and draws give more than it says. 13 of our leagues had one on 28 Dec
+ * 2026, up to eleven points, and the page did not say why a club stood where it stood. A phase that starts with half of the points, or
+ * with those of another, counts otherwise: there hardly a row adds up, and nobody is named.
+ */
+export function dockedIn(rows: readonly TableRow[]): Docked[] {
+  const gaps = rows
+    .filter((r) => r.played > 0)
+    .map((row) => ({ row, points: 3 * row.wins + row.draws - row.points }));
+  const off = gaps.filter((g) => g.points !== 0);
+  if (off.some((g) => g.points < 0) || off.length > 0.75 * gaps.length) return [];
+  return off.sort((a, b) => a.row.rank - b.row.rank);
+}
+
 export function hasSplits(rows: TableRow[]): boolean {
   return rows.some((r) => (r.home?.played ?? null) !== null || (r.away?.played ?? null) !== null);
 }

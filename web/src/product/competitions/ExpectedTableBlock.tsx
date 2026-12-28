@@ -26,7 +26,18 @@ const COLUMNS = [
   ["played", "playedLong"],
 ] as const;
 
-function Side({ title, rows }: { title: string; rows: readonly ExpectedRow[] }) {
+/** The points taken from a club, by its id: what it won is not what the table says. */
+type DockedPoints = ReadonlyMap<number, number>;
+
+function Side({
+  title,
+  rows,
+  docked,
+}: {
+  title: string;
+  rows: readonly ExpectedRow[];
+  docked: DockedPoints;
+}) {
   if (rows.length === 0) return null;
   return (
     <section aria-label={title} className="space-y-0.5">
@@ -39,7 +50,14 @@ function Side({ title, rows }: { title: string; rows: readonly ExpectedRow[] }) 
                 {r.team.name ?? "—"}
               </span>
               <span className="block text-caption text-muted-foreground">
-                {t("competitions.expected.has", { points: r.points, normal: oneDecimal(r.xpts) })}
+                {t(
+                  docked.has(r.team.id) ? "competitions.expected.won" : "competitions.expected.has",
+                  {
+                    points: r.points,
+                    docked: docked.get(r.team.id) ?? 0,
+                    normal: oneDecimal(r.xpts),
+                  },
+                )}
               </span>
             </span>
             <span className="numeric shrink-0 text-base font-bold">
@@ -139,11 +157,15 @@ function WholeTable({ data }: { data: ExpectedTableOut }) {
   );
 }
 
+const NOBODY: DockedPoints = new Map();
+
 export function ExpectedTableView({
   data,
+  docked = NOBODY,
   initialOpen = false,
 }: {
   data: ExpectedTableOut;
+  docked?: DockedPoints;
   /** The whole table open from the start (the tests draw it). */
   initialOpen?: boolean;
 }) {
@@ -158,8 +180,8 @@ export function ExpectedTableView({
         </p>
       ) : (
         <>
-          <Side title={t("competitions.expected.above")} rows={above} />
-          <Side title={t("competitions.expected.below")} rows={below} />
+          <Side title={t("competitions.expected.above")} rows={above} docked={docked} />
+          <Side title={t("competitions.expected.below")} rows={below} docked={docked} />
         </>
       )}
       <button

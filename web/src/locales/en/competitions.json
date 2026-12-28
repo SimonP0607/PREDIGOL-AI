@@ -51,6 +51,7 @@
     "below": "With fewer points than normal",
     "nobody": "No team is off what is normal: they all have the points their chances give.",
     "has": "{points} points; {normal} would be normal.",
+    "won": "{points} points won on the pitch and {docked} deducted; {normal} would be normal.",
     "open": "See the whole table",
     "close": "Close the table",
     "team": "Team",

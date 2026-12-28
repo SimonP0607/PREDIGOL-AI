@@ -13,6 +13,7 @@ import type {
 } from "@/lib/api/v1/types_center";
 import {
   defaultSection,
+  dockedIn,
   figures,
   hasSplits,
   matchTables,
@@ -180,4 +181,30 @@ test("the Match Center's tables are the ones its two rows come from", () => {
     "Clausura - Group B",
   ]);
   expect(matchTables([], undefined)).toEqual([]);
+});
+
+describe("points taken away (UX-574)", () => {
+  const club = (rank: number, wins: number, draws: number, points: number, played = 17) =>
+    row({ team_id: rank, rank, played, wins, draws, points });
+  const said = (rows: TableRow[]) => dockedIn(rows).map((d) => [d.row.team_id, d.points]);
+
+  test("a club whose wins and draws give more than its table says", () => {
+    // Romania's league on 28 Dec 2026: two clubs, eight and eleven
+    const rows = [club(1, 11, 4, 37), club(2, 9, 6, 25), club(3, 7, 3, 13), club(4, 2, 5, 11)];
+    expect(said(rows)).toEqual([
+      [2, 8],
+      [3, 11],
+    ]);
+    expect(said([club(1, 11, 4, 37), club(2, 9, 6, 33)])).toEqual([]);
+    expect(said([])).toEqual([]);
+  });
+
+  test("a phase that counts otherwise names nobody: half of the points, or those of another phase", () => {
+    // after the split Austria's clubs keep half: no row adds up
+    expect(said([club(1, 14, 5, 24), club(2, 13, 4, 22), club(3, 12, 6, 21)])).toEqual([]);
+    // points from before, over the ones won here
+    expect(said([club(1, 2, 0, 30, 3), club(2, 1, 1, 4, 3), club(3, 0, 3, 3, 3)])).toEqual([]);
+    // a club that has not played says nothing either way
+    expect(said([club(1, 1, 0, 3, 1), club(2, 0, 0, 0, 0)])).toEqual([]);
+  });
 });

@@ -254,6 +254,9 @@
     "goalDiffLong": "Diferencia de gol",
     "points": "Pts",
     "pointsLong": "Puntos",
+    "docked_one": "A {team} le descontaron {count} punto.",
+    "docked_other": "A {team} le descontaron {count} puntos.",
+    "dockedMany": "Puntos descontados: {teams}.",
     "updated": "Tabla actualizada {ago}.",
     "stale": "Todavía no incluye el último partido jugado.",
     "providerLag": "Todavía no incluye el último partido jugado.",
@@ -637,6 +640,7 @@
     "title": "Sin cuota de casas",
     "PRICE_PENDING": "Aún no hay cuotas de este partido: salen en los días anteriores.",
     "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
+    "match": "Ninguna casa cotiza este partido por ahora.",
     "NOT_COVERED": "No hay cuotas disponibles de esta competición."
   },
   "providerPrediction": {

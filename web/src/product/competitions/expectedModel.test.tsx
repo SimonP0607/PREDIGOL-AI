@@ -114,6 +114,19 @@ describe("UX-333, UX-511: the table in words", () => {
     for (const jargon of ["xPts", "xG", "95"]) expect(out).not.toContain(jargon);
   });
 
+  test("a club with points taken away: what it won, and why its table says fewer (UX-574)", () => {
+    const say = () =>
+      renderToStaticMarkup(<ExpectedTableView data={table()} docked={new Map([[3, 4]])} />);
+    setLocale("es");
+    expect(say()).toContain(
+      "Ganó 40 puntos en la cancha y le descontaron 4; lo normal serían 28,3.",
+    );
+    expect(say()).toContain("Tiene 24 puntos; lo normal serían 34,8.");
+    setLocale("en");
+    expect(say()).toContain("40 points won on the pitch and 4 deducted; 28.3 would be normal.");
+    setLocale("es");
+  });
+
   test("nobody outside: it says so, and names nobody", () => {
     setLocale("es");
     const out = draw({ rows: [row(1, "Unión Caribe", 37.8, 8.8, 44)] });

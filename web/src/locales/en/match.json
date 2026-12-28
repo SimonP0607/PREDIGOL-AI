@@ -254,6 +254,9 @@
     "goalDiffLong": "Goal difference",
     "points": "Pts",
     "pointsLong": "Points",
+    "docked_one": "{team} had {count} point deducted.",
+    "docked_other": "{team} had {count} points deducted.",
+    "dockedMany": "Points deducted: {teams}.",
     "updated": "Table updated {ago}.",
     "stale": "It does not include the last match played yet.",
     "providerLag": "It does not include the last match played yet.",
@@ -637,6 +640,7 @@
     "title": "Without a bookmaker price",
     "PRICE_PENDING": "No odds for this match yet: they come out in the days before it.",
     "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
+    "match": "No bookmaker prices this match for now.",
     "NOT_COVERED": "There are no odds available for this competition."
   },
   "providerPrediction": {
