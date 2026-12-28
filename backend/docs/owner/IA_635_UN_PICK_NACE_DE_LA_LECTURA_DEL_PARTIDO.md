@@ -153,7 +153,7 @@ Para volver atrás basta con `off`: el tablero vuelve a los picks de antes y lo 
 | Qué | Cuándo |
 |---|---|
 | Medirlo con partidos reales: cuántos picks da al día y cuánto tarda una pasada. Hoy solo está probado con partidos armados para las pruebas | Al volver el servidor |
-| Córners, tarjetas y tiros en evaluación, aunque los cotice una sola casa y medidos aparte (séptima decisión) | 10-ene |
+| Encender los córners, las tarjetas y los tiros en evaluación (séptima decisión): construidos en IA-636, con su propio interruptor | 10-ene |
 | La muestra para el dueño, en Excel y artefacto | 8-ene |
 | Goles por equipo, empate no apuesta y mitades: su cifra existe, su calibración no está firmada | Al firmarse |
 | Saber quién está a una amarilla de la suspensión | Sin fecha: hoy no se calcula |

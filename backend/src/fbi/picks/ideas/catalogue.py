@@ -1,7 +1,9 @@
-"""The ideas a match can give, ``ideas-v1`` (IA-635). Data and nothing else: what each idea says, what holds it up, which markets say it, what it needs.
+"""The ideas a match can give, ``ideas-v1`` (IA-635) and ``counts-v1`` (IA-636). Data and nothing else: what each idea says, what holds it up, which markets say it,
+what it needs.
 
-An idea is a sentence about how the match will be: «Braga es superior», «partido abierto». The first version has the ones of the result and of the goals; the
-corners, the cards and the shots come with the seventh axis' last delivery, on the same rules.
+An idea is a sentence about how the match will be: «Braga es superior», «partido con goles». ``ideas-v1`` has the ones of the result and of the goals. ``counts-v1`` has
+the ones of the corners, the cards and the shots, on the same rules and with two differences the owner decided (his seventh decision, 28-dic-2026): one house is enough
+to price them, because hardly anybody else does, and they are measured apart. A catalogue is measured by itself: a count never takes the place of a pick of the other.
 
 Every number below was written down before a pick was measured with it (28-dic-2026). A new idea, layer, threshold or order of markets is a new version, never
 an edit: what was said with one is measured apart from what is said with the next.
@@ -15,6 +17,9 @@ from decimal import Decimal
 from typing import Final, Literal, get_args
 
 VERSION: Final = "ideas-v1"
+COUNTS_VERSION: Final = "counts-v1"
+VERSIONS: Final = (VERSION, COUNTS_VERSION)
+"""The two catalogues, the one that comes first when a match has room for one pick more."""
 
 Side = Literal["home", "away"]
 SIDES: Final[tuple[Side, Side]] = ("home", "away")
@@ -23,9 +28,13 @@ LAYERS: Final[tuple[Layer, ...]] = get_args(Layer)
 """The layers of the reading a reason can come from (the owner's ten points in six: the sixth is the market, which is a condition and no reason). Two facts
 of one layer are one reason: ten matches of form and a run without defeat are the same matches told twice."""
 
-IdeaKey = Literal["superior", "abierto", "cerrado"]
-Family = Literal["resultado", "goles"]
-Axis = Literal["result", "goals"]
+IdeaKey = Literal["superior", "abierto", "cerrado", "muchos_corners", "pocos_corners", "mas_corners", "muchas_tarjetas", "pocas_tarjetas", "muchos_tiros", "pocos_tiros"]
+Family = Literal["resultado", "goles", "corners", "tarjetas", "tiros"]
+Count = Literal["corners", "cards", "shots"]
+"""What is counted of the two sides together, by the name the packet gives it (``fbi.ai.count_form``)."""
+COUNTS: Final[tuple[Count, ...]] = get_args(Count)
+Axis = Literal["result", "goals", "corners", "cards", "shots", "corner_side"]
+"""What a fact is about: ``corner_side`` is which of the two takes more corners."""
 
 
 def other(side: Side) -> Side:
@@ -42,6 +51,18 @@ class Idea:
     against: tuple[str, ...]
     """And where, for it to speak against it."""
     side: Side | None = None
+    version: str = VERSION
+    """The catalogue it belongs to."""
+
+    @property
+    def count(self) -> Count | None:
+        """What it counts of the two sides together; None for the result, the goals and who takes more corners."""
+        return self.axis if self.axis in COUNTS else None
+
+    @property
+    def apart(self) -> bool:
+        """Whether it is measured apart: a corner, a card or a shot, which one house alone may price."""
+        return self.version == COUNTS_VERSION
 
     @property
     def name(self) -> str:
@@ -58,7 +79,20 @@ OPEN: Final = Idea("abierto", "goles", "goals", "open", ("closed",))
 CLOSED: Final = Idea("cerrado", "goles", "goals", "closed", ("open",))
 IDEAS: Final[tuple[Idea, ...]] = (HOME_BETTER, AWAY_BETTER, OPEN, CLOSED)
 """What is asked of every match, in this order."""
-BY_NAME: Final[dict[str, Idea]] = {i.name: i for i in IDEAS}
+
+
+def _counted(key: IdeaKey, family: Family, axis: Axis, points: str, against: str, side: Side | None = None) -> Idea:
+    return Idea(key, family, axis, points, (against,), side, COUNTS_VERSION)
+
+
+COUNT_IDEAS: Final[tuple[Idea, ...]] = (
+    _counted("muchos_corners", "corners", "corners", "more", "fewer"), _counted("pocos_corners", "corners", "corners", "fewer", "more"),
+    _counted("mas_corners", "corners", "corner_side", "home", "away", "home"), _counted("mas_corners", "corners", "corner_side", "away", "home", "away"),
+    _counted("muchas_tarjetas", "tarjetas", "cards", "more", "fewer"), _counted("pocas_tarjetas", "tarjetas", "cards", "fewer", "more"),
+    _counted("muchos_tiros", "tiros", "shots", "more", "fewer"), _counted("pocos_tiros", "tiros", "shots", "fewer", "more"))
+"""And what is asked of the corners, the cards and the shots."""
+EVERY: Final = (*IDEAS, *COUNT_IDEAS)
+BY_NAME: Final[dict[str, Idea]] = {i.name: i for i in EVERY}
 
 # ── what makes a reason ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # A reason weighs one, and two when it is past the second figure. The figures are per match and of the matches the fact names.
@@ -109,6 +143,27 @@ MET_GOALS: Final = (0.7, 0.3)
 MARGIN_GOALS: Final = 1.0
 """Goals a match, for less against, of one side over the other: what a handicap of one goal and a half asks for besides the reasons to win."""
 
+# ── what makes a reason of a count (``counts-v1``) ─────────────────────────────────────────────────────────────
+# Each count is set against the half line that parts the matches of its competition in two (``count_form.line``): 9,5 corners in one league, 10,5 in another.
+
+COUNT_MANY: Final = (14, 16)
+COUNT_FEW: Final = (6, 4)
+"""The matches over that line among the last ten of each side, twenty in all; and the two of them have to point the same way (``count_form.way``)."""
+SHOTS_FOR_CORNERS: Final = (3.0, 5.0)
+"""The shots a match of the two sides' last ten over (or under) the line of the competition: where more is shot, more corners are taken."""
+COUNT_CHANCES_MANY: Final = CHANCES_MANY
+COUNT_CHANCES_FEW: Final = CHANCES_FEW
+"""And the chances of the two, for the shots: the same figures the goals are read with."""
+REFEREE_MATCHES: Final = 10
+REFEREE_MORE: Final = (1.0, 1.75)
+REFEREE_FEWER: Final = (1.0, 1.75)
+"""The cards a match of the referee named, over (or under) the line of the competition, of ten matches of his or more."""
+CORNERS_AHEAD: Final = (2.5, 4.5)
+"""Corners a match, for less against, of one side over those of the other, in the last ten of each."""
+CORNERS_GROUND: Final = (2.0, 3.5)
+GROUND_WITH_STATS: Final = 5
+"""The corners one takes at home less the ones the other takes away from it, in the last five of each there."""
+
 # ── what an idea needs ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 MIN_LAYERS: Final = 2
@@ -124,10 +179,15 @@ PAGE_AHEAD: Final = 0.10
 PAGE_GOALS: Final = 0.50
 """The page agrees that a match is open (or closed): what the idea bets on is likelier than not."""
 
+COUNT_STEP: Final[dict[Count, float]] = {"corners": 1.0, "cards": 1.0, "shots": 2.0}
+"""How far from the line of the competition the one a count is said with may be, when nobody prices that one."""
+
 # ── what a price needs ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 MIN_HOUSES: Final = 3
 """Decision n.º 7 of the owner (16-nov-2026)."""
+MIN_HOUSES_APART: Final = 1
+"""A corner, a card or a shot in evaluation: «aunque los cotice una sola casa» (his seventh decision of 28-dic-2026). A reader is given none until three do."""
 FRESH: Final = timedelta(hours=3)
 FRESH_FAR: Final = timedelta(hours=12)
 NEAR: Final = timedelta(hours=24)
@@ -149,7 +209,8 @@ something against written, and the page three points or more over the houses wit
 # ── how many ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 PER_MATCH: Final = 2
-"""Two picks of a match at most, and of different families (his first decision)."""
+"""Two picks of a match at most, and of different families (his first decision). The counts take the room the others leave, never theirs: what is measured of the
+result and the goals does not depend on them."""
 FRONT: Final = 5
 """The ones of the day on the front page (his second); there is no least number."""
 HORIZON: Final = timedelta(hours=48)
@@ -159,10 +220,10 @@ EXPECTED_FROM: Final = 0.55
 """From here the chronicle's «Qué puede esperarse» leans to a side of the goals or of both sides scoring (``fbi.narrative.job.OUTLOOK_LEAN``: a test holds the two
 equal): no pick says the contrary of what that paragraph leans to."""
 
-WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota",
+WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota",
                  "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gives no pick, a closed list, in the order it is asked: a friendly; a league without match statistics; fewer than three layers to look at; one
-layer or none for it; as much against it as for it; no figure of the page, or one that does not agree; a chronicle that leans the other way; no price in force,
+layer or none for it; as much against it as for it; reasons that do not speak of what the market counts (a corner asks for corners); no figure of the page, or one that does not agree; a chronicle that leans the other way; no price in force,
 too few houses, an old one, one house's mistake, one under 1,30, one that pays less than fair («lectura clara, sin pick»); the five conditions of 2,20 to 3,00;
 over 3,00; a goalkeeper or a scorer in doubt that the idea hangs on, until the official line-ups are in; and another idea of the same family with more behind it."""
 

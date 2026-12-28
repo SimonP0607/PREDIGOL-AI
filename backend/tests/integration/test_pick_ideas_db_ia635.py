@@ -46,7 +46,7 @@ Odds = dict[tuple[str, str], tuple[str, str, str]]
 USUAL: Odds = {("1X2", "Home"): ("2.05", "2.00", "1.95"), ("1X2", "Draw"): ("3.70", "3.60", "3.60"), ("1X2", "Away"): ("4.00", "3.90", "3.80"),
                ("OU", "Over"): ("1.66", "1.62", "1.60"), ("OU", "Under"): ("2.40", "2.35", "2.30")}
 """What three houses pay: the home win at 2,05 with the page at 50 %, over 2.5 goals at 1,66 with it at 62 %."""
-BETS = {"1X2": (1, "result", "one_x_two", False, "0"), "OU": (5, "goals", "over_under", True, "2.5")}
+BETS = {"1X2": (1, "result", "one_x_two", False, "0"), "OU": (5, "goals", "over_under", True, "2.5"), "CORNERS_OU": (45, "corners", "over_under", True, "9.5")}
 
 
 def packet() -> dict[str, Any]:
@@ -72,7 +72,7 @@ class Houses:
     def book(self, conn: object, fixture_id: int, *, shown: bool = False) -> CurrentBook:
         quotes = tuple(
             CurrentQuote(bookmaker_id=n, bookmaker=f"Casa {n}", bet_id=BETS[m][0], family=BETS[m][1], period="FT", subject="match", kind=BETS[m][2], has_line=BETS[m][3],
-                         market_key=m, provider_name="", selection=s, line=Decimal(BETS[m][4]), odds=Decimal(o), captured_at=AT - timedelta(hours=9), since=AT - timedelta(hours=9))
+                         market_key=m if m in ("1X2", "OU") else None, provider_name="", selection=s, line=Decimal(BETS[m][4]), odds=Decimal(o), captured_at=AT - timedelta(hours=9), since=AT - timedelta(hours=9))
             for (m, s), three in self.odds.items() for n, o in enumerate(three, start=1))
         return CurrentBook(fixture_id=fixture_id, kickoff_at=KO, in_force=InForce("priced", checked_at=self.asked_at), quotes=quotes)
 
@@ -420,7 +420,7 @@ def test_the_script_reads_the_matches_ahead_and_the_ones_already_played(match: M
 
 def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> None:
     match.run(AT)
-    asked = {"version": cat.VERSION, "since": AT - timedelta(days=1)}
+    asked = {"versions": [cat.VERSION], "since": AT - timedelta(days=1)}
     waiting = tool._rows(match.db, tool.KEPT_SQL, asked)
     assert tool.progress(waiting) == {"protocol": measure.PROTOCOL, "given": 2, "settled": 0, "with_close": 0, "days": 0, "needs": {"picks": [200, 400], "days": 21}}
     match.ends(2, 0)

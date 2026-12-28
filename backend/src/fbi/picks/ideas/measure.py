@@ -16,6 +16,8 @@ from statistics import fmean
 from typing import Any, Final, Literal
 
 PROTOCOL: Final = "SA-IA635-IDEAS"
+COUNTS_PROTOCOL: Final = "SA-IA636-COUNTS"
+"""The corners, the cards and the shots are measured apart, by the same two questions (IA-636)."""
 LOOKS: Final = (200, 400)
 MIN_DAYS: Final = 21
 DRAWS: Final = 2000
@@ -106,13 +108,13 @@ def ready(rows: Sequence[Settled], *, taken: int = 0) -> int | None:
     return LOOKS[taken] if len(whole) >= LOOKS[taken] else None
 
 
-def verdict(rows: Sequence[Settled], *, seed: int, taken: int = 0) -> dict[str, Any]:
+def verdict(rows: Sequence[Settled], *, seed: int, taken: int = 0, protocol: str = PROTOCOL) -> dict[str, Any]:
     """The registered look: over the first two hundred picks with a closing price (or four hundred), in the order they were given - never the ones that came after."""
     size = ready(rows, taken=taken)
     if size is None:
-        raise LookupError(f"{PROTOCOL} no permite mirar todavía: {sum(r.closing is not None for r in rows)} picks con cierre en {len({r.day for r in rows})} días")
+        raise LookupError(f"{protocol} no permite mirar todavía: {sum(r.closing is not None for r in rows)} picks con cierre en {len({r.day for r in rows})} días")
     sample = sorted((r for r in rows if r.closing is not None), key=lambda r: r.pick_id)[:size]
     found = summary(sample, seed=seed)
     (_, d_high), (v_low, v_high) = found["difference_95"], found["value_at_close_95"]
     word: Verdict = "NO PASA" if d_high < 0 or v_high < 0 else "PASA" if found["value_at_close"] >= 0 and v_low > V_FLOOR else "INCONCLUSO"
-    return {"protocol": PROTOCOL, "look": taken + 1, "size": size, "verdict": word, **found}
+    return {"protocol": protocol, "look": taken + 1, "size": size, "verdict": word, **found}

@@ -113,12 +113,12 @@ class Reading:
         return (*(by_layer[x][0] for x in layers), *(s for x in layers for s in by_layer[x][1:]))
 
 
-def _good(value: float, at: tuple[float, float]) -> int:
+def good(value: float, at: tuple[float, float]) -> int:
     """0, 1 or 2: how far over the two figures a value is."""
     return 2 if value >= at[1] else 1 if value >= at[0] else 0
 
 
-def _bad(value: float, at: tuple[float, float]) -> int:
+def bad(value: float, at: tuple[float, float]) -> int:
     return 2 if value <= at[1] else 1 if value <= at[0] else 0
 
 
@@ -133,9 +133,9 @@ def _form(s: Sheet, side: Side) -> Iterator[Signal]:
     wins, draws, losses = run.count("W"), run.count("D"), run.count("L")
     points = 3 * wins + draws
     params = {"team": s.team(side), "points": points, "of": 3 * n, "n": n, "wins": wins, "draws": draws, "losses": losses}
-    if weight := _good(points / n, cat.FORM_GOOD):
+    if weight := good(points / n, cat.FORM_GOOD):
         yield Signal("result", side, "llegada", "form_good", weight, found.ref, side, params)
-    elif weight := _bad(points / n, cat.FORM_BAD):
+    elif weight := bad(points / n, cat.FORM_BAD):
         yield Signal("result", other(side), "llegada", "form_bad", weight, found.ref, side, params)
 
 
@@ -152,9 +152,9 @@ def _ground(s: Sheet, side: Side) -> Iterator[Signal]:
     if n < cat.GROUND_MATCHES:
         return
     params = {"team": s.team(side), "wins": wins, "draws": draws, "losses": losses, "n": n, "ground": side}
-    if weight := _good(wins / n, cat.GROUND_GOOD[side]):
+    if weight := good(wins / n, cat.GROUND_GOOD[side]):
         yield Signal("result", side, "llegada", "ground_good", weight, f"P:standings.{side}.{side}_record", side, params)
-    elif weight := _bad(wins / n, cat.GROUND_BAD[side]):
+    elif weight := bad(wins / n, cat.GROUND_BAD[side]):
         yield Signal("result", other(side), "llegada", "ground_bad", weight, f"P:standings.{side}.{side}_record", side, params)
 
 
@@ -163,7 +163,7 @@ def _runs(s: Sheet, side: Side) -> Iterator[Signal]:
     for code, name, limits, to in (("streak_unbeaten", "unbeaten", cat.UNBEATEN, side), ("streak_winless", "winless", cat.WINLESS, other(side))):
         found = s.fact(code, side)
         n = None if found is None else whole(found.params.get("n"))
-        if found is not None and n is not None and (weight := _good(n, limits)):
+        if found is not None and n is not None and (weight := good(n, limits)):
             yield Signal("result", to, "llegada", name, weight, found.ref, side,
                          {"team": s.team(side), "n": n, "at_least": seen is not None and n >= seen})
 
@@ -178,9 +178,9 @@ def _similar(s: Sheet, side: Side) -> Iterator[Signal]:
         return
     params = {"team": s.team(side), "rival": s.team(other(side)), "first": p.get("first"), "last": p.get("last"), "played": played,
               "wins": p.get("wins"), "draws": p.get("draws"), "losses": p.get("losses"), "points": points, "of": 3 * played}
-    if weight := _good(points / played, cat.SIMILAR_GOOD):
+    if weight := good(points / played, cat.SIMILAR_GOOD):
         yield Signal("result", side, "llegada", "similar_good", weight, found.ref, side, params)
-    elif weight := _bad(points / played, cat.SIMILAR_BAD):
+    elif weight := bad(points / played, cat.SIMILAR_BAD):
         yield Signal("result", other(side), "llegada", "similar_bad", weight, found.ref, side, params)
 
 
@@ -195,7 +195,7 @@ def _table(s: Sheet) -> Iterator[Signal]:
             or min(h_played, a_played) < cat.TABLE_MATCHES or min(h_rank, a_rank) < 1 or h_rank == a_rank:
         return
     gap = h_points / h_played - a_points / a_played
-    weight = _good(abs(gap), cat.TABLE_GAP)
+    weight = good(abs(gap), cat.TABLE_GAP)
     ahead: Side = "home" if gap > 0 else "away"
     if not weight or (h_rank < a_rank) != (ahead == "home"):  # a table that does not follow its points says nothing
         return
@@ -243,7 +243,7 @@ def _balance(s: Sheet) -> Iterator[Signal]:
         if of is None:
             continue
         gap = (of["home"][0] - of["home"][1]) - (of["away"][0] - of["away"][1])
-        if weight := _good(abs(round(gap, 2)), limits):
+        if weight := good(abs(round(gap, 2)), limits):
             ahead: Side = "home" if gap > 0 else "away"
             yield Signal("result", ahead, "estadistica", code, weight, f"{ref}.{ahead}", ahead, _pair(s, ahead, of))
         return  # the shots only where the chances are not counted
@@ -277,7 +277,7 @@ def _met(s: Sheet) -> Iterator[Signal]:
     goals = [(int(m["goals_home_side"]), int(m["goals_away_side"])) for m in listed]
     won = {"home": sum(h > a for h, a in goals), "away": sum(a > h for h, a in goals)}
     for side in SIDES:
-        if weight := _good(won[side] / n, cat.MET_SHARE):
+        if weight := good(won[side] / n, cat.MET_SHARE):
             yield Signal("result", side, "estadistica", "met_won", weight, "P:h2h", side,
                          {"team": s.team(side), "rival": s.team(other(side)), "wins": won[side], "n": n})
     many = sum(h + a > 2 for h, a in goals)
@@ -302,9 +302,9 @@ def _seen(s: Sheet) -> Iterator[Signal]:
         if code is None:
             continue
         params = {k: p[k] for k in ("home", "away", "home_n", "away_n", "home_team", "away_team", "usual") if k in p}
-        if min(home, away) >= cat.GOALS_EACH and share - usual >= cat.GOALS_APART and (weight := _good(both, cat.GOALS_MANY)):
+        if min(home, away) >= cat.GOALS_EACH and share - usual >= cat.GOALS_APART and (weight := good(both, cat.GOALS_MANY)):
             yield Signal("goals", "open", "llegada", code, weight, f.ref, None, params)
-        elif max(home, away) <= cat.GOALS_EACH and usual - share >= cat.GOALS_APART and (weight := _bad(both, cat.GOALS_FEW)):
+        elif max(home, away) <= cat.GOALS_EACH and usual - share >= cat.GOALS_APART and (weight := bad(both, cat.GOALS_FEW)):
             yield Signal("goals", "closed", "llegada", code, weight, f.ref, None, params)
 
 
@@ -316,22 +316,22 @@ def _total(s: Sheet) -> Iterator[Signal]:
         total = round(sum(x[0] + x[1] for x in of.values()) / 2, 2)
         params = {"home_team": s.home, "away_team": s.away, "total": total, "home_made": of["home"][0], "home_allowed": of["home"][1],
                   "away_made": of["away"][0], "away_allowed": of["away"][1], "home_n": of["home"][2], "away_n": of["away"][2]}
-        if weight := _good(total, many):
+        if weight := good(total, many):
             yield Signal("goals", "open", "estadistica", code, weight, "P:dossier.teams", None, params)
-        elif weight := _bad(total, few):
+        elif weight := bad(total, few):
             yield Signal("goals", "closed", "estadistica", code, weight, "P:dossier.teams", None, params)
         return
 
 
 # ── what each side plays for, and the tie the match belongs to ─────────────────────────────────────────────────────────────────────────
 
-def _pressure(s: Sheet, side: Side) -> str | None:
+def pressure_of(s: Sheet, side: Side) -> str | None:
     found = s.fact("stakes_pressure", side)
     return None if found is None else str(found.params.get("pressure"))
 
 
 def _stakes(s: Sheet) -> Iterator[Signal]:
-    pressure = {side: _pressure(s, side) for side in SIDES}
+    pressure = {side: pressure_of(s, side) for side in SIDES}
     for side in SIDES:
         rival = other(side)
         if pressure[side] == "settled" and pressure[rival] not in (None, "settled"):
@@ -401,7 +401,7 @@ HANGS_ON: Final[dict[str, tuple[str, ...]]] = {"superior": ("keeper", "scorer"),
 
 def waits_for(s: Sheet, idea: Idea) -> tuple[Absent, ...]:
     """The players in doubt an idea hangs on: with one of them it waits for the official line-ups («una idea que depende de un titular espera a la alineación»)."""
-    return tuple(a for side in (SIDES if idea.side is None else (idea.side,)) for a in in_doubt(s, side) if a.mark in HANGS_ON[idea.key])
+    return tuple(a for side in (SIDES if idea.side is None else (idea.side,)) for a in in_doubt(s, side) if a.mark in HANGS_ON.get(idea.key, ()))
 
 
 def _benched(s: Sheet, side: Side) -> Iterator[Signal]:
@@ -476,7 +476,11 @@ def margin(s: Sheet, side: Side) -> bool:
 
 
 def notes(s: Sheet, idea: Idea) -> tuple[Note, ...]:
-    """What the pick of an idea depends on or can go wrong with it: of its own side, or of the two when it is about the goals."""
+    """What the pick of an idea depends on or can go wrong with it: of its own side, or of the two when it is about the goals. Of a corner or a card, that they stop being
+    counted at ninety minutes."""
+    ninety = (Note("ninety", "P:dossier.context", None, {}),) if s.kind in ("final", "second_leg", "knockout") else ()
+    if idea.apart:
+        return ninety
     sides: tuple[Side, ...] = SIDES if idea.side is None else (idea.side,)
     out: list[Note] = []
     for side in sides:
@@ -489,6 +493,4 @@ def notes(s: Sheet, idea: Idea) -> tuple[Note, ...]:
                        ("calendar_trip", "trip")):
         out += [Note(name, f.ref, side, {k: v for k, v in f.params.items() if k not in ("side", "league", "season", "type")})
                 for side in sides for f in s.all(code) if f.params.get("side") == side]
-    if s.kind in ("final", "second_leg", "knockout"):
-        out.append(Note("ninety", "P:dossier.context", None, {}))
-    return tuple(out)
+    return (*out, *ninety)

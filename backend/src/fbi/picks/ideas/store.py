@@ -65,7 +65,7 @@ SELECT p.id, p.fixture_id, p.idea, p.family, p.scope, p.known_at, p.kickoff_at, 
        (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.moved_by = 'alineacion') AS with_lineups
   FROM intel.idea_picks p
   JOIN LATERAL (SELECT * FROM intel.idea_pick_events e WHERE e.pick_id = p.id ORDER BY e.at DESC, e.id DESC LIMIT 1) e ON true
- WHERE p.fixture_id = %(f)s AND p.version = %(v)s
+ WHERE p.fixture_id = %(f)s AND p.version = ANY(%(v)s)
  ORDER BY p.id
 """
 
@@ -100,7 +100,7 @@ class Held:
 
 
 def _signal(s: Signal) -> dict[str, Any]:
-    return {"code": s.code, "layer": s.layer, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
+    return {"code": s.code, "layer": s.layer, "axis": s.axis, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
             "who": list(s.who)}
 
 
@@ -139,14 +139,14 @@ def outcome_of(choices: Sequence[Choice]) -> str:
     return "pick" if "pick" in found else "estudio" if "estudio" in found else "sin_pick"
 
 
-def save_reading(conn: Conn, sheet: Sheet, choices: Sequence[Choice], *, code_version: str, force: bool = False) -> int | None:
-    """Keeps what a look says when it is not what the last one said (``force``: anyway, for a pick that is given with it); its id, or None."""
+def save_reading(conn: Conn, sheet: Sheet, choices: Sequence[Choice], *, version: str, code_version: str, force: bool = False) -> int | None:
+    """Keeps what a look says of the ideas of one catalogue when it is not what the last one said (``force``: anyway, for a pick that is given with it); its id, or None."""
     digest = digest_of(choices)
-    last = conn.execute(LAST_READING_SQL, {"f": sheet.fixture_id, "v": cat.VERSION}).fetchone()
+    last = conn.execute(LAST_READING_SQL, {"f": sheet.fixture_id, "v": version}).fetchone()
     if last is not None and not force and last[0] == digest:
         return None
     row = conn.execute(INSERT_READING_SQL, {
-        "f": sheet.fixture_id, "v": cat.VERSION, "at": sheet.at, "kickoff": sheet.kickoff_at, "packet": sheet.packet_id, "data_at": sheet.data_at,
+        "f": sheet.fixture_id, "v": version, "at": sheet.at, "kickoff": sheet.kickoff_at, "packet": sheet.packet_id, "data_at": sheet.data_at,
         "outcome": outcome_of(choices), "ideas": Jsonb([as_row(c) for c in choices]), "digest": digest, "code": code_version}).fetchone()
     return None if row is None else int(row[0])
 
@@ -156,7 +156,7 @@ def give(conn: Conn, reading_id: int, c: Choice, sheet: Sheet, content: Mapping[
     p = c.price
     assert p is not None and p.page is not None and p.page_at is not None and p.least is not None and c.outcome in ("pick", "estudio")
     row = conn.execute(INSERT_PICK_SQL, {
-        "reading": reading_id, "f": sheet.fixture_id, "v": cat.VERSION, "idea": c.idea.name, "family": c.idea.family, "scope": c.outcome, "at": sheet.at,
+        "reading": reading_id, "f": sheet.fixture_id, "v": c.idea.version, "idea": c.idea.name, "family": c.idea.family, "scope": c.outcome, "at": sheet.at,
         "kickoff": sheet.kickoff_at, "market": p.market, "selection": p.selection, "line": p.line, "page": round(p.page, 6), "page_at": p.page_at, "base": p.base,
         "p_houses": None if p.houses is None else round(p.houses, 6), "houses": p.books, "odds": p.odds, "second": p.second, "bookmaker_id": p.bookmaker_id,
         "bookmaker": p.bookmaker, "price_at": p.asked_at, "least": p.least, "band": c.band, "strength": c.strength, "content": Jsonb(dict(content)),
@@ -187,7 +187,7 @@ def say_now(conn: Conn, pick_id: int, price: Price | None, *, at: datetime) -> N
 def held(conn: Conn, fixture_id: int) -> list[Held]:
     """The picks already given of a match, each with how it stands."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(HELD_SQL, {"f": fixture_id, "v": cat.VERSION})
+        cur.execute(HELD_SQL, {"f": fixture_id, "v": list(cat.VERSIONS)})
         return [Held(id=int(r["id"]), fixture_id=int(r["fixture_id"]), idea=str(r["idea"]), family=str(r["family"]), scope=str(r["scope"]), known_at=r["known_at"],
                      kickoff_at=r["kickoff_at"], market=str(r["market_key"]), selection=str(r["selection"]), line=Decimal(r["line"]), odds=Decimal(r["odds"]),
                      least=Decimal(r["min_odds"]), page=float(r["p_page"]), event=str(r["event"]), moved_by=str(r["moved_by"]), event_at=r["event_at"],

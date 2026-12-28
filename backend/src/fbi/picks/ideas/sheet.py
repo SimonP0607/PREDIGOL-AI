@@ -14,12 +14,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
-from fbi.api.repositories import Conn
+from fbi.ai import count_form
+from fbi.api.repositories import Conn, fetch_one
 from fbi.api.services import news as news_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.story import Fact
-from fbi.picks.ideas.catalogue import MET_YEARS, MIN_WITH_STATS, SIDES, Layer, Side
+from fbi.picks.ideas.catalogue import MET_YEARS, MIN_WITH_STATS, SIDES, Count, Layer, Side
 
 STAKES: Final = frozenset({"stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure", "match_stake", "table_rivals", "next_phase_enough",
                            "next_phase_secured", "table_move", "tie_outlook", "first_leg"})
@@ -63,6 +64,16 @@ class Expected:
 
 
 @dataclass(frozen=True, slots=True)
+class Referee:
+    """The referee named for the match, by the matches of his that came with statistics."""
+
+    name: str
+    cards: float
+    """A match: a yellow is one and a red is one more, as the houses count them."""
+    matches: int
+
+
+@dataclass(frozen=True, slots=True)
 class Scorer:
     id: int | None
     name: str
@@ -98,6 +109,7 @@ class Sheet:
     at: datetime
     expects: Mapping[str, Expected] = field(default_factory=dict)
     """What «Qué puede esperarse» of the chronicle is written from, by market: the calibrated forecast the reading's conclusion states."""
+    referee: Referee | None = None
 
     def team(self, side: Side) -> str:
         return self.home if side == "home" else self.away
@@ -113,6 +125,18 @@ class Sheet:
     def last_ten(self, side: Side) -> Mapping[str, Any]:
         """The dossier's count of a side's last ten matches, of any competition."""
         return obj(obj(obj(obj(self.content.get("dossier")).get("teams")).get(side)).get("all"))
+
+    def at_ground(self, side: Side) -> Mapping[str, Any]:
+        """The same of its last five where it plays today: at home, or away."""
+        return obj(obj(obj(obj(self.content.get("dossier")).get("teams")).get(side)).get(side))
+
+    def count(self, name: Count) -> Mapping[str, Any]:
+        """The corners, the cards or the shots of the two sides' last matches beside what is usual in the competition (``fbi.ai.count_form``)."""
+        form = obj(self.content.get("count_form"))
+        return obj(obj(form.get("counts")).get(name)) if form.get("v") == count_form.VERSION else {}
+
+    def of_count(self, name: Count, side: Side) -> Mapping[str, Any]:
+        return obj(self.count(name).get(side))
 
     def row(self, side: Side) -> Mapping[str, Any]:
         """A side's row of its table, when the match has one."""
@@ -217,6 +241,17 @@ def news_lines(items: Sequence[Any]) -> tuple[NewsLine, ...]:
     return tuple(out)
 
 
+REFEREE_SQL: Final = "SELECT p.content->'dossier'->'referee' AS referee FROM ai.match_packets p WHERE p.id = %(p)s"
+"""The one block of the packet the reading of a match does not take (``reading.PACKET_SQL``): the cards are read with it (IA-636)."""
+
+
+def referee_of(block: Any) -> Referee | None:
+    """The referee of a packet, when it says who he is and what he does."""
+    he = obj(block)
+    cards, n = number(he.get("cards_per_match")), whole(he.get("with_stats"))
+    return None if not he.get("name") or cards is None or n is None else Referee(str(he["name"]), cards, n)
+
+
 def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
     """The sheet of a match at ``at``, or None: it has no packet yet, or no story that can be told (``Story.thin``)."""
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
@@ -228,6 +263,8 @@ def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
     if told.thin:
         return None
     shown = news_service.match_news(conn, fixture_id, at=at).data
+    referee = fetch_one(conn, REFEREE_SQL, {"p": basis.packet_id})
     return Sheet(fixture_id=fixture_id, kickoff_at=fixture["kickoff_at"], home=str(fixture["home_name"]), away=str(fixture["away_name"]),
                  competition=str(fixture["competition"]), national=bool(fixture.get("home_is_national")), facts=told.facts, content=basis.content,
-                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections))
+                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections),
+                 referee=referee_of(None if referee is None else referee["referee"]))

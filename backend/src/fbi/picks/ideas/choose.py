@@ -19,14 +19,16 @@ from decimal import Decimal
 from typing import Final, Literal
 
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas import counts
 from fbi.picks.ideas.catalogue import Idea, WhyNot, band_of
 from fbi.picks.ideas.prices import ZERO, Board, Key, Price
 from fbi.picks.ideas.reasons import Reading, margin, waits_for
 from fbi.picks.ideas.sheet import Sheet
 
 Outcome = Literal["pick", "estudio", "sin_pick"]
-SaidAs = Literal["win", "margin", "goals", "goals_next", "both"]
-"""How the idea is said: a win; a win by two or more; three goals or more (or two or fewer); one goal further; both sides scoring, or not."""
+SaidAs = Literal["win", "margin", "goals", "goals_next", "both", "count", "count_next", "who"]
+"""How the idea is said: a win; a win by two or more; three goals or more (or two or fewer); one goal further; both sides scoring, or not; and of the counts, with the line
+of the competition, with the one after it, or with who takes more corners (``fbi.picks.ideas.counts``)."""
 Evidence = Literal["alta", "media", "justa"]
 Condition = Literal["hecho_confirmado", "partidos", "del_mercado", "en_contra_escrito", "valor"]
 """The owner's five conditions of 2,20 to 3,00, in his order."""
@@ -90,10 +92,13 @@ def agrees(idea: Idea, board: Board) -> bool | None:
     return None if total is None or total.page is None else total.page >= cat.PAGE_GOALS
 
 
-def against_chronicle(idea: Idea, said: SaidAs, sheet: Sheet) -> bool:
+def against_chronicle(idea: Idea, said: SaidAs, sheet: Sheet, board: Board) -> bool:
     """Whether «Qué puede esperarse» of the match's chronicle says the contrary (step 6: «un control automático impide que el pick contradiga» it): another likeliest
     result, or goals - or both sides scoring, when it is what the pick says - leaning the other way. The two are read from the same figures and should never part;
     this is what stops the pick if one day they do."""
+    if idea.apart:
+        told = None if idea.count is None else board.expects.get(idea.count)
+        return told is not None and told.outcome != ("over" if idea.points == "more" else "under")
     result, goals, both = (sheet.expects.get(m) for m in ("1X2", "OU", "BTTS"))
     if idea.side is not None:
         return result is not None and result.outcome != idea.side
@@ -152,6 +157,8 @@ def _others(idea: Idea, said: SaidAs, line: Decimal) -> tuple[tuple[Literal["pru
 
 def alternatives(idea: Idea, price: Price, said: SaidAs, board: Board) -> tuple[Alternative, ...]:
     """The more prudent way of saying it and the one with more risk, where the page has a figure for them."""
+    if idea.apart:
+        return tuple(Alternative(role, p) for role, p in counts.others(idea, price, board) if p.page is not None)
     found = ((role, board.get(*key)) for role, key in _others(idea, said, price.line))
     return tuple(Alternative(role, p) for role, p in found if p is not None and p.page is not None)
 
@@ -161,14 +168,14 @@ def unmet(reading: Reading, sheet: Sheet, price: Price) -> tuple[Condition, ...]
     met: dict[Condition, bool] = {
         "hecho_confirmado": reading.confirmed,
         "partidos": min(sheet.matches("home"), sheet.matches("away")) >= cat.BAND_MATCHES and price.books >= cat.MIN_HOUSES,
-        "del_mercado": reading.idea.side is not None or any(s.code in ("goals_seen", "both_scored", "chances_total", "shots_total") for s in reading.speaks_for),
+        "del_mercado": reading.idea.apart or reading.idea.side is not None or any(s.code in ("goals_seen", "both_scored", "chances_total", "shots_total") for s in reading.speaks_for),
         "en_contra_escrito": bool(reading.speaks_against),
         "valor": (price.over_houses or 0) >= cat.BAND_OVER_HOUSES and (price.over_fair or 0) >= cat.BAND_OVER_FAIR}
     return tuple(c for c, ok in met.items() if not ok)
 
 
-def _price_fails(price: Price, *, at: datetime, kickoff: datetime) -> WhyNot | None:
-    if price.books < cat.MIN_HOUSES:
+def _price_fails(price: Price, *, at: datetime, kickoff: datetime, least_houses: int) -> WhyNot | None:
+    if price.books < least_houses:
         return "pocas_casas"
     if price.old(at, kickoff):
         return "cuota_vieja"
@@ -187,27 +194,30 @@ def strength(reading: Reading, sheet: Sheet, price: Price) -> int:
 
 def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Choice:
     """What becomes of one idea."""
+    idea = reading.idea
     if sheet.kind == "friendly":
         return Choice(reading, "sin_pick", "amistoso")
-    if not sheet.has_stats:
+    if not (counts.readable(sheet, idea) if idea.apart else sheet.has_stats):
         return Choice(reading, "sin_pick", "sin_estadistica")
     if reading.why_not is not None:
         return Choice(reading, "sin_pick", reading.why_not)
-    found = said_with(reading, sheet, board)
+    if idea.apart and not counts.of_the_count(reading):
+        return Choice(reading, "sin_pick", "razones_ajenas")
+    found: tuple[Price, SaidAs] | None = counts.said_with(idea, sheet, board) if idea.apart else said_with(reading, sheet, board)
     if found is None:
         return Choice(reading, "sin_pick", "sin_cuota")
     price, said = found
-    agreed = agrees(reading.idea, board)
-    base = Choice(reading, "sin_pick", None, price, said, alternatives(reading.idea, price, said, board), strength(reading, sheet, price))
-    if agreed is None or price.page is None or price.state != "evaluable":
+    agreed = counts.agrees(idea, price, board) if idea.apart else agrees(idea, board)
+    base = Choice(reading, "sin_pick", None, price, said, alternatives(idea, price, said, board), strength(reading, sheet, price))
+    if agreed is None or price.page is None or (price.state != "evaluable" and not idea.apart):  # a count is in evaluation before its calibration is signed
         return replace(base, why_not="sin_cifra")
-    failed = _price_fails(price, at=at, kickoff=sheet.kickoff_at)
+    failed = _price_fails(price, at=at, kickoff=sheet.kickoff_at, least_houses=cat.MIN_HOUSES_APART if idea.apart else cat.MIN_HOUSES)
     band = band_of(price.odds)
     if band == "estudio" and failed is None:  # what the reading says and the price does not: the owner's «en estudio», for the axis of what is learnt
         return replace(base, outcome="estudio", why_not="en_estudio")
     if not agreed:
         return replace(base, why_not="cifra_en_contra")
-    if against_chronicle(reading.idea, said, sheet):
+    if against_chronicle(idea, said, sheet, board):
         return replace(base, why_not="contra_cronica")
     if failed is not None:
         return replace(base, why_not=failed)
@@ -217,16 +227,17 @@ def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Cho
         return replace(base, why_not="precio_corto")
     if band == "alta" and (lacks := unmet(reading, sheet, price)):
         return replace(base, why_not="condiciones", unmet=lacks)
-    if doubts := waits_for(sheet, reading.idea):
+    if doubts := waits_for(sheet, idea):
         return replace(base, why_not="en_duda", waits_for=tuple(dict.fromkeys(a.player for a in doubts)))
     return replace(base, outcome="pick")
 
 
 def decide(readings: Sequence[Reading], sheet: Sheet, board: Board, *, at: datetime) -> tuple[Choice, ...]:
-    """What becomes of every idea of a match: two picks at most, of different families and never opposite - the one with more behind it stays."""
+    """What becomes of every idea of a match: two picks at most, of different families and never opposite - the one with more behind it stays. The counts, measured apart,
+    take the room the result and the goals leave."""
     found = [choose(r, sheet, board, at=at) for r in readings]
     kept: list[Idea] = []
-    for c in sorted((c for c in found if c.outcome == "pick"), key=lambda c: (-c.strength, c.idea.name)):
+    for c in sorted((c for c in found if c.outcome == "pick"), key=lambda c: (c.idea.apart, -c.strength, c.idea.name)):
         taken = len(kept) >= cat.PER_MATCH or any(k.family == c.idea.family or k.opposite(c.idea) for k in kept)
         if taken:
             found[found.index(c)] = replace(c, outcome="sin_pick", why_not="otra_idea")

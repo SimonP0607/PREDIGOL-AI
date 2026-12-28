@@ -36,7 +36,7 @@ from fbi.core import side_names
 from fbi.core.said_here import said_here
 from fbi.parlays.engine import Reject
 from fbi.picks.daily import DAY_TZ, day_bounds
-from fbi.picks.ideas.catalogue import FRONT, VERSION
+from fbi.picks.ideas.catalogue import BY_NAME, COUNTS_VERSION, FRONT, VERSION
 
 Q6: Final = Decimal("0.000001")
 TOP_WINDOW: Final = timedelta(hours=24)
@@ -59,6 +59,17 @@ def _dec(x: Any) -> Decimal:
 
 def _marks(r: Row) -> side_names.Marks:
     return side_names.marks(str(r["home_name"]), str(r["away_name"]), national=bool(r.get("home_is_national")))
+
+
+def apart(r: Mapping[str, Any]) -> bool:
+    """Whether a pick is of a corner, a card or a shot (IA-636): in evaluation in its match and in the list, and never among the five of the front nor in the set of the
+    day - it is measured apart, and one house alone may price it."""
+    return BY_NAME[str(r["idea"])].apart
+
+
+def market_key(r: Mapping[str, Any]) -> str:
+    """The market as the page names it: one of the five by its own key, and any other by the stable one of the prices («corners_over_under.FT.match»)."""
+    return str(r["content"]["pick"]["key"]) if apart(r) else str(r["market_key"])
 
 
 def told(text: str, of: side_names.Marks, *, spanish: bool) -> str:
@@ -106,8 +117,8 @@ def card(r: Row, moment: datetime, *, match: bool) -> PickCard:
     price, by, at = (r["now_odds"], r["now_bookmaker"], r["now_price_at"]) if looked else (r["odds"], r["bookmaker"], r["price_at"])
     takes = price is not None and _dec(price) >= _dec(r["min_odds"])
     return PickCard(
-        pick_id=int(r["pick_id"]), fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], **_badges(r), market_key=r["market_key"], selection=r["selection"],
-        line=_dec(r["line"]), status="shadow", model=VERSION, best_odds=None if price is None else _dec(price), bookmaker=by, price_at=at, p_model=page,
+        pick_id=int(r["pick_id"]), fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], **_badges(r), market_key=market_key(r), selection=r["selection"],
+        line=_dec(r["line"]), status="shadow", model=COUNTS_VERSION if apart(r) else VERSION, best_odds=None if price is None else _dec(price), bookmaker=by, price_at=at, p_model=page,
         p_market=None if houses is None else _dec(houses), fair_odds=None if not houses else (1 / _dec(houses)).quantize(Decimal("0.001"), ROUND_HALF_UP),
         edge=None if houses is None else page - _dec(houses), ev=None if price is None else (_dec(price) * page - 1).quantize(Q6, ROUND_HALF_UP),
         freshness="none" if at is None else price_now.freshness(at, moment), value_now=takes,
@@ -122,7 +133,7 @@ def started(conn: Conn, *, moment: datetime, since: datetime, fixture_id: int | 
     out = []
     for r in repo.idea_started(conn, now=moment, since=since, fixture_id=fixture_id):
         page, houses, taken = _dec(r["p_model"]), _dec(r["p_market"]), _dec(r["odds_taken"])
-        row = {**r, "pick_status": "shadow", "model": VERSION, "fair_odds": (1 / houses).quantize(Decimal("0.001"), ROUND_HALF_UP), "edge": page - houses,
+        row = {**r, "market_key": market_key(r), "pick_status": "shadow", "model": COUNTS_VERSION if apart(r) else VERSION, "fair_odds": (1 / houses).quantize(Decimal("0.001"), ROUND_HALF_UP), "edge": page - houses,
                "ev": (taken * page - 1).quantize(Q6, ROUND_HALF_UP), "evaluations": 1, "review_reason": None, "near_close_odds": None, "line_value": None}
         out.append(started_pick(row, moment).model_copy(update={"why": why(r, match=fixture_id is not None)}))
     return out
@@ -131,17 +142,17 @@ def started(conn: Conn, *, moment: datetime, since: datetime, fixture_id: int | 
 def board(conn: Conn, *, moment: datetime, started_from: datetime, competition_id: int | None, market: str | None, min_odds: Decimal | None, max_odds: Decimal | None,
           hours: int, fixture_id: int | None) -> Envelope[PicksBoard]:
     rows = repo.idea_picks(conn, now=moment, until=moment + timedelta(hours=hours), fixture_id=fixture_id)
-    every = [card(r, moment, match=fixture_id is not None) for r in rows]
+    every = [card(r, moment, match=fixture_id is not None) for r in sorted(rows, key=apart)]  # the counts after the others, each in the order of their reasons
 
     def asked(p: PickCard | StartedPick) -> bool:
         return (competition_id is None or p.competition.id == competition_id) and (market is None or p.market_key == market)
 
     shown = [p for p in every if asked(p) and (min_odds is None or (p.best_odds is not None and p.best_odds >= min_odds))
              and (max_odds is None or (p.best_odds is not None and p.best_odds <= max_odds))]
-    top = [p for p in shown if p.kickoff_at <= moment + TOP_WINDOW][:FRONT]
+    top = [p for p in shown if p.model == VERSION and p.kickoff_at <= moment + TOP_WINDOW][:FRONT]
     body = PicksBoard(
         source="shadow_preview", top=top, picks=shown, competitions=sorted({p.competition.id: p.competition for p in every}.values(), key=lambda c: c.name),
-        markets=sorted({p.market_key for p in every}), window_hours=hours, reason="no_shadow_picks" if not every else "no_picks_match_filters" if not shown else None,
+        markets=sorted({p.market_key for p in every if p.model == VERSION}), window_hours=hours, reason="no_shadow_picks" if not every else "no_picks_match_filters" if not shown else None,
         started=[p for p in started(conn, moment=moment, since=started_from, fixture_id=fixture_id) if asked(p)])
     return ok(body, count=len(shown), data_as_of=max((p.price_at for p in shown if p.price_at is not None), default=None))
 
@@ -155,7 +166,7 @@ def day_set(conn: Conn, day: date, *, moment: datetime) -> DailySet | None:
     from fbi.api.services.records import MATCH_COLS, MATCH_JOINS, match_of
 
     start, end = day_bounds(day)
-    rows = fetch_all(conn, DAY_SQL.format(cols=MATCH_COLS, joins=MATCH_JOINS.format(alias="p")), {"start": start, "end": end, "front": FRONT})
+    rows = fetch_all(conn, DAY_SQL.format(cols=MATCH_COLS, joins=MATCH_JOINS.format(alias="p")), {"start": start, "end": end, "front": FRONT, "version": VERSION})
     if not rows:
         return None
     asked = {i: ((int(r["fixture_id"]), str(r["market_key"]), str(r["selection"]), _dec(r["line"])), _dec(r["odds"])) for i, r in enumerate(rows)
@@ -185,6 +196,6 @@ SELECT p.id AS pick_id, p.fixture_id, p.market_key, p.selection, p.line, p.known
   JOIN LATERAL (SELECT x.event FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.at < f.kickoff_at ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true
   LEFT JOIN LATERAL (SELECT x.status, x.profit_units, x.settled_at FROM intel.idea_pick_results x WHERE x.pick_id = p.id
                       ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) pr ON true
- WHERE p.scope = 'pick' AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
+ WHERE p.scope = 'pick' AND p.version = %(version)s AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
  ORDER BY p.strength DESC, f.kickoff_at, p.id LIMIT %(front)s
 """

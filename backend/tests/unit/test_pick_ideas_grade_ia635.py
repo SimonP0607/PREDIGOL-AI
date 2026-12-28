@@ -7,22 +7,24 @@ from typing import Any
 import pytest
 
 from fbi.picks.ideas import answers, choose, grade, reasons
+from fbi.picks.ideas.catalogue import Side
 from fbi.picks.ideas.grade import Played
 from fbi.picks.ideas.reasons import Signal
 from tests.unit.idea_matches import AT, absent, better_away, sheet_of, usual_board
 
-STATS = {"home": {"xg": 0.8, "sot": 3.0}, "away": {"xg": 1.9, "sot": 7.0}}
+STATS: dict[Side, dict[str, float]] = {"home": {"xg": 0.8, "sot": 3.0}, "away": {"xg": 1.9, "sot": 7.0}}
 
 
 def reason(code: str, points: str, side: str | None = None, who: tuple[int, ...] = (), **params: Any) -> dict[str, Any]:
-    return {"code": code, "points": points, "side": side, "who": list(who), "params": params, "layer": "estadistica", "weight": 1}
+    return {"code": code, "axis": "goals" if points in ("open", "closed") else "result", "points": points, "side": side, "who": list(who), "params": params, "layer": "estadistica",
+            "weight": 1}
 
 
 @pytest.mark.parametrize(("points", "score", "yes"), [
     ("home", (2, 1), True), ("home", (1, 1), False), ("away", (0, 1), True), ("draw", (1, 1), True), ("draw", (0, 1), False), ("open", (2, 1), True), ("open", (1, 1), False),
     ("closed", (1, 1), True), ("closed", (3, 0), False)])
 def test_whether_the_match_ended_where_a_fact_pointed(points: str, score: tuple[int, int], yes: bool) -> None:
-    assert grade.went(points, Played(*score)) is yes
+    assert grade.went(reason("form_good", points), Played(*score)) is yes
 
 
 @pytest.mark.parametrize(("of", "match", "said"), [
@@ -71,8 +73,9 @@ def test_every_code_is_measured_or_known_not_to_be() -> None:
     from fbi.api.services.idea_picks import MEASURED
     from fbi.picks.ideas.words import CODES
 
-    match = Played(2, 1, STATS, frozenset({1}), frozenset({1}))
+    counted = {side: {**of, "corners": 5.0, "cards": 2.0, "shots": 11.0} for side, of in STATS.items()}
+    match = Played(2, 1, counted, frozenset({1}), frozenset({1}))
     said = {c for c in CODES if grade.seen(reason(c, "open" if c in ("chances_total", "shots_total", "goals_seen", "both_scored", "met_goals") else "home", "home", who=(8,),
-                                                  metric="goals_for", end="most", value=1.0), match)[0] is not None}
+                                                  metric="goals_for", end="most", value=1.0, line=9.5, count="corners"), match)[0] is not None}
     assert said == MEASURED
     assert Signal("result", "home", "noticias", "absent", 1, "P:x").who == ()

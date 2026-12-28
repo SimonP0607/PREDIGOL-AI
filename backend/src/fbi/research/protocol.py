@@ -2384,12 +2384,65 @@ SA_IA635: Final = Protocol(
     seed=20261228,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635)}
+SA_IA636: Final = Protocol(
+    "SA-IA636-COUNTS",
+    version="proto-sa-ia636-counts-v1",
+    title="Picks de córners, tarjetas y tiros nacidos de la lectura del partido (counts-v1): en evaluación y medidos aparte",
+    question=(
+        "Un pick de córners, tarjetas o tiros que nace de la lectura de su partido (fbi.picks.ideas, catálogo counts-v1: dos razones de capas distintas, al menos una de lo "
+        "que ese mercado cuenta, la cifra de la página y una cuota que paga lo justo o más, aunque la cotice una sola casa) ¿ocurre tan a menudo como dice su cifra, y vale su "
+        "cuota al cierre lo que se pagó por ella? Es la séptima decisión del dueño (28-dic-2026): en evaluación solo en su vista y aparte de los de resultado y goles, que mide "
+        "SA-IA635-IDEAS. No es la regla counts-ahead-v1, que elige por el precio un día antes y tiene su propio protocolo (SA-IA598-COUNTS)."
+    ),
+    null="Lo que decimos no ocurre (la cifra promete de más) o la cuota a la que se da el pick vale, de media, menos que la de cierre.",
+    alternative="Los picks ocurren tan a menudo como dice su cifra, y la cuota a la que se dan vale al cierre lo que se pagó o más.",
+    unit=(
+        "Un pick de intel.idea_picks con version = 'counts-v1' y scope = 'pick', tal como se dio. Cuentan todos: el que gana y el que pierde, y también el que después se "
+        "confirmó, se cambió o se retiró."
+    ),
+    data=(
+        "Picks dados el 30-dic-2026 a las 05:00 UTC o después (00:00 de Bogotá, tras este registro), con su recuento conocido y liquidados ganados o perdidos (nulos y devueltos "
+        "se excluyen). La cifra, la probabilidad de las casas y la cuota son las guardadas en la fila al dar el pick, que no se reescribe. Valor al cierre: esa cuota por la "
+        "última probabilidad de las casas sin margen antes del inicio, menos 1; donde solo cotiza una, la de esa casa. Nada posterior al momento de darlo entra en la elección, "
+        "salvo ese cierre y el recuento."
+    ),
+    split="Prospectivo: solo picks dados después del registro. Una simulación con partidos ya jugados no cuenta aquí ni cambia un umbral de counts-v1.",
+    primary_metric=(
+        "Dos, las de la novena decisión del dueño. D = media de (ganado 1, perdido 0) menos la cifra dada. V = media del valor al cierre. Intervalos al 95 % por bootstrap agrupado "
+        "por día de Bogotá (2.000 remuestreos, semilla fija)."
+    ),
+    pass_rule=(
+        "PASA si el extremo superior del intervalo de D es 0 o más (lo que decimos ocurre) y la media de V es 0 o más con el extremo inferior de su intervalo por encima de "
+        "-1 %. Pasar no publica nada: para un lector siguen haciendo falta tres casas y la calibración firmada de cada mercado, y la decisión es del dueño."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo superior del intervalo de D es menor que 0 o el extremo superior del de V es menor que 0: se le dice así al dueño y una versión nueva lleva su "
+        "propio protocolo. INCONCLUSO en otro caso: una sola ampliación a 400 picks."
+    ),
+    secondary=(
+        "D y V por familia (córners, tarjetas, tiros) y por idea.",
+        "D y V de los que cotiza una sola casa frente a los de tres o más.",
+        "Rendimiento a una unidad fija a la cuota dada y a la segunda mejor donde la hay, con su margen de error: se informa y no decide.",
+        "D de los picks con el árbitro entre sus razones, y de los que coinciden con una cuota elegida por counts-ahead-v1.",
+    ),
+    min_sample="200 picks liquidados con valor al cierre y al menos 21 días de Bogotá con algún pick; la ampliación, 400.",
+    power_note=(
+        "Con 200 picks el error típico de D ronda 3,5 puntos: se vería una promesa de más de unos 7. Por familia no hay muestra para decir nada con 200: se informa y no decide."
+    ),
+    exclusions=("Partidos aplazados, suspendidos, con prórroga o sin el recuento del mercado.", "En V, los picks sin una cuota de cierre de su línea."),
+    stopping="Una evaluación el primer día con la muestra mínima y, si queda inconclusa, la ampliación única. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones que traen ese recuento.", "Por familia, casas y rango de cuota (secundario)."),
+    registered_on="2026-12-28",
+    seed=20261229,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
 pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before a match (``fbi.picks.counts_ahead``), registered before the first match
-it reads. IA-635 (28-dic-2026): the picks born from the reading of their match (``fbi.picks.ideas``), registered before the first one is given."""
+it reads. IA-635 (28-dic-2026): the picks born from the reading of their match (``fbi.picks.ideas``), registered before the first one is given; and IA-636, the ones of
+the corners, the cards and the shots, apart."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
                                                             K03, K04)}

@@ -7,15 +7,15 @@ these tests and not a pick.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from fbi.ai import market_form
+from fbi.ai import count_form, market_form
 from fbi.api.services.story import NewsKey, Result, story_facts
 from fbi.picks.ideas.prices import Board, Price
-from fbi.picks.ideas.sheet import Expected, NewsLine, Sheet
+from fbi.picks.ideas.sheet import Expected, NewsLine, Referee, Sheet
 from fbi.statmath import formulas as fx
 
 AT = datetime(2026, 12, 28, 14, 0, tzinfo=UTC)
@@ -49,9 +49,17 @@ def league_match() -> dict[str, Any]:
         "absences": {"checked": True, "home": {"players": []}, "away": {"players": []}},
         "lineups": {"confirmed": False},
         "market_form": {"v": market_form.VERSION, "league": {"n": 300, "over_2_5": 150, "btts": 156}},
+        "count_form": {"v": count_form.VERSION, "days": count_form.DAYS, "counts": {
+            "corners": counted(9.5, (5, 96), (5, 95)), "cards": counted(4.5, (5, 46), (5, 45)), "shots": counted(24.5, (5, 246), (5, 244))}},
         "schedule": {"home": {"rest_days": 6.0}, "away": {"rest_days": 6.0}, "calendar": {"complete": True, "home": {"complete": True}, "away": {"complete": True}}, "flags": []},
         "calendar_notes": {"home": {"whole": True}, "away": {"whole": True}},
         "missing": [], "coverage": {"injuries": True}}
+
+
+def counted(line: float, home: tuple[int, int], away: tuple[int, int], *, usual: int = 50) -> dict[str, Any]:
+    """The corners, the cards or the shots of the last ten of each side - (over the line, all told) - beside what is usual in the competition."""
+    return {"line": line, "league": {"n": 300, "over": 3 * usual}, **{side: {"n": 10, "over": over, "total": total, "last": True} for side, (over, total) in
+                                                                      (("home", home), ("away", away))}}
 
 
 def met(*goals: tuple[int, int]) -> dict[str, Any]:
@@ -93,7 +101,7 @@ def absent(name: str, *, player_id: int = 90, reason: str = "Injury", doubt: boo
 
 
 def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine] = (), at: datetime = AT, kickoff: datetime = KICKOFF,
-             names: tuple[str, str] = (HOME, AWAY), **expects: Expected) -> Sheet:
+             names: tuple[str, str] = (HOME, AWAY), referee: Referee | None = None, expects: Mapping[str, Expected] | None = None) -> Sheet:
     """The sheet of a match: the plain one with each change made to its packet, and its facts as the chronicle reads them."""
     content = league_match()
     for change in changes:
@@ -103,7 +111,7 @@ def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine
     results = [Result(side, name, "Otro", "home", 1, 1, "Primeira Liga") for side, name in zip(("home", "away"), names, strict=True) for _ in range(3)]
     told = story_facts(content, results, [NewsKey(i, n.status, n.kind, n.side, "0" * 32) for i, n in enumerate(news, start=1)])
     return Sheet(FIXTURE, kickoff, *names, "Primeira Liga", False, told.facts, content, tuple(news), 99, at - timedelta(minutes=40), at,
-                 {{"result": "1X2", "total": "OU", "both": "BTTS"}[k]: v for k, v in expects.items()})
+                 expects or {}, referee)
 
 
 def news_item(key: str = "n1", **changes: Any) -> NewsLine:

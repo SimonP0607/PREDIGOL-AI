@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas import counts
 from fbi.picks.ideas.choose import Choice, agrees
 from fbi.picks.ideas.prices import Board, Price
 from fbi.picks.ideas.reasons import Reading, notes
@@ -52,8 +53,15 @@ def state_of(reading: Reading, sheet: Sheet) -> dict[str, Any]:
     return {"who_plays": who_plays(reading, sheet), "lineups": sheet.lineups, "for": list(reading.layers_for), "against": list(reading.layers_against)}
 
 
-def _figure_fails(reading: Reading, board: Board) -> bool:
+def _figure_fails(reading: Reading, price: Price | None, board: Board) -> bool:
     """Whether the page's figure says the contrary by more than the noise; False while it says nothing."""
+    if reading.idea.count is not None:
+        return price is not None and price.page is not None and price.page < cat.PAGE_GOALS - FIGURE_SLACK
+    if reading.idea.apart:
+        more, fewer = (board.get(counts.WHO, x) for x in (("Home", "Away") if reading.idea.side == "home" else ("Away", "Home")))
+        if more is None or fewer is None or more.page is None or fewer.page is None:
+            return False
+        return more.page < cat.PAGE_BETTER - FIGURE_SLACK or more.page - fewer.page < cat.PAGE_AHEAD - FIGURE_SLACK
     if agrees(reading.idea, board) is not False:
         return False
     if reading.idea.side is None:
@@ -81,7 +89,9 @@ def review(held: Held, choices: Sequence[Choice], sheet: Sheet, board: Board, *,
     news = detail["who_plays"] != held.detail.get("who_plays")
     moved_by: MovedBy = "alineacion" if first_with_lineups else "noticia" if news else "dato"
     reading_fails = reading.why_not if reading.why_not in ("sin_razones", "en_contra") else None
-    failed = reading_fails or ("cifra_en_contra" if _figure_fails(reading, board) else None)
+    if reading.idea.apart and not counts.of_the_count(reading):
+        reading_fails = "sin_razones"
+    failed = reading_fails or ("cifra_en_contra" if _figure_fails(reading, price, board) else None)
     over_fair = None if price is None else price.over_fair
     if held.stands:
         if failed is not None:

@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from fbi.narrative import job as narrative
-from fbi.picks.ideas import answers, choose, prices, reasons, store, words
+from fbi.picks.ideas import answers, choose, counts, prices, reasons, store, words
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.catalogue import AWAY_BETTER, CLOSED, HOME_BETTER, IDEAS, OPEN
 from fbi.picks.ideas.choose import Choice
@@ -243,7 +243,8 @@ def test_an_idea_that_hangs_on_a_starter_in_doubt_waits_for_the_line_ups() -> No
 def test_a_pick_never_says_the_contrary_of_what_the_chronicle_expects() -> None:
     """The two are read from the same figures; if one day they part, there is no pick (step 6 of the owner's analysis)."""
     def why(change: Change, board: Board, name: str, **expects: Expected) -> str | None:
-        return chosen(sheet_of(change, **expects), board)[name].why_not
+        market = {"result": "1X2", "total": "OU", "both": "BTTS"}
+        return chosen(sheet_of(change, expects={market[k]: v for k, v in expects.items()}), board)[name].why_not
 
     assert why(better_away, usual_board(), "superior:away", result=Expected("away", 0.55)) is None
     assert why(better_away, usual_board(), "superior:away", result=Expected("draw", 0.40)) == "contra_cronica"
@@ -442,10 +443,10 @@ def kept(*changes: Change, board: Board | None = None, name: str = "superior:awa
 
 
 def test_every_reason_has_its_words_and_no_word_without_a_reason() -> None:
-    tree = ast.parse(inspect.getsource(reasons))
-    said = {a.value for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "Signal"
-            for a in (n.args[3],) if isinstance(a, ast.Constant)}
+    said = {a.value for module in (reasons, counts) for n in ast.walk(ast.parse(inspect.getsource(module)))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "Signal" for a in (n.args[3],) if isinstance(a, ast.Constant)}
     said |= {"unbeaten", "winless", "chances_ahead", "shots_ahead", "goals_seen", "both_scored", "chances_total", "shots_total"}  # named in a table of the module
+    said |= {"corners_ahead", "corners_ground"}  # and given to the function that says which side is ahead
     assert said == words.CODES
 
 

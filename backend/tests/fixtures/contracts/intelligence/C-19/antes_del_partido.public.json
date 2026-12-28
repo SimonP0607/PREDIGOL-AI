@@ -32,6 +32,7 @@
           "key": "superior",
           "family": "resultado",
           "side": "away",
+          "apart": false,
           "label": {
             "es": "Puerto Azul es superior",
             "en": "Puerto Azul are the better side"
@@ -481,6 +482,7 @@
           "key": "abierto",
           "family": "goles",
           "side": null,
+          "apart": false,
           "label": {
             "es": "partido con goles",
             "en": "a match with goals"
@@ -866,6 +868,7 @@
           "key": "superior",
           "family": "resultado",
           "side": "home",
+          "apart": false,
           "label": {
             "es": "Costa Verde es superior",
             "en": "Costa Verde are the better side"
@@ -885,6 +888,7 @@
           "key": "superior",
           "family": "resultado",
           "side": "away",
+          "apart": false,
           "label": {
             "es": "Puerto Azul es superior",
             "en": "Puerto Azul are the better side"
@@ -901,6 +905,7 @@
           "key": "abierto",
           "family": "goles",
           "side": null,
+          "apart": false,
           "label": {
             "es": "partido con goles",
             "en": "a match with goals"
@@ -917,6 +922,7 @@
           "key": "cerrado",
           "family": "goles",
           "side": null,
+          "apart": false,
           "label": {
             "es": "partido de pocos goles",
             "en": "a low-scoring match"
@@ -930,6 +936,166 @@
         },
         "reasons": 0,
         "contrary": 3
+      },
+      {
+        "idea": {
+          "key": "muchos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchos córners",
+            "en": "a match with many corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocos córners",
+            "en": "a match with few corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "mas_corners",
+          "family": "corners",
+          "side": "home",
+          "apart": true,
+          "label": {
+            "es": "Costa Verde saca más córners",
+            "en": "Costa Verde take more corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "mas_corners",
+          "family": "corners",
+          "side": "away",
+          "apart": true,
+          "label": {
+            "es": "Puerto Azul saca más córners",
+            "en": "Puerto Azul take more corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "muchas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchas tarjetas",
+            "en": "a match with many cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocas tarjetas",
+            "en": "a match with few cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "muchos_tiros",
+          "family": "tiros",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchos tiros",
+            "en": "a match with many shots"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 1,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocos_tiros",
+          "family": "tiros",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocos tiros",
+            "en": "a match with few shots"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de capas distintas a favor.",
+          "en": "There are not two reasons of different layers for it."
+        },
+        "reasons": 0,
+        "contrary": 1
       }
     ]
   }

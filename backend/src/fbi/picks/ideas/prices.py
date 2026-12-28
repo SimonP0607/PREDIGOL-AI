@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Final
@@ -22,11 +22,13 @@ from typing import Final
 from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.contracts.intelligence.market_probs import MarketProbsPrivate
 from fbi.api.repositories import Conn
-from fbi.api.services import market_probs
+from fbi.api.services import count_outlook, market_probs
+from fbi.api.services.market_status import load_catalogue
 from fbi.market import in_force
 from fbi.market.eligibility import CORE
 from fbi.odds.quote_current import CurrentQuote
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas.sheet import Expected
 
 ZERO: Final = Decimal(0)
 CENT: Final = Decimal("0.01")
@@ -93,9 +95,11 @@ class Price:
 
 @dataclass(frozen=True, slots=True)
 class Board:
-    """Every price of a match's five markets, by selection."""
+    """Every price of a match's five markets, by selection; and of its corners, cards and shots, when they are asked for."""
 
     prices: Mapping[Key, Price] = field(default_factory=dict)
+    expects: Mapping[str, Expected] = field(default_factory=dict)
+    """What «Qué puede esperarse» of the chronicle says of the corners and the cards (``count_outlook``): the way it leans, the line and how often it holds."""
 
     def get(self, market: str, selection: str, line: Decimal | float = ZERO) -> Price | None:
         return self.prices.get((market, selection, Decimal(str(line))))
@@ -134,13 +138,24 @@ def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at:
     return Board(out)
 
 
-def read(conn: Conn, fixture_id: int, *, at: datetime) -> Board:
-    """The prices of a match at ``at``: the result, the double chance, the handicap, the goals and both teams to score, of the whole match."""
+def read(conn: Conn, fixture_id: int, *, at: datetime, counts: Collection[str] = ()) -> Board:
+    """The prices of a match at ``at``: the result, the double chance, the handicap, the goals and both teams to score, of the whole match; and the markets of
+    ``counts``, by their unit of the catalogue."""
     found = in_force.book(conn, fixture_id)
     if found is None:
         return Board()
-    quotes = [q for q in in_force.unify(found.quotes) if q.market_key in CORE and q.period == "FT" and q.subject == "match"]
+    asked = {b for u in counts for b in bets_of(u)}
+    quotes = [q for q in in_force.unify(found.quotes) if q.period == "FT" and ((q.market_key in CORE and q.subject == "match") or q.bet_id in asked)]
     if not quotes:
         return Board()
     marks = market_probs.build(conn, fixture_id, at=at, quotes=quotes, histories=False)
-    return board_of(quotes, marks, asked_at=found.in_force.checked_at)
+    board = board_of(quotes, marks, asked_at=found.in_force.checked_at)
+    if not asked:
+        return board
+    told = {name: Expected("over" if more else "under", p, line) for name, more, line, p in count_outlook.expected(conn, fixture_id, at=at)}
+    return replace(board, expects=told)
+
+
+def bets_of(unit: str) -> tuple[int, ...]:
+    """The provider's bets a market of the catalogue is made of."""
+    return load_catalogue().status(unit).entry.bet_ids

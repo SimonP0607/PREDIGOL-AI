@@ -54,10 +54,13 @@ SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.ma
  ORDER BY p.strength DESC, f.kickoff_at, p.id
 """
 READING_SQL: Final = """
-SELECT r.known_at, r.ideas, th.name AS home_name, ta.name AS away_name, th.is_national AS home_is_national
-  FROM intel.pick_readings r JOIN core.fixtures f ON f.id = r.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
- WHERE r.fixture_id = %(f)s ORDER BY r.known_at DESC LIMIT 1
+WITH last AS (SELECT DISTINCT ON (r.version) r.* FROM intel.pick_readings r WHERE r.fixture_id = %(f)s ORDER BY r.version DESC, r.known_at DESC)
+SELECT (SELECT max(known_at) FROM last) AS known_at, (SELECT jsonb_agg(i ORDER BY l.version DESC, n) FROM last l, jsonb_array_elements(l.ideas) WITH ORDINALITY AS x(i, n)) AS ideas,
+       th.name AS home_name, ta.name AS away_name, th.is_national AS home_is_national
+  FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+ WHERE f.id = %(f)s AND EXISTS (SELECT 1 FROM last)
 """
+"""The last reading of each catalogue: the result and the goals first (``ideas-v1`` after ``counts-v1`` in the alphabet), and then the counts."""
 
 
 def _marks(r: Mapping[str, Any]) -> side_names.Marks:
@@ -78,7 +81,7 @@ def _odds(x: Any) -> float | Missing:
 
 def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks) -> c19.Idea:
     i = BY_NAME[name]
-    return c19.Idea(key=i.key, family=i.family, side=i.side, label=_words(*words.idea(i, str(r["home_name"]), str(r["away_name"])), of))
+    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(*words.idea(i, str(r["home_name"]), str(r["away_name"])), of))
 
 
 def _list[T](kind: type[T], items: list[T]) -> ItemList[T]:
@@ -107,7 +110,8 @@ def _result(r: Row) -> c19.Result | Missing:
 
 
 MEASURED: Final = frozenset({"chances_ahead", "shots_ahead", "chances_total", "shots_total", "goals_seen", "both_scored", "met_goals", "stands_out", "absent", "keeper_out",
-                             "scorer_out", "not_starting"})
+                             "scorer_out", "not_starting",
+                             "count_seen", "shots_volume", "chances_volume", "count_stands_out", "referee", "corners_ahead", "corners_ground"})
 """The facts a match can say by itself (``fbi.picks.ideas.grade.seen``): of the others is told where the match ended."""
 
 
@@ -171,7 +175,7 @@ def build(conn: Conn, *, moment: datetime, fixture_id: int | None = None, hours:
     rows = fetch_all(conn, PICKS_SQL, {"fixture": fixture_id, "since": moment - STARTED_FOR, "until": moment + timedelta(hours=hours)})
     picks = [r for r in rows if r["scope"] == "pick"]
     given = [pick(r, moment, [int(x["id"]) for x in picks if x["fixture_id"] == r["fixture_id"] and x["id"] != r["id"]]) for r in picks]
-    front = [p.id for p in given if p.stands in ("a_la_espera", "confirmado") and isinstance(p.now, c19.Now) and p.now.pays
+    front = [p.id for p in given if not p.idea.apart and p.stands in ("a_la_espera", "confirmado") and isinstance(p.now, c19.Now) and p.now.pays
              and (fixture_id is not None or p.match.kickoff_at <= moment + TOP_WINDOW)][:FRONT]
     return c19.IdeaPicksPrivate(
         freshness=Freshness(generated_at=moment, stale=False), catalogue=VERSION, picks=_list(c19.IdeaPickPrivate, given), front=front,

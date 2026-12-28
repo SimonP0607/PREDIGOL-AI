@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any, Final
 
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas import count_words
 from fbi.picks.ideas.catalogue import Idea, Layer
 from fbi.picks.ideas.prices import Price, least_odds
 from fbi.picks.ideas.reasons import Note, Signal
@@ -28,7 +29,7 @@ LAYER_NAMES: Final[dict[Layer, Pair]] = {
 UNKNOWN: Final[dict[str, Pair]] = {
     "lineups": ("las alineaciones oficiales", "the official line-ups"), "absences": ("la lista de bajas", "the list of absences"),
     "news": ("noticias de los dos equipos", "news of either side"), "h2h": ("cruces anteriores entre los dos", "earlier meetings between the two"),
-    "table": ("la tabla", "the table"), "stats": ("las estadísticas de sus partidos", "the statistics of their matches")}
+    "table": ("la tabla", "the table"), "referee": ("el árbitro", "the referee"), "stats": ("las estadísticas de sus partidos", "the statistics of their matches")}
 STATUS: Final[dict[str, Pair]] = {"CONFIRMED": ("confirmada", "confirmed"), "PROBABLE": ("probable", "probable"),
                                   "CONTRADICTORY": ("hay versiones distintas", "sources disagree"), "RUMOR": ("rumor", "rumour")}
 KINDS: Final[dict[str, Pair]] = {"injury": ("lesión", "injury"), "suspension": ("sanción", "suspended"), "illness": ("enfermedad", "illness"),
@@ -233,7 +234,7 @@ _BY_CODE: Final[dict[str, Any]] = {
     "similar_bad": _similar, "table_gap": _table, "met_won": _met, "met_goals": _met_goals, "goals_seen": _seen, "both_scored": _seen, "chances_total": _total,
     "shots_total": _total, "absent": _absent, "tie_behind": _behind, "keeper_out": _one_out, "scorer_out": _one_out,
     "not_starting": _benched}
-CODES: Final = frozenset({*_BY_CODE, *_FIXED, "stands_out"})
+CODES: Final = frozenset({*_BY_CODE, *_FIXED, *count_words.CLAUSES, "stands_out"})
 """Every code a sentence is written for: ``reasons`` writes no other (a test holds the two together)."""
 
 
@@ -243,7 +244,7 @@ def clause(s: Signal, seed: int = 0) -> Pair:
         es, en = _STANDS_OUT[(str(s.params["metric"]), str(s.params["end"]))]
         es, en = f"{{team}} {es}", f"{{team}} {en}"
     else:
-        es, en = _BY_CODE[s.code](s, seed) if s.code in _BY_CODE else _FIXED[s.code]
+        es, en = _BY_CODE[s.code](s, seed) if s.code in _BY_CODE else count_words.CLAUSES[s.code](s) if s.code in count_words.CLAUSES else _FIXED[s.code]
     ranks = {f"{k}_en": ordinal(s.params[k], False) for k in ("rank", "rival_rank", "first", "last") if s.params.get(k) is not None}
     return es.format(**_read(s.params, True)), en.format(**(_read(s.params, False) | ranks))
 
@@ -267,6 +268,9 @@ def note(n: Note) -> Pair:
     if n.code == "doubt":
         role = ROLES[str(p["mark"])]
         return f"{p['player']}, {role[0]} de {p['team']}, está en duda", f"{p['player']}, {p['team']}'s {role[1]}, is a doubt"
+    if n.code == "few_houses":
+        books = int(p["books"])
+        return ("la cotiza una sola casa", "one house alone prices it") if books == 1 else (f"solo la cotizan {COUNT[books][0]} casas", f"only {COUNT[books][1]} houses price it")
     if n.code == "coach":
         return ((f"{p['team']} cambió de técnico", f"{p['team']} changed their coach") if p.get("firm") else
                 (f"hay noticias de un cambio de técnico en {p['team']}", f"there is news of a change of coach at {p['team']}"))
@@ -280,6 +284,8 @@ def note(n: Note) -> Pair:
 def idea(i: Idea, home: str, away: str) -> Pair:
     """«Braga es superior», «partido con goles»: the goals as the chronicle's «Qué puede esperarse» names them, for whom «un partido abierto» is one of no clear winner."""
     team = home if i.side == "home" else away
+    if i.apart:
+        return count_words.idea(i, team)
     return {"superior": (f"{team} es superior", f"{team} are the better side"), "abierto": ("partido con goles", "a match with goals"),
             "cerrado": ("partido de pocos goles", "a low-scoring match")}[i.key]
 
@@ -297,6 +303,8 @@ def market(p: Price, home: str, away: str) -> Pair:
     if p.market == "OU" and p.selection in ("Over", "Under"):
         more = p.selection == "Over"
         return f"{'más' if more else 'menos'} de {num(p.line, True)} goles", f"{'over' if more else 'under'} {num(p.line, False)} goals"
+    if (counted := count_words.market(p, home, away, num)) is not None:
+        return counted
     if p.market == "BTTS":
         return ("marcan los dos equipos", "both teams to score") if p.selection == "Yes" else ("no marcan los dos equipos", "both teams not to score")
     raise ValueError(f"no words for {p.market} {p.selection} {p.line}")
@@ -319,6 +327,7 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "sin_buscar": ("Todavía falta información para leer el partido.", "There is not enough information yet to read the match."),
     "sin_razones": ("No hay dos razones de capas distintas a favor.", "There are not two reasons of different layers for it."),
     "en_contra": ("Hay tanto en contra como a favor.", "There is as much against it as for it."),
+    "razones_ajenas": ("Las razones no hablan de lo que mide ese mercado.", "The reasons do not speak of what that market measures."),
     "sin_cifra": ("La página no tiene una cifra calibrada para esto.", "The page has no calibrated figure for it."),
     "cifra_en_contra": ("La lectura lo dice y nuestra cifra no: {pct}.", "The reading says so and our figure does not: {pct}."),
     "contra_cronica": ("«Qué puede esperarse» de este partido se inclina por lo contrario.", "“What to expect” of this match leans the other way."),

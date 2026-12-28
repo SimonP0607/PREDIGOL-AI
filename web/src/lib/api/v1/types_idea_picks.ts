@@ -52,6 +52,8 @@ export type IdeaWhyNot =
   | "sin_buscar"
   | "sin_razones"
   | "en_contra"
+  /** The reasons do not speak of what the market counts: a corner asks for corners. */
+  | "razones_ajenas"
   | "sin_cifra"
   | "cifra_en_contra"
   /** «Qué puede esperarse» of the match leans the other way. */
@@ -70,10 +72,22 @@ export type IdeaWhyNot =
   | "otra_idea";
 
 export interface IdeaIdea {
-  key: "superior" | "abierto" | "cerrado";
-  family: "resultado" | "goles";
-  /** Null when the idea is about the goals. */
+  key:
+    | "superior"
+    | "abierto"
+    | "cerrado"
+    | "muchos_corners"
+    | "pocos_corners"
+    | "mas_corners"
+    | "muchas_tarjetas"
+    | "pocas_tarjetas"
+    | "muchos_tiros"
+    | "pocos_tiros";
+  family: "resultado" | "goles" | "corners" | "tarjetas" | "tiros";
+  /** Null when the idea is about the goals, the corners, the cards or the shots of the two. */
   side: "home" | "away" | null;
+  /** A corner, a card or a shot: in evaluation even when one house alone prices it, measured apart and never in `front`. */
+  apart: boolean;
   label: IdeaWords;
 }
 

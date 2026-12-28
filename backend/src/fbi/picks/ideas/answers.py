@@ -22,7 +22,7 @@ from fbi.picks.ideas.choose import Choice, SaidAs
 from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Note, Signal, notes
 from fbi.picks.ideas.sheet import OF_WHO_PLAYS, NewsLine, Sheet, number, obj
-from fbi.picks.ideas.words import Pair, joined, odds, pct, sentence
+from fbi.picks.ideas.words import Pair, joined, num, odds, pct, sentence
 from fbi.statmath import formulas as fx
 
 VERSION: Final = "idea-answers-v1"
@@ -47,6 +47,20 @@ _NEXT: Final[tuple[Pair, ...]] = (("Además, {why}.", "Besides, {why}."), ("A es
 _THIRD: Final[tuple[Pair, ...]] = (("También cuenta que {why}.", "It also counts that {why}."), ("Y hay más: {why}.", "And there is more: {why}."))
 
 
+_LEAD_COUNT: Final[tuple[Pair, ...]] = (("Esperamos un {idea}: {why}.", "We expect {idea}: {why}."), ("La lectura apunta a un {idea}: {why}.", "The reading points to {idea}: {why}."))
+_LEAD_WHO: Final[tuple[Pair, ...]] = (("Esperamos que {team} saque más córners: {why}.", "We expect {team} to take more corners: {why}."),)
+
+
+def _lead(c: Choice, sheet: Sheet, seed: int, first: Pair) -> Pair:
+    """The sentence that leads: the idea with its first reason."""
+    i = c.idea
+    if i.apart and i.side is None:
+        named = words.idea(i, sheet.home, sheet.away)
+        es, en = _LEAD_COUNT[seed % len(_LEAD_COUNT)]
+        return es.format(idea=named[0], why=first[0]), en.format(idea=named[1], why=first[1])
+    return _both(_LEAD_WHO if i.apart else _LEAD[i.key], seed, first, team="" if i.side is None else sheet.team(i.side))
+
+
 def _both(options: Sequence[Pair], seed: int, *with_: Pair, team: str = "") -> Pair:
     es, en = options[seed % len(options)]
     why_es, why_en = with_[0] if with_ else ("", "")
@@ -64,7 +78,7 @@ def _plain(x: Any) -> Any:
 
 def _reason(s: Signal, seed: int) -> dict[str, Any]:
     es, en = words.clause(s, seed)
-    return {"layer": s.layer, "code": s.code, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
+    return {"layer": s.layer, "code": s.code, "axis": s.axis, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
             "who": list(s.who), "es": sentence(es), "en": sentence(en)}
 
 
@@ -87,7 +101,10 @@ def of_idea(i: Idea) -> tuple[Side, ...]:
 
 
 def touching(sheet: Sheet, i: Idea) -> list[NewsLine]:
-    """The news that touch an idea: who plays, and what is said of the sides it is about; confirmed or probable, the most relevant first."""
+    """The news that touch an idea: who plays, and what is said of the sides it is about; confirmed or probable, the most relevant first. None touches a corner, a card
+    or a shot by itself: who is missing does not say how many there will be."""
+    if i.apart:
+        return []
     found = [n for n in sheet.news if n.status in TOLD_NEWS and (n.kind in OF_WHO_PLAYS or n.news_type in OF_THE_SIDE)
              and (n.side is None or n.side in of_idea(i)) and (n.es or n.player)]
     order = {"high": 0, "medium": 1, "low": 2}
@@ -113,9 +130,10 @@ def _with_level(n: Mapping[str, Any], i: int) -> str:
 
 def of_the_market(p: Price, sheet: Sheet) -> list[Note]:
     """What the houses say against a pick: that it is less likely than the page says, or less likely than they said when they opened."""
+    few = [Note("few_houses", "M:books", None, {"books": p.books})] if p.books < cat.MIN_HOUSES else []
     if p.houses is None or p.houses_pct is None:
-        return []
-    out = [Note("houses_lower", "M:consensus", None, {"houses_pct": p.houses_pct})] if (p.over_houses or 0) >= HOUSES_APART else []
+        return few
+    out = [*few, *([Note("houses_lower", "M:consensus", None, {"houses_pct": p.houses_pct})] if (p.over_houses or 0) >= HOUSES_APART and p.houses_in > 1 else [])]
     listed = obj(sheet.content.get("market")).get("selections")
     row = next((x for x in (listed if isinstance(listed, list) else ()) if isinstance(x, Mapping) and x.get("market") == p.market and x.get("selection") == p.selection
                 and Decimal(str(x.get("line") or 0)) == p.line), None)
@@ -127,16 +145,16 @@ def of_the_market(p: Price, sheet: Sheet) -> list[Note]:
 
 def scorers(sheet: Sheet, i: Idea) -> list[dict[str, Any]]:
     """The players an idea leans on: the scorer of the side it is about, or of the two when goals are expected. A tight match leans on nobody's goals."""
-    if i.key == "cerrado":
+    if i.key == "cerrado" or i.apart:
         return []
     sides = SIDES if i.side is None else (i.side,)
     return [{"side": side, "team": sheet.team(side), "id": x.id, "player": x.name, "goals": x.goals, "matches": x.matches}
             for side in sides if (x := sheet.scorer(side)) is not None]
 
 
-def unknown(sheet: Sheet) -> list[str]:
-    """What is not known yet: the line-ups until they are out, and what PrediGol does not have of the match."""
-    return [*([] if sheet.lineups else ["lineups"]), *(g for g in sheet.gaps if g in words.UNKNOWN)]
+def unknown(sheet: Sheet, i: Idea) -> list[str]:
+    """What is not known yet: the line-ups until they are out, the referee when it is about the cards, and what PrediGol does not have of the match."""
+    return [*([] if sheet.lineups else ["lineups"]), *(["referee"] if i.axis == "cards" and sheet.referee is None else []), *(g for g in sheet.gaps if g in words.UNKNOWN)]
 
 
 # ── the ten answers ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -146,6 +164,8 @@ def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
     assert price is not None
     es, en = words.market(price, sheet.home, sheet.away)
     idea_es, idea_en = words.idea(c.idea, sheet.home, sheet.away)
+    if c.idea.apart:
+        return _why_count(c, sheet, said, (es, en), (idea_es, idea_en))
     first = f"La idea es que {idea_es}, y se dice con «{es}»." if c.idea.side is not None else f"La idea es un {idea_es}, y se dice con «{es}»."
     first_en = f"The idea is that {idea_en}, and it is said with “{en}”." if c.idea.side is not None else f"The idea is {idea_en}, and it is said with “{en}”."
     if said in ("margin", "goals_next"):
@@ -163,6 +183,21 @@ def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
     r_es, r_en = words.market(risky, sheet.home, sheet.away)
     return (f"{first} «{sentence(r_es)[:-1]}» pediría más de lo que dicen las razones: le damos {pct(risky.pct, True)}.",
             f"{first_en} “{sentence(r_en)[:-1]}” would ask for more than the reasons say: we give it {pct(risky.pct, False)}.")
+
+
+def _why_count(c: Choice, sheet: Sheet, said: SaidAs, market: Pair, idea: Pair) -> Pair:
+    """Why that line of a count and not another: it is the one that parts the matches of the competition in two."""
+    price, count = c.price, c.idea.count
+    assert price is not None
+    if count is None:
+        return f"La idea se dice tal cual: {market[0]}. Es de los córners y no de quién gana.", f"The idea is said as it is: {market[1]}. It is about the corners and not about who wins."
+    es, en = f"La idea es un {idea[0]}, y se dice con «{market[0]}».", f"The idea is {idea[1]}, and it is said with “{market[1]}”."
+    if said == "count_next":
+        return f"{es} La línea anterior paga menos de {odds(cat.LOWEST, True)}.", f"{en} The line before it pays under {odds(cat.LOWEST, False)}."
+    central = Decimal(str(sheet.count(count).get("line")))
+    return ((f"{es} Es la línea que parte en dos los partidos de esta competencia.", f"{en} It is the line that parts the matches of this competition in two.") if price.line == central else
+            (f"{es} Es la que tiene cuota más cerca de la que parte en dos los partidos de esta competencia, {num(central, True)}.",
+             f"{en} It is the priced one nearest to the line that parts the matches of this competition in two, {num(central, False)}."))
 
 
 def _like(p: Price, market: str, line: Decimal) -> Price:
@@ -222,8 +257,7 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     price = c.price
     assert price is not None and price.pct is not None and price.least is not None
     told = c.reading.ordered()[:3]
-    team = "" if c.idea.side is None else sheet.team(c.idea.side)
-    out = [_said("idea", _both(_LEAD[c.idea.key], seed, words.clause(told[0], seed), team=team), told[0].ref)]
+    out = [_said("idea", _lead(c, sheet, seed, words.clause(told[0], seed)), told[0].ref)]
     out += [_said("reason", _both(o, seed, words.clause(s, seed + i)), s.ref) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
     danger = next((d for d in dangers if d["code"] != "doubt"), None)  # who is in doubt is told in the last sentence
     if against:
@@ -233,12 +267,18 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     else:
         names = words.layers([x for x in LAYERS if x in c.reading.looked])
         out.append(_said("against", (f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}.")))
-    houses = ("", "") if price.houses_pct is None else (", lo mismo que las casas", ", the same as the houses") if price.houses_pct == price.pct else \
-        (f" y las casas, {pct(price.houses_pct, True)}", f" and the houses {pct(price.houses_pct, False)}")
+    who = _who(price)
+    houses = ("", "") if price.houses_pct is None else (f", lo mismo que {who[0]}", f", the same as {who[1]}") if price.houses_pct == price.pct else \
+        (f" y {who[0]}, {pct(price.houses_pct, True)}", f" and {who[1]} {pct(price.houses_pct, False)}")
     out.append(_said("figure", (
         f"Le damos {pct(price.pct, True)}{houses[0]}; la mejor cuota es {odds(price.odds, True)} y lo justo es {odds(price.least, True)}.",
         f"We give it {pct(price.pct, False)}{houses[1]}; the best price is {odds(price.odds, False)} and the fair one {odds(price.least, False)}."), "P:page"))
     return [*out, _said("depends", _last(sheet, dangers), "P:lineups")]
+
+
+def _who(price: Price) -> Pair:
+    """Whose the other figure is: of the houses together, or of the one that prices it."""
+    return ("la casa que lo cotiza", "the house that prices it") if price.houses_in == 1 else ("las casas", "the houses")
 
 
 def _said(role: str, told: Pair, *refs: str) -> dict[str, Any]:
@@ -249,7 +289,7 @@ def _lower(of: Mapping[str, Any], lang: str) -> str:
     """A fact's sentence after a colon: its first word in lower case when it is a word and not a name."""
     text = _clean(str(of[lang]))
     first = text.split(" ", 1)[0]
-    return text[:1].lower() + text[1:] if first.lower() in _COMMON[lang] else text
+    return text[:1].lower() + text[1:] if first.lower() in _COMMON[lang] or of.get("code") == "few_houses" else text
 
 
 _COMMON: Final[dict[str, frozenset[str]]] = {
@@ -279,18 +319,21 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
     dangers = [_note(n) for n in (*notes(sheet, c.idea), *of_the_market(price, sheet))]
     news = [_told(n, sheet) for n in touching(sheet, c.idea)]
     leans = scorers(sheet, c.idea)
-    missing = unknown(sheet)
+    missing = unknown(sheet, c.idea)
     idea_es, idea_en = words.idea(c.idea, sheet.home, sheet.away)
     chosen = priced(price, sheet)
+    if c.idea.count is not None:
+        chosen["central"] = sheet.count(c.idea.count).get("line")  # the line that parts the matches of the competition: what the reasons are set against
     others = [{"role": a.role, **priced(a.price, sheet)} for a in c.alternatives]
     risk, changes, contrary = _risk(c, dangers), _changes(c, leans, sheet), _against(against, c)
-    figure = (sentence(f"{pct(price.pct, True)}{'' if price.houses_pct is None else f', y las casas dicen {pct(price.houses_pct, True)}'}"),
-              sentence(f"{pct(price.pct, False)}{'' if price.houses_pct is None else f', and the houses say {pct(price.houses_pct, False)}'}"))
+    who, says = _who(price), ("dice", "says") if price.houses_in == 1 else ("dicen", "say")
+    figure = (sentence(f"{pct(price.pct, True)}{'' if price.houses_pct is None else f', y {who[0]} {says[0]} {pct(price.houses_pct, True)}'}"),
+              sentence(f"{pct(price.pct, False)}{'' if price.houses_pct is None else f', and {who[1]} {says[1]} {pct(price.houses_pct, False)}'}"))
     gaps = [words.UNKNOWN[g] for g in missing]
     answers: list[Pair | tuple[list[str], list[str]]] = [
-        ([f"{sentence(chosen['es'])[:-1]}, a {odds(price.odds, True)} en {price.bookmaker}. La dan {price.books} casas.",
+        ([f"{sentence(chosen['es'])[:-1]}, a {odds(price.odds, True)} en {price.bookmaker}. {'La cotiza una sola casa' if price.books == 1 else f'La dan {price.books} casas'}.",
           f"Cuota mínima: {odds(price.least, True)}."],
-         [f"{sentence(chosen['en'])[:-1]}, at {odds(price.odds, False)} with {price.bookmaker}. {price.books} houses price it.",
+         [f"{sentence(chosen['en'])[:-1]}, at {odds(price.odds, False)} with {price.bookmaker}. {'One house alone prices it' if price.books == 1 else f'{price.books} houses price it'}.",
           f"Least price: {odds(price.least, False)}."]),
         _why_market(c, sheet, c.said_as),
         ([str(r["es"]) for r in reasons], [str(r["en"]) for r in reasons]),
@@ -302,7 +345,7 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
         ("Nada de lo que miramos falta a esta hora.", "Nothing we look at is missing at this time.")]
     text = justification(c, sheet, against, dangers, seed)
     return {
-        "v": VERSION, "words": words.VERSION, "idea": {"name": c.idea.name, "key": c.idea.key, "family": c.idea.family, "side": c.idea.side, "es": idea_es, "en": idea_en},
+        "v": VERSION, "words": words.VERSION, "idea": {"name": c.idea.name, "key": c.idea.key, "family": c.idea.family, "side": c.idea.side, "apart": c.idea.apart, "es": idea_es, "en": idea_en},
         "pick": chosen, "said_as": c.said_as, "alternatives": others, "reasons": reasons, "against": against, "notes": dangers, "news": news, "leans_on": leans,
         "looked": [x for x in LAYERS if x in c.reading.looked], "layers_for": list(c.reading.layers_for), "layers_against": list(c.reading.layers_against),
         "evidence": c.evidence, "strength": c.strength, "unknown": missing,

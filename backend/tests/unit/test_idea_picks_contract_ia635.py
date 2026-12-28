@@ -16,7 +16,7 @@ from fbi.api.contracts.intelligence import idea_picks as c19
 from fbi.api.contracts.intelligence.base import Freshness, ItemList, Missing
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.services import idea_picks as service
-from fbi.picks.ideas import answers, catalogue, choose, grade, reasons, store, words
+from fbi.picks.ideas import answers, catalogue, choose, counts, grade, reasons, store, words
 from fbi.picks.ideas.prices import Board
 from fbi.picks.ideas.sheet import Sheet
 
@@ -26,6 +26,7 @@ from .idea_matches import (
     absent,
     better_away,
     board_of,
+    counted,
     goals,
     met,
     news_item,
@@ -73,7 +74,7 @@ def event(name: str, by: str = "pase", *, hours: float = 0, page: float = 0.55, 
 def rows(sheet: Sheet, board: Board, *, life: list[dict[str, Any]] | None = None, first: int = 1_000_000_000_101, **more: Any) -> list[dict[str, Any]]:
     """The rows the service reads of the picks this match gives, as ``PICKS_SQL`` answers them."""
     out = []
-    for i, c in enumerate(choose.decide(reasons.readings(sheet), sheet, board, at=sheet.at)):
+    for i, c in enumerate(choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)):
         if c.outcome == "sin_pick" or c.price is None:
             continue
         p = c.price
@@ -93,7 +94,7 @@ def served(given: list[dict[str, Any]], moment: datetime) -> list[c19.IdeaPickPr
 
 
 def match_reading(sheet: Sheet, board: Board) -> c19.MatchReading:
-    kept = [store.as_row(c) for c in choose.decide(reasons.readings(sheet), sheet, board, at=sheet.at)]
+    kept = [store.as_row(c) for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)]
     return service.reading_of({"known_at": sheet.at, "ideas": json.loads(json.dumps(kept)), "home_name": sheet.home, "away_name": sheet.away, "home_is_national": False})
 
 
@@ -136,7 +137,19 @@ def no_pick() -> c19.IdeaPicksPrivate:
     return answer([], reading=match_reading(sheet, prices(win=1.72, over=1.55)))
 
 
-CASES = {"antes_del_partido": before_the_match, "terminado": after_the_match, "sin_pick": no_pick}
+def a_corner() -> c19.IdeaPicksPrivate:
+    """A match whose goals and result say nothing and whose corners do: a pick in evaluation, apart, that one house alone prices (IA-636)."""
+    def corners(c: dict[str, Any]) -> None:
+        c["fixture"]["competition"] = "Liga del Litoral"
+        c["count_form"]["counts"] |= {"corners": counted(9.5, (8, 112), (7, 104)), "shots": counted(24.5, (6, 285), (7, 291))}
+
+    sheet = sheet_of(corners, names=NAMES)
+    listed = (("Over", 9.5, 1.95, 0.57, 0.53), ("Under", 9.5, 1.8, 0.43, 0.47), ("Over", 8.5, 1.55, 0.70, 0.66), ("Over", 10.5, 2.5, 0.43, 0.39))
+    board = board_of(*(price("CORNERS_OU", s, line, odds=o, page=p, houses=h, books=1, state="en_calibracion") for s, line, o, p, h in listed))
+    return answer(served(rows(sheet, board), AT + timedelta(minutes=5)), reading=match_reading(sheet, board))
+
+
+CASES = {"antes_del_partido": before_the_match, "terminado": after_the_match, "sin_pick": no_pick, "corners_en_evaluacion": a_corner}
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -175,7 +188,7 @@ def test_what_the_owner_alone_sees_never_leaves_with_the_public_projection() -> 
 def test_the_vocabularies_are_the_ones_of_the_code() -> None:
     assert set(get_args(c19.WhyNot)) == set(get_args(catalogue.WhyNot)) == set(words._WHY_NOT)
     assert get_args(c19.Layer) == catalogue.LAYERS and get_args(c19.Question) == answers.QUESTIONS
-    assert {i.key for i in catalogue.IDEAS} == set(get_args(c19.IdeaKey)) and {i.family for i in catalogue.IDEAS} == set(get_args(c19.Family))
+    assert {i.key for i in catalogue.EVERY} == set(get_args(c19.IdeaKey)) == set(get_args(catalogue.IdeaKey)) and {i.family for i in catalogue.EVERY} == set(get_args(c19.Family))
     assert set(get_args(choose.Condition)) == set(words.CONDITIONS) and set(get_args(c19.Event)) == set(get_args(store.Event)) and get_args(c19.MovedBy) == get_args(store.MovedBy)
 
 

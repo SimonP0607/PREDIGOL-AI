@@ -41,9 +41,9 @@ FRONT_MAX: Final = 5
 ANSWERS: Final = 10
 
 Side = Literal["home", "away"]
-IdeaKey = Literal["superior", "abierto", "cerrado"]
-"""A side is the better one; an open match; a tight one."""
-Family = Literal["resultado", "goles"]
+IdeaKey = Literal["superior", "abierto", "cerrado", "muchos_corners", "pocos_corners", "mas_corners", "muchas_tarjetas", "pocas_tarjetas", "muchos_tiros", "pocos_tiros"]
+"""A side is the better one; a match with goals; one of few; and, apart (IA-636), many corners or few, a side that takes more of them, many cards or few, many shots or few."""
+Family = Literal["resultado", "goles", "corners", "tarjetas", "tiros"]
 """Two picks of a match are never of one family."""
 Stands = Literal["a_la_espera", "confirmado", "cambiado", "retirado"]
 """How a pick stands: given and waiting for the official line-ups; looked at with them and confirmed; changed for another; withdrawn."""
@@ -59,7 +59,7 @@ MovedBy = Literal["pase", "noticia", "alineacion", "cuota", "dato"]
 Level = Literal["confirmada", "probable"]
 """How firm a piece of news is. A rumour is never one of a pick."""
 Outcome = Literal["pick", "sin_pick"]
-WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota", "pocas_casas",
+WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota", "pocas_casas",
                  "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gave no pick, in the order it is asked (``fbi.picks.ideas.catalogue.WhyNot``: a test holds the two equal). ``precio_corto`` is «lectura clara, sin pick»:
 the reading holds, and the price already has it."""
@@ -81,7 +81,9 @@ class Match(IntelligenceModel):
 class Idea(IntelligenceModel):
     key: IdeaKey
     family: Family
-    side: Side | None = Field(description="Whose the idea is; null when it is about the goals.")
+    side: Side | None = Field(description="Whose the idea is; null when it is about the goals, the corners, the cards or the shots of the two.")
+    apart: bool = Field(description="A corner, a card or a shot (the owner's seventh decision): in evaluation even when one house alone prices it, and measured apart from the "
+                                    "result and the goals. Never in ``front``.")
     label: Words = Field(description="«Braga es superior», «partido con goles», «partido de pocos goles»: the goals as the chronicle names them.")
 
 

@@ -249,8 +249,10 @@ PINNED_SA = {
 PINNED_IA477 = {"SA-IA477-PICKS": "b2b93754895cee244db675979c6428107ed863e34bbb42f597196bca07f29c2d"}
 PINNED_IA598 = {"SA-IA598-COUNTS": "43b60063bbabe0af5df9ed28d626fce464078a00f34c1a601ea9d97426dd2a79"}
 """The prices of the counts a day before a match (``fbi.picks.counts_ahead``): what it says is held in tests/unit/test_counts_ahead_ia598.py."""
-PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b4fea8a6624830074fc5"}
-"""The picks born from the reading of their match (``fbi.picks.ideas``): what it says is held in tests/unit/test_pick_ideas_measure_ia635.py."""
+PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b4fea8a6624830074fc5",
+                "SA-IA636-COUNTS": "8a3cec946193ef6b56e7530a92e72ea408e66e9984c0c48e32bfeea896d747b1"}
+"""The picks born from the reading of their match (``fbi.picks.ideas``) and, apart, the ones of the corners, the cards and the shots: what they say is held in
+tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py."""
 
 
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:

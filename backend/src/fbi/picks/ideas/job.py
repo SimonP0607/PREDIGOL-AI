@@ -25,7 +25,18 @@ from psycopg.rows import dict_row
 
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn as ApiConn
-from fbi.picks.ideas import answers, choose, grade, prices, reasons, reviews, settle, sheet, store
+from fbi.picks.ideas import (
+    answers,
+    choose,
+    counts,
+    grade,
+    prices,
+    reasons,
+    reviews,
+    settle,
+    sheet,
+    store,
+)
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Board
@@ -33,6 +44,9 @@ from fbi.picks.ideas.prices import Board
 log = structlog.get_logger(__name__)
 
 SWITCH: Final = "FBI_PICK_IDEAS"
+COUNTS_SWITCH: Final = "FBI_PICK_COUNTS"
+"""``on``: the corners, the cards and the shots are read too, as a catalogue of their own (IA-636; the owner's seventh decision); off by default. Without ``SWITCH`` it is
+nothing."""
 EVERY_MINUTES: Final = 15
 MATCHES_A_PASS: Final = 60
 LEAST_NOTICE: Final = timedelta(minutes=20)
@@ -46,7 +60,7 @@ LOCK: Final = 635_2026
 DUE_SQL: Final = """
 SELECT f.id, f.kickoff_at,
        (SELECT max(r.known_at) FROM intel.pick_readings r WHERE r.fixture_id = f.id AND r.version = %(v)s) AS read_at,
-       EXISTS (SELECT 1 FROM intel.idea_picks p WHERE p.fixture_id = f.id AND p.version = %(v)s AND p.scope = 'pick') AS given
+       EXISTS (SELECT 1 FROM intel.idea_picks p WHERE p.fixture_id = f.id AND p.version = ANY(%(all)s) AND p.scope = 'pick') AS given
   FROM core.fixtures f
  WHERE f.status_group = 'scheduled' AND f.kickoff_at > %(at)s AND f.kickoff_at <= %(until)s
    AND EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = f.id)
@@ -60,6 +74,10 @@ _looked: dict[int, datetime] = {}
 def mode(env: Mapping[str, str] | None = None) -> str:
     word = (os.environ if env is None else env).get(SWITCH, "off").strip().lower()
     return word if word in ("shadow", "on") else "off"
+
+
+def with_counts(env: Mapping[str, str] | None = None) -> bool:
+    return (os.environ if env is None else env).get(COUNTS_SWITCH, "off").strip().lower() == "on"
 
 
 @dataclass
@@ -90,7 +108,7 @@ class Report:
 def due(conn: psycopg.Connection[Any], at: datetime) -> list[int]:
     """The matches to look at on this pass: the ones with a pick, and then the nearest first."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "v": cat.VERSION})
+        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "v": cat.VERSION, "all": list(cat.VERSIONS)})
         rows = cur.fetchall()
     given = [int(r["id"]) for r in rows if r["given"]]
     others: list[int] = []
@@ -112,14 +130,16 @@ class Look:
     choices: tuple[Choice, ...]
 
 
-def look(conn: ApiConn, fixture_id: int, *, at: datetime, priced: bool = False) -> Look | None:
-    """Reads a match at ``at``: None when it has no story to tell yet. The prices are read only where a reading holds, or when they are asked for (``priced``)."""
+def look(conn: ApiConn, fixture_id: int, *, at: datetime, priced: bool = False, counted: bool = False) -> Look | None:
+    """Reads a match at ``at``: None when it has no story to tell yet. The prices are read only where a reading holds, or when they are asked for (``priced``);
+    ``counted``: with its corners, its cards and its shots."""
     page = sheet.read(conn, fixture_id, at=at)
     if page is None:
         return None
-    found = reasons.readings(page)
-    holds = page.has_stats and page.kind != "friendly" and any(r.why_not is None for r in found)
-    board = prices.read(conn, fixture_id, at=at) if holds or priced else Board()
+    found = (*reasons.readings(page), *(counts.readings(page) if counted else ()))
+    held = [r for r in found if r.why_not is None and page.kind != "friendly"]
+    asked = counted and (priced or any(r.idea.apart and counts.of_the_count(r) and counts.readable(page, r.idea) for r in held))
+    board = prices.read(conn, fixture_id, at=at, counts=counts.UNITS if asked else ()) if asked or priced or (page.has_stats and held) else Board()
     return Look(page, board, choose.decide(found, page, board, at=at))
 
 
@@ -138,7 +158,7 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
     if seen.sheet.kickoff_at - at >= LEAST_NOTICE:
         families = {h.family for h in standing.values()}
         room = cat.PER_MATCH - len(standing)
-        for c in sorted((c for c in seen.choices if c.outcome != "sin_pick" and (c.idea.name, c.outcome) not in known), key=lambda c: -c.strength):
+        for c in sorted((c for c in seen.choices if c.outcome != "sin_pick" and (c.idea.name, c.outcome) not in known), key=lambda c: (c.idea.apart, -c.strength)):
             if c.outcome == "pick" and (room <= 0 or c.idea.family in families):
                 continue
             kept = answers.content(c, seen.sheet)
@@ -149,10 +169,14 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
             if c.outcome == "pick":
                 room -= 1
                 families.add(c.idea.family)
-    reading_id = store.save_reading(conn, seen.sheet, seen.choices, code_version=code_version, force=bool(new))
-    report.readings += reading_id is not None
+    read: dict[str, int | None] = {}
+    for version in cat.VERSIONS:  # each catalogue is a reading of its own
+        if of := [c for c in seen.choices if c.idea.version == version]:
+            read[version] = store.save_reading(conn, seen.sheet, of, version=version, code_version=code_version, force=any(c.idea.version == version for c, _ in new))
+            report.readings += read[version] is not None
     given: dict[str, int] = {}
     for c, kept in new:
+        reading_id = read[c.idea.version]
         assert reading_id is not None
         detail = reviews.state_of(c.reading, seen.sheet)
         pick_id = store.give(conn, reading_id, c, seen.sheet, kept, code_version=code_version, detail=detail)
@@ -210,7 +234,7 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
 
 def _one(conn: psycopg.Connection[Any], fixture_id: int, report: Report, *, at: datetime, code_version: str) -> None:
     held = store.held(conn, fixture_id)
-    seen = look(conn, fixture_id, at=at, priced=bool(held))
+    seen = look(conn, fixture_id, at=at, priced=bool(held), counted=with_counts())
     if seen is None:
         return
     report.looked += 1
