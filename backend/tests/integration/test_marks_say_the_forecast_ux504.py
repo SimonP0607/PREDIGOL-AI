@@ -102,7 +102,7 @@ def test_the_goals_without_a_price_are_the_ones_the_page_states(world: World, se
     goals(world, seed, "A", "OU", {"Over": "0.620000", "Under": "0.380000"})
     goals(world, seed, "A", "BTTS", {"Yes": "0.560000", "No": "0.440000"})
     fits = {("OU", Decimal("2.5")): Stored(1, "OU", 2.5, {"Over": (0.02, 0.46)}, NOW), ("BTTS", Decimal(0)): Stored(2, "BTTS", 0, {"Yes": (0.01, 0.6)}, NOW)}
-    monkeypatch.setattr(forecast_service, "_nomarket_champions", lambda conn, at: fits)
+    monkeypatch.setattr(forecast_service, "_nomarket_champions", lambda conn, fixture_id, rows, at: fits)
     assert said(marks("A")) == page(world, "A") == {}
     monkeypatch.setenv(forecast_service.NOMARKET_SWITCH, "on")
     shown = page(world, "A")

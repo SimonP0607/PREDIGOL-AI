@@ -1,0 +1,814 @@
+{
+ "measured_at": "2026-12-28T03:30+00:00",
+ "window": [
+  "2025-12-28",
+  "2026-12-27"
+ ],
+ "limits": {
+  "matches": 60,
+  "ratio": 0.05,
+  "errors": 2.5
+ },
+ "quiet": [
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 4,
+   "league": 78,
+   "matches": 297,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5682,
+     "happened": 0.6566,
+     "error": 0.0286
+    },
+    "No": {
+     "said": 0.4318,
+     "happened": 0.3434,
+     "error": 0.0286
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 22,
+   "league": 88,
+   "matches": 308,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5752,
+     "happened": 0.6461,
+     "error": 0.0281
+    },
+    "No": {
+     "said": 0.4248,
+     "happened": 0.3539,
+     "error": 0.0281
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 41,
+   "league": 129,
+   "matches": 631,
+   "outcomes": {
+    "Yes": {
+     "said": 0.4504,
+     "happened": 0.3914,
+     "error": 0.0197
+    },
+    "No": {
+     "said": 0.5496,
+     "happened": 0.6086,
+     "error": 0.0197
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 87,
+   "league": 12,
+   "matches": 141,
+   "outcomes": {
+    "Yes": {
+     "said": 0.4398,
+     "happened": 0.3333,
+     "error": 0.0416
+    },
+    "No": {
+     "said": 0.5602,
+     "happened": 0.6667,
+     "error": 0.0416
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 145,
+   "league": 172,
+   "matches": 256,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5083,
+     "happened": 0.4297,
+     "error": 0.0311
+    },
+    "No": {
+     "said": 0.4917,
+     "happened": 0.5703,
+     "error": 0.0311
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 152,
+   "league": 207,
+   "matches": 224,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5883,
+     "happened": 0.6875,
+     "error": 0.0328
+    },
+    "No": {
+     "said": 0.4117,
+     "happened": 0.3125,
+     "error": 0.0328
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 245,
+   "league": 185,
+   "matches": 78,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5355,
+     "happened": 0.3846,
+     "error": 0.0562
+    },
+    "No": {
+     "said": 0.4645,
+     "happened": 0.6154,
+     "error": 0.0562
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 256,
+   "league": 308,
+   "matches": 332,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5349,
+     "happened": 0.6084,
+     "error": 0.0273
+    },
+    "No": {
+     "said": 0.4651,
+     "happened": 0.3916,
+     "error": 0.0273
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 270,
+   "league": 43,
+   "matches": 549,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5579,
+     "happened": 0.6211,
+     "error": 0.0211
+    },
+    "No": {
+     "said": 0.4421,
+     "happened": 0.3789,
+     "error": 0.0211
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 288,
+   "league": 202,
+   "matches": 213,
+   "outcomes": {
+    "Yes": {
+     "said": 0.4299,
+     "happened": 0.338,
+     "error": 0.0338
+    },
+    "No": {
+     "said": 0.5701,
+     "happened": 0.662,
+     "error": 0.0338
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 4,
+   "league": 78,
+   "matches": 297,
+   "outcomes": {
+    "Over": {
+     "said": 0.5773,
+     "happened": 0.6768,
+     "error": 0.0283
+    },
+    "Under": {
+     "said": 0.4227,
+     "happened": 0.3232,
+     "error": 0.0283
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 27,
+   "league": 103,
+   "matches": 232,
+   "outcomes": {
+    "Over": {
+     "said": 0.5829,
+     "happened": 0.6638,
+     "error": 0.0321
+    },
+    "Under": {
+     "said": 0.4171,
+     "happened": 0.3362,
+     "error": 0.0321
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 41,
+   "league": 129,
+   "matches": 631,
+   "outcomes": {
+    "Over": {
+     "said": 0.3943,
+     "happened": 0.3265,
+     "error": 0.0193
+    },
+    "Under": {
+     "said": 0.6057,
+     "happened": 0.6735,
+     "error": 0.0193
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 50,
+   "league": 240,
+   "matches": 193,
+   "outcomes": {
+    "Over": {
+     "said": 0.4702,
+     "happened": 0.3368,
+     "error": 0.0356
+    },
+    "Under": {
+     "said": 0.5298,
+     "happened": 0.6632,
+     "error": 0.0356
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 67,
+   "league": 288,
+   "matches": 233,
+   "outcomes": {
+    "Over": {
+     "said": 0.4194,
+     "happened": 0.309,
+     "error": 0.0319
+    },
+    "Under": {
+     "said": 0.5806,
+     "happened": 0.691,
+     "error": 0.0319
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 107,
+   "league": 46,
+   "matches": 118,
+   "outcomes": {
+    "Over": {
+     "said": 0.6471,
+     "happened": 0.7712,
+     "error": 0.0434
+    },
+    "Under": {
+     "said": 0.3529,
+     "happened": 0.2288,
+     "error": 0.0434
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 152,
+   "league": 207,
+   "matches": 224,
+   "outcomes": {
+    "Over": {
+     "said": 0.5932,
+     "happened": 0.683,
+     "error": 0.0325
+    },
+    "Under": {
+     "said": 0.4068,
+     "happened": 0.317,
+     "error": 0.0325
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 156,
+   "league": 233,
+   "matches": 305,
+   "outcomes": {
+    "Over": {
+     "said": 0.432,
+     "happened": 0.3574,
+     "error": 0.0281
+    },
+    "Under": {
+     "said": 0.568,
+     "happened": 0.6426,
+     "error": 0.0281
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 206,
+   "league": 244,
+   "matches": 169,
+   "outcomes": {
+    "Over": {
+     "said": 0.5446,
+     "happened": 0.4379,
+     "error": 0.038
+    },
+    "Under": {
+     "said": 0.4554,
+     "happened": 0.5621,
+     "error": 0.038
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 266,
+   "league": 887,
+   "matches": 334,
+   "outcomes": {
+    "Over": {
+     "said": 0.4283,
+     "happened": 0.3563,
+     "error": 0.0268
+    },
+    "Under": {
+     "said": 0.5717,
+     "happened": 0.6437,
+     "error": 0.0268
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 270,
+   "league": 43,
+   "matches": 549,
+   "outcomes": {
+    "Over": {
+     "said": 0.5537,
+     "happened": 0.6193,
+     "error": 0.021
+    },
+    "Under": {
+     "said": 0.4463,
+     "happened": 0.3807,
+     "error": 0.021
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 285,
+   "league": 186,
+   "matches": 233,
+   "outcomes": {
+    "Over": {
+     "said": 0.4457,
+     "happened": 0.3519,
+     "error": 0.0323
+    },
+    "Under": {
+     "said": 0.5543,
+     "happened": 0.6481,
+     "error": 0.0323
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 287,
+   "league": 200,
+   "matches": 251,
+   "outcomes": {
+    "Over": {
+     "said": 0.4566,
+     "happened": 0.3665,
+     "error": 0.0313
+    },
+    "Under": {
+     "said": 0.5434,
+     "happened": 0.6335,
+     "error": 0.0313
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 288,
+   "league": 202,
+   "matches": 213,
+   "outcomes": {
+    "Over": {
+     "said": 0.3952,
+     "happened": 0.2864,
+     "error": 0.0332
+    },
+    "Under": {
+     "said": 0.6048,
+     "happened": 0.7136,
+     "error": 0.0332
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 303,
+   "league": 380,
+   "matches": 114,
+   "outcomes": {
+    "Over": {
+     "said": 0.5959,
+     "happened": 0.7193,
+     "error": 0.0451
+    },
+    "Under": {
+     "said": 0.4041,
+     "happened": 0.2807,
+     "error": 0.0451
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 311,
+   "league": 435,
+   "matches": 372,
+   "outcomes": {
+    "Over": {
+     "said": 0.4977,
+     "happened": 0.4247,
+     "error": 0.0257
+    },
+    "Under": {
+     "said": 0.5023,
+     "happened": 0.5753,
+     "error": 0.0257
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 313,
+   "league": 492,
+   "matches": 310,
+   "outcomes": {
+    "Over": {
+     "said": 0.602,
+     "happened": 0.6839,
+     "error": 0.0274
+    },
+    "Under": {
+     "said": 0.398,
+     "happened": 0.3161,
+     "error": 0.0274
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v1",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 320,
+   "league": 943,
+   "matches": 375,
+   "outcomes": {
+    "Over": {
+     "said": 0.5138,
+     "happened": 0.448,
+     "error": 0.0256
+    },
+    "Under": {
+     "said": 0.4862,
+     "happened": 0.552,
+     "error": 0.0256
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "1X2",
+   "line": 0.0,
+   "competition": 1,
+   "league": 39,
+   "matches": 370,
+   "outcomes": {
+    "Home": {
+     "said": 0.4288,
+     "happened": 0.3946,
+     "error": 0.0243
+    },
+    "Draw": {
+     "said": 0.2437,
+     "happened": 0.3135,
+     "error": 0.0222
+    },
+    "Away": {
+     "said": 0.3275,
+     "happened": 0.2919,
+     "error": 0.0231
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "1X2",
+   "line": 0.0,
+   "competition": 22,
+   "league": 88,
+   "matches": 308,
+   "outcomes": {
+    "Home": {
+     "said": 0.4584,
+     "happened": 0.3896,
+     "error": 0.0264
+    },
+    "Draw": {
+     "said": 0.2336,
+     "happened": 0.2727,
+     "error": 0.024
+    },
+    "Away": {
+     "said": 0.308,
+     "happened": 0.3377,
+     "error": 0.0246
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "1X2",
+   "line": 0.0,
+   "competition": 305,
+   "league": 387,
+   "matches": 126,
+   "outcomes": {
+    "Home": {
+     "said": 0.411,
+     "happened": 0.3016,
+     "error": 0.0394
+    },
+    "Draw": {
+     "said": 0.2242,
+     "happened": 0.3095,
+     "error": 0.0369
+    },
+    "Away": {
+     "said": 0.3649,
+     "happened": 0.3889,
+     "error": 0.0387
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "1X2",
+   "line": 0.0,
+   "competition": 308,
+   "league": 417,
+   "matches": 139,
+   "outcomes": {
+    "Home": {
+     "said": 0.3709,
+     "happened": 0.3094,
+     "error": 0.0381
+    },
+    "Draw": {
+     "said": 0.2506,
+     "happened": 0.2086,
+     "error": 0.0366
+    },
+    "Away": {
+     "said": 0.3786,
+     "happened": 0.482,
+     "error": 0.0385
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 40,
+   "league": 128,
+   "matches": 507,
+   "outcomes": {
+    "Yes": {
+     "said": 0.406,
+     "happened": 0.4813,
+     "error": 0.0217
+    },
+    "No": {
+     "said": 0.594,
+     "happened": 0.5187,
+     "error": 0.0217
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 206,
+   "league": 244,
+   "matches": 169,
+   "outcomes": {
+    "Yes": {
+     "said": 0.5889,
+     "happened": 0.4911,
+     "error": 0.0378
+    },
+    "No": {
+     "said": 0.4111,
+     "happened": 0.5089,
+     "error": 0.0378
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "BTTS",
+   "line": 0.0,
+   "competition": 300,
+   "league": 368,
+   "matches": 96,
+   "outcomes": {
+    "Yes": {
+     "said": 0.6303,
+     "happened": 0.4896,
+     "error": 0.049
+    },
+    "No": {
+     "said": 0.3697,
+     "happened": 0.5104,
+     "error": 0.049
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 50,
+   "league": 240,
+   "matches": 193,
+   "outcomes": {
+    "Over": {
+     "said": 0.4339,
+     "happened": 0.3368,
+     "error": 0.0355
+    },
+    "Under": {
+     "said": 0.5661,
+     "happened": 0.6632,
+     "error": 0.0355
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 206,
+   "league": 244,
+   "matches": 169,
+   "outcomes": {
+    "Over": {
+     "said": 0.5857,
+     "happened": 0.4379,
+     "error": 0.0377
+    },
+    "Under": {
+     "said": 0.4143,
+     "happened": 0.5621,
+     "error": 0.0377
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 270,
+   "league": 43,
+   "matches": 549,
+   "outcomes": {
+    "Over": {
+     "said": 0.5629,
+     "happened": 0.6193,
+     "error": 0.0211
+    },
+    "Under": {
+     "said": 0.4371,
+     "happened": 0.3807,
+     "error": 0.0211
+    }
+   }
+  },
+  {
+   "version": "outcome-cal-v2",
+   "market": "OU",
+   "line": 2.5,
+   "competition": 280,
+   "league": 138,
+   "matches": 375,
+   "outcomes": {
+    "Over": {
+     "said": 0.4293,
+     "happened": 0.4987,
+     "error": 0.0254
+    },
+    "Under": {
+     "said": 0.5707,
+     "happened": 0.5013,
+     "error": 0.0254
+    }
+   }
+  }
+ ]
+}

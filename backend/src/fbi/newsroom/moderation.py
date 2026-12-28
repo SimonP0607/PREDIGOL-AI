@@ -10,7 +10,8 @@ THE PRIVATE QUEUE. A story goes to ``en_moderacion`` (a new version; hidden from
 
 * ``texto_lesion`` - it has an own text and it is about an injury (a health datum is sensitive: Ley 1581 de 2012, art. 5);
 * ``salud_rechazado`` - a text was refused for a medical detail or a time off (the facts carry one: a person checks what may be said);
-* ``derechos_retirados`` - it has an own text and no source of it may publish a summary any more.
+* ``derechos_retirados`` - it has an own text and no source of it may publish a summary any more;
+* ``lectura_a_mano`` - somebody read it against its pages and its words say something else (IA-616: ``scripts.ia_general_news hold``).
 
 WITHDRAWAL AT A REQUEST, WITH A REGISTER. The owner records who asked (a kind, never a person's contact) and why, and withdraws the story:
 a new version ``retirada`` (only the owner withdraws: a CHECK of 0146) and a row of ``news.moderation_log``. Putting it back is another
@@ -37,6 +38,7 @@ RULES: Final[dict[str, str]] = {
     "texto_lesion": "texto propio de una lesión: revisar que diga solo el estado, la fuente y la fecha",
     "salud_rechazado": "un texto se rechazó por un detalle médico o un plazo: revisar qué puede decirse",
     "derechos_retirados": "tiene texto propio y ninguna de sus fuentes permite ya publicar un resumen",
+    "lectura_a_mano": "leída a mano, no dice lo que dicen sus páginas",
 }
 Requester = Literal["sistema", "titular_derechos", "persona_mencionada", "club", "medio", "dueno", "otro"]
 REQUESTERS: Final = ("sistema", "titular_derechos", "persona_mencionada", "club", "medio", "dueno", "otro")
