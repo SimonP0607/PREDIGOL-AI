@@ -13,7 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fbi.api.app import create_app
-from fbi.api.contracts.intelligence.profiles import Profile, ProfilePrivate
+from fbi.api.contracts.intelligence.base import Missing
+from fbi.api.contracts.intelligence.profiles import Profile, ProfilePrivate, TeamAvailability
 from fbi.api.contracts.intelligence.projection import leaks, to_public
 from fbi.api.deps import get_db
 from fbi.api.services import profiles
@@ -55,6 +56,26 @@ def test_a_clubs_profile(db: psycopg.Connection[Any], world: World) -> None:
     assert selection.state == "detectado"
     data = public_json(answer)
     assert "intelligence" not in data["team"] and "identity" not in data["team"]
+
+
+@pytest.mark.parametrize("covers", [False, None])
+def test_where_nobody_reports_the_absent_nobody_is_said_to_be_available(db: psycopg.Connection[Any], world: World, covers: bool | None) -> None:
+    """IA-613 (UX, 28-dec-2026): in the Super League of Indonesia, whose absences the provider does not report, every player read «Apto». 225 of the 242
+    competitions followed that day have no report."""
+    rival, ahead = world.rival_id, {"fixture_id": world.next_fixture_id}
+    asked = profiles._team_availability(db, rival, ahead, [], AT, own=99302)
+    assert isinstance(asked, TeamAvailability) and asked.unavailable.missing_reason == "sin_resultados", "where there is a report, an empty one says something"
+    if covers is None:
+        db.execute("DELETE FROM raw.league_coverage WHERE provider_league_id = 99101")
+    else:
+        db.execute("UPDATE raw.league_coverage SET injuries = %s WHERE provider_league_id = 99101", (covers,))
+    none = profiles._team_availability(db, rival, ahead, [], AT, own=99302)
+    assert isinstance(none, Missing) and none.missing_reason == "sin_cobertura"
+    striker = profiles.build_player(db, world.striker_id, at=AT).player
+    assert striker is not None
+    assert (striker.availability.status, striker.availability.basis) == ("duda", "un_medio"), "what an outlet says of him still counts"  # type: ignore[union-attr]
+    club = profiles.build_team(db, world.club_id, at=AT).team
+    assert club is not None and [e.name for e in club.availability.unavailable.items] == ["B. Ejemplo", "J. Ejemplo"]  # type: ignore[union-attr]
 
 
 def test_availability_states_its_basis_and_never_a_diagnosis(db: psycopg.Connection[Any], world: World) -> None:
