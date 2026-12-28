@@ -22,7 +22,7 @@ SAID = "Tomás Palacios pasó por el quirófano; su expareja pidió respeto para
 def test_the_second_look_says_first_what_the_page_leaves_open_and_who_is_private() -> None:
     order = list(g.CHECK_SCHEMA["properties"]["checks"]["items"]["required"])
     assert order.index("left_open") < order.index("headline_fault") and order.index("private") < order.index("headline_fault"), "asked before it judges"
-    assert g.CHECK_VERSIONS[-1] == g.CHECK_VERSION and len(set(g.CHECK_VERSIONS)) == 2, "what the first version cost this month still counts"
+    assert g.CHECK_VERSIONS[-1] == g.CHECK_VERSION and len(set(g.CHECK_VERSIONS)) == 3, "what the earlier versions cost this month still counts"
     got = g.parse_checks({"checks": [{**CHECK, "left_open": " null ", "accused": True, "private": ["Ana  Ejemplo", "", None]}, {**CHECK, "case_id": "C2"}]}, cases=["C1", "C2"])
     assert got is not None and (got["C1"].left_open, got["C1"].accused, got["C1"].private) == (None, True, ("Ana Ejemplo",))
     assert (got["C2"].left_open, got["C2"].accused, got["C2"].private) == (None, False, ()), "an answer without them is still read"

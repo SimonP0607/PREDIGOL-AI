@@ -123,7 +123,7 @@ def seen(cid: str, **changes: Any) -> dict[str, Any]:
 
 class Web:
     """The searches, the reader and the second look, scripted: each query gives its results once, each page has its entry by its title, and the second look
-    finds nothing wrong unless ``looks`` says so."""
+    finds nothing wrong unless ``looks`` says so - by the title of the page, or by the sentence it is asked about."""
 
     def __init__(self, results: Mapping[str, Sequence[SearchResult]], entries: Mapping[str, Mapping[str, Any]],
                  looks: Mapping[str, Mapping[str, Any] | None] | None = None) -> None:
@@ -131,6 +131,7 @@ class Web:
         self.read: list[str] = []
         self.looked: list[str] = []
         self.others: dict[str, list[str]] = {}
+        self.close: dict[str, list[str]] = {}
 
     def search(self, query: str) -> SearchAnswer:
         self.asked += 1
@@ -147,7 +148,8 @@ class Web:
         cases = json.loads(user)["cases"]
         self.looked.extend(c["page"]["title"] for c in cases)
         self.others.update({c["page"]["title"]: [o["outlet"] for o in c["told_by_others"]] for c in cases})
-        found = [(c["id"], self.looks.get(c["page"]["title"], {})) for c in cases]
+        self.close.update({c["page"]["title"]: sorted(c["too_close"]) for c in cases if "too_close" in c})
+        found = [(c["id"], self.looks.get(c["sentence"], self.looks.get(c["page"]["title"], {}))) for c in cases]
         return CallOutcome(LlmResult({"checks": [seen(cid, **x) for cid, x in found if x is not None]}, LlmUsage(900, 300), "fake", "big", 10), 1, "analysis",
                            "fake", "big", Decimal("0.01"))
 
@@ -256,6 +258,26 @@ def test_what_the_second_look_finds_routine_is_kept_and_shown_to_nobody(conn: ps
     assert (kept["hook"], kept["hook_first"], kept["hook_doubt"], kept["headline_right"]) == ("routine", "front_page", "Solo interesa a la afición de su club.", True)
 
 
+AGAIN = "Una operación deja a Tomás Palacios sin pretemporada, y a Estudiantes Ejemplo sin uno de sus defensores."
+
+
+@pytest.mark.parametrize(("second", "stands"), [({}, True), ({"sentence": "wrong", "sentence_fault": "No dice que sea defensor."}, False), (None, False)])
+def test_what_followed_the_page_too_closely_is_told_again_and_looked_at_again(conn: psycopg.Connection[Any], club: dict[str, int], second: dict[str, Any] | None,
+                                                                              stands: bool) -> None:
+    """IA-611: the new words are a new text, so nobody reads them before the second look has compared them with the page as well."""
+    title = "Palacios pasó por el quirófano"
+    w = Web({"es_bajas": [hit("radio.ejemplo.invalid", "a", title, text=str(OPERATED["claim"]))]}, {title: OPERATED},
+            {title: {"reworded_headline": "No se usa: el titular ya era nuestro", "reworded_sentence": AGAIN}, AGAIN: second})
+    c = go(conn, w).counts
+    assert w.close == {title: ["sentence"]} and w.looked == [title, title] and c["looks"] == 2, "its headline was ours: only the sentence is told again"
+    assert (c["told_again_stands"], c["told_again_does_not"], c["look_missing"]) == (int(stands), int(second not in ({}, None)), int(second is None)), dict(c)
+    story = conn.execute("SELECT headline_es, summary_es FROM news.stories WHERE story_key LIKE 'st-gen-%%' AND at >= %s", (AT,)).fetchall()
+    assert story == [(OPERATED["headline"], AGAIN) if stands else (None, None)], "with no words of our own it is shown to nobody"
+    row = conn.execute("SELECT claim, coalesce((attributes->>'copied')::boolean, false), attributes->>'claim_first' FROM ai.evidence "
+                       "WHERE attributes->>'scope' = 'general' AND retrieved_at = %s", (AT,)).fetchone()
+    assert row == ((AGAIN, False, OPERATED["claim"]) if stands else (OPERATED["claim"], True, None))
+
+
 def test_the_next_sweep_waits_its_hour_and_reads_only_what_is_new(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
     go(conn, FIRST)
     key = key_of(conn)
@@ -285,13 +307,36 @@ def test_a_notable_story_gets_its_headline_the_day_a_second_outlet_tells_it_and_
                                      "headline": "Zielinski toma las riendas de Quilmes Ejemplo", "stated_as": "reported"}})
     go(conn, again, at=later)
     now = conn.execute("SELECT headline_es, level FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", (key,)).fetchone()
-    assert now == ("Ricardo Zielinski, nuevo entrenador de Quilmes Ejemplo", "dos_origenes"), "the page that says it is official speaks for it"
+    assert now == ("Zielinski toma las riendas de Quilmes Ejemplo", "dos_origenes"), "the page the second look saw speaks for it, and the first one counts (IA-611)"
+    assert again.looked == ["Llega Zielinski"] and "Nuevo entrenador" not in FIRST.looked, "the one that waited for a second outlet was not looked at"
     third = AT + timedelta(hours=6)
     routine = Web({"es_ultima_hora": [hit("sinfirma.ejemplo.invalid", "zielinski-2", "Primer día", hours=1, at=third, text="Zielinski, en su estreno con el plantel de Quilmes Ejemplo.")]},
                   {"Primer día": {**FIRST.entries["Nuevo entrenador"], "claim": "Ricardo Zielinski dirigió su primera práctica en Quilmes Ejemplo.",
                                   "headline": "Zielinski ya entrena con Quilmes Ejemplo", "stated_as": "reported", "hook": "routine"}})
     go(conn, routine, at=third)
     assert one(conn, "SELECT headline_es FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", key) == now[0], "a headline does not go"
+
+
+def test_a_rule_that_changes_reaches_the_stories_of_these_days(conn: psycopg.Connection[Any], club: dict[str, int], monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-611: what a story shows follows the rules of today, also when no page of this sweep tells it; what is the same writes nothing."""
+    go(conn, FIRST)
+    key = key_of(conn)
+    asked = "SELECT version, headline_es, summary_es FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1"
+    first = conn.execute(asked, (key,)).fetchone()
+    empty = Web({}, {})
+    quiet = go(conn, empty, at=AT + timedelta(hours=3))
+    assert not [k for k in quiet.counts if k.startswith("said_again")] and conn.execute(asked, (key,)).fetchone() == first, "the same words: no version"
+    real = general.shown_words
+
+    def attributed(e: general.Entry) -> general.Shown | None:
+        w = real(e)
+        return None if w is None else general.Shown(f"{w.headline}, según el club", w.claim, w.headline_en, w.claim_en)
+    monkeypatch.setattr(general, "shown_words", attributed)
+    changed = go(conn, empty, at=AT + timedelta(hours=6))
+    assert changed.counts["said_again_new_version"] == 1
+    now = conn.execute(asked, (key,)).fetchone()
+    assert now == (first[0] + 1, f"{first[1]}, según el club", first[2])
+    assert not [k for k in go(conn, empty, at=AT + timedelta(hours=9)).counts if k.startswith("said_again")], "once"
 
 
 def test_the_front_page_of_one_outlet_nobody_knows_waits_for_a_second(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
@@ -303,7 +348,9 @@ def test_the_front_page_of_one_outlet_nobody_knows_waits_for_a_second(conn: psyc
                  {"Palacios, sin pretemporada": {**OPERATED, "headline": "Estudiantes Ejemplo pierde a Tomás Palacios para la pretemporada", "stated_as": "reported",
                                                  "claim": "Tomás Palacios no podrá trabajar con Estudiantes Ejemplo en enero: lo operaron."}})
     go(conn, second, at=later)
-    assert one(conn, "SELECT headline_es FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", key) == OPERATED["headline"]
+    assert lone.looked == [] and second.looked == ["Palacios, sin pretemporada"], "it is looked at the day the second outlet comes (IA-611)"
+    assert one(conn, "SELECT headline_es FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", key) == \
+        "Estudiantes Ejemplo pierde a Tomás Palacios para la pretemporada"
 
 
 def test_two_pages_that_cannot_both_be_true_leave_the_list_until_the_club_speaks(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:

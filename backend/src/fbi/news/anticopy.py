@@ -74,6 +74,26 @@ class Measured:
                 "problems": list(self.problems)}
 
 
+def shared_runs(ours: str | None, theirs: str | None, *, names: Iterable[str] = (), at_least: int = 3) -> list[str]:
+    """The runs of ``at_least`` words or more of our text that the source has too, folded, as they come; one made only of names and of common words is not
+    told, for a name is not a copy (IA-611: what the second look of the general news is told not to repeat)."""
+    own, pool = words(ours), set(ngrams(words(theirs), at_least))
+    named, out, start = _name_words(names), [], 0
+    grams = ngrams(own, at_least)
+    while start < len(grams):
+        if grams[start] not in pool:
+            start += 1
+            continue
+        end = start
+        while end + 1 < len(grams) and grams[end + 1] in pool:
+            end += 1
+        run = tuple(own[start:end + at_least])
+        if not _only_names(run, named):
+            out.append(" ".join(run))
+        start = end + 1
+    return out
+
+
 def _name_words(names: Iterable[str]) -> set[str]:
     return {w for n in names for w in words(n)}
 
@@ -119,4 +139,4 @@ def measure(*, headline: str, body: str, titles: Sequence[str], sources: Sequenc
     return Measured(run, shared, best3, is_title, tuple(dict.fromkeys(problems)))
 
 
-__all__ = ["THRESHOLDS", "VERSION", "Measured", "N", "longest_run", "measure", "ngrams", "words"]
+__all__ = ["THRESHOLDS", "VERSION", "Measured", "N", "longest_run", "measure", "ngrams", "shared_runs", "words"]
