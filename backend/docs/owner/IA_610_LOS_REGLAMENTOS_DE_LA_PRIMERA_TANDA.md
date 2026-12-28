@@ -31,6 +31,10 @@ Quedan escritas con su fuente, y la tabla las cuenta: Crotone (−6), Edinburgh 
 - También en temporadas pasadas, cuando el reglamento era el mismo. En la Primera Federación de 2025-26, el quinto puesto de Real Madrid Castilla solo sale si se vuelve a comparar a los dos que quedan empatados tras un triple empate.
 - Los PDF se leyeron por un lector de páginas, y no guardó el original: no llevan huella (`sha256`). Tres eran imágenes y se leyeron con reconocimiento de texto.
 
+## De paso, LaLiga y Segunda
+
+Cuando empatan tres o más, las normas de la RFEF comparan a todos entre sí. Si dos siguen igualados, se comparan solo sus dos partidos. Así lo hizo la propia RFEF en la Primera Federación de 2025-26, con el mismo texto. Nuestras reglas de LaLiga y de Segunda se quedaban con la tabla de los tres; sus versiones nuevas (`v3` y `v2`) lo corrigen. Las nueve temporadas que tenemos de LaLiga dan la misma tabla con las dos lecturas: el cambio solo se notará si se repite un empate así.
+
 ## Qué falta
 
 - Las 18 que no están activas tienen fecha en `review_calendar.yaml`: del 29-dic al 5-ene.
