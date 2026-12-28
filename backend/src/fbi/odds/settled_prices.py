@@ -111,6 +111,15 @@ def settled_before(now: datetime) -> date:
     return _month(_month(yesterday) - timedelta(days=1))
 
 
+def in_the_copy(copy: str, month: date) -> bool:
+    """Whether a copy of the database, told by its name (``predigol-20270101T041657Z``), was made once the month was over, and so holds every row of it (OPS-042)."""
+    try:
+        made = datetime.strptime(copy, "predigol-%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return False
+    return made.date() >= _next(month)
+
+
 def is_settled(kickoff_at: datetime, now: datetime) -> bool:
     """Whether the prices of a match with this kick-off may have been reduced to the last ones."""
     return kickoff_at.astimezone(UTC).date() < settled_before(now)
@@ -315,6 +324,23 @@ def _drop_the_old(conn: psycopg.Connection[Any], part: _Part) -> None:
     for name, looks in _all(conn, f"SELECT indexname, {shape} FROM pg_indexes WHERE schemaname = 'market' AND tablename = %s", (part.name,)):
         if names.get(str(looks), str(name)) != str(name):
             conn.execute(sql.SQL("ALTER INDEX {} RENAME TO {}").format(sql.Identifier("market", str(name)), sql.Identifier(names[str(looks)])))
+
+
+def sweep(conn: psycopg.Connection[Any], *, say: Say = print) -> list[str]:
+    """The old tables a run left behind because it was cut short between the change of table and the drop: the month is written down as done in the change itself, so no
+    run would look at it again, and gigabytes would stay with it (OPS-042). Only of a month whose new table is in its place."""
+    _alone(conn)
+    left = []
+    for series in SERIES:
+        for (name,) in _all(conn, """
+                SELECT left(g.relname, -5) FROM pg_class g JOIN pg_class c ON c.relnamespace = g.relnamespace AND c.relname = left(g.relname, -5)
+                  JOIN pg_inherits i ON i.inhrelid = c.oid AND i.inhparent = %s::regclass
+                 WHERE g.relnamespace = 'market'::regnamespace AND g.relkind = 'r' AND NOT g.relispartition AND g.relname ~ %s ORDER BY 1""",
+                (f"market.{series.name}", f"^{series.name}_[0-9]{{4}}_[0-9]{{2}}_gone$")):
+            part = _part(conn, series, date(int(name[-7:-3]), int(name[-2:]), 1))
+            _patiently(conn, f"market.{part.name}", partial(_drop_the_old, conn, part), say=say)
+            left.append(f"market.{part.name}_gone")
+    return left
 
 
 def reduce_month(conn: psycopg.Connection[Any], series: Series, month: date, *, confirm: bool, backup: str = "", version: str = "", say: Say = print) -> MonthReport:

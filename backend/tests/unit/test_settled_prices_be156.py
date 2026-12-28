@@ -42,6 +42,15 @@ def test_every_series_cites_by_the_whole_key_of_a_price() -> None:
             assert column in series.cited, f"{series.name}: a cited price is told by its key and its moment"
 
 
+@pytest.mark.parametrize(("copy", "month", "has_it"), [
+    ("predigol-20270101T041657Z", date(2026, 11, 1), True), ("predigol-20270101T041657Z", date(2026, 12, 1), True),
+    ("predigol-20261201T041657Z", date(2026, 11, 1), True), ("predigol-20261130T235959Z", date(2026, 11, 1), False),  # one more day of November was to come
+    ("predigol-20270101T041657Z-auto-1a2b3c4", date(2026, 11, 1), False), ("", date(2026, 11, 1), False), ("predigol-", date(2026, 11, 1), False),
+])
+def test_a_month_is_in_a_copy_made_once_it_was_over(copy: str, month: date, has_it: bool) -> None:
+    assert sp.in_the_copy(copy, month) is has_it
+
+
 @pytest.mark.parametrize(("hour", "left"), [
     ((2, 49), 0), ((2, 50), 165), ((5, 30), 5), ((5, 35), 0), ((13, 0), 0),
 ])
@@ -82,7 +91,16 @@ def _night(box: Sandbox, *args: str) -> tuple[int, list[str]]:
 class TestTheNight:
     def test_the_maintenance_says_that_it_is_done_before_the_prices_begin(self, maintenance: Sandbox) -> None:
         assert _night(maintenance) == (0, ["ping https://hc.test/maint/start", "all --confirm --backups /backups", "ping https://hc.test/maint",
-                                           "prices --confirm --backups /backups"])
+                                           "prices --confirm --backups /backups --year-copy "])
+
+    @pytest.mark.parametrize(("proof", "name"), [
+        ('{"dump": "predigol-20270101T041657Z", "verified_at": "2027-01-01T04:48:08Z"}', "predigol-20270101T041657Z"),
+        ('{"dump": "predigol-20270101T041657Z"}', ""), ("torn", ""),
+    ])
+    def test_it_says_which_copy_is_kept_for_a_year(self, maintenance: Sandbox, proof: str, name: str) -> None:
+        maintenance.state.mkdir(parents=True, exist_ok=True)
+        (maintenance.state / "offsite-monthly.json").write_text(proof)
+        assert _night(maintenance)[1][-1] == f"prices --confirm --backups /backups --year-copy {name}", "only one that was checked there"
 
     def test_what_fails_there_is_not_the_maintenance(self, maintenance: Sandbox) -> None:
         (maintenance.root / "fails-prices").touch()
@@ -93,7 +111,8 @@ class TestTheNight:
     def test_a_maintenance_that_failed_leaves_the_prices_for_another_night(self, maintenance: Sandbox) -> None:
         (maintenance.root / "fails-all").touch()
         code, notes = _night(maintenance)
-        assert code != 0 and "ping https://hc.test/maint/fail" in notes and not [n for n in notes if n.startswith("prices")]
+        assert code != 0 and not [n for n in notes if n.startswith("prices")]
+        assert notes[2:] == ["ping https://hc.test/maint/fail", "he is told: El mantenimiento de la noche falló. La página sigue igual. Díselo a Seguridad."], "once"
 
     def test_the_rehearsal_of_the_night_copies_no_month(self, maintenance: Sandbox) -> None:
         assert _night(maintenance, "--dry-run")[1][-2:] == ["all --backups /backups", "ping https://hc.test/maint"]

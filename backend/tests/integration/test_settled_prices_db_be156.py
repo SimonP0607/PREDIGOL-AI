@@ -181,6 +181,42 @@ def test_a_month_written_while_it_is_copied_is_left_alone(w: World, monkeypatch:
     assert (w.m1, 0, "Over", "1.790", KO1 - H) in w.rows("odds_quotes")
 
 
+def test_the_old_table_of_a_run_that_was_cut_short_goes_with_the_next(w: World, migrated_database: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                      capsys: pytest.CaptureFixture[str]) -> None:
+    """OPS-042: the change writes the month down as done, so between it and the drop nothing else would ever look for what is left."""
+    _prices(w, w.quote)
+    drop, seen = sp._drop_the_old, []
+
+    def the_server_goes_off(conn: Any, part: Any) -> None:
+        seen.append(part.name)
+        if len(seen) == 2:
+            raise KeyboardInterrupt
+        drop(conn, part)
+
+    monkeypatch.setattr(sp, "_drop_the_old", the_server_goes_off)
+    with pytest.raises(KeyboardInterrupt):
+        sp.reduce_month(w.owner, sp.QUOTES, MARCH, confirm=True, say=lambda _: None)
+    monkeypatch.setattr(sp, "_drop_the_old", drop)
+    names = "SELECT indexname FROM pg_indexes WHERE schemaname = 'market' AND tablename = 'odds_quotes_2025_03' ORDER BY 1"
+    assert sp.months(w.owner, sp.QUOTES, now=NOW) == [] and w.rows("odds_quotes") == _kept(w)
+    w.owner.execute("CREATE TABLE market.odds_quotes_2025_02_gone (id bigint)")  # nothing in its place: it is nobody's leftover, and it stays
+    monkeypatch.setattr(db_maintenance, "clock_now", lambda: NOW)
+    monkeypatch.setenv("FBI_ODDS_SETTLED", "last")
+    (tmp_path / "predigol-x.json").write_text(json.dumps({"created_at": datetime.now(UTC).isoformat()}))
+    (tmp_path / "predigol-x.dump").touch()
+    try:
+        assert db_maintenance.cmd_prices(confirm=False, backups=tmp_path, url=migrated_database) == 0
+        assert w.owner.execute("SELECT to_regclass('market.odds_quotes_2025_03_gone') IS NOT NULL").fetchone() == (True,), "a rehearsal touches nothing"
+        capsys.readouterr()
+        assert db_maintenance.cmd_prices(confirm=True, backups=tmp_path, year_copy="predigol-20250401T041900Z", url=migrated_database) == 0
+        assert "market.odds_quotes_2025_03_gone, left by a run that was cut short, is gone" in capsys.readouterr().out
+        assert w.owner.execute("SELECT to_regclass('market.odds_quotes_2025_03_gone'), to_regclass('market.odds_quotes_2025_02_gone') IS NOT NULL").fetchone() == (None, True)
+    finally:
+        w.owner.execute("DROP TABLE market.odds_quotes_2025_02_gone")
+    assert w.rows("odds_quotes") == _kept(w)
+    assert not [r for r in w.owner.execute(names).fetchall() if "kept" in str(r[0])], "its indexes have the names of always"
+
+
 def test_a_reader_is_never_kept_waiting(w: World, migrated_database: str, monkeypatch: pytest.MonkeyPatch) -> None:
     _prices(w, w.quote)
     monkeypatch.setattr(sp, "SWAP_TRIES", 2)
@@ -250,8 +286,8 @@ def test_the_maintenance_asks_for_the_owners_word_and_a_copy_of_today(w: World, 
     monkeypatch.setattr(db_maintenance, "clock_now", lambda: at["now"])
     monkeypatch.setattr("scripts.db_maintenance.time.sleep", waited.append)
 
-    def run(*, confirm: bool) -> tuple[int, str]:
-        code = db_maintenance.cmd_prices(confirm=confirm, backups=tmp_path, url=migrated_database)
+    def run(*, confirm: bool, year_copy: str = "predigol-20250401T041900Z") -> tuple[int, str]:
+        code = db_maintenance.cmd_prices(confirm=confirm, backups=tmp_path, year_copy=year_copy, url=migrated_database)
         said = capsys.readouterr()
         return code, said.out + said.err
 
@@ -264,6 +300,9 @@ def test_the_maintenance_asks_for_the_owners_word_and_a_copy_of_today(w: World, 
     assert code == 1 and "no verified backup" in said and len(w.rows("odds_quotes")) == 19
     (tmp_path / "predigol-x.json").write_text(json.dumps({"created_at": datetime.now(UTC).isoformat()}))
     (tmp_path / "predigol-x.dump").touch()
+    for copy in ("", "predigol-20250301T041900Z"):  # none, or one of when March was beginning: what goes would be in no copy that lasts (OPS-042)
+        code, said = run(confirm=True, year_copy=copy)
+        assert code == 1 and "REFUSED - 2025-03: not in a copy kept for a year" in said and len(w.rows("odds_quotes")) == 19
     at["now"] = NOW.replace(hour=3, minute=0)
     code, said = run(confirm=True)
     assert code == 0 and "the copies of the day are being made" in said and waited == [] and len(w.rows("odds_quotes")) == 19

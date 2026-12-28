@@ -42,6 +42,9 @@ mira cuatro semanas atrás. Y la copia del día 1, que se guarda doce meses, tie
 3. La nueva ocupa el sitio de la vieja en un instante y la vieja se borra: el disco queda libre en ese momento. Si alguien está leyendo, espera cuatro segundos como mucho y lo
    intenta más tarde. Si alguien la escribió mientras se copiaba, no cambia nada.
 
+**Antes de empezar mira que cada mes esté en una copia de las que se guardan un año** (la del día 1, comprobada fuera del servidor: `state/offsite-monthly.json`). Si no está, no
+toca nada y el dueño recibe el mensaje (OPS-042). Y si un corte dejó una tabla vieja sin borrar, la noche siguiente la borra.
+
 Cada mes deja su línea en `audit.storage_cleanups`, con las filas que se fueron y las que quedan. Tres millones de filas tardan un cuarto de minuto en una máquina de pruebas. Si algo
 falla, el dueño recibe un mensaje y la noche siguiente lo intenta otra vez.
 

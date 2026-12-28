@@ -178,7 +178,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 |---|---|
 | `predigolctl status` / `health` | contenedores, versiones y veredicto del monitor / el monitor, ahora |
 | `predigolctl logs worker` | logs en vivo de un servicio |
-| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
+| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora; si la última copia ya pasó hoy no la repite: con su nombre, sí |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
@@ -301,7 +301,7 @@ que borran después. Las pone el dueño (quitarlas exige un token de administrac
 `bin/offsite-tiers.sh` decide los niveles de un volcado solo por su nombre. `backup.sh` cifra con la clave **pública**
 `age`, sube a cada nivel, comprueba el tamaño allí y solo entonces marca la copia como verificada
 (`offsite.verified_at` en su `.json`, y `state/offsite.json`, que es la prueba que queda cuando el volcado rota: con varios
-despliegues al día, el del temporizador sale del disco en unas horas, SEG-013); **nunca borra nada fuera** (el candado lo
+despliegues al día, el del temporizador sale del disco en unas horas, SEG-013; la de la copia del día 1, que se guarda un año, queda aparte en `state/offsite-monthly.json`); **nunca borra nada fuera** (el candado lo
 rechazaría) y avisa si encuentra una copia mucho más vieja que su nivel (falta la regla de caducidad). El `.json` que viaja
 con el volcado lleva el sha256 del fichero cifrado: quien lo baja lo prueba antes de descifrar.
 

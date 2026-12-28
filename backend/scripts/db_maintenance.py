@@ -31,8 +31,8 @@ audit.storage_cleanups with the rows removed, and refused when the newest verifi
 PRICES keeps, of the matches of a month that has another whole month behind it, the last price before the kick-off of every house, market and line
 (``fbi.odds.settled_prices``, BE-156): each month of market.odds_quotes and market.odds_snapshots is copied without the other readings and the copy
 takes its place. It is not part of ``all``: on the 2nd of a month it can take half an hour, and bin/maint.sh runs it apart, once the maintenance has
-said that it is done. Only with FBI_ODDS_SETTLED=last, the owner's word, with a verified backup of that day, and once the copies of the day are over
-(05:35 UTC: the timer comes five minutes before, and it waits for them).
+said that it is done. Only with FBI_ODDS_SETTLED=last, the owner's word, with a verified backup of that day, with every month it empties in a copy kept for a
+year off the server (--year-copy, the one of the 1st), and once the copies of the day are over (05:35 UTC: the timer comes five minutes before, and it waits for them).
 
 Exit status: 0 done (or nothing to do), 1 refused or failed, 2 usage error.
 """
@@ -176,12 +176,16 @@ A_WHILE = timedelta(minutes=10)
 """How long the prices wait for the copies of the day to be over; asked for earlier than that, they are left for another time."""
 
 
-def cmd_prices(*, confirm: bool, backups: Path, url: str | None = None) -> int:
-    """Without ``confirm``, the rehearsal: each month is copied, checked and measured, and nothing is left behind."""
+def cmd_prices(*, confirm: bool, backups: Path, year_copy: str = "", url: str | None = None) -> int:
+    """Without ``confirm``, the rehearsal: each month is copied, checked and measured, and nothing is left behind. ``year_copy``: the name of the newest copy kept for a
+    year off the server, checked there."""
     if confirm and not settled_prices.on():
         print(f"prices: {settled_prices.SWITCH} is not «last»: nothing to do")
         return 0
     with psycopg.connect(url or settings.database.psycopg_url, autocommit=True, options="-c statement_timeout=600000") as conn:
+        if confirm:
+            for name in settled_prices.sweep(conn):
+                print(f"prices: {name}, left by a run that was cut short, is gone")
         todo = [(series, month) for series in settled_prices.SERIES for month in settled_prices.months(conn, series, now=clock_now())]
         if not todo:
             print("prices: no month to reduce")
@@ -192,7 +196,10 @@ def cmd_prices(*, confirm: bool, backups: Path, url: str | None = None) -> int:
             if newest is None or datetime.now(UTC) - newest > BACKUP_MAX_AGE:
                 print(f"prices: REFUSED - no verified backup in the last 26 h in {backups}", file=sys.stderr)
                 return 1
-            label = f"newest backup {newest.isoformat()}"
+            label = f"newest backup {newest.isoformat()}; {year_copy}, kept for a year"
+            if missing := sorted({f"{month:%Y-%m}" for _, month in todo if not settled_prices.in_the_copy(year_copy, month)}):
+                print(f"prices: REFUSED - {', '.join(missing)}: not in a copy kept for a year off the server (the newest: {year_copy or 'none'})", file=sys.stderr)
+                return 1
             left = settled_prices.copies_left(clock_now())
             if left > A_WHILE:
                 print(f"prices: not now, the copies of the day are being made: they are over in {left.total_seconds() / 60:.0f} minutes")
@@ -214,9 +221,10 @@ def main() -> int:
     parser.add_argument("cmd", choices=("partitions", "retention", "search", "prices", "all"))
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--backups", type=Path, default=Path("/backups"))
+    parser.add_argument("--year-copy", default="", metavar="NAME", help="the newest copy of the 1st of a month, checked off the server (prices)")
     args = parser.parse_args()
     if args.cmd == "prices":
-        return cmd_prices(confirm=args.confirm, backups=args.backups)
+        return cmd_prices(confirm=args.confirm, backups=args.backups, year_copy=args.year_copy)
     with psycopg.connect(settings.database.psycopg_url, options="-c statement_timeout=600000") as conn:
         rc = 0
         if args.cmd in ("partitions", "all"):
