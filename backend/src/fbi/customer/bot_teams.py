@@ -179,12 +179,14 @@ WITH words AS (
     SELECT e.entity_id, e.name_key, e.alias_rank, e.popularity, (0.8 * public.word_similarity(%(key)s, e.name_key))::real
       FROM core.search_entries e
      WHERE e.kind = ANY(%(kinds)s) AND e.name_key OPERATOR(public.%%>) %(key)s AND public.word_similarity(%(key)s, e.name_key) >= %(alike)s
+), said AS (
+    SELECT h.*, position(' ' || %(key)s || ' ' IN ' ' || h.name_key || ' ') > 0 AS whole FROM hits h
 ), best AS (
-    SELECT DISTINCT ON (h.entity_id) h.entity_id, h.close, h.popularity,
-           h.close + CASE WHEN h.name_key = %(key)s THEN 0.15 WHEN position(' ' || %(key)s || ' ' IN ' ' || h.name_key || ' ') > 0 THEN 0.1 ELSE 0 END - 0.03 * h.alias_rank AS fits
-      FROM hits h ORDER BY h.entity_id, fits DESC
+    SELECT DISTINCT ON (h.entity_id) h.entity_id, h.close, h.popularity, h.whole,
+           h.close + CASE WHEN h.name_key = %(key)s THEN 0.15 WHEN h.whole THEN 0.1 ELSE 0 END - 0.03 * h.alias_rank AS fits
+      FROM said h ORDER BY h.entity_id, fits DESC
 )
-SELECT entity_id, close, (fits + 0.35 * least(1.0, ln(1 + popularity) / ln(101.0)))::float AS points FROM best ORDER BY points DESC, entity_id LIMIT 30
+SELECT entity_id, close, (fits + 0.35 * least(1.0, ln(1 + popularity) / ln(101.0)))::float AS points, whole FROM best ORDER BY points DESC, entity_id LIMIT 30
 """
 """The three ways the page's search finds a name (``fbi.api.repositories.search_v2``): it begins so, its words do, or it is written almost so."""
 ALIKE: Final = 0.5
@@ -221,6 +223,8 @@ HOME: Final[dict[str, str]] = {
     "Europe/Madrid": "Spain", "Europe/London": "England", "Europe/Rome": "Italy", "Europe/Paris": "France", "Europe/Berlin": "Germany", "Europe/Lisbon": "Portugal",
 }
 """The country of a reader by their time zone, as the catalogue of teams writes it; the rest have none."""
+FIRST_SQL: Final = "SELECT min(tier) FROM core.competitions WHERE is_tracked AND country = %s AND competition_type = 'domestic_league'"
+"""The tier of a country's first division: 2 in Colombia, whose second one is 7."""
 FAR: Final = 0.6
 """How far behind the first another team of the same name still is worth offering."""
 
@@ -231,18 +235,19 @@ def _countries() -> dict[str, str]:
     return {" ".join(_words(name)): english[0].replace(" ", "-") for spanish, english in COUNTRY_NAMES.values() for name in (*spanish, *english)}
 
 
-def _hits(conn: psycopg.Connection[Any], name: str, kinds: Sequence[str], *, exactly: bool = False) -> dict[int, tuple[float, float]]:
-    """Each team or player whose name is like this one: how it was found, and its points. ``exactly``: written as it is, and not almost so."""
-    found: dict[int, tuple[float, float]] = {}
+def _hits(conn: psycopg.Connection[Any], name: str, kinds: Sequence[str], *, exactly: bool = False) -> dict[int, tuple[float, float, bool]]:
+    """Each team or player whose name is like this one: how it was found, its points and whether it is a whole word of theirs («inter» is not of «Internacional»).
+    ``exactly``: written as it is, and not almost so."""
+    found: dict[int, tuple[float, float, bool]] = {}
     for said in dict.fromkeys((name, name.split(" ", 1)[1] if name.split(" ", 1)[0] in ARTICLES and " " in name else name)):
         row = conn.execute(KEY_SQL, (said,)).fetchone()
         key = row[0] if row else None
         if not key or len(key) < 3:
             continue
         conn.execute("SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)", (str(1.0 if exactly else ALIKE),))
-        for entity, close, points in conn.execute(HITS_SQL, {"key": key, "prefix": key + "%", "kinds": list(kinds), "alike": 1.0 if exactly else ALIKE}).fetchall():
-            if points > found.get(int(entity), (0.0, -1.0))[1] and (close >= WRITTEN or not exactly):
-                found[int(entity)] = (float(close), float(points))
+        for entity, close, points, whole in conn.execute(HITS_SQL, {"key": key, "prefix": key + "%", "kinds": list(kinds), "alike": 1.0 if exactly else ALIKE}).fetchall():
+            if points > found.get(int(entity), (0.0, -1.0, False))[1] and (close >= WRITTEN or not exactly):
+                found[int(entity)] = (float(close), float(points), bool(whole))
     return found
 
 
@@ -257,7 +262,7 @@ def find(conn: psycopg.Connection[Any], name: str, *, user_id: int | None, zone:
     if of is not None and country is not None:
         plain = of["name"]
     hits = _hits(conn, plain, ("team", "national_team"), exactly=exactly)
-    if country is None and max((close for close, _ in hits.values()), default=0.0) < WRITTEN:  # no team is called exactly that: perhaps a player is
+    if country is None and max((close for close, *_ in hits.values()), default=0.0) < WRITTEN:  # no team is called exactly that: perhaps a player is
         club = _club_of(conn, plain, at)
         if club is not None:
             return [club]
@@ -268,14 +273,17 @@ def find(conn: psycopg.Connection[Any], name: str, *, user_id: int | None, zone:
     if country is not None and any(t["country"] == country for t in rows):
         rows = [t for t in rows if t["country"] == country]
     home, words = HOME.get(zone or ""), set(plain.split())
+    row = conn.execute(FIRST_SQL, (home,)).fetchone() if home is not None else None
+    first = 99 if row is None or row[0] is None else int(row[0])
     side = " W" if women else f" U{age[1]}" if age else None
 
     def points(t: Mapping[str, Any]) -> float:
-        called_, rest = str(t["name"]), [w for w in _words(str(t["name"])) if w not in words]
-        aside = SIDE.search(called_) is not None
-        return (hits[int(t["id"])][1] + (0.6 if t["followed"] else 0.0) + (0.3 if home is not None and t["country"] == home else 0.0)
-                + (0.1 if rest and all(w in COMMON for w in rest) else 0.0) + {1: 0.15, 2: 0.08}.get(t["tier"] or 0, 0.0)
-                + (1.0 if side is not None and called_.endswith(side) else -1.0 if aside else 0.0))
+        called_, rest, tier = str(t["name"]), [w for w in _words(str(t["name"])) if w not in words], int(t["tier"] or 99)
+        _, fits, whole = hits[int(t["id"])]
+        # «Boca» is the one of Buenos Aires in Colombia too, and not the Boca Juniors de Cali of its second division
+        near = 0.0 if home is None or t["country"] != home else 0.3 if whole and tier <= first else 0.05
+        return (fits + (0.6 if t["followed"] else 0.0) + near + (0.1 if rest and all(w in COMMON for w in rest) else 0.0) + {1: 0.15, 2: 0.08}.get(tier, 0.0)
+                + (1.0 if side is not None and called_.endswith(side) else -1.0 if SIDE.search(called_) else 0.0))
 
     ranked = sorted(((points(t), t) for t in rows), key=lambda x: (-x[0], len(str(x[1]["name"])), int(x[1]["id"])))
     return [Team(int(t["id"]), str(t["name"]), bool(t["national"]), t["country"]) for p, t in ranked if p >= ranked[0][0] - FAR][:OTHERS + 1]
@@ -296,7 +304,7 @@ def about(conn: psycopg.Connection[Any], q: Question, *, user_id: int | None, zo
 
 def _club_of(conn: psycopg.Connection[Any], name: str, at: datetime) -> Team | None:
     """The club of the player best known by a name, where they were seen in the last months."""
-    hits = {i: points for i, (_, points) in _hits(conn, name, ("player",), exactly=True).items()}
+    hits = {i: points for i, (_, points, _whole) in _hits(conn, name, ("player",), exactly=True).items()}
     with conn.cursor(row_factory=dict_row) as cur:
         for player in sorted(hits, key=lambda i: (-hits[i], i))[:3]:
             t = cur.execute(CLUB_OF_SQL, {"id": player, "since": at - timedelta(days=180)}).fetchone()

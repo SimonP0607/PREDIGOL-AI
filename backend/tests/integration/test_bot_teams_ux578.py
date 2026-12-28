@@ -44,7 +44,8 @@ TEAMS: dict[str, tuple[str, str | None, bool]] = {
     "montevideo": ("Club Nacional", "Uruguay", False), "quito": ("El Nacional", "Ecuador", False), "junior": ("Junior", "Colombia", False),
     "boca": ("Boca Juniors", "Argentina", False), "cali": ("Deportivo Cali", "Colombia", False), "america": ("América de Cali", "Colombia", False),
     "aguilas": ("América", "Mexico", False), "caldas": ("Once Caldas", "Colombia", False), "bayern": ("Bayern München", "Germany", False),
-    "colombia": ("Colombia", "Colombia", True), "corea": ("South Korea", "South-Korea", True),
+    "colombia": ("Colombia", "Colombia", True), "corea": ("South Korea", "South-Korea", True), "inter": ("Inter", "Italy", False),
+    "bogota": ("Internacional de Bogotá", "Colombia", False), "boca_cali": ("Boca Juniors de Cali", "Colombia", False),
 }
 ID, LEAGUE = 7_780_000, 7_780
 
@@ -163,6 +164,22 @@ def test_each_reader_has_their_own_nacional(laura: FakeTelegram, football: Footb
         assert ask(laura, "cuando juega nacional").startswith("<b>El Nacional "), "the one they follow, before any other"
     finally:
         football.conn.execute("UPDATE auth.users SET timezone = %s WHERE id = %s", ("America/Bogota", reader))
+
+
+def test_the_country_counts_for_the_first_division_and_a_whole_word(tg: FakeTelegram, football: Football) -> None:  # noqa: F811
+    f = football
+    second = scalar(f.conn.execute("INSERT INTO core.competitions (provider_league_id, name, country, type, entity_scope, competition_type, tier, is_tracked) "
+                                   "VALUES (%s, 'Primera B', 'Colombia', 'league', 'club', 'domestic_league', 7, true) RETURNING id", (LEAGUE + 1,)))
+    f.match("boca", "junior", at(9, 20))
+    f.match("inter", "bogota", at(10, 20))
+    f.season = int(scalar(f.conn.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, 2026) RETURNING id", (second,))))
+    f.match("boca_cali", "quito", at(11, 20))
+    f.ready()
+    link(tg, READER, LAURA)
+    assert ask(tg, "cuando juega boca").startswith("<b>Boca Juniors juega el lunes 9"), "the one of Buenos Aires, and not one of the second division"
+    assert ask(tg, "cuando juega el inter").startswith("<b>Inter juega el martes 10"), "«inter» is not a word of «Internacional»"
+    assert ask(tg, "cuando juega el internacional").startswith("<b>Internacional de Bogotá juega")
+    assert ask(tg, "cuando juega el boca juniors de cali").startswith("<b>Boca Juniors de Cali juega")
 
 
 def test_what_is_known_of_a_match_is_what_is_said(tg: FakeTelegram, football: Football) -> None:  # noqa: F811
