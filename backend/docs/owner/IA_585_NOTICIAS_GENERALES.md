@@ -145,6 +145,15 @@ predigolctl switch off FBI_NEWS_SWEEP
 
 Para leer lo guardado (solo lectura): `python -m scripts.ia_general_news list --hours 48 [--type coach]`. Lo gastado: `python -m scripts.ia_general_news money`.
 
+Si al leer una noticia contra sus páginas se ve que dice otra cosa (IA-616), se quita de la vista con una orden y queda en su cola de moderación, donde usted la devuelve o la retira:
+
+```
+python -m scripts.ia_general_news hold st-gen-…  --why "los cuatro años son una oferta"           # dice qué haría
+python -m scripts.ia_general_news hold st-gen-…  --why "los cuatro años son una oferta" --apply   # la quita
+```
+
+Ningún barrido posterior la vuelve a enseñar.
+
 ## Límites
 
 - Si dos medios se contradicen, sale una sola noticia, con la versión de quien la da por más firme.
