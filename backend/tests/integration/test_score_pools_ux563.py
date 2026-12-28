@@ -304,6 +304,7 @@ def test_who_made_it_looks_after_it(world: World) -> None:
     assert refused(camilo.patch(f"/api/v1/pools/{pool}", json={"name": "La mía"})) == (404, "not_found"), "not theirs"
     assert laura.patch(f"/api/v1/pools/{pool}", json={"name": "Oficina 2027"}).status_code == 204 and read(juli, f"/{pool}")["pool"]["name"] == "Oficina 2027"
     assert refused(laura.patch(f"/api/v1/pools/{pool}", json={"name": "Entra a bit.ly/xyz"})) == (422, "name_goes_elsewhere")
+    assert refused(laura.patch(f"/api/v1/pools/{pool}", json={"name": "La polla de Pred1Gol"})) == (422, "name_of_the_house"), "PrediGol's own is another (UX-569)"
     assert laura.patch(f"/api/v1/pools/{pool}/people/{his}", json={"out": True}).status_code == 204
     assert camilo.get(f"/api/v1/pools/{pool}").status_code == 404 and refused(camilo.post(f"/api/v1/pools/invites/{code}")) == (403, "put_out")
     assert [p["name"] for p in read(juli, f"/{pool}/people")["people"]] == ["Laura M.", "Juli"], "only who made it is told who was put out"
@@ -321,6 +322,24 @@ def test_who_made_it_looks_after_it(world: World) -> None:
     assert newcomer.delete(f"/api/v1/pools/{pool}/people/me").status_code == 204 and refused(newcomer.post(f"/api/v1/pools/invites/{code}")) == (409, "pool_over")
 
 
+def test_a_link_that_got_away_is_changed(world: World) -> None:
+    """UX-569, asked by Security: before, a link that got away left putting people out one by one."""
+    world.match(AT + HOUR)
+    laura, camilo, juli = (client(e) for e in NAMES)
+    pool = make(laura, world)
+    before = read(laura, f"/{pool}")["code"]
+    enter(camilo, before)
+    assert refused(camilo.post(f"/api/v1/pools/{pool}/link")) == (404, "not_found"), "only whoever made it"
+    assert laura.post(f"/api/v1/pools/{pool}/link").status_code == 204
+    after = read(laura, f"/{pool}/people")["code"]
+    assert after != before and read(camilo, f"/{pool}")["pool"]["people"] == 2, "who is in it stays"
+    assert refused(juli.post(f"/api/v1/pools/invites/{before}")) == (404, "not_found")
+    assert TestClient(create_app()).get(f"/api/v1/pools/invites/{before}").status_code == 404
+    assert enter(juli, after) == pool
+    assert laura.post(f"/api/v1/pools/{pool}/close").status_code == 204
+    assert refused(laura.post(f"/api/v1/pools/{pool}/link")) == (409, "pool_over")
+
+
 def test_the_limits_and_the_name_others_see(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     world.match(AT + HOUR)
     laura, camilo, juli = (client(e) for e in NAMES)
@@ -334,6 +353,7 @@ def test_the_limits_and_the_name_others_see(world: World, monkeypatch: pytest.Mo
     assert refused(laura.post("/api/v1/pools", json=body)) == (409, "too_many_made")
     assert refused(camilo.post("/api/v1/pools", json={**body, "competition_id": 987654321})) == (409, "nothing_to_play")
     assert refused(camilo.post("/api/v1/pools", json={**body, "name": " a "})) == (422, "invalid_name")
+    assert refused(camilo.post("/api/v1/pools", json={**body, "name": "La polla de PrediGol"})) == (422, "name_of_the_house"), "the open one is PrediGol's"
     world.run("UPDATE auth.users SET display_name = %s WHERE email = %s", ("juli.ux563-2", JULI))
     unnamed = client(JULI)
     assert read(unnamed, "")["must_name"] is True, "what goes before the @ of her address"

@@ -120,6 +120,10 @@
     "copy": "Copy the link",
     "copied": "Link copied",
     "copyFailed": "We couldn't copy it. The link is {link}",
+    "newLink": "Change the link",
+    "newLinkTitle": "Change the link?",
+    "newLinkText": "The current one stops working. Everyone already in the pool stays.",
+    "newLinkDone": "Done: this is the new link",
     "whatsapp": "Send on WhatsApp",
     "message": "I'm inviting you to “{name}”, the {competition} score pool on PrediGol. Join with this link:",
     "people": "Who is in it",
@@ -242,6 +246,7 @@
   "errors": {
     "invalid_name": "Give it a name of 3 to 40 letters.",
     "name_goes_elsewhere": "The name can't have links, e-mails or phone numbers.",
+    "name_of_the_house": "That name looks like PrediGol's own. Choose another.",
     "nothing_to_play": "That competition has no matches to play.",
     "too_many_made": "You can have 10 pools of your own at once. Close one to start another.",
     "too_many_in": "You can be in 30 pools at once. Leave one to join another.",

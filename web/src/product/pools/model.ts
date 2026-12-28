@@ -154,6 +154,7 @@ export function shut(i: Pick<PoolInvite, "state" | "full">): string | null {
 const SAID = new Set([
   "invalid_name",
   "name_goes_elsewhere",
+  "name_of_the_house",
   "nothing_to_play",
   "too_many_made",
   "too_many_in",

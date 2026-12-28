@@ -326,7 +326,9 @@ describe("the group", () => {
     ],
   };
   const draw = (group: PoolPeople) =>
-    read(<PoolGroupView group={group} onOut={none} onClose={none} onLeave={none} />);
+    read(
+      <PoolGroupView group={group} onOut={none} onNewLink={none} onClose={none} onLeave={none} />,
+    );
 
   test("whoever made it may change its name, close it, and put somebody out and back", async () => {
     const text = await draw(people);
@@ -336,6 +338,7 @@ describe("the group", () => {
     expect(text).toContain("Los que sacaste Prueba Vieja Dejarle volver");
     expect(text).toContain("Cambiar el nombre");
     expect(text).toContain("Cerrar la polla");
+    expect(text).toContain("Cambiar el enlace");
     expect(text).not.toContain("Salir de la polla");
   });
 
@@ -343,7 +346,7 @@ describe("the group", () => {
     const mine = { ...HEAD, mine: false };
     const guest = await draw({ ...people, pool: mine, people: people.people.slice(0, 2) });
     expect(guest).toContain("Salir de la polla");
-    for (const no of ["Sacar", "Cerrar la polla", "Cambiar el nombre"])
+    for (const no of ["Sacar", "Cerrar la polla", "Cambiar el nombre", "Cambiar el enlace"])
       expect(guest).not.toContain(no);
     const own = await draw({
       ...people,
@@ -355,6 +358,7 @@ describe("the group", () => {
     expect(own).not.toContain("Quiénes están");
     const over = await draw({ ...people, pool: { ...HEAD, state: "ended" } });
     expect(over).not.toContain("WhatsApp");
+    expect(over).not.toContain("Cambiar el enlace");
     expect(over).toContain("Salir de la polla");
   });
 
