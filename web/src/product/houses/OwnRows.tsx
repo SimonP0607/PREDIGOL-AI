@@ -1,7 +1,7 @@
 /**
  * «Las tuyas» in a table of houses (UX-568; «Comparar casas» of Cuotas and of a match's Mercados): the reader's houses and markets first, on
- * green and with a star, in their order; under them the rest, «Las demás», as always. Among theirs the best price of each column is in green:
- * the mark of the best of all stays where it was.
+ * green and with a star, in their order; under them the rest, «Las demás», as always. Among theirs the best price of each column is in green,
+ * and the best of all, wherever it is, in a ring.
  */
 import type { ReactNode } from "react";
 import { Star } from "lucide-react";

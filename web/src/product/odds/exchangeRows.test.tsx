@@ -247,11 +247,14 @@ describe("the reader's houses and markets first (UX-568)", () => {
       "Donde la gente apuesta entre sí",
       "Smarkets",
     ]);
-    // the best of theirs is marked, and the best of all keeps its mark among the rest
+    // the best of theirs in green, the best of all in a ring: one mark each, and each says what it is
     const [own = "", rest = ""] = html.split("Las demás");
     expect(own.match(/font-bold text-primary/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(rest).toContain('font-bold text-primary">2,08');
-    expect(rest).toContain('font-bold text-primary">3,30');
+    expect(rest).toContain('ring-primary/60">2,08');
+    expect(rest).toContain('ring-primary/60">3,30');
+    expect(rest).not.toContain("font-bold text-primary");
+    expect(own).toContain("(la mejor de las tuyas)");
+    expect(rest).toContain("(la más alta entre las casas)");
   });
 
   test("none of theirs has it: it is said, and the rest are there", () => {

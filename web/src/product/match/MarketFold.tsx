@@ -195,12 +195,30 @@ const COLUMNS_THAT_FIT = 3;
 const SELECT =
   "numeric h-8 min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-3";
 
-/** A house's price: the figure, how it moved and how old it is. `top`: the best of the reader's own. */
-function BookCell({ cell, top = false }: { cell: BookLine["cells"][number]; top?: boolean }) {
+/**
+ * A house's price: the figure, how it moved and how old it is. `top`: the best of the reader's own; beside theirs (`own`) the best of all goes
+ * in a ring, as in Cuotas: in green too, a column had two best ones (UX-568).
+ */
+function BookCell({
+  cell,
+  top = false,
+  own = false,
+}: {
+  cell: BookLine["cells"][number];
+  top?: boolean;
+  own?: boolean;
+}) {
   if (!cell) return <span className="text-subtle-foreground">—</span>;
   return (
     <span className="inline-flex flex-col items-end">
-      <span className={cn("numeric", (cell.best || top) && "font-bold text-primary")}>
+      <span
+        className={cn(
+          "numeric",
+          (cell.best || top) && "font-bold",
+          (top || (cell.best && !own)) && "text-primary",
+          cell.best && own && "-mr-1 rounded px-1 ring-1 ring-primary/60",
+        )}
+      >
         {formatOdds(cell.odds)}
         <TopMark best={cell.best} top={top} />
       </span>
@@ -328,6 +346,7 @@ export function BooksTable({
                       <BookCell
                         cell={r.cells[i] ?? null}
                         top={(toNumber(r.cells[i]?.odds) ?? 0) === tops[i]}
+                        own
                       />
                     </td>
                   ))}
@@ -348,7 +367,7 @@ export function BooksTable({
                 </th>
                 {columns.map((c, i) => (
                   <td key={c.selection} className="py-1.5 pl-2 text-right last:pr-2">
-                    <BookCell cell={r.cells[from + i] ?? null} />
+                    <BookCell cell={r.cells[from + i] ?? null} own={places !== null} />
                   </td>
                 ))}
               </tr>
