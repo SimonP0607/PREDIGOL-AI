@@ -34,7 +34,7 @@ Igual que las 200 que ya se siguen, sin nada aparte:
 - **Desde el primer día:** calendario, resultados, tabla, cuotas de las casas donde el proveedor las da, alineaciones, escudos, noticias y crónica básica. Su nombre en español y en inglés, en la página, en la crónica y en el buscador.
 - **Con su historia cargada:** cara a cara, forma, fuerza de cada equipo, y las cifras de resultado y goles.
 - **La probabilidad y los picks:** cuando la liga pasa las mismas pruebas que las demás. Ninguna puerta cambia.
-- **Su reglamento** (ascensos, descensos, formato, desempates): se lee liga por liga en la semana siguiente a su tanda. Hasta entonces no se cuenta qué se juega cada equipo.
+- **Su reglamento** (ascensos, descensos, formato, desempates): se lee liga por liga en la semana siguiente a su tanda. Hasta entonces no se cuenta qué se juega cada equipo. La primera tanda ya tiene 25 activos (IA-610).
 
 **Lo que no van a tener.** En 95 de las 112 el proveedor no da estadísticas de equipo: ahí no hay córners, tiros ni posesión, y por tanto ninguna probabilidad de esos mercados. En 61 no da cuotas de casas: sus precios serán los de Kalshi, Polymarket o Smarkets. En 10 no da alineaciones. Las columnas de abajo dicen cuáles.
 

@@ -128,12 +128,16 @@ describe("the club's page (lámina 11)", () => {
     expect(html).toContain("2025, 2022");
   });
 
-  test("a report that names nobody says so; without a report there is no block", async () => {
+  test("a report that names nobody is not nobody missing (UX-558); without a report there is no block", async () => {
     const report = {
       report_checked_at: hoursAgo(10),
       unavailable: { items: [], missing_reason: "sin_resultados" },
     };
-    expect(await page(answer({ availability: report }))).toContain("Por ahora no falta nadie.");
+    const empty = await page(answer({ availability: report }));
+    expect(empty).toContain(
+      "No hay reporte de bajas para este partido (no significa que no falte nadie).",
+    );
+    expect(empty).not.toContain("Por ahora no falta nadie");
     const without = await page(answer({ availability: missing("sin_cobertura") }));
     expect(without).not.toContain("Quién falta en el próximo partido");
   });

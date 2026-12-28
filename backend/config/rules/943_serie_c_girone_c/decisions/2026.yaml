@@ -1,0 +1,14 @@
+# Points a disciplinary body took from a club, Serie C - Girone C 2026/27 (provider league 943, season 2026) - IA-610.
+schema: competition-decisions/1
+league_id: 943
+season: 2026
+adjustments:
+  - team: 501
+    points: -6
+    phase: season.league
+    source: https://www.figc.it/it/federazione/news/violazioni-amministrative-2-punti-di-penalizzazione-alla-juve-stabia-6-al-crotone-5-al-trapani-e-7-al-siracusa-o8y5dxvf
+    decided_on: 2026-05-28
+    evidence: >-
+      Crotone: six points for administrative breaches, to be served in the first season after 2025/26 in which they count (Tribunale
+      Federale Nazionale, Sezione Disciplinare, Dispositivo n. 215 of 28-may-2026; FIGC news of that day). The provider's table of
+      27-dic-2026 gives the club 5 points, its results 11.

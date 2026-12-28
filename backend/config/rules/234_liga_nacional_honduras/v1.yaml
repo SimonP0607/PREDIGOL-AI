@@ -1,0 +1,171 @@
+# Liga Hondubet, Liga Nacional de Honduras (provider league 234), season 2026 = Torneo de Apertura 2026 and Torneo de Clausura 2027.
+# Bases del Torneo de Apertura y Clausura 2026-2027 (San Pedro Sula, 20-06-2026), arts. 2-13 and 34. Parameters only; the text is not
+# reproduced. 12 clubs, one table, 16 matches each per tournament (ten against the five of its geographic group, six against the other);
+# six go on. The PDF was read as text through a page reader that does not keep the file, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 234
+competition: Liga Nacional
+country: Honduras
+version: 1
+state: shadow
+pending: "The provider's only table, «Apertura», adds the ten matches of the final phase to the 96 of the classification (20 played by the four best) and keeps the 1-1 of Olimpia v Olancho the league counts as a win of Olimpia: no table to compare with. With that match changed (decisions/2026.yaml) the points and the six qualified are the ones of the league's own articles (20, 28 and 29-nov-2026). Compare with the provider's Clausura from January."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: none
+  note: "The provider writes no words on its Apertura table. «Clausura» is the label expected for the second one. The last of each tournament plays the relegation series; if it is the same club, it goes down without playing it (art. 12)."
+  tables:
+    - {labels: ["Apertura", "Clausura"], teams: 12, places: {"1-6": next_phase, "12": relegation_playoff}}
+sources:
+  - publisher: Liga Nacional de Fútbol Profesional de Honduras
+    title: Bases del Torneo de Apertura y Clausura 2026-2027 de la Liga Nacional de Fútbol Profesional de Primera División de Honduras
+    url: https://cdn.pixeles.club/geniuswebs/media/honduras/documents/BASES_DE_LA_TEMPORADA_2026-2027_DE_LA_PRIMERA_DIVISION__DE_LOS_TORNEOS_DE_APERTUR.pdf
+    published: 2026-06-20
+    checked_at: 2026-12-27
+    applies_to: Torneo de Apertura and Torneo de Clausura 2026-2027
+    articles: arts. 2, 3, 4, 6-13, 19, 34
+  - publisher: Liga Nacional de Fútbol Profesional de Honduras
+    title: Reglamento de Campeonatos y Competencias, actualizado para la temporada 2026-2027
+    url: https://cdn.pixeles.club/geniuswebs/media/honduras/documents/REGLAMENTO_DE_CAMPEONATOS_Y_COMPETENCIAS_FINAL__Actualizada_Temporada_2026-2027_uoED4Ag.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026-2027 (what the Bases leave to it)
+    articles: arts. 28, 29, 34, 35, 36
+  - publisher: Liga Nacional de Fútbol Profesional de Honduras
+    title: La liguilla del Apertura 2026-2027 ya tiene fecha y protagonistas
+    url: https://www.lnphn.com/2026/11/29/la-liguilla-del-apertura-2026-2027-ya-tiene-fecha-y-protagonistas
+    published: 2026-11-29
+    checked_at: 2026-12-27
+    applies_to: the points and the six qualified of the Apertura
+tournaments:
+  - key: apertura
+    name: Torneo de Apertura 2026
+    phases:
+      - key: clasificacion
+        name: Fase de clasificación
+        format: league
+        rounds: ["Apertura - [0-9]*"]
+        teams: 12
+        schedule: other
+        matches_per_team: 16
+        ranking: &clasificacion
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 6, 1st"}
+            - {criterion: goals_for, note: "art. 6, 2nd"}
+            - {criterion: h2h_points, note: "art. 6, 3rd: the matches between them"}
+            - {criterion: h2h_goal_difference, note: "art. 6, 4th"}
+            - {criterion: h2h_away_goals_for, note: "art. 6, 5th"}
+            - {criterion: fair_play, note: "art. 6, 6th: fewest points for cards in the phase, yellow 1 and red 2"}
+            - {criterion: lots, note: "art. 6, 7th: drawn by the league's secretary general"}
+          h2h: {mode: once}
+          note: "Art. 6: one list for two or more clubs. Two clubs of the same group meet twice, two of different groups once."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "arts. 3 and 8"}
+          - {kind: next_phase, from: 3, to: 6, target: repechaje, note: "arts. 3 and 7: 3rd v 6th and 4th v 5th"}
+          - {kind: relegation_playoff, from: 12, to: 12, conditional: true, target: serie de descenso v the last of the Clausura, note: "arts. 12-13: excused if it is among the first six of the Clausura; the next worst of this table not among them plays instead. Last of both tournaments: relegated without a series"}
+        note: "Arts. 3-4: two groups of six by geography, for the calendar only: five rivals twice and six once, 8 matches at home and 8 away. One table for the 12."
+      - key: repechaje
+        name: Repechaje
+        format: knockout
+        rounds: ["Apertura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "3rd v 6th and 4th v 5th; the better placed at home in the second leg (arts. 3 and 7)"
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Apertura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "1st v the worse placed of the two repechaje winners, 2nd v the other; the first leg at the repechaje winner (art. 8)"
+      - key: final
+        name: Gran Final
+        format: knockout
+        rounds: ["Apertura - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "the two semi-final winners; the better placed of the classification at home in the second leg (art. 9)"
+        note: "Art. 9: 30 minutes of extra time after the second leg, then penalties. The winner is the champion (art. 10)."
+  - key: clausura
+    name: Torneo de Clausura 2027
+    phases:
+      - key: clasificacion
+        name: Fase de clasificación
+        format: league
+        rounds: ["Clausura - [0-9]*"]
+        teams: 12
+        schedule: other
+        matches_per_team: 16
+        ranking: *clasificacion
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "arts. 3 and 8"}
+          - {kind: next_phase, from: 3, to: 6, target: repechaje, note: "arts. 3 and 7: 3rd v 6th and 4th v 5th"}
+          - {kind: relegation_playoff, from: 12, to: 12, conditional: true, target: serie de descenso v the last of the Apertura, note: "art. 12: two legs, the second at the better placed of the aggregate table; points, goal difference, 30 minutes of extra time, penalties; the loser goes down. Last of both tournaments: relegated without a series"}
+        note: "As in the Apertura, with the home side of the matches between groups turned round."
+      - key: repechaje
+        name: Repechaje
+        format: knockout
+        rounds: ["Clausura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "as in the Apertura (arts. 3 and 7)"
+        note: "Labels expected, as the provider's Apertura ones: it lists only the first matchday of the Clausura so far."
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Clausura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "as in the Apertura (art. 8)"
+      - key: final
+        name: Gran Final
+        format: knockout
+        rounds: ["Clausura - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "as in the Apertura (art. 9)"
+tables:
+  - key: acumulada
+    name: Tabla acumulada de la temporada
+    kind: aggregate
+    counts: ["apertura.clasificacion", "clausura.clasificacion"]
+    ranking: *clasificacion
+    note: "Art. 12: the points of the two classification phases. It relegates nobody: it gives the second leg at home in the relegation series (art. 12), the Supercopa rival of a club that wins both tournaments (art. 11) and the champion of a tournament that is suspended (art. 34). Ties: the same criteria (Reglamento, art. 35)."
+gaps:
+  - topic: relegation
+    reason: "The relegation series is not a phase of this file: it is new this season and the provider has not filed it, so its label is not known. Two legs after the Clausura between the last of each tournament (arts. 12-13)."
+  - topic: continental
+    reason: "The Bases name no place abroad, and the Reglamento (art. 35) still speaks of the CONCACAF Champions League. For 2026 Concacaf gave Honduras three places in the Central American Cup, the two champions and the best of the aggregate table; how many it has for 2027 was not read."
+  - topic: tiebreak
+    reason: "Art. 6 speaks of the end of the classification phase; the order while it is played is not fixed."
+notes:
+  - "Supercopa (art. 11): the two champions, one match; a club that won both meets the runner-up better placed in the aggregate table."
+  - "The aggregate table no longer decides who goes down: the assembly of June 2026 replaced it by the series between the two last clubs."

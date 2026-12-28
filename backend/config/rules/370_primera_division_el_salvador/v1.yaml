@@ -1,0 +1,167 @@
+# Liga GanaPlay, Primera División de El Salvador (provider league 370), season 2026 = Torneo Apertura 2026 and Torneo Clausura 2027.
+# FESFUT, Reglamento General de las Divisiones Profesionales de Fútbol, season 2026-2027 (approved 07-07-2026), arts. 55, 63, 65, 66 and 72, and
+# its Anexo I for the Primera División, arts. 1, 35, 36, 40-45 and 47. Parameters only; the text is not reproduced.
+# 12 clubs, home and away in each tournament (22 matches); six go on: the first two to the semi-finals, the others to the Play In. One goes down.
+# The PDF is a scan without text: it was read through a text recognition, so there is no SHA-256; the numbers were checked against the calendar.
+# The provider files the Apertura's Play In as «Quarter-finals» and its semi-finals as «Semi-finals», with no tournament, and its final as
+# «Apertura - Play Offs».
+schema: competition-rules/1
+league_id: 370
+competition: Primera División
+country: El-Salvador
+version: 1
+state: shadow
+pending: "One match differs: Atlético Balboa 3-1 Platense (matchday 10, fixture 1600594, home 28018, away 19763). The provider's table counts it 0-3 (Platense 28 points and 6th, Balboa 27 and 9th), what arts. 63 and 65 give for an ineligible player, and Platense, not Balboa, played the Play In; its match keeps 3-1. Counted 0-3 the check says IGUAL: points, goals and order. No decision of the FESFUT or of the league, nor press, was found: with one, write decisions/2026.yaml and make it coded."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federación Salvadoreña de Fútbol (FESFUT) / Primera División de Fútbol Profesional
+    title: Reglamento General de las Divisiones Profesionales de Fútbol, Temporada 2026-2027, con el Anexo I de la Primera División
+    url: https://laprimera.com.sv/wp-content/uploads/2026/08/REGLAMENTO-DE-COMPETICION-PRIMERA-DIVISION-2026-2027.pdf
+    checked_at: 2026-12-27
+    applies_to: Torneo Apertura 2026 and Torneo Clausura 2027
+    articles: "arts. 55, 63, 65, 66, 72; Anexo I, arts. 1, 34-36, 40-45, 47"
+  - publisher: Primera División de Fútbol Profesional de El Salvador
+    title: La Primera División presenta el nuevo formato de competencia y anuncia su nueva Liga GanaPlay
+    url: https://laprimera.com.sv/la-primera-division-presenta-el-nuevo-formato-de-competencia-y-anuncia-su-nueva-liga-ganaplay/
+    published: 2026-07-21
+    checked_at: 2026-12-27
+    applies_to: season 2026-2027 (22 matchdays, six qualified, what decides a level tie)
+tournaments:
+  - key: apertura
+    name: Torneo Apertura 2026
+    phases:
+      - key: regular
+        name: Fase de clasificación
+        format: league
+        rounds: ["Apertura - [0-9]*"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &regular
+          tiebreakers:
+            - {criterion: goal_difference, note: "Anexo I, art. 42, 1"}
+            - {criterion: goals_for, note: "art. 42, 2"}
+            - {criterion: h2h_points, note: "art. 42, 3: the matches between them in the tournament being played; how they are counted is not said"}
+            - {criterion: yellow_cards_fewer, note: "art. 43, for the first place only"}
+            - {criterion: red_cards_fewer, note: "art. 43, for the first place only"}
+            - {criterion: lots, note: "art. 43, for the first place only"}
+          h2h: {mode: once}
+          note: "Anexo I, arts. 41-42: the table is drawn up after every matchday with the same three criteria. Beyond them only the first place has others (art. 43)."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "Anexo I, art. 35"}
+          - {kind: next_phase, from: 3, to: 6, target: Play In (cuartos de final), note: "Anexo I, art. 35: 3rd v 6th and 4th v 5th"}
+      - key: play_in
+        name: Play In (cuartos de final)
+        format: knockout
+        rounds: ["Quarter-finals", "Apertura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "3rd v 6th (winner A) and 4th v 5th (winner B); the better placed at home in the second leg (art. 35)"
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Semi-finals", "Apertura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "1st v winner B and 2nd v winner A; the better placed at home in the second leg (art. 35)"
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Apertura - Play Offs", "Apertura - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "the two semi-final winners, at the ground the league chooses (art. 36)"
+        note: "Art. 36: 30 minutes of extra time, then penalties. The provider files the one of December 2026 as «Apertura - Play Offs»."
+  - key: clausura
+    name: Torneo Clausura 2027
+    phases:
+      - key: regular
+        name: Fase de clasificación
+        format: league
+        rounds: ["Clausura - [0-9]*"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: *regular
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "Anexo I, art. 35"}
+          - {kind: next_phase, from: 3, to: 6, target: Play In (cuartos de final), note: "Anexo I, art. 35. A club in the relegation place of the season cannot play it: the 7th of this table takes its place (art. 45)"}
+      - key: play_in
+        name: Play In (cuartos de final)
+        format: knockout
+        rounds: ["Clausura - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "as in the Apertura (art. 35)"
+        note: "Labels expected, those of 2025/26: the provider has not filed the Clausura yet."
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Clausura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: higher_seed
+          level: [aggregate, better_league_position]
+          seeding: "as in the Apertura (art. 35)"
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Clausura - Final", "Clausura - Play Offs"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "as in the Apertura (art. 36)"
+tables:
+  - key: acumulada
+    name: Tabla general de la temporada
+    kind: aggregate
+    counts: ["apertura.regular", "clausura.regular"]
+    ranking:
+      tiebreakers:
+        - {criterion: playoff, note: "Anexo I, art. 44: clubs level on points in the last place are not told apart by the table (see note)"}
+      in_progress:
+        - goal_difference
+        - goals_for
+        - h2h_points
+      h2h: {mode: once}
+      note: "Art. 44: of the clubs level on points in the last place, the one with the best goal difference is 10th and the 11th and the 12th play one match on neutral ground (extra time, penalties). To keep the last place from being told by goal difference, every tie of the final table is left open here; those of the other places go by art. 42."
+    zones:
+      - {kind: relegation, last: 1, target: Liga de Ascenso, note: "Anexo I, art. 40: the fewest points of the two tournaments together. A club relegated by an administrative decision is apart and does not save it"}
+    note: "Art. 40: the points of the two tournaments. Art. 47: it also gives the places abroad that the champions leave free."
+gaps:
+  - topic: relegation
+    reason: "Art. 44 speaks of the 11th and the 12th for the match that settles the last place: with exactly two clubs level it does not say that one of them is 10th. The match has no label at the provider."
+  - topic: continental
+    reason: "Art. 47: the champions of the Apertura, the Clausura and the Copa Presidente represent the country in Concacaf's competitions, and the season's table fills what is left. It names neither the competition nor the round, and this file has no cup winner: no place abroad is written."
+  - topic: format
+    reason: "The provider files the Play In and the semi-finals of the Apertura with no tournament in the label («Quarter-finals», «Semi-finals»). If it does the same in the Clausura, the two cannot be told apart by the label and this file has to be written again."
+  - topic: tiebreak
+    reason: "Art. 42 ends in the matches between the level clubs without saying how they are counted (points, goals), and only the first place has further criteria (art. 43)."
+notes:
+  - "Anexo I, art. 1: twelve clubs at most. It relegates one and does not say how many come up."

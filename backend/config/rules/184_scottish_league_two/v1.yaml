@@ -1,0 +1,69 @@
+# Scottish League Two (provider league 184), season 2026/27. SPFL Rules and Regulations as at 29 July 2026, Section C (C6, C12.4, C20-C21,
+# C30-C38, C41) and D2. Ten clubs, 36 rounds: the first goes up, the 2nd to the 4th play the League One/League Two Play-Off and the 10th plays
+# the Pyramid Play-Off to stay. Parameters only; the text is not reproduced. The points taken from Edinburgh City: decisions/2026.yaml.
+schema: competition-rules/1
+league_id: 184
+competition: League Two
+country: Scotland
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Scottish Professional Football League Limited
+    title: The Rules and Regulations of the Scottish Professional Football League
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2029%20July%202026).pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: C6, C12.4, C21, C30-C32, C34-C38, C41, D2
+    edition: As at 29 July 2026
+  - publisher: The Scottish Professional Football League Limited
+    title: Key dates for 2026/27
+    url: https://spfl.co.uk/news/key-dates-for-202627
+    published: 2025-12-04
+    checked_at: 2026-12-27
+    applies_to: "season 2026/27: 36 rounds of League Two, from 1 August 2026 to 1 May 2027, and the day the play-offs start"
+tournaments:
+  - key: season
+    name: League Two
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 36
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "C36, league matches between the relevant clubs"}
+            - h2h_goal_difference
+            - {criterion: playoff, when: decisive, note: "C37: a deciding match on neutral ground (extra time, penalties) only when the title, promotion, relegation, a play-off place or another competition depends on it"}
+          h2h: {mode: once}
+          note: "C38: clubs still level whose positions decide nothing finish in equal positions. C36 speaks of the end of the season; the in-season order is not fixed."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "C41"}
+          - {kind: promotion, from: 1, to: 1, target: League One, note: "C21"}
+          - {kind: playoff_place, from: 2, to: 4, target: League One/League Two Play-Off, note: "C31-C32, two legs each: 9th of League One v 4th and 2nd v 3rd (the club named first at home in the 2nd leg), then the two winners; aggregate, extra time, penalties. Its matches are under League One (provider league 183)"}
+          - {kind: relegation_playoff, from: 10, to: 10, target: Pyramid Play-Off against a club from outside the League, note: "C34"}
+        note: "C6 fixes ten clubs; the 36 rounds are those of the SPFL's key dates, as the Rules fix the number of league matches only for the Premiership."
+      - key: pyramid_playoff
+        name: Pyramid Play-Off
+        format: knockout
+        rounds: ["Final", "Relegation Round"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_division
+          level: [aggregate, extra_time, penalties]
+          seeding: "the 10th of League Two (42nd of the League) v the Candidate Club the Scottish FA identifies; the League's club at home in the 2nd leg (C34)"
+        note: "C34: extra time is 30 minutes, after the second leg; the winner plays in League Two next season and the Board may change the format. The 10th keeps its place if the Candidate Club does not meet the Membership Criteria (D2). Labels as the provider used them in 2025/26 and 2024/25 (2 matches)."
+gaps:
+  - topic: playoff
+    reason: "C34 leaves the choice of the Candidate Club to the Scottish FA, and how it comes out of the three leagues of the fifth tier was not read. The provider filed the two matches between their champions of 2025/26 as «Semi-finals» of this league; they are not coded."
+  - topic: format
+    reason: "The Rules fix ten clubs (C6) but not how often they meet; the 36 rounds come from the SPFL's key dates and the schedule is left 'other'."
+  - topic: tiebreak
+    reason: "C36-C38 rank the clubs at the end of the season; the order while the season is played is not fixed by the Rules."

@@ -1,0 +1,88 @@
+# Points taken off before the season and a match awarded, Championship 2026/27 (provider league 275, season 2026) - IA-610. Facts and links only.
+# Ten clubs started below zero: I.League's own table marks each deduction. Radar Solo gave the same ten figures the day the season started
+# (11-sep-2026, https://radarsolo.jawapos.com/sepak-bola/2609110012/10-dari-20-peserta-liga-2-dapat-pengurangan-poin-persis-solo-dan-psis-beda-nasib-ini-daftar-lengkapnya).
+# Neither says the day of the decision: decided_on is the day the starting table was published.
+schema: competition-decisions/1
+league_id: 275
+season: 2026
+decisions:
+  - fixture: 1637648
+    round: Regular Season - 3
+    home: 24997
+    away: 2451
+    kind: awarded
+    result: {home: 0, away: 3}
+    evidence: >-
+      Awarded (status AWD), no score stored. I.League's own table (read on 27-dec-2026) gives PSIS Semarang 14 matches and 24-12, Persiku Kudus 14 and
+      10-45; the results give 13 and 21-12, 13 and 10-42: exactly this match counted 0-3. https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+adjustments:
+  - team: 24997
+    points: -2
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Persiku Kudus: marked (-2) in I.League's own table, which gives it 2 points after 14 matches (read on 27-dec-2026); its results give 4.
+  - team: 2451
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      PSIS Semarang: marked (-1) in I.League's own table, which gives it 27 points after 14 matches (read on 27-dec-2026); its results give 28, the awarded match counted.
+  - team: 2456
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Semen Padang: marked (-1) in I.League's own table, which gives it 21 points after 14 matches (read on 27-dec-2026); its results give 22.
+  - team: 26647
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Sumsel United: marked (-1) in I.League's own table, which gives it 20 points after 14 matches (read on 27-dec-2026); its results give 21.
+  - team: 4242
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Persiraja Banda Aceh: marked (-1) in I.League's own table, which gives it 17 points after 14 matches (read on 27-dec-2026); its results give 18.
+  - team: 2457
+    points: -4
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Persiba Balikpapan: marked (-4) in I.League's own table, which gives it 5 points after 14 matches (read on 27-dec-2026); its results give 9.
+  - team: 4232
+    points: -4
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      PSBS Biak: marked (-4) in I.League's own table, which gives it -4 points after 14 matches (read on 27-dec-2026); its results give 0.
+  - team: 26648
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Kendal Tornado: marked (-1) in I.League's own table, which gives it 31 points after 14 matches (read on 27-dec-2026); its results give 32.
+  - team: 2450
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Persela Lamongan: marked (-1) in I.League's own table, which gives it 24 points after 14 matches (read on 27-dec-2026); its results give 25.
+  - team: 2440
+    points: -1
+    phase: season.preliminary
+    source: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    decided_on: 2026-09-11
+    evidence: >-
+      Persipura Jayapura: marked (-1) in I.League's own table, which gives it 23 points after 14 matches (read on 27-dec-2026); its results give 24.

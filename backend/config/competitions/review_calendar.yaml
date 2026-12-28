@@ -37,10 +37,10 @@ reviews:
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
-    leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138, 942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
-    title: "Las 43 ligas de la primera tanda"
-    read: "Con sus partidos ya en el sistema: ver que las rondas y las tablas son las de su ficha; leer las zonas de Bangladés, Hong Kong, el Championship de Indonesia, la Liga Femenil BBVA y la segunda de Chequia cuando tengan tabla de esta temporada; y escribir como datos el reglamento de las que lo publican (Albania, Chequia, Guatemala, Indonesia, Liga F, Primera Federación, Serie C, Singapur y Vietnam)."
-    known: "Fichas y zonas leídas el 27-dic-2026 (IA-605). Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica; cuántos bajan en Hong Kong y Malasia; con qué tabla baja uno en El Salvador; la serie final de la A-League femenina."
+    leagues: [186, 417, 398, 588, 494, 408, 322, 380, 278, 202, 673, 162, 234, 339, 370, 340, 589, 200]
+    title: "Las 18 de la primera tanda sin reglamento activo"
+    read: "Las siete escritas en sombra: ver si el proveedor ya corrigió lo que las separa de su tabla (Costa Rica, Guatemala, El Salvador, Honduras y Taiwán), si llegaron los partidos de Vietnam, y la circular de descensos de Marruecos. Las once sin documento: volver a buscarlo. Y leer las zonas de Bangladés, Hong Kong y la Liga Femenil BBVA cuando tengan tabla de esta temporada."
+    known: "Leído el 27-dic-2026 (IA-610): 25 de las 43 tienen su reglamento activo. Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática. Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica, y cuántos bajan en Hong Kong y Malasia."
   - id: tanda-2-mercados-de-prediccion
     since: 2026-12-31
     before: 2027-01-12
@@ -295,7 +295,7 @@ reviews:
     before: 2027-03-15
     leagues: [146, 382, 494, 588, 190, 398]
     title: "Bélgica femenina, Israel, Grecia, Myanmar, Australia y Bangladés"
-    read: "Si se publicó cómo se juega el final de la temporada: los play-offs de Bélgica, la segunda fase y la permanencia de la Liga Leumit, la serie final de la A-League femenina y las fechas que faltan de Myanmar y Bangladés."
+    read: "Que las rondas del proveedor sean las del reglamento en los play-offs de Bélgica, la segunda fase de la Liga Leumit y la serie final de la A-League femenina; si se publicó el final de la temporada en Grecia, y las fechas que faltan de Myanmar y Bangladés."
   - id: tanda-3-marzo-2027
     since: 2027-03-01
     before: 2027-03-26

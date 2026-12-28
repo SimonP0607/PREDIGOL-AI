@@ -17,6 +17,7 @@ import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
+import { groundName } from "@/product/shared/venue";
 import { t as tt } from "./teamTableText";
 import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { useNamedTab } from "@/lib/useNamedTab";
@@ -239,7 +240,7 @@ function NextMatch({
             ))}
             {home && stadium ? (
               <p className="text-caption text-muted-foreground">
-                {tt("teamtable.atStadium", { name: stadium })}
+                {groundName(stadium, (name) => tt("teamtable.atStadium", { name }))}
               </p>
             ) : null}
           </div>

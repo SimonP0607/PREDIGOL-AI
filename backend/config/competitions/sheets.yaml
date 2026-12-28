@@ -4025,18 +4025,19 @@ competitions:
     format: league_then_playoffs
     legs: mixed
     reserves: none_playing
-    final_phase: "Los seis primeros juegan la serie final. En 2025-26 fue así: 3.º-6.º y 4.º-5.º a partido único, semifinales a ida y vuelta contra el 1.º y el 2.º, y final única en casa del mejor clasificado; la de 2026-27 no está publicada. No hay ascensos ni descensos"
+    final_phase: "Los seis primeros juegan la serie final: 3.º-6.º y 4.º-5.º a partido único en casa del mejor clasificado, semifinales a ida y vuelta contra el 1.º y el 2.º, y final única en casa del mejor clasificado. No hay ascensos ni descensos"
     feeds:
       - {to: "AFC Women's Champions League", via: qualification}
     source: {publisher: "Australian Professional Leagues", url: "https://aleagues.com.au"}
     evidence:
       - {field: aka, url: "https://aleagues.com.au/?p=363373"}
       - {field: format, url: "https://aleagues.com.au/?p=363373"}
+      - {field: legs, url: "https://aleagues.com.au/more/official-documents/"}
+      - {field: final_phase, url: "https://aleagues.com.au/more/official-documents/"}
       - {field: organiser, url: "https://en.wikipedia.org/wiki/A-League_Women", official: false}
       - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_A-League_Women", official: false}
       - {field: feeds, url: "https://en.wikipedia.org/wiki/A-League_Women", official: false}
     review_by: 2027-03-28
-    unconfirmed: [legs, final_phase]
     note: "2026-27: 11 equipos y 22 jornadas con dos descansos cada uno (20 partidos), del 17-oct-2026 al 10-11 de abril de 2027; el calendario federativo cierra la temporada el 15-16 de mayo. Nadie desciende. Acabar primero da el Premier's Plate; el campeonato lo da la serie final. El Wellington Phoenix, por ser neozelandés, no puede ir a la Champions asiática."
     research: C
   - league_id: 419
@@ -5255,13 +5256,13 @@ competitions:
       - {field: final_phase, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
       - {field: feeds, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
       - {field: aka, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
+      - {field: legs, url: "https://d3ltsdzld9nilp.cloudfront.net/20260810160451/Mens-Pyramid-Regulations-26-27-.pdf"}
       - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier", official: false}
     changes:
       - {season: 2026, what: "Crece de 12 a 16 clubes: 30 jornadas y después tres grupos (1.º a 6.º, 7.º a 10.º y 11.º a 16.º) con todos los puntos; bajan dos y el 14.º juega la permanencia.", what_en: "It grows from 12 to 16 clubs: 30 rounds and then three groups (1st to 6th, 7th to 10th and 11th to 16th) with all the points; two go down and the 14th plays to stay up.", source: "https://faw.cymru/?p=18768"}
       - {season: 2026, what: "Hay videoarbitraje desde el comienzo de la temporada, en una versión reducida (VAR Light).", what_en: "There are video referees from the start of the season, in a reduced version (VAR Light).", source: "https://faw.cymru/cymru-leagues/?p=20762"}
     review_by: 2027-04-02
-    unconfirmed: [legs]
-    note: "2026-27: 16 equipos y dos descensos directos. El rival del 14.º sale de un partido entre los segundos de Cymru North y Cymru South; no está publicado si esa permanencia es a uno o a dos partidos. Tres plazas europeas: el campeón va a la Champions League; el ganador de la Copa de Gales y el del play-off europeo, a la Conference League. Ese play-off es a partido único, en casa del mejor clasificado, y lo juega también el 2.º, que no tiene plaza directa."
+    note: "2026-27: 16 equipos y dos descensos directos. El 14.º juega la permanencia a un partido, en casa del ganador de la eliminatoria entre los segundos de Cymru North y Cymru South; un empate va a los penales. Tres plazas europeas: el campeón va a la Champions League; el ganador de la Copa de Gales y el del play-off europeo, a la Conference League. Ese play-off es a partido único, en casa del mejor clasificado, y lo juega también el 2.º, que no tiene plaza directa."
     research: C
   # The 28 of the second batch (config/expansion.yaml, batch 11; IA-606): cups under way, youth and reserve competitions and the Mineiro. Read on 27-dic-2026.
   - league_id: 708

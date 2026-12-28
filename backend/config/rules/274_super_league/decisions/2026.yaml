@@ -1,0 +1,22 @@
+# Points taken off by I.League in the Super League 2026/27 (provider league 274, season 2026) - IA-610. Facts and links only.
+schema: competition-decisions/1
+league_id: 274
+season: 2026
+adjustments:
+  - team: 22409
+    points: -2
+    phase: season.league
+    source: https://ileague.id/table/index/BRI_SUPER_LEAGUE_2026-27
+    decided_on: 2026-09-04
+    evidence: >-
+      Java United: I.League's own table marks the club (-2) and gives it 22 points (read on 27-dec-2026); its results give 24. The day is
+      that of the press report of the decision (Bolasport, 4-sep-2026: two points for moving its home ground after the licence), known
+      by its reference only: the page could not be opened.
+  - team: 24993
+    points: -2
+    phase: season.league
+    source: https://ileague.id/table/index/BRI_SUPER_LEAGUE_2026-27
+    decided_on: 2026-09-04
+    evidence: >-
+      Isenmulang Kalteng: I.League's own table marks the club (-2) and gives it 20 points (read on 27-dec-2026); its results give 22. Same
+      decision, reason and press report as Java United.

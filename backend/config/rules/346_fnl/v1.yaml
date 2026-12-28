@@ -1,0 +1,62 @@
+# Chance Národní Liga (provider league 346, "FNL"), season 2026/27. LFA Rozpis celostátních soutěží 2026/27 arts. 1, 2.3, 2.6, 3.1, 3.6-3.9,
+# 3.16-3.20 and Příloha II; Soutěžní řád FAČR (from 26.6.2026) §§ 14, 17. 16 clubs, home and away (30 rounds): the first goes up, the 2nd and
+# the 3rd play a two-legged baráž, the last two go down; second teams are left out of the order for those places. Parameters only.
+schema: competition-rules/1
+league_id: 346
+competition: FNL
+country: Czech Republic
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Ligová fotbalová asociace (LFA)
+    title: Rozpis celostátních soutěží LFA pro soutěžní ročník 2026/27
+    url: https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 1, 2.3, 2.6, 3.1, 3.6, 3.7, 3.8, 3.9, 3.16, 3.17, 3.18, 3.19, 3.20, Příloha II
+  - publisher: Fotbalová asociace České republiky (FAČR)
+    title: Soutěžní řád FAČR
+    url: https://www.lfafotbal.cz/dokument/729-soutezni-rad-facr-ucinnost-od-26-6-2026
+    checked_at: 2026-12-27
+    applies_to: competitions from 26 June 2026
+    articles: § 14 (1), § 17 (3)-(4)
+    edition: s účinností od 26. 6. 2026
+tournaments:
+  - key: season
+    name: Chance Národní Liga
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "Rozpis 3.1 criterion 2"}
+            - {criterion: h2h_goal_difference, note: "criterion 3"}
+            - {criterion: h2h_goals_for, note: "criterion 4"}
+            - {criterion: goal_difference, note: "criterion 5"}
+            - {criterion: goals_for, note: "criterion 6"}
+            - {criterion: fair_play, note: "criterion 7: higher place in the LFA Fair-play competition"}
+            - {criterion: lots, note: "criterion 8"}
+          in_progress:
+            - goal_difference
+            - goals_for
+          h2h: {mode: once}
+          note: "Rozpis 3.1 ranks the final table of the 2. liga; while it is played, SŘ § 17 (4) orders level clubs by goal difference, then goals scored."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: vítěz 2. ligy, note: "Rozpis 3.6"}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: Chance Liga, note: "Rozpis 3.6: with the licence of the first division. A second team goes up only if its first team is last of the Chance Liga (3.16-3.17); otherwise the order without second teams counts"}
+          - {kind: playoff_place, from: 2, to: 3, conditional: true, target: two-legged baráž against the 15th and the 14th of the Chance Liga, note: "Rozpis 2.6, 3.7: 2nd v 15th, 3rd v 14th; aggregate, extra time in the second leg, penalties. The order without second teams counts (3.16). Its matches are under the Czech Liga (provider league 345)"}
+          - {kind: relegation, from: 15, to: 16, target: 3. liga (ČFL or MSFL), note: "Rozpis 3.19-3.20; the 15th stays if a club without the licence takes a relegation place"}
+        note: "Rozpis 2.3: every club against every other twice; art. 1 lists the 16 clubs."
+gaps:
+  - topic: promotion
+    reason: "Two second teams play (Slavia Praha B, Baník Ostrava B). Which club goes up or plays the baráž depends on where their first teams finish in the Chance Liga (Rozpis 3.16-3.17), on the licence and on clubs that give the place up (3.6-3.9): never certified from this table alone."
+  - topic: relegation
+    reason: "A club refused its licence takes a relegation place and the 15th stays (Rozpis 3.19); a second team whose first team loses the baráž is relegated too (3.17.4). Neither can be seen in this table."
+notes:
+  - "The provider gives no table of season 2026/27 for this league: the one computed here had none to be compared with on 27-dic-2026."
