@@ -37,7 +37,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
-import { stageLabel, tableLabel } from "@/product/shared/rounds";
+import { ofTournament, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import {
   Card,
@@ -138,7 +138,9 @@ export function ProviderTables({
         const label = all.some((x) => x !== tb && tableLabel(x.label) === named)
           ? t("competitions.table.groupLabel", { table: named, n: i + 1, count: all.length })
           : named;
-        const head = all.length > 1 ? label : null;
+        // alone on the page, a table still says of which tournament it is: a finished «Apertura» read as the whole season (UX-555)
+        const head =
+          all.length > 1 || (sections.length === 1 && ofTournament(tb.label)) ? label : null;
         // UX-363: what each place gives, as a club's page and a match already mark it - by the season's rules when they were read
         const reviewed = tb.zones_reviewed === true;
         return (

@@ -47,6 +47,8 @@
       "round_of_32": "Dieciseisavos de final",
       "play_offs": "Play-offs",
       "relegation_round": "Ronda por la permanencia",
+      "winners_stage": "Play-off por el título",
+      "losers_stage": "Segundo play-off",
       "championship_round": "Ronda por el título",
       "qualifying_round": "Ronda previa",
       "preliminary_round": "Ronda preliminar",
@@ -634,10 +636,7 @@
     "title": "Sin cuota de casas",
     "PRICE_PENDING": "Aún no hay cuotas: salen desde 3 días antes del partido.",
     "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
-    "NOT_COVERED": "No hay cuotas disponibles de esta competición.",
-    "model": "Pronóstico de PrediGol, todavía sin comprobar frente a las casas: {selection} {probability} · cuota según PrediGol {fair}.",
-    "minOdds": "Con {min} o más en tu casa, la apuesta tendría el valor que pide nuestra regla.",
-    "notAPick": "No es un pick ni una cuota de casa: ningún modelo ha superado al mercado todavía."
+    "NOT_COVERED": "No hay cuotas disponibles de esta competición."
   },
   "providerPrediction": {
     "title": "Pronóstico externo",
