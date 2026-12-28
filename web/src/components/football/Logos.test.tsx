@@ -4,6 +4,8 @@
  * ("Gainare Tot… 0–1 FC Gifu") cut names even at desktop widths - and the goals of each side on its own line.
  */
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import { CompetitionName, CompetitionTag, Matchup, PlayerPhoto, TeamLogo, TeamName } from "./Logos";
@@ -161,5 +163,24 @@ describe("the canvas's three-letter code on a crest without a picture (E01, I01,
     expect(big).toContain('data-initials="UCA"');
     const small = renderToStaticMarkup(<TeamLogo src={null} name="Unión Caribe" size={24} />);
     expect(small).toContain('data-initials="UC"');
+  });
+});
+
+describe("the second team's name, over its own figures (UX-580)", () => {
+  // reversed, the row begins on the right: «justify-end» took SC Braga to the middle of the card in «Cómo llegan los equipos»
+  test("a reversed name is never pushed to the end of its row", () => {
+    const src = resolve(import.meta.dir, "../..");
+    const pushed: string[] = [];
+    let reversed = 0;
+    for (const file of new Bun.Glob("**/*.tsx").scanSync({ cwd: src })) {
+      if (file.endsWith(".test.tsx")) continue;
+      for (const [tag] of readFileSync(resolve(src, file), "utf8").matchAll(/<TeamName\b[^>]*>/g))
+        if (/\sreverse\b/.test(tag)) {
+          reversed += 1;
+          if (tag.includes("justify-end")) pushed.push(file);
+        }
+    }
+    expect(reversed).toBeGreaterThan(1);
+    expect(pushed).toEqual([]);
   });
 });

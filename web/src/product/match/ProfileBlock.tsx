@@ -206,14 +206,8 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
               </span>
             </div>
             <div className="min-w-0 text-right">
-              <TeamName
-                name={away.name}
-                logo={away.logo_url}
-                size={18}
-                strong
-                reverse
-                className="justify-end"
-              />
+              {/* reversed, it begins on the right: «justify-end» sent it to the other side of its half (UX-580) */}
+              <TeamName name={away.name} logo={away.logo_url} size={18} strong reverse />
               <span className="mt-0.5 block text-caption text-subtle-foreground">
                 {t("match.profile.lastN", { count: scope.away_matches })}
               </span>

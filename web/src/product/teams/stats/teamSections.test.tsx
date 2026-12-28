@@ -76,6 +76,9 @@ describe("the team's charts in the reader's language", () => {
       expect(parts).toContain(said);
     // only the parts that are not open are hidden, and only under the desk's width
     expect(html).toContain("max-lg:hidden");
+    // at the desk, one under another in two columns and none cut in two: by rows, a short card left a hole beside a tall one (UX-580)
+    expect(parts).toMatch(/lg:columns-2"><div class="min-w-0 [^"]*lg:break-inside-avoid/);
+    expect(parts).not.toContain("lg:grid-cols-2");
     expect(html).not.toMatch(/class="(?:[^"]* )?hidden(?: [^"]*)?"[^>]*data-testid="stats-/);
   });
 
