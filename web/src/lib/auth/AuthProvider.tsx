@@ -409,6 +409,7 @@ export function useUxFixSwitches(): {
   stakes: boolean;
   trendBuilder: boolean;
   playersHub: boolean;
+  exchanges: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -418,6 +419,7 @@ export function useUxFixSwitches(): {
     stakes: u?.stakes === true,
     trendBuilder: u?.trend_builder === true,
     playersHub: u?.players_hub === true,
+    exchanges: u?.exchanges === true,
   };
 }
 

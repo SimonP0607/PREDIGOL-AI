@@ -1,0 +1,11 @@
+{
+  "heading": "Donde la gente apuesta entre sí",
+  "kind": {
+    "prediction": "mercado de predicción",
+    "betting": "bolsa de apuestas"
+  },
+  "note": "En {sites} no hay casa: unos apuestan contra otros. Estas cuotas ya llevan descontada la comisión, y no cuentan en la mejor cuota ni van a «Mi parlay».",
+  "license": "En Colombia, usa solo sitios autorizados por Coljuegos.",
+  "read": "Leídas {ago}.",
+  "stale": "Leídas {ago}: pueden haber cambiado."
+}
