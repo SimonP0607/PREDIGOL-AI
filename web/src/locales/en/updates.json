@@ -1,5 +1,13 @@
 {
   "items": {
+    "starters": {
+      "title": "Each starter's probability",
+      "body": "In Line-ups, once the official ones are out, see the probability of scoring of each starter. Tap a name and you will see the others: assisting, shooting on target, committing a foul and being booked."
+    },
+    "newsGeneral": {
+      "title": "Football news, in News",
+      "body": "Transfers, coaches, bans and what the big names say. On each, who tells it and how sure it is. They are at the top of News and on each team's page."
+    },
     "pool": {
       "title": "The score pool: your scores against your friends",
       "body": "Give the score of each match, invite your friends with a link and see who is ahead. PrediGol plays too, and there is one open to everyone with the Liga BetPlay. No money and no prizes: only points."

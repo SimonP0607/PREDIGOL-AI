@@ -2,6 +2,24 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
+      "id": "2026-12-28-la-probabilidad-de-cada-titular",
+      "key": "starters",
+      "kind": "new",
+      "title": {
+        "es": "La probabilidad de cada titular",
+        "en": "Each starter's probability"
+      }
+    },
+    {
+      "id": "2026-12-28-las-noticias-del-futbol",
+      "key": "newsGeneral",
+      "kind": "new",
+      "title": {
+        "es": "Las noticias del fútbol, en Noticias",
+        "en": "Football news, in News"
+      }
+    },
+    {
       "id": "2026-12-28-la-polla",
       "key": "pool",
       "kind": "new",
