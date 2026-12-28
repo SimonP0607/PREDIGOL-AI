@@ -130,8 +130,10 @@ el propio kit: R2 cobra a partir de 10 GB, 0,015 US$ por GB y mes. Con los tama�
   restaura al disco le quedan menos de 6 GB: la base de verdad está en él.
 * El vigilante (cada 5 minutos) avisa cuando el disco pasa del 85 % y lo da por problema al 92 %; además avisa cuando, al ritmo de la última
   semana, el 90 % queda a menos de 30 días: ese es el aviso de hoy. Si antes deja de caber la prueba de restauración, avisa de eso, porque ese
-  día se paran los despliegues que llevan su copia (OPS-034). Ninguno de los dos avisos cuenta la base de una prueba de restauración en
-  marcha, que se borra al terminar; el problema del 92 % sí lo cuenta todo.
+  día se paran los despliegues que llevan su copia (OPS-034). Ese día se acerca el doble de rápido de lo que se llena el disco, porque la
+  prueba pone la base otra vez al lado y la base crece: lo calcula con las dos últimas semanas del informe de almacenamiento (OPS-041). El
+  resumen de los lunes te dice hasta qué día alcanza. Ninguno de los dos avisos cuenta la base de una prueba de restauración en marcha, que
+  se borra al terminar; el problema del 92 % sí lo cuenta todo.
 * La rotación de volcados está acotada (los más nuevos, el último de cada uno de los últimos días y de las últimas semanas; por defecto 3 días
   y 2 semanas) y, con la copia externa activa, no borra uno cuya copia no se haya comprobado. En producción quedan dos como máximo desde el
   25-dic-2026, unos 10 GB: el último probado y el más nuevo (OPS-036).

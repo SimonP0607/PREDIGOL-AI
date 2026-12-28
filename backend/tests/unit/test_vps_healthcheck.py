@@ -457,6 +457,17 @@ GB = 1024 * 1024
 SIZE = 200 * GB
 
 
+def _storage_report(state: Path, *, database: float, a_day: float, raw_a_day: float = 0.07, days: int = 20) -> None:
+    """What bin/storage-report.sh keeps: a line a day, up to today, of a database that grows `a_day` GB (the first ones, of before the two weeks that count, at another pace)."""
+    lines = []
+    for ago in range(days, -1, -1):
+        size = database - a_day * ago if ago <= 14 else 1
+        lines.append(json.dumps({"date": (datetime.now(UTC) - timedelta(days=ago)).strftime("%Y-%m-%d"), "used_bytes": 1, "db_bytes": int(size * GB * 1024),
+                                 "raw_bytes": int((8 - raw_a_day * ago) * GB * 1024)}))
+    (state / "storage").mkdir(parents=True, exist_ok=True)
+    (state / "storage" / "history.jsonl").write_text("\n".join([*lines[:-1], '{"date":"2026-', lines[-1]]) + "\n")
+
+
 def _disk_verdict(sb: Sandbox, tmp_path: Path, *, used: int, restoring: int = 0, box: str = "predigol-restore-test", history: list[int] | None = None,
                   database: int | None = None) -> list[str]:
     """Sections 5 and 12 of healthcheck.sh, with a disk of 200 GB that has `used` GB taken, `restoring` of them by a restore test, and a database of `database` GB (None: it
@@ -511,16 +522,35 @@ def test_without_a_restore_test_the_same_disk_is_told(sb: Sandbox, tmp_path: Pat
 @pytest.mark.parametrize("restoring", [0, 57])
 def test_the_day_a_restore_test_does_not_fit_comes_before_the_disk_is_full_and_is_told(sb: Sandbox, tmp_path: Path, restoring: int) -> None:
     """OPS-034: at 65 % of the disk no release with a copy of its own could go out, and the forecast only looked at the 90 %, a month later."""
-    pace = [101, 102, 103, 104, 105, 106, 107]  # 108 today: a GB a day, and 92 free
+    pace = [101, 102, 103, 104, 105, 106, 107]  # 108 today: a GB a day, and 92 free. Without the storage report, all of it is the database
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=80)
-    assert _alerts(lines) == ["disk.forecast SEV2 a este ritmo, las copias de seguridad dejan de poder probarse en el servidor en unos 9 días, y sin esa prueba no sale ningún cambio grande (crece 1024 MB al día)"]
-    assert _says(lines, "warning", "no room for a restore test in about 9 days")
+    assert _alerts(lines) == ["disk.forecast SEV2 el disco del servidor se queda corto: en unos 4 días ya no se podrán probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"]
+    assert _says(lines, "warning", "no room for a restore test in about 4 days")
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=95)
-    assert _says(lines, "warning", "no room for a restore test in about 0 days"), "it does not fit today either"
+    assert _alerts(lines) == ["disk.forecast SEV2 el disco del servidor se quedó corto: ya no se pueden probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"]
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=56)
-    assert _alerts(lines) == [] and _says(lines, "ok:", "no room for a restore test in about 33 days")
+    assert _alerts(lines) == [] and _says(lines, "warning", "no room for a restore test in about 16 days")
+    _storage_report(sb.state, database=10, a_day=0)
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=10)
     assert _alerts(lines) == [] and _says(lines, "ok:", "disk at 90% in about 72 days"), "the one that comes first"
+
+
+@needs_tools
+def test_what_a_restore_test_needs_grows_with_the_database_and_its_room_goes_twice_as_fast(sb: Sandbox, tmp_path: Path) -> None:
+    """OPS-041: on 28 Dec 2026 the forecast said 70 days: it divided the room by what the disk grew that week, and the test needs more every day too."""
+    flat = [98, 98, 98, 98, 99, 99, 99]  # two old copies went away that week: the disk alone says nothing, or little
+    _storage_report(sb.state, database=58, a_day=0.4)
+    lines = _disk_verdict(sb, tmp_path, used=100, history=flat, database=58)  # 100 free, 61 needed: 39 of room, and 0.87 less every day
+    assert _alerts(lines) == [] and _says(lines, "ok:", "no room for a restore test in about 44 days")
+    lines = _disk_verdict(sb, tmp_path, used=128, history=[129, 130, 131, 131, 130, 129, 129], database=58)
+    assert _alerts(lines) == ["disk.forecast SEV2 el disco del servidor se queda corto: en unos 12 días ya no se podrán probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"], (
+        "a week in which the disk went down is told all the same")
+    _storage_report(sb.state, database=58, a_day=0.4, days=5)
+    lines = _disk_verdict(sb, tmp_path, used=128, history=[121, 122, 123, 124, 125, 126, 127], database=58)
+    assert _says(lines, "warning", "no room for a restore test in about 5 days"), "five days of report are not a pace: twice what the disk grows"
+    _storage_report(sb.state, database=58, a_day=-0.1, raw_a_day=0)
+    lines = _disk_verdict(sb, tmp_path, used=128, history=[129, 130, 131, 131, 130, 129, 129], database=58)
+    assert lines == ["ok:      ok   disk 64%"], "nothing grows: there is no day to tell"
 
 
 @needs_tools

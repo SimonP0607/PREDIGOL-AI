@@ -96,7 +96,9 @@ def test_the_watchdog_numbers_are_the_ones_in_its_script_and_its_timer() -> None
 
 
 def test_the_restore_test_sizing_rule_is_the_one_in_its_script() -> None:
-    assert 'need_kb="$(restore_need_kb)"' in script("restore-test.sh") and "restore_need_kb" in script("healthcheck.sh"), "the test and the monitor look at the same number (OPS-034)"
+    days = re.search(r"^restore_days_left\(\) \{$(.*?)^\}$", script("lib.sh"), flags=re.M | re.S)
+    assert 'need_kb="$(restore_need_kb)"' in script("restore-test.sh") and days and 'need="$(restore_need_kb' in days[1], "the test and the monitor look at the same number (OPS-034)"
+    assert "$(restore_days_left " in script("healthcheck.sh") and "$(restore_days_left " in script("weekly-summary.sh"), "and the monitor and Monday's summary say the same day (OPS-041)"
     need = re.search(r"^restore_need_kb\(\) \{$(.*?)^\}$", script("lib.sh"), flags=re.M | re.S)
     rule = need and re.search(r"echo \$\(\( bytes / 1024 \+ (\d+) \* 1024 \* 1024 \)\)", need[1])
     stops = re.search(r"\$\{left:-0\} < (\d+) \* 1024 \* 1024", script("restore-test.sh"))
