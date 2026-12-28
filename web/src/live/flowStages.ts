@@ -38,6 +38,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "catalogue_refresh",
     "post_match_detail",
     "historical_backfill",
+    "player_careers",
     "signals_ingest",
     "prediction_markets",
     "exchange_prices",

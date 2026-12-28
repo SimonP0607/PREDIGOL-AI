@@ -127,9 +127,9 @@ def test_a_declared_lane_wins_over_the_table_pm_04_01_contract() -> None:
     assert q.current_usage_tags() == ("referencia", "reference_refresh")
 
 
-def test_every_provisional_lane_is_one_of_the_ten_of_the_plan() -> None:
+def test_every_provisional_lane_is_one_of_the_ten_of_the_plan_or_the_careers() -> None:
     lanes = {"directo", "cuotas", "alineaciones", "resultados", "calendario", "estadisticas_contexto", "referencia", "historicos",
-             "ampliacion", "reparacion"}
+             "ampliacion", "reparacion", "carreras"}  # the last one is BE-152's
     assert set(q.PROVISIONAL_LANES.values()) == lanes
     measured = {"reference_refresh", "live_odds_capture", "live_match_capture", "historical_backfill", "odds_capture",
                 "fixtures_sync", "context_refresh", "odds_book_refresh", "context_due", "prematch_lineups", "final_prematch",

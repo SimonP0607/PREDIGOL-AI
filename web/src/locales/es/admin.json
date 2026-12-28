@@ -1408,6 +1408,7 @@
     "reprocess_fixture_venues": "Estadios de los partidos",
     "image_mirror": "Escudos y fotos",
     "historical_backfill": "Carga del histórico",
+    "player_careers": "Cada temporada de cada jugador",
     "league_probe": "Prueba de ligas nuevas",
     "league_expansion": "Ligas nuevas",
     "raw_replay": "Relectura de datos guardados",
