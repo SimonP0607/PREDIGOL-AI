@@ -1,0 +1,56 @@
+# Singapore Premier League (provider league 368), season 2026/27. FAS, Singapore Premier League 2026/27 Regulations, Section B, rules 6-8.
+# Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 368
+competition: Singapore Premier League
+country: Singapore
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the 1st «AFC Champions League (Qualification)», not the title, and the 2nd «AFC Champions League 2», which is not the league's to give: it is the Singapore Cup winner's place, the next club's only when one club wins both (rules 8.1, 8.2, 8.8). Only the title is told; nobody goes down."
+  tables:
+    - {labels: ["S League"], teams: 8, places: {"1": title}}
+sources:
+  - publisher: Football Association of Singapore (FAS)
+    title: Singapore Premier League 2026/27 Regulations
+    url: https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "Section B: rules 6.5-6.9, 7.1-7.9, 8.1-8.9"
+tournaments:
+  - key: season
+    name: Singapore Premier League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 8
+        schedule: other
+        matches_per_team: 21
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "rule 7.1"}
+            - goals_for
+            - {criterion: wins, note: "rule 7.3"}
+            - {criterion: h2h_points, note: "rule 7.4, matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: h2h_wins, note: "rule 7.7"}
+            - {criterion: fair_play, note: "rule 7.8: higher in the fair play table, by yellow and red cards"}
+            - {criterion: playoff, note: "rule 7.9: a play-off match, its format set by the FAS"}
+          h2h: {mode: once}
+          note: "Rule 6.9 sends clubs level on points to rule 7, which does not set the table during the season apart from the final one, nor says whether the head-to-head is run again among clubs still level."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "rule 6.8; rule 8.3: also the ASEAN Club Championship"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: highest AFC club competition with a place for Singapore, note: "rules 8.1, 8.6-8.8: with the licence; the Young Lions and foreign clubs cannot take it, the next local club does"}
+        note: "Rule 6.5: every club plays the others three times. Eight clubs, the Young Lions among them."
+gaps:
+  - topic: continental
+    reason: "Rule 8 names no AFC competition. The other AFC place is the Singapore Cup winner's (8.2) and goes to the next eligible local club of the table when one club wins both (8.8): it is not coded as a place of the table."
+  - topic: relegation
+    reason: "The regulation has no relegation by place (rule 5: a club leaves or is relegated only by decision of the FAS); none is coded."

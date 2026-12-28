@@ -1,0 +1,20 @@
+# A result the league counts otherwise than the provider, Liga Nacional de Honduras 2026/27 (provider league 234, season 2026) - IA-610.
+schema: competition-decisions/1
+league_id: 234
+season: 2026
+decisions:
+  - fixture: 1642312
+    round: Apertura - 14
+    home: 1051
+    away: 19456
+    kind: result_changed
+    result: {home: 3, away: 0}
+    stored: {home: 1, away: 1}
+    evidence: >-
+      Olimpia v Olancho, 1-1 for the provider. The league counts it as a win of Olimpia: before round 15 Olimpia had 35 points (11 won, 2
+      drawn, 1 lost) and Olancho, beaten by Olimpia, 17
+      (https://www.lnphn.com/2026/11/20/la-jornada-15-del-apertura-2026-llega-con-dos-clasicos-y-un-derbi-pampero); the results give 33 and
+      18. Olimpia ended with 38, and Estrella Roja and Lobos UPNFM, with 22, took the last two places
+      (https://www.lnphn.com/2026/11/29/la-liguilla-del-apertura-2026-2027-ya-tiene-fecha-y-protagonistas). No article of the league read says
+      why, nor the score: 3-0 is what the goals of the table in en.wikipedia.org give (Olimpia 39-11, Olancho 18-17). Any win gives the same
+      places.

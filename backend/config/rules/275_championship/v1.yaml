@@ -1,0 +1,101 @@
+# Championship, the second division (provider league 275), season 2026/27. I.League competition regulation of the Pegadaian Championship
+# 2026/27, arts. 6-7 and 25-27. Parameters only; the text is not reproduced. The provider gives no table of this season: the one these
+# rules compute, with decisions/2026.yaml, was compared club by club with I.League's own on 27-dec-2026 (points, goals and order: the same).
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 275
+competition: Championship
+country: Indonesia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: I.League / Persatuan Sepak Bola Seluruh Indonesia (PSSI)
+    title: Regulasi Kompetisi Pegadaian Championship 2026-27
+    url: https://assets.ileague.id/uploads/files/regulasi-pegadaian-championship-202627.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "arts. 6, 7 (preliminary round, relegation play-off, promotion play-off, grand final), 25-27"
+    edition: August 2026
+  - publisher: I.League
+    title: Pegadaian Championship 2026-27, standings
+    url: https://ileague.id/table/index/PEGADAIAN_CHAMPIONSHIP_2026-27
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, after 14 matches a club, with the points taken off each
+tournaments:
+  - key: season
+    name: Championship
+    phases:
+      - key: preliminary
+        name: Preliminary round
+        format: groups
+        rounds: ["Regular Season - *"]
+        teams: 20
+        groups: 2
+        group_size: 10
+        group_names:  # the regulation's name of each group, by one of its clubs (art. 7); I.League's site calls them A and B
+          "Group 1": 4236  # PSPS Pekanbaru
+          "Group 2": 2453  # Barito Putera
+        schedule: other
+        matches_per_team: 27
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 7, preliminary round (5), matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: disciplinary_points, note: "Appendix 1: fewer points from yellow and red cards ranks higher"}
+            - {criterion: lots, note: "drawn by I.League"}
+          h2h: {mode: reapply, requires_equal_played: true}
+          note: "Art. 7, preliminary round (5): the head-to-head steps are run once more among the clubs still level; they apply when the clubs have the same points, matches played and meetings."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: Grand final, note: "art. 7, grand final (1)"}
+          - {kind: promotion, from: 1, to: 1, per_group: true, target: Super League, note: "art. 7, grand final (5): both finalists go up"}
+          - {kind: playoff_place, from: 2, to: 2, per_group: true, target: Promotion play-off, note: "art. 7, promotion play-off (1)"}
+          - {kind: relegation_playoff, from: 9, to: 9, per_group: true, target: Relegation play-off, note: "art. 7, relegation play-off (1)"}
+        note: "Three meetings of every pair (art. 7, preliminary round (2)). The home side of the third is set by the places after the second (3): 1st to 5th have five home matches, 6th to 10th four; its nine rounds are drawn up then (the provider lists rounds 1 to 18 on 27-dec-2026)."
+      - key: relegation_playoff
+        name: Relegation play-off
+        format: knockout
+        rounds: ["Relegation Round - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "the 9th of each group, on a neutral ground set by I.League (art. 7, relegation play-off (1)-(2))"
+        note: "The winner stays in the Championship, the loser goes down to the Liga Nusantara (art. 7, relegation play-off (4)-(5)). Extra time of 30 minutes, then penalties (arts. 26-27). Label as the provider used it in 2025/26."
+      - key: promotion_playoff
+        name: Promotion play-off
+        format: knockout
+        rounds: ["Promotion Round - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "the 2nd of each group, on a neutral ground set by I.League (art. 7, promotion play-off (1)-(2))"
+        note: "The winner goes up to the Super League, the loser stays (art. 7, promotion play-off). Extra time of 30 minutes, then penalties (arts. 26-27). Label as the provider used it in 2025/26."
+      - key: grand_final
+        name: Grand final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          home: higher_seed
+          level: [extra_time, penalties]
+          seeding: "the winners of the two groups, at the one with more points in the preliminary round, then goal difference, goals scored, fair play and lots (art. 7, grand final (1), (4))"
+        note: "The winner is the champion (art. 7, grand final (6)). Label as the provider used it in 2025/26."
+gaps:
+  - topic: relegation
+    reason: "Art. 7 sends only the loser of the relegation play-off to the Liga Nusantara; it says nothing of the 10th of each group (straight relegation in the press and in 2025/26). Not coded: nothing is asserted of that place."
+  - topic: tiebreak
+    reason: "Art. 7 voids the whole head-to-head when it leaves clubs level after its second pass and starts again from goal difference; coded as 'reapply', which keeps apart the clubs the head-to-head had already separated. It does not say what ranks clubs with a different number of matches played."

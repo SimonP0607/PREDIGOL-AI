@@ -1,0 +1,145 @@
+# Tweede Divisie (provider league 492, Netherlands), season 2026/27. KNVB amateur football: Promotie-/degradatieregelingen mannen standaard
+# landelijk 2026/'27, Handboek competitiezaken amateurvoetbal 2026/'27 (2.6) and the regulation of the reserve teams of 01-08-2026.
+# Parameters only; the text is not reproduced. 18 teams: 16 first teams and two reserve teams (Jong Almere City, Jong Sparta).
+# No first team goes up. The places that go down are counted among the 16 first teams alone; the reserve teams have a regulation of their own.
+# The PDFs were read as text through a page reader, so there is no SHA-256; of the handbook, pp. 1-50.
+schema: competition-rules/1
+league_id: 492
+competition: Tweede Divisie
+country: Netherlands
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the 16th, the 17th and the 18th of the whole table. The regulation counts the 16 first teams alone: a reserve team down there moves those places up, so they are not told (IA-605). The champion's place, which has no words, is."
+  tables:
+    - {labels: ["Tweede Divisie"], teams: 18, places: {"1": title}}
+sources:
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB), bestuur amateurvoetbal
+    title: Promotie-/degradatieregelingen mannen standaard landelijk seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30209/knvbpdregelingenmannenlandelijkseizoen202627
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "Tweede Divisie: Kampioen, Rechtstreekse degradatie, Nacompetitie 1e elftallen; Algemeen"
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB), bestuur amateurvoetbal
+    title: Handboek competitiezaken amateurvoetbal, seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/sites/bestand/knvb/30142/handboek-competitie-veldvoetbal
+    published: 2026-07-15
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "2.6 points 1-5 (pp. 47-48); 2.2.2 (p. 36)"
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglementen Amateurvoetbal, juli 2026 - Reglement Wedstrijden Amateurvoetbal
+    url: https://www.knvb.nl/downloads/sites/bestand/knvb/28763/reglementen-amateurvoetbal
+    checked_at: 2026-12-27
+    applies_to: amateur football from 2026/27
+    articles: "art. 7: the board of amateur football sets how clubs are ranked"
+    edition: juli 2026
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Promotie-/degradatieregeling beloftenteams in de 1e en 2e divisie en O21 divisie 1 mannen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30189/pd-beloftenteams-in-1e-en-2e-divisie-en-o21-divisie-1-mannen-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "promotion from and relegation to and from the 2e divisie"
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Programma Tweede Divisie 2026-2027
+    url: https://www.knvb.nl/downloads/bestand/30112/tweede-divisie-2026-2027
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the 18 teams and the 34 rounds
+tournaments:
+  - key: season
+    name: Tweede Divisie 2026/27
+    phases:
+      - key: league
+        name: Reguliere competitie
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "handbook 2.6, 3: for the title, a place of the nacompetitie or the relegation"}
+            - {criterion: goals_for, note: "3 A"}
+            - {criterion: h2h_points, note: "3 B: the whole result of the matches between them, points, then goal difference, then goals for"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: playoff, when: decisive, note: "3 C: a deciding match or series; a match level after 90 minutes has extra time of 2 x 15 and penalties (4)"}
+          in_progress:
+            - {criterion: points_lost_fewer, note: "handbook 2.6, 1 B: only between teams that have played a different number of matches"}
+            - {criterion: goal_difference, note: "1 C"}
+            - {criterion: goals_for, note: "1 D"}
+            - {criterion: h2h_points, note: "1 E: the whole result of the matches between them, which 3 B reads as points, goal difference and goals for"}
+            - h2h_goal_difference
+            - h2h_goals_for
+          h2h: {mode: once}
+          note: "Handbook 2.6: point 1 is the order while the competition is played and point 3 that of the places that decide something at its end; a promotion and relegation regulation of the board can say otherwise (1 F), and that of the national leagues does not."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "the highest team of the final table; no first team goes up (decision of the KNVB assembly of 7 June 2018)"}
+          - {kind: relegation_playoff, from: 16, to: 17, conditional: true, target: nacompetitie for one place in the Tweede Divisie, note: "the 14th and the 15th of the 16 first teams: these places while both reserve teams finish above them"}
+          - {kind: relegation, from: 18, to: 18, conditional: true, target: Derde Divisie, note: "the 16th of the 16 first teams: the last place unless a reserve team is there"}
+        note: "34 rounds, 15 August 2026 to 22 May 2027."
+      - key: nacompetitie_1
+        name: Nacompetitie, ronde 1
+        format: knockout
+        rounds: ["Relegation Round"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: []
+          seeding: "four ties set by the regulation (A-D): six period champions of the two Derde Divisies, the 14th (herkanser 1) and the 15th (herkanser 2) of the first teams of the Tweede Divisie. The return is at the highest ranked period champion, then herkanser 1, then herkanser 2, then the second ranked period champion"
+        note: "26 and 29/30 May 2027. The losers play in the Derde Divisie. Label as the provider used it in 2025/26 (8 matches)."
+      - key: nacompetitie_2
+        name: Nacompetitie, ronde 2
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: []
+          seeding: "winner C v winner A and winner D v winner B; the return in the order of round 1"
+        note: "2 and 5/6 June 2027. Label as the provider used it in 2025/26 (4 matches)."
+      - key: nacompetitie_final
+        name: Nacompetitie, finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: fixed
+          level: []
+          seeding: "the two winners of round 2; the return in the order of round 1"
+        note: "9 and 12/13 June 2027. The winner plays in the Tweede Divisie in 2027/28, the loser in the Derde Divisie. Label as the provider used it in 2025/26 (2 matches)."
+      - key: reserve_playoff
+        name: Play-off of the reserve teams, Tweede Divisie / O21 divisie 1
+        format: knockout
+        rounds: ["Relegation - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: fixed
+          level: []
+          seeding: "the lower of the two reserve teams of the Tweede Divisie, when it finishes 10th to 16th, v the champion of the O21 divisie 1; the return at the team of the Tweede Divisie"
+        note: "Only when the champion's club gave its guarantee in time. The winner plays in the Tweede Divisie in 2027/28. Label as the provider used it in 2025/26 (2 matches)."
+gaps:
+  - topic: tiebreak
+    reason: "Handbook 2.6, 3 B does not say how the matches between them count when more than two teams are level: they are computed among all of them, once. The deciding match (3 C) is only for the title, the places of the nacompetitie and the relegation; elsewhere teams level to the end share the place."
+  - topic: relegation
+    reason: "The places are counted among the 16 first teams: a reserve team in the last places moves the 14th, the 15th and the 16th of them up the table, which the zones do not compute. A reserve team follows its own regulation: 17th or 18th goes straight to the O21 divisie 1 and 10th to 16th plays off, both only if a champion (or, straight, a runner-up) of that league gave its guarantee in time."
+  - topic: promotion
+    reason: "Only a reserve team can go up to the Eerste Divisie: straight when it is 1st or 2nd and the lowest reserve team there is 19th or 20th, by a play-off when it is 1st and that one is 11th to 18th. It is not a zone here, for the first teams have no promotion."
+  - topic: playoff
+    reason: "The regulation does not say what decides a tie over two matches, and its page prints the pairs of round 1 in a drawing the reader could not follow. The KNVB's page on the matches of the nacompetitie gives extra time of 2 x 15 minutes and penalties, and not how the two matches are added up."
+  - topic: table
+    reason: "The period titles of the Tweede Divisie give places in the KNVB cup (handbook 2.2.2, p. 36), not in this table: not coded."

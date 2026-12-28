@@ -1,0 +1,60 @@
+# Jordanian Pro League (provider league 387), season 2026/27. JFA competitions regulations 2026-2027 (لائحة البطولات), arts. 7, 14 and 16.
+# Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 387
+competition: Jordanian Pro League
+country: Jordan
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the 2nd «AFC Champions League 2 (Qualification)»: the second AFC place is the cup winner's, the runner-up's only when one club wins both (art. 7.4). The title and the last two, who go down (arts. 16.4-16.5), are told."
+  tables:
+    - {labels: ["League"], teams: 10, places: {"1": title, "9-10": relegation}}
+sources:
+  - publisher: Jordan Football Association (JFA)
+    title: لائحة البطولات 2026-2027
+    url: https://www.jfa.jo/images/rules/6a79c747a078c.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, in force from 10 August 2026
+    articles: arts. 7.2, 7.4, 14.2-14.5, 16.1-16.5, 49
+  - publisher: Jordan Football Association (JFA)
+    title: Draw of the Jordanian Pro League 2026/27
+    url: https://jfa.com.jo/news.php?id=31275
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the three stages, the champion and the two clubs that go down
+tournaments:
+  - key: season
+    name: Jordanian Pro League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 27
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 14.4.1, matches between the tied clubs"}
+            - h2h_goal_difference
+            - {criterion: h2h_goals_for, note: "art. 14.4.3: away goals do not count double"}
+            - {criterion: goal_difference, note: "art. 14.4.4, all matches"}
+            - goals_for
+            - {criterion: disciplinary_points, note: "art. 14.5: yellow 1, second yellow 3, direct red 3, yellow then direct red 4, sanctions of officials; fewer ranks higher"}
+            - lots
+          h2h: {mode: once}
+          note: "Arts. 14.3-14.4 rank the final table on every match of the league; they do not set the table during the season apart, nor say whether the head-to-head is run again among clubs still level."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 16.4: first of the final table of the three stages"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: AFC club competitions, note: "arts. 7.2, 7.4: two places, with the licence, for the league champion and the cup winner; the runner-up's when one club wins both"}
+          - {kind: relegation, from: 9, to: 10, target: First Division, note: "art. 16.5"}
+        note: "Art. 16.1: ten clubs in three stages, all of one table. The second stage is the first with the grounds swapped and the third has a draw of its own (JFA, the draw): three meetings of every pair, 27 matches a club."
+gaps:
+  - topic: continental
+    reason: "Arts. 7.2 and 7.4 give two AFC places and the order of the clubs, without saying which of the two competitions is the champion's."
+  - topic: format
+    reason: "The regulation gives ten clubs and three stages, not the number of matches a club; 27 comes from the JFA's note of the draw, and the provider has 13 rounds on 27-dec-2026."

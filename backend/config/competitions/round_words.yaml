@@ -158,6 +158,15 @@ ties:
     decides_en: who stays in {to} and who goes down
     last: true
   # ── a place in Europe ──
+  europe_quarter:
+    es: los cuartos de final del playoff europeo
+    en: the quarter-final of the European play-offs
+    decides: place
+    decides_es: quién juega la semifinal del playoff europeo
+    decides_en: who plays in the semi-final of the European play-offs
+    said: [quarter, semi]
+    own_es: [playoff, play-off, europ]
+    own_en: [play-off, playoff, europ]
   europe_semi:
     es: la semifinal del playoff europeo
     en: the semi-final of the European play-offs
@@ -326,6 +335,10 @@ competitions:
     since: 2025
     to: {es: la League One, en: League One}
     rounds: {league_two_playoff_sf: place_semi, league_two_playoff_final: place_final}
+  184:  # League Two (IA-610)
+    since: 2025
+    to: {es: la League Two, en: League Two}
+    rounds: {pyramid_playoff: place_tie}
   181:  # Scottish Cup
     rounds:
       round_one: {es: la primera ronda, en: the first round, said: [n1, n2], title: true}
@@ -483,6 +496,64 @@ competitions:
         own_en: [play-off, playoff, seventh]
         last: true
       baraz: place_tie
+  # ── the leagues of IA-610 ──
+  110:  # Cymru Premier: its play-offs for a place in Europe, and the match of the 14th
+    since: 2025
+    to: {es: la Cymru Premier, en: the Cymru Premier}
+    rounds: {european_quarterfinals: europe_quarter, european_semifinals: europe_semi, european_final: europe_final, relegation_playoff: place_tie}
+  310:  # Superiore (Albania)
+    to: {es: la Superiore, en: the Superiore}
+    rounds: {conference_semifinals: europe_semi, conference_final: europe_final, relegation_match: place_tie}
+  373:  # 1. SNL (Slovenia)
+    since: 2025
+    to: {es: la primera división eslovena, en: the Slovenian first division}
+    rounds: {qualification: place_tie}
+  419:  # Premyer Liqa (Azerbaijan)
+    since: 2025
+    to: {es: la Premyer Liqa, en: the Premyer Liqa}
+    rounds: {playoff: place_tie}
+  418:  # I Liqa (Azerbaijan)
+    since: 2025
+    to: {es: la I Liqa, en: the I Liqa}
+    rounds: {playoff: place_tie}
+  382:  # Liga Leumit (Israel)
+    since: 2025
+    to: {es: la Liga Leumit, en: Liga Leumit}
+    rounds: {test_match: place_tie}
+  492:  # Tweede Divisie: with the period champions of the Derde Divisie, in three rounds
+    since: 2025
+    to: {es: la Tweede Divisie, en: the Tweede Divisie}
+    rounds: {nacompetitie_1: place_first, nacompetitie_2: place_semi, nacompetitie_final: place_final, reserve_playoff: place_tie}
+  699:  # Women's Super League 2: its winner plays the 13th of the WSL, a match of the WSL
+    rounds:
+      playoff_match_1:
+        es: el cruce entre el segundo y el tercero
+        en: the play-off between second and third
+        decides: promotion
+        decides_es: quién juega contra el 13.º de la WSL por una plaza en la primera división
+        decides_en: who plays the 13th of the WSL for a place in the top division
+  190:  # A-League Women: its finals series
+    since: 2025
+    title: [semi_finals, grand_final]
+    rounds:
+      elimination_finals: {es: la primera ronda de la serie final, en: the elimination finals, said: [quarter, semi], title: true}
+  275:  # Championship (Indonesia): the winners of the two groups go up and play for the title
+    since: 2025
+    title: [grand_final]
+    to: {es: el Championship de Indonesia, en: the Indonesian Championship}
+    rounds:
+      relegation_playoff: playout
+      promotion_playoff:
+        es: el playoff por el tercer ascenso
+        en: the play-off for the third promotion place
+        decides: promotion
+        decides_es: el tercer ascenso a la Super League
+        decides_en: the third promotion place to the Super League
+        last: true
+  297:  # Thai League 2
+    since: 2025
+    to: {es: la Thai League 1, en: Thai League 1}
+    rounds: {playoff_sf: promotion_semi, playoff_final: promotion_final}
   # ── the Americas ──
   128:  # Liga Profesional Argentina
     title: [eliminatorias]

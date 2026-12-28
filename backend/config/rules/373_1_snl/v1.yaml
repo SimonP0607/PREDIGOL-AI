@@ -1,0 +1,93 @@
+# Prva liga Telemach, 1. SNL of Slovenia (provider league 373), season 2026/27. NZS Sklepi za tekmovanja v organizaciji NZS v članski
+# kategoriji V3.13 (18-jun-2026) arts. 1, 3, 26 and Tekmovalni pravilnik NZS V2.12 (14-jul-2026) arts. 49-52: ten clubs, four rounds (36),
+# the last goes down and the 9th plays two matches against the 2nd of the 2. SNL. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 373
+competition: 1. SNL
+country: Slovenia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: wrong
+  note: "The provider words the 1st «Qualifying» and the 2nd and the 3rd «Play-offs», which name no competition; the league has no play-offs for those places. The places are the federation's and UEFA's list. The 9th and the 10th are as it words them."
+  tables:
+    - {labels: ["1. SNL"], teams: 10, places: {"1": title, "2-3": conference_league, "9": relegation_playoff, "10": relegation}}
+sources:
+  - publisher: Nogometna zveza Slovenije (NZS)
+    title: Sklepi za tekmovanja v organizaciji NZS v članski kategoriji
+    url: https://www.nzs.si/sites/default/files/media/document/Sklepi%20za%20tekmovanja%20v%20organizaciji%20NZS%20v%20%C4%8Dlanski%20kategoriji_V3.13.pdf
+    published: 2026-06-18
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (version in force)
+    articles: arts. 1, 3, 26
+    edition: V3.13
+  - publisher: Nogometna zveza Slovenije (NZS)
+    title: Tekmovalni pravilnik NZS
+    url: https://www.nzs.si/sites/default/files/media/document/Tekmovalni%20pravilnik%20NZS_V2.12_pdf.pdf
+    published: 2026-07-14
+    checked_at: 2026-12-27
+    applies_to: NZS competitions from 14 July 2026
+    articles: arts. 49, 50, 51, 52, 74
+    edition: V2.12
+  - publisher: Nogometna zveza Slovenije (NZS)
+    title: Okrožnica 41-26, Koledar moških tekmovanj za TL2627, pomlad 2027
+    url: https://www.nzs.si/sites/default/files/media/document/41-26_Koledar%20mo%C5%A1kih%20tekmovanj%20za%20TL2627%20%28pomlad%202027%29.pdf
+    published: 2026-12-17
+    checked_at: 2026-12-27
+    applies_to: "season 2026/27: round 36 on 22 May 2027"
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 26, Slovenia: CH, CW, N2, N3"
+tournaments:
+  - key: season
+    name: Prva liga Telemach
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 36
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "TP art. 50, 1"}
+            - {criterion: h2h_goal_difference, note: "TP art. 50, 2"}
+            - {criterion: goal_difference, note: "TP art. 50, 3"}
+            - {criterion: goals_for, note: "TP art. 50, 4"}
+            - {criterion: fair_play, note: "TP art. 50, 5: the Fair Play ranking"}
+            - {criterion: lots, note: "TP art. 50, 6"}
+          h2h: {mode: once}
+          note: "TP art. 50 gives one list, for the champion, relegation and the other final places."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: državni prvak, note: "Sklepi art. 26"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "UEFA list, 26 Slovenia: CH"}
+          - {kind: continental, from: 2, to: 3, conditional: true, target: UEFA Conference League, note: "UEFA list, 26 Slovenia: N2 N3; the cup winner has a place of its own; if it is one of these, the places pass down one"}
+          - {kind: relegation_playoff, from: 9, to: 9, target: two qualification matches against the 2nd of the 2. SNL, note: "Sklepi art. 3"}
+          - {kind: relegation, from: 10, to: 10, target: 2. SNL, note: "Sklepi art. 3"}
+        note: "Sklepi art. 1: a four-round system, 36 rounds; each pair meets four times."
+      - key: qualification
+        name: Kvalifikacije za 1. SNL
+        format: knockout
+        rounds: ["Relegation - Final", "Relegation Round"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "9th of the 1. SNL v 2nd of the 2. SNL (Sklepi art. 3); the home order is not stated"
+        note: "TP arts. 51-52: more points over the two matches, then goals, extra time in the second match, penalties; no rule of away goals. Labels as the provider used them in 2025/26 and 2024/25 (2 matches)."
+gaps:
+  - topic: tiebreak
+    reason: "TP art. 50 speaks of the final places; the order of level clubs while the season is played is not fixed there, nor whether the head-to-head waits for all the matches between them or how it works for three or more clubs."
+  - topic: continental
+    reason: "Neither NZS document says which places give Europe. The list of UEFA read prints CH, CW, N2 and N3 for Slovenia without the competition beside each code: N2 and N3 are read as in the rows before it (24 Serbia, 25 Romania). The cup winner's competition is not coded."
+  - topic: playoff
+    reason: "The NZS documents read do not say who is at home first in the qualification, nor what happens when the 9th or the 2nd of the 2. SNL has no licence; the Executive Committee decides how an incomplete league is filled (Sklepi art. 3)."

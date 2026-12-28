@@ -1,0 +1,66 @@
+# Primera Federación, Grupo 1 (provider league 435 «Primera División RFEF - Group 1», Spain), season 2026/27. RFEF, competition norms of the
+# Primera Federación 2026-2027, articles 7-13 and 18. Parameters only; the text is not reproduced.
+# 40 clubs in two groups of 20, home and away: the first of each group goes up, the 2nd to the 5th of both play for two more places and
+# the last five of each group go down. Grupo 2 is provider league 436: the two files differ only in the labels and the reserve sides.
+# The PDF was read as text through a page reader that does not keep the file, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 435
+competition: Primera Federación - Grupo 1
+country: Spain
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Real Federación Española de Fútbol
+    title: Normas reguladoras y bases de competición del Campeonato Nacional de Liga de Primera Federación, temporada 2026-2027
+    url: https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 7, 8, 9.1-9.3, 10, 11, 12, 13, 18
+  - publisher: Real Federación Española de Fútbol
+    title: La temporada 2026/27 ya tiene establecidas sus fechas clave
+    url: https://rfef.es/es/noticias/la-temporada-202627-ya-tiene-establecidas-sus-fechas-clave
+    published: 2026-06-30
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the dates of the promotion play-off
+tournaments:
+  - key: season
+    name: Primera Federación 2026/27, Grupo 1
+    phases:
+      - key: group
+        name: Fase regular, Grupo 1
+        format: league
+        rounds: ["Group 1 - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 12, more than two clubs: a table of the matches between them only; the next criterion only for two clubs still level in it"}
+            - h2h_goal_difference
+            - goal_difference
+            - goals_for
+            - {criterion: fair_play, note: "better place in the fair-play classification"}
+            - {criterion: playoff, note: "match on neutral ground designated by the RFEF; art. 12 lists it for two clubs"}
+          tiebreakers_if_two:
+            - {criterion: h2h_goal_difference, note: "art. 12, two clubs"}
+            - goal_difference
+            - goals_for
+            - fair_play
+            - playoff
+          h2h: {mode: restart, requires_all_played: true}
+          note: "Art. 12 orders the clubs level at the end of the regular phase. Two clubs still level in the table of three or more are compared on their own two matches (restart): so ended Grupo 1 in 2025/26 in the provider's final table, Real Madrid Castilla 5th above Pontevedra, both with 7 points in the table of three with Barakaldo. Until every match between the level clubs is played, goal difference and goals scored."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 9.1: champion of the group; there is no final between the two groups"}
+          - {kind: promotion, from: 1, to: 1, target: Segunda División, note: "art. 9.1. A reserve side can win the group but does not go up if its first team has a place in the Segunda or is falling to it: the place goes to the next club of the group (art. 11). The club must meet the requirements of the professional league (art. 10)"}
+          - {kind: playoff_place, from: 2, to: 5, target: Play Off de Primera Federación, note: "arts. 8.B, 9.2: the 2nd to the 5th of both groups, crossed; semi-finals and finals, two legs, the first at the lower placed; goals of both, 30 minutes of extra time, then the better place in the regular phase (no penalties). The two winners go up. A reserve side barred by art. 11 gives its place to the next of the group. 30 May to 20 June 2027"}
+          - {kind: relegation, from: 16, to: 20, target: Segunda Federación, note: "art. 9.3; a club excluded or withdrawn is placed last with no points and takes one of the five places (art. 13)"}
+gaps:
+  - topic: playoff
+    reason: "The provider files no match of the play-off under this league (2024/25 to 2026/27: only the group), so it is not a phase of this file. Art. 8.B crosses the two groups, but its pairings are in a figure the reader does not give, and it does not say who is better placed when both finished in the same place of different groups."
+  - topic: promotion
+    reason: "Art. 11 depends on where the first team of a reserve side finishes its own season, which this table does not show. Reserve sides of this group: Athletic Club B and Deportivo Fabril; their first teams play in the Primera División in 2026/27, so they can go up unless one of them is falling to the Segunda."
+  - topic: tiebreak
+    reason: "Art. 12 gives the order at the end of the regular phase only; the one written here until the matches between level clubs are all played is the provider's (27-dec-2026), not an article. Nor does it say what follows when three or more clubs stay level in the table between them."
+  - topic: relegation
+    reason: "Art. 18 sends any vacancy to other RFEF rules: whether a relegated club can stay is not known. A reserve side also goes down if its first team is relegated to its division (art. 11)."

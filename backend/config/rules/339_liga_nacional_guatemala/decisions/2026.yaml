@@ -1,0 +1,16 @@
+# A result decided off the pitch, Liga Nacional de Guatemala 2026/27 (provider league 339, season 2026) - IA-610, by the league itself.
+schema: competition-decisions/1
+league_id: 339
+season: 2026
+decisions:
+  - fixture: 1559627
+    round: Apertura - 7
+    home: 3645
+    away: 3658
+    kind: awarded
+    result: {home: 3, away: 0}
+    evidence: >-
+      Mixco v Comunicaciones, 5-sep-2026: 3-0 to Mixco by the league's Órgano Disciplinario on 8-sep-2026, for the line-up of Comunicaciones (six
+      players who cannot play for the national team at once; acta T.A. 16-2026-2027,
+      https://ligagt.org/wp-content/uploads/2026/09/ACTA-T.A.-16-2026-2027.pdf; https://ligagt.org/event/2768591/). The league's table counts it: Mixco 38 points, 36-28, 3rd, and Comunicaciones 29,
+      29-32, 8th (https://ligagt.org/table/actual/). The provider marks it AWD with no score and its own table counts a 1-1: 36 and 30 points.
