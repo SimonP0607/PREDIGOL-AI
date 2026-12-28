@@ -832,7 +832,10 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     key: "season",
     matches: 38,
     minutes: 3105,
-    figures: SEASON_FIGURES.map((f) => fig(f.key, known[f.key] ?? null, null)),
+    figures: SEASON_FIGURES.map((f) => ({
+      ...fig(f.key, known[f.key] ?? null, null),
+      matches_with_data: f.key in known ? 38 : 0,
+    })),
     ratios: [],
   };
   const second = { id: 50, name: "Primera B", country: "Colombia" };
@@ -923,7 +926,9 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     const conceded = {
       ...season,
       figures: season.figures.map((f) =>
-        f.key === "goals_conceded" ? fig("goals_conceded", 21, 0.6) : f,
+        f.key === "goals_conceded"
+          ? { ...fig("goals_conceded", 21, 0.6), matches_with_data: 37 }
+          : f,
       ),
     };
     const clean = match(
@@ -977,6 +982,69 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     const divisions = stats.slice(stats.indexOf('data-testid="sheet-divisions"'));
     expect(divisions).toContain(">Goles<");
     expect(divisions).not.toContain(">Tiros<");
+  });
+
+  // UX-558: one match of sixteen with a sheet, and an empty one: his season read «0 tiros» beside his 10 goals, and 0 passes in 1230 minutes
+  test("a sheet now and then is not his season: no total of what one match of many says", async () => {
+    const measured = (f: SplitFigure, n: number, minutes: number): SplitFigure => ({
+      ...f,
+      matches_with_data: n,
+      minutes_with_data: minutes,
+      short_sample: minutes < 450,
+    });
+    const at = (n: number, minutes: number): SheetSplit => ({
+      ...season,
+      matches: 16,
+      minutes: 1230,
+      figures: [
+        measured(fig("goals", 10, 0.73), 16, 1230),
+        measured(fig("shots_total", 12, 1.8), n, minutes),
+        measured(fig("passes_total", 200, 30), n, minutes),
+      ],
+      ratios: [
+        {
+          key: "pass_accuracy_pct",
+          value: 80,
+          numerator: 160,
+          denominator: 200,
+          matches_with_data: n,
+        },
+      ],
+    });
+    const attack = familiesFor("Attacker")[0]!;
+    const creation = familiesFor("Attacker")[1]!;
+    const said = (s: SheetSplit, mode: "total" | "p90") =>
+      [...familyCells(s, attack, mode), ...familyCells(s, creation, mode)].map((v) => v.cell.key);
+    expect(said(at(1, 54), "total")).toEqual(["goals"]);
+    expect(said(at(1, 54), "p90")).toEqual(["goals"]);
+    // half of his matches: no total of the season, but a mean over 700 minutes is one
+    expect(said(at(8, 700), "total")).toEqual(["goals", "pass_accuracy_pct"]);
+    const means = familyCells(at(8, 700), attack, "p90");
+    expect(means.map((v) => [v.cell.key, v.total])).toEqual([
+      ["goals", 10],
+      ["shots_total", null],
+    ]);
+    // the season of a league that gives them, but for one match
+    expect(said(at(15, 1150), "total")).toEqual([
+      "goals",
+      "shots_total",
+      "passes_total",
+      "pass_accuracy_pct",
+    ]);
+
+    // and the same in his list and his form: one sheet of four matches is not «0 tiros» of the four
+    const rows = [3, 4, 5, 6].map((id) =>
+      match(id, `12-0${id}`, "home", 1, 0, true, 90, null, told({ goals: 1 }), false),
+    );
+    const one = [
+      match(7, "12-17", "home", 1, 0, true, 54, null, figs({ shots_total: 0, shots_on_target: 0 })),
+      ...rows,
+    ];
+    expect(sheetSum(one)).toMatchObject({ matches: 5, goals: 4, shots: null, onTarget: null });
+    const html = await page("F", { ...out, matches: one }, { ...all, matches: one });
+    expect(html).toContain('data-testid="player-form-chart"');
+    expect(html).not.toContain("0 tiros");
+    expect(html).not.toContain(">valoración<");
   });
 
   // UX-385: a league without line-ups knows him for the matches that name him: his goals, and not how many he played

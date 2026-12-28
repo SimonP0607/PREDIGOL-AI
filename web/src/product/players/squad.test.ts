@@ -27,6 +27,14 @@ describe("a squad whose matches do not tell who played (UX-385)", () => {
     player(2, { ...unknown, goals: 17, club_source: "squad" }),
   ];
 
+  test("how the rating is made is said only under a squad that has one (UX-558)", () => {
+    expect(squadNote(squad)).not.toContain("valoración");
+    const rated = squad.map((p) => ({ ...p, avg_rating: "7.10" }));
+    expect(squadNote(rated)).toContain("La valoración es la media de sus partidos, de 1 a 10.");
+    const played = rated.map((p) => ({ ...p, club_source: "played" as const }));
+    expect(squadNote(played as never)).toContain("La valoración es la media, de 1 a 10.");
+  });
+
   test("its goals are figures of the season; without anything, it is a list of names", () => {
     expect(measured(squad)).toBe(true);
     expect(squadNote(squad)).toContain("de esta temporada");

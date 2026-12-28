@@ -41,6 +41,7 @@ import {
   familiesFor,
   familyCells,
   figureOf,
+  mostSay,
   isAll,
   refOf,
   scoreLine,
@@ -356,11 +357,11 @@ export function SheetMatches({
       else next.add(id);
       return next;
     });
-  // a column none of these matches measures is left out (UX-379)
+  // a column that most of these matches do not measure is left out (UX-379, UX-558): each match says its own under its row
   const cols = tableColumns(position).filter(
-    (k) => k === "cards" || rows.some((m) => m.figures[k] !== null),
+    (k) => k === "cards" || mostSay(rows, (m) => m.figures[k]),
   );
-  const rated = rows.some((m) => m.rating !== null);
+  const rated = mostSay(rows, (m) => m.rating);
   const line = [
     known ? t("playerprofile.matchesN", { count: sum.matches }) : null,
     known ? t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }) : null,
@@ -578,7 +579,9 @@ export function SheetMatches({
           ) : null}
         </>
       )}
-      <p className="text-caption text-muted-foreground">{t("playerprofile.matchesHint")}</p>
+      {rows.some((m) => m.rating !== null) ? (
+        <p className="text-caption text-muted-foreground">{t("playerprofile.matchesHint")}</p>
+      ) : null}
     </Card>
   );
 }
@@ -621,7 +624,10 @@ function DivisionsTable({
 }) {
   const rows = divisionRows(out);
   const cols = divisionColumns(position).filter((c) =>
-    rows.some((s) => (figureOf(s, c)?.total ?? null) !== null),
+    rows.some((s) => {
+      const f = figureOf(s, c);
+      return (f?.total ?? f?.per90 ?? null) !== null;
+    }),
   );
   if (rows.length === 0) return null;
   return (
