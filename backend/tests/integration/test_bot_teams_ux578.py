@@ -150,7 +150,7 @@ def test_the_others_of_that_name_are_a_button_away(laura: FakeTelegram, football
     assert one(laura, pressed(LAURA, f"e:{ids['montevideo']}"))["text"] == "<b>Club Nacional no tiene partidos programados</b>"
     assert ask(laura, "cuando juega el nacional de portugal").startswith("<b>Nacional juega mañana"), "its country, said"
     assert ask(laura, "cuando juega el nacional femenino") == "<b>Atlético Nacional Femenino no tiene partidos programados</b>"
-    for gone in ("e:999999999", "e:x", "eo:", "eo:x"):
+    for gone in ("e:999999999", "e:x", "eo:", "eo:x", "e:²", "eo:²,³", "ef:²", "t1:²", "e:" + "9" * 30):  # by hand, one may send what one likes
         assert "¿Qué necesitas?" in one(laura, pressed(LAURA, gone))["text"], gone
 
 

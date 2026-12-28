@@ -194,6 +194,11 @@ def _written(turn: Turn, message: Mapping[str, Any]) -> None:
         _asked(turn, text)
 
 
+def _ids(text: str) -> list[int]:
+    """The ids a button carries. Whoever sends one by hand writes what they like: «²» is a digit for Python and not a number, and some numbers are no id."""
+    return [int(i) for i in text.split(",") if i.isdecimal() and len(i) < 19]
+
+
 def _pressed(turn: Turn, data: str) -> None:
     what, _, rest = data.partition(":")
     does = {"m": _menu, "p": _picks, "g": _matches, "d": _today, "d1": _tomorrow, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
@@ -203,10 +208,10 @@ def _pressed(turn: Turn, data: str) -> None:
         _set_notices(turn, what == "n1")
     elif what == "x1":
         _unlinked(turn)
-    elif what in ("e", "ef") and rest.isdigit():
-        (_team if what == "e" else _follow_team)(turn, int(rest))
+    elif what in ("e", "ef") and _ids(rest):
+        (_team if what == "e" else _follow_team)(turn, _ids(rest)[0])
     elif what == "eo":
-        _which_team(turn, [int(i) for i in rest.split(",") if i.isdigit()])
+        _which_team(turn, _ids(rest))
     elif what == "c":
         _topic(turn, rest)
     elif what == "f":
@@ -217,8 +222,8 @@ def _pressed(turn: Turn, data: str) -> None:
         _others(turn, rest)
     elif what == "ok":
         turn.say(e(turn.t["served"]), [turn.key("k_menu", "m")])
-    elif what in ("t1", "t2") and rest.isdigit():
-        _ticket_key(turn, int(rest), solved=what == "t1")
+    elif what in ("t1", "t2") and _ids(rest):
+        _ticket_key(turn, _ids(rest)[0], solved=what == "t1")
     else:
         _menu(turn)
 
