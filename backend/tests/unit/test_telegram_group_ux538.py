@@ -109,7 +109,7 @@ def test_a_message_of_the_group_says_where_it_goes() -> None:
 
 
 def test_every_kind_of_the_day_is_one_the_table_takes_and_none_at_night() -> None:
-    table = (ROOT / "migrations" / "versions" / "0210_telegram_group.py").read_text(encoding="utf-8")
+    table = (ROOT / "migrations" / "versions" / "0211_telegram_group.py").read_text(encoding="utf-8")
     kinds = re.search(r"CHECK \(kind IN \(([^)]*)\)\)", table)
     assert kinds is not None and {k.strip(" '") for k in kinds.group(1).split(",")} == {kind for kind, *_ in jobs.EACH_DAY}
     assert all(since.hour >= 8 and until.hour <= 21 for _, since, until, _ in jobs.EACH_DAY)
@@ -118,7 +118,7 @@ def test_every_kind_of_the_day_is_one_the_table_takes_and_none_at_night() -> Non
 # ── the migration ────────────────────────────────────────────────────────────────────
 
 def load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("migration_group", ROOT / "migrations" / "versions" / "0210_telegram_group.py")
+    spec = importlib.util.spec_from_file_location("migration_group", ROOT / "migrations" / "versions" / "0211_telegram_group.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -135,7 +135,7 @@ def render(direction: str) -> list[str]:
 
 def test_the_migration_adds_three_tables_and_nothing_of_what_is_written() -> None:
     m = load()
-    assert (m.revision, m.down_revision) == ("0210", "0209")
+    assert (m.revision, m.down_revision) == ("0211", "0210")
     sql = " ".join(render("upgrade"))
     assert sql.count("CREATE TABLE") == 3
     for word in ("INSERT", "UPDATE ", "DROP TABLE", "first_name", "username", "text_body", "user_id"):

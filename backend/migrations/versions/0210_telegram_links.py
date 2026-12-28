@@ -26,16 +26,16 @@ Additive: two new tables and one CHECK that accepts everything it accepted. No r
 it; the worker sees neither. Downgrade drops the tables only while they hold no linked chat, and puts the CHECK back only while no message came
 from Telegram.
 
-Revision ID: 0209
-Revises: 0208
+Revision ID: 0210
+Revises: 0209
 """
 
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0209"
-down_revision = "0208"
+revision = "0210"
+down_revision = "0209"
 branch_labels = None
 depends_on = None
 
@@ -85,7 +85,7 @@ def downgrade() -> None:
         "DO $refuse$\nBEGIN\n"
         f"  IF EXISTS (SELECT 1 FROM {LINKS} WHERE chat_id IS NOT NULL)\n"
         "     OR EXISTS (SELECT 1 FROM customer.ticket_messages WHERE channel = 'telegram') THEN\n"
-        "    RAISE EXCEPTION '0209 downgrade refused: readers talk to PrediGol on Telegram (UX-537); the tables stay';\n"
+        "    RAISE EXCEPTION '0210 downgrade refused: readers talk to PrediGol on Telegram (UX-537); the tables stay';\n"
         "  END IF;\n"
         "END\n$refuse$"
     )

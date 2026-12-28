@@ -96,5 +96,5 @@ pedido se borra al confirmarlo, al anularlo y al vencer; el de antes, un día de
 enmascarados. Te llega el aviso `auth.privileged` cuando se pide, cuando cambia y cuando alguien pulsa «No fui yo»: ese dice que quien te lo
 pidió no era el dueño de la cuenta. No lo pidas otra vez sin hablar con el lector por otro lado (SEG-043).
 
-Por dentro: migración **0211** (`auth.account_tokens.address` y dos clases de enlace), `fbi/auth/email_change.py`. Los dos correos que no
+Por dentro: migración **0212** (`auth.account_tokens.address` y dos clases de enlace), `fbi/auth/email_change.py`. Los dos correos que no
 van al de la cuenta toman la dirección de la fila de su enlace y nunca de la cola: el mensajero solo puede leer esa columna.

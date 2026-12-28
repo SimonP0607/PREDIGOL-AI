@@ -272,10 +272,10 @@ BEGIN
     -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
     -- anonymised (A7)
     'customer.match_votes:INSERT, UPDATE, DELETE',
-    -- PrediGol on Telegram (UX-537, migration 0209): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
+    -- PrediGol on Telegram (UX-537, migration 0210): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
     -- when the account is anonymised (A7). Which bot it is, the messenger writes
     'customer.telegram_links:INSERT, UPDATE, DELETE',
-    -- and its group (UX-538, migration 0210): the one the owner made, noted when Telegram says the bot is in it; and who asked to join, is in or was put
+    -- and its group (UX-538, migration 0211): the one the owner made, noted when Telegram says the bot is in it; and who asked to join, is in or was put
     -- out, as Telegram tells it. What is written there is the messenger's
     'customer.telegram_group:INSERT, UPDATE, DELETE', 'customer.telegram_group_members:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)

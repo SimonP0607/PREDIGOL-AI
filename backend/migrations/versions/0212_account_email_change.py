@@ -21,16 +21,16 @@ Additive: no row is written or changed. Privileges: ``deploy/vps/db/grants.sql``
 
 Downgrade: the requests of a day still open are lost (each account keeps the address it has).
 
-Revision ID: 0211
-Revises: 0210
+Revision ID: 0212
+Revises: 0211
 """
 
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0211"
-down_revision = "0210"
+revision = "0212"
+down_revision = "0211"
 branch_labels = None
 depends_on = None
 

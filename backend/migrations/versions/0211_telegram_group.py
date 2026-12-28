@@ -24,16 +24,16 @@ What was written each day, once: the message, and for the vote its match and how
 Additive: three new tables; no row written or changed. Privileges: ``deploy/vps/db/grants.sql`` - the API opens the door and the messenger prepares the
 group, writes in it and looks after it; the worker sees none of it. Downgrade drops them only while there is no group.
 
-Revision ID: 0210
-Revises: 0209
+Revision ID: 0211
+Revises: 0210
 """
 
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0210"
-down_revision = "0209"
+revision = "0211"
+down_revision = "0210"
 branch_labels = None
 depends_on = None
 
@@ -92,7 +92,7 @@ def downgrade() -> None:
     op.execute(
         "DO $refuse$\nBEGIN\n"
         f"  IF EXISTS (SELECT 1 FROM {GROUP}) THEN\n"
-        "    RAISE EXCEPTION '0210 downgrade refused: PrediGol has a group in Telegram (UX-538); the tables stay';\n"
+        "    RAISE EXCEPTION '0211 downgrade refused: PrediGol has a group in Telegram (UX-538); the tables stay';\n"
         "  END IF;\n"
         "END\n$refuse$"
     )
