@@ -262,8 +262,8 @@ página sigue igual, pero no sale ningún despliegue que lleve su copia (una mig
 
 **Si sigue lleno**
 
-* Ritmo de crecimiento: el aviso `disk.forecast` y `/srv/predigol/state/disk.history` (una línea por día: fecha y KB
-  usados).
+* Ritmo de crecimiento: el aviso `disk.forecast`, el resumen de los lunes (hasta qué día alcanza) y
+  `/srv/predigol/state/disk.history` (una línea por día: fecha y KB usados).
 * Ampliar el disco en Contabo (un plan mayor o almacenamiento adicional) es una decisión de dinero, y a veces de
   reinicio: no es cuestión de minutos.
 * Los volúmenes huérfanos de ensayos anteriores los limpia el paso R06 de S2. No los borres por tu cuenta:
