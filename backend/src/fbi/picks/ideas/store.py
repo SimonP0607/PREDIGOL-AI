@@ -100,7 +100,8 @@ class Held:
 
 
 def _signal(s: Signal) -> dict[str, Any]:
-    return {"code": s.code, "layer": s.layer, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params)}
+    return {"code": s.code, "layer": s.layer, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
+            "who": list(s.who)}
 
 
 def _plain(x: Any) -> Any:
@@ -122,7 +123,7 @@ def as_row(c: Choice) -> dict[str, Any]:
     r = c.reading
     return {"idea": c.idea.name, "outcome": c.outcome, "why_not": c.why_not, "layers_for": list(r.layers_for), "layers_against": list(r.layers_against),
             "looked": sorted(r.looked), "for": [_signal(s) for s in r.speaks_for], "against": [_signal(s) for s in r.speaks_against],
-            "price": _price(c.price), "strength": c.strength, "unmet": list(c.unmet)}
+            "price": _price(c.price), "strength": c.strength, "unmet": list(c.unmet), "waits_for": list(c.waits_for)}
 
 
 def digest_of(choices: Sequence[Choice]) -> str:

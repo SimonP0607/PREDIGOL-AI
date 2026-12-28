@@ -59,8 +59,8 @@ MovedBy = Literal["pase", "noticia", "alineacion", "cuota", "dato"]
 Level = Literal["confirmada", "probable"]
 """How firm a piece of news is. A rumour is never one of a pick."""
 Outcome = Literal["pick", "sin_pick"]
-WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "sin_cifra", "cifra_en_contra", "sin_cuota", "pocas_casas", "cuota_vieja",
-                 "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "otra_idea"]
+WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota", "pocas_casas",
+                 "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gave no pick, in the order it is asked (``fbi.picks.ideas.catalogue.WhyNot``: a test holds the two equal). ``precio_corto`` is «lectura clara, sin pick»:
 the reading holds, and the price already has it."""
 
@@ -82,7 +82,7 @@ class Idea(IntelligenceModel):
     key: IdeaKey
     family: Family
     side: Side | None = Field(description="Whose the idea is; null when it is about the goals.")
-    label: Words = Field(description="«Braga es superior», «partido abierto».")
+    label: Words = Field(description="«Braga es superior», «partido con goles», «partido de pocos goles»: the goals as the chronicle names them.")
 
 
 class Houses(IntelligenceModel):
@@ -128,6 +128,9 @@ class Reason(IntelligenceModel):
     layer: Layer
     text: Words
     confirmed: bool = Field(description="A fact of this very match (who is missing), and not of the ones before it.")
+    came_true: bool | Missing = Field(description="After the match: whether the fact was seen in it - who made more chances did, who was out did not play - or, for one a match does "
+                                                  "not measure (how a side arrived, what it played for), whether it ended where the fact pointed. ``sin_datos`` until then, and when "
+                                                  "the match has no statistics to say it.")
 
 
 class Risk(IntelligenceModel):
@@ -215,6 +218,7 @@ class IdeaPick(IntelligenceModel):
     times: Times
     life: list[Step] = Field(min_length=1)
     replaced_by: int | Missing = Field(description="The pick that took its place, when it was changed.")
+    related: ItemList[int] = Field(description="The other picks of the same match. The two are not independent of one another: a parlay never joins them as if they were.")
     result: Result | Missing = Field(description="``sin_datos`` until the match ends.")
 
     @model_validator(mode="after")

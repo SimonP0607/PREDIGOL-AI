@@ -7,6 +7,8 @@
         counts for no measurement and moves no threshold (the protocol says so)
     python -m scripts.ia_pick_ideas kept [--days 3] [--json]
         the picks kept, with their life and their result
+    python -m scripts.ia_pick_ideas criteria [--days 14]
+        what the axis is closed with, asked of the picks kept: nothing told twice, the page's number, the ten answers, the reasons, the line-ups and the chronicle
     python -m scripts.ia_pick_ideas progress
         how many of the protocol's picks there are: how many, never how they go
     python -m scripts.ia_pick_ideas look [--second]
@@ -34,7 +36,7 @@ from psycopg.rows import dict_row
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn
 from fbi.core.config import settings
-from fbi.picks.ideas import answers, job, measure, store
+from fbi.picks.ideas import answers, criteria, job, measure, store
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.measure import Settled
@@ -234,11 +236,12 @@ def _the_look(rows: Sequence[Mapping[str, Any]], *, second: bool) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    dry, past, kept = sub.add_parser("dry"), sub.add_parser("past"), sub.add_parser("kept")
+    dry, past, kept, asked = sub.add_parser("dry"), sub.add_parser("past"), sub.add_parser("kept"), sub.add_parser("criteria")
     dry.add_argument("--hours", type=int, default=48)
     dry.add_argument("--fixture", type=int)
     past.add_argument("--days", type=int, default=14)
     kept.add_argument("--days", type=int, default=3)
+    asked.add_argument("--days", type=int, default=14)
     for p, limit in ((dry, 60), (past, 300)):
         p.add_argument("--limit", type=int, default=limit)
         p.add_argument("--skip", type=int, default=0)
@@ -251,6 +254,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     with psycopg.connect(settings.database.psycopg_url, options=READ_ONLY) as conn:
         if args.what in ("dry", "past"):
             return _of_matches(conn, args, at)
+        if args.what == "criteria":
+            _print(criteria.of(conn, since=at - timedelta(days=args.days), at=at))
+            return OK
         rows = _rows(conn, KEPT_SQL, {"version": cat.VERSION, "since": at - timedelta(days=args.days) if args.what == "kept" else SINCE})
     if args.what == "kept":
         return _of_kept(rows, args.json)

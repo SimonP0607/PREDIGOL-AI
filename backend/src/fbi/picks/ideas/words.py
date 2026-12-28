@@ -201,7 +201,6 @@ _FIXED: Final[dict[str, Pair]] = {
     "shots_ahead": ("{team} hace {made} tiros al arco por partido y recibe {allowed}; {rival}, {rival_made} y {rival_allowed}",
                     "{team} take {made} shots on target a match and face {allowed}; {rival}, {rival_made} and {rival_allowed}"),
     "settled": ("{team} ya no se juega nada en la tabla y {rival} sí", "{team} have nothing left to play for in the table and {rival} do"),
-    "not_starting": ("{player}, goleador de {team}, no sale de titular", "{player}, {team}'s top scorer, does not start"),
     "draw_enough": ("a {team} le basta con empatar", "a draw is enough for {team}"),
     "needs_win": ("a {team} solo le sirve ganar", "only a win will do for {team}"),
     "both_fear": ("los dos pelean por no descender", "both are fighting relegation"),
@@ -224,10 +223,16 @@ def _one_out(s: Signal, seed: int) -> Pair:
             f"{{team}} will be without their {role[1]}, {{player}}{'' if kind is None else f' ({kind[1]})'}")
 
 
+def _benched(s: Signal, seed: int) -> Pair:
+    role = ROLES[str(s.params["mark"])]
+    return f"{{player}}, {role[0]} de {{team}}, no sale desde el inicio", f"{{player}}, {{team}}'s {role[1]}, does not start"
+
+
 _BY_CODE: Final[dict[str, Any]] = {
     "form_good": _form, "form_bad": _form, "ground_good": _ground, "ground_bad": _ground, "unbeaten": _run, "winless": _run, "similar_good": _similar,
     "similar_bad": _similar, "table_gap": _table, "met_won": _met, "met_goals": _met_goals, "goals_seen": _seen, "both_scored": _seen, "chances_total": _total,
-    "shots_total": _total, "absent": _absent, "tie_behind": _behind, "keeper_out": _one_out, "scorer_out": _one_out}
+    "shots_total": _total, "absent": _absent, "tie_behind": _behind, "keeper_out": _one_out, "scorer_out": _one_out,
+    "not_starting": _benched}
 CODES: Final = frozenset({*_BY_CODE, *_FIXED, "stands_out"})
 """Every code a sentence is written for: ``reasons`` writes no other (a test holds the two together)."""
 
@@ -273,9 +278,10 @@ def note(n: Note) -> Pair:
 # ── the idea and its market ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def idea(i: Idea, home: str, away: str) -> Pair:
+    """«Braga es superior», «partido con goles»: the goals as the chronicle's «Qué puede esperarse» names them, for whom «un partido abierto» is one of no clear winner."""
     team = home if i.side == "home" else away
-    return {"superior": (f"{team} es superior", f"{team} are the better side"), "abierto": ("partido abierto", "an open match"),
-            "cerrado": ("partido cerrado", "a tight match")}[i.key]
+    return {"superior": (f"{team} es superior", f"{team} are the better side"), "abierto": ("partido con goles", "a match with goals"),
+            "cerrado": ("partido de pocos goles", "a low-scoring match")}[i.key]
 
 
 def market(p: Price, home: str, away: str) -> Pair:
@@ -315,6 +321,7 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "en_contra": ("Hay tanto en contra como a favor.", "There is as much against it as for it."),
     "sin_cifra": ("La página no tiene una cifra calibrada para esto.", "The page has no calibrated figure for it."),
     "cifra_en_contra": ("La lectura lo dice y nuestra cifra no: {pct}.", "The reading says so and our figure does not: {pct}."),
+    "contra_cronica": ("«Qué puede esperarse» de este partido se inclina por lo contrario.", "“What to expect” of this match leans the other way."),
     "sin_cuota": ("Ninguna casa lo cotiza ahora.", "No house prices it now."),
     "pocas_casas": ("Lo cotizan menos de tres casas.", "Fewer than three houses price it."),
     "cuota_vieja": ("La cuota no se ha actualizado hace horas.", "The price has not been updated for hours."),
@@ -323,6 +330,7 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "precio_corto": ("Lectura clara, sin pick: la mejor cuota es {odds} y lo justo es {least}.", "A clear reading, no pick: the best price is {odds} and the fair one {least}."),
     "condiciones": ("De {priority} a {highest} pedimos más, y le falta {unmet}.", "From {priority} to {highest} we ask for more, and it lacks {unmet}."),
     "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
+    "en_duda": ("Depende de que juegue {waits}: espera a la alineación oficial.", "It depends on {waits} playing: it waits for the official line-ups."),
     "otra_idea": ("Otra idea de este partido tiene más respaldo.", "Another idea of this match has more behind it.")}
 _NO_PAGE: Final[Pair] = ("La lectura lo dice y nuestra cifra no.", "The reading says so and our figure does not.")
 
@@ -335,7 +343,8 @@ def why_not(row: Mapping[str, Any]) -> Pair:
     for i, spanish in ((0, True), (1, False)):
         said = {"odds": odds(price["odds"], spanish) if price.get("odds") else "", "least": odds(least_odds(page), spanish) if page else "",
                 "pct": pct(int(fx.half_up(page * 100)), spanish) if page else "", "lowest": odds(cat.LOWEST, spanish), "priority": odds(cat.PRIORITY_TO, spanish),
-                "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish)}
+                "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish),
+                "waits": joined([str(n) for n in row.get("waits_for") or ()], spanish)}
         text = (_NO_PAGE if code == "cifra_en_contra" and not page else _WHY_NOT[code])[i]
         out.append(text.format(**said))
     return out[0], out[1]

@@ -19,14 +19,16 @@ from scripts import ia_pick_ideas as tool
 from fbi.api.app import create_app
 from fbi.api.cache import clear as clear_cache
 from fbi.api.contracts.intelligence.base import Probability
+from fbi.api.contracts.reading import NarrativeSection, NarrativeSentence, ReadingNarrative
 from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import idea_picks, market_probs, product, records
+from fbi.api.services import reading as reading_service
 from fbi.api.switches import READER_LINES
 from fbi.market import in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, InForce
 from fbi.picks.daily import DAY_TZ
-from fbi.picks.ideas import answers, job, measure, reviews, store
+from fbi.picks.ideas import answers, criteria, job, measure, reviews, store
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import sheet as sheet_module
 from tests.integration.conftest import Seed
@@ -216,6 +218,30 @@ def test_every_pick_is_settled_once_and_again_when_the_result_is_corrected(match
     assert last == [("superior:home", "win"), ("abierto", "loss"), ("abierto", "win")], "what was said before stays, and the last one stands"
 
 
+def test_each_reason_is_graded_once_when_the_statistics_of_the_match_are_in(match: Match) -> None:
+    match.run(AT)
+    match.ends(2, 0)
+    match.settle(KO + timedelta(hours=3))
+    assert match.settle(KO + timedelta(hours=7)).graded == 0 and match.rows("idea_reason_grades") == [], "its statistics may still come"
+    payload = scalar(match.db.execute("SELECT hash FROM raw.ingestion_payloads LIMIT 1"))
+    for side, xg, sot in (("home", 1.9, 6), ("away", 0.7, 2)):
+        match.db.execute("INSERT INTO core.fixture_team_stats (fixture_id, team_side, source, shots, shots_on_target, expected_goals, payload_hash, fetched_at) "
+                         "VALUES (%s, %s, 'api-football', 12, %s, %s, %s, %s)", (match.fid, side, sot, xg, payload, KO + timedelta(hours=2)))
+    assert (match.settle(KO + timedelta(hours=8)).graded, match.settle(KO + timedelta(hours=9)).graded) == (2, 0)
+    names = {r["id"]: r["idea"] for r in match.rows("idea_picks")}
+    found = {(names[g["pick_id"]], g["code"]): (g["went"], g["seen"]) for g in match.rows("idea_reason_grades") if g["speaks"] == "for"}
+    assert found["superior:home", "chances_ahead"] == (True, True) and found["superior:home", "form_good"] == (True, None)
+    assert found["abierto", "goals_seen"] == (False, False) and found["abierto", "chances_total"] == (False, False)
+
+
+def test_a_match_whose_statistics_never_came_is_graded_without_them(match: Match) -> None:
+    match.run(AT)
+    match.ends(2, 1)
+    match.settle(KO + timedelta(hours=3))
+    assert match.settle(KO + timedelta(hours=37)).graded == 2
+    assert {(g["code"], g["seen"]) for g in match.rows("idea_reason_grades") if g["code"] in ("chances_ahead", "goals_seen")} == {("chances_ahead", None), ("goals_seen", True)}
+
+
 @pytest.mark.parametrize("table", ["pick_readings", "idea_picks", "idea_pick_events"])
 def test_nothing_that_was_said_is_written_over(match: Match, table: str) -> None:
     match.run(AT)
@@ -402,3 +428,26 @@ def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> N
     done = tool.settled(tool._rows(match.db, tool.KEPT_SQL, asked))
     assert [(r.idea, r.won, r.stood, r.odds, round(r.said, 2)) for r in done] == [("superior:home", True, True, 2.05, 0.5), ("abierto", False, True, 1.66, 0.62)]
     assert tool._rows(match.db, tool.KEPT_SQL, asked | {"since": AT + timedelta(days=1)}) == []
+
+
+def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    lined_up = packet()
+    lined_up["lineups"] = {"confirmed": True, "home": {"starters": [7, *range(100, 110)]}, "away": {"starters": list(range(200, 211))}}
+    match.packet(lined_up, AT + LATER)
+    missed = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER)
+    assert missed["lineups"] == {"of": 2, "right": 0, "share": 0.0, "wrong": [str(r["id"]) for r in match.rows("idea_picks")]} and not missed["met"]
+    match.run(AT + LATER + timedelta(minutes=5))
+    whole = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert whole["met"] and {k: whole[k]["share"] for k in ("repeated", "page", "answers", "reasons", "lineups", "chronicle")} == {
+        "repeated": 1.0, "page": 1.0, "answers": 1.0, "reasons": 1.0, "lineups": 1.0, "chronicle": None}, "there is no chronicle of this match to ask"
+    assert (whole["picks"], whole["matches"], whole["page"]["of"]) == (2, 1, 2)
+
+    def expects_the_contrary(conn: object, basis: object, *, preview: bool) -> ReadingNarrative:
+        said = NarrativeSection(key="outlook", sentences=[NarrativeSentence(text="Lo más probable es la victoria de Liverpool: unas 5 de cada 10 veces.", refs=["P:forecast.1X2"])])
+        return ReadingNarrative(version="user-narrative-v3", written_at=AT, data_at=AT, es=[said], en=[])
+
+    monkeypatch.setattr(reading_service, "narrative_for", expects_the_contrary)
+    parted = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert parted["chronicle"]["of"] == 2 and len(parted["chronicle"]["wrong"]) == 1 and "superior:home" in parted["chronicle"]["wrong"][0] and not parted["met"]
+    assert criteria.of(match.db, since=AT + timedelta(days=1), at=AT)["met"] is False, "with no pick there is nothing met"

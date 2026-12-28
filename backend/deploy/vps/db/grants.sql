@@ -685,6 +685,7 @@ DECLARE
     'intel.idea_pick_now                   interno     arw   r',
     'intel.idea_pick_results               interno     ar    r',
     'intel.idea_picks                      interno     ar    r',
+    'intel.idea_reason_grades              interno     ar    r',
     'intel.ladder_shadow                   interno     arwd  r',
     'intel.ladder_shadow_matches           interno     arwd  r',
     'intel.lineup_dependencies             interno     arwd  r',

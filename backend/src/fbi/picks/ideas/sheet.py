@@ -9,8 +9,8 @@ Read only. The figures of the page and the prices are ``fbi.picks.ideas.prices``
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
@@ -54,6 +54,15 @@ class NewsLine:
 
 
 @dataclass(frozen=True, slots=True)
+class Expected:
+    """What PrediGol sees as likeliest of a market: ``home``, ``over``, ``yes``…"""
+
+    outcome: str
+    probability: float
+    line: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Scorer:
     id: int | None
     name: str
@@ -87,6 +96,8 @@ class Sheet:
     packet_id: int
     data_at: datetime
     at: datetime
+    expects: Mapping[str, Expected] = field(default_factory=dict)
+    """What «Qué puede esperarse» of the chronicle is written from, by market: the calibrated forecast the reading's conclusion states."""
 
     def team(self, side: Side) -> str:
         return self.home if side == "home" else self.away
@@ -177,6 +188,19 @@ class Sheet:
         return frozenset(found)
 
 
+def expected_of(sections: Iterable[Any]) -> dict[str, Expected]:
+    """The likeliest outcome of each market in the conclusion of a match's reading, the calibrated ones alone: what a reader sees and the chronicle tells in words
+    (``fbi.narrative.job.outlook_told``)."""
+    out: dict[str, Expected] = {}
+    for section in sections:
+        for f in section.facts if section.key == "conclusion" else ():
+            p = f.params
+            market, outcome, chance = p.get("market"), p.get("outcome"), number(p.get("probability"))
+            if f.code == "likely" and p.get("calibrated") is True and isinstance(market, str) and isinstance(outcome, str) and chance is not None:
+                out.setdefault(market, Expected(outcome, chance, None if p.get("line") is None else float(p["line"])))
+    return out
+
+
 def news_lines(items: Sequence[Any]) -> tuple[NewsLine, ...]:
     """The items of a match's news, one line each, without the outdated: they were superseded, or came to nothing."""
     out: list[NewsLine] = []
@@ -206,4 +230,4 @@ def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
     shown = news_service.match_news(conn, fixture_id, at=at).data
     return Sheet(fixture_id=fixture_id, kickoff_at=fixture["kickoff_at"], home=str(fixture["home_name"]), away=str(fixture["away_name"]),
                  competition=str(fixture["competition"]), national=bool(fixture.get("home_is_national")), facts=told.facts, content=basis.content,
-                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at)
+                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections))

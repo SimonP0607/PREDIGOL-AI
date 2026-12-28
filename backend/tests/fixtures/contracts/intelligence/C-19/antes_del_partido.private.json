@@ -289,7 +289,10 @@
               "es": "Costa Verde sumó apenas 1 de los últimos 18 puntos.",
               "en": "Costa Verde took only 1 of the last 18 points."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "estadistica",
@@ -297,7 +300,10 @@
               "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
               "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "noticias",
@@ -305,7 +311,10 @@
               "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
               "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)."
             },
-            "confirmed": true
+            "confirmed": true,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "llegada",
@@ -313,7 +322,10 @@
               "es": "Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9.",
               "en": "Puerto Azul are 4th with 28 points and Costa Verde 17th with 9."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "llegada",
@@ -321,7 +333,10 @@
               "es": "Costa Verde ganó solo 1 de sus 7 partidos en casa esta temporada.",
               "en": "Costa Verde won only 1 of their 7 matches at home this season."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "llegada",
@@ -329,7 +344,10 @@
               "es": "Costa Verde lleva 7 partidos sin ganar.",
               "en": "Costa Verde have gone 7 matches without a win."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           }
         ],
         "against": {
@@ -340,7 +358,10 @@
                 "es": "Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada.",
                 "en": "Puerto Azul won only 1 of their 8 matches away from home this season."
               },
-              "confirmed": false
+              "confirmed": false,
+              "came_true": {
+                "missing_reason": "sin_datos"
+              }
             }
           ]
         },
@@ -430,6 +451,11 @@
         "replaced_by": {
           "missing_reason": "sin_datos"
         },
+        "related": {
+          "items": [
+            1000000000103
+          ]
+        },
         "result": {
           "missing_reason": "sin_datos"
         },
@@ -467,8 +493,8 @@
           "family": "goles",
           "side": null,
           "label": {
-            "es": "partido abierto",
-            "en": "an open match"
+            "es": "partido con goles",
+            "en": "a match with goals"
           }
         },
         "stands": "a_la_espera",
@@ -519,8 +545,8 @@
         "text": [
           {
             "role": "idea",
-            "es": "Vemos un partido abierto: hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
-            "en": "We see an open match: there were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition.",
+            "es": "Esperamos un partido con goles: hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
+            "en": "We expect a match with goals: there were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition.",
             "refs": [
               "P:markets.goals"
             ]
@@ -586,8 +612,8 @@
             "key": "why_market",
             "lines": [
               {
-                "es": "La idea es un partido abierto, y se dice con «más de 2,5 goles». «Más de 3,5 goles» pediría más de lo que dicen las razones: le damos 37 %.",
-                "en": "The idea is an open match, and it is said with “over 2.5 goals”. “Over 3.5 goals” would ask for more than the reasons say: we give it 37%."
+                "es": "La idea es un partido con goles, y se dice con «más de 2,5 goles». «Más de 3,5 goles» pediría más de lo que dicen las razones: le damos 37 %.",
+                "en": "The idea is a match with goals, and it is said with “over 2.5 goals”. “Over 3.5 goals” would ask for more than the reasons say: we give it 37%."
               }
             ]
           },
@@ -711,7 +737,10 @@
               "es": "Hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100.",
               "en": "There were three goals or more in 8 of the last 10 matches of Costa Verde and 7 of those of Puerto Azul, where 50 in 100 is usual in this competition."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "estadistica",
@@ -719,7 +748,10 @@
               "es": "En los partidos de los dos hay ocasiones para 3,45 goles en promedio.",
               "en": "The matches of the two have chances worth 3.45 goals on average."
             },
-            "confirmed": false
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           },
           {
             "layer": "noticias",
@@ -727,7 +759,10 @@
               "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
               "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)."
             },
-            "confirmed": true
+            "confirmed": true,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
           }
         ],
         "against": {
@@ -820,6 +855,11 @@
         "replaced_by": {
           "missing_reason": "sin_datos"
         },
+        "related": {
+          "items": [
+            1000000000102
+          ]
+        },
         "result": {
           "missing_reason": "sin_datos"
         },
@@ -884,8 +924,8 @@
           "family": "goles",
           "side": null,
           "label": {
-            "es": "partido abierto",
-            "en": "an open match"
+            "es": "partido con goles",
+            "en": "a match with goals"
           }
         },
         "outcome": "pick",
@@ -900,8 +940,8 @@
           "family": "goles",
           "side": null,
           "label": {
-            "es": "partido cerrado",
-            "en": "a tight match"
+            "es": "partido de pocos goles",
+            "en": "a low-scoring match"
           }
         },
         "outcome": "sin_pick",

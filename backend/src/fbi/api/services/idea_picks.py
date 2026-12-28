@@ -6,7 +6,7 @@ For the owner alone (``/admin/intelligence/…``) while ``FBI_PICK_IDEAS`` is no
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any, Final, cast
 
@@ -38,6 +38,8 @@ SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.ma
        (SELECT jsonb_agg(jsonb_build_object('at', x.at, 'event', x.event, 'moved_by', x.moved_by, 'reason', x.reason, 'page', x.p_page, 'odds', x.odds,
                                             'lineups', x.detail->'lineups', 'replaced_by', x.replaced_by) ORDER BY x.at, x.id)
           FROM intel.idea_pick_events x WHERE x.pick_id = p.id) AS life,
+       (SELECT jsonb_agg(jsonb_build_object('speaks', g.speaks, 'place', g.place, 'code', g.code, 'went', g.went, 'seen', g.seen)) FROM intel.idea_reason_grades g
+         WHERE g.pick_id = p.id) AS grades,
        res.status AS result, res.profit_units, res.settled_at, res.detail AS closing, r.reg_goals_home, r.reg_goals_away
   FROM intel.idea_picks p
   JOIN core.fixtures f ON f.id = p.fixture_id
@@ -104,7 +106,23 @@ def _result(r: Row) -> c19.Result | Missing:
     return c19.Result(result=r["result"], profit_units=float(r["profit_units"]), score=score, settled_at=r["settled_at"])
 
 
-def pick(r: Row, moment: datetime) -> c19.IdeaPickPrivate:
+MEASURED: Final = frozenset({"chances_ahead", "shots_ahead", "chances_total", "shots_total", "goals_seen", "both_scored", "met_goals", "stands_out", "absent", "keeper_out",
+                             "scorer_out", "not_starting"})
+"""The facts a match can say by itself (``fbi.picks.ideas.grade.seen``): of the others is told where the match ended."""
+
+
+def _reasons(r: Row, speaks: str, rows: list[Mapping[str, Any]], of: side_names.Marks) -> list[c19.Reason]:
+    grades = {int(g["place"]): g for g in r["grades"] or () if g["speaks"] == speaks}
+
+    def came_true(i: int) -> bool | Missing:
+        g = grades.get(i)
+        said = None if g is None else g["seen"] if g["code"] in MEASURED else g["went"]
+        return NOTHING if said is None else bool(said)
+
+    return [c19.Reason(layer=x["layer"], text=_words(x["es"], x["en"], of), confirmed=x["confirmed"], came_true=came_true(i)) for i, x in enumerate(rows)]
+
+
+def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickPrivate:
     """One pick, as it was given, with its life and what it is worth now."""
     kept, of = r["content"], _marks(r)
     chosen, life = kept["pick"], r["life"]
@@ -124,14 +142,13 @@ def pick(r: Row, moment: datetime) -> c19.IdeaPickPrivate:
         idea=_idea(str(r["idea"]), r, of), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
         now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"]) for s in kept["text"]],
         answers=[c19.Answer(n=a["n"], key=a["key"], lines=[_words(es, en, of) for es, en in zip(a["es"], a["en"], strict=True)]) for a in kept["answers"]],
-        reasons=[c19.Reason(layer=x["layer"], text=_words(x["es"], x["en"], of), confirmed=x["confirmed"]) for x in kept["reasons"]],
-        against=_list(c19.Reason, [c19.Reason(layer=x["layer"], text=_words(x["es"], x["en"], of), confirmed=x["confirmed"]) for x in kept["against"]]),
+        reasons=_reasons(r, "for", kept["reasons"], of), against=_list(c19.Reason, _reasons(r, "against", kept["against"], of)),
         risks=_list(c19.Risk, [c19.Risk(code=x["code"], text=_words(x["es"], x["en"], of)) for x in kept["notes"]]),
         news=_list(c19.News, [c19.News(level=cast(c19.Level, LEVELS[n["status"]]), side=n["side"], text=_words(n["es"], n["en"], of), outlet=n["outlet"] or NOTHING, seen_at=n["seen_at"])
                               for n in kept["news"]]),
         alternatives=_list(c19.Alternative, [c19.Alternative(role=a["role"], label=_words(a["es"], a["en"], of), pct=int(a["pct"]), odds=a["odds"]) for a in kept["alternatives"]]),
         times=c19.Times(given_at=r["known_at"], data_at=kept["times"]["data_at"], figure_at=r["p_page_at"], price_at=r["price_at"]),
-        life=[_step(e) for e in life], replaced_by=next((int(e["replaced_by"]) for e in reversed(life) if e["replaced_by"]), NOTHING), result=_result(r),
+        life=[_step(e) for e in life], replaced_by=next((int(e["replaced_by"]) for e in reversed(life) if e["replaced_by"]), NOTHING), related=_list(int, list(related)), result=_result(r),
         strength=int(r["strength"]), layers_for=kept["layers_for"], layers_against=kept["layers_against"], closing_value_pct=NOTHING if clv is None else round(float(clv) * 100, 1))
 
 
@@ -152,7 +169,8 @@ def reading_of(r: Mapping[str, Any]) -> c19.MatchReading:
 
 def build(conn: Conn, *, moment: datetime, fixture_id: int | None = None, hours: int = 48) -> c19.IdeaPicksPrivate:
     rows = fetch_all(conn, PICKS_SQL, {"fixture": fixture_id, "since": moment - STARTED_FOR, "until": moment + timedelta(hours=hours)})
-    given = [pick(r, moment) for r in rows if r["scope"] == "pick"]
+    picks = [r for r in rows if r["scope"] == "pick"]
+    given = [pick(r, moment, [int(x["id"]) for x in picks if x["fixture_id"] == r["fixture_id"] and x["id"] != r["id"]]) for r in picks]
     front = [p.id for p in given if p.stands in ("a_la_espera", "confirmado") and isinstance(p.now, c19.Now) and p.now.pays
              and (fixture_id is not None or p.match.kickoff_at <= moment + TOP_WINDOW)][:FRONT]
     return c19.IdeaPicksPrivate(

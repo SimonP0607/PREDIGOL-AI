@@ -25,7 +25,7 @@ from psycopg.rows import dict_row
 
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn as ApiConn
-from fbi.picks.ideas import answers, choose, prices, reasons, reviews, settle, sheet, store
+from fbi.picks.ideas import answers, choose, grade, prices, reasons, reviews, settle, sheet, store
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Board
@@ -70,6 +70,7 @@ class Report:
     given: int = 0
     studied: int = 0
     settled: int = 0
+    graded: int = 0
     failed: int = 0
     skipped: str | None = None
     events: Counter[str] = field(default_factory=Counter)
@@ -78,11 +79,11 @@ class Report:
 
     @property
     def rows(self) -> int:
-        return self.readings + self.given + self.studied + self.settled + sum(self.events.values())
+        return self.readings + self.given + self.studied + self.settled + self.graded + sum(self.events.values())
 
     def as_log(self) -> dict[str, Any]:
         return {"due": self.due, "looked": self.looked, "readings": self.readings, "given": self.given, "studied": self.studied, "settled": self.settled,
-                "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
+                "graded": self.graded, "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
                 **({} if self.skipped is None else {"skipped": self.skipped})}
 
 
@@ -126,6 +127,12 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
     """What a look leaves: each pick already given as it stands now, the reading when it says something new, and the new picks."""
     steps = {h.id: s for h in held if (s := reviews.review(h, seen.choices, seen.sheet, seen.board, at=at)) is not None}
     standing = {h.id: h for h in held if h.stands and (h.id not in steps or steps[h.id].event in store.STANDING)}
+    for h in held:  # a withdrawn pick that is worth it again comes back only where there is still room for it: two a match, of different families
+        if not h.stands and h.id in steps and steps[h.id].event in store.STANDING:
+            if len(standing) >= cat.PER_MATCH or any(s.family == h.family for s in standing.values()):
+                del steps[h.id]
+            else:
+                standing[h.id] = h
     known = {(h.idea, h.scope) for h in held}
     new: list[tuple[Choice, dict[str, Any]]] = []
     if seen.sheet.kickoff_at - at >= LEAST_NOTICE:
@@ -189,6 +196,7 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
                 log.warning("pick_ideas.match_failed", fixture_id=fid, error=f"{type(exc).__name__}: {exc}"[:300])
         with conn.transaction():
             report.settled = settle.settle_pass(conn, at=at)
+            report.graded = grade.grade_pass(conn, at=at)
     finally:
         if commit:
             conn.rollback()  # what was left half done; what was written is already committed

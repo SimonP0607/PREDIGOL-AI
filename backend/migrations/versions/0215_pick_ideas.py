@@ -12,10 +12,11 @@ intel.idea_picks          one row a pick: the idea, the market, the figure of th
                           at 1,000,000,000,000 so that none is ever one of ``picks.picks``. ``scope`` tells a pick from a price over 3,00, kept to be studied.
 intel.idea_pick_events    what each later look found, when, and what made it look.
 intel.idea_pick_now       the figure of the page and the price of each pick at the last look, written over on every look: what a board shows without asking again.
-                          It says nothing the other tables do not say of what happened, and is the only one of the five that is not kept.
+                          It says nothing the other tables do not say of what happened, and is the only one of the six that is not kept.
 intel.idea_pick_results   how it ended, and what its price was worth at the close.
+intel.idea_reason_grades  what became of each of its reasons in the match: whether it ended where the reason pointed, and whether the fact was seen in it.
 
-Additive only: five new tables; the four that are kept, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
+Additive only: six new tables; the five that are kept, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
 ``deploy/vps/db/grants.sql`` (the worker writes, the API reads). Downgrade drops them only while they are empty.
 
 Revision ID: 0215
@@ -31,7 +32,7 @@ down_revision = "0213"
 branch_labels = None
 depends_on = None
 
-KEPT = ("idea_pick_results", "idea_pick_events", "idea_picks", "pick_readings")
+KEPT = ("idea_reason_grades", "idea_pick_results", "idea_pick_events", "idea_picks", "pick_readings")
 TABLES = ("idea_pick_now", *KEPT)
 
 
@@ -148,6 +149,26 @@ def upgrade() -> None:
         COMMENT ON TABLE intel.idea_pick_results IS
           'IA-635: how a pick ended, by the settlement rules of every other pick, and what the houses gave it at the close. A corrected result is a later row. '
           'Append-only.';
+
+        CREATE TABLE intel.idea_reason_grades (
+            id        BIGSERIAL    PRIMARY KEY,
+            pick_id   BIGINT       NOT NULL REFERENCES intel.idea_picks(id),
+            speaks    TEXT         NOT NULL CHECK (speaks IN ('for', 'against')),
+            place     SMALLINT     NOT NULL CHECK (place >= 0),
+            code      TEXT         NOT NULL,
+            layer     TEXT         NOT NULL,
+            side      TEXT         CHECK (side IN ('home', 'away')),
+            points    TEXT         NOT NULL CHECK (points IN ('home', 'away', 'draw', 'open', 'closed')),
+            weight    SMALLINT     NOT NULL CHECK (weight IN (1, 2)),
+            went      BOOLEAN      NOT NULL,
+            seen      BOOLEAN,
+            found     JSONB        NOT NULL DEFAULT '{}'::jsonb,
+            graded_at TIMESTAMPTZ  NOT NULL,
+            CONSTRAINT idea_reason_grades_once UNIQUE (pick_id, speaks, place)
+        );
+        COMMENT ON TABLE intel.idea_reason_grades IS
+          'IA-635: what became of each reason of a pick once its match is over. went: the match ended where it pointed. seen: the fact itself was seen in the match; '
+          'null when the match does not say it. The raw material of what is learnt from the picks: one match proves nothing. Append-only.';
     """)
     for table in reversed(KEPT):
         op.execute(f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION ai.refuse_change()")

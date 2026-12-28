@@ -12,13 +12,14 @@ from typing import Any
 
 import pytest
 
-from fbi.picks.ideas import answers, choose, prices, reasons, words
+from fbi.narrative import job as narrative
+from fbi.picks.ideas import answers, choose, prices, reasons, store, words
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.catalogue import AWAY_BETTER, CLOSED, HOME_BETTER, IDEAS, OPEN
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Board
 from fbi.picks.ideas.reasons import Reading, Signal
-from fbi.picks.ideas.sheet import Sheet
+from fbi.picks.ideas.sheet import Expected, Sheet
 
 from .idea_matches import (
     AT,
@@ -198,10 +199,77 @@ def test_the_official_line_up_has_the_last_word() -> None:
         c["lineups"] = {"confirmed": True, "home": {"starters": list(range(100, 111))}, "away": {"starters": [8, *range(200, 210)]}}
 
     sheet = sheet_of(lined_up)
-    assert sheet.lineups and reasons.missing(sheet, "away") == [], "the goalkeeper in doubt plays"
+    assert sheet.lineups and reasons.missing(sheet, "away") == [] == reasons.in_doubt(sheet, "away"), "the goalkeeper in doubt plays"
     benched = signals(sheet, "not_starting")
     assert [(s.axis, s.points, s.params["player"], s.confirmed) for s in benched] == [("result", "home", "Ricardo Horta", True), ("goals", "closed", "Ricardo Horta", True)]
     assert read(sheet)["superior:away"].layers_against == ("noticias",)
+
+
+def test_the_goalkeeper_in_doubt_who_does_not_start_is_a_fact_of_the_match() -> None:
+    def left_out(c: dict[str, Any]) -> None:
+        better_away(c)
+        c["absences"]["home"]["players"] = [absent("Lucas França", player_id=8, first_choice_gk=True, doubt=True)]
+        c["lineups"] = {"confirmed": True, "home": {"starters": list(range(100, 111))}, "away": {"starters": [7, *range(200, 210)]}}
+
+    sheet = sheet_of(left_out)
+    assert [(s.axis, s.points, s.params["player"], s.who) for s in signals(sheet, "not_starting")] == [("result", "away", "Lucas França", (8,)), ("goals", "open", "Lucas França", (8,))]
+    assert words.clause(signals(sheet, "not_starting")[0])[0] == "Lucas França, arquero titular de Marítimo, no sale desde el inicio"
+    assert reasons.in_doubt(sheet, "home") == [] and reasons.notes(sheet, HOME_BETTER) == (), "with the official line-up nobody is in doubt"
+    assert read(sheet)["superior:away"].layers_for == ("llegada", "estadistica", "noticias")
+
+
+def test_an_idea_that_hangs_on_a_starter_in_doubt_waits_for_the_line_ups() -> None:
+    """«Una idea que depende de un titular espera a la alineación»: the goalkeeper or the scorer of its side; and a usual starter is told and does not hold it."""
+    def doubt(side: str, **marks: Any) -> Change:
+        def change(c: dict[str, Any]) -> None:
+            better_away(c)
+            c["absences"][side]["players"] = [absent("Tiago Sá", player_id=8, doubt=True, **marks)]
+        return change
+
+    held = chosen(sheet_of(doubt("away", first_choice_gk=True)), usual_board())["superior:away"]
+    assert (held.outcome, held.why_not, held.waits_for) == ("sin_pick", "en_duda", ("Tiago Sá",)) and held.price is not None
+    assert words.why_not(store.as_row(held))[0] == "Depende de que juegue Tiago Sá: espera a la alineación oficial."
+    assert chosen(sheet_of(doubt("home", first_choice_gk=True)), usual_board())["superior:away"].outcome == "pick", "the other side's goalkeeper is not its own"
+    assert chosen(sheet_of(doubt("away", key=True)), usual_board())["superior:away"].outcome == "pick", "a usual starter is one of eleven"
+    assert chosen(sheet_of(doubt("away", first_choice_gk=True)), usual_board(away_odds=1.72))["superior:away"].why_not == "precio_corto", "the price is said first"
+
+    def plays(c: dict[str, Any]) -> None:
+        doubt("away", first_choice_gk=True)(c)
+        c["lineups"] = {"confirmed": True, "home": {"starters": list(range(100, 111))}, "away": {"starters": [7, 8, *range(200, 209)]}}
+
+    assert chosen(sheet_of(plays), usual_board())["superior:away"].outcome == "pick"
+
+
+def test_a_pick_never_says_the_contrary_of_what_the_chronicle_expects() -> None:
+    """The two are read from the same figures; if one day they part, there is no pick (step 6 of the owner's analysis)."""
+    def why(change: Change, board: Board, name: str, **expects: Expected) -> str | None:
+        return chosen(sheet_of(change, **expects), board)[name].why_not
+
+    assert why(better_away, usual_board(), "superior:away", result=Expected("away", 0.55)) is None
+    assert why(better_away, usual_board(), "superior:away", result=Expected("draw", 0.40)) == "contra_cronica"
+    usual = board_of(*goals(0.52, odds=(2.0, 1.9)), price("BTTS", "Yes", odds=1.9, page=0.56), price("BTTS", "No", odds=1.9, page=0.44))
+    assert why(open_match, usual, "abierto", total=Expected("under", 0.56, 2.5)) == "contra_cronica"
+    assert why(open_match, usual, "abierto", total=Expected("under", 0.52, 2.5)) is None, "under fifty-five the chronicle takes no side"
+    assert why(open_match, usual, "abierto", total=Expected("under", 0.56, 3.5)) is None, "another line is another thing"
+    assert why(open_match, usual, "abierto", both=Expected("no", 0.60)) is None, "three goals and one side without any are not contrary"
+
+    def both_score(c: dict[str, Any]) -> None:
+        for side in ("home", "away"):
+            c["dossier"]["teams"][side]["all"] |= {"over_2_5": 5, "btts": 8, "xg_for": 1.8, "xg_against": 1.7}
+
+    assert why(both_score, usual, "abierto", both=Expected("yes", 0.56)) is None and why(both_score, usual, "abierto", both=Expected("no", 0.56)) == "contra_cronica"
+    assert narrative.OUTLOOK_LEAN["OU"] == narrative.OUTLOOK_LEAN["BTTS"] == cat.EXPECTED_FROM and float(choose.GOAL_LINE) == narrative.OUTLOOK_LINE
+
+
+def test_the_goals_are_named_as_the_chronicle_names_them() -> None:
+    """«Un partido abierto» is, in the chronicle, one with no clear winner: the pick beside it cannot use the words for something else."""
+    written = inspect.getsource(narrative.outlook_told)
+    for idea in (OPEN, CLOSED):
+        es, en = words.idea(idea, HOME, AWAY)
+        assert f'"un {es}"' in written and f'"{en}"' in written
+    told = " ".join(s["es"] for name, change, board in (("abierto", open_match, board_of(*goals(0.58, odds=(1.75, 2.1)))), ("cerrado", tight_match, board_of(*goals(0.42, odds=(2.3, 1.75)))))
+                    for s in kept(change, board=board, name=name)["text"])
+    assert "abierto" not in told and "cerrado" not in told
 
 
 def test_what_each_side_plays_for() -> None:

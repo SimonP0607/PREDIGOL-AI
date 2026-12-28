@@ -15,7 +15,7 @@ from typing import Any
 from fbi.ai import market_form
 from fbi.api.services.story import NewsKey, Result, story_facts
 from fbi.picks.ideas.prices import Board, Price
-from fbi.picks.ideas.sheet import NewsLine, Sheet
+from fbi.picks.ideas.sheet import Expected, NewsLine, Sheet
 from fbi.statmath import formulas as fx
 
 AT = datetime(2026, 12, 28, 14, 0, tzinfo=UTC)
@@ -93,7 +93,7 @@ def absent(name: str, *, player_id: int = 90, reason: str = "Injury", doubt: boo
 
 
 def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine] = (), at: datetime = AT, kickoff: datetime = KICKOFF,
-             names: tuple[str, str] = (HOME, AWAY)) -> Sheet:
+             names: tuple[str, str] = (HOME, AWAY), **expects: Expected) -> Sheet:
     """The sheet of a match: the plain one with each change made to its packet, and its facts as the chronicle reads them."""
     content = league_match()
     for change in changes:
@@ -102,7 +102,8 @@ def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine
         content["fixture"][side]["name"] = name
     results = [Result(side, name, "Otro", "home", 1, 1, "Primeira Liga") for side, name in zip(("home", "away"), names, strict=True) for _ in range(3)]
     told = story_facts(content, results, [NewsKey(i, n.status, n.kind, n.side, "0" * 32) for i, n in enumerate(news, start=1)])
-    return Sheet(FIXTURE, kickoff, *names, "Primeira Liga", False, told.facts, content, tuple(news), 99, at - timedelta(minutes=40), at)
+    return Sheet(FIXTURE, kickoff, *names, "Primeira Liga", False, told.facts, content, tuple(news), 99, at - timedelta(minutes=40), at,
+                 {{"result": "1X2", "total": "OU", "both": "BTTS"}[k]: v for k, v in expects.items()})
 
 
 def news_item(key: str = "n1", **changes: Any) -> NewsLine:

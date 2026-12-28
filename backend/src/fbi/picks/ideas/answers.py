@@ -39,8 +39,10 @@ OF_THE_SIDE: Final = frozenset({"coach", "rotation", "discipline", "statement", 
 _LEAD: Final[dict[str, tuple[Pair, ...]]] = {
     "superior": (("Vemos a {team} superior: {why}.", "We see {team} as the better side: {why}."),
                  ("La lectura del partido favorece a {team}: {why}.", "The reading of the match favours {team}: {why}.")),
-    "abierto": (("Vemos un partido abierto: {why}.", "We see an open match: {why}."), ("Esperamos un partido con goles: {why}.", "We expect a match with goals: {why}.")),
-    "cerrado": (("Vemos un partido cerrado: {why}.", "We see a tight match: {why}."), ("Esperamos un partido de pocos goles: {why}.", "We expect a match of few goals: {why}."))}
+    "abierto": (("Esperamos un partido con goles: {why}.", "We expect a match with goals: {why}."),
+                ("La lectura apunta a un partido con goles: {why}.", "The reading points to a match with goals: {why}.")),
+    "cerrado": (("Esperamos un partido de pocos goles: {why}.", "We expect a low-scoring match: {why}."),
+                ("La lectura apunta a un partido de pocos goles: {why}.", "The reading points to a low-scoring match: {why}."))}
 _NEXT: Final[tuple[Pair, ...]] = (("Además, {why}.", "Besides, {why}."), ("A eso se suma que {why}.", "On top of that, {why}."))
 _THIRD: Final[tuple[Pair, ...]] = (("También cuenta que {why}.", "It also counts that {why}."), ("Y hay más: {why}.", "And there is more: {why}."))
 
@@ -62,8 +64,8 @@ def _plain(x: Any) -> Any:
 
 def _reason(s: Signal, seed: int) -> dict[str, Any]:
     es, en = words.clause(s, seed)
-    return {"layer": s.layer, "code": s.code, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
-            "es": sentence(es), "en": sentence(en)}
+    return {"layer": s.layer, "code": s.code, "points": s.points, "weight": s.weight, "side": s.side, "ref": s.ref, "confirmed": s.confirmed, "params": _plain(s.params),
+            "who": list(s.who), "es": sentence(es), "en": sentence(en)}
 
 
 def _note(n: Note) -> dict[str, Any]:
@@ -331,7 +333,7 @@ def _numbers(x: Any) -> Iterable[str]:
         yield from (_canonical(t) for t in _NUMBER.findall(x))
     elif isinstance(x, Mapping):
         for k, v in x.items():
-            if k not in ("es", "en"):  # the words are what is checked, never what they are checked against
+            if k not in ("es", "en", "who"):  # the words are what is checked, never what they are checked against; and a player's id is no figure
                 yield from _numbers(v)
     elif isinstance(x, Sequence):
         for v in x:

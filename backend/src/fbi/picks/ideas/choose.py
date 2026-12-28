@@ -21,7 +21,7 @@ from typing import Final, Literal
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.catalogue import Idea, WhyNot, band_of
 from fbi.picks.ideas.prices import ZERO, Board, Key, Price
-from fbi.picks.ideas.reasons import Reading, margin
+from fbi.picks.ideas.reasons import Reading, margin, waits_for
 from fbi.picks.ideas.sheet import Sheet
 
 Outcome = Literal["pick", "estudio", "sin_pick"]
@@ -60,6 +60,8 @@ class Choice:
     strength: int = 0
     unmet: tuple[Condition, ...] = field(default=())
     """Which of the five conditions of 2,20 to 3,00 it does not meet."""
+    waits_for: tuple[str, ...] = ()
+    """The players in doubt it hangs on, when it waits for the official line-ups."""
 
     @property
     def idea(self) -> Idea:
@@ -86,6 +88,19 @@ def agrees(idea: Idea, board: Board) -> bool | None:
         return mine >= cat.PAGE_BETTER and mine - theirs >= cat.PAGE_AHEAD
     total = board.get("OU", "Over" if idea.key == "abierto" else "Under", GOAL_LINE)
     return None if total is None or total.page is None else total.page >= cat.PAGE_GOALS
+
+
+def against_chronicle(idea: Idea, said: SaidAs, sheet: Sheet) -> bool:
+    """Whether «Qué puede esperarse» of the match's chronicle says the contrary (step 6: «un control automático impide que el pick contradiga» it): another likeliest
+    result, or goals - or both sides scoring, when it is what the pick says - leaning the other way. The two are read from the same figures and should never part;
+    this is what stops the pick if one day they do."""
+    result, goals, both = (sheet.expects.get(m) for m in ("1X2", "OU", "BTTS"))
+    if idea.side is not None:
+        return result is not None and result.outcome != idea.side
+    more = idea.key == "abierto"
+    if goals is not None and goals.line == float(GOAL_LINE) and goals.probability >= cat.EXPECTED_FROM and (goals.outcome == "over") != more:
+        return True
+    return said == "both" and both is not None and both.probability >= cat.EXPECTED_FROM and (both.outcome == "yes") != more
 
 
 def _both(reading: Reading) -> bool:
@@ -192,6 +207,8 @@ def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Cho
         return replace(base, outcome="estudio", why_not="en_estudio")
     if not agreed:
         return replace(base, why_not="cifra_en_contra")
+    if against_chronicle(reading.idea, said, sheet):
+        return replace(base, why_not="contra_cronica")
     if failed is not None:
         return replace(base, why_not=failed)
     if band == "baja":
@@ -200,6 +217,8 @@ def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Cho
         return replace(base, why_not="precio_corto")
     if band == "alta" and (lacks := unmet(reading, sheet, price)):
         return replace(base, why_not="condiciones", unmet=lacks)
+    if doubts := waits_for(sheet, reading.idea):
+        return replace(base, why_not="en_duda", waits_for=tuple(dict.fromkeys(a.player for a in doubts)))
     return replace(base, outcome="pick")
 
 

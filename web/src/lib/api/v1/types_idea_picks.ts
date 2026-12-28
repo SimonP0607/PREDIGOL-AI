@@ -54,6 +54,8 @@ export type IdeaWhyNot =
   | "en_contra"
   | "sin_cifra"
   | "cifra_en_contra"
+  /** «Qué puede esperarse» of the match leans the other way. */
+  | "contra_cronica"
   | "sin_cuota"
   | "pocas_casas"
   | "cuota_vieja"
@@ -63,6 +65,8 @@ export type IdeaWhyNot =
   | "precio_corto"
   | "condiciones"
   | "en_estudio"
+  /** It hangs on a player in doubt: it waits for the official line-ups. */
+  | "en_duda"
   | "otra_idea";
 
 export interface IdeaIdea {
@@ -96,6 +100,8 @@ export interface IdeaReason {
   text: IdeaWords;
   /** A fact of this very match - who is missing - and not of the ones before it. */
   confirmed: boolean;
+  /** After the match: whether it was seen in it; `sin_datos` until then and when the match does not say it. */
+  came_true: boolean | IdeaMissing;
 }
 
 export interface IdeaPick {
@@ -155,6 +161,8 @@ export interface IdeaPick {
     odds: number | IdeaMissing;
   }[];
   replaced_by: number | IdeaMissing;
+  /** The other picks of the same match: never joined in a parlay as if they were independent. */
+  related: IdeaList<number>;
   /** `sin_datos` until the match ends. */
   result:
     | {

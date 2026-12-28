@@ -60,8 +60,8 @@
           "family": "goles",
           "side": null,
           "label": {
-            "es": "partido abierto",
-            "en": "an open match"
+            "es": "partido con goles",
+            "en": "a match with goals"
           }
         },
         "outcome": "sin_pick",
@@ -79,8 +79,8 @@
           "family": "goles",
           "side": null,
           "label": {
-            "es": "partido cerrado",
-            "en": "a tight match"
+            "es": "partido de pocos goles",
+            "en": "a low-scoring match"
           }
         },
         "outcome": "sin_pick",

@@ -35,6 +35,8 @@ class Signal:
     params: Mapping[str, Any] = field(default_factory=dict)
     confirmed: bool = False
     """A fact of this match - who is missing - and not of the ones before it."""
+    who: tuple[int, ...] = ()
+    """The players it is about, by their provider ids: what is asked of the match once it is over (``grade``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +58,7 @@ class Absent:
     """False: in doubt."""
     kind: str | None
     ref: str
+    id: int | None = None
 
 
 ACCOMPANY: Final = frozenset({"met_won", "met_goals"})
@@ -383,20 +386,40 @@ def missing(s: Sheet, side: Side) -> list[Absent]:
         mark = marks.get(name) or ("keeper" if p.get("first_choice_gk") else "starter" if p.get("key") else None)
         if eleven is not None and p.get("player_id") in eleven:
             continue  # the official line-up has the last word: he plays
-        out.append(Absent(name, mark, not doubtful, kinds.get(name), f"P:absences.{side}.{i}"))
+        out.append(Absent(name, mark, not doubtful, kinds.get(name), f"P:absences.{side}.{i}", whole(p.get("player_id"))))
     return out
 
 
+def in_doubt(s: Sheet, side: Side) -> list[Absent]:
+    """The players of a side who may miss the match. With its official line-up out nobody is in doubt any more: he starts, or he does not (``_benched``)."""
+    return [] if s.eleven(side) is not None else [a for a in missing(s, side) if not a.out and a.mark is not None]
+
+
+HANGS_ON: Final[dict[str, tuple[str, ...]]] = {"superior": ("keeper", "scorer"), "abierto": ("scorer",), "cerrado": ("keeper",)}
+"""Whom each idea cannot do without: a side is the better one with its goalkeeper and its scorer; the goals come with the scorers and stay away with the goalkeepers."""
+
+
+def waits_for(s: Sheet, idea: Idea) -> tuple[Absent, ...]:
+    """The players in doubt an idea hangs on: with one of them it waits for the official line-ups («una idea que depende de un titular espera a la alineación»)."""
+    return tuple(a for side in (SIDES if idea.side is None else (idea.side,)) for a in in_doubt(s, side) if a.mark in HANGS_ON[idea.key])
+
+
 def _benched(s: Sheet, side: Side) -> Iterator[Signal]:
-    """The official line-up is in and the scorer of the side is not in its eleven, though nobody had said he was out."""
+    """The official line-up is in and the scorer of the side is not in its eleven, or the goalkeeper who was in doubt, though nobody had said he was out."""
     eleven, scorer = s.eleven(side), s.scorer(side)
-    if eleven is None or scorer is None or scorer.id is None or scorer.id in eleven:
+    if eleven is None:
         return
-    if any(a.out and a.player == scorer.name for a in missing(s, side)):
-        return  # said as an absence
-    params = {"team": s.team(side), "player": scorer.name, "goals": scorer.goals, "matches": scorer.matches}
-    yield Signal("result", other(side), "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True)
-    yield Signal("goals", "closed", "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True)
+    told = missing(s, side)
+    if scorer is not None and scorer.id is not None and scorer.id not in eleven and not any(a.out and a.player == scorer.name for a in told):
+        params = {"team": s.team(side), "player": scorer.name, "mark": "scorer", "goals": scorer.goals, "matches": scorer.matches}
+        yield Signal("result", other(side), "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True, who=(scorer.id,))
+        yield Signal("goals", "closed", "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True, who=(scorer.id,))
+    keeper = next((a for a in told if not a.out and a.mark == "keeper"), None)
+    if keeper is not None:
+        params = {"team": s.team(side), "player": keeper.player, "mark": "keeper"}
+        who = () if keeper.id is None else (keeper.id,)
+        yield Signal("result", other(side), "noticias", "not_starting", 1, keeper.ref, side, params, confirmed=True, who=who)
+        yield Signal("goals", "open", "noticias", "not_starting", 1, keeper.ref, side, params, confirmed=True, who=who)
 
 
 def _absent(s: Sheet, side: Side) -> Iterator[Signal]:
@@ -407,13 +430,17 @@ def _absent(s: Sheet, side: Side) -> Iterator[Signal]:
         told = [*first, *by["starter"]]
         weight = 2 if len(first) > 1 or (first and len(by["starter"]) > 1) else 1
         yield Signal("result", other(side), "noticias", "absent", weight, told[0].ref, side, {
-            "team": s.team(side), "count": len(told), "players": [{"name": a.player, "mark": a.mark, "kind": a.kind} for a in told[:3]]}, confirmed=True)
+            "team": s.team(side), "count": len(told), "players": [{"name": a.player, "mark": a.mark, "kind": a.kind} for a in told[:3]]}, confirmed=True, who=_ids(told))
     if by["keeper"]:
         yield Signal("goals", "open", "noticias", "keeper_out", 1, by["keeper"][0].ref, side,
-                     {"team": s.team(side), "player": by["keeper"][0].player, "kind": by["keeper"][0].kind}, confirmed=True)
+                     {"team": s.team(side), "player": by["keeper"][0].player, "kind": by["keeper"][0].kind}, confirmed=True, who=_ids(by["keeper"][:1]))
     if by["scorer"]:
         yield Signal("goals", "closed", "noticias", "scorer_out", 1, by["scorer"][0].ref, side,
-                     {"team": s.team(side), "player": by["scorer"][0].player, "kind": by["scorer"][0].kind}, confirmed=True)
+                     {"team": s.team(side), "player": by["scorer"][0].player, "kind": by["scorer"][0].kind}, confirmed=True, who=_ids(by["scorer"][:1]))
+
+
+def _ids(of: Iterable[Absent]) -> tuple[int, ...]:
+    return tuple(a.id for a in of if a.id is not None)
 
 
 # ── the whole ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -453,9 +480,7 @@ def notes(s: Sheet, idea: Idea) -> tuple[Note, ...]:
     sides: tuple[Side, ...] = SIDES if idea.side is None else (idea.side,)
     out: list[Note] = []
     for side in sides:
-        for a in missing(s, side):
-            if not a.out and a.mark is not None:
-                out.append(Note("doubt", a.ref, side, {"team": s.team(side), "player": a.player, "mark": a.mark}))
+        out += [Note("doubt", a.ref, side, {"team": s.team(side), "player": a.player, "mark": a.mark}) for a in in_doubt(s, side)]
         for item in s.news:
             if item.news_type == "coach" and item.side == side and item.status in ("CONFIRMED", "PROBABLE"):
                 out.append(Note("coach", f"N:{item.id}", side, {"team": s.team(side), "firm": item.firm}))

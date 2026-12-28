@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, get_args
@@ -16,7 +16,7 @@ from fbi.api.contracts.intelligence import idea_picks as c19
 from fbi.api.contracts.intelligence.base import Freshness, ItemList, Missing
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.services import idea_picks as service
-from fbi.picks.ideas import answers, catalogue, choose, reasons, store, words
+from fbi.picks.ideas import answers, catalogue, choose, grade, reasons, store, words
 from fbi.picks.ideas.prices import Board
 from fbi.picks.ideas.sheet import Sheet
 
@@ -84,8 +84,12 @@ def rows(sheet: Sheet, board: Board, *, life: list[dict[str, Any]] | None = None
             "content": json.loads(json.dumps(answers.content(c, sheet)).replace("Bet365", "Casa Uno")), "kickoff_at": sheet.kickoff_at, "home_id": 11, "home_name": sheet.home,
             "home_is_national": False, "away_id": 22, "away_name": sheet.away, "competition_id": 3, "competition_name": "Liga del Litoral",
             "now_at": sheet.at, "now_page": p.page, "now_odds": p.odds, "now_bookmaker": "Casa Uno", "life": life or [event("publicado", page=float(p.page or 0), odds=float(p.odds))],
-            "result": None, "profit_units": None, "settled_at": None, "closing": None, "reg_goals_home": None, "reg_goals_away": None} | more)
+            "result": None, "profit_units": None, "settled_at": None, "closing": None, "reg_goals_home": None, "reg_goals_away": None, "grades": None} | more)
     return out
+
+
+def served(given: list[dict[str, Any]], moment: datetime) -> list[c19.IdeaPickPrivate]:
+    return [service.pick(r, moment, [x["id"] for x in given if x is not r]) for r in given]
 
 
 def match_reading(sheet: Sheet, board: Board) -> c19.MatchReading:
@@ -105,7 +109,7 @@ def answer(picks: list[c19.IdeaPickPrivate], *, reading: c19.MatchReading | Miss
 def before_the_match() -> c19.IdeaPicksPrivate:
     """Two picks of different families, waiting for the line-ups, with something against one of them and a doubt."""
     sheet = sheet_of(invented, news=NEWS, names=NAMES)
-    given = [service.pick(r, AT + timedelta(minutes=5)) for r in rows(sheet, prices())]
+    given = served(rows(sheet, prices()), AT + timedelta(minutes=5))
     return answer(given, reading=match_reading(sheet, prices()), front=[p.id for p in sorted(given, key=lambda p: -p.strength)])
 
 
@@ -116,11 +120,14 @@ def after_the_match() -> c19.IdeaPicksPrivate:
     confirmed = [event("publicado"), event("confirmado", "alineacion", hours=7, odds=1.80, lineups=True)]
     withdrawn = [event("publicado", page=0.61, odds=1.70), event("retirado", "cuota", hours=5, page=0.61, odds=1.58, reason="precio_corto")]
     win, over = rows(sheet, prices())
+    match = grade.Played(0, 2, {"home": {"xg": 0.7, "sot": 3.0}, "away": {"xg": 1.9, "sot": 6.0}}, frozenset({7, 9, 31}), frozenset({7, 9}))
+    for r in (win, over):
+        r["grades"] = [{"speaks": g.speaks, "place": g.place, "code": g.code, "went": g.went, "seen": g.seen} for g in grade.grades(r["content"], match)]
     win |= {"life": confirmed, **ended, "profit_units": Decimal("0.86"), "closing": {"clv": 0.0416}}
     over |= {"life": withdrawn, **ended, "result": "loss", "profit_units": Decimal("-1"), "closing": {"clv": 0.0370}}
     far = board_of(*result(0.42, 0.30, 0.28, odds=(2.3, 3.3, 3.75)))
     studied = rows(sheet, far, first=1_000_000_000_201, life=[event("publicado", page=0.28, odds=3.75)], **ended, profit_units=Decimal("2.75"), closing={"clv": -0.01})
-    return answer([service.pick(r, after) for r in (win, over)], reading=match_reading(sheet, prices()), studied=[service.pick(r, after) for r in studied])
+    return answer(served([win, over], after), reading=match_reading(sheet, prices()), studied=[service.pick(r, after) for r in studied])
 
 
 def no_pick() -> c19.IdeaPicksPrivate:
