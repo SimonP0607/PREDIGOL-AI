@@ -124,6 +124,12 @@ SELECT p.id AS player_id, sm.provider_player_id, sm.player_name, sm.shirt_number
 PLAYER_IDS: Final = "SELECT provider_player_id, id FROM core.players WHERE provider_player_id = ANY(%(pids)s)"
 
 SEASON_OF_FIXTURE: Final = "SELECT competition_season_id FROM core.fixtures WHERE id = %(id)s"
+REPORTS_ABSENCES: Final = """
+SELECT lc.injuries FROM core.competition_seasons cs JOIN core.competitions c ON c.id = cs.competition_id
+  JOIN raw.league_coverage lc ON lc.provider = 'api_football' AND lc.provider_league_id = c.provider_league_id AND lc.season = cs.season
+ WHERE cs.id = %(id)s
+"""
+"""Whether the provider reports who is out in this competition and season, as its own catalogue says (IA-613)."""
 
 SHADOW_SELECTIONS: Final = """
 SELECT * FROM (

@@ -120,7 +120,9 @@ def build(conn: psycopg.Connection, payload_hash: str) -> World:
                         "first_seen_at, last_seen_at, payload_hash) VALUES (%s, %s, %s, %s, %s, 20, %s, %s, %s)",
                         (club, pid, name, shirt, pos, AT - timedelta(days=60), AT - timedelta(days=2), h))
 
-        # the provider's report: the season was asked for; it names the rookie (a red card)
+        # the provider's report: it gives one in this league (IA-613); the season was asked for; it names the rookie (a red card)
+        cur.execute("INSERT INTO raw.league_coverage (provider_league_id, season, league_name, injuries, payload_hash, observed_at) "
+                    "VALUES (99101, 2026, 'Liga Ejemplo', true, %s, %s)", (h, AT - timedelta(days=1)))
         cur.execute("INSERT INTO core.context_checks (competition_season_id, dataset, checked_at) VALUES (%s, 'injuries', %s)",
                     (season, AT - timedelta(hours=3)))
         cur.execute("INSERT INTO core.player_availability_obs (fixture_id, source, provider_player_id, observed_at, status, "

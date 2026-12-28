@@ -64,6 +64,7 @@ from fbi.api.services.told_once import told_once
 from fbi.api.switches import ON, user_switch
 from fbi.competitions import rivalries, stages
 from fbi.competitions.confederation import names_europe_wrongly
+from fbi.core import side_names
 from fbi.core.clock import now
 from fbi.core.env import environment
 from fbi.core.said_here import said_here
@@ -708,7 +709,7 @@ def glance(content: Mapping[str, Any]) -> Glance:
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name,
        c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season,
-       lc.injuries AS covers_injuries
+       lc.injuries AS covers_injuries, th.is_national AS home_is_national
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -1123,14 +1124,21 @@ def story_hash(conn: Conn, basis: Basis) -> str | None:
     return told.hash if told.caps or told.brief else None  # IA-532: a thin story with a brief chronicle has an identity too
 
 
-def _as_told(section: Any, *, spanish: bool) -> Any:
-    """A paragraph of a stored chronicle as a reader is told it: the outlets by their name and not by their address (IA-595), and in Spanish the words of
-    football of Colombia (``said_here``, IA-588), whoever wrote it and whenever; what is stored, and what the checks read, stays as it was written."""
+def _sides(row: Mapping[str, Any]) -> side_names.Marks:
+    """The marks («W», «U21») the two sides of a match carry (IA-613)."""
+    return side_names.marks(str(row.get("home_name") or ""), str(row.get("away_name") or ""), national=bool(row.get("home_is_national")))
+
+
+def _as_told(section: Any, *, spanish: bool, sides: side_names.Marks | None = None) -> Any:
+    """A paragraph of a stored chronicle as a reader is told it: the outlets by their name and not by their address (IA-595), a women's or an age-group side
+    by the name of its page (``side_names``, IA-613), and in Spanish the words of football of Colombia (``said_here``, IA-588), whoever wrote it and
+    whenever; what is stored, and what the checks read, stays as it was written."""
     if not isinstance(section, Mapping):
         return section
 
     def told(text: str) -> str:
-        return said_here(named(text)) if spanish else named(text)
+        text = side_names.told(named(text), sides or side_names.Marks(), spanish=spanish)
+        return said_here(text) if spanish else text
 
     return {**section, "sentences": [{**s, "text": told(str(s["text"]))} if isinstance(s, Mapping) and s.get("text") else s
                                      for s in section.get("sentences") or []]}
@@ -1175,10 +1183,11 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
         nobody = [str(x) for x in (basis.fixture.get("home_name"), basis.fixture.get("away_name"), basis.fixture.get("competition")) if x]
         nobody += [str(x["name"]) for x in content.get("sources") or [] if isinstance(x, Mapping) and x.get("name")]
         es, en = told_once(content.get("es") or [], content.get("en") or [], nobody)  # IA-589: an absence is told once
+        sides = _sides(basis.fixture)
         shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
-            es=[NarrativeSection.model_validate(_as_told(x, spanish=True)) for x in es if _known_paragraph(x)],
-            en=[NarrativeSection.model_validate(_as_told(x, spanish=False)) for x in en if _known_paragraph(x)],
+            es=[NarrativeSection.model_validate(_as_told(x, spanish=True, sides=sides)) for x in es if _known_paragraph(x)],
+            en=[NarrativeSection.model_validate(_as_told(x, spanish=False, sides=sides)) for x in en if _known_paragraph(x)],
             sources=_outlets(content.get("sources")), kept_from_before_kickoff=kept,
             refreshing=refreshing,
             level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
@@ -1200,9 +1209,12 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
 
 
 BEFORE_MANY_SQL: Final = """
-SELECT DISTINCT ON (n.fixture_id) n.fixture_id, n.content, c.name AS competition, c.country
+SELECT DISTINCT ON (n.fixture_id) n.fixture_id, n.content, c.name AS competition, c.country, h.name AS home_name, a.name AS away_name,
+       h.is_national AS home_is_national
   FROM ai.user_narratives n
   JOIN core.fixtures f ON f.id = n.fixture_id
+  JOIN core.teams h ON h.id = f.home_team_id
+  JOIN core.teams a ON a.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
  WHERE n.fixture_id = ANY(%(ids)s) AND n.status = 'ok' AND n.version = %(version)s
@@ -1212,7 +1224,7 @@ SELECT DISTINCT ON (n.fixture_id) n.fixture_id, n.content, c.name AS competition
 """IA-280 (C-05): for several matches at once, the chronicle IA-261 keeps after kick-off (``KEPT_SQL``'s rule)."""
 
 
-def _first_summary(content: Any) -> tuple[str, str] | None:
+def _first_summary(content: Any, sides: side_names.Marks | None = None) -> tuple[str, str] | None:
     def first(lang: str) -> str | None:
         for raw in (content or {}).get(lang) or []:
             if isinstance(raw, Mapping) and raw.get("key") == "summary" and raw.get("sentences"):
@@ -1221,7 +1233,8 @@ def _first_summary(content: Any) -> tuple[str, str] | None:
         return None
 
     es, en = first("es"), first("en")
-    return (said_here(named(es)), named(en)) if es and en else None
+    of = sides or side_names.Marks()
+    return (said_here(side_names.told(named(es), of)), side_names.told(named(en), of, spanish=False)) if es and en else None
 
 
 def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict[int, tuple[str, str]]:
@@ -1231,7 +1244,7 @@ def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict
         return {}
     out: dict[int, tuple[str, str]] = {}
     for r in fetch_all(conn, BEFORE_MANY_SQL, {"ids": list(fixture_ids), "version": NARRATIVE_VERSION}):
-        first = _first_summary(r["content"] if isinstance(r["content"], Mapping) else {})
+        first = _first_summary(r["content"] if isinstance(r["content"], Mapping) else {}, _sides(r))
         if first is None:
             continue
         if names_europe_wrongly(" ".join(first), str(r["country"] or "") or None, names=(str(r["competition"] or ""),)) is not None:
