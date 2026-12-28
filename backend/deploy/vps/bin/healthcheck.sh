@@ -42,7 +42,7 @@ for svc in postgres api worker web caddy; do
   case "$st" in
     "running healthy" | "running ") say "ok   $svc running" ;;
     "running starting") warning "$svc starting" ;;
-    *) problem "$svc: $st"; alert_unless_deploy "svc.$svc" SEV1 "el contenedor $svc no está sano ($(svc_state_es "$st"))" ;;
+    *) problem "$svc: $st"; alert_unless_deploy "svc.$svc" SEV1 "una pieza del servidor dejó de funcionar: $svc ($(svc_state_es "$st"))" ;;
   esac
 done
 
@@ -55,14 +55,14 @@ if body="$("${CURL[@]}" "https://$DOMAIN/health" 2> /dev/null)"; then
   status="$(jq -r .status <<< "$body" 2> /dev/null || echo unreadable)"
   case "$status" in
     ok) say "ok   https://$DOMAIN/health: ok" ;;
-    degraded) alert_set web.degraded SEV2 "la API informa salud degradada (detalle en health.json)"; warning "health degraded: $(jq -r '[to_entries[] | select(.value|type=="object" and .status!="ok") | .key + "=" + .value.status] | join(", ")' <<< "$body")" ;;
-    *) problem "health: $status"; alert_unless_deploy web.health SEV1 "la web no devuelve ok en /health" ;;
+    degraded) alert_set web.degraded SEV2 "la página funciona, pero algo por dentro no va bien"; warning "health degraded: $(jq -r '[to_entries[] | select(.value|type=="object" and .status!="ok") | .key + "=" + .value.status] | join(", ")' <<< "$body")" ;;
+    *) problem "health: $status"; alert_unless_deploy web.health SEV1 "la página contesta, pero dice que no está bien" ;;
   esac
 else
   problem "https://$DOMAIN/health does not answer"
-  alert_unless_deploy web.health SEV1 "la web no responde en /health"
+  alert_unless_deploy web.health SEV1 "la página no responde"
 fi
-if "${CURL[@]}" -o /dev/null "https://$DOMAIN/login"; then say "ok   https://$DOMAIN/login"; else problem "the web app does not answer"; alert_unless_deploy web.login SEV1 "la web no responde en /login"; fi
+if "${CURL[@]}" -o /dev/null "https://$DOMAIN/login"; then say "ok   https://$DOMAIN/login"; else problem "the web app does not answer"; alert_unless_deploy web.login SEV1 "la pantalla para iniciar sesión no carga"; fi
 
 # 3. The worker: its own heartbeat. Silent for too long and running: restart it, at most once an hour.
 if compose exec -T worker python -m scripts.worker_alive > /dev/null 2>&1; then
@@ -75,10 +75,10 @@ else
     date +%s > "$STATE/worker-restarted"
     compose restart worker > /dev/null 2>&1 || true
     problem "worker heartbeat stopped: restarted it"
-    alert_set worker.heartbeat SEV1 "el worker dejó de latir; lo reinicié"
+    alert_set worker.heartbeat SEV1 "los partidos dejaron de actualizarse; ya reinicié la pieza que los trae"
   else
     problem "worker heartbeat stopped (already restarted within the hour)"
-    alert_set worker.heartbeat SEV1 "el worker sigue sin latir (ya se reinició hace menos de una hora)"
+    alert_set worker.heartbeat SEV1 "los partidos siguen sin actualizarse, y la pieza que los trae ya se reinició hace menos de una hora"
   fi
 fi
 
@@ -94,7 +94,7 @@ playing="$(psql_q "SELECT count(*) FROM core.fixtures WHERE status_group = 'live
 if [[ "$playing" =~ ^[0-9]+$ ]] && (( playing > 0 )); then
   age="$(psql_q "SELECT coalesce(extract(epoch FROM now() - max(started_at))::int, 999999) FROM raw.ingestion_runs WHERE job_type = 'live_odds_capture'")"
   if (( age > 600 )); then problem "$playing matches in play, last in-play capture ${age}s ago"
-    alert_set ingest.live SEV2 "$playing partido(s) en juego y la última captura en vivo fue hace $(( age / 60 )) min"
+    alert_set ingest.live SEV2 "hay $(some "$playing" partido partidos) en juego y los marcadores llevan $(some $(( age / 60 )) minuto minutos) sin actualizarse"
   else say "ok   in-play capture ${age}s ago ($playing in play)"; fi
 fi
 
@@ -122,15 +122,15 @@ if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco del servidor está
 
 # 6. Backups: a dump younger than 26 h, and a restore test that passed within 8 days.
 newest="$(find "$DB_BACKUPS" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' | sort -nr | head -n 1)"
-if [[ -z "$newest" ]]; then problem "no backup yet"; alert_set backup.local SEV2 "todavía no hay ninguna copia local"
-elif (( $(date +%s) - ${newest%.*} > 26 * 3600 )); then problem "newest backup older than 26 h"; alert_set backup.local SEV2 "la copia local más reciente tiene más de 26 h"
+if [[ -z "$newest" ]]; then problem "no backup yet"; alert_set backup.local SEV2 "todavía no hay ninguna copia de seguridad en el servidor"
+elif (( $(date +%s) - ${newest%.*} > 26 * 3600 )); then problem "newest backup older than 26 h"; alert_set backup.local SEV2 "la última copia de seguridad del servidor tiene más de un día"
 else say "ok   backup $(( ($(date +%s) - ${newest%.*}) / 3600 )) h old"; fi
 if [[ -r "$STATE/restore-test.json" ]]; then
   passed="$(jq -r .passed "$STATE/restore-test.json")"
   tested="$(date -d "$(jq -r .tested_at "$STATE/restore-test.json")" +%s 2> /dev/null || echo 0)"
   if [[ "$passed" == null ]]; then warning "the last restore test was skipped: $(jq -r '.skipped // "?"' "$STATE/restore-test.json")"
-  elif [[ "$passed" != true ]]; then problem "the last restore test failed"; alert_set restore.test SEV2 "el último ensayo de restauración falló"
-  elif (( $(date +%s) - tested > 8 * 86400 )); then warning "no restore test in 8 days"; alert_set restore.test SEV2 "hace más de 8 días que no hay un ensayo de restauración correcto"
+  elif [[ "$passed" != true ]]; then problem "the last restore test failed"; alert_set restore.test SEV2 "la última copia de seguridad no pasó su prueba"
+  elif (( $(date +%s) - tested > 8 * 86400 )); then warning "no restore test in 8 days"; alert_set restore.test SEV2 "hace más de 8 días que no se prueba ninguna copia de seguridad"
   else say "ok   restore test passed"; fi
 else
   warning "no restore test yet"
@@ -140,23 +140,23 @@ fi
 # H-BAK-02 (SEG-005): NOT configured is not "ok" - every copy then lives on this one disk, and the verdict says so.
 if [[ -z "${BACKUP_RCLONE_REMOTE:-}" ]]; then
   warning "NO off-server copy is configured: every dump lives on this server only (bin/r2-setup.sh)"
-  alert_set backup.offsite SEV2 "no hay ninguna copia de la base fuera del servidor (falta configurar R2)"
+  alert_set backup.offsite SEV2 "no se guarda ninguna copia de seguridad fuera del servidor"
 fi
 if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
   last_offsite="$(offsite_verified_at)"  # (lib.sh: the proof is kept apart from the dump, which rotates out within hours)
   if [[ -z "$last_offsite" ]]; then
-    warning "no dump has been copied off the server yet"; alert_set backup.offsite SEV3 "todavía no hay ninguna copia verificada fuera del servidor"
+    warning "no dump has been copied off the server yet"; alert_set backup.offsite SEV3 "todavía no hay ninguna copia de seguridad comprobada fuera del servidor"
   else
     off_age=$(( $(date +%s) - $(date -d "$last_offsite" +%s 2> /dev/null || echo 0) ))
-    if (( off_age > 26 * 3600 )); then problem "the newest dump copied off the server is $(( off_age / 3600 )) h old"; alert_set backup.offsite SEV2 "la copia más reciente fuera del servidor tiene $(( off_age / 3600 )) h"; if (( off_age > 72 * 3600 )); then alert_set backup.offsite SEV1 "la copia más reciente fuera del servidor tiene más de 3 días"; fi
+    if (( off_age > 26 * 3600 )); then problem "the newest dump copied off the server is $(( off_age / 3600 )) h old"; alert_set backup.offsite SEV2 "la última copia de seguridad fuera del servidor tiene $(( off_age / 3600 )) horas"; if (( off_age > 72 * 3600 )); then alert_set backup.offsite SEV1 "la última copia de seguridad fuera del servidor tiene más de 3 días"; fi
     else say "ok   off-server copy $(( off_age / 3600 )) h old"; fi
   fi
   if [[ -r "$STATE/lock-check.json" ]]; then
     if [[ "$(jq -r .passed "$STATE/lock-check.json" 2> /dev/null)" != true ]]; then
-      problem "the last bucket-lock check FAILED: the copies off the server could be erased (bin/r2-lock-check.sh)"; alert_set backup.locks SEV1 "falló la última comprobación de los candados del cubo: las copias fuera del servidor podrían borrarse"
+      problem "the last bucket-lock check FAILED: the copies off the server could be erased (bin/r2-lock-check.sh)"; alert_set backup.locks SEV1 "las copias de fuera del servidor se podrían borrar: su candado no respondió bien"
     else
       lock_age=$(( $(date +%s) - $(date -d "$(jq -r .checked_at "$STATE/lock-check.json")" +%s 2> /dev/null || echo 0) ))
-      if (( lock_age > 10 * 86400 )); then warning "the bucket locks were last proven $(( lock_age / 86400 )) days ago"; alert_set backup.locks SEV3 "los candados del cubo se comprobaron por última vez hace $(( lock_age / 86400 )) días"
+      if (( lock_age > 10 * 86400 )); then warning "the bucket locks were last proven $(( lock_age / 86400 )) days ago"; alert_set backup.locks SEV3 "hace $(( lock_age / 86400 )) días que no se comprueba el candado de las copias de fuera del servidor"
       else say "ok   bucket locks proven $(( lock_age / 86400 )) days ago"; fi
     fi
   else
@@ -166,7 +166,7 @@ fi
 if [[ -n "${RAW_RCLONE_REMOTE:-}" ]]; then
   if [[ -r "$STATE/raw-sync.json" ]]; then
     raw_age=$(( $(date +%s) - $(date -d "$(jq -r .synced_at "$STATE/raw-sync.json")" +%s 2> /dev/null || echo 0) ))
-    if (( raw_age > 12 * 3600 )); then problem "the RAW store was last copied off the server $(( raw_age / 3600 )) h ago"; alert_set raw.sync SEV2 "el almacén RAW se copió fuera del servidor por última vez hace $(( raw_age / 3600 )) h"
+    if (( raw_age > 12 * 3600 )); then problem "the RAW store was last copied off the server $(( raw_age / 3600 )) h ago"; alert_set raw.sync SEV2 "hace $(( raw_age / 3600 )) horas que no se copian fuera del servidor los datos de los partidos"
     elif (( raw_age > 3 * 3600 )); then warning "the RAW sync has not run for $(( raw_age / 3600 )) h"
     else say "ok   RAW synced $(( raw_age / 60 )) min ago"; fi
     raw_empty="$(jq -r '.empty_recent_files // 0' "$STATE/raw-sync.json" 2> /dev/null || echo 0)"
@@ -177,7 +177,7 @@ if [[ -n "${RAW_RCLONE_REMOTE:-}" ]]; then
       warning "no full RAW pass has finished yet (bin/raw-sync.sh --full)"
     else
       full_age=$(( $(date +%s) - $(date -d "$raw_full" +%s 2> /dev/null || echo 0) ))
-      if (( full_age > 5 * 86400 )); then problem "the last full RAW pass was $(( full_age / 86400 )) days ago: a file outside today's and yesterday's directories is not being copied"; alert_set raw.full SEV2 "la última pasada completa del RAW fue hace $(( full_age / 86400 )) días"
+      if (( full_age > 5 * 86400 )); then problem "the last full RAW pass was $(( full_age / 86400 )) days ago: a file outside today's and yesterday's directories is not being copied"; alert_set raw.full SEV2 "hace $(( full_age / 86400 )) días que no se repasa entera la copia de fuera del servidor de los datos de los partidos"
       elif (( full_age > 36 * 3600 )); then warning "the last full RAW pass was $(( full_age / 3600 )) h ago"
       else say "ok   full RAW pass $(( full_age / 3600 )) h ago"; fi
     fi
@@ -193,10 +193,10 @@ if ! uses_local_ca; then
   if [[ -n "$end" ]]; then
     days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
     if (( days < 7 )); then problem "certificate expires in $days days"; elif (( days < 14 )); then warning "certificate expires in $days days"; else say "ok   certificate $days days"; fi
-    if (( days < 7 )); then alert_set tls.origin SEV1 "el certificado caduca en $days días"; elif (( days < 20 )); then alert_set tls.origin SEV2 "el certificado caduca en $days días"; fi
+    if (( days < 7 )); then alert_set tls.origin SEV1 "el certificado de la página caduca en $(some "$days" día días), y sin él los navegadores no dejan entrar"; elif (( days < 20 )); then alert_set tls.origin SEV2 "el certificado de la página caduca en $days días y no se ha renovado solo"; fi
   else
     problem "no certificate served on 443"
-    alert_set tls.origin SEV1 "el puerto 443 no sirve ningún certificado"
+    alert_set tls.origin SEV1 "la página no enseña su certificado, y sin él los navegadores no dejan entrar"
   fi
 fi
 
@@ -209,7 +209,7 @@ if [[ -r "$STATE/cpu.prev" ]] && read -r ptotal psteal < "$STATE/cpu.prev" && ((
   if (( steal >= 15 )); then streak=$(( streak + 1 )); else streak=0; fi
   echo "$streak" > "$STATE/steal.streak"
   if (( streak >= 3 )); then problem "CPU steal ${steal}% for $(( streak * 5 )) min: the host is overloaded (INFRA_DECISION: plan B)"
-    alert_set host.resources SEV2 "el servidor está sobrecargado: CPU robada al ${steal} % durante $(( streak * 5 )) min"
+    alert_set host.resources SEV2 "el servidor va lento: su proveedor le quita el ${steal} % del procesador desde hace $(( streak * 5 )) minutos"
   elif (( steal >= 15 )); then warning "CPU steal ${steal}%"
   else say "ok   CPU steal ${steal}%"; fi
 fi
@@ -218,7 +218,7 @@ mem_total="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"; mem_avail="$(awk '/^
 swap_total="$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)"; swap_free="$(awk '/^SwapFree:/ {print $2}' /proc/meminfo)"
 mem_pct=$(( 100 * mem_avail / mem_total ))
 if (( mem_pct < 8 )); then problem "memory: ${mem_pct}% available"; elif (( mem_pct < 15 )); then warning "memory: ${mem_pct}% available"; else say "ok   memory ${mem_pct}% available"; fi
-if (( mem_pct < 8 )); then alert_set host.resources SEV2 "queda un ${mem_pct} % de memoria disponible"; fi
+if (( mem_pct < 8 )); then alert_set host.resources SEV2 "al servidor le queda poca memoria libre: un ${mem_pct} %"; fi
 if (( swap_total > 0 )) && (( 100 * (swap_total - swap_free) / swap_total > 50 )); then warning "swap more than half used"; fi
 load1="$(cut -d' ' -f1 /proc/loadavg)"
 if awk -v l="$load1" -v c="$(nproc)" 'BEGIN { exit !(l > 2 * c) }'; then warning "load $load1 on $(nproc) CPUs"; fi
@@ -226,42 +226,42 @@ if awk -v l="$load1" -v c="$(nproc)" 'BEGIN { exit !(l > 2 * c) }'; then warning
 # 9. PostgreSQL: connections, WAL archiving and the PITR backups (when configured).
 conn_pct="$(psql_q "SELECT count(*) * 100 / current_setting('max_connections')::int FROM pg_stat_activity" 2> /dev/null || echo "?")"
 if [[ "$conn_pct" =~ ^[0-9]+$ ]]; then
-  if (( conn_pct >= 80 )); then warning "PostgreSQL connections at ${conn_pct}% of the maximum"; alert_set db.connections SEV2 "PostgreSQL usa el ${conn_pct} % de las conexiones"; else say "ok   connections ${conn_pct}%"; fi
+  if (( conn_pct >= 80 )); then warning "PostgreSQL connections at ${conn_pct}% of the maximum"; alert_set db.connections SEV2 "la base de datos está muy ocupada: usa el ${conn_pct} % de sus conexiones"; else say "ok   connections ${conn_pct}%"; fi
 fi
 if [[ -z "${PITR_S3_BUCKET:-}" ]]; then
   # H-BAK-02 (SEG-005): archive_command then accepts each WAL segment and lets it be recycled - "archived" in pg_stat_archiver,
   # kept nowhere. A recovery reaches the last dump, not a minute.
   warning "PITR is NOT configured: WAL is recycled, a recovery only reaches the last dump (bin/pitr-enable.sh)"
-  alert_set pitr.wal SEV3 "la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia"
+  alert_set pitr.wal SEV3 "la copia continua no está puesta: solo se puede volver a la última copia diaria"
 else
   arch="$(psql_q "SELECT coalesce(extract(epoch FROM now() - last_archived_time)::int, -1) || ' ' || (coalesce(last_failed_time, 'epoch') > coalesce(last_archived_time, 'epoch'))::text FROM pg_stat_archiver" 2> /dev/null || echo "? ?")"
   arch_age="${arch%% *}"; arch_failing="${arch##* }"
-  if [[ "$arch_failing" == true ]]; then problem "WAL archiving to the PITR repository is FAILING"; alert_set pitr.wal SEV1 "el archivado de WAL hacia el repositorio PITR está fallando"
-  elif [[ "$arch_age" =~ ^-?[0-9]+$ ]] && (( arch_age < 0 || arch_age > 3600 )); then problem "no WAL archived for over an hour"; alert_set pitr.wal SEV1 "hace más de una hora que no se archiva WAL"
-  elif [[ "$arch_age" =~ ^[0-9]+$ ]] && (( arch_age > 900 )); then warning "last WAL archived ${arch_age}s ago"; alert_set pitr.wal SEV1 "el último WAL se archivó hace $(( arch_age / 60 )) min"
+  if [[ "$arch_failing" == true ]]; then problem "WAL archiving to the PITR repository is FAILING"; alert_set pitr.wal SEV1 "la copia continua está fallando: si algo se rompe ahora, se pierde lo que pase desde este momento"
+  elif [[ "$arch_age" =~ ^-?[0-9]+$ ]] && (( arch_age < 0 || arch_age > 3600 )); then problem "no WAL archived for over an hour"; alert_set pitr.wal SEV1 "la copia continua lleva más de una hora parada"
+  elif [[ "$arch_age" =~ ^[0-9]+$ ]] && (( arch_age > 900 )); then warning "last WAL archived ${arch_age}s ago"; alert_set pitr.wal SEV1 "la copia continua lleva $(( arch_age / 60 )) minutos parada"
   else say "ok   WAL archived ${arch_age}s ago"; fi
   if [[ -r "$STATE/pitr-backup.json" ]]; then
     pitr_at="$(date -d "$(jq -r .backed_up_at "$STATE/pitr-backup.json")" +%s 2> /dev/null || echo 0)"
-    if (( $(date +%s) - pitr_at > 26 * 3600 )); then problem "PITR base backup older than 26 h"; alert_set pitr.backup SEV2 "la copia base PITR tiene más de 26 h"; else say "ok   PITR backup $(( ($(date +%s) - pitr_at) / 3600 )) h old"; fi
+    if (( $(date +%s) - pitr_at > 26 * 3600 )); then problem "PITR base backup older than 26 h"; alert_set pitr.backup SEV2 "la copia continua lleva más de un día sin renovarse"; else say "ok   PITR backup $(( ($(date +%s) - pitr_at) / 3600 )) h old"; fi
   else
     warning "no PITR base backup yet (bin/pitr.sh init, then backup)"
   fi
-  [[ "$(jq -r .passed "$STATE/pitr-verify.json" 2> /dev/null)" == false ]] && { problem "the last PITR repository verification failed"; alert_set pitr.test SEV2 "falló la última verificación del repositorio PITR"; }
-  [[ "$(jq -r .passed "$STATE/pitr-test.json" 2> /dev/null)" == false ]] && { problem "the last PITR restore test failed"; alert_set pitr.test SEV2 "falló el último ensayo de restauración PITR"; }
+  [[ "$(jq -r .passed "$STATE/pitr-verify.json" 2> /dev/null)" == false ]] && { problem "the last PITR repository verification failed"; alert_set pitr.test SEV2 "la copia continua no pasó su última revisión"; }
+  [[ "$(jq -r .passed "$STATE/pitr-test.json" 2> /dev/null)" == false ]] && { problem "the last PITR restore test failed"; alert_set pitr.test SEV2 "la copia continua no pasó su última prueba"; }
 fi
 
 # 10. The data: API-Football quota, runs stuck or failing.
 quota="$(psql_q "SELECT coalesce(max(spent * 100 / budget), 0) FROM raw.provider_quota WHERE quota_date = (now() AT TIME ZONE 'UTC')::date" 2> /dev/null || echo "?")"
 if [[ "$quota" =~ ^[0-9]+$ ]]; then
-  if (( quota >= 100 )); then problem "API-Football daily budget spent (${quota}%)"; alert_set provider.quota SEV2 "se agotó el presupuesto diario de API-Football"
-  elif (( quota >= 90 )); then warning "API-Football daily budget at ${quota}%"; alert_set provider.quota SEV2 "el presupuesto diario de API-Football va por el ${quota} %"
+  if (( quota >= 100 )); then problem "API-Football daily budget spent (${quota}%)"; alert_set provider.quota SEV2 "se gastaron todas las consultas de hoy a API-Football"
+  elif (( quota >= 90 )); then warning "API-Football daily budget at ${quota}%"; alert_set provider.quota SEV2 "ya se gastó el ${quota} % de las consultas de hoy a API-Football"
   else say "ok   API-Football budget ${quota}%"; fi
 fi
 stuck="$(psql_q "SELECT count(*) FROM raw.ingestion_runs WHERE status = 'running' AND started_at < now() - interval '2 hours'" 2> /dev/null || echo "?")"
 [[ "$stuck" =~ ^[0-9]+$ ]] && (( stuck > 0 )) && warning "$stuck run(s) running for more than 2 h"
 failed="$(psql_q "SELECT count(*) FROM raw.ingestion_runs WHERE status = 'failed' AND started_at > now() - interval '1 hour'" 2> /dev/null || echo "?")"
 if [[ "$failed" =~ ^[0-9]+$ ]]; then
-  if (( failed >= 20 )); then problem "$failed failed runs in the last hour (provider or network?)"; alert_set ingest.runs SEV2 "$failed ejecuciones de ingesta fallidas en la última hora"
+  if (( failed >= 20 )); then problem "$failed failed runs in the last hour (provider or network?)"; alert_set ingest.runs SEV2 "fallaron $failed descargas de datos en la última hora"
   elif (( failed >= 5 )); then warning "$failed failed runs in the last hour"; fi
 fi
 
@@ -281,7 +281,7 @@ if [[ -r "$ACCESS" ]]; then
     if (( errors >= 50 )); then problem "$errors server errors (5xx) in 5 min"
     elif (( errors >= 10 )); then warning "$errors server errors (5xx) in 5 min"
     else say "ok   $errors server errors in 5 min"; fi
-    if (( errors > 20 )); then alert_set web.errors5xx SEV2 "$errors errores 5xx en 5 min"; fi
+    if (( errors > 20 )); then alert_set web.errors5xx SEV2 "la página dio $errors errores en 5 minutos"; fi
   fi
 fi
 
@@ -293,16 +293,16 @@ if (( $(wc -l < "$STATE/disk.history") >= 8 )); then
   read -r d0 u0 < <(tail -n 8 "$STATE/disk.history" | head -n 1)
   per_day=$(( (steady_kb - u0) / 7 ))
   if (( per_day > 0 )); then
-    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day )); first="disk at 90%" forecast="el disco llega al 90 % en unos $days_left días"
+    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day )); first="disk at 90%" forecast="el disco del servidor llega al 90 % en unos $days_left días"
     if need_kb="$(restore_need_kb 2> /dev/null)"; then
       fits_kb=$(( avail_kb + passing_kb - need_kb )); fits_days=$(( fits_kb > 0 ? fits_kb / per_day : 0 ))
       if (( fits_days < days_left )); then
-        days_left=$fits_days first="no room for a restore test" forecast="la prueba de restauración deja de caber en el disco en unos $days_left días, y sin ella no sale ningún despliegue con copia"
+        days_left=$fits_days first="no room for a restore test" forecast="las copias de seguridad dejan de poder probarse en el servidor en unos $days_left días, y sin esa prueba no sale ningún cambio grande"
       fi
     fi
     if (( days_left < 30 )); then warning "$first in about $days_left days (+$(( per_day / 1024 )) MB/day since $d0)"
     else say "ok   $first in about $days_left days"; fi
-    if (( days_left < 14 )); then alert_set disk.forecast SEV2 "al ritmo actual $forecast (+$(( per_day / 1024 )) MB/día)"; fi
+    if (( days_left < 14 )); then alert_set disk.forecast SEV2 "a este ritmo, $forecast (crece $(( per_day / 1024 )) MB al día)"; fi
   fi
 fi
 

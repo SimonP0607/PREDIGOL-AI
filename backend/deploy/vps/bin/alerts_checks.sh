@@ -85,10 +85,10 @@ check_picks_unsettled() {
   read -r stuck stuck_m review review_m oldest <<< "$out"
   [[ "$stuck" =~ ^[0-9]+$ && "$stuck_m" =~ ^[0-9]+$ && "$review" =~ ^[0-9]+$ && "$review_m" =~ ^[0-9]+$ && "$oldest" =~ ^[0-9]+$ ]] || return 0
   if (( stuck > 0 )); then
-    alert_set picks.unsettled SEV2 "$stuck pick(s) de $stuck_m partido(s) terminados hace más de ${UNSETTLED_AFTER_H} h siguen sin liquidar (el más antiguo espera $oldest h)"
+    alert_set picks.unsettled SEV2 "$(some "$stuck" "pick sigue" "picks siguen") sin resultado, de $(some "$stuck_m" partido partidos) que ya acabaron (el más antiguo espera $oldest horas)"
   fi
   if (( review > 0 )); then
-    alert_set picks.review SEV3 "$review pick(s) de $review_m partido(s) terminados esperan revisión (el motivo está en picks.pick_results.review_reason)"
+    alert_set picks.review SEV3 "$(some "$review" "pick espera" "picks esperan") que alguien revise su resultado, de $(some "$review_m" partido partidos)"
   fi
 }
 
@@ -116,7 +116,7 @@ check_restart_loops() {
     read -r first_t first_c < <(awk -v n="$now" '$1 >= n - '"$RESTART_WINDOW"' { print; exit }' "$file") || true
     [[ "$first_c" =~ ^[0-9]+$ ]] || continue
     if (( count - first_c >= RESTART_MIN )); then
-      alert_unless_deploy "svc.$svc.loop" SEV1 "el contenedor $svc se ha reiniciado $(( count - first_c )) veces en $(( (now - first_t) / 60 )) min"
+      alert_unless_deploy "svc.$svc.loop" SEV1 "una pieza del servidor se ha reiniciado $(( count - first_c )) veces en $(( (now - first_t) / 60 )) minutos: $svc"
     fi
   done
 }
@@ -125,8 +125,8 @@ check_auth_me() {
   local code
   code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "https://$DOMAIN/api/v1/auth/me" 2> /dev/null || true)"
   case "$code" in
-    2??) alert_set api.login SEV1 "/auth/me responde $code sin sesión: el inicio de sesión no se está exigiendo" ;;
-    404) alert_set api.login SEV3 "la comprobación de /auth/me no encuentra la ruta (¿cambió la API?)" ;;
+    2??) alert_set api.login SEV1 "la página deja pasar a quien no ha iniciado sesión" ;;
+    404) alert_set api.login SEV3 "no se pudo comprobar que la página pide iniciar sesión" ;;
   esac  # 401 is the answer we want; 5xx or no answer is web.health's job
 }
 
@@ -170,7 +170,7 @@ check_config_drift() {
     done
   )
   if (( ${#changed[@]} )); then
-    alert_set config.drift SEV2 "cambió la configuración respecto a la línea base: $(printf '%s, ' "${changed[@]}" | sed 's/, $//')"
+    alert_set config.drift SEV2 "alguien cambió ajustes del servidor a mano: $(printf '%s, ' "${changed[@]}" | sed 's/, $//')"
   fi
 }
 
@@ -209,7 +209,7 @@ _provider_sub_refresh() {  # asks the worker when the cached line is missing or 
 check_provider_subscription() {
   [[ "${PREDIGOL_PROVIDER_SUB_ALERT:-1}" != 0 ]] || return 0
   [[ "$PROVIDER_SUB_WARN_DAYS" =~ ^[0-9]+$ && "$PROVIDER_SUB_REFRESH_SECS" =~ ^[0-9]+$ && "$PROVIDER_SUB_STALE_SECS" =~ ^[0-9]+$ ]] || return 0
-  local file="$STATE/provider-subscription.json" now=${CHECKS_NOW:-$(date +%s)} line at active plan end end_t left end_txt
+  local file="$STATE/provider-subscription.json" now=${CHECKS_NOW:-$(date +%s)} line at active plan end end_t left end_txt day
   _provider_sub_refresh "$now"
   line="$(cat "$file" 2> /dev/null)" || line=""
   if ! _provider_sub_valid "$line"; then alerts_hold provider.subscription; return 0; fi
@@ -223,14 +223,15 @@ check_provider_subscription() {
   active="$(jq -r '.active' <<< "$line")"; plan="$(jq -r '.plan' <<< "$line")"; end="$(jq -r '.end // empty' <<< "$line")"
   end_t=""; if [[ -n "$end" ]]; then end_t="$(date -u -d "$end" +%s 2> /dev/null || echo "")"; fi   # `date -d ""` is today at midnight, not "no date"
   end_txt="$( [[ -n "$end_t" ]] && date -u -d "@$end_t" '+%Y-%m-%d %H:%M' || echo "?")"
+  day="$( [[ -z "$end_t" ]] || day_co "@$end_t")"
   if [[ "$active" != true || "$plan" == free ]] || { [[ -n "$end_t" ]] && (( end_t <= now )); }; then
-    alert_set provider.subscription SEV1 "la suscripción de API-Football no está activa o ya venció (plan $plan, fin $end_txt UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor"
+    alert_set provider.subscription SEV1 "tu plan de API-Football venció o no está activo${day:+ (terminaba $day)}: la página casi no recibe datos nuevos. Renuévalo en su panel."
     return 0
   fi
   [[ -n "$end_t" ]] || return 0   # active and no end given: nothing to count
   left=$(( end_t - now ))
   if (( left < PROVIDER_SUB_WARN_DAYS * 86400 )); then
-    alert_set provider.subscription SEV2 "la suscripción de API-Football vence en $(( left / 86400 )) días y $(( left % 86400 / 3600 )) h (fin $end_txt UTC): renueva el plan en el panel del proveedor"
+    alert_set provider.subscription SEV2 "tu plan de API-Football vence ${day%.}. Renuévalo en su panel."
     if declare -F warning > /dev/null; then warning "the API-Football subscription ends in $(( left / 86400 )) days ($end_txt UTC)"; fi
   fi
 }

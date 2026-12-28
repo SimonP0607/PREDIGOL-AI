@@ -43,17 +43,17 @@ ssh_accepted() {
 
 ssh_words() {  # <name> <epoch>: what the message says of it
   case "$1" in
-    llaves:*) printf 'cambió la lista de llaves que pueden entrar' ;;
-    sin-llave) printf 'entró alguien sin llave' ;;
-    usuario:*) printf 'entró alguien con el usuario %s' "${1#usuario:}" ;;
-    *:*) printf 'entró alguien desde una red nueva (%s::)' "$1" ;;
-    *) printf 'entró alguien desde una red nueva (%s.x.x)' "$1" ;;
+    llaves:*) printf 'cambió la lista de llaves que pueden entrar al servidor' ;;
+    sin-llave) printf 'entraron al servidor sin llave' ;;
+    usuario:*) printf 'entraron al servidor con el usuario %s' "${1#usuario:}" ;;
+    *:*) printf 'entraron al servidor desde una red nueva (%s::)' "$1" ;;
+    *) printf 'entraron al servidor desde una red nueva (%s.x.x)' "$1" ;;
   esac
-  printf ' a las %s' "$(TZ=COT5 date -d "@$2" +%H:%M)"
+  printf ' a %s' "$(hour_co "@$2")"
 }
 
 ssh_login_check() {
-  local now at since=0 seed=1 ordered rows name when method user network print until latest=0 what="" file="$STATE/ssh-logins"
+  local now at since=0 seed=1 ordered rows name when method user network print until latest=0 what="" you file="$STATE/ssh-logins"
   local -A happened=() open=() order=()
   local -a names=()
   now=${ALERTS_NOW:-$(date +%s)}
@@ -92,6 +92,8 @@ ssh_login_check() {
   fi
   (( ! seed )) || log "security-alerts: ssh.login: first look at the journal, ${#names[@]} things written down as known"
   if [[ -n "$what" ]]; then
-    alert_set ssh.login SEV1 "acceso al servidor fuera de lo normal: $what (hora de Colombia). Si no fuiste tú, Guía 5" tell
+    # On 27-dec-2026 it was the owner's own computer, that had turned its VPN on: he is told that first, and nobody has to look for a thief who is not there.
+    if [[ "$what" == *"red nueva"* ]]; then you="Si acabas de encender una VPN o cambiaste de internet, eres tú. Si no, Guía 5."; else you="Si no fuiste tú, Guía 5."; fi
+    alert_set ssh.login SEV1 "${what%.}. $you" tell
   fi
 }

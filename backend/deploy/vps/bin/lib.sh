@@ -134,19 +134,25 @@ plain() {
   [[ ! "$said" =~ ^[[:upper:]][[:lower:]] ]] || said="${said,}"
   printf '%s' "$said"
 }
-# A moment as the owner reads it, in Colombia: «las 3:00 p. m.», «mañana a las 3:00 p. m.», «ayer a las …», «el 29 de diciembre a las …».
+# An hour as the owner reads it, in Colombia: «las 3:00 p. m.», «la 1:05 p. m.».
+hour_co() {
+  local hour half=a
+  hour="$(TZ=America/Bogota date -d "$1" +%-I:%M)" || return 1
+  (( 10#$(TZ=America/Bogota date -d "$1" +%H) < 12 )) || half=p
+  if [[ "$hour" == 1:* ]]; then echo "la $hour $half. m."; else echo "las $hour $half. m."; fi
+}
+# And a moment, after «hasta» or «desde»: today, its hour; if not, «mañana a las 3:00 p. m.», «ayer a las …», «el 29 de diciembre a las …».
 when_co() {
   local -a months=("" enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
-  local day today hour half=a
-  day="$(TZ=America/Bogota date -d "$1" +%F)" && today="$(TZ=America/Bogota date +%F)" || return 1
-  hour="$(TZ=America/Bogota date -d "$1" +%-I:%M)"
-  (( 10#$(TZ=America/Bogota date -d "$1" +%H) < 12 )) || half=p
-  hour="las $hour $half. m."; [[ "$hour" != "las 1:"* ]] || hour="la ${hour#las }"
+  local day today hour
+  day="$(TZ=America/Bogota date -d "$1" +%F)" && today="$(TZ=America/Bogota date +%F)" && hour="$(hour_co "$1")" || return 1
   if [[ "$day" == "$today" ]]; then echo "$hour"
   elif [[ "$day" == "$(date -d "$today +1 day" +%F)" ]]; then echo "mañana a $hour"
   elif [[ "$day" == "$(date -d "$today -1 day" +%F)" ]]; then echo "ayer a $hour"
   else echo "el $((10#${day:8:2})) de ${months[$((10#${day:5:2}))]} a $hour"; fi
 }
+# The same, after a verb: «vence hoy a las 4:45 p. m.»
+day_co() { local when; when="$(when_co "$1")" || return 1; if [[ "$when" == la* ]]; then echo "hoy a $when"; else echo "$when"; fi; }
 # The newest whole copy of the database on this disk but the one named, as the owner reads it («ayer a las 11:52 p. m.»); nothing when there is none.
 other_copy() {
   local file

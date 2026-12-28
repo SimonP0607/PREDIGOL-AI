@@ -15,7 +15,7 @@ STATE="$T/state"; PREDIGOL_DATA="$T"; DB_BACKUPS="$T/backups"
 notify() { printf '%s\n' "\$*" >> "$T/sent"; echo one >> "$T/times"; }
 LIB
 NOW=$(date -u -d '2026-10-26 08:00:00' +%s)
-ev() { jq -cn --arg at "$1" --arg e "$2" --arg i "$3" --arg k "$4" --arg s "$5" --argjson m "${6:-null}" '{at:$at,event:$e,incident:$i,key:$k,service:($k|split(".")[0]),severity:$s,text:"x"} + (if $m == null then {} else {minutes:$m} end)'; }
+ev() { jq -cn --arg at "$1" --arg e "$2" --arg i "$3" --arg k "$4" --arg s "$5" --argjson m "${6:-null}" '{at:$at,event:$e,incident:$i,key:$k,service:($k|split(".")[0]),severity:$s,text:(if $k == "disk.usage" then "el disco del servidor va por el 83 %" else "x" end)} + (if $m == null then {} else {minutes:$m} end)'; }
 {
   ev 2026-10-17T10:00:00Z open INC-2026-001 old.one SEV1          # older than 7 days: not counted
   ev 2026-10-20T10:00:00Z open INC-2026-002 disk.usage SEV2
@@ -23,6 +23,7 @@ ev() { jq -cn --arg at "$1" --arg e "$2" --arg i "$3" --arg k "$4" --arg s "$5" 
   ev 2026-10-22T10:00:00Z open INC-2026-003 web.health SEV1
   ev 2026-10-22T10:30:00Z close INC-2026-003 web.health SEV1 30
   ev 2026-10-24T10:00:00Z open INC-2026-004 auth.locked SEV3
+  ev 2026-10-24T20:00:00Z close INC-2026-004 auth.locked SEV3 600   # somebody who fell on hold: neither solved, nor the longest
   ev 2026-10-25T10:00:00Z open INC-2026-005 backup.local SEV2
 } > "$T/state/incidents.jsonl"
 echo '{"backup.local":{"sev":"SEV2"}}' > "$T/state/alerts.json"
@@ -30,7 +31,7 @@ echo '{}' > "$T/backups/predigol-x.json"; touch -d '@'"$((NOW - 5 * 3600))" "$T/
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
 case "$out" in *"Avisos graves: 1. Importantes: 2. Menores: 1."*) ok "counts by severity (the old incident is left out)" ;; *) no "counts: $out" ;; esac
 case "$out" in *"Resueltos: 2."*) ok "closed count" ;; *) no "closed: $out" ;; esac
-case "$out" in *"El más largo: disk.usage, 120 min (INC-2026-002)."*) ok "longest incident" ;; *) no "longest: $out" ;; esac
+case "$out" in *"El más largo: «el disco del servidor va por el 83 %», 120 minutos (INC-2026-002)."*) ok "longest incident" ;; *) no "longest: $out" ;; esac
 case "$out" in *"Siguen abiertos: 1."*) ok "open now" ;; *) no "open now: $out" ;; esac
 case "$out" in *"Última copia de seguridad: hace 5 h."*) ok "backup age" ;; *) no "backup: $out" ;; esac
 case "$out" in *"las sesiones"*) no "sessions that did nothing: $out" ;; *) ok "nothing about the sessions when they did nothing" ;; esac
@@ -51,7 +52,7 @@ case "$out" in *"Disco: al 72 %. Va llegando al límite: díselo a Seguridad."*)
 cp "$T/state/incidents.jsonl" "$T/register.good"
 printf 'basura que no es json\n[1,2]\n' >> "$T/state/incidents.jsonl"; printf '{"at":"2026-10-25T11:00:00Z","event":"op' >> "$T/state/incidents.jsonl"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
-case "$out" in *"graves: 1. Importantes: 2. Menores: 1."*"Resueltos: 2."*"El más largo: disk.usage, 120 min"*) ok "junk and a torn line in the register: the counts are the same" ;; *) no "junk: $out" ;; esac
+case "$out" in *"graves: 1. Importantes: 2. Menores: 1."*"Resueltos: 2."*"El más largo: «el disco del servidor va por el 83 %», 120 minutos"*) ok "junk and a torn line in the register: the counts are the same" ;; *) no "junk: $out" ;; esac
 rm -f "$T/state/incidents.jsonl" "$T/sent"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
 case "$out" in *"Ningún aviso nuevo."*) ok "quiet week without a register" ;; *) no "quiet week: $out" ;; esac

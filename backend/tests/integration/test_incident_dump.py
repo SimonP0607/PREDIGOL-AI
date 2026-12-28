@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -132,7 +133,7 @@ class Host:
         (self.bin / "lib.sh").write_text(
             f'STATE="{self.state}"; PREDIGOL_DATA="{root}"\n'
             f'log() {{ printf \'%s\\n\' "$*" >> "{root}/log"; }}\n'
-            f'notify_ok() {{ printf \'%s\\n\' "$*" >> "{root}/sent"; return 0; }}\n'
+            f'notify_ok() {{ printf \'%s\\n\' "${{*//$\'\\n\'/ · }}" >> "{root}/sent"; return 0; }}\n'
         )
         self.file = self.state / "incidents.jsonl"
 
@@ -366,7 +367,7 @@ def test_a_line_the_table_refuses_does_not_stop_the_rest_and_the_alert_is_for_ne
     assert _count(table) == before + 1, "the good line is in; the three bad ones are not"
     assert "3 refused" in host.log
     assert "incidents.dump" in host.open_alerts()
-    assert "3 línea(s) nueva(s) del registro de incidentes no se pudieron copiar" in host.sent[-1]
+    assert "Menor: 3 anotaciones del registro de avisos no se pudieron guardar en la base" in host.sent[-1]
     everything = host.log + "\n".join(host.sent)
     assert "esto no es json" not in everything and "id mal formado" not in everything
     # the next pass sees no NEW refused line: it closes the alert, and copies what the file gained meanwhile (the alert's own opening line)
@@ -435,14 +436,14 @@ def test_a_day_without_a_copy_is_told_once_and_closes_when_the_database_is_back(
     mark["ok_at"] = "2026-10-24T10:00:00Z"
     (host.state / "incident-dump.json").write_text(json.dumps(mark))
     assert host.dump("--force", port=1) == 0
-    assert "lleva más de 24 h sin copiarse a la base de datos" in host.sent[-1]
+    assert "el registro de avisos lleva más de un día sin guardarse en la base" in host.sent[-1]
     told = len(host.sent)
     assert host.dump("--force", port=1) == 0
     assert len(host.sent) == told, "once, not at every pass"
     assert "incidents.dump" in host.open_alerts()
     assert host.dump("--force") == 0, "the database is back"
     assert "incidents.dump" not in host.open_alerts()
-    assert host.sent[-1].startswith("[recuperado] incidents.dump")
+    assert re.match(r"Resuelto: «.+»\. Duró .+ · incidents\.dump · INC-", host.sent[-1])
 
 
 def test_a_mirror_that_has_never_worked_is_told_after_a_day_too(
@@ -460,7 +461,7 @@ def test_a_mirror_that_has_never_worked_is_told_after_a_day_too(
         "the day is counted from the first attempt, not from the last"
     )
     assert host.dump(port=1, now=NOW + 25 * 3600) == 0
-    assert "lleva más de 24 h sin copiarse a la base de datos" in host.sent[-1]
+    assert "el registro de avisos lleva más de un día sin guardarse en la base" in host.sent[-1]
     told = len(host.sent)
     assert host.dump(port=1, now=NOW + 26 * 3600) == 0
     assert len(host.sent) == told, "once, not at every pass"
@@ -470,7 +471,7 @@ def test_a_mirror_that_has_never_worked_is_told_after_a_day_too(
     )
     assert "ok_at" in host.mark and "first_try_at" not in host.mark
     assert "incidents.dump" not in host.open_alerts()
-    assert host.sent[-1].startswith("[recuperado] incidents.dump")
+    assert re.match(r"Resuelto: «.+»\. Duró .+ · incidents\.dump · INC-", host.sent[-1])
 
 
 # Ways a database can answer and still be unable to take the register AS A WHOLE (the cause is the database's, the same for every line), as opposed to refusing
@@ -520,7 +521,7 @@ def test_a_database_that_cannot_take_the_register_is_a_failed_mirror_not_a_pile_
         assert host.dump(now=NOW + 23 * 3600) == 0
         assert len(host.sent) == before, "23 hours: still nothing to say"
         assert host.dump(now=NOW + 25 * 3600) == 0
-        assert "lleva más de 24 h sin copiarse a la base de datos" in host.sent[-1]
+        assert "el registro de avisos lleva más de un día sin guardarse en la base" in host.sent[-1]
         told = len(host.sent)
         assert host.dump(now=NOW + 26 * 3600) == 0
         assert len(host.sent) == told, "once, not at every pass"
@@ -532,7 +533,7 @@ def test_a_database_that_cannot_take_the_register_is_a_failed_mirror_not_a_pile_
     )
     assert "ok_at" in host.mark and "first_try_at" not in host.mark
     assert "incidents.dump" not in host.open_alerts()
-    assert host.sent[-1].startswith("[recuperado] incidents.dump")
+    assert re.match(r"Resuelto: «.+»\. Duró .+ · incidents\.dump · INC-", host.sent[-1])
 
 
 @pytest.mark.parametrize(
@@ -550,7 +551,7 @@ def test_a_mark_that_cannot_say_when_it_started_starts_its_day_at_the_next_failu
     assert host.mark["first_try_at"] == "2026-10-26T16:00:00Z"
     assert len(host.sent) == before
     assert host.dump(port=1, now=NOW + 25 * 3600) == 0
-    assert "lleva más de 24 h sin copiarse a la base de datos" in host.sent[-1]
+    assert "el registro de avisos lleva más de un día sin guardarse en la base" in host.sent[-1]
 
 
 def test_a_database_restored_from_an_older_copy_gets_every_line_back_and_none_twice(

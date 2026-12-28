@@ -3,7 +3,7 @@
 # state machine every alert uses, WITHOUT the alert being true. Run by the session during the drills; the owner only looks at his phone.
 #
 #   bin/alert-drill.sh --list                          every alert it can send, with its severity and its text, and the record that --all sends
-#   bin/alert-drill.sh KEY [SEV] [options]             one alert: the opening message and, after --hold seconds, the "recuperado" one
+#   bin/alert-drill.sh KEY [SEV] [options]             one alert: the opening message and, after --hold seconds, the "Resuelto" one
 #   bin/alert-drill.sh --all [options]                 the record: the opening message of each alert in it, one every --pause seconds, each on its own (no recovery messages)
 #   bin/alert-drill.sh --healthchecks NAME [options]   the /fail ping of one Healthchecks check and, after --hold seconds, the ping that recovers it
 #   bin/alert-drill.sh --evidence                      what was sent so far (state/drills.jsonl), as the rows of the drill record
@@ -29,51 +29,51 @@ set -Eeuo pipefail
 # raise and this table lacks, or a text that the scripts would not send, fails that test. "<nombre>" and "{nombre}" are the five services.
 drill_table() {
   cat << 'TABLE'
-admin.denied|SEV2|34 respuestas 401/403 en rutas de administrador en 10 min
-api.login|SEV1|/auth/me responde 200 sin sesión: el inicio de sesión no se está exigiendo
-api.login|SEV3|la comprobación de /auth/me no encuentra la ruta (¿cambió la API?)
-auth.bruteforce|SEV2|34 inicios de sesión fallidos en 5 min
-auth.locked|SEV3|2 cuenta(s) en espera en la última hora (id 0,0)
-auth.newdevice|SEV2|inicio de sesión de administrador desde un navegador nuevo (id 0)
-auth.privileged|SEV1|1 cambio(s) de rol, MFA, contraseña, correo o Telegram, 1 por otra cuenta que no es la del dueño, o con un enlace del correo (id 0)
-auth.privileged|SEV2|1 cambio(s) de rol, MFA, contraseña, correo o Telegram (id 0)
-backup.local|SEV2|la copia local más reciente tiene más de 26 h
-backup.locks|SEV1|falló la última comprobación de los candados del cubo: las copias fuera del servidor podrían borrarse
-backup.locks|SEV3|los candados del cubo se comprobaron por última vez hace 12 días
-backup.offsite|SEV1|la copia más reciente fuera del servidor tiene más de 3 días
-backup.offsite|SEV2|la copia más reciente fuera del servidor tiene 30 h
-backup.offsite|SEV3|todavía no hay ninguna copia verificada fuera del servidor
-config.drift|SEV2|cambió la configuración respecto a la línea base: Caddyfile
-db.connections|SEV2|PostgreSQL usa el 85 % de las conexiones
-disk.forecast|SEV2|al ritmo actual el disco llega al 90 % en unos 9 días (+4600 MB/día)
+admin.denied|SEV2|34 intentos de abrir tus páginas de administrador en 10 minutos, y ninguno entró
+api.login|SEV1|la página deja pasar a quien no ha iniciado sesión
+api.login|SEV3|no se pudo comprobar que la página pide iniciar sesión
+auth.bruteforce|SEV2|34 intentos fallidos de entrar a cuentas en 5 minutos
+auth.locked|SEV3|2 cuentas quedaron en espera por fallar la contraseña en la última hora (id 0,0)
+auth.newdevice|SEV2|entraron a una cuenta de administrador desde un navegador nuevo (id 0). Si no fuiste tú, díselo a Seguridad ahora.
+auth.privileged|SEV1|cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta, y no fue desde la tuya (id 0)
+auth.privileged|SEV2|desde tu cuenta cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta (id 0). Si no fuiste tú, díselo a Seguridad ahora.
+backup.local|SEV2|la última copia de seguridad del servidor tiene más de un día
+backup.locks|SEV1|las copias de fuera del servidor se podrían borrar: su candado no respondió bien
+backup.locks|SEV3|hace 12 días que no se comprueba el candado de las copias de fuera del servidor
+backup.offsite|SEV1|la última copia de seguridad fuera del servidor tiene más de 3 días
+backup.offsite|SEV2|la última copia de seguridad fuera del servidor tiene 30 horas
+backup.offsite|SEV3|todavía no hay ninguna copia de seguridad comprobada fuera del servidor
+config.drift|SEV2|alguien cambió ajustes del servidor a mano: Caddyfile
+db.connections|SEV2|la base de datos está muy ocupada: usa el 85 % de sus conexiones
+disk.forecast|SEV2|a este ritmo, el disco del servidor llega al 90 % en unos 9 días (crece 4600 MB al día)
 disk.usage|SEV1|el disco del servidor está casi lleno: queda el 9 %
 disk.usage|SEV2|el disco del servidor va por el 83 %
-host.resources|SEV2|el servidor está sobrecargado: CPU robada al 22 % durante 15 min
-incidents.dump|SEV3|3 línea(s) nueva(s) del registro de incidentes no se pudieron copiar a la base (el fichero state/incidents.jsonl las conserva; log: incident-dump)
-ingest.live|SEV2|3 partido(s) en juego y la última captura en vivo fue hace 14 min
-ingest.runs|SEV2|25 ejecuciones de ingesta fallidas en la última hora
-picks.review|SEV3|2 pick(s) de 1 partido(s) terminados esperan revisión (el motivo está en picks.pick_results.review_reason)
-picks.unsettled|SEV2|3 pick(s) de 2 partido(s) terminados hace más de 3 h siguen sin liquidar (el más antiguo espera 25 h)
-pitr.backup|SEV2|la copia base PITR tiene más de 26 h
-pitr.test|SEV2|falló la última verificación del repositorio PITR
-pitr.wal|SEV1|el archivado de WAL hacia el repositorio PITR está fallando
-pitr.wal|SEV3|la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia
-provider.quota|SEV2|el presupuesto diario de API-Football va por el 93 %
-provider.subscription|SEV1|la suscripción de API-Football no está activa o ya venció (plan free, fin 2026-11-29 21:45 UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor
-provider.subscription|SEV2|la suscripción de API-Football vence en 9 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor
-raw.full|SEV2|la última pasada completa del RAW fue hace 6 días
-raw.sync|SEV2|el almacén RAW se copió fuera del servidor por última vez hace 14 h
-restore.test|SEV2|el último ensayo de restauración falló
-ssh.login|SEV1|acceso al servidor fuera de lo normal: entró alguien desde una red nueva (45.12.x.x) a las 22:14 (hora de Colombia). Si no fuiste tú, Guía 5
-svc.<nombre>|SEV1|el contenedor {nombre} no está sano (parado)
-svc.<nombre>.loop|SEV1|el contenedor {nombre} se ha reiniciado 4 veces en 12 min
-tls.origin|SEV1|el certificado caduca en 5 días
-tls.origin|SEV2|el certificado caduca en 15 días
-web.degraded|SEV2|la API informa salud degradada (detalle en health.json)
-web.errors5xx|SEV2|31 errores 5xx en 5 min
-web.health|SEV1|la web no responde en /health
-web.login|SEV1|la web no responde en /login
-worker.heartbeat|SEV1|el worker dejó de latir; lo reinicié
+host.resources|SEV2|el servidor va lento: su proveedor le quita el 22 % del procesador desde hace 15 minutos
+incidents.dump|SEV3|3 anotaciones del registro de avisos no se pudieron guardar en la base; siguen escritas en el servidor
+ingest.live|SEV2|hay 3 partidos en juego y los marcadores llevan 14 minutos sin actualizarse
+ingest.runs|SEV2|fallaron 25 descargas de datos en la última hora
+picks.review|SEV3|2 picks esperan que alguien revise su resultado, de 1 partido
+picks.unsettled|SEV2|3 picks siguen sin resultado, de 2 partidos que ya acabaron (el más antiguo espera 25 horas)
+pitr.backup|SEV2|la copia continua lleva más de un día sin renovarse
+pitr.test|SEV2|la copia continua no pasó su última revisión
+pitr.wal|SEV1|la copia continua está fallando: si algo se rompe ahora, se pierde lo que pase desde este momento
+pitr.wal|SEV3|la copia continua no está puesta: solo se puede volver a la última copia diaria
+provider.quota|SEV2|ya se gastó el 93 % de las consultas de hoy a API-Football
+provider.subscription|SEV1|tu plan de API-Football venció o no está activo (terminaba el 29 de noviembre a las 4:45 p. m.): la página casi no recibe datos nuevos. Renuévalo en su panel.
+provider.subscription|SEV2|tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel.
+raw.full|SEV2|hace 6 días que no se repasa entera la copia de fuera del servidor de los datos de los partidos
+raw.sync|SEV2|hace 14 horas que no se copian fuera del servidor los datos de los partidos
+restore.test|SEV2|la última copia de seguridad no pasó su prueba
+ssh.login|SEV1|entraron al servidor desde una red nueva (45.12.x.x) a las 10:14 p. m. Si acabas de encender una VPN o cambiaste de internet, eres tú. Si no, Guía 5.
+svc.<nombre>|SEV1|una pieza del servidor dejó de funcionar: {nombre} (parado)
+svc.<nombre>.loop|SEV1|una pieza del servidor se ha reiniciado 4 veces en 12 minutos: {nombre}
+tls.origin|SEV1|el certificado de la página caduca en 5 días, y sin él los navegadores no dejan entrar
+tls.origin|SEV2|el certificado de la página caduca en 15 días y no se ha renovado solo
+web.degraded|SEV2|la página funciona, pero algo por dentro no va bien
+web.errors5xx|SEV2|la página dio 31 errores en 5 minutos
+web.health|SEV1|la página no responde
+web.login|SEV1|la pantalla para iniciar sesión no carga
+worker.heartbeat|SEV1|los partidos dejaron de actualizarse; ya reinicié la pieza que los trae
 TABLE
 }
 SERVICES=(postgres api worker web caddy)
@@ -148,7 +148,7 @@ if [[ "$MODE" == evidence ]]; then
   echo "| Disparo (UTC) | Qué | Clave o check | Gravedad | Mensajes | Canal | Resultado |"
   echo "|---|---|---|---|---|---|---|"
   jq -r 'def es($m): $m[.] // .;
-    ({open: "apertura", remind: "recordatorio", close: "recuperado", fail: "/fail", up: "recuperación"}) as $stage
+    ({open: "apertura", remind: "recordatorio", close: "resuelto", fail: "/fail", up: "recuperación"}) as $stage
     | ({alert: "aviso", healthchecks: "Healthchecks"}) as $kind
     | ({server: "bot del servidor", app: "bot de la aplicación", healthchecks: "Healthchecks", none: "ninguno"}) as $channel
     | "| \(.at) | \(.kind | es($kind)) | \(.key // .name) | \(.severity // "-") | \((.sent // []) | if length == 0 then "-" else map(es($stage)) | join(" + ") end) | \(.channel | es($channel)) | \(if .ok then "enviado" else "FALLÓ: " + (.failed // "?") end) |"' "$STATE/drills.jsonl"
@@ -255,24 +255,26 @@ fi
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 STATE="$SCRATCH"
-REFUSED=0 FAILED=0 QUIET=0 T0=""
+REFUSED=0 FAILED=0 QUIET=0 TOLD=0 T0=""
 _alert_send() {   # what alerts_lib.sh calls to speak: every message is a drill, the text goes to the log (it has no secret), and Telegram's answer decides the exit code
-  local rc=0
-  if (( DRY )); then echo "WOULD SEND: SIMULACRO · $*"; return 0; fi
-  notify_ok "SIMULACRO · $*" || rc=$?
-  if (( rc == 0 )); then log "alert-drill: sent at $(date -u +%H:%M:%S) UTC: SIMULACRO · $*"; else REFUSED=1; fi
+  local rc=0 line="SIMULACRO · ${3//$'\n'/ · }"
+  TOLD=1
+  if (( DRY )); then echo "WOULD SEND: $line"; return 0; fi
+  LOUD=1 notify_ok "SIMULACRO · $3" || rc=$?   # whoever drills is looking at the phone, whatever the hour is
+  if (( rc == 0 )); then log "alert-drill: sent at $(date -u +%H:%M:%S) UTC: $line"; else REFUSED=1; fi
   return "$rc"
 }
 passed() {  # <stage> <what that pass sent>: the first message Telegram did not take ends that drill (FAILED) - nothing is left to clean, the scratch state goes with the script
   if (( REFUSED )); then refused "$2"; evidence alert "$key" "$sev" false "$2"; FAILED=1; return 0; fi
-  SENT+="${SENT:+ }$1"
+  if (( TOLD )); then SENT+="${SENT:+ }$1"; fi   # what happened once (somebody came in) has no message at its end
+  TOLD=0
 }
 
 drill_one() {  # <key> <severity> <text> <number of the INC the messages carry, 901...> <full|reminder|open-only>: FAILED=1 when Telegram did not take a message
   local key=$1 sev=$2 text=$3 inc=$4 plan=$5
   rm -rf "${SCRATCH:?}"/*
   printf '%s %s\n' "$(date -u +%Y)" "$((inc - 1))" > "$STATE/incident.seq"
-  REFUSED=0 FAILED=0 SENT=""
+  REFUSED=0 FAILED=0 TOLD=0 SENT=""
   T0="$(date -u +%FT%TZ)"
   alerts_begin drill
   alert_set "$key" "$sev" "$text"

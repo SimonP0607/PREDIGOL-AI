@@ -132,7 +132,7 @@ done
 eq "${LOUD:-no}" no "8 LOUD is of that message, not of the next one"
 
 # 9. a moment and a reason, as the owner reads them
-eval "$(sed -n '/^plain() {/,/^}/p; /^when_co() {/,/^}/p' "$LIB")"
+eval "$(sed -n '/^plain() {/,/^}/p; /^hour_co() {/,/^}/p; /^when_co() {/,/^}/p; /^day_co() /p' "$LIB")"
 unset -f date
 at() { when_co "$(TZ=America/Bogota command date -d "$1" --iso-8601=seconds)"; }
 eq "$(at "today 15:00")" "las 3:00 p. m." "9 today"
@@ -140,6 +140,9 @@ eq "$(at "today 13:05")" "la 1:05 p. m." "9 at one"
 eq "$(at "tomorrow 00:30")" "mañana a las 12:30 a. m." "9 tomorrow"
 eq "$(at "yesterday 23:52")" "ayer a las 11:52 p. m." "9 yesterday"
 eq "$(when_co 2026-12-08T14:09:00Z)" "el 8 de diciembre a las 9:09 a. m." "9 another day"
+eq "$(day_co "$(TZ=America/Bogota command date -d "today 15:00" --iso-8601=seconds)")" "hoy a las 3:00 p. m." "9 today, after a verb"
+eq "$(day_co 2026-12-08T14:09:00Z)" "el 8 de diciembre a las 9:09 a. m." "9 another day, after a verb"
+eq "$(hour_co @1798168447)" "las 10:14 p. m." "9 only the hour"
 eq "$(plain "La crónica ya cuenta las noticias.")" "la crónica ya cuenta las noticias" "9 a reason after a colon"
 eq "$(plain "IA-608, sí del dueño")" "IA-608, sí del dueño" "9 that begins with a code"
 

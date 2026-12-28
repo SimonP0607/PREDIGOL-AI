@@ -18,7 +18,7 @@ cat > "$T/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 # records the command line (one line per call) and what arrives on stdin (the -K - config); FAKE_CURL_RC makes every call fail like curl -f does on a 401,
 # FAKE_CURL_FAIL_ON="2 5" makes only the calls with those numbers (the 2nd and the 5th since setup) fail
-printf '%s\n' "$*" >> "$FAKE_DIR/argv"
+printf '%s\n' "${*//$'\n'/ · }" >> "$FAKE_DIR/argv"   # a message is two lines: here it is one, with a dot between them
 cat > "$FAKE_DIR/stdin"; sed -n 's/^url = "\(.*\)"$/\1/p' "$FAKE_DIR/stdin" >> "$FAKE_DIR/urls"   # urls: the address of each call, one per line
 n=$(wc -l < "$FAKE_DIR/argv"); rc=${FAKE_CURL_RC:-0}
 case " ${FAKE_CURL_FAIL_ON:-} " in *" ${n// /} "*) rc=22 ;; esac
@@ -58,7 +58,7 @@ eq "$(run --list)" 0 "1 --list: exit 0, with no channel at all"
 eq "$(calls)" 0 "1 --list calls curl never"
 grep -Eq '^disk\.usage +SEV1 +el disco del servidor está casi lleno: queda el 9 %' "$T/out" && grep -Eq '^disk\.usage +SEV2 ' "$T/out" && ok "1 a key with two severities is listed twice, with its text" || no "1 disk.usage rows: $(head -5 "$T/out")"
 hasnt '<nombre>' "$T/out" "1 the <nombre> placeholder is expanded"
-n=0; for s in postgres api worker web caddy; do grep -Eq "^svc\.$s +SEV1 .*contenedor $s " "$T/out" && grep -Eq "^svc\.$s\.loop +SEV1 .*contenedor $s " "$T/out" && n=$((n + 1)); done
+n=0; for s in postgres api worker web caddy; do grep -Eq "^svc\.$s +SEV1 +una pieza del servidor dejó de funcionar: $s \(" "$T/out" && grep -Eq "^svc\.$s\.loop +SEV1 +una pieza .*: $s\$" "$T/out" && n=$((n + 1)); done
 eq "$n" 5 "1 svc.<nombre> and svc.<nombre>.loop are listed for each of the five services, each text naming its service"
 has 'health backup restore-test raw-sync pitr pitr-test maint' "$T/out" "1 the seven Healthchecks checks are listed"
 rows=$(grep -cE '^[a-z0-9_.-]+ +SEV[123] ' "$T/out")
@@ -74,8 +74,8 @@ setup "$BOT" ""
 eq "$(run disk.usage --hold 0)" 0 "2 disk.usage: exit 0"
 eq "$(calls)" 2 "2 two messages: the opening and the recovery"
 t1=$(texts | sed -n 1p); t2=$(texts | sed -n 2p)
-eq "$t1" "SIMULACRO · [SEV1] disk.usage: el disco del servidor está casi lleno: queda el 9 % (INC-$YEAR-901)" "2 the opening message: SIMULACRO, the most severe severity by default, the real text, the drill's own INC number"
-eq "$t2" "SIMULACRO · [recuperado] disk.usage tras 0 min (INC-$YEAR-901)" "2 the recovery message of the same incident"
+eq "$t1" "SIMULACRO · Grave: el disco del servidor está casi lleno: queda el 9 %. Díselo a Seguridad ahora. · disk.usage · INC-$YEAR-901" "2 the opening message: SIMULACRO, the most severe severity by default, the real text, the drill's own INC number"
+eq "$t2" "SIMULACRO · Resuelto: «el disco del servidor está casi lleno: queda el 9 %». Duró menos de un minuto. · disk.usage · INC-$YEAR-901" "2 the recovery message of the same incident"
 has 'look at the phone' "$T/out" "2 it tells the session to look at the phone and note the time"
 has "the server's alert bot" "$T/out" "2 and which bot it went through"
 grep -q 'ALERTTOK-SECRET-1' "$T/stdin" && ok "2 the token travelled in curl's config on stdin" || no "2 token not on stdin"
@@ -88,13 +88,13 @@ eq "$(jq -c .sent "$EVID")" '["open","close"]' "2 and the stages Telegram took: 
 # 3. the severity can be chosen, before or after the key
 setup "$BOT" ""
 eq "$(run disk.usage SEV2 --hold 0)" 0 "3 disk.usage SEV2: exit 0"
-eq "$(texts | sed -n 1p)" "SIMULACRO · [SEV2] disk.usage: el disco del servidor va por el 83 % (INC-$YEAR-901)" "3 the text of that severity"
+eq "$(texts | sed -n 1p)" "SIMULACRO · Importante: el disco del servidor va por el 83 %. Díselo a Seguridad. · disk.usage · INC-$YEAR-901" "3 the text of that severity"
 setup "$BOT" ""
 eq "$(run SEV3 backup.offsite --hold 0)" 0 "3 the severity may come first"
-texts | sed -n 1p | grep -q '\[SEV3\] backup.offsite: todavía no hay ninguna copia verificada' && ok "3 and picks the SEV3 text of a key that has three" || no "3 text: $(texts | sed -n 1p)"
+texts | sed -n 1p | grep -q 'Menor: todavía no hay ninguna copia de seguridad comprobada fuera del servidor. Puede esperar. · backup.offsite' && ok "3 and picks the SEV3 text of a key that has three" || no "3 text: $(texts | sed -n 1p)"
 setup "$BOT" ""
 eq "$(run svc.worker --hold 0)" 0 "3 svc.worker (a service name filled in)"
-texts | sed -n 1p | grep -q '\[SEV1\] svc.worker: el contenedor worker no está sano' && ok "3 the text names the service" || no "3 text: $(texts | sed -n 1p)"
+texts | sed -n 1p | grep -q 'Grave: una pieza del servidor dejó de funcionar: worker (parado). Díselo a Seguridad ahora. · svc.worker' && ok "3 the text names the service" || no "3 text: $(texts | sed -n 1p)"
 
 # 4. the real register and the open alerts are never touched
 real_register() {  # a state directory that has been in use: one alert open, its register, its counter
@@ -108,19 +108,25 @@ real_register
 before=$(sums)
 eq "$(run disk.usage --hold 0)" 0 "4 a drill of an alert that is really open: exit 0"
 eq "$(sums)" "$before" "4 alerts.json, incidents.jsonl and incident.seq are byte for byte the same, and no file was added (no lock either)"
-has '(INC-' "$T/argv" "4 the message carries an incident number"
+has ' · INC-' "$T/argv" "4 the message carries an incident number"
 texts | sed -n 1p | grep -q "INC-$YEAR-901" && ok "4 and it is the drill's (901), not the real next one (41)" || no "4 INC: $(texts | sed -n 1p)"
 
 # 5. --reminder: the reminder of a SEV1 that stays open
 setup "$BOT" ""
 eq "$(run worker.heartbeat --reminder --hold 0)" 0 "5 SEV1 with --reminder: exit 0"
 eq "$(calls)" 3 "5 three messages: opening, reminder, recovery"
-texts | sed -n 2p | grep -Eq 'SIMULACRO · \[SEV1 sigue abierto desde las [0-9]{2}:[0-9]{2} UTC\] worker\.heartbeat: el worker dejó de latir' && ok "5 the second one is the hourly reminder, with the time it opened" || no "5 second: $(texts | sed -n 2p)"
-texts | sed -n 3p | grep -q 'SIMULACRO · \[recuperado\] worker.heartbeat' && ok "5 the third one closes it" || no "5 third: $(texts | sed -n 3p)"
+texts | sed -n 2p | grep -Eq 'SIMULACRO · Sigue igual desde (las?|ayer a las?) [0-9]{1,2}:[0-9]{2} [ap]\. m\.: los partidos dejaron de actualizarse.* · worker\.heartbeat' && ok "5 the second one is the hourly reminder, with the time it opened" || no "5 second: $(texts | sed -n 2p)"
+texts | sed -n 3p | grep -q 'SIMULACRO · Resuelto: «los partidos dejaron de actualizarse.* · worker.heartbeat' && ok "5 the third one closes it" || no "5 third: $(texts | sed -n 3p)"
 setup "$BOT" ""
 eq "$(run disk.forecast --reminder --hold 0)" 2 "5 --reminder on an alert that is not a SEV1: exit 2"
 has 'SEV1' "$T/out" "5 it says only a SEV1 is repeated"
 eq "$(calls)" 0 "5 and nothing was sent"
+
+# 5b. what happened once has no message at its end, and the record says only what was sent
+setup "$BOT" ""
+eq "$(run ssh.login --hold 0)" 0 "5 ssh.login: exit 0"
+eq "$(calls)" 1 "5 one message: nobody «solves» that somebody came in"
+eq "$(jq -c .sent "$EVID")" '["open"]' "5 and the record says so"
 
 # 6. --dry-run: prints, sends nothing, writes nothing, needs no channel
 setup "PREDIGOL_DOMAIN=x" ""
@@ -149,7 +155,7 @@ bad=0; n=0
 while read -r key sev _; do
   out=$("$DRILL" "$key" "$sev" --dry-run 2>&1 < /dev/null); rc=$?
   n=$((n + 1))
-  if (( rc != 0 )) || ! grep -qF "WOULD SEND: SIMULACRO · [$sev] $key: " <<< "$out"; then bad=$((bad + 1)); echo "     $key $sev rc=$rc: ${out:0:160}"; fi
+  if (( rc != 0 )) || ! grep -qE "^WOULD SEND: SIMULACRO · $(case "$sev" in SEV1) echo Grave ;; SEV2) echo Importante ;; *) echo Menor ;; esac): .+ · ${key//./\\.} · INC-" <<< "$out"; then bad=$((bad + 1)); echo "     $key $sev rc=$rc: ${out:0:160}"; fi
 done < <(grep -E '^[a-z0-9_.-]+ +SEV[123] ' "$T/list")
 eq "$bad/$n" "0/$n" "7 every one of the $n rows of --list can be dry-run with its own key and severity"
 
@@ -244,7 +250,7 @@ setup "$BOT"$'\n'"$HCV" ""
 run disk.usage --hold 0 > /dev/null; run --healthchecks health --hold 0 > /dev/null; FAKE_CURL_RC=22 run worker.heartbeat --hold 0 > /dev/null
 eq "$(run --evidence)" 0 "13 --evidence with three drills: exit 0"
 has '| Disparo (UTC) | Qué | Clave o check | Gravedad | Mensajes | Canal | Resultado |' "$T/out" "13 a markdown table with the columns of the drill record"
-grep -Eq '^\| [0-9T:Z-]+ \| aviso \| disk\.usage \| SEV1 \| apertura \+ recuperado \| bot del servidor \| enviado \|$' "$T/out" && ok "13 a row for the alert that was sent, with the messages it made" || no "13 rows: $(cat "$T/out")"
+grep -Eq '^\| [0-9T:Z-]+ \| aviso \| disk\.usage \| SEV1 \| apertura \+ resuelto \| bot del servidor \| enviado \|$' "$T/out" && ok "13 a row for the alert that was sent, with the messages it made" || no "13 rows: $(cat "$T/out")"
 grep -Eq '^\| [0-9T:Z-]+ \| Healthchecks \| health \| - \| /fail \+ recuperación \| Healthchecks \| enviado \|$' "$T/out" && ok "13 a row for the Healthchecks check" || no "13 rows: $(cat "$T/out")"
 grep -Eq '^\| [0-9T:Z-]+ \| aviso \| worker\.heartbeat \| SEV1 \| - \| bot del servidor \| FALLÓ: the opening message \|$' "$T/out" && ok "13 and a row for the one Telegram refused, saying what failed and that no message went" || no "13 rows: $(cat "$T/out")"
 
@@ -252,13 +258,13 @@ grep -Eq '^\| [0-9T:Z-]+ \| aviso \| worker\.heartbeat \| SEV1 \| - \| bot del s
 setup "$BOT" ""
 eq "$(run disk.usage --open-only)" 0 "14 --open-only: exit 0"
 eq "$(calls)" 1 "14 one message only"
-texts | sed -n 1p | grep -q 'SIMULACRO · \[SEV1\] disk.usage: el disco del servidor está casi lleno: queda el 9 %' && ok "14 the opening one" || no "14 text: $(texts | sed -n 1p)"
+texts | sed -n 1p | grep -q 'SIMULACRO · Grave: el disco del servidor está casi lleno: queda el 9 %' && ok "14 the opening one" || no "14 text: $(texts | sed -n 1p)"
 eq "$(jq -c .sent "$EVID")" '["open"]' "14 the record says that only the opening stage went"
 setup "$BOT" ""
 run worker.heartbeat --reminder --hold 0 > /dev/null
 eq "$(jq -c .sent "$EVID")" '["open","remind","close"]' "14 with --reminder: opening, reminder and recovery"
 run --evidence > /dev/null
-grep -Eq '\| apertura \+ recordatorio \+ recuperado \|' "$T/out" && ok "14 --evidence names the three stages in Spanish" || no "14 evidence: $(cat "$T/out")"
+grep -Eq '\| apertura \+ recordatorio \+ resuelto \|' "$T/out" && ok "14 --evidence names the three stages in Spanish" || no "14 evidence: $(cat "$T/out")"
 setup "$BOT" ""
 eq "$(FAKE_CURL_FAIL_ON=2 run worker.heartbeat --reminder --hold 0)" 1 "14 the reminder refused: exit 1"
 eq "$(calls)" 2 "14 the opening and the reminder that failed: the recovery is not even tried"
@@ -295,12 +301,12 @@ before=$(sums)
 eq "$(PATH="$T/fastsleep:$PATH" run --all --pause 7)" 0 "15 --all with the real bot: exit 0"
 eq "$(calls)" 38 "15 38 messages, one per alert of the record"
 eq "$(texts | grep -c 'SIMULACRO · ')" 38 "15 each one is a drill"
-eq "$(texts | grep -c 'recuperado')" 0 "15 and none is a recovery message (each alert is a drill of its own and is left open)"
+eq "$(texts | grep -c 'Resuelto')" 0 "15 and none is a recovery message (each alert is a drill of its own and is left open)"
 eq "$(texts | grep -o 'INC-[0-9]*-[0-9]*' | sort -u | wc -l | tr -d ' ')" 38 "15 each with an INC number of its own"
 eq "$(texts | sed -n 1p | grep -o 'INC-[0-9-]*')" "INC-$YEAR-901" "15 the first is 901"
 eq "$(texts | sed -n 38p | grep -o 'INC-[0-9-]*')" "INC-$YEAR-938" "15 and the last 938"
-texts | sed -n 1p | grep -q '\[SEV2\] admin.denied: 34 respuestas' && ok "15 the first message is the first of the record" || no "15 first: $(texts | sed -n 1p)"
-eq "$(texts | grep -c '\[SEV1\] svc.api: el contenedor api no está sano')" 1 "15 a service stands for its five: svc.api"
+texts | sed -n 1p | grep -q 'Importante: 34 intentos de abrir tus páginas de administrador' && ok "15 the first message is the first of the record" || no "15 first: $(texts | sed -n 1p)"
+eq "$(texts | grep -c 'Grave: una pieza del servidor dejó de funcionar: api ')" 1 "15 a service stands for its five: svc.api"
 eq "$(wc -l < "$T/sleeps" | tr -d ' '):$(sort -u "$T/sleeps")" "37:7" "15 a pause of 7 s between messages, none after the last, and no hold (there is no recovery to wait for)"
 eq "$(wc -l < "$EVID" | tr -d ' ')" 38 "15 38 lines in the record"
 eq "$(jq -s -c '[.[].sent] | unique' "$EVID")" '[["open"]]' "15 each with the opening stage only"

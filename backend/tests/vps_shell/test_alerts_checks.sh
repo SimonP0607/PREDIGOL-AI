@@ -22,6 +22,7 @@ fake_curl() { printf '%s' "${FAKE_CODE:-}"; }
 CURL=(fake_curl); DOMAIN=example.test
 # shellcheck source=../../deploy/vps/bin/alerts_checks.sh
 . "$SRC/alerts_checks.sh"
+eval "$(sed -n '/^hour_co() {/,/^}/p; /^when_co() {/,/^}/p; /^day_co() /p' "$SRC/lib.sh"; sed -n '/^some() /p' "$SRC/alerts_lib.sh")"   # the hours of Colombia, and one or many
 calls() { wc -l < "$CALLS" | tr -d ' '; }
 reset() { : > "$CALLS"; }
 setc() { for s in postgres api worker web caddy; do echo 0 > "$T/count.predigol-$s"; done; }
@@ -34,7 +35,7 @@ for i in 0 1 2 3; do
   CHECKS_NOW=$((t0 + i * 300)) check_restart_loops
   case $i in 0|1|2) eq "$(calls)" 0 "1 no alert at +$i restarts" ;; esac
 done
-eq "$(cat "$CALLS")" "svc.api.loop|SEV1|el contenedor api se ha reiniciado 3 veces en 15 min" "1 +3 restarts in 15 min opens svc.api.loop"
+eq "$(cat "$CALLS")" "svc.api.loop|SEV1|una pieza del servidor se ha reiniciado 3 veces en 15 minutos: api" "1 +3 restarts in 15 min opens svc.api.loop"
 reset
 # 2. a deploy in progress waits
 DEPLOYING=1; echo 6 > "$T/count.predigol-api"; CHECKS_NOW=$((t0 + 1200)) check_restart_loops
@@ -53,7 +54,7 @@ rm -f "$T/count.predigol-caddy"; CHECKS_NOW=$((t0 + 9300)) check_restart_loops; 
 reset
 for c in 401 500 000 ""; do FAKE_CODE=$c check_auth_me; done
 eq "$(calls)" 0 "5 401, 5xx, no answer: no api.login alert"
-FAKE_CODE=200 check_auth_me; eq "$(tail -n 1 "$CALLS")" "api.login|SEV1|/auth/me responde 200 sin sesión: el inicio de sesión no se está exigiendo" "5 200 without a session is SEV1"
+FAKE_CODE=200 check_auth_me; eq "$(tail -n 1 "$CALLS")" "api.login|SEV1|la página deja pasar a quien no ha iniciado sesión" "5 200 without a session is SEV1"
 reset; FAKE_CODE=404 check_auth_me; eq "$(cut -d'|' -f1,2 "$CALLS")" "api.login|SEV3" "5 404 is a SEV3 about the probe"
 
 # 6. configuration drift
@@ -67,7 +68,7 @@ eq "$(wc -l < "$STATE/config.sha256" | tr -d ' ')" 5 "6 baseline holds 5 hashes"
 if grep -q 'hunter2' "$STATE/config.sha256"; then no "6 baseline leaks content"; else ok "6 baseline holds hashes only"; fi
 check_config_drift; eq "$(calls)" 0 "6 unchanged: no alert"
 echo 'caddy b' > "$VPS_DIR/Caddyfile"; check_config_drift
-eq "$(cat "$CALLS")" "config.drift|SEV2|cambió la configuración respecto a la línea base: Caddyfile" "6 a changed Caddyfile is named"
+eq "$(cat "$CALLS")" "config.drift|SEV2|alguien cambió ajustes del servidor a mano: Caddyfile" "6 a changed Caddyfile is named"
 reset; echo 'SECRET=other-hunter3' > "$PREDIGOL_ETC/app.env"; check_config_drift
 case "$(cat "$CALLS")" in *"app.env"*"Caddyfile"*|*"Caddyfile"*"app.env"*) ok "6 two changed files are both named" ;; *) no "6 two files: $(cat "$CALLS")" ;; esac
 if grep -q 'hunter' "$CALLS"; then no "6 alert text leaks content"; else ok "6 alert text holds names only"; fi
@@ -83,7 +84,7 @@ case "$(cat "$CALLS")" in *"sshd_config"*"50-x.conf"*|*"50-x.conf"*"sshd_config"
 config_baseline_write; reset; check_config_drift; eq "$(calls)" 0 "6 sshd: re-baselined, quiet"
 eq "$(wc -l < "$STATE/config.sha256" | tr -d ' ')" 7 "6 the baseline now holds 7 hashes (5 + sshd_config + its drop-in)"
 echo 'PasswordAuthentication yes' > "$SSHD_DIR/sshd_config"; check_config_drift
-eq "$(cat "$CALLS")" "config.drift|SEV2|cambió la configuración respecto a la línea base: sshd_config" "6 a changed sshd_config is named"
+eq "$(cat "$CALLS")" "config.drift|SEV2|alguien cambió ajustes del servidor a mano: sshd_config" "6 a changed sshd_config is named"
 reset; echo 'Port 2222' > "$SSHD_DIR/sshd_config.d/50-x.conf"; check_config_drift
 case "$(cat "$CALLS")" in *"50-x.conf"*) ok "6 a changed drop-in of sshd is named" ;; *) no "6 drop-in: $(cat "$CALLS")" ;; esac
 config_baseline_write
@@ -112,9 +113,9 @@ config_baseline_write; rm -f "$VPS_DIR/systemd/predigol-q.timer"; echo 'compose 
 reset
 FAKE_PSQL="0 0 0 0 0" check_picks_unsettled; eq "$(calls)" 0 "7 nothing waiting: no alert"
 FAKE_PSQL="12 3 0 0 7" check_picks_unsettled
-eq "$(cat "$CALLS")" "picks.unsettled|SEV2|12 pick(s) de 3 partido(s) terminados hace más de 3 h siguen sin liquidar (el más antiguo espera 7 h)" "7 stuck picks are SEV2 with counts and age"
+eq "$(cat "$CALLS")" "picks.unsettled|SEV2|12 picks siguen sin resultado, de 3 partidos que ya acabaron (el más antiguo espera 7 horas)" "7 stuck picks are SEV2 with counts and age"
 reset; FAKE_PSQL="0 0 4 2 0" check_picks_unsettled
-eq "$(cat "$CALLS")" "picks.review|SEV3|4 pick(s) de 2 partido(s) terminados esperan revisión (el motivo está en picks.pick_results.review_reason)" "7 picks with a recorded reason are SEV3"
+eq "$(cat "$CALLS")" "picks.review|SEV3|4 picks esperan que alguien revise su resultado, de 2 partidos" "7 picks with a recorded reason are SEV3"
 reset; FAKE_PSQL="5 1 2 1 4" check_picks_unsettled
 eq "$(cut -d'|' -f1,2 "$CALLS" | tr '\n' ' ')" "picks.unsettled|SEV2 picks.review|SEV3 " "7 both at once: two alerts"
 reset; FAKE_PSQL="not numbers" check_picks_unsettled; eq "$(calls)" 0 "7 an answer that is not five numbers opens nothing"
@@ -181,7 +182,7 @@ rm -f "$SUBF"; reset
 FAKE_SUB="$(sub true "$n0" "$END" ultra)" CHECKS_NOW=$n0 check_provider_subscription
 eq "$(compose_calls)" 1 "11 no cached line: the worker is asked once"
 grep -q 'exec -T worker python -m scripts.provider_subscription' "$T/compose_calls" && ok "11 through the worker's script" || no "11 command: $(cat "$T/compose_calls")"
-eq "$(cat "$CALLS")" "provider.subscription|SEV2|la suscripción de API-Football vence en 9 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor" "11 9 days 23 h left (19 Nov, 22:00 UTC): SEV2 with the end in UTC"
+eq "$(cat "$CALLS")" "provider.subscription|SEV2|tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel." "11 9 days 23 h left (19 Nov, 22:00 UTC): SEV2 with the end in the hour of Colombia"
 [[ -s "$SUBF" ]] && ok "11 the line is kept in state/provider-subscription.json" || no "11 no cache"
 eq "$(grep -c 'ends in 9 days' "$WARN")" 1 "11 and a warning for the verdict"
 reset; CHECKS_NOW=$((n0 + 3600)) check_provider_subscription
@@ -204,14 +205,14 @@ FAKE_SUB_FAIL=1 CHECKS_NOW=$((n0 + 3 * 86400)) check_provider_subscription
 eq "$(cat "$CALLS")" "HOLD|provider.subscription" "11 a line 3 days old that cannot be refreshed: held"
 grep -q 'last read 72 h ago' "$WARN" && ok "11 ... with a warning that /status does not answer" || no "11 warning: $(cat "$WARN")"
 reset; FAKE_SUB="$(sub true $((n0 + 4 * 86400)) "$END" ultra)" CHECKS_NOW=$((n0 + 4 * 86400)) check_provider_subscription
-eq "$(cat "$CALLS")" "provider.subscription|SEV2|la suscripción de API-Football vence en 5 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor" "11 refreshed again: 5 days 23 h"
+eq "$(cat "$CALLS")" "provider.subscription|SEV2|tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel." "11 refreshed again: 5 days 23 h"
 endt=$(date -u -d 2026-11-29T21:45:57Z +%s)
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub true $((endt - 7200)) "$END" ultra)" CHECKS_NOW=$((endt - 7200)) check_provider_subscription
-eq "$(cut -d'|' -f2,3 "$CALLS")" "SEV2|la suscripción de API-Football vence en 0 días y 2 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor" "11 two hours left: still SEV2 (no hourly reminders before the end)"
+eq "$(cut -d'|' -f2,3 "$CALLS")" "SEV2|tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel." "11 two hours left: still SEV2 (no hourly reminders before the end)"
 reset; CHECKS_NOW=$((endt + 60)) check_provider_subscription
 eq "$(cut -d'|' -f1,2 "$CALLS")" "provider.subscription|SEV1" "11 the end has passed (judged on the cached line): SEV1"
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub false "$n0" "$END" ultra)" CHECKS_NOW=$n0 check_provider_subscription
-eq "$(cat "$CALLS")" "provider.subscription|SEV1|la suscripción de API-Football no está activa o ya venció (plan ultra, fin 2026-11-29 21:45 UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor" "11 not active: SEV1"
+eq "$(cat "$CALLS")" "provider.subscription|SEV1|tu plan de API-Football venció o no está activo (terminaba el 29 de noviembre a las 4:45 p. m.): la página casi no recibe datos nuevos. Renuévalo en su panel." "11 not active: SEV1"
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub true "$n0" '"2027-01-01T00:00:00Z"' free)" CHECKS_NOW=$n0 check_provider_subscription
 eq "$(cut -d'|' -f1,2 "$CALLS")" "provider.subscription|SEV1" "11 the free plan: SEV1"
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub true "$n0" null ultra)" CHECKS_NOW=$n0 check_provider_subscription

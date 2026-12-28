@@ -76,7 +76,7 @@ write_event() {  # <json line>
   if [[ "${ALERTS_DRY_RUN:-0}" == 1 ]]; then echo "WOULD WRITE: $1"; return 0; fi
   _incident_append "$1"
 }
-send() { _alert_send "$1" || log "incident: el mensaje no llegó al canal (queda en el registro)"; }
+send() { _alert_send "$1" "$key" "$2" || log "incident: el mensaje no llegó al canal (queda en el registro)"; }
 mirror() {
   [[ "${INCIDENT_NO_DUMP:-0}" == 1 || "${ALERTS_DRY_RUN:-0}" == 1 ]] && return 0
   timeout 90 "$HERE/incident-dump.sh" > /dev/null 2>&1 || true
@@ -123,7 +123,7 @@ cmd_note() {
   echo "Anotado en $inc: $field."
   if [[ "$field" == personal_data && "$value" =~ ^si ]]; then
     echo "OJO: marcaste datos personales. Sigue la guía 4 (ficha de datos personales y plazos): el reloj de la SIC cuenta desde que lo detectaste. Llama a tu abogado hoy."
-    send "[datos personales] $inc marcado con datos personales por el dueño. Plazos legales en marcha (guía 4)."
+    send SEV1 "Grave: anotaste que hay datos personales en juego, y los plazos ya corren. Guía 4."$'\n'"$key · $inc"
   fi
   mirror
 }
@@ -148,7 +148,7 @@ cmd_severity() {
   fi
   drop_lock
   echo "$inc pasa de $before a $sev."
-  send "[$sev] $key: $why ($inc; antes $before)"
+  send "$sev" "$(alert_words "$(_sev_turn "$before" "$sev")" "$sev" "$(jq -r .text <<< "$OPEN_JSON")" "$key" "$inc" "lo cambiaste tú")"
   mirror
 }
 
@@ -171,7 +171,7 @@ cmd_open() {
   write_event "$line"
   drop_lock
   echo "Abierto $inc ($sev, $service). Ciérralo con: incident.sh close $inc"
-  send "[$sev] $key: $text ($inc; abierto a mano por el dueño)"
+  send "$sev" "$(alert_words "$(_sev_word "$sev")" "$sev" "$text" "$key" "$inc" "lo abriste tú")"
   mirror
 }
 
@@ -195,7 +195,7 @@ cmd_close() {
     '{at: $at, event: "close", incident: $i, key: $k, service: $s, severity: $sev, text: $t, minutes: $m, actor: "owner"}')"
   take_lock; write_event "$line"; drop_lock
   echo "Cerrado $inc tras $minutes min."
-  send "[recuperado] $key tras $minutes min ($inc; cerrado a mano por el dueño)"
+  send "" "$(alert_over "$(jq -r .text <<< "$OPEN_JSON")" "$minutes" "$key" "$inc" "lo cerraste tú")"
   mirror
 }
 
