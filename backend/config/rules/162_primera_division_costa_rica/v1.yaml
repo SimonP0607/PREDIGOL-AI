@@ -2,7 +2,7 @@
 # UNAFUT, Reglamento de Competición 2026-2027, arts. 2, 82-84 and 89 (points, level clubs, level series, relegation), and Normas de Competición
 # 2026-2027, arts. 1, 3, 4 and 7 (format). Parameters only; the text is not reproduced.
 # 10 clubs, 18 matchdays a tournament; the first four play semi-finals and a final, whose winner meets the first of the regular phase in the
-# Gran Final. The last of the accumulated table goes down.
+# Gran Final. The last of the aggregate table goes down.
 # The PDFs were read as text through a page reader that does not keep the file, so there is no SHA-256.
 schema: competition-rules/1
 league_id: 162
@@ -31,7 +31,7 @@ sources:
     url: https://www.unafut.com/2026/12/04/unafut-presenta-el-calendario-del-clausura-2027-con-un-homenaje-historico
     published: 2026-12-04
     checked_at: 2026-12-27
-    applies_to: Torneo de Clausura 2027, its dates and what the accumulated table decides
+    applies_to: Torneo de Clausura 2027, its dates and what the aggregate table decides
 tournaments:
   - key: apertura
     name: Torneo de Apertura 2026
@@ -52,7 +52,7 @@ tournaments:
             - {criterion: h2h_goals_for, note: "art. 82 e"}
             - {criterion: lots, note: "art. 82 f, drawn by UNAFUT"}
           h2h: {mode: once}
-          note: "Art. 82: before all of them, a club punished with the loss of points under the Reglamento is last of the clubs level with it, here and in the accumulated table (see gaps). Normas, art. 7: a club short of 810 minutes of its under-21 players loses three points at the end of the regular phase."
+          note: "Art. 82: before all of them, a club punished with the loss of points under the Reglamento is last of the clubs level with it, here and in the aggregate table (see gaps). Normas, art. 7: a club short of 810 minutes of its under-21 players loses three points at the end of the regular phase."
         zones:
           - {kind: next_phase, from: 1, to: 4, target: semifinales, note: "Normas, art. 3. The first also has a place in the Gran Final, unless it wins the final too"}
       - key: semifinales
@@ -103,7 +103,7 @@ tournaments:
         matches_per_team: 18
         ranking: *regular
         zones:
-          - {kind: next_phase, from: 1, to: 4, target: semifinales, note: "Normas, art. 3. The first also has a place in the Gran Final, unless it wins the final too. If the last of the accumulated table is among them it goes down, and its place passes to the next best (art. 4)"}
+          - {kind: next_phase, from: 1, to: 4, target: semifinales, note: "Normas, art. 3. The first also has a place in the Gran Final, unless it wins the final too. If the last of the aggregate table is among them it goes down, and its place passes to the next best (art. 4)"}
       - key: semifinales
         name: Semifinales
         format: knockout
@@ -154,7 +154,7 @@ gaps:
   - topic: tiebreak
     reason: "Art. 82 puts a club punished with the loss of points last of the clubs level with it, before goal difference: the schema has no such criterion, so a tie with that club is read by goal difference here and must be checked by hand. In 2026/27 Puntarenas FC has that mark (UNAFUT, 27-07-2026); whether San Carlos, which lost its first match for its licence, has it too was not read. Neither is level with another club at the end of the Apertura."
   - topic: continental
-    reason: "The Normas give four places but name them after past competitions (Liga de Campeones, Liga Concacaf); UNAFUT says that the accumulated table decides who goes to the Central American Cup (4-12-2026). How many Costa Rica has for 2027, and where each one enters, is Concacaf's list, not read."
+    reason: "The Normas give four places but name them after past competitions (Liga de Campeones, Liga Concacaf); UNAFUT says that the aggregate table decides who goes to the Central American Cup (4-12-2026). How many Costa Rica has for 2027, and where each one enters, is Concacaf's list, not read."
   - topic: format
     reason: "The provider has not filed the Gran Final of the Apertura yet: its label is the one of 2024/25 (in 2025/26 there was none). If it files it as «Apertura - Final», the two series are told apart only by their clubs."
 notes:

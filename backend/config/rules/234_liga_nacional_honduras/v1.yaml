@@ -114,7 +114,7 @@ tournaments:
         zones:
           - {kind: next_phase, from: 1, to: 2, target: semifinales, note: "arts. 3 and 8"}
           - {kind: next_phase, from: 3, to: 6, target: repechaje, note: "arts. 3 and 7: 3rd v 6th and 4th v 5th"}
-          - {kind: relegation_playoff, from: 12, to: 12, conditional: true, target: serie de descenso v the last of the Apertura, note: "art. 12: two legs, the second at the better placed of the accumulated table; points, goal difference, 30 minutes of extra time, penalties; the loser goes down. Last of both tournaments: relegated without a series"}
+          - {kind: relegation_playoff, from: 12, to: 12, conditional: true, target: serie de descenso v the last of the Apertura, note: "art. 12: two legs, the second at the better placed of the aggregate table; points, goal difference, 30 minutes of extra time, penalties; the loser goes down. Last of both tournaments: relegated without a series"}
         note: "As in the Apertura, with the home side of the matches between groups turned round."
       - key: repechaje
         name: Repechaje
@@ -163,9 +163,9 @@ gaps:
   - topic: relegation
     reason: "The relegation series is not a phase of this file: it is new this season and the provider has not filed it, so its label is not known. Two legs after the Clausura between the last of each tournament (arts. 12-13)."
   - topic: continental
-    reason: "The Bases name no place abroad, and the Reglamento (art. 35) still speaks of the CONCACAF Champions League. For 2026 Concacaf gave Honduras three places in the Central American Cup, the two champions and the best of the accumulated table; how many it has for 2027 was not read."
+    reason: "The Bases name no place abroad, and the Reglamento (art. 35) still speaks of the CONCACAF Champions League. For 2026 Concacaf gave Honduras three places in the Central American Cup, the two champions and the best of the aggregate table; how many it has for 2027 was not read."
   - topic: tiebreak
     reason: "Art. 6 speaks of the end of the classification phase; the order while it is played is not fixed."
 notes:
-  - "Supercopa (art. 11): the two champions, one match; a club that won both meets the runner-up better placed in the accumulated table."
-  - "The accumulated table no longer decides who goes down: the assembly of June 2026 replaced it by the series between the two last clubs."
+  - "Supercopa (art. 11): the two champions, one match; a club that won both meets the runner-up better placed in the aggregate table."
+  - "The aggregate table no longer decides who goes down: the assembly of June 2026 replaced it by the series between the two last clubs."
