@@ -57,6 +57,7 @@ from fbi.api.routers import (
     personal,
     player_leaders,
     player_matches,
+    pools,
     postmatch,
     product,
     push,
@@ -262,6 +263,8 @@ def create_app() -> FastAPI:
     app.include_router(calendar_feed.public_router, prefix="/api/v1")
     # The picture of a shared match (PM-14-09; DM-12): whoever draws the preview of a link carries no session (FBI_SHARE_CARD, off).
     app.include_router(share.public_router, prefix="/api/v1")
+    # What the link of a «polla» says to who has no account yet (UX-563): the group, its competition and how many are in it, and nobody's name.
+    app.include_router(pools.public_router, prefix="/api/v1")
     app_tier = [Depends(same_site_only), Depends(require_app), Depends(observe_principal)]
     # The account itself, its membership and the reader's rights (consents, export, privacy requests, notification
     # preferences) and their questions to PrediGol (A14): never behind the gates - a limited reader still sees why, how
@@ -287,7 +290,7 @@ def create_app() -> FastAPI:
               odds_explorer.router, stats.router, availability.router, period_stats.router, starters.router, exchanges.router, reader_odds.router,
               referee_block.router, schedule_difficulty.router, expected_table.router, competition_format.router,
               player_matches.router, player_leaders.router, streaks.router, challenge.router, votes.router,
-              team_needs.router):
+              team_needs.router, pools.router):
         app.include_router(r, prefix="/api/v1", dependencies=product_tier)
     admin_tier = [Depends(same_site_only), Depends(require_admin), Depends(observe_principal)]
     for r in (system.admin_router, football.admin_router, market.admin_router,

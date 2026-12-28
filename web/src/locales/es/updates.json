@@ -1,5 +1,9 @@
 {
   "items": {
+    "pool": {
+      "title": "La polla: tus marcadores contra tus amigos",
+      "body": "Pon el marcador de cada partido, invita a tus amigos con un enlace y mira quién va ganando. PrediGol también juega, y hay una abierta a todos con la Liga BetPlay. Sin plata y sin premios: solo puntos."
+    },
     "moreLeagues": {
       "title": "Más ligas para seguir",
       "body": "Entran 43 competiciones: la Serie C de Italia, la Primera Federación de España, la Liga MX Femenil y las ligas de Costa Rica, Honduras, Guatemala y El Salvador, entre otras. Búscalas en «Competiciones» y sigue las tuyas."
@@ -253,7 +257,8 @@
     "parlays": "Ver los parlays",
     "inbox": "Ver tus avisos",
     "streaks": "Ver las rachas",
-    "challenge": "Jugar el de hoy"
+    "challenge": "Jugar el de hoy",
+    "pool": "Ir a La polla"
   },
   "older": "Ver novedades anteriores"
 }

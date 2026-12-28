@@ -29,7 +29,7 @@ ES: Final[dict[str, str]] = {
     # the day's picks: the matches, never what is recommended
     "picks_1": "Hoy hay 1 pick", "picks_n": "Hoy hay {n} picks", "picks_past": "Hoy hubo {n}, y sus partidos ya empezaron.", "picks_past_1": "Hoy hubo 1, y su partido ya empezó.",
     "picks_0": "Hoy no hay picks", "picks_0_why": "PrediGol recomienda uno solo cuando la cuota paga más de lo que vale.", "k_why": "¿Por qué?",
-    "k_see_picks": "Ver los picks", "k_see_mine": "Ver mis picks", "k_see_match": "Ver el partido", "football_only": "Tienes PrediGol en «Solo fútbol», así que no te muestro picks.", "k_profile": "Abrir mi perfil",
+    "k_see_picks": "Ver los picks", "k_see_mine": "Ver mis picks", "k_see_match": "Ver el partido", "k_see_pool": "Abrir la polla", "football_only": "Tienes PrediGol en «Solo fútbol», así que no te muestro picks.", "k_profile": "Abrir mi perfil",
     # the reader's matches
     "matches": "Tus partidos de hoy", "matches_0": "Hoy no juega nadie de los que sigues.", "matches_next": "El próximo: {match}, {when}.",
     "follow": "Todavía no sigues a ningún equipo. Elígelos en la página y aquí te digo cuándo juegan.", "k_follow": "Elegir mis equipos",
@@ -129,7 +129,7 @@ EN: Final[dict[str, str]] = {
     "picks_1": "There is 1 pick today", "picks_n": "There are {n} picks today", "picks_past": "There were {n} today, and their matches have started.",
     "picks_past_1": "There was 1 today, and its match has started.",
     "picks_0": "There are no picks today", "picks_0_why": "PrediGol recommends one only when the odds pay more than they are worth.", "k_why": "Why?",
-    "k_see_picks": "See the picks", "k_see_mine": "See my picks", "k_see_match": "See the match", "football_only": "You have PrediGol in «Football only», so I don't show you picks.", "k_profile": "Open my profile",
+    "k_see_picks": "See the picks", "k_see_mine": "See my picks", "k_see_match": "See the match", "k_see_pool": "Open the pool", "football_only": "You have PrediGol in «Football only», so I don't show you picks.", "k_profile": "Open my profile",
     "matches": "Your matches today", "matches_0": "None of the teams you follow play today.", "matches_next": "The next one: {match}, {when}.",
     "follow": "You don't follow any team yet. Choose them on the site and I'll tell you here when they play.", "k_follow": "Choose my teams",
     "more": "And {n} more on the site.", "k_see_matches": "See the matches", "live": "in play", "over": "full time", "put_off": "postponed",

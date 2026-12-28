@@ -19,6 +19,7 @@ import {
   Layers,
   LifeBuoy,
   ListOrdered,
+  Medal,
   Megaphone,
   Target,
   TrendingUp,
@@ -206,6 +207,13 @@ export const moreNav: MoreItem[] = [
     hint: "nav.moreHint.odds",
     icon: TrendingUp,
     testId: "more-odds",
+  },
+  {
+    to: "/polla",
+    label: "nav.pool",
+    hint: "nav.moreHint.pool",
+    icon: Medal,
+    testId: "more-pool",
   },
   {
     to: "/streaks",

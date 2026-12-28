@@ -57,7 +57,8 @@
       "picks": "Ir a Picks",
       "transparency": "Ver cómo le va a PrediGol",
       "region": "Cambiar el idioma o la hora",
-      "how": "Ver cómo funciona PrediGol"
+      "how": "Ver cómo funciona PrediGol",
+      "poolRules": "Leer las reglas de la polla"
     },
     "actions": {
       "assistant": "Pregúntale al asistente",
@@ -110,6 +111,10 @@
     "guarantee": {
       "q": "¿PrediGol garantiza que voy a ganar?",
       "a": "No. Ninguna probabilidad garantiza un resultado: un 70 % falla tres de cada diez veces. En «Cómo le va a PrediGol» ves si nuestros porcentajes se cumplen, también cuando no nos favorecen."
+    },
+    "pool": {
+      "q": "¿Cómo funciona La polla?",
+      "a": "Creas un grupo, invitas a tus amigos con un enlace y cada uno pone el marcador de los partidos antes de que empiecen. El exacto vale 3 puntos; acertar quién gana, o el empate, 1. Todos necesitan la membresía activa. Sin plata y sin premios: solo puntos."
     },
     "cant_sign_in": {
       "q": "No puedo entrar a mi cuenta",

@@ -38,6 +38,7 @@ import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { useGuideScreen } from "@/product/guides/context";
 import { useNow } from "@/product/live/useNow";
 import { HomeChallenge } from "@/product/challenge/HomeChallenge";
+import { HomePool } from "@/product/pools/HomePool";
 import { HomeServes } from "@/product/serves/HomeServes";
 import { HomeStreak } from "@/product/streaks/HomeStreak";
 import { HomeHeader } from "./HomeHeader";
@@ -261,7 +262,8 @@ export function HomePage() {
             <div className="order-6 min-w-0 empty:hidden">
               <HomeStreak />
             </div>
-            <div className="order-6 min-w-0 empty:hidden">
+            <div className="order-6 min-w-0 space-y-3 empty:hidden">
+              <HomePool />
               <HomeChallenge />
             </div>
           </div>

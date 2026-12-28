@@ -272,6 +272,10 @@ BEGIN
     -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
     -- anonymised (A7)
     'customer.match_votes:INSERT, UPDATE, DELETE',
+    -- «La polla» (UX-563, migration 0213): the groups of readers, who is in each, the score each one says of a match until it starts - deleted, or handed to
+    -- who stays, when the account is anonymised (A7) -, and PrediGol's own score of a match that started, written once
+    'customer.pools:INSERT, UPDATE, DELETE', 'customer.pool_members:INSERT, UPDATE, DELETE', 'customer.score_guesses:INSERT, UPDATE, DELETE',
+    'customer.pool_calls:INSERT',
     -- PrediGol on Telegram (UX-537, migration 0210): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
     -- when the account is anonymised (A7). Which bot it is, the messenger writes
     'customer.telegram_links:INSERT, UPDATE, DELETE',
@@ -629,10 +633,14 @@ DECLARE
     'customer.messages_outbox              cliente     -     arw',
     'customer.payment_requests             cliente     -     arw',
     'customer.payments                     cliente     -     ar',
+    'customer.pool_calls                   cliente     -     ar',
+    'customer.pool_members                 cliente     -     arwd',
+    'customer.pools                        cliente     -     arwd',
     'customer.preferences                  cliente     -     arwd',
     'customer.product_events               cliente     -     ar',
     'customer.push_notices                 cliente     -     arwd',
     'customer.push_subscriptions           cliente     -     arwd',
+    'customer.score_guesses                cliente     -     arwd',
     'customer.support_tickets              cliente     -     arw',
     'customer.telegram_bot                 cliente     -     r',
     'customer.telegram_group               cliente     -     arwd',
@@ -924,6 +932,10 @@ DECLARE
     'customer.telegram_group_members: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
     'customer.daily_challenges: SELECT (day)',
+    -- «La polla» (UX-563): of which matches a reader has said no score, and where they ended. Never a score, nor whose group it is nor its link
+    'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at)',
+    'customer.pool_members: SELECT (pool_id, user_id, out_at, place)',
+    'customer.score_guesses: SELECT (user_id, fixture_id)',
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
     'customer.membership_events: SELECT, INSERT',

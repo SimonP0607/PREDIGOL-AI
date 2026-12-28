@@ -89,6 +89,7 @@ const READER = [
   "matchsheets",
   "playershub",
   "challenge",
+  "pools",
   "streaks",
   "votes",
   "serves",

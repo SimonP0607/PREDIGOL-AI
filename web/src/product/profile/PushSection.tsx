@@ -28,7 +28,14 @@ import { errorMessage } from "@/product/shared/States";
 import { Group } from "./Block";
 import { SwitchRow } from "./SwitchRow";
 
-const CATEGORIES: readonly PushCategory[] = ["result", "picks", "lineup", "digest", "account"];
+const CATEGORIES: readonly PushCategory[] = [
+  "result",
+  "picks",
+  "pools",
+  "lineup",
+  "digest",
+  "account",
+];
 
 function deviceName(d: PushDevice): string {
   return t("push.profile.device", {
@@ -134,7 +141,9 @@ export function PushSectionView({
 
       <Group title={t("push.profile.categories")} className="space-y-0 py-1.5">
         <ul className="divide-y divide-border">
-          {CATEGORIES.filter((c) => c !== "picks" || !noPicks).map((category) => (
+          {CATEGORIES.filter((c) =>
+            c === "picks" ? !noPicks : c !== "pools" || state.categories.pools !== undefined,
+          ).map((category) => (
             <li key={category} data-testid={`push-category-${category}`}>
               <SwitchRow
                 on={state.categories[category] === true}

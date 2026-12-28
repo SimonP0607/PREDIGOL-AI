@@ -28,6 +28,7 @@ from fbi.customer import (
     calendar_feed,
     challenge,
     lifecycle,
+    pools,
     push,
     telegram,
     votes,
@@ -82,6 +83,7 @@ def anonymise(actor: Principal, user_id: int, *, confirm: str, ip: str | None) -
         wellbeing.forget(conn, user_id)  # the choice to see no prices (PM-14-07)
         challenge.forget(conn, user_id)  # the games of «El reto del día» (UX-526)
         votes.forget(conn, user_id)  # who they said wins each match (UX-527)
+        pools.forget(conn, user_id)  # their scores and their groups of «La polla» (UX-563)
         telegram.forget(conn, user_id)  # their Telegram chat (UX-537)
         # Their support tickets still open (plan UX, A14): nobody is left to answer. The thread stays, as a privacy
         # request's does.

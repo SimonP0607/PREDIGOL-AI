@@ -29,6 +29,9 @@ coste**. **Nacen sin poder ofrecerse hasta que pongas la clave (P12, sección 9)
 - **«Hoy hay picks» (UX-521).** Un aviso al día, y solo un día con picks, para todo el que recibe avisos (UX-535, decisión del
   dueño del 26-dic-2026); se quita con la campana junto a «Picks de hoy» o en el perfil. Dice cuántos quedan por empezar donde está y cuál es el primero; nunca la selección ni la cuota. No le
   llega a quien está en «Solo fútbol» o en una pausa, ni a una cuenta sin membresía.
+- **«La polla» (UX-563).** Dos avisos y nada más: «Te faltan 3 marcadores», uno por fecha —seis horas antes del primer partido, o a las
+  8:00 p. m. de la víspera si ese partido es temprano— y uno al día como mucho aunque esté en varias; y cómo quedó, al terminar. No le
+  llega a quien está en una pausa ni a una cuenta sin membresía. Se quitan en el perfil, en «La polla».
 - **Cada aviso abre su pantalla:** el resultado de un pick, el Postpartido del partido; el de un parlay, ese parlay en Mis
   picks (UX-517); los picks del día, Picks; las alineaciones, su pestaña; el recordatorio y el resumen, el partido o Inicio; la cuenta, su bloque del
   perfil. Siempre una pantalla de PrediGol.
@@ -84,7 +87,7 @@ página sin conexión. No había dónde guardar un dispositivo ni una campana.
 - **Los trabajos del messenger** (`fbi/messaging/push_jobs.py`), al empezar cada ciclo: `pick_result_alerts` (un pick o
   parlay liquidado en el último día), `lineup_alerts` (alineaciones confirmadas de los dos equipos de un partido de un
   favorito, en las 3 horas antes), `match_reminders` (la campana, a su minuto), el resumen del día (de 09:00 a 12:00 en la
-  zona del cliente, uno al día), los picks de hoy (`picks_today`, uno al día a quien lo pidió) y el vencimiento de mañana; y `push_dispatch` en cada tick: horas silenciosas, caducidad,
+  zona del cliente, uno al día), los picks de hoy (`picks_today`, uno al día a quien lo pidió), «La polla» (`pool_notices`, desde la 0213) y el vencimiento de mañana; y `push_dispatch` en cada tick: horas silenciosas, caducidad,
   categoría apagada, el máximo diario, a cada dispositivo vivo, 5xx o 429 se reintenta cada 5 minutos mientras sirva.
 - **API:** `GET /me/push`, `POST /me/push/devices`, `POST /me/push/devices/stop`, `PUT /me/push/categories`,
   `POST /me/push/test`, `GET/PUT/DELETE /me/match-alerts/{partido}` y `GET /admin/product/push`.

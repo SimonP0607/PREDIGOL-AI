@@ -196,6 +196,21 @@ describe("the frame of a page", () => {
     }
   });
 
+  test("the link of a «polla»: anyone reads what it is, without an account or without its membership (UX-563)", () => {
+    const link = "/polla/i/abcdefghjkmn";
+    expect(frameOf(nobody, link)).toBe("public");
+    expect(frameOf(reader, link)).toBe("product");
+    expect(frameOf({ ...reader, limited: true }, link)).toBe("product");
+    // the module itself is the product: for whoever has an active membership
+    for (const path of ["/polla", "/polla/12", "/polla/12/7878", "/polla/crear"]) {
+      expect(frameOf(nobody, path)).toBe("splash");
+      expect(frameOf({ ...reader, limited: true }, path)).toBe("limited");
+    }
+    // and a step owed or the consents still go first
+    expect(frameOf({ ...reader, status: "staged" }, link)).toBe("step");
+    expect(frameOf({ ...reader, consentsDue: true }, link)).toBe("consents");
+  });
+
   test("«Solo fútbol»: an address that is a price, a pick or a parlay says so instead of drawing it", () => {
     const football: Reader = { ...reader, noPrices: true };
     for (const path of [

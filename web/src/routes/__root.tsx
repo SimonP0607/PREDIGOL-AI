@@ -43,6 +43,7 @@ import { FIRST_FILES_AGAIN } from "@/lib/firstFiles";
 import { STALE_EVENT } from "@/lib/staleModule";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
+import { isInvitePath } from "@/product/pools/paths";
 import {
   frameOf,
   inConsole,
@@ -351,6 +352,8 @@ function Gate() {
   // Activating an invitation, recovering a password, unlocking (plan UX, A7), leaving the weekly summary (B8): public,
   // whatever the session.
   const onAccount = isAccountPath(path);
+  // The link of a «polla» (UX-563): what it is, for anyone who gets it.
+  const onInvite = isInvitePath(path);
   const due = auth.user?.consents_due ?? [];
   const member = auth.user?.membership;
   const reader: Reader = {
@@ -403,7 +406,7 @@ function Gate() {
   }, [measured, location.searchStr]);
 
   useEffect(() => {
-    if (auth.status === "anonymous" && !onLogin && !onLegal && !onAccount) {
+    if (auth.status === "anonymous" && !onLogin && !onLegal && !onAccount && !onInvite) {
       const next = `${location.pathname}${location.searchStr ?? ""}`;
       void navigate({
         to: "/login",
@@ -425,6 +428,7 @@ function Gate() {
     onLogin,
     onLegal,
     onAccount,
+    onInvite,
     location.pathname,
     location.searchStr,
     navigate,
