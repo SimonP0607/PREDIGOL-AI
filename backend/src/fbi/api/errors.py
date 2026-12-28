@@ -96,6 +96,16 @@ def install(app: FastAPI) -> None:
         log.warning("api.value_refused_by_database", request_id=rid, path=request.url.path)
         return JSONResponse(body("invalid", "a value is outside what this field accepts", rid), status_code=422)
 
+    @app.exception_handler(OverflowError)
+    async def _out_of_the_calendar(request: Request, exc: OverflowError) -> JSONResponse:
+        """SEG-046: the first and the last day that Python knows are valid dates, and one day before or after them is not a date. Whoever asks for them is
+        told so. Any other number that overflows is a fault of ours, and stays one."""
+        if str(exc) != "date value out of range":
+            raise exc
+        rid = request_id(request)
+        log.warning("api.date_out_of_the_calendar", request_id=rid, path=request.url.path)
+        return JSONResponse(body("invalid", "a date is outside what this field accepts", rid), status_code=422)
+
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         rid = request_id(request)
