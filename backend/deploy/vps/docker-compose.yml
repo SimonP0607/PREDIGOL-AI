@@ -293,6 +293,7 @@ services:
     command: ["python", "-c", "print('run a command: docker compose run --rm ops <command>')"]
     environment:
       <<: *backend-env
+      FBI_TELEGRAM_READERS_TOKEN: not-here
       FBI_DATABASE_URL: postgresql+psycopg://fbi:${POSTGRES_PASSWORD}@postgres:5432/fbi
     volumes:
       - ${PREDIGOL_DATA:-/srv/predigol}/raw:/app/data/raw:ro

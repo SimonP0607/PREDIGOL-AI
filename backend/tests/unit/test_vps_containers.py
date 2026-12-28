@@ -88,7 +88,7 @@ def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
 def test_who_reads_what_others_write_does_not_hold_the_readers_bot() -> None:
     """SEG-043: the worker has the other secrets because it uses them; with this one it could write to every reader as PrediGol."""
     holders = {n for n, s in SERVICES.items() if "env_file" in s and s["environment"].get("FBI_TELEGRAM_READERS_TOKEN") != "not-here"}
-    assert holders == {"api", "messenger", "ops"}, holders
+    assert holders == {"api", "messenger"}, holders
 
 
 def test_an_image_that_is_not_built_here_is_fixed_by_version_and_digest() -> None:
