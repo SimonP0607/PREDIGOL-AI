@@ -58,7 +58,7 @@ confirmas lo que solo tú ves:
    ```
 
 3. **La hora.** `date -u` en el servidor y la hora de tu móvil más 5 horas no difieren más de un minuto. Y que sea de día: de 10 p. m. a
-   7 a. m. (hora de Colombia) solo suenan los SEV1, y los demás llegan sin sonido.
+   7 a. m. (hora de Colombia) solo suenan los SEV1 y los de tu cuenta de administrador; los demás llegan sin sonido.
 4. **Healthchecks (tú).** Los siete checks existen con el periodo y el margen de la Tabla B, y el botón de prueba de la
    integración con Telegram hace llegar un mensaje.
 5. **Sentry, el monitor externo y GitHub (tú).** El proyecto de Sentry tiene la regla «issue nuevo → correo», el monitor

@@ -25,11 +25,11 @@ disk="$(df -P "${PREDIGOL_DATA:-/}" | awk 'NR==2 {gsub("%",""); print $5}')"
 newest="$(find "${DB_BACKUPS:-/nonexistent}" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' 2> /dev/null | sort -nr | head -n 1)"
 if [[ -n "$newest" ]]; then backup="hace $(( (NOW - ${newest%.*}) / 3600 )) h"; else backup="sin copia"; fi
 msg="Resumen de la semana del servidor."
-if (( sev1 + sev2 + sev3 == 0 )); then msg+=$'\n'"Ningún aviso nuevo."; else msg+=$'\n'"Avisos: $sev1 graves, $sev2 importantes y $sev3 menores. Resueltos: $closed.${longest:+ El más largo: $longest.}"; fi
+if (( sev1 + sev2 + sev3 == 0 )); then msg+=$'\n'"Ningún aviso nuevo."; else msg+=$'\n'"Avisos graves: $sev1. Importantes: $sev2. Menores: $sev3. Resueltos: $closed.${longest:+ El más largo: $longest.}"; fi
 if (( open_now )); then msg+=$'\n'"Siguen abiertos: $open_now."; fi
 msg+=$'\n'"Disco: al ${disk} %.$( (( disk < 70 )) || echo " Va llegando al límite: díselo a Seguridad.") Última copia de seguridad: $backup."
 # What the sessions did in the server and was not told one by one (OPS-039): the owner still knows how much there was. `switch log` and `task log` say which.
 done_in() { { cat "$STATE/$1" 2> /dev/null || true; } | jq -rcR --arg s "$since" "fromjson? | select(type == \"object\" and .ended >= \$s and ($2))" 2> /dev/null | wc -l | tr -d ' '; }
 switched="$(done_in switches.jsonl '.result == "ok"')"; ran="$(done_in tasks.jsonl '.code == 0')"
-if (( switched + ran )); then msg+=$'\n'"Las sesiones cambiaron $switched ajustes y corrieron $ran tareas sin fallos."; fi
+if (( switched + ran )); then msg+=$'\n'"Ajustes que cambiaron las sesiones: $switched. Tareas que corrieron sin fallos: $ran."; fi
 if (( DRY )); then echo "WOULD SEND: $msg"; else notify "$msg"; fi

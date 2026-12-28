@@ -50,7 +50,9 @@ alert_set() {
 # One message to the channel. 0 = it reached Telegram (or ALERTS_DRY_RUN printed it), 1 = it did not.
 _alert_send() {
   if [[ "${ALERTS_DRY_RUN:-0}" == 1 ]]; then echo "WOULD SEND: $*"; return 0; fi
-  local LOUD=""; [[ "$*" != "[SEV1"* ]] || LOUD=1   # the page down, somebody strange in the server, the disk at the end: at any hour. The others wait for the morning (OPS-039)
+  # The page down, somebody strange in the server, the disk at the end; and somebody in the owner's account, who at three in the morning is not him: at any hour.
+  # The others wait for the morning (OPS-039).
+  local LOUD=""; [[ ! "$*" =~ ^\[(SEV1|[^]]*\]\ auth\.(newdevice|privileged):) ]] || LOUD=1
   if declare -F notify_ok > /dev/null; then notify_ok "$@"; else notify "$@"; fi
 }
 

@@ -228,7 +228,7 @@ El monitor revisa:
 
 Avisa solo cuando cambia el estado: UN mensaje al abrirse un problema (`[SEV1] clave: texto (INC-2026-014)`), un
 recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «recuperado» al cerrarse. De 10 p. m. a 7 a. m. en Colombia solo
-suena un SEV1; lo demás llega sin sonido. Los 502 de un despliegue o de
+suenan un SEV1 y lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`); lo demás llega sin sonido. Los 502 de un despliegue o de
 una vuelta atrás no cuentan. Cada problema es un incidente del registro (`state/incidents.jsonl`, que el temporizador de 10
 minutos copia a `audit.incident_events`, para que viaje en las copias de la base). `security-alerts.sh` suma lo que sale de la
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador

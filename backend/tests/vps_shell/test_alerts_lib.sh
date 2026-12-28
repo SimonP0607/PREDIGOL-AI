@@ -11,7 +11,7 @@ eq() { if [[ "$1" == "$2" ]]; then ok "$3"; else no "$3: got '$1', expected '$2'
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 STATE="$T/state"; mkdir -p "$STATE"
 log() { :; }
-notify_ok() { if [[ -e "$T/fail" ]]; then return 1; fi; printf '%s\n' "$*" >> "$T/sent"; return 0; }
+notify_ok() { if [[ -e "$T/fail" ]]; then return 1; fi; printf '%s\n' "$*" >> "$T/sent"; printf '%s\n' "${LOUD:-0}" >> "$T/loud"; return 0; }
 # shellcheck source=../../deploy/vps/bin/alerts_lib.sh
 . "$SRC/alerts_lib.sh"
 
@@ -232,6 +232,19 @@ tell $((t6 + 1200)) "entró un tercero"
 eq "$(lastmsg)" "[SEV1] ssh.login: entró un tercero (INC-$Y-001)" "18 tell: and it is told when the channel is back"
 tell $((t6 + 1500)) "entró un tercero"; eq "$(sent)" 3 "18 tell: once"
 eq "$(grep -c '"event":"update"' "$STATE/incidents.jsonl")" 2 "18 tell: one update per text, not one per attempt"
+
+# 19. what sounds at any hour, and what waits for the morning (OPS-039)
+sounds() {  # key severity -> 1 or 0
+  rm -f "$STATE"/alerts.json "$T/loud"
+  run $((t0 + 9000000)) "$1" "$2" "algo pasó"
+  tail -n 1 "$T/loud"
+}
+eq "$(sounds web.health SEV1)" 1 "19 a SEV1 sounds"
+eq "$(sounds auth.newdevice SEV2)" 1 "19 somebody in the owner's account sounds"
+eq "$(sounds auth.privileged SEV2)" 1 "19 and what was done from it"
+eq "$(sounds disk.usage SEV2)" 0 "19 the disk at 83 % waits"
+eq "$(sounds auth.locked SEV3)" 0 "19 a SEV3 waits"
+eq "${LOUD:-none}" none "19 and nothing is left set"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

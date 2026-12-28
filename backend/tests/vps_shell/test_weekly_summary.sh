@@ -28,12 +28,12 @@ ev() { jq -cn --arg at "$1" --arg e "$2" --arg i "$3" --arg k "$4" --arg s "$5" 
 echo '{"backup.local":{"sev":"SEV2"}}' > "$T/state/alerts.json"
 echo '{}' > "$T/backups/predigol-x.json"; touch -d '@'"$((NOW - 5 * 3600))" "$T/backups/predigol-x.json"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
-case "$out" in *"Avisos: 1 graves, 2 importantes y 1 menores."*) ok "counts by severity (the old incident is left out)" ;; *) no "counts: $out" ;; esac
+case "$out" in *"Avisos graves: 1. Importantes: 2. Menores: 1."*) ok "counts by severity (the old incident is left out)" ;; *) no "counts: $out" ;; esac
 case "$out" in *"Resueltos: 2."*) ok "closed count" ;; *) no "closed: $out" ;; esac
 case "$out" in *"El más largo: disk.usage, 120 min (INC-2026-002)."*) ok "longest incident" ;; *) no "longest: $out" ;; esac
 case "$out" in *"Siguen abiertos: 1."*) ok "open now" ;; *) no "open now: $out" ;; esac
 case "$out" in *"Última copia de seguridad: hace 5 h."*) ok "backup age" ;; *) no "backup: $out" ;; esac
-case "$out" in *"Las sesiones"*) no "sessions that did nothing: $out" ;; *) ok "nothing about the sessions when they did nothing" ;; esac
+case "$out" in *"las sesiones"*) no "sessions that did nothing: $out" ;; *) ok "nothing about the sessions when they did nothing" ;; esac
 if [[ -e "$T/sent" ]]; then no "dry run sent something"; else ok "dry run sends nothing"; fi
 SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" > /dev/null
 eq "$(wc -l < "$T/times" | tr -d ' ')" 1 "a real run sends exactly one message"
@@ -41,7 +41,7 @@ eq "$(wc -l < "$T/times" | tr -d ' ')" 1 "a real run sends exactly one message"
 { echo '{"ended":"2026-10-24T10:00:00Z","result":"ok"}'; echo '{"ended":"2026-10-24T11:00:00Z","result":"reverted"}'; echo '{"ended":"2026-10-01T10:00:00Z","result":"ok"}'; echo torn; } > "$T/state/switches.jsonl"
 { echo '{"ended":"","code":null}'; echo '{"ended":"2026-10-24T10:00:00Z","code":0}'; echo '{"ended":"2026-10-25T10:00:00Z","code":0}'; echo '{"ended":"2026-10-25T10:00:00Z","code":1}'; } > "$T/state/tasks.jsonl"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
-case "$out" in *"Las sesiones cambiaron 1 ajustes y corrieron 2 tareas sin fallos."*) ok "what the sessions did" ;; *) no "sessions: $out" ;; esac
+case "$out" in *"Ajustes que cambiaron las sesiones: 1. Tareas que corrieron sin fallos: 2."*) ok "what the sessions did" ;; *) no "sessions: $out" ;; esac
 rm -f "$T/state/switches.jsonl" "$T/state/tasks.jsonl"
 # the first word about the disk is here, from 70 %
 df() { :; }; mkdir -p "$T/fake"; printf '#!/bin/sh\necho h; echo "x 100 72 28 72%% /"\n' > "$T/fake/df"; chmod +x "$T/fake/df"
@@ -51,7 +51,7 @@ case "$out" in *"Disco: al 72 %. Va llegando al límite: díselo a Seguridad."*)
 cp "$T/state/incidents.jsonl" "$T/register.good"
 printf 'basura que no es json\n[1,2]\n' >> "$T/state/incidents.jsonl"; printf '{"at":"2026-10-25T11:00:00Z","event":"op' >> "$T/state/incidents.jsonl"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
-case "$out" in *"1 graves, 2 importantes y 1 menores"*"Resueltos: 2."*"El más largo: disk.usage, 120 min"*) ok "junk and a torn line in the register: the counts are the same" ;; *) no "junk: $out" ;; esac
+case "$out" in *"graves: 1. Importantes: 2. Menores: 1."*"Resueltos: 2."*"El más largo: disk.usage, 120 min"*) ok "junk and a torn line in the register: the counts are the same" ;; *) no "junk: $out" ;; esac
 rm -f "$T/state/incidents.jsonl" "$T/sent"
 out="$(SUMMARY_NOW=$NOW "$T/bin/weekly-summary.sh" --dry-run)"
 case "$out" in *"Ningún aviso nuevo."*) ok "quiet week without a register" ;; *) no "quiet week: $out" ;; esac
