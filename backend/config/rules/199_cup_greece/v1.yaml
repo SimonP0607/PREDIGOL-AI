@@ -1,0 +1,152 @@
+# Greek Football Cup, «Superbet Kypello Elladas» (provider league 199 «Cup»), season 2026/27 (provider season key 2026). EPO proclamation of
+# the Superbet Greek Cup 2026/2027, arts. 14-17 (Executive Committee, 25-06-2026). Parameters only; the text is not reproduced.
+# Two qualifying rounds, a league phase of 16 clubs in one table (four matches each), play-offs for places 5 to 12, quarter-finals,
+# semi-finals over two legs and a final. Every tie before the semi-finals is one match with penalties straight after 90 minutes.
+# No sha256 in `sources`: the PDF was read as text through a page reader and its file was not kept.
+schema: competition-rules/1
+league_id: 199
+competition: Cup
+country: Greece
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Hellenic Football Federation (EPO)
+    title: Προκήρυξη Superbet Κυπέλλου Ελλάδας περιόδου 2026/2027
+    url: https://www.epo.gr/sites/default/files/advanced-content-card/2026-07/%CE%A0%CE%A1%CE%9F%CE%9A%CE%97%CE%A1%CE%A5%CE%9E%CE%97%20%CE%9A%CE%A5%CE%A0%CE%95%CE%9B%CE%9B%CE%9F%CE%A5%20%CE%95%CE%9B%CE%9B%CE%91%CE%94%CE%91%CE%A3%202026%20-2027%20.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 1-3, 14-18
+    edition: Executive Committee decision 34 of 25-06-2026
+  - publisher: Hellenic Football Federation (EPO)
+    title: "Superbet Κύπελλο Ελλάδας: Η κλήρωση της League Phase"
+    url: https://www.epo.gr/el/arthra/superbet-kypello-elladas-i-klirosi-tis-league-phase
+    published: 2026-08-19
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (what each run of places gives, order of level clubs)
+  - publisher: Hellenic Football Federation (EPO)
+    title: "Superbet Κύπελλο Ελλάδας: ο δρόμος προς τον τελικό"
+    url: https://www.epo.gr/el/arthra/superbet-kypello-elladas-o-dromos-pros-ton-teliko-0
+    published: 2026-12-24
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (quarter-finals, path to the final, dates)
+  - publisher: Hellenic Football Federation (EPO)
+    title: "Superbet Κύπελλο Ελλάδας: τα ζευγάρια των προκριματικών γύρων"
+    url: https://www.epo.gr/el/arthra/superbet-kypello-elladas-ta-zeygaria-ton-prokrimatikon-gyron
+    published: 2026-07-31
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the one tie of the first qualifying round)
+tournaments:
+  - key: cup
+    name: Greek Cup 2026/27
+    note: "Art. 14: 28 clubs, the 14 of Super League 1, 13 of Super League 2 and the winner of the amateurs' cup. The five clubs in UEFA competitions start in the league phase."
+    phases:
+      - key: qualifying_1
+        name: First qualifying round
+        format: knockout
+        rounds: ["1st Round", "1st Qualifying Round"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "Art. 14: draw among the 13 Super League 2 clubs and the winner of the amateurs' cup: one tie and twelve byes; the club drawn first is at home."
+        note: "One match, 11 August 2026; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+      - key: qualifying_2
+        name: Second qualifying round
+        format: knockout
+        rounds: ["2nd Round", "2nd Qualifying Round"]
+        teams: 22
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "Art. 14: draw among the 13 clubs left of the first round and the 9 of Super League 1 without a UEFA competition; the club drawn first is at home."
+        note: "11 ties from 17 August 2026, the winners to the league phase; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+      - key: league_phase
+        name: League Phase
+        format: league_phase
+        rounds: ["League Stage - *", "League Phase - *"]
+        teams: 16
+        schedule: swiss
+        matches_per_team: 4
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 14"}
+            - goals_for
+            - away_goals_for
+            - wins
+            - away_wins
+            - {criterion: prior_phase_rank, note: "the last one: the higher score in the 2025/26 table; no draw of lots is named after it"}
+          note: "Art. 14, league phase: one list, for all the results in a single table. No head-to-head, and no other order while the phase is played."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: quarter-finals}
+          - {kind: playoff_place, from: 5, to: 12, target: play-offs}
+          - {kind: eliminated, from: 13, to: 16, note: "said by the EPO on 19-08-2026"}
+        note: "Four pots of four by the 2025/26 table; a club plays one of each pot, two at home and two away: 32 matches on five dates, 1 September to 2 December 2026. Label expected, not yet used by the provider."
+      - key: play_offs
+        name: Play-offs
+        format: knockout
+        rounds: ["Play-offs", "Knockout Round Play-offs", "Round of 16"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: higher_seed
+          level: [penalties]
+          seeding: "5th v 12th, 6th v 11th, 7th v 10th and 8th v 9th of the league phase, at the better placed club (art. 14)."
+        note: "4 ties, 22-23 December 2026; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: higher_seed
+          level: [penalties]
+          seeding: "1st v winner of 8th-9th, 2nd v winner of 7th-10th, 3rd v winner of 6th-11th, 4th v winner of 5th-12th, at the better placed club (art. 14)."
+        note: "12-14 January 2027; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "Winner of quarter-final 1 v winner of 4, winner of 2 v winner of 3; the second legs are at the winners of quarter-finals 1 and 2, those of the 1st and the 2nd of the league phase (art. 14)."
+        note: "Away goals do not count more; extra time of 30 minutes, then penalties. 2-4 and 9-11 February 2027. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners at the Olympic Stadium of Athens (OAKA), unless the Executive Committee sets another ground (art. 15); the winner of semi-final 1 is the home side in name (art. 14)."
+        note: "22 May 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: table
+    reason: "The proclamation ranks the league phase by points but does not say how many a result gives: that is for art. 20 of the EPO's match regulations (KAP, June 2026), which the page reader did not reach. The file keeps the schema's default 3/1/0."
+  - topic: continental
+    reason: "The proclamation does not say which UEFA competition the winner enters, nor who takes the place when the winner already has one through the league, and the cup chapter of the KAP (arts. 38-46) could not be read: not coded."
+  - topic: format
+    reason: "Art. 14 lets the EPO change the system when fewer clubs enter. The phases are the ones for 28 clubs, as the EPO drew them (one tie in the first round, on 11 August 2026). It does not say whether two clubs of one pot can meet."
+notes:
+  - "Points decide only the league phase; every other round is a tie."

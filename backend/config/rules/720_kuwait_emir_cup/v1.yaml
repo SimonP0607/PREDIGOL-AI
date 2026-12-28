@@ -1,0 +1,113 @@
+# Emir Cup of Kuwait, كأس سمو الأمير (provider league 720), season 2026/27 (provider season 2027). KFA, competitions regulations 2026-2027,
+# arts. 7, 8 (second part), 11, 13, 20 and 30, read in Arabic, the only text published. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 28-dec-2026 as text, by article, and its file was not kept.
+# All ties are one match, with two rules for a level one: extra time (2 x 15 minutes) and then penalties up to the semi-finals (art. 8), and
+# penalties straight away in the match for third place and in the final (arts. 8 and 13).
+schema: competition-rules/1
+league_id: 720
+competition: Emir Cup
+country: Kuwait
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2027]
+sources:
+  - publisher: Kuwait Football Association (KFA)
+    title: Competitions Regulations 2026-2027, Arabic text
+    url: https://kuwait-fa.org/wp-content/uploads/2026/08/competition26-27.pdf
+    published: 2026-08-09
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 3, 4, 6, 7 (second part, 1), 8 (second part, 2 and 3), 11-13, 20, 30, 43
+    edition: approved in session no. 4 of 2026
+  - publisher: Kuwait Football Association (KFA)
+    title: News of the KFA, December 2026
+    url: https://kuwait-fa.org/en/news/
+    checked_at: 2026-12-28
+    applies_to: "no draw nor dates of this edition; on 22-12-2026, new times for the semi-finals of the one before"
+tournaments:
+  - key: cup
+    name: Emir Cup 2026/27
+    note: "Every club enters (art. 13), 18 this season: 12 of the Premier League and 6 of the First Division (art. 12). Their place in the bracket comes from the league tables of the season before, with no draw (art. 13)."
+    phases:
+      - key: preliminary
+        name: Preliminary, ملحق
+        format: knockout
+        rounds: ["Preliminary Round"]
+        teams: 3
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The last three clubs of the season before: the 17th v the 18th, and the winner v the 16th, for the last place among the sixteen (art. 13)."
+        note: "2 ties, one after the other. Art. 8, second part, 2: two periods of 15 minutes, then penalties. The KFA sets the ground (art. 7). Label expected."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "Two halves of eight by the tables of the season before: the league champion heads the first and the runner-up the second. The champion meets the winner of the preliminary (art. 13)."
+        note: "8 ties. Art. 8, second part, 2. The KFA sets the ground (art. 7). Label expected."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+        note: "4 ties. Art. 8, second part, 2. Label expected."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+        note: "2 ties. Art. 8, second part, 2. Label expected."
+      - key: third_place
+        name: Match for third place
+        format: knockout
+        rounds: ["3rd Place Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [penalties]
+          seeding: "The two beaten semi-finalists (art. 13)."
+        note: "Level after 90 minutes, penalties at once: no extra time (art. 8, second part, 3; art. 13). Label expected."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [penalties]
+          seeding: "The two semi-final winners (art. 13)."
+        note: "Level after 90 minutes, penalties at once: no extra time (art. 8, second part, 3; art. 13). Label expected."
+gaps:
+  - topic: seeding
+    reason: "Art. 13 sends to a table for the place of each club in the two halves, and that table did not come through in the text read: only the heads of the halves and the champion's opponent are known. The other ties of the round of 16, and how the quarter-finals and semi-finals are paired, are not coded."
+  - topic: format
+    reason: "No dates nor list of ties were found on the KFA's site on 28-dec-2026, where the edition before was at its semi-finals; the provider's season runs from 10 to 13 March 2027 so far. Art. 6 lets the KFA change the name, the system and the dates of a competition. The labels are the ones expected: the provider's rounds had not been read when this was written."
+notes:
+  - "Arts. 11 and 20: the Super Cup and the places in the AFC and Gulf competitions come from the league table; the winner of this cup gets none of them."
+  - "Art. 30: a club that withdraws from a match loses it 0-3 and plays no more in the competition."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

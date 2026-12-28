@@ -1,0 +1,69 @@
+# UAE-Qatar Super Cup (provider league 1123), fourth edition, 17 to 20 December 2026 (provider season 2027). Notices of its organising
+# committee on the site of the UAE Pro League. Parameters only; the text is not reproduced.
+# The text of the competition's regulations is not published: the UAE Pro League's page of regulations for 2026/27, read on 28-dec-2026, does
+# not list it. This file rests on the committee's own notices, which give the format, and art. 11 for a level match.
+# Four trophies, four single matches, always a club of Qatar v one of the UAE: level after 90 minutes, penalties at once, with no extra time.
+schema: competition-rules/1
+league_id: 1123
+competition: UAE-Qatar - Super Cup
+country: World
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2027]
+sources:
+  - publisher: Organising committee of the UAE-Qatar Super Cup, on the site of the UAE Pro League
+    title: Fourth UAE–Qatar Super Cup to Kick Off on December 17
+    url: https://www.uaeproleague.ae/en/news-and-gallery/super-cup-12
+    published: 2026-11-15
+    checked_at: 2026-12-28
+    applies_to: "edition of December 2026: trophies, clubs and how they came in, dates, grounds"
+  - publisher: Organising committee of the UAE-Qatar Super Cup, on the site of the UAE Pro League
+    title: Technical Meeting Finalises Arrangements For Al Jazira–Al Gharafa Super Cup Clash
+    url: https://www.uaeproleague.ae/en/news-and-gallery/super-cup-17
+    published: 2026-12-19
+    checked_at: 2026-12-28
+    applies_to: "edition of December 2026: rule for a level match"
+    articles: art. 11 of the competition's regulations, as told by the committee
+  - publisher: Organising committee of the UAE-Qatar Super Cup, on the site of the UAE Pro League
+    title: Technical Meeting Finalises Arrangements For Al Ain–Al Sadd Super Shield Clash
+    url: https://www.uaeproleague.ae/en/news-and-gallery/super-shield-2
+    published: 2026-12-17
+    checked_at: 2026-12-28
+    applies_to: "edition of December 2026: the same rule for the Super Shield"
+  - publisher: UAE Pro League
+    title: UAE–Qatar Super Cup, page of the competition
+    url: https://www.uaepl.ae/pages/en/uaeqatar-super-cup
+    checked_at: 2026-12-28
+    applies_to: "edition of December 2026: four finals, one for each trophy"
+  - publisher: Qatar Stars League
+    title: Organizing Committee for Qatar-UAE Super Cup unveils latest preparations
+    url: https://qsl.qa/en/news/organizing-committee-qatar-uae-super-cup-unveils-latest-preparations
+    published: 2026-01-17
+    checked_at: 2026-12-28
+    applies_to: edition of January 2026, used in a note only
+tournaments:
+  - key: super_cup
+    name: UAE-Qatar Super Cup, December 2026
+    note: "Eight clubs, four of each country, and four trophies, each decided in one match."
+    phases:
+      - key: finals
+        name: Challenge Shield, Super Shield, Challenge Cup and Super Cup
+        format: knockout
+        rounds: ["Final", "Challenge Shield", "Super Shield", "Challenge Cup", "Super Cup"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [penalties]
+          seeding: "No draw: by what each club won. The two league runners-up (Challenge Shield), the two league champions (Super Shield), the winner of the ADIB Cup v the club of the Qatar Cup (Challenge Cup), the club of the President's Cup v the winner of the Amir Cup (Super Cup)."
+        note: "4 matches, 17, 18, 19 and 20 December 2026: the first and the third in Qatar, the others in the UAE. Art. 11 of the regulations, as told by the committee: penalties at once. Labels expected: one for the four matches, or the name of each trophy."
+gaps:
+  - topic: format
+    reason: "The regulations were not read, only the committee's notices. The rule for a level match is told for the two matches played in the UAE, once as art. 11 of the competition's regulations; no notice read says it of the two played in Qatar. Each match gives its own trophy: there is no overall champion, and the winner of one is not the winner of the competition."
+  - topic: seeding
+    reason: "The notices do not say who is the home side of each match, nor how a club is replaced when one won two of the titles that count: not coded."
+notes:
+  - "The edition of January 2026 had the same rule: penalties straight after normal time (Qatar Stars League, 17 January 2026)."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

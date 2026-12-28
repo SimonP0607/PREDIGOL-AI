@@ -5275,17 +5275,17 @@ competitions:
     organiser: "Federata Shqiptare e Futbollit (FSHF)"
     format: single_match
     legs: single
-    final_phase: "Partido único entre el campeón de liga y el de Copa; si es el mismo club, su rival es el finalista de la Copa. La regla del empate de 2026 no está confirmada: en 2025 era prórroga y después penales"
+    final_phase: "Partido único en casa del campeón de liga, contra el campeón de Copa; si es el mismo club, su rival es el segundo del play-off de la liga. El empate va a penales"
     source: {publisher: "Federata Shqiptare e Futbollit", url: "https://fshf.org"}
     evidence:
       - {field: organiser, url: "https://en.wikipedia.org/wiki/Albanian_Supercup", official: false}
       - {field: format, url: "https://www.balkanweb.com/superkupa-e-shqiperise-egnatia-dinamo-city-ja-si-jane-mbyllur-10-perballjet-e-fundit-mes-dy-skuadrave/", official: false}
-      - {field: legs, url: "https://www.balkanweb.com/komiteti-ekzekutiv-i-fshf-miraton-datat-e-nisjes-se-aktiviteteve-kombetare-per-sezonin-futbollistik-2026-2027/", official: false}
+      - {field: legs, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {field: final_phase, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
     changes:
       - {season: 2026, what: "La final se juega en Rrogozhinë, en el estadio del Egnatia, uno de los dos finalistas; la de 2025 fue en Tirana, en la Arena Kombëtare.", what_en: "The final is played in Rrogozhinë, at the ground of Egnatia, one of the two finalists; the 2025 one was in Tirana, at the Arena Kombëtare.", source: "https://www.balkanweb.com/superkupa-e-shqiperise-egnatia-dinamo-city-ja-si-jane-mbyllur-10-perballjet-e-fundit-mes-dy-skuadrave/", official: false}
     review_by: 2027-08-20
-    unconfirmed: [final_phase]
-    note: "Edición 2026: Egnatia, campeón de liga, contra Dinamo City, ganador de la Copa, el 27-dic a las 18:30 en la Arena Egnatia de Rrogozhinë. Es la misma final de 2025, que ganó el Dinamo City por 3-1, y el último partido del año en Albania. El resultado de 2026 no estaba publicado al leerla."
+    note: "Edición 2026, el 27-dic en la Arena Egnatia de Rrogozhinë: Egnatia, campeón de liga, 2-3 Dinamo City, ganador de la Copa. El Dinamo City la gana por segundo año seguido, y otra vez al Egnatia: en 2025 fue 3-1. Es el último partido del año en Albania."
     research: C
   - league_id: 421
     name: "Division di Honor"
@@ -5325,15 +5325,15 @@ competitions:
     organiser: "Association of Football Federations of Azerbaijan (AFFA)"
     format: knockout
     legs: mixed
-    final_phase: "Partido único hasta octavos; ahí el empate va a prórroga y después a penales. Cuartos y semifinales, a ida y vuelta. Final única el 12 de mayo de 2027 en el Estadio de la Ciudad de Ganja"
+    final_phase: "Partido único hasta octavos; el empate va a prórroga y después a penales. Cuartos y semifinales, a ida y vuelta: decide el global, sin gol doble de visitante, y después prórroga y penales. Final única el 12 de mayo de 2027 en el Estadio de la Ciudad de Ganja, con prórroga y penales"
     feeds:
       - {to: "UEFA Europa League", via: qualification}
     source: {publisher: "Association of Football Federations of Azerbaijan (AFFA)", url: "https://www.affa.az"}
     evidence:
       - {field: aka, url: "https://rsssf.org/tablesa/azer2026.html", official: false}
-      - {field: format, url: "https://www.azernews.az/sports/265230.html", official: false}
-      - {field: legs, url: "https://report.az/en/football/azerbaijan-cup-2026-2027-qualifying-draw-held", official: false}
-      - {field: final_phase, url: "https://rsssf.org/tablesa/azer2027.html", official: false}
+      - {field: format, url: "https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf"}
+      - {field: legs, url: "https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf"}
+      - {field: final_phase, url: "https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf"}
       - {field: feeds, url: "https://www.azernews.az/sports/264032.html", official: false}
     changes:
       - {season: 2026, what: "La final sale de Bakú y se jugará por primera vez en Ganja, en el Estadio de la Ciudad.", what_en: "The final leaves Baku and will be played in Ganja, at the City Stadium, for the first time.", source: "https://report.az/en/football/azerbaijan-cup-final-to-be-held-in-ganja-for-first-time", official: false}
@@ -5350,18 +5350,18 @@ competitions:
     organiser: "Bahrain Football Association (BFA)"
     format: knockout
     legs: mixed
-    final_phase: "Octavos a ida y vuelta (18-21 de diciembre y 29 de enero-1 de febrero). Cuartos el 25 y 26 de febrero, semifinales el 9 y 10 de abril y final el 23 de abril de 2027, con una sola fecha por cruce."
+    final_phase: "Octavos a ida y vuelta (18-21 de diciembre y 29 de enero-1 de febrero): si el global queda igualado, penales sin prórroga, y el gol de visitante no vale doble. Cuartos el 25 y 26 de febrero, semifinales el 9 y 10 de abril y final el 23 de abril de 2027, con una sola fecha por cruce."
     feeds:
       - {to: "AFC Champions League Two", via: winner}
     source: {publisher: "Bahrain Football Association", url: "https://www.bfa.bh"}
     evidence:
       - {field: legs, url: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
-      - {field: final_phase, url: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
+      - {field: final_phase, url: "https://www.albiladpress.com/news/2026/6593/sport/1029062.html", official: false}
       - {field: feeds, url: "https://www.gdnonline.com/Details/1355417/Muharraq-and-Khaldiya-to-compete-in-ACL-Two", official: false}
     changes:
       - {season: 2026, what: "Los octavos de final se juegan a ida y vuelta; en 2025-26 eran a partido único.", what_en: "The round of 16 is played over two legs; in 2025-26 it was a single match.", source: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
     review_by: 2027-02-03
-    note: "Edición número 50, con 24 clubes: los 12 de primera entran en octavos y los otros 12 pasan antes por dos rondas previas. Muharraq defiende el título. El último campeón cobró 100.000 dinares y el finalista 50.000; el premio de esta edición no se había anunciado en octubre. No se encontró qué pasa si el global de octavos termina igualado."
+    note: "Edición número 50, con 24 clubes: los 12 de primera entran en octavos y los otros 12 pasan antes por dos rondas previas. Muharraq defiende el título. El último campeón cobró 100.000 dinares y el finalista 50.000; el premio de esta edición no se había anunciado en octubre."
     research: C
   - league_id: 811
     name: "Federation Cup"
@@ -5409,15 +5409,15 @@ competitions:
     evidence:
       - {field: official, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/1779/Arquivo_17792526.pdf"}
       - {field: aka, url: "https://www.itatiaia.com.br/suldeminas/minas-do-sul-estreia-contra-o-atletico-no-campeonato-mineiro-2027/", official: false}
-      - {field: format, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
-      - {field: legs, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
-      - {field: final_phase, url: "https://www.itatiaia.com.br/esportes/futebol/futebol-nacional/futebol-mineiro/cruzeiro/fmf-altera-horarios-de-jogos-do-cruzeiro-no-campeonato-mineiro-veja-lista/", official: false}
+      - {field: format, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293010.pdf"}
+      - {field: legs, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293010.pdf"}
+      - {field: final_phase, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/2029/Arquivo_20293010.pdf"}
       - {field: reserves, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
       - {field: feeds, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/1779/Arquivo_17792526.pdf"}
     changes:
       - {season: 2027, what: "Pasa de tres grupos de cuatro a dos de seis, se añaden los cuartos de final y la final vuelve a ser a ida y vuelta.", what_en: "It goes from three groups of four to two of six, quarter-finals are added and the final is two-legged again.", source: "https://www.flashscore.com.br/noticias/mineiro-2027-tera-novo-formato-com-quartas-de-final-e-decisao-em-dois-jogos/YqXkt5Es/", official: false}
     review_by: 2027-01-28
-    note: "Torneo estatal de Minas Gerais, no de la pirámide nacional. 2027: 12 clubes; cuartos el 31 de enero y el 6 de febrero, semifinales el 14 y el 21, y final el 28 de febrero y el 7 de marzo. Los cuatro eliminados en cuartos juegan el Troféu Inconfidência. El formato sale de la prensa: el reglamento de 2027 no se leyó, y las plazas nacionales son las que preveía el de 2025. Itabirito se llama ahora Minas do Sul."
+    note: "Torneo estatal de Minas Gerais, no de la pirámide nacional. 2027: 12 clubes; cuartos el 31 de enero y el 6 de febrero, semifinales el 14 y el 21, y final el 28 de febrero y el 7 de marzo. La vuelta de cada cruce es en casa del mejor de la clasificación general. Los cuatro eliminados en cuartos juegan el Troféu Inconfidência. Las plazas nacionales salen de la clasificación final. Itabirito se llama ahora Minas do Sul."
     research: C
   - league_id: 702
     name: "Premier League 2 Division One"
@@ -5486,7 +5486,7 @@ competitions:
     organiser: "WSL Football"
     format: league_phase_then_knockout
     legs: single
-    final_phase: "Una tabla de 23 clubes, con seis partidos cada uno contra rivales de su zona; el empate va a penales (2 puntos y 1). Los 8 primeros van a cuartos (1.º-8.º, 2.º-7.º...), las semifinales son en casa del mejor clasificado y la final, en campo neutral; todo a partido único"
+    final_phase: "Una tabla de 23 clubes, con seis partidos cada uno contra rivales de su zona; el empate va a penales (2 puntos y 1). Los 8 primeros van a cuartos (1.º-8.º, 2.º-7.º...). Cuartos y semifinales son en casa del mejor clasificado y la final, en campo neutral; todo a partido único"
     source: {publisher: "WSL Football", url: "https://www.wslfootball.com"}
     evidence:
       - {field: official, url: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
@@ -5537,9 +5537,9 @@ competitions:
       - {to: "Supercopa de Grecia", via: winner}
     source: {publisher: "Hellenic Football Federation (EPO)", url: "https://www.epo.gr"}
     evidence:
-      - {field: format, url: "https://www.parapolitika.gr/sports/article/1781173/klirosi-kupellou-ellados-league-phase/", official: false}
-      - {field: legs, url: "https://iefimerida.gr/spor/ta-zeygaria-ton-proimitelikon-toy-kypelloy-elladas", official: false}
-      - {field: final_phase, url: "https://tanea.gr/2026/12/23/sports/kypello-elladas-superbet-ta-zeygaria-ton-proimitelikon-kai-o-dromos-os-ton-teliko", official: false}
+      - {field: format, url: "https://www.epo.gr/sites/default/files/advanced-content-card/2026-07/%CE%A0%CE%A1%CE%9F%CE%9A%CE%97%CE%A1%CE%A5%CE%9E%CE%97%20%CE%9A%CE%A5%CE%A0%CE%95%CE%9B%CE%9B%CE%9F%CE%A5%20%CE%95%CE%9B%CE%9B%CE%91%CE%94%CE%91%CE%A3%202026%20-2027%20.pdf"}
+      - {field: legs, url: "https://www.epo.gr/sites/default/files/advanced-content-card/2026-07/%CE%A0%CE%A1%CE%9F%CE%9A%CE%97%CE%A1%CE%A5%CE%9E%CE%97%20%CE%9A%CE%A5%CE%A0%CE%95%CE%9B%CE%9B%CE%9F%CE%A5%20%CE%95%CE%9B%CE%9B%CE%91%CE%94%CE%91%CE%A3%202026%20-2027%20.pdf"}
+      - {field: final_phase, url: "https://www.epo.gr/sites/default/files/advanced-content-card/2026-07/%CE%A0%CE%A1%CE%9F%CE%9A%CE%97%CE%A1%CE%A5%CE%9E%CE%97%20%CE%9A%CE%A5%CE%A0%CE%95%CE%9B%CE%9B%CE%9F%CE%A5%20%CE%95%CE%9B%CE%9B%CE%91%CE%94%CE%91%CE%A3%202026%20-2027%20.pdf"}
       - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Greek_Football_Cup", official: false}
     changes:
       - {season: 2026, what: "La fase de liga baja de 20 a 16 equipos y se mantienen los cuatro partidos por equipo.", what_en: "The league phase goes from 20 teams to 16, with the same four matches for each.", source: "https://www.parapolitika.gr/sports/article/1738054/allages-sto-kupello-ellados-tis-neas-sezon-i-diaforopoiisi-stis-omades-kai-stous-neous-paiktes-tis-endekadas/", official: false}
@@ -5604,16 +5604,16 @@ competitions:
     organiser: "Israel Football Association"
     format: knockout
     legs: single
-    final_phase: "Eliminatorias a partido único: el empate lleva a 30 minutos de prórroga y, si sigue, a penales. El reglamento publicado prevé los cuartos a ida y vuelta, pero en 2025-26 se jugaron a un partido. Semifinales y final, en la sede que elija la federación"
+    final_phase: "Eliminatorias a partido único: el empate lleva a 30 minutos de prórroga y, si sigue, a penales. Semifinales y final, en la sede que elija la federación"
     feeds:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Israel Super Cup", via: winner}
-    source: {publisher: "Israel Football Association", url: "https://www.football.org.il/files/Rules/cup.pdf"}
+    source: {publisher: "Israel Football Association", url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
     evidence:
-      - {field: final_phase, url: "https://www.football.org.il/files/Rules/cup.pdf"}
+      - {field: final_phase, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
       - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Israel_State_Cup", official: false}
+      - {field: legs, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
     review_by: 2027-01-29
-    unconfirmed: [legs]
     note: "Edición 88. Los 14 clubes de primera entran en la 8.ª ronda, la de 32 equipos (24 al 27 de diciembre). El Bnei Sakhnin eliminó al Hapoel Be'er Sheva, campeón de liga, con un gol en el 92; el derbi de Tel Aviv cerraba la ronda y medía al Maccabi, que defiende el título, con el Hapoel. Octavos, del 12 al 14 de enero, ya sorteados. El sorteo no tiene cabezas de serie."
     research: C
   - league_id: 385
@@ -5629,11 +5629,11 @@ competitions:
     final_phase: "Dos grupos de cinco, norte y sur, y aparte dos cruces entre los cuatro clubes con torneo europeo; los cuatro ganadores van a semifinales. Todo a partido único y sin prórroga: el empate va directo a penales. Los demás juegan por los puestos 5.º a 14.º"
     source: {publisher: "Israel Football Association", url: "https://www.football.org.il"}
     evidence:
-      - {field: format, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Toto_Cup_Al", official: false}
-      - {field: legs, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Toto_Cup_Al", official: false}
-      - {field: final_phase, url: "https://www.bizportal.co.il/sport/news/article/816940", official: false}
+      - {field: format, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
+      - {field: legs, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
+      - {field: final_phase, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
+      - {field: organiser, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
     review_by: 2027-07-08
-    unconfirmed: [organiser]
     note: "Solo para los 14 clubes de primera; no da plaza europea. 2026-27: la ganó el Hapoel Tel Aviv, 3-2 al Maccabi Tel Aviv, el 29-oct en Bloomfield. Uno de los cruces europeos es la propia Supercopa de Israel; en el otro, el Hapoel Tel Aviv eliminó al Beitar Jerusalén por penales tras un 2-2. En semifinales cayeron Maccabi Netanya y Kiryat Shmona. El campeón cobra 900.000 séqueles y cada puesto tiene su premio."
     research: C
   - league_id: 659
@@ -5646,7 +5646,7 @@ competitions:
     organiser: "Israel Football Association"
     format: single_match
     legs: single
-    final_phase: "Partido único en el estadio del campeón de liga, contra el campeón de Copa; si es el mismo club, su rival es el segundo de la liga. El ganador entra además en semifinales de la Toto Cup. La regla del empate no está confirmada; en 2022 se decidió por penales"
+    final_phase: "Partido único en el estadio del campeón de liga, contra el campeón de Copa; si es el mismo club, su rival es el segundo de la liga. El empate va directo a penales, sin prórroga. El ganador entra además en semifinales de la Toto Cup"
     feeds:
       - {to: "Toto Cup Al", via: winner}
     source: {publisher: "Israel Football Association", url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
@@ -5654,8 +5654,8 @@ competitions:
       - {field: organiser, url: "https://en.wikipedia.org/wiki/Israel_Super_Cup", official: false}
       - {field: format, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
       - {field: feeds, url: "https://sport1.maariv.co.il/israeli-soccer/ligat-haal/article/1901440/", official: false}
+      - {field: final_phase, url: "https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf"}
     review_by: 2027-07-01
-    unconfirmed: [final_phase]
     note: "Edición 2026: Maccabi Tel Aviv 3-1 Hapoel Be'er Sheva, el 16-jul en el Turner de Be'er Sheva; dos goles de Sayed Abu Farhi y uno de Dor Peretz. Es el noveno título del Maccabi y el cuarto desde que el torneo volvió en 2015. El que pierde sigue en la Toto Cup, en los partidos por los puestos. Abre la temporada, en julio."
     research: C
   - league_id: 891
@@ -5735,17 +5735,17 @@ competitions:
     organiser: "Fudbalski savez Srbije (FSS)"
     format: knockout
     legs: single
-    final_phase: "Todas las rondas a partido único y, hasta cuartos, sin prórroga; el empate a los 90 minutos va directo a penales. En 2025-26 las semifinales siguieron la misma regla y la final sí tuvo prórroga antes de los penales"
+    final_phase: "Todas las rondas a partido único. El empate a los 90 minutos va directo a penales, sin prórroga; solo la final tiene prórroga antes de los penales"
     feeds:
       - {to: "UEFA Europa League", via: qualification}
     source: {publisher: "Fudbalski savez Srbije", url: "https://fss.rs"}
     evidence:
       - {field: aka, url: "https://en.wikipedia.org/wiki/Serbian_Cup", official: false}
-      - {field: legs, url: "https://www.novosti.rs/sport/fudbal/1677211/zreb-moze-zvezda-protiv-partizana-cetvrtfinale-kupa-srbije-favoriti-opravdali-ocekivanja-kad-termin-izvlacenja-parova-nacionalni-kup", official: false}
-      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serbian_Cup", official: false}
+      - {field: legs, url: "https://fss.rs/wp-content/uploads/2026/11/propozicije-takmicenja-kup-srbije-26-27.pdf"}
+      - {field: final_phase, url: "https://fss.rs/wp-content/uploads/2026/11/propozicije-takmicenja-kup-srbije-26-27.pdf"}
       - {field: feeds, url: "https://en.wikipedia.org/wiki/Serbian_Cup", official: false}
     review_by: 2027-02-24
-    note: "2026-27: 36 clubes. En cuartos están Crvena zvezda (defiende el título), Partizan, Čukarički, Novi Pazar, Radnik Surdulica, OFK Beograd y TSC; falta el ganador de Zemun-Radnički Niš, aplazado por el mal tiempo. El sorteo es puro y el primer club que sale juega en casa. Cuartos el 3-mar, semifinales el 2-abr y final el 12-may-2027, sin sede publicada."
+    note: "2026-27: 37 clubes. En cuartos están Crvena zvezda (defiende el título), Partizan, Čukarički, Novi Pazar, Radnik Surdulica, OFK Beograd y TSC; falta el ganador de Zemun-Radnički Niš, aplazado por el mal tiempo. En dieciseisavos y octavos hay bombos, y un club de tercera o menos siempre juega en casa. Cuartos el 3-mar, semifinales el 21-abr y final el 12-may-2027, sin sede publicada."
     research: C
   - league_id: 1254
     name: "Premier League 2"
@@ -5875,16 +5875,16 @@ competitions:
     organiser: "Comité organizador de Catar y los Emiratos (Qatar Stars League y UAE Pro League)"
     format: single_match
     legs: single
-    final_phase: "Cuatro partidos únicos, cada uno con su trofeo y siempre un club catarí contra uno emiratí: Challenge Shield, Super Shield, Challenge Cup y Super Cup."
+    final_phase: "Cuatro partidos únicos, cada uno con su trofeo y siempre un club catarí contra uno emiratí: Challenge Shield, Super Shield, Challenge Cup y Super Cup. El empate va directo a penales, sin prórroga."
     source: {publisher: "Qatar Stars League", url: "https://qsl.qa/en/news/organizing-committee-qatar-uae-super-cup-unveils-latest-preparations"}
     evidence:
       - {field: format, url: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
-      - {field: final_phase, url: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
+      - {field: final_phase, url: "https://www.uaeproleague.ae/en/news-and-gallery/super-cup-17"}
     changes:
       - {season: 2027, what: "La cuarta edición se jugó en diciembre de 2026, once meses después de la tercera, que había sido en enero del mismo año.", what_en: "The fourth edition was played in December 2026, eleven months after the third, held in January of the same year.", source: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
     review_by: 2027-11-01
     unconfirmed: [organiser]
-    note: "Cuarta edición, del 17 al 20 de diciembre de 2026: Al Shamal 4-2 Shabab Al Ahli, Al Sadd 1-1 Al Ain (4-2 en penales), Al Rayyan 4-0 Al Wahda y Al Jazira 2-1 Al Gharafa. Se cruzan los campeones, los subcampeones y los representantes de las copas de cada país. En la edición anterior el empate iba directo a penales y el ganador cobraba 4 millones de riales cataríes."
+    note: "Cuarta edición, del 17 al 20 de diciembre de 2026: Al Shamal 4-2 Shabab Al Ahli, Al Sadd 1-1 Al Ain (4-2 en penales), Al Rayyan 4-0 Al Wahda y Al Jazira 2-1 Al Gharafa. Se cruzan los campeones, los subcampeones y los representantes de las copas de cada país. En la edición anterior el ganador cobraba 4 millones de riales cataríes."
     research: C
   - league_id: 1129
     name: "ASEAN Club Championship"
@@ -5896,10 +5896,13 @@ competitions:
     organiser: "ASEAN Football Federation (AFF)"
     format: groups_then_knockout
     legs: mixed
-    final_phase: "Los cuatro primeros de cada grupo pasan a cuartos, a partido único; semifinales y final a ida y vuelta. La vuelta de la final es el 30 de junio de 2027."
+    final_phase: "Los cuatro primeros de cada grupo pasan a cuartos, a partido único, con prórroga y penales. Semifinales y final, a ida y vuelta: decide el global y, si sigue igual, prórroga y penales. La vuelta de la final es el 30 de junio de 2027."
     source: {publisher: "ASEAN United FC (web de la competición)", url: "https://aseanutdfc.com/asean-club-championship/about"}
     evidence:
-      - {field: organiser, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2025/07/ASEAN-Club-Championship-202526-Tournament-Regulations.pdf"}
+      - {field: organiser, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2026/09/20260624_Attachment-1-ACC-2026-27-Tournament-Regulations.pdf"}
+      - {field: format, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2026/09/20260624_Attachment-1-ACC-2026-27-Tournament-Regulations.pdf"}
+      - {field: legs, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2026/09/20260624_Attachment-1-ACC-2026-27-Tournament-Regulations.pdf"}
+      - {field: final_phase, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2026/09/20260624_Attachment-1-ACC-2026-27-Tournament-Regulations.pdf"}
     changes:
       - {season: 2026, what: "Pasa de 14 a 16 clubes: dos grupos de siete en lugar de seis, siguen los cuatro primeros de cada uno y se añaden unos cuartos de final a partido único. En total, 56 partidos en vez de 40.", what_en: "It grows from 14 to 16 clubs: two groups of seven instead of six, the top four of each go on and single-match quarter-finals are added. 56 matches in all instead of 40.", source: "https://aseanutdfc.com/asean-club-championship/about"}
     review_by: 2027-04-05

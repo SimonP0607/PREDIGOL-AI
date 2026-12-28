@@ -1,0 +1,131 @@
+# Thai FA Cup, the Chang FA Cup (provider league 298), season 2026/27 (provider season 2026). FA Thailand, competition regulations in force
+# from July B.E. 2569 (2026), arts. 2.1, 2.2, 5.3-5.6 and 12.1, and its match centre and notices. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 28-dec-2026 as text, by article, and its file was not kept.
+# From the round of 64 to the final, one match a tie: level after 90 minutes, extra time (2 x 15 minutes), then penalties (art. 5.5.3). The
+# rounds before it have no extra time (art. 5.5.2) and are not in the provider's season, which starts on 20 October 2026.
+schema: competition-rules/1
+league_id: 298
+competition: FA Cup
+country: Thailand
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Football Association of Thailand
+    title: Chang FA Cup competition regulations, ระเบียบการแข่งขันกีฬาฟุตบอลรายการ ช้าง เอฟเอ คัพ
+    url: https://fathailand.org/uploads/download/abb4830f43dfd16212bf20397aadad37.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27; the PDF names no season and is in force from July 2026
+    articles: arts. 2.1, 2.2, 5.3, 5.4.1-5.4.8, 5.5.1-5.5.3, 5.6, 5.8, 7.10, 12.1, 13
+    edition: in force from July B.E. 2569
+  - publisher: Football Association of Thailand
+    title: Chang FA Cup 2026/2027, match centre
+    url: https://fathailand.org/match-results/33/230
+    checked_at: 2026-12-28
+    applies_to: "season 2026/27: rounds played, their ties and dates"
+  - publisher: Football Association of Thailand
+    title: Draw of the Chang FA Cup 2026/27, round of 64
+    url: https://fathailand.org/news-detail/Agwdr
+    published: 2026-10-06
+    checked_at: 2026-12-28
+    applies_to: "season 2026/27: the 64 clubs by division; the winner's AFC place"
+  - publisher: Football Association of Thailand
+    title: Draw of the Chang FA Cup 2026/27, round of 16
+    url: https://fathailand.org/news-detail/ndBOo
+    published: 2026-12-23
+    checked_at: 2026-12-28
+    applies_to: "season 2026/27: ties and dates of the round of 16; the winner's AFC place"
+tournaments:
+  - key: cup
+    name: Chang FA Cup 2026/27
+    note: "Knockout in every round (art. 5.4). In the round of 64: the 16 clubs of Thai League 1, 9 of Thai League 2, 24 of Thai League 3 and 15 of the levels below (FA Thailand, 6 October 2026)."
+    phases:
+      - key: round_of_64
+        name: Second round of the regulations, round of 64
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "The 16 clubs of Thai League 1 come in here (art. 2.1) with 48 from the rounds before. The draw gives the pairings and the home side (arts. 5.4, 5.4.3)."
+        note: "32 ties, 20-22 October 2026. Art. 5.5.3: 5 minutes of rest, two periods of 15 minutes, then penalties (art. 5.6). Label expected."
+      - key: round_of_32
+        name: Third round of the regulations, round of 32
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "A new draw of the pairings and of the home side (arts. 5.4, 5.4.4)."
+        note: "16 ties, 15 December 2026 to 21 January 2027. Art. 5.5.3. Label expected."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "A new draw of the pairings and of the home side (arts. 5.4, 5.4.5), made on 23 December 2026 with seven ties of the round before still to be played."
+        note: "8 ties, 2-3 February 2027; the notice prints the year before. Art. 5.5.3. Label expected."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "A new draw of the pairings and of the home side (arts. 5.4, 5.4.6)."
+        note: "4 ties. Art. 5.5.3. Label expected."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "A new draw (art. 5.4); the organising committee sets the ground (art. 5.4.7)."
+        note: "2 ties. Art. 5.5.3. Label expected."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners; the organising committee sets the ground, the day and the hour (art. 5.4.8)."
+        note: "One match. Art. 5.5.3. Label expected."
+gaps:
+  - topic: format
+    reason: "The qualification round (18 ties, 22-23 September 2026) is not coded: the provider's season starts with the round of 64. In it, and in the first round of 96 clubs that the regulations foresee, a level match goes straight to penalties, with no extra time (art. 5.5.2). Art. 5.3 lets the organising committee set the pairing, the form, the ground and the time by the number of clubs."
+  - topic: seeding
+    reason: "Every round is drawn on its own (art. 5.4): no bracket is fixed, and the ties after the round of 16 are not known before their draw."
+  - topic: continental
+    reason: "The regulations give the winner no AFC place. Two notices of FA Thailand do, in the league stage of the AFC Champions League 2027/28: Elite in that of 6 October 2026, with no level named in that of 23 December. It is conditional, and a knockout file has no table to hold it: not certified."
+notes:
+  - "Art. 7.10: a club that refuses to play or leaves the pitch loses the tie and is out of the next edition."
+  - "Art. 13: the regulations of the professional leagues hold for whatever these do not settle."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

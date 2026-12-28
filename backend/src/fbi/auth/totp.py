@@ -51,7 +51,8 @@ def code_at(secret: bytes, step: int) -> str:
 
 
 def normalize(code: str) -> str:
-    return "".join(ch for ch in code if ch.isdigit())
+    """The digits of what was typed, as 0 to 9: a keyboard in Arabic or in Hindi writes the same code with its own (SEG-046)."""
+    return "".join(str(int(ch)) for ch in code if ch.isdecimal())
 
 
 def matching_step(secret: bytes, code: str, *, last_step: int | None, at: float | None = None) -> int | None:

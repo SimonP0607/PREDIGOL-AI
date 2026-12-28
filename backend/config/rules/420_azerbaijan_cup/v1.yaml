@@ -1,0 +1,95 @@
+# Azerbaijan Cup, Azərbaycan Kuboku (provider league 420), season 2026/27 (provider season 2026). Əsasnamə of the PFL for the Premyer Liqa, the
+# Azerbaijan Cup, the reserve league and the I Liqa, season 2026-2027, approved on 16-07-2026: arts. 3.5, 8.3-8.8 and 19.3. It is the document
+# of the file of the Premyer Liqa (419). Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read as text, by article, and its file was not kept.
+# One match a tie up to the round of 16, two in the quarter-finals and the semi-finals with no away-goals rule, one in the final. What is level
+# goes to extra time (2 x 15 minutes) and then to penalties in every round.
+schema: competition-rules/1
+league_id: 420
+competition: Cup
+country: Azerbaijan
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Peşəkar Futbol Liqası (PFL, Professional Football League of Azerbaijan)
+    title: Azərbaycan Premyer Liqası, Azərbaycan Kuboku, Əvəzedicilər Liqası və I Liqa yarışlarının 2026-2027-ci illər mövsümünün Əsasnaməsi
+    url: https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 3.5, 8.3-8.8, 9.6, 19.3
+    edition: approved on 16-07-2026
+tournaments:
+  - key: cup
+    name: Azerbaijan Cup 2026/27
+    note: "Clubs of the Premyer Liqa, the I Liqa and the II Liqa. The rounds named by the regulations: two qualifying ones, 1/8, 1/4, semi-finals and final (arts. 8.4-8.7, 9.6)."
+    phases:
+      - key: second_qualifying
+        name: II təsnifat mərhələsi, second qualifying round
+        format: knockout
+        rounds: ["1st Round", "2nd Round", "Round of 32"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: fixed
+          level: [extra_time, penalties]
+          seeding: "Drawn by the results of last season's leagues, with the last winner of the cup in the first pot (art. 8.3). At home the club shown above in the bracket (art. 8.4)."
+        note: "Art. 8.4: two periods of 15 minutes, then penalties. The provider's season starts on 27 October 2026, with this round. Label expected: one of the three given."
+      - key: round_of_16
+        name: 1/8 final, round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          home: fixed
+          level: [extra_time, penalties]
+          seeding: "By the bracket of the draw (arts. 8.3-8.4); at home the club shown above in it (art. 8.4)."
+        note: "8 ties of one match. Art. 8.4. Label expected."
+      - key: quarter_finals
+        name: 1/4 final, quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+        note: "4 ties over two matches. Art. 8.5: goals of both matches, away goals count the same; level, two periods of 15 minutes and then penalties. The provider's season so far ends on 9 February 2027, in this round. Label expected."
+      - key: semi_finals
+        name: Yarımfinal, semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+        note: "2 ties over two matches. Art. 8.5, as in the quarter-finals. Label expected."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners; the PFL sets the ground and the nominal home side is drawn (art. 8.8)."
+        note: "One match. Art. 8.7: two periods of 15 minutes, then penalties. Label expected."
+gaps:
+  - topic: format
+    reason: "The first qualifying round is not coded: it was played before 27 October 2026, when the provider's season starts; its rule is the same (art. 8.4). The regulations do not say how many clubs there are in each qualifying round, nor in which round the clubs of each league come in."
+  - topic: seeding
+    reason: "Art. 8.3 gives neither the number of pots nor who can meet whom. Who plays the first match at home in the quarter-finals and the semi-finals, and how they are paired, is not in the articles read: art. 8.4 speaks of the bracket only for the rounds before them."
+  - topic: continental
+    reason: "Art. 3.5: the winner has the place in the UEFA Europa League. If it is also the champion, the place goes to the 2nd of the Premyer Liqa, and to another club if it has no UEFA licence. It is conditional, and a knockout file has no table to hold it: not certified here."
+notes:
+  - "Art. 8.6: a club that refuses the second match or does not turn up loses it by decision and is out, whatever the first one was."
+  - "Art. 19.3: every second yellow card of the cup costs its next match; the yellow cards are cleared before the final."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

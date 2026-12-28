@@ -1,0 +1,50 @@
+# Superkupa e Shqipërisë (provider league 708, named "Super Cup" there), 2026 edition (provider season key 2026), played on 27 December 2026.
+# FSHF, Rregullore e Veprimtarisë Sportive 2026-2027 of the Abissnet Superiore, section IV (arts. 32-33); the regulation of the Kategoria e
+# Dytë for the same season carries the same section. Parameters only; the text is not reproduced.
+# One match at the ground of the league champion: a draw goes to penalties (art. 33.4). No extra time is named for this match, and the same
+# text does name it for the cup (art. 31) and the play-offs (arts. 26-27).
+# Read as text through a page reader that does not keep the file, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 708
+competition: Super Cup
+country: Albania
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Federata Shqiptare e Futbollit (FSHF)
+    title: Abissnet Superiore, Rregullore e Veprimtarisë Sportive 2026-2027
+    url: https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 1.1, 12.9, 31.4, 32.1, 33.1-33.4, 50.4, 55.15
+  - publisher: Federata Shqiptare e Futbollit (FSHF)
+    title: Rregullorja e Veprimtarisë Sportive, Kategoria e Dytë 2026-2027
+    url: https://fshf.org/app/uploads/2025/09/Rregullorja-e-Veprimtarise-Sportive-Kategoria-e-Dyte-2026-2027-OK-25092026.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the same section on the Superkupa, compared)
+    articles: section IV, arts. 32-33
+tournaments:
+  - key: super_cup
+    name: Superkupa e Shqipërisë 2026
+    note: "Art. 33.1: the champion of the Abissnet Superiore v the winner of the Albanian Cup. Art. 33.3: if one club won both, its opponent is the runner-up of the league's Play-Off phase, not the beaten cup finalist."
+    phases:
+      - key: final
+        name: Final (single match)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: fixed
+          level: [penalties]
+          seeding: "No draw: the league champion v the cup winner, at the ground of the league champion (arts. 33.1, 33.2)"
+        note: "Art. 33.4: a draw goes to penalties; no extra time is named. 27 December 2026. Label expected, not seen yet."
+gaps:
+  - topic: format
+    reason: "Art. 33.4 sends a drawn match to penalties without saying 'after 90 minutes'; no article read names extra time for the Superkupa, while arts. 26-27 and 31 do for the play-offs and the cup: coded as penalties at once. Art. 50.4 gives the extra substitution of extra time to the cup and the play-offs and does not name this match. The label 'Final' is expected, not seen."
+notes:
+  - "Art. 55.15: a suspension still to be served can be served in the Superkupa."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."
