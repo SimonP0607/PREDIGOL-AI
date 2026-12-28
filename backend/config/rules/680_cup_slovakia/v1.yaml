@@ -1,0 +1,176 @@
+# Slovenský pohár, the Slovnaft Cup (provider league 680, named "Cup" there), season 2026/27 (provider season key 2026), 58th edition.
+# Read: the SFZ's own presentation of the edition (14 July 2026: rounds, clubs, dates, level matches), its notes on the draws of the 4th
+# round, the round of 16 and the quarter-finals, the Slovnaft Cup manual 2026/2027 and the SFZ Súťažný poriadok of 1 July 2026.
+# Parameters only; the text is not reproduced.
+# The rules are set in the Rozpis of the national competitions 2026/27 (Súťažný poriadok, art. 8 (4)); the page reader stops that PDF at
+# 120,000 characters, before the part on the cup: what the SFZ's pages do not say is in gaps.
+# One match up to the quarter-finals, penalties straight after a draw; two-legged semi-finals; extra time only in their second leg and in
+# the final. The SFZ's total of 308 matches agrees with the rounds coded here (77+102+64+32+16+8+4+4+1).
+schema: competition-rules/1
+league_id: 680
+competition: Cup
+country: Slovakia
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Slovnaft Cup, na štarte pohára rekordných 307 klubov
+    url: https://futbalsfz.sk/slovnaft-cup-na-starte-pohara-rekordnych-307-klubov/
+    published: 2026-07-14
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (rounds, clubs, dates, draws, level matches, semi-finals, final)
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Slovnaft Cup, štvrté kolo je vyžrebované
+    url: https://futbalsfz.sk/slovnaft-cup-stvrte-kolo-je-vyzrebovane-kam-pocestuju-timy-z-najvyssej-sutaze/
+    published: 2026-09-10
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (draw of the 4th round and home side)
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Slovnaft Cup, žreb určil zloženie osemfinále
+    url: https://futbalsfz.sk/slovnaft-cup-zreb-urcil-zlozenie-osemfinale-vitaz-move-trophy-vyzve-ucastnika-najvyssej-sutaze/
+    published: 2026-10-22
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (draw of the round of 16 and home side)
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Slovnaft Cup, poznáme štvrťfinálové dvojice
+    url: https://futbalsfz.sk/slovnaft-cup-pozname-stvrtfinalove-dvojice-dohravka-pohronia-so-slovanom-ma-novy-termin/
+    published: 2026-12-11
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (quarter-final ties, the tie still open)
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Slovnaft Cup manuál 2026/2027
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/08/manual-sc-najnovsi.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (who sets the date and the ground of the final; place in UEFA competitions)
+    articles: "1 d), 2 t), 2 z), 4 a)-c)"
+  - publisher: Slovenský futbalový zväz (SFZ)
+    title: Súťažný poriadok futbalu SFZ, znenie od 1. júla 2026
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/07/sutazny-poriadok-sfz-20260701.pdf
+    checked_at: 2026-12-28
+    applies_to: SFZ competitions from 1 July 2026 (standing regulation behind the rules of the cup)
+    articles: arts. 6 (4), 8 (4), 17 (4), 22 (2), 22 (4), 54 (1)
+tournaments:
+  - key: cup
+    name: Slovnaft Cup 2026/27
+    note: "307 clubs, no B teams (Súťažný poriadok art. 22 (4)). The preliminary round and rounds 1 to 3 are drawn by regions; from the 4th round to the semi-finals there is a new draw for each round."
+    phases:
+      - key: preliminary
+        name: Preliminary round (predkolo)
+        format: knockout
+        rounds: ["Preliminary Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [penalties]
+          seeding: "Regional draw, with the regional associations"
+        note: "77 ties, 154 clubs: more than the schema's limit of 80 for a phase. No extra time. 25 and 26 July 2026. Label expected."
+      - key: first_round
+        name: 1st round
+        format: knockout
+        rounds: ["1st Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [penalties]
+          seeding: "Regional draw: the 77 winners and 127 clubs that enter here"
+        note: "102 ties, 204 clubs: more than the schema's limit of 80 for a phase. No extra time. 1 and 2 August 2026. Label expected."
+      - key: second_round
+        name: 2nd round
+        format: knockout
+        rounds: ["2nd Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [penalties]
+          seeding: "Regional draw: the 102 winners and 26 seeded clubs, those of the two top divisions without the B teams of Slovan Bratislava and Žilina"
+        note: "64 ties, 128 clubs: more than the schema's limit of 80 for a phase. No extra time. 19 August 2026. Label expected."
+      - key: third_round
+        name: 3rd round
+        format: knockout
+        rounds: ["3rd Round", "Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [penalties]
+          seeding: "The last regional draw; the split into east and west does not bind the clubs of the first division"
+        note: "32 ties. No extra time. 2 September 2026. Labels expected."
+      - key: fourth_round
+        name: 4th round
+        format: knockout
+        rounds: ["4th Round", "Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [penalties]
+          seeding: "One draw for the whole country (10 September 2026): the club of the lower division is at home; between two of the same one, as drawn"
+        note: "16 ties. No extra time. 14 October 2026. Labels expected."
+      - key: round_of_16
+        name: Round of 16 (osemfinále, 5th round)
+        format: knockout
+        rounds: ["Round of 16", "5th Round"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [penalties]
+          seeding: "New draw (22 October 2026): at home as drawn; the club of the lower division gets the home side only when the other plays at least two divisions above"
+        note: "8 ties. No extra time. 4 November 2026; the winner of Pohronie v Slovan Bratislava (10 February 2027) still has to play Šamorín. Labels expected."
+      - key: quarter_finals
+        name: Quarter-finals (štvrťfinále, 6th round)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [penalties]
+          seeding: "New draw (11 December 2026): Michalovce v Košice, Banská Bystrica v Spartak Trnava, Podbrezová v Žilina, and Skalica v the winner of the last open tie"
+        note: "One match, no extra time. 10 March 2027. Label expected, not seen yet."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: draw
+          level: [aggregate, extra_time, penalties]
+          seeding: "New draw; one match at each ground"
+        note: "7 and 21 April 2027. Extra time only in the second match. Label expected, not seen yet."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a stadium the SFZ Executive Committee chooses (manual, 4 a)): the Košická futbalová aréna in Košice"
+        note: "1 May 2027. Label expected, not seen yet."
+gaps:
+  - topic: playoff
+    reason: "The SFZ page gives extra time in the second semi-final and in the final and penalties after a draw everywhere else. That penalties follow that extra time, and that level semi-finals are taken on aggregate goals, is read with art. 17 (4) of the Súťažný poriadok (written for qualifying matches: 2 x 15 minutes, then penalties). No text read names an away-goals rule. The Rozpis would settle both."
+  - topic: seeding
+    reason: "The home side is stated for the 4th round (lower division) and the round of 16 (as drawn, with one exception). For the rounds before, the quarter-finals and the order of the semi-final matches no text read says it: left empty."
+  - topic: continental
+    reason: "The SFZ gives the winner a place in the UEFA Europa League 2027/28, subject to its licence (14 July and 22 October 2026). Nothing read says what happens if it already has a place through the league, and a knock-out file has no table to hold the place: not coded."
+  - topic: format
+    reason: "The Rozpis 2026/27, where the cup's rules are, was read only up to its article 20: the page reader stops there. The provider's labels are expected, not seen, and three rounds (154, 204 and 128 clubs) are beyond the schema's limit of 80 clubs."
+notes:
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

@@ -1,0 +1,101 @@
+# Premier League Cup, under-21 (provider league 871), season 2026/27 (provider season key 2026). Read: the Premier League's own format page,
+# brought up to 2026/27 (40 clubs). Parameters only; the text is not reproduced.
+# No regulation of this cup was found published: the file rests on the organiser's page, which does not give the points per result, the
+# order of clubs level on points, how the six best runners-up are chosen or how the round of 16 is paired. All of it is in gaps, nothing is
+# assumed.
+# Ten groups of four, home and away; the ten winners and the six best runners-up go on. Every tie is one match: extra time, then penalties.
+schema: competition-rules/1
+league_id: 871
+competition: Premier League Cup
+country: England
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: The Football Association Premier League Limited
+    title: "Premier League Cup: Competition format explained"
+    url: https://www.premierleague.com/en/news/58756/premier-league-cup-format-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, groups, who goes on, level ties, grounds, dates)
+  - publisher: The Football Association Premier League Limited
+    title: Premier League Cup, Competition Format & History
+    url: https://www.premierleague.com/en/youth-competitions/u21/premier-league-cup-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the same format, compared)
+tournaments:
+  - key: cup
+    name: Premier League Cup 2026/27
+    note: "40 under-21 teams of academies of categories 1 to 4. It is not the EFL Cup, the League Cup of the first teams."
+    phases:
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group Stage - *", "Group ? - *"]
+        teams: 40
+        groups: 10
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "the page gives no criterion for clubs level on points and no regulation of the cup was found: the order between them is left open"}
+          note: "See gaps: only who goes on is stated."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: Round of 16}
+          - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: Round of 16, note: "only the six best runners-up of the ten groups"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true}
+        note: "Each club plays the other three at home and away: 120 matches, 14 August to 7 December 2026. Labels expected: with the matchday or with the letter of the group."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16", "8th Finals"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+        note: "One match; two periods of 15 minutes, then penalties. 29 January to 1 February 2027. Pairings and home side not stated: see gaps. Labels expected, not seen yet."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+        note: "One match; two periods of 15 minutes, then penalties. 26 February to 1 March 2027. Pairings and home side not stated: see gaps. Label expected, not seen yet."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "At the main stadium of the club drawn as home side"
+        note: "One match; two periods of 15 minutes, then penalties. 16 to 19 April 2027. Label expected, not seen yet."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at the main stadium of the club drawn as home side: not a neutral ground"
+        note: "One match; two periods of 15 minutes, then penalties. 21 to 24 May 2027. Label expected, not seen yet."
+gaps:
+  - topic: tiebreak
+    reason: "How clubs level on points are ranked is on neither page, and no regulation of this cup was found (searches on the sites of the Premier League and the EFL, 28 December 2026). A place that decides who goes on must not be read from a tie."
+  - topic: table
+    reason: "Points per result are not on the pages read: the file keeps the schema's default 3/1/0. The six best runners-up are ranked across the ten groups by a rule the pages do not give, and the schema has no table across groups: the 2nd place is coded as conditional."
+  - topic: seeding
+    reason: "How the round of 16 and the quarter-finals are paired and who is at home there is not stated. For the semi-finals and the final the page speaks of a club drawn as home side, not of who meets whom."
+  - topic: format
+    reason: "The provider's labels are expected, not seen."

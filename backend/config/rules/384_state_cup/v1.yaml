@@ -1,0 +1,157 @@
+# Israel State Cup, Gvia HaMedina (provider league 384 «State Cup»), season 2026/27 (provider season key 2026). IFA State Cup Regulations
+# (men), July 2026 version, chapters 2 and 3 (sections 5-9). It is a standing regulation, not one of a season: the IFA lists this version
+# as the one in force. Parameters only; the text is not reproduced.
+# Every round is ONE match, the quarter-finals included (sections 5-7): the two-legged quarter-finals are of an older text still online.
+# A level match goes to 30 minutes of extra time and then penalties, in every round. No seeding: every round is drawn.
+# No sha256 in `sources`: the PDF was read as text through a page reader and its file was not kept.
+schema: competition-rules/1
+league_id: 384
+competition: State Cup
+country: Israel
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Israel Football Association
+    title: State Cup Regulations, men, July 2026 version
+    url: https://www.football.org.il/files/takanon/6.26/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%92%D7%91%D7%99%D7%A2%20%D7%94%D7%9E%D7%93%D7%99%D7%A0%D7%94%20-%20%D7%99%D7%95%D7%9C%D7%99%202026.pdf
+    checked_at: 2026-12-28
+    applies_to: from July 2026, season 2026/27 included
+    articles: sections 5-10, 15, 16, 21, 28, 30
+    edition: July 2026
+  - publisher: Israel Football Association
+    title: IFA regulations page, list of the versions in force
+    url: https://www.football.org.il/association/aboutassociation/rules/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the State Cup regulations listed are those of July 2026)
+tournaments:
+  - key: cup
+    name: State Cup 2026/27
+    note: "Section 5: the clubs of Liga Gimel and Liga Bet play district cups; Liga Alef, Liga Leumit and Ligat ha'Al enter in that order. Section 6: every round is a knock-out."
+    phases:
+      - key: district_rounds
+        name: District rounds (Liga Bet and Liga Gimel)
+        format: knockout
+        rounds: ["1st Round", "2nd Round", "3rd Round", "4th Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(a)(1)-(4): a cup of four rounds in each district of the two divisions; the 8 winners of Liga Gimel and the two finalists of each district of Liga Bet, 8 clubs, go on. The club drawn first is at home (section 8(b))."
+        note: "Label expected, not yet used by the provider, if it files these rounds at all."
+      - key: liga_alef_round
+        name: Liga Alef round
+        format: knockout
+        rounds: ["5th Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(a)(5): the 32 clubs of Liga Alef; the club drawn first is at home (section 8(b))."
+        note: "16 ties. Label expected, not yet used by the provider."
+      - key: first_national_round
+        name: Round of the 16 Liga Alef winners and the district clubs
+        format: knockout
+        rounds: ["6th Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(a)(6): 16 clubs of Liga Alef, 8 of Liga Bet and 8 of Liga Gimel; the club drawn first is at home (section 8(b))."
+        note: "16 ties. Label expected, not yet used by the provider."
+      - key: liga_leumit_round
+        name: Liga Leumit clubs enter
+        format: knockout
+        rounds: ["7th Round"]
+        teams: 28
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(b): 12 of the 16 clubs of Liga Leumit and the 16 winners of the round before, in one mixed draw; the other 4, drawn, go straight to the next round. The club drawn first is at home (section 8(b))."
+        note: "14 ties. Label expected, not yet used by the provider."
+      - key: round_of_32
+        name: Ligat ha'Al clubs enter
+        format: knockout
+        rounds: ["Round of 32", "8th Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(c): the 14 clubs of Ligat ha'Al and the 18 left (14 winners and the 4 Liga Leumit clubs exempt), in one mixed draw without seeds; the club drawn first is at home (section 8(b)), on its own ground even if it is of a lower division (section 9(b))."
+        note: "16 ties, the eighth round. Label expected, not yet used by the provider."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(d): open draw of the 16 winners, which may be held with that of the round before; the club drawn first is at home (section 8(b))."
+        note: "8 ties. Label expected, not yet used by the provider."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: draw
+          level: [extra_time, penalties]
+          seeding: "Section 5(e): open draw of the 8 winners, which may be held with that of the round of 16; the club drawn first is at home (section 8(b))."
+        note: "4 ties, one match each: section 5(e) names no second leg. Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "Section 5(f): open draw of the 4 winners. Section 9(d): on grounds set by the League and Cup Committee, not the home of either club unless it is the home of both."
+        note: "Section 7(c): extra time and penalties as in the other rounds. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "Section 5(g): the draw names a home side for technical matters only. Section 9(d): on a ground set by the League and Cup Committee."
+        note: "Section 7(c). Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "The regulation does not number the rounds: 1st to 8th is our count of section 5 (four district rounds, Liga Alef, the round of the three lower divisions, Liga Leumit, Ligat ha'Al); the IFA does call the round of 32 the eighth. Section 5(b)(4) names 12 Liga Leumit clubs as the exempt ones, against the 4 of 5(b)(1) and the 18 clubs of 5(c)(1): 14 winners and 4 exempt are coded."
+  - topic: seeding
+    reason: "Every round is an open draw and the home side is the club drawn first, so no bracket and no home side can be computed before each draw. Which draws are held together is the IFA's choice (section 5(d)-(g))."
+  - topic: continental
+    reason: "The State Cup Regulations give the winner no place in a UEFA competition and the Championship Regulations of August 2026 were not found to do it either: not coded."
+notes:
+  - "No points are awarded in this competition: the schema's default points decide nothing here."
+  - "Appendix B of the same regulations is the Toto Cup of Ligat ha'Al (provider league 385), Appendix C that of Liga Leumit."

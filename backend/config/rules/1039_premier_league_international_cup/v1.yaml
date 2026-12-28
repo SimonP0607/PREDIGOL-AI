@@ -1,0 +1,94 @@
+# Premier League International Cup, under-21 (provider league 1039), season 2026/27 (provider season key 2026). Read: the Premier League's
+# own page on the competition, brought up to 2026/27. Parameters only; the text is not reproduced.
+# No regulation of this cup was found published: the file rests on the organiser's page, which does not give the points per result, the
+# order of clubs level on points or the pairings and home sides of the quarter-finals. All of it is in gaps, nothing is assumed.
+# Four groups of eight in which an English club only plays the four foreign ones of its group: four matches each, all of them in England. The first
+# two of each group go on. Every tie is one match: extra time, then penalties.
+schema: competition-rules/1
+league_id: 1039
+competition: Premier League International Cup
+country: World
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: The Football Association Premier League Limited
+    title: Premier League International Cup, Competition Format & History
+    url: https://www.premierleague.com/en/youth-competitions/u21/premier-league-international-cup-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, groups, who goes on, level ties, grounds, dates)
+  - publisher: The Football Association Premier League Limited
+    title: "Premier League 2: Competition format explained"
+    url: https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the first 16 of Premier League 2 are invited to the next edition)
+  - publisher: The Football Association Premier League Limited
+    title: Tight race for International Cup knockout stages
+    url: https://www.premierleague.com/news/1572669
+    published: 2020-01-16
+    checked_at: 2026-12-28
+    applies_to: season 2019/20, an earlier edition (used in gaps only; no parameter comes from it)
+tournaments:
+  - key: cup
+    name: Premier League International Cup 2026/27
+    note: "32 under-21 teams by invitation: 16 of Premier League 2 and 16 foreign clubs. It is not a UEFA competition."
+    phases:
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group Stage - *", "Group ? - *"]
+        teams: 32
+        groups: 4
+        group_size: 8
+        schedule: other
+        matches_per_team: 4
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "the page gives no criterion for clubs level on points in this edition: the order between them is left open"}
+          note: "One table per group for the eight clubs, though half of them never meet. See gaps."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: quarter-finals}
+          - {kind: eliminated, from: 3, to: 8, per_group: true}
+        note: "Four clubs of Premier League 2 and four foreign ones in each group; the English club is always at home. 64 matches, rounds of 30 September, 21 October, 25 November 2026 and 27 January 2027. Labels expected."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+        note: "One match, 3 March 2027; extra time, then penalties. Pairings and home side not stated: see gaps. Label expected, not seen yet."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "At the main stadium of the host club; how the host is chosen is not stated"
+        note: "One match, 14 April 2027; extra time, then penalties. Label expected, not seen yet."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at the main stadium of the host club; how the host is chosen is not stated"
+        note: "One match, 19 May 2027; extra time, then penalties. Label expected, not seen yet."
+gaps:
+  - topic: tiebreak
+    reason: "How clubs level on points are ranked is not on the page for 2026/27. For 2019/20 the Premier League gave goal difference, goals scored, the match between them, card points and a decision of its Board (page of 16 January 2020): another format, seven years ago, not coded. The 2nd place of a group must not be read from a tie."
+  - topic: table
+    reason: "Points per result are not on the page read; the file keeps the schema's default 3/1/0."
+  - topic: seeding
+    reason: "How the quarter-finals and the semi-finals are paired, and who is at home in the knock-out rounds, is not stated. The page only says that the semi-finals and the final are played at the main stadium of the host club."
+  - topic: format
+    reason: "The provider's labels are expected, not seen. Its season runs from 19 August 2026 to 10 February 2027, wider than the four group rounds on the page (30 September to 27 January): matches moved, or another calendar."

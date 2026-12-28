@@ -1,0 +1,141 @@
+# UEFA Women's Europa Cup (provider league 1191, named "UEFA Europa Cup - Women" there), season 2026/27 (provider season key 2026), second
+# edition. Regulations of the UEFA Women's Europa Cup 2026/27, edition of 29 July 2026, chapter on the competition system (arts. 13-18),
+# read article by article in UEFA's online reader. Parameters only; the text is not reproduced.
+# Two qualifying rounds and four knock-out rounds, ALL of them over two matches, the final too. Aggregate goals, then extra time and
+# penalties in the second match; no away-goals rule.
+# Annex B (the bracket) and Annex C (the calendar) are pictures the reader does not give as text: the bracket, the number of clubs and the
+# dates are those of UEFA's draw pages and guide.
+schema: competition-rules/1
+league_id: 1191
+competition: UEFA Europa Cup - Women
+country: World
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Women's Europa Cup 2026/27, online reader
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Women-s-Europa-Cup-2026/27-Online
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: "13.01, 13.02, 14.01-14.03, 15.01-15.03, 16.01-16.03, 17.01-17.03, 18.01-18.03"
+    edition: 29 July 2026
+  - publisher: Union des Associations Européennes de Football
+    title: Draw ceremony, second qualifying round, UEFA Women's Europa Cup 2026/27
+    url: https://editorial.uefa.com/resources/02a9-2180ad341d99-15937a018843-1000/2026-27_uwec_q2_draw_procedure_fv.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, seeding groups, home side of the first match)
+  - publisher: Union des Associations Européennes de Football
+    title: UEFA Women's Europa Cup first qualifying round draw
+    url: https://www.uefa.com/womenseuropacup/news/02a7-213a56aec5a8-6e94b1c8b090-1000--uefa-women-s-europa-cup-first-qualifying-round-draw/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs of the two qualifying rounds)
+  - publisher: Union des Associations Européennes de Football
+    title: UEFA Women's Europa Cup round of 16, quarter-final and semi-final draw
+    url: https://www.uefa.com/womenseuropacup/news/02a8-216474fe8ac3-2f2c07005a62-1000--uefa-women-s-europa-cup-round-of-16-quarter-final-and-semi-/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (bracket from the round of 16 to the final)
+  - publisher: Union des Associations Européennes de Football
+    title: "2026/27 UEFA Women's Europa Cup: Dates, provisional access list, full guide"
+    url: https://www.uefa.com/womenseuropacup/fixtures-results/format/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (dates, clubs, what the winner earns)
+  - publisher: Union des Associations Européennes de Football
+    title: "2027 Women's Europa Cup final: all you need to know"
+    url: https://www.uefa.com/womenseuropacup/news/02a6-20e1e6edd4e9-ef5b459bc219-1000--2027-women-s-europa-cup-final-all-you-need-to-know/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (final over two matches, no away-goals rule)
+tournaments:
+  - key: season
+    name: UEFA Women's Europa Cup 2026/27
+    note: "44 clubs: 13 enter directly and 31 come from the qualifying rounds of the UEFA Women's Champions League (15.03; uefa.com)."
+    phases:
+      - key: qualifying_first
+        name: First qualifying round
+        format: knockout
+        rounds: ["1st Qualifying Round"]
+        teams: 24
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: draw
+          home: draw
+          level: [aggregate, extra_time, penalties]
+          seeding: "Seeded v unseeded by club coefficient, clubs of one association kept apart (14.01, 14.02); a draw says who is at home first (14.03)"
+        note: "15.01, 18.01. 12 ties: the 13 direct clubs and the 11 third-placed clubs of the Champions League second qualifying round. 26 to 29 August and 1 and 2 September 2026. Label expected."
+      - key: qualifying_second
+        name: Second qualifying round
+        format: knockout
+        rounds: ["2nd Qualifying Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: draw
+          home: draw
+          level: [aggregate, extra_time, penalties]
+          seeding: "Seeded v unseeded by club coefficient in three groups, clubs of one association kept apart (14.01, 14.02); the club drawn first is at home first (14.03, draw procedure)"
+        note: "15.01, 18.01. 16 ties: the 12 winners, the 11 runners-up of the Champions League second qualifying round and the 9 clubs beaten in its third. 23 and 30 September 2026. Label expected."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16", "8th Finals"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: draw
+          home: draw
+          level: [aggregate, extra_time, penalties]
+          seeding: "The 8 seeds by club coefficient, placed in the bracket in pairs (1/2, 3/4, 5/6, 7/8), drawn against the 8 unseeded clubs; another draw says who is at home first (16.01)"
+        note: "17.01, 17.03, 18.01. 28 and 29 October and 10 and 11 November 2026. Labels expected."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "Bracket of Annex B, which also says who is at home first (16.02): Frankfurt v Real Sociedad, Brann v Torreense, Hammarby v Ajax and Brøndby v Wolfsburg, the first named at home in the first match"
+        note: "17.01, 17.03, 18.01. 3 and 4 and 10 and 11 February 2027. Label expected."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "Bracket of Annex B (16.02): winner of quarter-final 1 v winner of 2, winner of 3 v winner of 4"
+        note: "17.01, 17.03, 18.01. 23 and 24 March and 31 March and 1 April 2027. Label expected, not seen yet."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "Winner of semi-final 1 v winner of semi-final 2, one match at the ground of each; who is at home first is set by Annex B (16.02)"
+        note: "13.02, 17.01: the final too is over two matches. 1 or 2 and 8 or 9 May 2027. Label expected, not seen yet."
+gaps:
+  - topic: seeding
+    reason: "Annex B sets which club is at home first from the quarter-finals to the final (16.02), and UEFA's reader does not give it as text. The quarter-finals are on UEFA's page; for the semi-finals and the final the order of the two grounds was not read."
+  - topic: format
+    reason: "15.02 and 17.02 let UEFA have a tie played in one match when circumstances require it, with the rule it sets for the winner; no such decision was looked for. The labels are expected, not seen."
+  - topic: continental
+    reason: "The regulations read do not say what the winner earns; UEFA's guide gives it a place in the third qualifying round of the UEFA Women's Champions League 2027/28, champions path. A knock-out file has no table to hold it: not coded."
+notes:
+  - "18.02: five minutes between the end of normal time and extra time."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."
