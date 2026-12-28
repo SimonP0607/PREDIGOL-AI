@@ -1,5 +1,9 @@
 {
   "items": {
+    "moreLeagues": {
+      "title": "Más ligas para seguir",
+      "body": "Entran 43 competiciones: la Serie C de Italia, la Primera Federación de España, la Liga MX Femenil y las ligas de Costa Rica, Honduras, Guatemala y El Salvador, entre otras. Búscalas en «Competiciones» y sigue las tuyas."
+    },
     "whereToWatch": {
       "title": "Dónde ver cada partido",
       "body": "La hora y el canal en Colombia: ESPN, Disney+, DSports, Win Sports… Elige el día, un canal o solo tus equipos. También sale en la página de cada partido."
