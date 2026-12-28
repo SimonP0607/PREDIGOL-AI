@@ -37,3 +37,15 @@ def _every_test_league_reviewed() -> Iterator[None]:
     context.words_reviewed = lambda league_season, group, rows: True  # IA-379: and their tables' words as the review read them
     yield
     context.zones_reviewed, context.words_reviewed = rule, words
+
+
+@pytest.fixture(autouse=True)
+def _no_test_league_kept_quiet() -> Iterator[None]:
+    """IA-617: a test's league takes the next number of its database, which may be the one of a real league whose figure with no price is off
+    (``fbi/outcomecal/leagues.json``). Here none is; the tests of that list put it back."""
+    from fbi.outcomecal import levels
+
+    kept = levels.off
+    levels.off = frozenset
+    yield
+    levels.off = kept

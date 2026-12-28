@@ -28,6 +28,10 @@ goals at 2.5 and both teams to score, a calibrator fitted on every outcome of ev
 that calibrator, when the owner has signed it CHAMPION (``fbi.outcomecal.store.champion``): the same outcomes, without an interval, with basis
 ``champion`` - the web's sentence for it, «PrediGol corrigió la probabilidad del modelo con partidos ya jugados», is true of it.
 
+THE LEVEL OF EACH LEAGUE (IA-617, AD-B15). That calibrator treats every league alike, and the ones of many goals or few come out off. Where the owner has
+signed ``outcome-cal-v2`` (``fbi.outcomecal.levels``) its number takes the place, and with it a reader is also told who wins where no house has a price.
+A figure is not said in a league whose last twelve months are off what it says (``levels.quiet``), whichever version it is of.
+
 The families (plan F10: the goals of each half, the corners and the cards) forecast under a version of their own, ``family-v1``: research,
 uncalibrated, with no interval. This page never mixes them into the forecast above - that reads ``forecast-v1`` and nothing else - and a
 user never gets them: the preview alone gets a section of its own (``families``), and it is null in every other answer.
@@ -60,7 +64,9 @@ from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
 from fbi.market import coherence
 from fbi.market.reader_lines import line_of
+from fbi.outcomecal import levels
 from fbi.outcomecal import store as outcome_store
+from fbi.outcomecal.levels import Bound
 from fbi.outcomecal.store import Stored
 
 VERSION: Final = "forecast-v1"
@@ -88,6 +94,8 @@ NOMARKET_SWITCH: Final = "FBI_FORECAST_NOMARKET_READERS"
 calibrated by the signed CHAMPION of ``outcome-cal-v1`` reach a reader (AD-B11)."""
 NOMARKET: Final = frozenset({("OU", Decimal("2.5")), ("BTTS", Decimal("0"))})
 """The markets and lines AD-B11 passed among the ones a reader sees (``fbi.outcomecal.store.TARGETS``, branch A; a test holds them equal)."""
+NOMARKET_LEVELS: Final = NOMARKET | {("1X2", Decimal("0"))}
+"""IA-617: the ones AD-B15 passed with the level of each league (``fbi.outcomecal.store.TARGETS_LEVELS``; a test holds them equal): who wins too."""
 NEEDS_PRICE: Final = "needs_price"
 """The markets whose stable seal passed AD-B03 v2 (IA-403, measured on 16-dec-2026: 1X2 and total goals at 2.5; both teams to score did not,
 so it keeps the 6-hour rule). A market joins only with its own PASA and the owner's signature."""
@@ -287,18 +295,19 @@ def family_calibrators(conn: Conn, at: datetime) -> tuple[dict[str, tuple[float,
     return _count_champions(conn, at), _family_champions(conn, at)
 
 
-def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, Decimal], Stored]) -> list[dict[str, Any]]:
-    """The newest sets with, in a market of ``NOMARKET`` whose set is uncalibrated for want of any price, the set calibrated by its signed
-    CHAMPION of ``outcome-cal-v1`` when ``champions`` has one (pure). A set is replaced whole: each outcome's probability is the calibrated one,
-    with no interval, ``calibration`` CALIBRATED, ``basis`` champion and the label of a figure corrected without a price; nothing else of the row
-    changes."""
+def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, Decimal], Stored | Bound]) -> list[dict[str, Any]]:
+    """The newest sets with, in a market of ``NOMARKET_LEVELS`` whose set is uncalibrated for want of any price, the set calibrated by its signed
+    CHAMPION when ``champions`` has one (pure): of ``outcome-cal-v2``, tied to the match, or of ``outcome-cal-v1``. A set is replaced whole: each
+    outcome's probability is the calibrated one, with no interval, ``calibration`` CALIBRATED, ``basis`` champion and the label of a figure corrected
+    without a price; nothing else of the row changes. A set stated by another model than the one its calibrator corrects stays as it is."""
     sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
     for r in rows:
         sets.setdefault((str(r["market_key"]), Decimal(r["line"])), []).append(r)
     out: list[dict[str, Any]] = []
     for key, rs in sets.items():
         stored = champions.get(key)
-        if key in NOMARKET and stored is not None and not _calibrated(rs) and all(r["basis"] == NEEDS_PRICE for r in rs):
+        if (key in NOMARKET_LEVELS and stored is not None and _waits_for_a_price(rs)
+                and all(stored.model in (None, r["model_name"]) for r in rs)):
             raw = {str(r["selection"]): float(r["p_model"]) for r in rs}
             total = sum(raw.values())
             if total > 0 and set(raw) == set(stored.selections()):
@@ -310,13 +319,27 @@ def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, D
     return out
 
 
-def _nomarket_champions(conn: Conn, at: datetime) -> dict[tuple[str, Decimal], Stored]:
-    """The signed CHAMPION fit of each market of ``NOMARKET`` known at ``at`` (reading only)."""
-    out: dict[tuple[str, Decimal], Stored] = {}
-    for market, line in NOMARKET:
-        stored = outcome_store.champion(conn, market=market, line=float(line), at=at)
-        if stored is not None:
-            out[(market, line)] = stored
+def _waits_for_a_price(rs: Sequence[Mapping[str, Any]]) -> bool:
+    return any(r["calibration"] != CALIBRATED for r in rs) and all(r["basis"] == NEEDS_PRICE for r in rs)
+
+
+def _nomarket_champions(conn: Conn, fixture_id: int, rows: list[dict[str, Any]], at: datetime) -> dict[tuple[str, Decimal], Stored | Bound]:
+    """What corrects each set of a match that waits for a price (reading only): the signed CHAMPION of ``outcome-cal-v2`` with the level of its
+    league or, while that one is not signed, the one of ``outcome-cal-v1``. Nothing in a league where the figure is off (``levels.quiet``)."""
+    waiting = {key for key in NOMARKET_LEVELS
+               if (rs := [r for r in rows if (str(r["market_key"]), Decimal(r["line"])) == key]) and _waits_for_a_price(rs)}
+    out: dict[tuple[str, Decimal], Stored | Bound] = {}
+    for market, line in sorted(waiting):
+        signed = levels.champion(conn, market=market, line=float(line), at=at)
+        if signed is not None:
+            bound = levels.bind(conn, signed, [fixture_id], at=at).get(fixture_id)
+            if bound is not None:
+                out[(market, line)] = bound
+        elif (market, line) in NOMARKET:
+            stored = outcome_store.champion(conn, market=market, line=float(line), at=at)
+            league = levels.competitions(conn, [fixture_id]).get(fixture_id)
+            if stored is not None and league is not None and not levels.quiet(outcome_store.VERSION, market, float(line), league):
+                out[(market, line)] = stored
     return out
 
 
@@ -327,7 +350,7 @@ WITH last AS (
      WHERE fixture_id = ANY(%(ids)s) AND version = %(version)s AND market_key = '1X2' AND known_at <= %(at)s
      GROUP BY 1
 )
-SELECT x.fixture_id, x.market_key, x.selection, x.p, x.calibration, x.known_at
+SELECT x.fixture_id, x.market_key, x.line, x.selection, x.p, x.calibration, x.known_at, x.basis, x.model_name, x.p_model
   FROM models.match_forecasts x JOIN last l ON l.fixture_id = x.fixture_id AND l.k = x.known_at
  WHERE x.version = %(version)s AND x.market_key = '1X2'
  ORDER BY x.fixture_id, x.id
@@ -355,12 +378,23 @@ def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = 
 
 
 def _likely_rows(conn: Conn, fixture_ids: list[int], at: datetime) -> list[dict[str, Any]]:
-    """The newest result sets (1X2) of the matches, with the stable seal's where ``FBI_FORECAST_SEAL_READERS`` lets a reader get it (IA-404)."""
+    """The newest result sets (1X2) of the matches, with the stable seal's where ``FBI_FORECAST_SEAL_READERS`` lets a reader get it (IA-404) and, in
+    a match with no price, the one corrected with the level of its league once the owner signed it (IA-617)."""
     rows = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at})
-    if not seal_for_readers():
+    if seal_for_readers():
+        sealed = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": SEAL_VERSION, "at": at})
+        rows = with_seal(rows, sealed, key=("fixture_id", "market_key"))
+    if not nomarket_for_readers():
         return rows
-    sealed = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": SEAL_VERSION, "at": at})
-    return with_seal(rows, sealed, key=("fixture_id", "market_key"))
+    sets: dict[int, list[dict[str, Any]]] = {}
+    for r in rows:
+        sets.setdefault(int(r["fixture_id"]), []).append(r)
+    waiting = [fid for fid, rs in sets.items() if _waits_for_a_price(rs)]
+    signed = levels.champion(conn, market="1X2", line=0.0, at=at) if waiting else None
+    if signed is None:
+        return rows
+    bound = levels.bind(conn, signed, waiting, at=at)
+    return [r for fid, rs in sets.items() for r in (with_outcome_cal(rs, {("1X2", Decimal("0")): bound[fid]}) if fid in bound else rs)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -571,8 +605,8 @@ def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, 
     rows = fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": VERSION, "at": at})
     if seal_for_readers():  # IA-404: in a market of SEALED, the stable seal's set when forecast-v1's is not calibrated
         rows = with_seal(rows, fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": SEAL_VERSION, "at": at}))
-    if nomarket_for_readers():  # IA-409: in a market of NOMARKET with no price at all, its signed outcome-cal-v1 champion
-        rows = with_outcome_cal(rows, _nomarket_champions(conn, at))
+    if nomarket_for_readers():  # IA-409, IA-617: in a market with no price at all, its signed champion fitted on every outcome
+        rows = with_outcome_cal(rows, _nomarket_champions(conn, fixture_id, rows, at))
     return rows
 
 

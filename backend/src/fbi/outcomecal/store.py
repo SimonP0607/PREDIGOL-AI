@@ -18,6 +18,9 @@ signature.
 * ``sign``      the owner's CHAMPION or RETIRED on a market and line; a CHAMPION needs a PASA fit, and the database refuses one too.
 * ``champion``  the fit a market and line may use at a moment: the newest fit known by then, if the newest signature by then is CHAMPION.
 
+``outcome-cal-v2`` (IA-617, AD-B15) keeps its fits and its signatures in the same two tables, under its own version: ``TARGETS_LEVELS`` are its markets
+and ``fbi.outcomecal.levels`` its method - the level of each league, and who wins with no price.
+
 Nothing here shows a reader anything: that comes in its own change, behind its own switch, once the owner signs.
 """
 
@@ -41,6 +44,9 @@ from fbi.research.seal_b03 import DAY_TZ
 
 SWITCH: Final = "FBI_OUTCOME_CAL"
 VERSION: Final = oc.VERSION
+VERSION_LEVELS: Final = "outcome-cal-v2"
+"""IA-617: the same figures, corrected with the level of each league (``fbi.outcomecal.levels``)."""
+PROTOCOL_LEVELS: Final = "AD-B15"
 CHAMPION: Final = "CHAMPION"
 RETIRED: Final = "RETIRED"
 PASA: Final = "PASA"
@@ -48,6 +54,8 @@ MEASURED_AT: Final = "2026-12-16T03:15:11+00:00"
 """When AD-B11 was measured (its report's ``measured_at``): the verdict its targets carry."""
 MEASURED_AT_COUNTS: Final = "2026-12-16T05:04:06+00:00"
 """When AD-B14 was measured (its report's ``measured_at``, ``/root/b14.json``): the verdict the targets of branch D carry."""
+MEASURED_AT_LEVELS: Final = "2026-12-28T03:10:51+00:00"
+"""When AD-B15 was measured on the year that judges it: the verdict of its three markets."""
 
 
 def mode() -> str:
@@ -108,11 +116,20 @@ and AD-B14's «PASA (calibrada)» of the same day: D:CORNERS_OU@9.5 and D:YELLOW
 (``docs/owner/IA_410_CORNERS_Y_AMARILLAS_CON_TODOS_LOS_RESULTADOS.md``). AD-B14's «PASA (sin ajuste)» lines have no calibrator to fit."""
 
 
-def target(market: str, line: float) -> Target:
-    for t in TARGETS:
+TARGETS_LEVELS: Final[tuple[Target, ...]] = (
+    Target("A", oc.FORECAST, "OU", 2.5, oc.TRAIN_HOURS_A, oc.FROM_FORECAST, PROTOCOL_LEVELS, PASA, MEASURED_AT_LEVELS),
+    Target("A", oc.FORECAST, "BTTS", 0.0, oc.TRAIN_HOURS_A, oc.FROM_FORECAST, PROTOCOL_LEVELS, PASA, MEASURED_AT_LEVELS),
+    Target("A", oc.FORECAST, "1X2", 0.0, oc.TRAIN_HOURS_A, oc.FROM_FORECAST, PROTOCOL_LEVELS, PASA, MEASURED_AT_LEVELS),
+)
+"""AD-B15's PASA of 28-dic-2026 (``docs/owner/IA_617_LA_CORRECCION_POR_LIGA.md``): total goals at 2.5, both teams to score and who wins, with no price."""
+BY_VERSION: Final[Mapping[str, tuple[Target, ...]]] = {VERSION: TARGETS, VERSION_LEVELS: TARGETS_LEVELS}
+
+
+def target(market: str, line: float, version: str = VERSION) -> Target:
+    for t in BY_VERSION[version]:
         if t.market == market and t.line == line:
             return t
-    raise KeyError(f"{market}@{line:g} is not a market and line AD-B11 or AD-B14 passed with the calibrator")
+    raise KeyError(f"{market}@{line:g} is not a market and line {version} passed its protocol with")
 
 
 def count_measures() -> tuple[str, ...]:
@@ -147,8 +164,12 @@ def known_at_of(at: datetime) -> datetime:
     return oc.cutoff_of(at.astimezone(DAY_TZ).date())
 
 
+def hash_of(ids: Iterable[int]) -> str:
+    return hashlib.sha256(",".join(str(i) for i in sorted(ids)).encode()).hexdigest()
+
+
 def train_hash(obs: Iterable[oc.Obs]) -> str:
-    return hashlib.sha256(",".join(str(i) for i in sorted(o.fixture_id for o in obs)).encode()).hexdigest()
+    return hash_of(o.fixture_id for o in obs)
 
 
 def training(conn: psycopg.Connection[Any], t: Target, *, known_at: datetime,
@@ -189,21 +210,23 @@ RETURNING id
 """
 
 
+def insert(conn: psycopg.Connection[Any], t: Target, *, version: str, method: str, params: Mapping[str, Any], known_at: datetime, fitted_at: datetime,
+           train_from: date | None, train_to: date | None, n_train: int, days_train: int, train_hash: str, code_version: str | None) -> bool:
+    """Write one fit of a version; false when that day already has one. The caller commits."""
+    with conn.cursor() as cur:
+        cur.execute(INSERT_SQL, {
+            "version": version, "branch": t.branch, "source": t.source, "market": t.market, "line": Decimal(str(t.line)), "method": method,
+            "params": json.dumps(params), "known_at": known_at, "fitted_at": max(fitted_at, known_at), "train_from": train_from, "train_to": train_to,
+            "n_train": n_train, "days_train": days_train, "train_hash": train_hash, "verdict": PASA, "protocol": json.dumps(t.stamp),
+            "code_version": code_version})
+        return cur.fetchone() is not None
+
+
 def save(conn: psycopg.Connection[Any], fitted: Sequence[Fitted], *, fitted_at: datetime, code_version: str | None) -> int:
     """Write the fits that exist (a target below its minimum writes nothing); returns how many rows were written. The caller commits."""
-    written = 0
-    with conn.cursor() as cur:
-        for f in fitted:
-            if f.fit is None:
-                continue
-            cur.execute(INSERT_SQL, {
-                "version": VERSION, "branch": f.target.branch, "source": f.target.source, "market": f.target.market,
-                "line": Decimal(str(f.target.line)), "method": f.target.method, "params": json.dumps(f.params()),
-                "known_at": f.known_at, "fitted_at": max(fitted_at, f.known_at), "train_from": f.train_from, "train_to": f.train_to,
-                "n_train": f.fit.n, "days_train": f.fit.days, "train_hash": f.train_hash, "verdict": PASA, "protocol": json.dumps(f.target.stamp),
-                "code_version": code_version})
-            written += cur.fetchone() is not None
-    return written
+    return sum(insert(conn, f.target, version=VERSION, method=f.target.method, params=f.params(), known_at=f.known_at, fitted_at=fitted_at,
+                      train_from=f.train_from, train_to=f.train_to, n_train=f.fit.n, days_train=f.fit.days, train_hash=f.train_hash,
+                      code_version=code_version) for f in fitted if f.fit is not None)
 
 
 SIGN_SQL: Final = """
@@ -218,18 +241,19 @@ SELECT EXISTS (SELECT 1 FROM intel.outcome_calibrators
 """
 
 
-def sign(conn: psycopg.Connection[Any], *, market: str, line: float, role: str, signed_by: str, signature: str, at: datetime) -> int:
-    """The owner's word on a market and line. A CHAMPION needs a PASA fit already written. The caller commits."""
+def sign(conn: psycopg.Connection[Any], *, market: str, line: float, role: str, signed_by: str, signature: str, at: datetime,
+         version: str = VERSION) -> int:
+    """The owner's word on a market and line of a version. A CHAMPION needs a PASA fit already written. The caller commits."""
     if role not in (CHAMPION, RETIRED):
         raise ValueError(f"role {role!r}: CHAMPION or RETIRED")
-    t = target(market, line)
+    t = target(market, line, version)
     with conn.cursor() as cur:
         if role == CHAMPION:
-            cur.execute(PASSED_SQL, {"version": VERSION, "market": t.market, "line": Decimal(str(t.line))})
+            cur.execute(PASSED_SQL, {"version": version, "market": t.market, "line": Decimal(str(t.line))})
             row = cur.fetchone()
             if not row or not row[0]:
                 raise NotPassedError(f"{market}@{line:g}: no fit with the verdict PASA has been written yet")
-        cur.execute(SIGN_SQL, {"version": VERSION, "market": t.market, "line": Decimal(str(t.line)), "role": role,
+        cur.execute(SIGN_SQL, {"version": version, "market": t.market, "line": Decimal(str(t.line)), "role": role,
                                "protocol": json.dumps(t.stamp),
                                "signed_by": signed_by, "signature": signature, "at": at})
         out = cur.fetchone()
@@ -247,6 +271,11 @@ class Stored:
     line: float
     params: Mapping[str, tuple[float, float]]
     known_at: datetime
+
+    @property
+    def model(self) -> str | None:
+        """The model whose reading it corrects: this version corrects whichever the page states."""
+        return None
 
     def selections(self) -> tuple[str, ...]:
         """The outcomes of its market, in the order of the protocol."""
@@ -272,11 +301,17 @@ SELECT c.id, c.market_key, c.line::float8 AS line, c.params, c.known_at
 """
 
 
+def champion_row(conn: psycopg.Connection[Any], *, market: str, line: float, at: datetime, version: str = VERSION) -> dict[str, Any] | None:
+    """The row of the fit ``market``@``line`` of a version may use at ``at``: the newest one known by then, when the newest signature by then is
+    CHAMPION."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(CHAMPION_SQL, {"version": version, "market": market, "line": Decimal(str(line)), "at": at})
+        return cur.fetchone()
+
+
 def champion(conn: psycopg.Connection[Any], *, market: str, line: float, at: datetime) -> Stored | None:
     """The fit ``market``@``line`` may use at ``at``: the newest one known by then, when the newest signature by then is CHAMPION."""
-    with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(CHAMPION_SQL, {"version": VERSION, "market": market, "line": Decimal(str(line)), "at": at})
-        r = cur.fetchone()
+    r = champion_row(conn, market=market, line=line, at=at)
     if r is None:
         return None
     params = {s: (float(v["a"]), float(v["b"])) for s, v in dict(r["params"]).items()}
@@ -296,15 +331,15 @@ SELECT DISTINCT ON (market_key, line) market_key, line::float8 AS line, role, at
 """
 
 
-def status(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
-    """Per target: its newest fit and its role (reading only)."""
+def status(conn: psycopg.Connection[Any], *, version: str = VERSION) -> list[dict[str, Any]]:
+    """Per target of a version: its newest fit and its role (reading only)."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(STATUS_SQL, {"version": VERSION})
+        cur.execute(STATUS_SQL, {"version": version})
         fits = {(r["market_key"], float(r["line"])): dict(r) for r in cur.fetchall()}
-        cur.execute(ROLES_SQL, {"version": VERSION})
+        cur.execute(ROLES_SQL, {"version": version})
         roles = {(r["market_key"], float(r["line"])): dict(r) for r in cur.fetchall()}
     out = []
-    for t in TARGETS:
+    for t in BY_VERSION[version]:
         f, r = fits.get((t.market, t.line)), roles.get((t.market, t.line))
         out.append({"target": f"{t.branch}:{t.market}@{t.line:g}", "last_fit": None if f is None else f["known_at"],
                     "n_train": None if f is None else f["n_train"], "role": None if r is None else r["role"],
@@ -312,6 +347,7 @@ def status(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["BRANCHES", "CHAMPION", "MEASURED_AT", "MEASURED_AT_COUNTS", "PASA", "RETIRED", "SWITCH", "TARGETS", "VERSION", "Fitted",
-           "NotPassedError", "Stored", "Target", "champion", "count_measures", "counts_since", "fit_day", "fit_one", "known_at_of", "mode",
-           "save", "sign", "status", "target", "train_hash", "training"]
+__all__ = ["BRANCHES", "BY_VERSION", "CHAMPION", "DAY_TZ", "MEASURED_AT", "MEASURED_AT_COUNTS", "MEASURED_AT_LEVELS", "PASA", "RETIRED", "SWITCH",
+           "TARGETS", "TARGETS_LEVELS", "VERSION", "VERSION_LEVELS", "Fitted", "NotPassedError", "Stored", "Target", "champion", "champion_row",
+           "count_measures", "counts_since", "fit_day", "fit_one", "hash_of", "insert", "known_at_of", "mode", "save", "sign", "status", "target",
+           "train_hash", "training"]
