@@ -86,7 +86,7 @@ EXTRACTION_LOOKBACK = timedelta(days=1)
 def schedule_points() -> tuple[int, ...]:
     """The scheduled asks a price is judged against: the model windows and, while the book refreshes run, their points."""
     cfg = settings.odds
-    return freshness.schedule(cfg.prematch_windows, refreshes=cfg.book_refresh_enabled)
+    return freshness.schedule(cfg.prematch_windows, refreshes=cfg.book_refresh_enabled, early=cfg.early_enabled)
 
 
 def tolerance() -> int:

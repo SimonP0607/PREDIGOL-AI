@@ -63,7 +63,7 @@ DEFAULT_EMERGENCY_RESERVE = 7_000
 
 
 DEFAULT_LANES: tuple[Lane, ...] = (
-    Lane("directo", 1, 15_000, True, ("live_match_capture", "live_odds_capture"), "Directo"),
+    Lane("directo", 1, 15_000, True, ("live_match_capture", "live_score", "live_odds_capture"), "Directo"),
     Lane("cuotas", 2, 10_000, True, ("odds_capture", "odds_book_refresh", "final_prematch"), "Cuotas"),
     Lane("alineaciones", 3, 1_500, True, ("prematch_lineups", "lineup_watch"), "Alineaciones"),
     Lane("resultados", 4, 1_500, True, ("results_sync", "results_repair", "post_match_detail"), "Resultados"),

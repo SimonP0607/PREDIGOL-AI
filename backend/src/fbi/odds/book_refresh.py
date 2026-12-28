@@ -16,9 +16,14 @@ at once. Nothing the models, the picks, the shadow layer, the families or the pa
   (``OddsRepository.last_asked``) - everything the model pipeline derives is what it would derive without this job.
 
 WHICH MATCHES: those the capture asks (``scripts.capture_odds.UPCOMING_SQL``, the same conditions, pinned by a test) that the
-provider has priced before (an ask with entries, of either table, in the 4 days before kick-off), not started and at least
+provider has priced before (an ask with entries, of either table, in the ``BOOK_LOOKBACK`` before kick-off), not started and at least
 ``MIN_MINUTES_TO_KO`` away. A point is due while its band is open (``freshness.due_point``) and done once the match was asked - by
 the capture or by a refresh - at or after its nominal instant.
+
+BEFORE T-72 H (``FBI_ODDS_EARLY``, BE-154; the owner, 27 Dec 2026: «las cuotas desde que salen»): the same job, from T-14 d, every 12 hours
+and from T-7 d every 6. Nobody has asked for such a match yet, so what says it has prices is the provider's own map
+(``market.odds_mapping_seen``, read every day). These asks are the last in the queue - nearest to kick-off first - and spend the same
+budget; as every ask of this job, the models never see them.
 
 ITS BUDGET, CUT FIRST: at most ``FBI_ODDS_BOOK_DAILY_BUDGET`` requests a UTC day (8,000 by default; what today's runs spent, or
 the book asks recorded today if more), inside the shared daily quota, and never when fewer than ``FBI_ODDS_BOOK_RESERVE`` (6,000)
@@ -47,8 +52,8 @@ from psycopg.rows import dict_row, tuple_row
 
 from fbi.core.clock import now as clock_now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
-from fbi.odds.freshness import due_point, minutes_to, refresh_points
-from fbi.odds.quote_current import LOOKBACK
+from fbi.odds.freshness import FAR_FROM, due_point, minutes_to, refresh_points
+from fbi.odds.quote_current import BOOK_LOOKBACK
 from fbi.providers.base import OddsQuote, RawResponse
 from fbi.providers.quota import ReportedQuota
 
@@ -79,7 +84,9 @@ SELECT f.id, f.provider_fixture_id, f.kickoff_at, f.status_short,
                    AND a.asked_at >= f.kickoff_at - %(lookback)s AND a.asked_at < f.kickoff_at)
         OR EXISTS (SELECT 1 FROM market.book_asks b
                     WHERE b.provider_fixture_id = f.provider_fixture_id AND b.results > 0
-                      AND b.asked_at >= f.kickoff_at - %(lookback)s AND b.asked_at < f.kickoff_at)) AS priced
+                      AND b.asked_at >= f.kickoff_at - %(lookback)s AND b.asked_at < f.kickoff_at)
+        OR (f.kickoff_at > %(early_from)s
+            AND EXISTS (SELECT 1 FROM market.odds_mapping_seen m WHERE m.provider_fixture_id = f.provider_fixture_id))) AS priced
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
@@ -92,7 +99,8 @@ SELECT f.id, f.provider_fixture_id, f.kickoff_at, f.status_short,
  ORDER BY f.kickoff_at, f.id
 """
 """The matches the capture asks (the WHERE of ``scripts.capture_odds.UPCOMING_SQL``, word for word), with their newest ask of
-either table and whether the provider has priced them. The primary keys of both ask tables serve the subqueries."""
+either table and whether the provider has priced them: a later one than ``early_from``, when its map lists it. The primary keys of both ask
+tables serve the subqueries."""
 
 SPENT_SQL = """
 SELECT greatest(
@@ -132,10 +140,10 @@ class RefreshTask:
     minutes_to_ko: int
 
 
-def refresh_only_points(windows: Sequence[int]) -> tuple[int, ...]:
-    """The refresh points the capture does not ask itself: a model window is the capture's, never asked twice."""
+def refresh_only_points(windows: Sequence[int], *, early: bool = False) -> tuple[int, ...]:
+    """The refresh points the capture does not ask itself: a model window is the capture's, never asked twice. ``early``: from T-14 d."""
     model = {int(w) for w in windows}
-    return tuple(p for p in refresh_points() if p not in model)
+    return tuple(p for p in refresh_points(early=early) if p not in model)
 
 
 def plan(candidates: Sequence[Candidate], *, at: datetime, points: Sequence[int], tolerance: int) -> list[RefreshTask]:
@@ -195,8 +203,8 @@ def candidates(conn: psycopg.Connection[Any], *, at: datetime, points: Sequence[
     if not points:
         return []
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(ELIGIBLE_SQL, {"lookback": LOOKBACK, "from": at + timedelta(minutes=MIN_MINUTES_TO_KO),
-                                   "until": at + timedelta(minutes=max(points))})
+        cur.execute(ELIGIBLE_SQL, {"lookback": BOOK_LOOKBACK, "from": at + timedelta(minutes=MIN_MINUTES_TO_KO),
+                                   "until": at + timedelta(minutes=max(points)), "early_from": at + timedelta(minutes=FAR_FROM)})
         return [Candidate(int(r["id"]), int(r["provider_fixture_id"]), r["kickoff_at"], str(r["status_short"] or ""),
                           r["last_asked"], bool(r["priced"])) for r in cur.fetchall()]
 
@@ -346,7 +354,7 @@ async def run_refresh_job(conn: psycopg.Connection[Any], raw_root: Path | str, *
 
     moment = now or clock_now()
     cfg = settings.odds
-    points = refresh_only_points(cfg.prematch_windows)
+    points = refresh_only_points(cfg.prematch_windows, early=cfg.early_enabled)
     report = RefreshReport()
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (LOCK_KEY,))

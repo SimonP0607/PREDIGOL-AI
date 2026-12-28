@@ -24,6 +24,7 @@ huella de modelos sigue en `mc9a7bec97ca`.
 |---|---|---|
 | `FBI_ODDS_BOOK` | apagado | Construye el libro (BE-010). Los refrescos lo necesitan encendido. |
 | `FBI_ODDS_BOOK_REFRESH` | apagado | Refrescos del libro. Solo corren con `FBI_ODDS_BOOK` encendido también. Reiniciar el worker. |
+| `FBI_ODDS_EARLY` | apagado | Desde 14 días antes y no desde el tercero (BE-154, abajo). Solo corre con los dos de arriba encendidos. Reiniciar el worker y la API. |
 | `FBI_ODDS_BOOK_DAILY_BUDGET` | 8000 | Peticiones al día (UTC) como mucho para los refrescos, dentro del cupo compartido. |
 | `FBI_ODDS_BOOK_RESERVE` | 6000 | Los refrescos se cortan si quedan menos de esto más las ventanas de captura de las próximas 24 h, en nuestro cupo o en el que dice el proveedor. Son lo primero que se corta (el seguimiento en vivo para en 3.000). |
 | `FBI_ODDS_EXPLORER` | apagado | La web enseña el explorador nuevo en vez de la página de Cuotas actual (`/auth/me` → `odds_explorer`). Recrear la API. Las rutas de la API responden con él apagado, para verificar antes. |
@@ -45,6 +46,23 @@ las respuestas de los refrescos, que el extractor nunca lee; para que el mismo p
 «Mercados», la ruta `/matches/{id}/markets/catalog` lee entonces el libro (los mismos mercados, claves y números; «desde cuándo»
 es el de la respuesta vigente, como siempre). Con los refrescos apagados, o si el libro aún no tiene filas de ese partido, lee
 como siempre. Sin cambio de datos ni de migración; se deshace apagando `FBI_ODDS_BOOK_REFRESH` y recreando la API.
+
+## Desde que salen, y no desde tres días antes (`FBI_ODDS_EARLY`, BE-154)
+
+Orden del dueño del 28-dic-2026, para aprovechar las peticiones que la fuente nos deja cada día. La fuente pone precio a algunos partidos
+semanas antes: ese día, 185 partidos seguidos entre 3 y 14 días vista ya tenían cuotas según su propio mapa, y el lector no veía ninguna hasta
+el tercer día.
+
+* **Qué hace.** El mismo trabajo de los refrescos pregunta también cada 12 horas desde 14 días antes y cada 6 desde 7 días antes, hasta las
+  72 horas. Solo por los partidos que el mapa de la fuente (`market.odds_mapping_seen`, se lee a diario) dice que ya tienen cuotas.
+* **Qué ve el lector.** Los precios en la página de cada partido, con la hora de su última lectura. La página «Cuotas» sigue enseñando de hoy a
+  pasado mañana.
+* **Qué no cambia.** Los modelos, los picks y su precio de apertura siguen con sus seis capturas desde las 72 horas: estas respuestas solo van al
+  libro, como las de los demás refrescos (`tests/integration/test_odds_early_db_be154.py`). Tampoco cuentan como lectura de una ventana en las
+  auditorías de la captura (`fbi.truth.freshness.price_state`).
+* **Qué cuesta.** Entre 600 y 1.500 peticiones más al día, dentro del tope de los refrescos (8.000), y las últimas de la cola: primero va lo que
+  empieza antes.
+* **Vuelta atrás.** Apagarlo. Los precios ya leídos se quedan en el libro hasta que el partido termina; a las 72 horas todo es como antes.
 
 ## Comprobarlo sin tocar nada
 

@@ -66,6 +66,10 @@ class OddsCaptureSettings(BaseSettings):
     BE-011: ``fbi.odds.book_refresh``). OFF by default, read like ``FBI_ODDS_BOOK``, and it runs only while the book is on too:
     a refresh nobody builds a book from would only spend quota. What it asks goes to RAW and ``market.book_asks``, never to
     anything the models, the picks or the parlay read; the worker needs a restart to read it."""
+    odds_early: str = Field(default="0")
+    """``FBI_ODDS_EARLY`` (BE-154): the book refreshes also ask from T-14 d, as soon as the provider's map says a match has prices
+    (``fbi.odds.freshness.early_points``), and not only from T-72 h. OFF by default, read like ``FBI_ODDS_BOOK``, and it runs only while
+    the refreshes do. The models, the picks and the parlay's own series keep their six captures: nothing of it reaches them."""
     odds_book_daily_budget: int = Field(default=8000, ge=0)
     """``FBI_ODDS_BOOK_DAILY_BUDGET``: the most requests the book refreshes may spend in a UTC day. They are counted in the
     shared daily quota (``raw.provider_quota``) like every request, and this budget comes on top of it."""
@@ -83,6 +87,11 @@ class OddsCaptureSettings(BaseSettings):
         """The book refreshes run: ``FBI_ODDS_BOOK_REFRESH`` AND ``FBI_ODDS_BOOK`` on. The freshness rule
         (``fbi.odds.freshness``) expects their points only then."""
         return self.book_enabled and self.odds_book_refresh.strip().lower() in ON
+
+    @property
+    def early_enabled(self) -> bool:
+        """The refreshes ask from T-14 d: ``FBI_ODDS_EARLY`` while they are on (BE-154)."""
+        return self.book_refresh_enabled and self.odds_early.strip().lower() in ON
 
     @field_validator("odds_prematch_windows")
     @classmethod

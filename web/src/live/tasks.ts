@@ -14,6 +14,7 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "results_sync",
     "results_repair",
     "live_match_capture",
+    "live_score",
     "lineup_watch",
     "prematch_lineups",
     "post_match_detail",

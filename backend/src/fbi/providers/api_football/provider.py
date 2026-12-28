@@ -242,6 +242,13 @@ class ApiFootballProvider:
         response = await self._client.get("/fixtures", {"ids": "-".join(str(i) for i in ids)})
         return list(iter_fixture_details(response.body)), _raw(response)
 
+    async def fetch_live_fixtures(self) -> RawResponse:
+        """Every match in play in the world, in ONE request: status, minute, score and events (no statistics, line-ups or players).
+
+        The body is NOT written to the RAW store: it only says which matches to read (``fbi.ingestion.live_score``), and everything that is
+        stored of them comes from that read."""
+        return _raw(await self._client.get("/fixtures", {"live": "all"}, persist=False))
+
     async def fetch_standings(self, *, league_id: int, season: int) -> tuple[list[StandingRef], RawResponse]:
         response = await self._client.get("/standings", {"league": league_id, "season": season})
         return list(iter_standings(response.body)), _raw(response)

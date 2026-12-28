@@ -97,6 +97,7 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "source_credibility_shadow": timedelta(minutes=15),
     "live_odds_capture": timedelta(minutes=10),
     "live_match_capture": timedelta(minutes=10),
+    "live_score": timedelta(minutes=10),
     "prematch_lineups": timedelta(minutes=10),
     "lineup_watch": timedelta(minutes=10),
     "odds_capture": timedelta(minutes=45),
