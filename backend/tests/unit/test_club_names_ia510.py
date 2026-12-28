@@ -21,10 +21,11 @@ def test_a_club_is_told_by_the_name_its_league_lists(provider_team_id: int, says
 
 def test_the_second_reading_is_in_the_list() -> None:
     names = club_names.read()
-    assert len(names) == 85 and len({n.name for n in names.values()}) == 85  # IA-516: nine more, Colombia's with their accents
+    assert len(names) == 235 and len({n.name for n in names.values()}) == 234  # IA-516, IA-609: with their accents; Atlético FC is of two countries
     womens = {n.provider_says: n.name for n in names.values() if n.provider_says.endswith(" W")}
     assert womens == {"Chicago Red Stars W": "Chicago Stars W", "La Equidad W": "Internacional de Bogotá W", "Lyon W": "OL Lyonnes W",
-                      "Kansas City W": "Kansas City Current W"}
+                      "Kansas City W": "Kansas City Current W", "Atletico Madrid W": "Atlético de Madrid W", "Edf Logrono W": "Logroño United W",
+                      "FC Levante Badalona W": "Badalona W", "Granad. Tenerife W": "Costa Adeje Tenerife W"}
 
 
 def test_no_word_is_left_typed_in_capitals() -> None:

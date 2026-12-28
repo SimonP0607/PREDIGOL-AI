@@ -17,6 +17,7 @@ import type {
   FormatPlace,
   FormatStep,
   FormatTable,
+  FormatVia,
 } from "@/lib/api/v1/types_competition_format";
 import { setLocale } from "@/lib/i18n";
 import { FormatTab } from "./FormatTab";
@@ -723,6 +724,35 @@ describe("the tab", () => {
     expect(out.indexOf("Su campeón juega")).toBeLessThan(out.indexOf("Se desciende a"));
     expect(out).toContain("<p>Según su reglamento de 2026, leído el 20 nov 2026.</p>");
     expect(out).toContain("Organiza</dt>");
+  });
+
+  test("what it leads to and PrediGol does not follow goes by its name in the page's language (UX-556)", async () => {
+    const to = (via: FormatVia, name: string) => ({
+      via,
+      competition: { id: null, name, country: null },
+    });
+    const data = format([table(["Regular Season"])], {
+      links: [
+        to("winner", "Algerian Super Cup"),
+        to("winner", "Superpuchar Polski"),
+        to("qualification", "UEFA Women's Europa Cup"),
+        to("relegation", "Cypriot Second Division"),
+        to("relegation", "Regionalliga"),
+      ],
+    });
+    const es = await html(data);
+    for (const name of [
+      "Supercopa de Argelia",
+      "Supercopa de Polonia",
+      "Copa de Europa femenina de la UEFA",
+      "Segunda División",
+      "Regionalliga",
+    ])
+      expect(es).toContain(`>${name}</span>`);
+    setLocale("en");
+    const en = await html(data);
+    expect(en).toContain(">Algerian Super Cup</span>");
+    expect(en).toContain(">Polish Super Cup</span>");
   });
 
   test("a season opened before its regulation is read says so, and its changes are still to come", async () => {

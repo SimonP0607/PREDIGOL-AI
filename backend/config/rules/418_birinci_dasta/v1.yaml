@@ -1,0 +1,68 @@
+# I Liqa of Azerbaijan (provider league 418 «Birinci Dasta»), season 2026/27 (provider season 2026). Əsasnamə of the PFL for the Premyer
+# Liqa, the Azerbaijan Cup, the reserve league and the I Liqa, season 2026-2027, approved on 16-07-2026: arts. 3.4, 3.7-3.11, 5.2-5.3,
+# 8.1-8.2. Parameters only; the text is not reproduced.
+# Ten clubs meet three times. The order of level clubs is the Premyer Liqa's (419_premyer_liqa/v1.yaml): wins first.
+# Its second place plays for promotion against the 11th of the Premyer Liqa: that match is under the provider's league 419.
+schema: competition-rules/1
+league_id: 418
+competition: Birinci Dasta
+country: Azerbaijan
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Peşəkar Futbol Liqası (PFL, Professional Football League of Azerbaijan)
+    title: Azərbaycan Premyer Liqası, Azərbaycan Kuboku, Əvəzedicilər Liqası və I Liqa yarışlarının 2026-2027-ci illər mövsümünün Əsasnaməsi
+    url: https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 3.4, 3.7-3.11, 5.2-5.3, 8.1-8.2
+    edition: approved on 16-07-2026
+tournaments:
+  - key: season
+    name: I Liqa
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 27
+        ranking:
+          tiebreakers:
+            - {criterion: wins, note: "art. 8.2, all matches"}
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "art. 8.2: the matches between the clubs level"}
+            - h2h_goal_difference
+            - {criterion: disciplinary_points, note: "art. 8.2: fewest, players and officials; yellow 1, sent off for two yellows 2, direct red 3"}
+            - {criterion: lots, note: "art. 8.2"}
+          h2h: {mode: once}
+          note: "Art. 8.2 gives one order, for the table while the season is played and for the final one."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "arts. 3.4, 8.1"}
+          - {kind: promotion, from: 1, to: 1, target: Premyer Liqa, note: "art. 3.4; if it gets no licence, the best placed club that has one"}
+          - {kind: playoff_place, from: 2, to: 2, target: Play-off with the 11th of the Premyer Liqa, note: "arts. 3.4, 3.11: one match on neutral ground, filed under the provider's league 419"}
+          - {kind: relegation_playoff, from: 9, to: 9, target: Play-off with the 2nd of the II Liqa, note: "arts. 3.10, 3.11"}
+          - {kind: relegation, last: 1, target: II Liqa, note: "art. 3.9: the last"}
+        note: "Arts. 3.7-3.8: ten clubs, three rounds, 27 matchdays; the home side of the third round is drawn."
+      - key: playoff
+        name: Play-off for the I Liqa
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "9th of the I Liqa v 2nd of the II Liqa (art. 3.10); one match on a neutral ground set by the PFL, the nominal home side drawn (art. 3.11)"
+        note: "The winner plays in the I Liqa next season, the loser in the II Liqa (art. 3.11). Label as the provider used it in 2025/26 (Şimal 2-1 Qaradağ Lökbatan)."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 8.2 does not say whether the matches between the clubs level are counted again among those still level once they have separated some of them; coded as once."
+notes:
+  - "Art. 3.10: a club that is not last and gets no licence goes down besides the last; the play-off is then not played and as many clubs come up from the II Liqa."
+  - "Art. 5.2: a club expelled before half of its matches loses all its results; later, the matches left count 3-0 for its opponents. Art. 5.3: a match lost by decision counts 0-3, or its own score when the margin is already three goals or more."

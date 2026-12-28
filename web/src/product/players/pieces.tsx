@@ -41,6 +41,17 @@ export function Pill({
   );
 }
 
+interface Option {
+  value: string;
+  label: string;
+}
+
+const choice = (o: Option) => (
+  <option key={o.value} value={o.value}>
+    {o.label}
+  </option>
+);
+
 /** A filter: the pill says what is chosen and, over it, the native list (a wheel on a phone). */
 export function PillSelect({
   label,
@@ -48,6 +59,7 @@ export function PillSelect({
   value,
   on,
   options,
+  groups = [],
   onChange,
   testId,
   disabled = false,
@@ -59,7 +71,9 @@ export function PillSelect({
   text: string;
   value: string;
   on: boolean;
-  options: readonly { value: string; label: string }[];
+  options: readonly Option[];
+  /** The rest of a long list, each part under its name. */
+  groups?: readonly { label: string; options: readonly Option[] }[];
   onChange: (value: string) => void;
   testId: string;
   disabled?: boolean;
@@ -89,10 +103,11 @@ export function PillSelect({
         data-testid={testId}
         className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-card text-base text-foreground opacity-0 disabled:cursor-default"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
+        {options.map(choice)}
+        {groups.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.options.map(choice)}
+          </optgroup>
         ))}
       </select>
     </span>

@@ -1,0 +1,82 @@
+# Barclays Women's Super League 2 (provider league 699 «Women's Championship», England; Tier 2), season 2026/27. The FA Rules 2026-27, Section 22
+# Women's Football Pyramid Regulations, reg. 5.7; WSL Football Handbook 2026/27, Section A definitions of the Play-Off Matches and Section C
+# Competition Rule 12, which orders the two divisions alike. Parameters only; the text is not reproduced.
+# 12 clubs, home and away: 22 matches. The 1st goes up; the 2nd meets the 3rd and the winner meets the 13th of the WSL; the last two go down.
+# The PDFs were read as text through a page reader, which gives the first 120,000 characters of a document: of the Handbook, up to Section C
+# Rule 2. Rule 12 is taken from the reading of 22-12-2026 coded for league 44, with the date and the SHA-256 of that day.
+schema: competition-rules/1
+league_id: 699
+competition: Women's Super League 2
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: partial
+  note: "The provider words the 1st and the 2nd «Promotion - WSL», the second one as a play-off, and the last two «Relegation»: the 3rd, who plays the same play-off, has no words."
+  tables:
+    - {labels: ["Championship League Women"], teams: 12, places: {"1": promotion, "2-3": promotion_playoff, "11-12": relegation}}
+sources:
+  - publisher: The Football Association
+    title: Rules of The Association 2026-27, Section 22 Women's Football Pyramid Regulations
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: reg. 5.7 (Tier 1 and Tier 2; Tier 2 and Tier 3)
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: WSL Football Handbook 2026/27, Section C Competition Rules
+    url: https://images.wslfootball.com/image/private/fl_attachment/prd/doplpjdgwvlpe5xxhzym.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the two divisions
+    articles: "Section A definitions (Play-Off Match 1 and 2); Competition Rules 12.1-12.6"
+    sha256: d419a98a5ec6f6ce51702ec54dcdcdb20cc871ea514248468bf36c23ce6762a6
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: The 2026-27 Fixtures Are Out
+    url: https://www.wslfootball.com/news/the-2026-27-fixtures-are-out
+    published: 2026-07-30
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, the dates and the play-off matches
+tournaments:
+  - key: season
+    name: Women's Super League 2 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - {criterion: official_decision, note: "12.3.4: the better 'playing record' in the league matches between two clubs (not defined further); then 12.3.5: deciding match or matches at a neutral venue when a position must be settled"}
+          note: "Rule 12.3 ranks the end-of-season table; it says nothing different for the table during the season."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: Women's Super League (Tier 1), note: "reg. 5.7: if it seeks promotion and meets the Tier 1 requirements; otherwise the 2nd goes up, and then the 3rd"}
+          - {kind: playoff_place, from: 2, to: 3, conditional: true, target: "Play-Off Match 1 (2nd v 3rd); its winner meets the 13th of the WSL for a place in Tier 1", note: "reg. 5.7: not played if one of the first three does not seek or meet the Tier 1 requirements"}
+          - {kind: relegation, from: 11, to: 12, conditional: true, target: FA Women's National League (Tier 3), note: "reg. 5.7: the 11th and below; one or both stay if too few clubs of Tier 3 seek and meet the Tier 2 requirements"}
+        note: "4-6 September 2026 to 8-9 May 2027."
+      - key: playoff_match_1
+        name: Play-Off Match 1
+        format: knockout
+        rounds: ["Semi-finals", "Promotion Play-offs*", "Play-offs*"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          level: []
+          seeding: "2nd v 3rd"
+        note: "Weekend of 22-23 May 2027. Label expected, not yet used by the provider. The winner meets the 13th of the WSL on 29-30 May (Play-Off Match 2), a match of league 44, where the provider filed the one of 2025/26."
+gaps:
+  - topic: tiebreak
+    reason: "Rule 12.3.4 ranks two clubs by their 'better playing record' in head-to-head league matches without saying how (points, goal difference); it and the deciding match of 12.3.5 are left to the terminal official_decision."
+  - topic: playoff
+    reason: "Who is at home in Play-Off Match 1 and what decides it if it ends level are in the Handbook's Competition Rules (8.2.7 and 8.8, read for Play-Off Match 2 of league 44), out of reach of the reader used here: not stated."
+  - topic: promotion
+    reason: "Every promotion and play-off depends on the clubs that seek Tier 1 and meet its requirements, decided by WSL Football at its discretion (reg. 5.7): never certified from the table."

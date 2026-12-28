@@ -5,6 +5,7 @@ import { t, translateOr } from "@/lib/i18n";
 import { toNumber } from "@/lib/i18n/format";
 import type { PlayerLine } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
+import { tableLabel } from "@/product/shared/rounds";
 import type { MatchCtx } from "./context";
 import { notPlayed, ratedPlayers, seasonRows } from "./model";
 import { CalendarBlock } from "./CalendarBlock";
@@ -19,6 +20,7 @@ import { MatchVizSection } from "./stats/MatchVizSection";
 import { useMatchVizSwitches, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
 import { CoverageStats } from "./stats/CoverageStats";
+import { captionLabels } from "./tableLabel";
 import {
   Block,
   CenterSection,
@@ -128,7 +130,9 @@ function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
               {h?.table || a?.table ? (
                 <p className="-mt-2 text-caption text-subtle-foreground">
                   {t("match.standings.tableOf", {
-                    table: [...new Set([h?.table, a?.table].filter(Boolean))].join(" · "),
+                    table: captionLabels(rows, ctx.match.competition.name)
+                      .map(tableLabel)
+                      .join(" · "),
                   })}
                 </p>
               ) : null}

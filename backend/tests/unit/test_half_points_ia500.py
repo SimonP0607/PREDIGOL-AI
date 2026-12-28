@@ -186,5 +186,5 @@ def test_the_card_says_that_only_half_of_the_points_count() -> None:
     assert {p.phase: p.halved for p in summary.phases if p.carries} == {"Play-off": "up", "Play-out": "up"}
     assert cd.HALF_WORDS["up"] == "la mitad de los puntos, redondeada hacia arriba,"
     others = [f.path for f in rl.library().files if any(p.halved is not None for _t, p in f.rules.phases())]
-    assert others == ["283_liga_i/v1.yaml"], "the only league read that still halves its points"
+    assert others == ["146_super_league_women/v1.yaml", "283_liga_i/v1.yaml", "310_superliga_albania/v1.yaml"], "IA-610: and Belgium's women and Albania"
     assert date(2026, 12, 22) == answer().rules.sources[0].checked_at

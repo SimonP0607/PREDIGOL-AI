@@ -3,6 +3,9 @@
  * matches not yet over - each with its sources and how certain it is -, together by match, the reader's own first, each match whole and
  * each player once. One row chooses a topic, the same ones a match's Noticias have; a search with its filters (maqueta 10) looks over
  * every news item there is. Read only: GET /news, behind FBI_NEWS_FEED. Without items it says so: nothing is filled in.
+ *
+ * Over them, while FBI_NEWS_V2 is on, «Actualidad» (UX-552): the news of football that is of no match - a signing, a coach who goes, a
+ * sanction -, the few that are worth stopping for (IA-585). With them the page opens; without them it is the one it was.
  */
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -11,16 +14,22 @@ import { ChevronRight, Newspaper } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import type { NewsFeed } from "@/lib/api/v1/types_news";
+import type { StoryCard } from "@/lib/api/v1/types_stories";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
+import { useDebounced } from "@/lib/useDebounced";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { Block, LeadCard, Legend, MatchNewsCard, SearchBox, Timeline } from "./FrontParts";
 import { SectionChips } from "./SectionChips";
 import { type Entry, type Section, byMatch, each, leadOf, stamp, topicsOf } from "./front";
 import { t as tf } from "./frontText";
-import { type NewsTopic, TOPICS, topicOf } from "./news";
+import { type NewsTopic, TOPICS, ownHeadline, topicOf } from "./news";
+import { type StoryLine, headlineOf } from "./stories";
+import { StoriesBlock, StoryLead, StoryList } from "./StoryParts";
+import { t as ts } from "./storyText";
+import { useStoriesFront, useStoryList } from "./useStories";
 import {
   type Find,
   EMPTY_FIND,
@@ -86,15 +95,18 @@ function Matches({ items, now }: { items: readonly Entry[]; now: number }) {
 function Front({
   pages,
   suggested,
+  opened,
   now,
 }: {
   /** The news as they came, a page of matches at a time: another page goes under the ones being read, and moves none of them. */
   pages: ReadonlyArray<readonly Entry[]>;
   /** The reader follows nothing: what the matches carry as followed is not theirs. */
   suggested: boolean;
+  /** The news of football opened the page already. */
+  opened: boolean;
   now: number;
 }) {
-  const lead = leadOf(pages.flat());
+  const lead = opened ? null : leadOf(pages.flat());
   const split = (own: boolean) =>
     pages
       .map((page) =>
@@ -162,13 +174,61 @@ function TopicView({
   );
 }
 
+/** Whether a match's news is one of the stories the page tells over the matches: the server gives both the same title. */
+export function toldAbove(e: Entry, stories: ReadonlyArray<StoryCard | null>): boolean {
+  const own = ownHeadline(e.item);
+  return own !== null && stories.some((c) => c && headlineOf(c)?.text === own);
+}
+
+/** The stories of a search or of the reader's teams, over the matches' news. */
+function GeneralFound({ lines, now }: { lines: readonly StoryLine[]; now: number }) {
+  if (lines.length === 0) return null;
+  return (
+    <Block title={ts("stories.title")} testId="news-general-found">
+      <StoryList lines={lines} now={now} wide />
+    </Block>
+  );
+}
+
+/** The news of football further back than the front page goes. */
+const BACK_DAYS = 14;
+
+/** «Actualidad» on its own: the ones of the front page and, under them, the ones before. */
+function General({ front, now }: { front: ReturnType<typeof useStoriesFront>; now: number }) {
+  const since = `${new Date(now - BACK_DAYS * 864e5).toISOString().slice(0, 10)}T00:00:00Z`;
+  const list = useStoryList({ since });
+  const shown = new Set([front.lead, ...front.rest].map((c) => c?.id));
+  const before = list.lines.filter((l) => !shown.has(l.id));
+  return (
+    <div className="flex flex-col gap-4" data-testid="news-general-section">
+      {front.lead ? <StoryLead card={front.lead} now={now} /> : null}
+      {front.rest.length > 0 ? <StoryList lines={front.rest} now={now} wide /> : null}
+      {before.length > 0 ? <StoryList lines={before} now={now} wide /> : null}
+      {list.more ? (
+        <button
+          type="button"
+          onClick={list.more}
+          disabled={list.loading}
+          className={buttonVariants({ variant: "secondary", block: true })}
+          data-testid="news-general-older"
+        >
+          {ts("stories.older")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function NewsFeedPage() {
   const open = useAuth().user?.news_feed === true;
+  const front = useStoriesFront();
+  const general = front.lead !== null || front.rest.length > 0;
   const [mine, setMine] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [find, setFind] = useState<Find>(EMPTY_FIND);
   const [section, setSection] = useState<Section>("all");
   const finding = isFinding(find, mine);
+  const filters = activeCount(find, mine);
   const own = !finding && section === "mine";
   const q = useInfiniteQuery({
     queryKey: ["v1", "news-feed", "match", own],
@@ -180,7 +240,7 @@ export function NewsFeedPage() {
     refetchInterval: 5 * 60_000,
   });
   // a search, a filter or a topic looks over every match, not over the ones on the page
-  const topic = section === "all" || section === "mine" ? null : section;
+  const topic = section === "all" || section === "mine" || section === "general" ? null : section;
   const looking = finding || topic !== null;
   const all = useQuery({
     queryKey: ["v1", "news-feed", "whole", mine],
@@ -189,19 +249,28 @@ export function NewsFeedPage() {
     staleTime: 5 * 60_000,
   });
   const feed = q.data?.pages[0]?.data ?? null;
-  const pages = (q.data?.pages ?? []).map((p) => each(p.data?.items ?? []));
+  // a story the server carried to a team's next match too is told once, over the matches
+  const pages = (q.data?.pages ?? []).map((p) =>
+    each(p.data?.items ?? []).filter((e) => !toldAbove(e, [front.lead, ...front.rest])),
+  );
   const loaded = pages.flat();
   const everything = each(all.data ?? []);
   const items = looking ? everything : loaded;
+  // of a text alone: a filter is of a match's news
+  const text = useDebounced(find.query.trim(), 300);
+  const byText = finding && filters === 0 && text.length > 1;
+  const found = useStoryList(byText ? { q: text } : null);
   const source = looking ? all : q;
   const now = Date.now();
   const hits = findEntries(everything, find, now);
   const facets = facetsOf(everything, find, now);
-  const filters = activeCount(find, mine);
   const follows =
-    own || (feed?.suggested === false && loaded.some((e) => e.match.followed !== null));
+    own ||
+    front.mine.length > 0 ||
+    (feed?.suggested === false && loaded.some((e) => e.match.followed !== null));
   const chips = [
     { key: "all", label: t("match.news.topics.all") },
+    ...(general ? [{ key: "general", label: ts("stories.title") }] : []),
     ...(follows ? [{ key: "mine", label: tf("newsfront.sections.mine") }] : []),
     ...TOPICS.filter((x) => x === topic || topicsOf(loaded).some((y) => y.topic === x)).map(
       (x) => ({ key: x, label: t(`match.news.topics.${x}`) }),
@@ -209,13 +278,20 @@ export function NewsFeedPage() {
   ];
   const left = (feed?.matches ?? 0) - new Set(loaded.map((e) => e.match.fixture_id)).size;
   const wider = find.range !== "all" ? widerRange(items, find, now) : null;
+  const none = (
+    <EmptyState
+      icon={<Newspaper aria-hidden className="h-6 w-6" />}
+      title={t(mine ? "match.newsFeed.emptyFilter" : "match.newsFeed.empty")}
+      body={t("match.newsFeed.emptyBody")}
+    />
+  );
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4" data-testid="news-feed">
       <PageTitle
         title={finding ? tf("newsfront.find.title") : t("match.newsFeed.title")}
         subtitle={
           <>
-            {t("match.newsFeed.subtitle")}{" "}
+            {general ? ts("stories.subtitle") : t("match.newsFeed.subtitle")}{" "}
             {q.dataUpdatedAt > 0 ? (
               <span className="whitespace-nowrap" data-testid="news-updated">
                 {tf("newsfront.updated", { when: formatRelative(q.dataUpdatedAt, now) })}
@@ -266,67 +342,90 @@ export function NewsFeedPage() {
               {t("match.newsFeed.mineSuggested")}
             </p>
           ) : null}
-          {source.isPending ? (
+          {section === "general" && !finding ? (
+            <General front={front} now={now} />
+          ) : source.isPending || front.pending ? (
             <SkeletonCards count={3} />
-          ) : source.isError ? (
-            <ErrorState error={source.error} onRetry={() => void source.refetch()} />
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={<Newspaper aria-hidden className="h-6 w-6" />}
-              title={t(mine ? "match.newsFeed.emptyFilter" : "match.newsFeed.empty")}
-              body={t("match.newsFeed.emptyBody")}
-            />
-          ) : finding ? (
-            hits.length === 0 ? (
-              <NoResults
-                query={find.query}
-                find={find}
-                widen={widenings(items, find, now)}
-                onChange={setFind}
-                onClear={() => {
-                  setFind(cleared(find));
-                  setMine(false);
-                }}
-              />
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <ResultsLine entries={hits} />
-                  <SortToggle value={find.sort} onChange={(sort) => setFind({ ...find, sort })} />
-                </div>
-                <Timeline entries={hits} now={now} />
-                {wider && find.range !== "all" ? (
-                  <ExpandRange
-                    range={find.range}
-                    to={wider.to}
-                    count={wider.count}
-                    onExpand={() => setFind({ ...find, range: wider.to })}
-                  />
-                ) : null}
-              </>
-            )
           ) : (
             <>
-              {topic ? (
-                <TopicView topic={topic} items={items} now={now} />
-              ) : (
-                <Front pages={pages} suggested={feed?.suggested !== false} now={now} />
-              )}
-              {q.hasNextPage && !topic ? (
-                <button
-                  type="button"
-                  onClick={() => void q.fetchNextPage()}
-                  disabled={q.isFetchingNextPage}
-                  data-testid="news-feed-more"
-                  className={buttonVariants({ variant: "secondary", block: true })}
-                >
-                  {tf("newsfront.matches.more", { count: left })}
-                </button>
+              {finding ? (
+                <GeneralFound lines={found.lines} now={now} />
+              ) : section === "all" ? (
+                <StoriesBlock lead={front.lead} rest={front.rest} now={now} />
+              ) : section === "mine" ? (
+                <GeneralFound lines={front.mine} now={now} />
               ) : null}
-              <Legend />
-              <p className="px-1 text-caption text-muted-foreground" data-testid="news-footer">
-                {tf("newsfront.footer")}
-              </p>
+              {source.isError ? (
+                <ErrorState error={source.error} onRetry={() => void source.refetch()} />
+              ) : finding ? (
+                hits.length > 0 ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <ResultsLine entries={hits} />
+                      <SortToggle
+                        value={find.sort}
+                        onChange={(sort) => setFind({ ...find, sort })}
+                      />
+                    </div>
+                    <Timeline entries={hits} now={now} />
+                    {wider && find.range !== "all" ? (
+                      <ExpandRange
+                        range={find.range}
+                        to={wider.to}
+                        count={wider.count}
+                        onExpand={() => setFind({ ...find, range: wider.to })}
+                      />
+                    ) : null}
+                  </>
+                ) : found.lines.length > 0 ? null : items.length === 0 ? (
+                  none
+                ) : (
+                  <NoResults
+                    query={find.query}
+                    find={find}
+                    widen={widenings(items, find, now)}
+                    onChange={setFind}
+                    onClear={() => {
+                      setFind(cleared(find));
+                      setMine(false);
+                    }}
+                  />
+                )
+              ) : items.length === 0 ? (
+                none
+              ) : (
+                <>
+                  {topic ? (
+                    <TopicView topic={topic} items={items} now={now} />
+                  ) : (
+                    <Front
+                      pages={pages}
+                      suggested={feed?.suggested !== false}
+                      opened={section === "all" && front.lead !== null}
+                      now={now}
+                    />
+                  )}
+                  {q.hasNextPage && !topic ? (
+                    <button
+                      type="button"
+                      onClick={() => void q.fetchNextPage()}
+                      disabled={q.isFetchingNextPage}
+                      data-testid="news-feed-more"
+                      className={buttonVariants({ variant: "secondary", block: true })}
+                    >
+                      {tf("newsfront.matches.more", { count: left })}
+                    </button>
+                  ) : null}
+                </>
+              )}
+              {finding ? null : (
+                <>
+                  <Legend />
+                  <p className="px-1 text-caption text-muted-foreground" data-testid="news-footer">
+                    {tf("newsfront.footer")}
+                  </p>
+                </>
+              )}
             </>
           )}
         </>

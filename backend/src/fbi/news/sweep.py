@@ -240,7 +240,7 @@ SELECT t.id, t.name, t.short_name, t.country, t.is_national, bool_or(p.women) AS
 BIG: Final = frozenset({39, 140, 135, 78, 61, 128, 71, 262, 239})
 """The first divisions whose clubs the press names with no country: England, Spain, Italy, Germany, France, Argentina, Brazil, Mexico and Colombia."""
 SQUAD_SQL: Final = """
-SELECT m.team_id, m.provider_player_id, coalesce(m.player_id, p.id) AS player_id, m.player_name, p.name, p.firstname, p.lastname
+SELECT m.team_id, m.provider_player_id, coalesce(m.player_id, p.id) AS player_id, m.player_name, p.name, p.firstname, p.lastname, p.nationality
   FROM core.squad_members m LEFT JOIN core.players p ON p.provider_player_id = m.provider_player_id
  WHERE m.team_id = ANY(%(teams)s) AND m.provider_player_id IS NOT NULL
  ORDER BY m.team_id, m.provider_player_id
@@ -347,6 +347,8 @@ class Player:
     provider_id: int
     team_id: int
     name: str
+    country: str | None = None
+    """The one his record gives («Colombia»); None when it gives none."""
 
 
 def _is_he(person: str, row: Mapping[str, Any]) -> bool:
@@ -361,19 +363,19 @@ def player_in(rows: Sequence[Mapping[str, Any]], person: str) -> Player | None:
     """The one player of these squads a name says, or None (nobody, or two)."""
     rows = [r for r in rows if _is_he(person, r)]
     people: dict[int, mentions.Candidate] = {}
-    own: dict[int, tuple[int | None, int, str]] = {}
+    own: dict[int, tuple[int | None, int, str, str | None]] = {}
     for r in rows:
         pid = int(r["provider_player_id"])
         first_last = f"{r.get('firstname') or ''} {r.get('lastname') or ''}".strip()
         names = tuple(dict.fromkeys(str(n).strip() for n in (r.get("name"), r.get("player_name"), first_last) if n and str(n).strip()))
         if names and pid not in people:
             people[pid] = mentions.Candidate("PLAYER", pid, int(r["team_id"]), names, "", ("squad",))
-            own[pid] = (None if r.get("player_id") is None else int(r["player_id"]), int(r["team_id"]), names[0])
+            own[pid] = (None if r.get("player_id") is None else int(r["player_id"]), int(r["team_id"]), names[0], r.get("nationality"))
     found = {m.who.id for m in mentions.mentions_in(person, mentions.Catalogue.of(people.values()))}
     if len(found) != 1:
         return None
     pid = next(iter(found))
-    return Player(own[pid][0], pid, own[pid][1], own[pid][2])
+    return Player(own[pid][0], pid, own[pid][1], own[pid][2], own[pid][3])
 
 
 def weight_of(conn: psycopg.Connection[Any], player: Player | None, *, at: datetime) -> news_reader.Weight:
@@ -400,6 +402,11 @@ class Named:
     def known(self) -> bool:
         """Whether PrediGol knows anybody the page is about."""
         return bool(self.teams) or self.player is not None
+
+    @property
+    def colombian(self) -> bool:
+        """Whether the player it is about is Colombian, wherever he plays (IA-611): what Luis Díaz tells of his life is news of here, and not of Germany."""
+        return self.player is not None and countries.canonical(self.player.country or "") == countries.canonical(classify.COLOMBIA)
 
 
 MEETING_SQL: Final = """
@@ -492,7 +499,7 @@ def named(conn: psycopg.Connection[Any], e: general.Entry, world: World, *, at: 
 # ── the stories that are open ────────────────────────────────────────────────────────────────────────────────────────────────
 
 OPEN_SQL: Final = """
-SELECT s.story_key, s.headline_es, s.first_seen_at, s.status, s.status_reason, s.decided_by
+SELECT s.story_key, s.headline_es, s.first_seen_at, s.status, s.status_reason, s.decided_by, s.country
   FROM (SELECT DISTINCT ON (story_key) * FROM news.stories
          WHERE story_key IN (SELECT story_key FROM news.stories WHERE at >= %(since)s AND at <= %(at)s AND story_key LIKE %(prefix)s)
          ORDER BY story_key, version DESC) s
@@ -508,10 +515,10 @@ KNOWN_TIERS: Final = OFFICIAL_TIERS | {"media", "journalist"}
 
 
 def told_by(host: str, tier: str, e: general.Entry, *, own_words: bool, right: bool, against: bool = False, accused: bool = False,
-            known_subject: bool = True, in_calendar: bool = False) -> general.Told:
+            known_subject: bool = True, in_calendar: bool = False, colombian: bool = False, looked: bool = True) -> general.Told:
     """The page as the rules of a story read it."""
     return general.Told(general.outlet_of(host), e, tier in OFFICIAL_TIERS, own_words, right, tier in KNOWN_TIERS, against, publisher_of(host), accused,
-                        known_subject, in_calendar)
+                        known_subject, in_calendar, colombian, looked)
 
 
 @dataclass(slots=True)
@@ -523,6 +530,7 @@ class Story:
     headline: str | None = None
     """The headline it shows now, so that it stays while no page states the news more firmly."""
     status: str = "activa"
+    country: str | None = None
 
 
 def entry_of(claim: str, attributes: Mapping[str, Any]) -> general.Entry:
@@ -549,10 +557,11 @@ def open_stories(conn: psycopg.Connection[Any], *, at: datetime) -> list[Story]:
         a = r["attributes"] or {}
         told = told_by(str(r["source_domain"] or ""), str(r["source_tier"]), entry_of(str(r["claim"]), a), own_words=not a.get("copied"),
                        right=bool(a.get("headline_right")), against=bool(a.get("against")), accused=bool(a.get("accused")),
-                       known_subject=not a.get("nobody_known"), in_calendar=bool(a.get("match_id")))
+                       known_subject=not a.get("nobody_known"), in_calendar=bool(a.get("match_id")), colombian=bool(a.get("colombian")),
+                       looked=bool(a.get("check_version")))
         s = out.get(key)
         if s is None:
-            out[key] = Story(key, [told], heads[key]["first_seen_at"], moment, heads[key]["headline_es"], str(heads[key]["status"]))
+            out[key] = Story(key, [told], heads[key]["first_seen_at"], moment, heads[key]["headline_es"], str(heads[key]["status"]), heads[key]["country"])
         else:
             s.pages.append(told)
             s.newest_at = max(s.newest_at, moment)
@@ -660,7 +669,8 @@ def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, l
         a |= {"check_version": general.CHECK_VERSION, "headline_right": stood.right, **({"against": True} if stood.against else {}),
               **({"accused": True} if stood.accused else {}), **stood.faults}
     if who is not None:
-        a |= {**({} if who.known else {"nobody_known": True}), **({} if who.meeting is None else {"match_id": who.meeting})}
+        a |= {**({} if who.known else {"nobody_known": True}), **({} if who.meeting is None else {"match_id": who.meeting}),
+              **({"colombian": True} if who.colombian else {})}
     published = page.published
     return evidence.EvidenceIn(
         fixture_id=None, team_id=None, kind=KIND.get(str(e.type), "news"), claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
@@ -673,7 +683,7 @@ def shown(s: Story, *, country: str | None) -> bool:
     club. One that has it keeps it: a headline does not come and go with the next page - unless that page contradicts it (``general.disputed``)."""
     if general.disputed(s.pages):
         return False
-    return bool(s.headline) or general.worth_a_headline(s.pages, colombian=country == classify.COLOMBIA)
+    return bool(s.headline) or general.worth_a_headline(s.pages, colombian=country == classify.COLOMBIA or any(p.colombian for p in s.pages))
 
 
 def lead_of(s: Story, *, country: str | None) -> general.Shown | None:
@@ -725,7 +735,8 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     ours = general.own_words(e, title=page.title, text=page.text)
     report.counts["words_too_near_the_page"] += int(not ours)
     told = told_by(page.host, evidence.tier_of(conn, page.host), e, own_words=ours, right=stood.right, against=stood.against,
-                   accused=stood.accused, known_subject=who.known, in_calendar=who.meeting is not None)
+                   accused=stood.accused, known_subject=who.known, in_calendar=who.meeting is not None, colombian=who.colombian,
+                   looked=stood.outcome is not None)
     story = home_of(e, stories, moment=moment)
     is_new = story is None
     if story is None:
@@ -736,9 +747,10 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     level = general.weight(general.type_of(pages), general.certainty(pages), player=player)
     _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who), at=at)
     report.counts["told_new" if created else "told_again"] += 1
-    grown = Story(story.key, pages, story.first_seen_at, max(story.newest_at, moment), story.headline, story.status)
     teams = [t for t, _ in who.teams]
-    row = story_row(grown, key=story.key, at=at, country=country_of(pages, teams, world), world=world, named_teams=teams)
+    country = country_of(pages, teams, world)
+    grown = Story(story.key, pages, story.first_seen_at, max(story.newest_at, moment), story.headline, story.status, country)
+    row = story_row(grown, key=story.key, at=at, country=country, world=world, named_teams=teams)
     if is_new:
         report.counts[f"story_{store.write_story(conn, row).outcome}"] += 1
         stories.append(grown)
@@ -758,6 +770,20 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
         report.counts["page_of_a_disputed_story"] += 1
     elif ours and story.status == "activa":
         tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report, accused=stood.accused)
+
+
+def said_again(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: datetime, report: Report) -> None:
+    """The open stories no page of this sweep told: their words, by the rules of today. A rule that changes - who tells a headline, which stories are
+    striking (IA-611) - reaches the ones of these days too, and not only those of the next ones. What is the same writes nothing."""
+    for s in stories:
+        if s.status != "activa":
+            continue
+        lead = lead_of(s, country=s.country)
+        words = {"headline_es": None, "headline_en": None, "summary_es": None, "summary_en": None, "text_version": None} if lead is None else {
+            "headline_es": lead.headline, "headline_en": lead.headline_en, "summary_es": lead.claim, "summary_en": lead.claim_en,
+            "text_version": general.VERSION}
+        if (written := store.revise_story(conn, s.key, at=at, written_by=VERSION, **words).outcome) != "unchanged":
+            report.counts[f"said_again_{written}"] += 1
 
 
 # ── the sweep ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -854,16 +880,10 @@ def others_of(page: Page, e: general.Entry, told: Sequence[tuple[Page, general.E
     return list(found.items())[:general.MAX_OTHERS]
 
 
-def _look(conn: psycopg.Connection[Any], told: Sequence[tuple[Page, general.Entry]], *, stories: Sequence[Story], at: datetime, check: Call, report: Report,
-          settle: Callable[[], None]) -> list[Stood]:
-    """The second look, on the pages whose words a story could show; the others stand as they were read and never lead. What does not stand is remembered
-    and dropped; a page whose check did not come is neither - the next sweep reads it again."""
-    out: list[Stood] = []
-    for p, e in told:
-        if not general.may_lead(e):
-            remember(conn, p, "news", at=at)
-            out.append(Stood(p, e))
-    ahead = [(p, e) for p, e in told if general.may_lead(e)]
+def _checks(conn: psycopg.Connection[Any], ahead: Sequence[tuple[Page, general.Entry]], *, told: Sequence[tuple[Page, general.Entry]], stories: Sequence[Story],
+            at: datetime, check: Call, report: Report, settle: Callable[[], None]) -> list[general.Check | None]:
+    """The check of each page, in their order; None for one whose check did not come: the money stopped it, or the answer did not have it."""
+    out: list[general.Check | None] = []
     for start in range(0, len(ahead), general.PER_CALL):
         batch = {f"C{i}": x for i, x in enumerate(ahead[start:start + general.PER_CALL], start=1)}
         piece = caps.piece_allows(READ_PIECE, spent_reading(conn, at=at))
@@ -882,28 +902,74 @@ def _look(conn: psycopg.Connection[Any], told: Sequence[tuple[Page, general.Entr
             report.counts[f"look_{outcome.error or 'wrong_shape'}"] += 1
             if outcome.error == "over_budget":
                 break
+        report.counts["look_missing"] += sum(cid not in checks for cid in batch) if checks is not None else 0
+        out += [None if checks is None else checks.get(cid) for cid in batch]
+    return out + [None] * (len(ahead) - len(out))
+
+
+def _worth_a_look(conn: psycopg.Connection[Any], told: Sequence[tuple[Page, general.Entry]], *, whom: Mapping[str, Named], stories: Sequence[Story],
+                  world: World, at: datetime) -> list[tuple[Page, general.Entry]]:
+    """The pages the second look is worth its money for (``general.needs_a_look``), each with the open story it joins and the other pages of this sweep."""
+    as_told = {p.key: told_by(p.host, evidence.tier_of(conn, p.host), e, own_words=True, right=True, known_subject=whom[p.key].known,
+                              in_calendar=whom[p.key].meeting is not None, colombian=whom[p.key].colombian, looked=False) for p, e in told}
+    out: list[tuple[Page, general.Entry]] = []
+    for p, e in told:
+        story = home_of(e, stories, moment=p.published if p.published is not None and p.published <= at else at)
+        others = [*(story.pages if story is not None else ()), *(as_told[q.key] for q, x in told if q.key != p.key and general.same_story(e, x))]
+        pages = [*others, as_told[p.key]]
+        colombian = country_of(pages, [t for t, _ in whom[p.key].teams], world) == classify.COLOMBIA or any(x.colombian for x in pages)
+        if general.needs_a_look(as_told[p.key], others, shown=story is not None and bool(story.headline), colombian=colombian):
+            out.append((p, e))
+    return out
+
+
+def _look(conn: psycopg.Connection[Any], told: Sequence[tuple[Page, general.Entry]], *, ahead: Sequence[tuple[Page, general.Entry]], stories: Sequence[Story],
+          at: datetime, check: Call, report: Report, settle: Callable[[], None]) -> list[Stood]:
+    """The second look, on the pages ``ahead``: those whose words a story could show. The others stand as they were read and never lead. What does not stand
+    is remembered and dropped; a page whose check did not come is neither - the next sweep reads it again. One told again in other words because ours followed
+    the page too closely (``general.told_again``) is looked at once more, as the new text it is: it shows those words when they stand, and none when they do not."""
+    out: list[Stood] = []
+    keys = {p.key for p, _ in ahead}
+    for p, e in told:
+        if p.key not in keys:
+            report.counts["look_not_needed_yet"] += int(general.may_lead(e))
+            remember(conn, p, "news", at=at)
+            out.append(Stood(p, e))
+    looked: list[tuple[Page, general.Entry, general.Check, general.Outcome, general.Entry]] = []
+    again: dict[str, general.Entry] = {}
+    for (p, e), c in zip(ahead, _checks(conn, ahead, told=told, stories=stories, at=at, check=check, report=report, settle=settle), strict=True):
+        if c is None:
             continue
-        for cid, (p, e) in batch.items():
-            c = checks.get(cid)
-            if c is None:
-                report.counts["look_missing"] += 1
-                continue
-            outcome_of, words = general.after_look(e, c, title=p.title, text=p.text, seen=at.date())
+        outcome_of, words = general.after_look(e, c, title=p.title, text=p.text, seen=at.date())
+        if outcome_of not in ("stands", "put_right", "headline_wrong"):
             report.counts[f"look_{outcome_of}"] += 1
-            stands = outcome_of in ("stands", "put_right", "headline_wrong")
-            remember(conn, p, "news" if stands else outcome_of, at=at)
-            if stands:
-                against = c.others == "contradict"
-                report.counts["look_against_another"] += int(against)
-                faults = {} if outcome_of == "stands" else {"headline_fault": c.headline_fault, "sentence_fault": c.sentence_fault,
-                                                            "headline_first": e.headline if words.headline != e.headline else None,
-                                                            "claim_first": e.claim if words.claim != e.claim else None}
-                lowered = words.hook != e.hook
-                report.counts["look_less_striking"] += int(lowered)
-                more = {"others_fault": c.others_fault if against else None, "hook_first": e.hook if lowered else None,
-                        "hook_doubt": c.hook_why if lowered else None, "left_open": c.left_open}
-                report.counts["look_accused"] += int(c.accused)
-                out.append(Stood(p, words, outcome_of, {k: v[:300] for k, v in (*faults.items(), *more.items()) if v}, against, c.accused))
+            remember(conn, p, outcome_of, at=at)
+            continue
+        looked.append((p, e, c, outcome_of, words))
+        if (new := general.told_again(words, c, title=p.title, text=p.text, seen=at.date())) is not None:
+            again[p.key] = new
+    retold = [(p, again[p.key]) for p, *_ in looked if p.key in again]
+    second = dict(zip((p.key for p, _ in retold), _checks(conn, retold, told=told, stories=stories, at=at, check=check, report=report, settle=settle), strict=True))
+    for p, e, c, outcome_of, words in looked:
+        if (new_check := second.get(p.key)) is not None:
+            outcome_2, words_2 = general.after_look(again[p.key], new_check, title=p.title, text=p.text, seen=at.date())
+            good = outcome_2 in ("stands", "put_right") and general.own_words(words_2, title=p.title, text=p.text)
+            report.counts["told_again_stands" if good else "told_again_does_not"] += 1
+            if good:
+                outcome_of, words = "put_right", words_2
+        report.counts[f"look_{outcome_of}"] += 1
+        remember(conn, p, "news", at=at)
+        against = c.others == "contradict"
+        report.counts["look_against_another"] += int(against)
+        faults = {} if outcome_of == "stands" else {"headline_fault": c.headline_fault, "sentence_fault": c.sentence_fault,
+                                                    "headline_first": e.headline if words.headline != e.headline else None,
+                                                    "claim_first": e.claim if words.claim != e.claim else None}
+        lowered = words.hook != e.hook
+        report.counts["look_less_striking"] += int(lowered)
+        more = {"others_fault": c.others_fault if against else None, "hook_first": e.hook if lowered else None,
+                "hook_doubt": c.hook_why if lowered else None, "left_open": c.left_open}
+        report.counts["look_accused"] += int(c.accused)
+        out.append(Stood(p, words, outcome_of, {k: v[:300] for k, v in (*faults.items(), *more.items()) if v}, against, c.accused))
     return out
 
 
@@ -954,17 +1020,18 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
             new.append(p)
     told = _read(conn, new, at=at, call=call or read, report=report, settle=settle)
     stories = open_stories(conn, at=at)
+    world = world_of(conn, at=at) if told else World.of(())
+    whom = {p.key: named(conn, e, world, at=at) for p, e in told}
+    ahead = _worth_a_look(conn, told, whom=whom, stories=stories, world=world, at=at)
     settle()
-    kept = _look(conn, told, stories=stories, at=at, check=check or look, report=report, settle=settle)
+    kept = _look(conn, told, ahead=ahead, stories=stories, at=at, check=check or look, report=report, settle=settle)
     settle()
-    if not kept:
-        return report
-    world = world_of(conn, at=at)
+    before = {s.key: len(s.pages) for s in stories}
     for x in sorted(kept, key=lambda x: (x.page.published or at, x.page.url)):
         e = x.entry
         try:
             with conn.transaction():
-                who = named(conn, e, world, at=at)
+                who = whom[x.page.key]
                 if of_another_time(conn, e, who, at=at):
                     report.counts["of_another_time"] += 1
                     remember(conn, x.page, "old", at=at)
@@ -976,11 +1043,12 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
         except (psycopg.Error, ValueError) as exc:  # one page never loses the others
             report.counts[f"failed_{type(exc).__name__}"] += 1
             log.warning("news.sweep_page_failed", host=x.page.host, error=type(exc).__name__)
+    said_again(conn, [s for s in stories if before.get(s.key) == len(s.pages)], at=at, report=report)
     settle()
     return report
 
 
 __all__ = ["BIG", "EVERY", "KEEP", "KNOWN_TIERS", "NEAR", "READ_PIECE", "SEARCH_PIECE", "STORY_PREFIX", "SWITCH", "VERSION", "Named", "Page", "Player",
            "Report", "Stood", "Story", "World", "already_read", "country_of", "due", "entry_of", "evidence_of", "for_match", "home_of", "keep", "lead_of",
-           "may_search", "mode", "named", "next_match", "open_stories", "others_of", "page_of", "player_in", "remember", "run", "shown", "side_of", "spent",
+           "may_search", "mode", "named", "next_match", "open_stories", "others_of", "page_of", "player_in", "remember", "run", "said_again", "shown", "side_of", "spent",
            "spent_reading", "story_row", "tell_match", "told_by", "weight_of", "world_of"]

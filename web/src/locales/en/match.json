@@ -47,6 +47,8 @@
       "round_of_32": "Round of 32",
       "play_offs": "Play-offs",
       "relegation_round": "Relegation round",
+      "winners_stage": "Title play-off",
+      "losers_stage": "Second play-off",
       "championship_round": "Championship round",
       "qualifying_round": "Qualifying round",
       "preliminary_round": "Preliminary round",
@@ -320,7 +322,8 @@
     "source": "Updated {when}.",
     "seasonLine_one": "{count} match · {starts} starts",
     "seasonLine_other": "{count} matches · {starts} starts",
-    "after": "Who was missing"
+    "after": "Who was missing",
+    "toldBy": "according to {source}"
   },
   "lineups": {
     "title": "Line-ups",
@@ -634,10 +637,7 @@
     "title": "Without a bookmaker price",
     "PRICE_PENDING": "No odds yet: they come out from 3 days before the match.",
     "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
-    "NOT_COVERED": "There are no odds available for this competition.",
-    "model": "PrediGol's forecast, not yet checked against the bookmakers: {selection} {probability} · PrediGol's odds {fair}.",
-    "minOdds": "At {min} or more at your bookmaker, the bet would carry the value our rule asks for.",
-    "notAPick": "Not a pick and not a bookmaker's price: no model has beaten the market yet."
+    "NOT_COVERED": "There are no odds available for this competition."
   },
   "providerPrediction": {
     "title": "External forecast",
@@ -1134,7 +1134,8 @@
     },
     "football": {
       "caveat": "It is what is most likely, not a recommendation."
-    }
+    },
+    "refreshing": "It is being updated with the latest."
   },
   "understand": {
     "pick": "{selection}: PrediGol gives it a {model} probability and the market, {market}{gap}.",
@@ -1703,7 +1704,17 @@
       "info": "Without saying if he plays"
     },
     "readAt": "Read at {source}",
-    "newTab": ", opens in a new tab"
+    "newTab": ", opens in a new tab",
+    "confirmedBy": {
+      "official": "by an official source",
+      "list": "by the match list",
+      "media": "by two outlets or more"
+    },
+    "confirmedWhy": {
+      "official": "An official source says so, with its date, or the official line-up of the match.",
+      "list": "The official list of the match does not name him.",
+      "media": "Two independent outlets or more tell it."
+    }
   },
   "catalog": {
     "featured": "Highlights",

@@ -20,6 +20,7 @@ import type { PlayerSummary } from "@/lib/api/v1/types_center";
 import type { SeasonSort } from "@/lib/api/v1/types_seasonplayers";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
+import { t as tc } from "@/product/competitions/text";
 import { countryFromEnglish, countryLabel } from "@/product/matches/country";
 import { ApiText } from "@/product/shared/ApiText";
 import { FilterSheet } from "@/product/shared/FilterSheet";
@@ -33,6 +34,7 @@ import { playersHubApi, type HubFilters } from "./hubApi";
 import {
   countedLists,
   filterPlayers,
+  hubChoices,
   hubCompetitions,
   hubLists,
   nationalityChoices,
@@ -60,6 +62,8 @@ function nationLabel(english: string): string {
 function competitionLabel(c: CompetitionSummary): string {
   return [countryLabel(c.country, c.country_code), c.name].filter(Boolean).join(" · ");
 }
+
+const option = (c: CompetitionSummary) => ({ value: String(c.id), label: competitionLabel(c) });
 
 const gone = (error: unknown) => error instanceof LiveApiError && error.status === 404;
 
@@ -255,6 +259,7 @@ export function PlayersHub({
   const comps = useQuery(live.competitions);
   const favorites = useQuery({ ...live.favorites, enabled: auth.user?.role === "USER" });
   const options = useMemo(() => hubCompetitions(comps.data?.data ?? []), [comps.data]);
+  const listed = useMemo(() => hubChoices(options, competitionLabel), [options]);
   const mine = favorites.data?.leagues.find((l) => options.some((c) => c.id === l.id));
   const chosen =
     options.find((c) => c.id === search.c) ??
@@ -357,7 +362,11 @@ export function PlayersHub({
             text={chosen ? competitionLabel(chosen) : t("playershub.filters.competition")}
             value={chosen ? String(chosen.id) : ""}
             on={chosen !== undefined}
-            options={options.map((c) => ({ value: String(c.id), label: competitionLabel(c) }))}
+            options={listed.first.map(option)}
+            groups={listed.regions.map((g) => ({
+              label: tc(`competitions.directory.region.${g.region}`),
+              options: g.items.map(option),
+            }))}
             onChange={(v) => {
               setNationality(null);
               onSearch({ c: Number(v) });

@@ -42,9 +42,11 @@
     "count": "{n} jugadores",
     "shirt": "Número {n}",
     "none": "La nómina de este equipo no está disponible.",
-    "note": "Nómina actual. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media de sus partidos, de 1 a 10.",
+    "note": "Nómina actual. Las cifras son de esta temporada con el equipo, sin amistosos.",
+    "noteRating": "La valoración es la media de sus partidos, de 1 a 10.",
     "noteNames": "Nómina actual. Cobertura limitada: no hay cifras por jugador de esta competición.",
-    "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos. La valoración es la media, de 1 a 10.",
+    "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos.",
+    "notePlayedRating": "La valoración es la media, de 1 a 10.",
     "wide": {
       "apps": "Partidos",
       "minutes": "Minutos",
@@ -55,7 +57,6 @@
   },
   "absences": {
     "title": "Quién falta en el próximo partido",
-    "none": "Por ahora no falta nadie.",
     "source": "Revisado {when}.",
     "hint": "Toca un jugador para ver el motivo."
   },

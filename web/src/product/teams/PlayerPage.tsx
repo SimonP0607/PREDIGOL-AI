@@ -44,6 +44,7 @@ import {
   formSummary,
   heightLabel,
   latestSeasonRows,
+  moves,
   playedMatches,
   ratingOf,
   transferType,
@@ -55,6 +56,7 @@ import {
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import {
   figureOf,
+  mostSay,
   isAll,
   keeperPoints,
   ratioOf,
@@ -338,15 +340,15 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         ? ["shots", "onTarget"]
         : [];
   const wait = coming.map((key) => ({ key, value: null }));
-  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»; nor how many
-  // matches he played in a league that mostly does not tell who did (UX-385)
+  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero», no «valoración —»
+  // (UX-558); nor how many matches he played in a league that mostly does not tell who did (UX-385)
   const figures: Array<{ key: string; value: string | null }> = [
     ...(s.apps !== null
       ? [
           { key: "apps", value: fmtInt(s.apps) },
           { key: "starts", value: fmtInt(s.starts) },
           { key: "minutes", value: fmtInt(s.minutes) },
-          { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
+          ...(rating !== null ? [{ key: "rating", value: localFixed(rating, 1) }] : []),
         ]
       : []),
     // a goalkeeper's own four (UX-358): his goals and shots would be four zeros
@@ -508,9 +510,9 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const sheets = usePlayerSheetAll(playerId);
   const every = sheets.data?.data ?? null;
   const all = every && isAll(every) && every.matches.length > 0 ? every : null;
-  // without one sheet of the provider among them (UX-379), his minutes and his goals: a chart of shots would be empty
+  // without the provider's sheet of most of them (UX-379, UX-558), his minutes and his goals: a chart of shots would be empty
   const latest = all ? shotPoints(all, n) : null;
-  const shots = latest?.some((p) => p.shots !== null) ? latest : null;
+  const shots = latest && mostSay(latest, (p) => p.shots) ? latest : null;
   // what came to his goal, in place of the shots he does not take (UX-358)
   const goal = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
   const kept = goal?.some((p) => p.saves !== null || p.conceded !== null) ? goal : null;
@@ -905,7 +907,7 @@ function StatsTab({
 }
 
 function Transfers({ d }: { d: PlayerDetail }) {
-  const rows = (d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out);
+  const rows = moves((d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out));
   if (rows.length === 0) return <None text={t("playerprofile.transfersNone")} />;
   return (
     <ol className="space-y-2.5" data-testid="player-transfers">

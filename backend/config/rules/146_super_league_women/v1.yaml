@@ -1,0 +1,106 @@
+# Lotto Women's Pro League, the Super League until 2025/26 (provider league 146 «Super League Women», Belgium), season 2026/27. KBVB Bondsreglement,
+# Boek P (Pro League) section 2.3.1, arts. P7.114-P7.118, and Boek B title 7, arts. B7.22 and B7.42; the Pro League's page on the season.
+# 8 clubs, three meetings (21 matches); then the first four play the Kampioenen Play-off and the others Play-off 2, home and away (6 matches), all
+# with half their points, rounded up. The title and the European places come from the Kampioenen Play-off. Parameters only; the text is not reproduced.
+# The documents were read as text through a page reader, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 146
+competition: Women's Pro League
+country: Belgium
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: none
+  note: "The provider writes no words on the eight places. The first four go to the Kampioenen Play-off, told as the next phase of the league; its 3rd goes to the Women's Europa Cup, which has no word of its own here. Nothing is told of Play-off 2: in 2025/26 the provider worded its last place «Relegation», and with eight clubs the table sends nobody down (P7.118). The labels of the two groups are the styles the provider used in 2024/25 and 2025/26, of its tables and of its rounds."
+  tables:
+    - {labels: ["Regular Season"], teams: 8, places: {"1": title, "2-4": next_phase}}
+    - {labels: ["*Championship Group", "*Championship Round", "*Winners Stage"], teams: 4, places: {"1": title, "2": champions_league}}
+    - {labels: ["*Relegation Group", "*Relegation Round", "*Losers Stage"], teams: 4, places: {}}
+sources:
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek P - Pro League
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_P_proleague.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (version in force)
+    articles: "arts. P1.1, P7.114-P7.118 (pp. 76-78)"
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek B, Titel 7 - Competities
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_B_Titel_7_Competities.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27 (version in force), all the competitions of the KBVB
+    articles: arts. B7.2, B7.22, B7.42
+  - publisher: Pro League
+    title: Lotto Women's Pro League maakt zich op voor seizoen 2026-2027
+    url: https://www.proleague.be/nieuws/lotto-womens-pro-league-maakt-zich-op-voor-seizoen-2026-2027
+    checked_at: 2026-12-27
+    applies_to: "season 2026/27, and the places of 2027/28 it gives"
+    articles: "8 clubs, 21 matchdays, the points halved; two places in the Women's Champions League and one in the Women's Europa Cup"
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 10, Belgium: CH RU N3"
+tournaments:
+  - key: season
+    name: Women's Pro League 2026/27
+    title: champions_playoff
+    phases:
+      - key: regular
+        name: Kampioenschap
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 8
+        schedule: other
+        matches_per_team: 21
+        ranking:
+          tiebreakers:
+            - {criterion: wins, note: "art. B7.42 1°"}
+            - goal_difference
+            - goals_for
+            - away_wins
+            - away_goal_difference
+            - away_goals_for
+            - {criterion: playoff, when: complete, note: "art. B7.42 7°: a test match"}
+          note: "P7.115 has a final ranking after 21 matches and gives no order of its own: B7.42, whose criteria rank the table over the matches played and at the end."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: Kampioenen Play-off, note: "P7.114 2°, P7.116"}
+          - {kind: next_phase, from: 5, to: 8, target: Play-off 2, note: "P7.114 3°, P7.117"}
+        note: "P7.115: each pair home and away in the first 14 matches and once more in the last 7."
+      - key: champions_playoff
+        name: Kampioenen Play-off
+        format: league
+        rounds: ["Winners Stage*", "Championship Round - *", "Championship Group - *"]
+        teams: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        carries: [regular]
+        halved: {odd: up, matches: true}
+        ranking: &playoff
+          tiebreakers:
+            - {criterion: exact_points, note: "P7.116, P7.117: the half point given by the rounding is taken off first"}
+            - {criterion: prior_phase_rank, note: "then, still level on points, the better placed at the end of the regular season"}
+          note: "The clubs start with half the points of the regular season, a half rounded up; its matches, wins and goals are all kept in the table. The order is that of the ranking after the six matches; the articles say nothing of it before."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: Kampioen van België, note: "P7.116"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: UEFA Women's Champions League, note: "P7.116: the champion has Belgium's first place abroad and the others follow in order; the Pro League's page and UEFA's list give two here, in the qualifying rounds"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: UEFA Women's Europa Cup, note: "the third place, in its qualifying rounds"}
+        note: "«Winners Stage» is the provider's label of 2025/26 and «Championship Round - *» the one of 2024/25 (12 matches); the other is kept in case it changes."
+      - key: playoff_2
+        name: Play-off 2
+        format: league
+        rounds: ["Losers Stage*", "Lower Table Round - *", "Relegation Round - *", "Relegation Group - *"]
+        teams: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        carries: [regular]
+        halved: {odd: up, matches: true}
+        ranking: *playoff
+        note: "«Losers Stage» is the provider's label of 2025/26 and «Lower Table Round - *» the one of 2024/25 (12 matches); the others are kept in case it changes. No place of it gives anything this season (see gaps)."
+gaps:
+  - topic: relegation
+    reason: "P7.118 sends the last of Play-off 2 down to the 1ste nationale, but not while every club gets its licence and the league has fewer than ten; and a club refused its licence goes down in place of the last. With eight clubs no place of the table sends anybody down: it is not a zone, and only a licence can do it."
+  - topic: continental
+    reason: "P7.116 gives the places abroad in the order of the Kampioenen Play-off without saying how many: three, by the Pro League's page and UEFA's provisional list. Never certified from the table."

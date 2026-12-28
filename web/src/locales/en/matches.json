@@ -108,6 +108,7 @@
   },
   "national": {
     "women": "Women",
+    "club": "Women",
     "under": "U{n}"
   },
   "tournament": {
@@ -154,6 +155,11 @@
     "uefa_europa_cup_women": "UEFA Women's Europa Cup",
     "premier_league_international_cup": "Premier League International Cup (U21)",
     "uae_qatar_super_cup": "UAE-Qatar Super Cup"
+  },
+  "common": {
+    "cup": "{country} Cup",
+    "super_cup": "{country} Super Cup",
+    "league_cup": "{country} League Cup"
   },
   "domestic": {
     "albania": {

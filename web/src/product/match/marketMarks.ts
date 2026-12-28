@@ -2,10 +2,11 @@
  * AP-P08: the one line PrediGol says under a market - «PrediGol 57 % · Casas 51 % · Últimos 20: 7 veces» - read from the
  * marks the API already sends for it (C-14: `market_probs`), never calculated here. It speaks of the selection PrediGol rates
  * highest in the market (the main line of a line market); a market the model does not cover says what the houses and the
- * history say, and nothing of PrediGol. «Estimación preliminar» goes with a model figure that is not calibrated. Pure.
+ * history say, and nothing of PrediGol, of the option the houses find likeliest (UX-533). «Estimación preliminar» goes with a model figure that is not calibrated. Pure.
  */
 import { present } from "@/lib/api/v1/types_intelligence";
 import type { MarketMarks, SelectionMarks } from "@/lib/api/v1/types_stats";
+import { toNumber } from "@/lib/i18n/format";
 import type { MarketView } from "./marketCatalog";
 
 export interface MarkLine {
@@ -57,15 +58,15 @@ export function markLine(
     (s) => at === null || Math.abs(rowLine(view, s) - at) < 1e-6 || view.lines === null,
   );
   const pool = here.length ? here : m.selections;
-  let top: SelectionMarks | null = null;
-  for (const s of pool) {
-    const better =
-      !top ||
-      rank(s) > rank(top) ||
-      (rank(s) === rank(top) &&
-        (present(s.implied)?.pct ?? -1) > (present(top.implied)?.pct ?? -1));
-    if (better) top = s;
-  }
+  // the likeliest: by PrediGol; else by the houses; else, where nobody gives a chance - the exact scores -, the one that pays least
+  const price = (s: SelectionMarks) =>
+    toNumber(main?.cells[view.columns.findIndex((c) => c.selection === s.selection)]?.odds) ??
+    Infinity;
+  const likelier = (a: SelectionMarks, b: SelectionMarks) =>
+    rank(b) - rank(a) ||
+    (present(b.implied)?.pct ?? -1) - (present(a.implied)?.pct ?? -1) ||
+    (price(a) === price(b) ? 0 : price(a) - price(b));
+  const top = [...pool].sort(likelier)[0];
   if (!top) return null;
   const model = present(top.model);
   const implied = present(top.implied);

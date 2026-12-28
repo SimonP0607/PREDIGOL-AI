@@ -11,6 +11,7 @@ import type { SearchHit } from "@/lib/api/v1/types";
 import type { SearchV2 } from "@/lib/api/v1/types_search";
 import { carries } from "@/lib/sideMarks";
 import {
+  clubSide,
   countryFromEnglish,
   domesticName,
   nationName,
@@ -156,6 +157,7 @@ export function hitKickoff(sublabel: string): string | null {
 export function hitTitle(hit: Pick<Entry, "type" | "label"> & { sublabel?: string }): string {
   if (hit.type === "fixture") return hit.label.replace(" v ", " – ");
   if (hit.type === "national_team") return nationName(hit.label) ?? hit.label;
+  if (hit.type === "team") return clubSide(hit.label) ?? hit.label;
   if (hit.type !== "competition") return hit.label;
   return domesticName(hit.label, hit.sublabel) ?? tournamentName(hit.label) ?? hit.label;
 }

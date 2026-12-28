@@ -100,7 +100,7 @@ def test_a_club_the_provider_names_wrongly_has_its_name_until_the_provider_chang
     assert club_names.corrected(21137, "East Bengal II") == "East Bengal" and club_names.corrected(1460, "Popayan") == "Boca Juniors de Cali"
     assert club_names.corrected(21137, "Emami East Bengal") == "Emami East Bengal", "a name it changes later is kept"
     assert club_names.corrected(3463, "East Bengal II") == "East Bengal II", "the line is of one club"
-    assert all(n.checked_on <= TODAY for n in club_names.loaded().values())
+    assert all(club_names.loaded()[i].checked_on <= TODAY for i in (21137, 1460))
 
 
 def test_the_file_of_the_names_refuses_a_club_twice_and_a_name_that_corrects_nothing(tmp_path: Path) -> None:

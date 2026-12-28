@@ -4,6 +4,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { t as translate } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
 import { StatePill, type AbsenceState } from "@/product/players/SquadTable";
 import { Card } from "@/product/shared/States";
@@ -65,7 +66,10 @@ export function ClubAbsences({ report }: { report: NonNullable<ClubExtras["repor
     <>
       <Card className="px-4 py-1 sm:px-5">
         {absences.length === 0 ? (
-          <p className="py-3 text-sm text-muted-foreground">{t("teamtable.absences.none")}</p>
+          // an empty report is not a whole squad: the page of the match says it so, and many leagues have no report at all (UX-558)
+          <p className="py-3 text-sm text-muted-foreground">
+            {translate("common.sectionCode.no_absences_report")}
+          </p>
         ) : (
           <ul className="divide-y divide-border">
             {absences.map((a) => (

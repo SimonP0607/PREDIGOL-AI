@@ -1,0 +1,16 @@
+# Results decided off the pitch, I Liqa of Azerbaijan 2026/27 (provider league 418, season 2026).
+schema: competition-decisions/1
+league_id: 418
+season: 2026
+decisions:
+  - fixture: 1630462
+    round: Regular Season - 7
+    home: 5573
+    away: 5576
+    kind: awarded
+    result: {home: 0, away: 3}
+    stored: null
+    evidence: >-
+      Mingəçevir v Şahdağ: the provider files the match as awarded (AWD) and keeps no score. Its table of 27-dic-2026 gives Şahdağ 28
+      points (23-4) and Mingəçevir 11 (12-27); their other eleven matches give 25 (20-4) and 11 (12-24): exactly this match counted 0-3.
+    verified: false

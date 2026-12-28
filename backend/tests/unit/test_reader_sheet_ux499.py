@@ -173,3 +173,10 @@ def test_the_parlays_one_line_per_selection(monkeypatch: pytest.MonkeyPatch) -> 
     row = values(mypicks_sheet.parlays(None, user_id=1, tz="America/Bogota", language="es", time_format="24h"))[0]  # type: ignore[arg-type]
     assert (row["Parlay"], row["Resultado"], row["N.º"], row["Selección"], row["Resultado de la selección"], row["Cuota combinada"]) == (
         "Parlay de 1 selección", "Ganado con parciales o anuladas", "2", "Corea del Sur o empate", "Devuelto", "3.42")
+
+
+def test_a_womens_side_goes_by_the_name_the_page_gives_it() -> None:
+    """UX-550: «Arsenal W» is what is stored, and nobody's words."""
+    match = {"home": "Arsenal W", "home_national": None, "away": "Germany W", "away_national": True}
+    said = {lang: [mypicks_sheet._side(match, side, lang) for side in ("home", "away")] for lang in ("es", "en")}
+    assert said == {"es": ["Arsenal Femenino", "Alemania Femenina"], "en": ["Arsenal Women", "Germany W"]}

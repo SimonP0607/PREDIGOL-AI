@@ -223,6 +223,37 @@ describe("the page of an item", () => {
     expect(await page(told("PROBABLE", "unknown"))).toContain("Ninguna es oficial.");
   });
 
+  test("what confirms it, when the server says it: one reason and not the three that could be (UX-539)", async () => {
+    const page = async (by: NewsItem["confirmed_by"], tier: NewsTier, status?: NewsStatus) => {
+      const x = item("a1", "2026-11-21T13:26:00Z", status ?? "CONFIRMED");
+      x.claims[0]!.sources = [{ ...x.claims[0]!.sources[0]!, tier }];
+      return words(
+        await wrap(
+          <ItemBody
+            item={{ ...x, confirmed_by: by ?? null }}
+            match={null}
+            related={[]}
+            fixtureId="55"
+          />,
+        ),
+      );
+    };
+    const list = await page("list", "media");
+    expect(list).toContain("La lista oficial del partido no lo nombra. La cuenta 1 fuente.");
+    expect(list).not.toContain("Ninguna es oficial.");
+    const official = await page("official", "media");
+    expect(official).toContain("o la alineación oficial del partido. La cuenta 1 fuente.");
+    expect(official).not.toContain("Ninguna es oficial."); // the line-up is, though no outlet of it is
+    expect(await page("media", "media")).toContain(
+      "Lo cuentan dos medios independientes o más. La cuenta 1 fuente. Ninguna es oficial.",
+    );
+    // before the server said it, and what is not confirmed, as they were
+    expect(await page(null, "media")).toContain(
+      "Lo dice una fuente oficial con fecha, la alineación",
+    );
+    expect(await page("media", "media", "PROBABLE")).toContain("falta que se confirme.");
+  });
+
   test("without the match and without other news it still reads", async () => {
     const lone = item("a1", "2026-11-21T13:26:00Z");
     lone.claims[0]!.sources = [lone.claims[0]!.sources[0]!];

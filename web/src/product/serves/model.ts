@@ -14,18 +14,14 @@ import type {
 import type { TeamBadge } from "@/lib/api/v1/types_product";
 import { formatKickoffInside } from "@/lib/time";
 import { placeWords } from "@/product/reading/places";
+import { ordinal } from "@/product/shared/ordinal";
 import { markOf } from "@/product/shared/zoneMarkModel";
 import { t } from "./text";
 
 export const RESULTS: readonly NeedsResult[] = ["win", "draw", "loss"];
 
-const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
-const ENDING: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "st", two: "nd", few: "rd" };
-
 /** «2.º», «2nd». */
-export function placeOf(n: number): string {
-  return getLocale() === "en" ? `${n}${ENDING[ORDINAL.select(n)] ?? "th"}` : `${n}.º`;
-}
+export const placeOf = ordinal;
 
 /** «2.º», «1.º o 2.º», «7.º u 8.º» (it is read «octavo»), «2.º a 5.º». */
 export function rangeOf({ best, worst }: Pick<NeedsReach, "best" | "worst">): string {

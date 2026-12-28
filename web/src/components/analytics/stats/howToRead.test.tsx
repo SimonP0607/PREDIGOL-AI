@@ -178,6 +178,13 @@ describe("the sentences of the team's charts come from the contract", () => {
 
   test("the trends name what differs most from the league, with its sample", () => {
     setLocale("es");
+    // one match of the ten, or two as favourite, do not stand out: «en el 100 % de sus 1 partidos» (UX-559)
+    const one = { ...body.trends.items[0]!, key: "corners_over_9_5", hits: 1, n: 1, pct: 100 };
+    const far = { ...one, league_pct: 22, deviation_pts: 78 };
+    expect(trendsReading(name, [far], 10)).toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 4 }], 4)).toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 5 }], 10)).not.toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 5 }], 16)).toBeNull();
     const r = trendsReading(name, body.trends.items, body.record.matches);
     if (r)
       expect(r.sentence).toMatch(

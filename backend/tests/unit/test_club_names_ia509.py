@@ -22,7 +22,7 @@ def test_a_club_is_told_by_the_name_it_plays_under(provider_team_id: int, says: 
 def test_the_list_is_one_line_per_club_with_the_page_that_says_it() -> None:
     names = club_names.read()
     assert len(names) >= 33 and all(n.checked_on >= date(2026, 12, 22) and n.source.startswith("https://") for n in names.values())
-    assert len({n.name for n in names.values()}) == len(names), "no two clubs with the same name"
+    assert len({n.name for n in names.values()}) == len(names) - 1, "no two clubs with the same name, but Colombia's and Ecuador's Atlético FC (IA-609)"
 
 
 def test_a_women_s_side_keeps_the_mark_the_code_knows_it_by() -> None:

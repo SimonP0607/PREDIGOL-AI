@@ -59,8 +59,6 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
       { home: "Arsenal", away: "Chelsea" },
       { squad: [{ team: "Monaco" }, { team: "Monaco" }] },
       { home: "Monaco", away: "Lyon" },
-      { home: { name: "Monaco U19" }, away: { name: "Lyon U19" } },
-      { team: "San Marino W", opponent: "Bologna W" },
       { team: { id: 16180, name: "Guernsey" } },
       { team: "Isle of Man" },
       { teams: [{ id: 306, name: "Monaco", logo_url: null }] },
@@ -71,6 +69,58 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
       home: "Malta Femenina",
       away: "San Marino Femenina",
     });
+  });
+
+  test("a club's women's and age-group sides are named in the reader's language (UX-550)", () => {
+    const answers = () => [
+      { home: { name: "Monaco U19" }, away: { name: "Lyon U19" } },
+      { team: "San Marino W", opponent: "Bologna W" },
+      { id: 170094, home: { id: 1, name: "Arsenal W" }, away: { id: 2, name: "Brighton W" } },
+      // a list of teams, a club's own page, the ones a reader follows
+      [{ id: 1, name: "Santa Fe W", country: "Colombia", logo_url: null }],
+      // whom a piece of news names
+      { entities: [{ type: "team", id: 3, name: "Millonarios W", image_url: null }] },
+      {
+        teams: [
+          { id: 1, name: "Barcelona W" },
+          { id: 2, name: "Barcelona" },
+        ],
+      },
+      { followed: { kind: "team", names: ["Arsenal W", "Arsenal"] } },
+      // the search: a team, a player's team, a match
+      { kind: "team", id: 1, label: "Chelsea U21", sublabel: "England" },
+      { kind: "player", id: 9, label: "A. Bonmatí", sublabel: "Barcelona W" },
+      {
+        id: 5,
+        label: "Arsenal W v Brighton W",
+        sublabel: "FA WSL",
+        kickoff_at: "2027-01-10T12:30:00Z",
+      },
+      // «U20» in a tournament's name is the tournament's, which has a crest too
+      { id: 8, name: "World Cup - U20", country: "World", logo_url: null },
+    ];
+    setLocale("es");
+    const said = JSON.stringify(nationsInWords(answers()));
+    for (const name of [
+      "Millonarios Femenino",
+      "Monaco Sub-19",
+      "San Marino Femenino",
+      "Bologna Femenino",
+      "Arsenal Femenino",
+      "Santa Fe Femenino",
+      "Barcelona Femenino",
+      "Chelsea Sub-21",
+      "Arsenal Femenino v Brighton Femenino",
+    ])
+      expect(said).toContain(`"${name}"`);
+    expect(said).toContain('"name":"Barcelona"');
+    expect(said).toContain('"Arsenal Femenino","Arsenal"');
+    expect(said).not.toMatch(/ W"| U\d\d"/);
+    setLocale("en");
+    const english = JSON.stringify(nationsInWords(answers()));
+    for (const name of ["Arsenal Women", "Chelsea U21", "Arsenal Women v Brighton Women"])
+      expect(english).toContain(`"${name}"`);
+    setLocale("es");
   });
 
   test("a national side named alone, with no rival beside it", () => {
@@ -198,6 +248,19 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
       { kind: "team", label: "Monaco", sublabel: "France" },
       { kind: "player", label: "J. Jordan", sublabel: "Noruega" },
     ]);
+  });
+
+  test("whom a piece of news names; a player and a club keep their name (UX-552)", () => {
+    const named = (type: string, name: string) => ({ type, id: 1, name, role: "protagonista" });
+    expect(
+      nationsInWords({
+        entities: [
+          named("team", "Germany"),
+          named("team", "Monaco"),
+          named("player", "J. Germany"),
+        ],
+      }).entities.map((e) => e.name),
+    ).toEqual(["Alemania", "Monaco", "J. Germany"]);
   });
 
   test("their tournaments, however the answer names the competition; a club's league keeps its name", () => {

@@ -4,6 +4,8 @@ league_id: 141
 competition: Segunda División
 country: Spain
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-610, 27-dic-2026): two clubs still level in the table of three or more are compared on their own two matches; v1 kept the figures of the table of three. The rest is v1's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

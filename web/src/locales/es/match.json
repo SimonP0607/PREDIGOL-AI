@@ -47,6 +47,8 @@
       "round_of_32": "Dieciseisavos de final",
       "play_offs": "Play-offs",
       "relegation_round": "Ronda por la permanencia",
+      "winners_stage": "Play-off por el título",
+      "losers_stage": "Segundo play-off",
       "championship_round": "Ronda por el título",
       "qualifying_round": "Ronda previa",
       "preliminary_round": "Ronda preliminar",
@@ -320,7 +322,8 @@
     "source": "Actualizado {when}.",
     "seasonLine_one": "{count} partido · {starts} de titular",
     "seasonLine_other": "{count} partidos · {starts} de titular",
-    "after": "Quiénes no estuvieron"
+    "after": "Quiénes no estuvieron",
+    "toldBy": "según {source}"
   },
   "lineups": {
     "title": "Alineaciones",
@@ -333,7 +336,7 @@
     "noBench": "Sin suplentes registrados.",
     "pitchLabel": "Formaciones: {home} {homeFormation}, {away} {awayFormation}",
     "position": {
-      "G": "POR",
+      "G": "ARQ",
       "D": "DEF",
       "M": "MED",
       "F": "DEL"
@@ -634,10 +637,7 @@
     "title": "Sin cuota de casas",
     "PRICE_PENDING": "Aún no hay cuotas: salen desde 3 días antes del partido.",
     "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
-    "NOT_COVERED": "No hay cuotas disponibles de esta competición.",
-    "model": "Pronóstico de PrediGol, todavía sin comprobar frente a las casas: {selection} {probability} · cuota según PrediGol {fair}.",
-    "minOdds": "Con {min} o más en tu casa, la apuesta tendría el valor que pide nuestra regla.",
-    "notAPick": "No es un pick ni una cuota de casa: ningún modelo ha superado al mercado todavía."
+    "NOT_COVERED": "No hay cuotas disponibles de esta competición."
   },
   "providerPrediction": {
     "title": "Pronóstico externo",
@@ -1134,7 +1134,8 @@
     },
     "football": {
       "caveat": "Es lo más probable, no una recomendación."
-    }
+    },
+    "refreshing": "Se está actualizando con lo último."
   },
   "understand": {
     "pick": "{selection}: PrediGol le da {model} de probabilidad y el mercado, {market}{gap}.",
@@ -1703,7 +1704,17 @@
       "info": "Sin decir si juega"
     },
     "readAt": "Leer en {source}",
-    "newTab": ", se abre en una pestaña nueva"
+    "newTab": ", se abre en una pestaña nueva",
+    "confirmedBy": {
+      "official": "por una fuente oficial",
+      "list": "por la lista del partido",
+      "media": "por dos medios o más"
+    },
+    "confirmedWhy": {
+      "official": "Lo dice una fuente oficial con fecha, o la alineación oficial del partido.",
+      "list": "La lista oficial del partido no lo nombra.",
+      "media": "Lo cuentan dos medios independientes o más."
+    }
   },
   "catalog": {
     "featured": "Destacados",

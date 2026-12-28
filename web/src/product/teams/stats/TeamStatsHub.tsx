@@ -34,6 +34,13 @@ import {
   xgReading,
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
+import {
+  matrixTitle,
+  repeats,
+  toldAxes,
+  toldMatrix,
+  unmeasured,
+} from "@/components/analytics/stats/format";
 import { PercentileBars } from "@/components/analytics/stats/PercentileBars";
 import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
@@ -131,9 +138,11 @@ type View = (typeof VIEWS)[number];
 export function TeamSections({ entity, body }: { entity: StatsEntity; body: TeamBody }) {
   const [allFigures, setAllFigures] = useState(false);
   const [picked, setPicked] = useState<View>("league");
-  const figures = allFigures
-    ? body.figures
-    : body.figures.filter((f) => KEY_FIGURES.includes(f.key));
+  // what its league measures. Where that is only the goals and the points, those are the card, and not five rows of «—» (UX-557)
+  const measured = body.figures.filter((f) => !unmeasured(f));
+  const keyFigures = measured.filter((f) => KEY_FIGURES.includes(f.key));
+  const short = keyFigures.length > 0 ? keyFigures : measured;
+  const figures = allFigures ? measured : short;
   const teams = body.figures.find((f) => !isMissing(f.distribution))?.distribution;
   const pulseFor = present(body.pulse_for);
   const pulseAgainst = present(body.pulse_against);
@@ -141,14 +150,16 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
   const survival = present(body.survival);
   const states = present(body.states);
   const halves = present(body.halves);
-  const matrix = present(body.matrix);
-  const streaks = body.trends.items.filter((r) => STREAK_KEYS.includes(r.key));
   const name = body.team.name;
   const matches = body.record.matches;
+  const matrix = toldMatrix(present(body.matrix) ?? [], MATRIX_KEYS);
+  const repeated = body.trends.items.filter((r) => repeats(r, matches));
+  const streaks = repeated.filter((r) => STREAK_KEYS.includes(r.key));
   const xg = xgReading(name, body.series);
+  // what stands out, of the matches chosen: a row of the table under it is of a few of them, and the sentence did not say which (UX-559)
   const trends = trendsReading(
     name,
-    [...streaks, ...(matrix?.flatMap((c) => c.rows) ?? [])],
+    repeated.filter((r) => STREAK_KEYS.includes(r.key) || MATRIX_KEYS.includes(r.key)),
     matches,
   );
   const common = { evidence: "E1", review: READER_REVIEW } as const;
@@ -170,20 +181,20 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
           testId="stats-performance"
         >
           <PercentileBars figures={figures} />
-          <button
-            type="button"
-            className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={() => setAllFigures((v) => !v)}
-            aria-expanded={allFigures}
-          >
-            {allFigures
-              ? t("stats.fewerFigures")
-              : t("stats.allFigures", { n: body.figures.length })}
-          </button>
+          {measured.length > short.length ? (
+            <button
+              type="button"
+              className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              onClick={() => setAllFigures((v) => !v)}
+              aria-expanded={allFigures}
+            >
+              {allFigures ? t("stats.fewerFigures") : t("stats.allFigures", { n: measured.length })}
+            </button>
+          ) : null}
         </EvidenceChart>
       ),
     },
-    ...(streaks.length > 0 || matrix
+    ...(streaks.length > 0 || matrix.keys.length > 0
       ? [
           {
             key: "trends",
@@ -195,12 +206,12 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
                     <WilsonRow key={row.key} label={t(`stats.trend.${row.key}`)} row={row} />
                   ))}
                 </div>
-                {matrix ? (
+                {matrix.keys.length > 0 ? (
                   <div className="space-y-2 pt-3">
                     <h3 className="text-small font-semibold text-muted-foreground">
-                      {t("stats.matrixTitle")}
+                      {matrixTitle(matrix.columns)}
                     </h3>
-                    <TrendMatrix columns={matrix} keys={MATRIX_KEYS} />
+                    <TrendMatrix columns={matrix.columns} keys={matrix.keys} />
                   </div>
                 ) : null}
               </TrendsCard>
@@ -328,22 +339,26 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
           },
         ]
       : []),
-    {
-      key: "radar",
-      view: "profile",
-      node: (
-        <EvidenceChart
-          {...common}
-          title={r("readchart.radar.title")}
-          axes={r("readchart.radar.axis")}
-          reading={radarReading(name, body.radar, matches)}
-          footer={r("readchart.radar.how")}
-          testId="stats-radar"
-        >
-          <RadarBars sides={[{ name, axes: body.radar, color: "var(--color-primary)" }]} />
-        </EvidenceChart>
-      ),
-    },
+    ...(toldAxes([{ axes: body.radar }]).length > 0
+      ? [
+          {
+            key: "radar",
+            view: "profile" as const,
+            node: (
+              <EvidenceChart
+                {...common}
+                title={r("readchart.radar.title")}
+                axes={r("readchart.radar.axis")}
+                reading={radarReading(name, body.radar, matches)}
+                footer={r("readchart.radar.how")}
+                testId="stats-radar"
+              >
+                <RadarBars sides={[{ name, axes: body.radar, color: "var(--color-primary)" }]} />
+              </EvidenceChart>
+            ),
+          },
+        ]
+      : []),
     ...(xg
       ? [
           {

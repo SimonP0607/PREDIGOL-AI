@@ -20,7 +20,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronRight, LineChart, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, LineChart, SlidersHorizontal, Users } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -663,6 +663,27 @@ function MyBooksBar({
   );
 }
 
+/** The families whose figures get better with who plays (IA-578): the cards and the fouls do not, and theirs do not count with it. */
+const WITH_WHO_PLAYS: ReadonlySet<string> = new Set(["corners", "shots"]);
+
+/** Before the match, whether PrediGol's figures of this family already count with who plays, and with what (C-14 1.6; UX-533). */
+export function WhoPlaysLine({ ctx, category }: { ctx: MatchCtx; category: CatalogCategory }) {
+  const { probs, owner } = useStatsSwitches();
+  const asked = probs && ctx.phase === "scheduled" && WITH_WHO_PLAYS.has(category);
+  const q = useQuery({ ...queries.matchMarketProbs(ctx.fixtureId, owner), enabled: asked });
+  const basis = asked ? q.data?.data.who_plays?.basis : undefined;
+  if (!basis) return null;
+  return (
+    <p
+      className="mb-3 flex items-start gap-1.5 text-xs text-foreground-soft"
+      data-testid="markets-who-plays"
+    >
+      <Users aria-hidden className="mt-px h-3.5 w-3.5 shrink-0 text-primary" />
+      {t3(`marketsv3.whoPlays.${basis}`)}
+    </p>
+  );
+}
+
 /** One category of the catalogue, read when its chip is opened (cached by the query afterwards). */
 export function CategoryPanel({
   ctx,
@@ -733,6 +754,7 @@ export function CategoryPanel({
   const someTaken = views.some((v) => v.catalogParlay);
   return (
     <>
+      <WhoPlaysLine ctx={ctx} category={category} />
       {shownOnly ? (
         <p className="mb-3 text-xs text-muted-foreground" data-testid="markets-shown-only">
           {someTaken ? t("match.catalog.shownOnlyRule") : t("match.catalog.shownOnly")}

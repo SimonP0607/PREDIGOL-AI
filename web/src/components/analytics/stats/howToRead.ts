@@ -24,7 +24,7 @@ import type {
   TrendRow,
 } from "@/lib/api/v1/types_stats";
 import type { TextReading } from "../evidence";
-import { figName, goodness } from "./format";
+import { figName, goodness, repeats } from "./format";
 import { t } from "./readText";
 
 /** Under this many matches a team's chart is an anecdote (it caps the evidence level at E0). */
@@ -266,10 +266,17 @@ export function radarReading(team: string, axes: RadarAxis[], matches: number): 
   );
 }
 
+/** With fewer matches than these, nothing stands out: «en el 100 % de sus 1 partidos» was one night (UX-559). */
+const STANDS_OUT = 5;
+
+/** What separates a team most from its league, among the rows of the matches chosen; null when none has enough behind it. */
 export function trendsReading(team: string, rows: TrendRow[], matches: number): TextReading | null {
   const dev = rows.filter(
     (r): r is TrendRow & { deviation_pts: number; league_pct: number } =>
-      !isMissing(r.deviation_pts) && !isMissing(r.league_pct),
+      !isMissing(r.deviation_pts) &&
+      !isMissing(r.league_pct) &&
+      r.n >= STANDS_OUT &&
+      repeats(r, matches),
   );
   if (dev.length === 0) return null;
   const top = dev.reduce((a, b) => (Math.abs(b.deviation_pts) > Math.abs(a.deviation_pts) ? b : a));

@@ -12,6 +12,7 @@ import type {
   SeasonPlayerRow,
   SeasonSort,
 } from "@/lib/api/v1/types_seasonplayers";
+import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { positionKey, type PositionKey } from "@/product/teams/playerTabs";
 
 export type HubMode = "total" | "per90";
@@ -149,6 +150,30 @@ export function hubCompetitions(all: readonly CompetitionSummary[]): Competition
         b.fixtures - a.fixtures ||
         a.name.localeCompare(b.name),
     );
+}
+
+/** The list of competitions opens with these many: the ones most readers look for. */
+const HUB_FIRST = 16;
+
+/**
+ * What the list of competitions offers (UX-560): the first ones, most followed first, and the rest by region and, inside it, by the name
+ * the reader reads, which starts with the country. In a row, 240 of them had no order anybody could use.
+ */
+export function hubChoices<T extends Pick<CompetitionSummary, "country" | "country_code">>(
+  competitions: readonly T[],
+  label: (c: T) => string,
+  first = HUB_FIRST,
+): { first: T[]; regions: { region: Region; items: T[] }[] } {
+  const rest = competitions.slice(first);
+  return {
+    first: competitions.slice(0, first),
+    regions: REGIONS.map((region) => ({
+      region,
+      items: rest
+        .filter((c) => regionOf(c.country, c.country_code) === region)
+        .sort((a, b) => label(a).localeCompare(label(b))),
+    })).filter((g) => g.items.length > 0),
+  };
 }
 
 export interface PlayerFilters {

@@ -27,6 +27,10 @@ in ``fbi.competitions.reserves``.
 
 IA-516 (23-dic-2026, asked by UX): Colombia's clubs were written without their accents, as the provider sends them - «America de Cali»,
 «Atletico Nacional», «Independiente Medellin» -, the first thing a Colombian reader sees. Nine more lines, read in the league's own press.
+
+IA-609 (27-dic-2026, asked by UX): and those of Spain, Portugal and the rest of Latin America - «Penarol», «U. Catolica», «U.N.A.M. - Pumas» -, read
+name by name in each league's list: 150 more lines. Whatever compares names does it without accents, and knows each club by its other names too
+(``core.entity_aliases_live``), so none of them stops being found in the news nor on the exchanges (``test_club_names_ia609.py``).
 """
 
 from __future__ import annotations

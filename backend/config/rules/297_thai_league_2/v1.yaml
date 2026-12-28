@@ -1,0 +1,79 @@
+# Thai League 2 (provider league 297), season 2026/27 (provider key 2026). FA Thailand, Thai League 2 competition regulations B.E. 2569/70,
+# arts. 11-17 and Appendix 1. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 297
+competition: Thai League 2
+country: Thailand
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Football Association of Thailand
+    title: Thai League 2 competition regulations B.E. 2569/70
+    url: https://fathailand.org/uploads/download/80bd0b52ae15854d6f8aca9f9f4493c7.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27; the PDF states no season
+    articles: arts. 11, 12, 13, 14, 15, 16, 17; Appendix 1
+tournaments:
+  - key: season
+    name: Thai League 2
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 13.2.1"}
+            - goals_for
+            - {criterion: h2h_points, note: "art. 13.2.3: mini-league among the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 13.2.4: away goals do not count double"}
+            - h2h_goals_for
+            - {criterion: disciplinary_points, note: "art. 14: yellow 1, second yellow 3, direct red 3, yellow then direct red 4; fewest ranks higher"}
+          in_progress:
+            - {criterion: goal_difference, note: "art. 13.3"}
+            - goals_for
+            - wins
+          h2h: {mode: once}
+          note: "Art. 13.2 applies at the end of the season, art. 13.3 to the table shown during it. Art. 13.2.7: once a criterion separates the clubs the following ones are not used. No criterion is given after disciplinary points."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 13.1"}
+          - {kind: promotion, from: 1, to: 2, target: Thai League 1, note: "art. 15.1; a club licence is needed (art. 17.1)"}
+          - {kind: playoff_place, from: 3, to: 6, target: Promotion play-off, note: "art. 15.3: one place in Thai League 1"}
+          - {kind: relegation, from: 16, to: 18, target: Thai League 3, note: "art. 15.2; fewer go down if Thai League 3 cannot supply its promoted clubs (art. 17.2.2)"}
+        note: "Appendix 1: 18 clubs, 34 matches a club, 306 in all."
+      - key: playoff_sf
+        name: Promotion play-off, first round
+        format: knockout
+        rounds: ["Semi-finals", "Promotion Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [aggregate, extra_time, penalties]
+          seeding: "3rd v 6th and 4th v 5th; the 5th and the 6th at home in the first leg, the 3rd and the 4th in the second (art. 15.3.1)"
+        note: "Labels as the provider used them in 2024/25 and 2025/26."
+      - key: playoff_final
+        name: Promotion play-off, final
+        format: knockout
+        rounds: ["Final", "Promotion Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: bracket
+          home: fixed
+          level: [aggregate, extra_time, penalties]
+          seeding: "the two winners; the one of 4th v 5th at home in the first leg, the one of 3rd v 6th in the second (art. 15.3.2)"
+        note: "Art. 15.3.3: aggregate of the two legs, 30 minutes of extra time after the second, then penalties. The winner goes up to Thai League 1. Labels as the provider used them in 2024/25 and 2025/26."
+gaps:
+  - topic: tiebreak
+    reason: "Neither art. 13.2 nor 13.3 says what happens when clubs are still level after the last criterion listed."
+  - topic: promotion
+    reason: "Arts. 15.4 and 17 let the number promoted and relegated change with the number of clubs or the licences, decided by FA Thailand; such changes are not coded."
