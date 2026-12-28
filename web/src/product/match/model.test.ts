@@ -349,6 +349,17 @@ describe("best prices across bookmakers", () => {
     ]);
     const board = marketBoards(ou, "prematch").find((b) => b.market === "OU");
     expect(board?.rows[board.main]?.line).toBe(2.5);
+    // a quarter line is two bets in one: it opens the market only when there is no other (UX-577)
+    const quarter = [
+      quote({ market_key: "OU", selection: "Over", line: "2.25", odds_decimal: "1.90" }),
+      quote({ market_key: "OU", selection: "Under", line: "2.25", odds_decimal: "1.90" }),
+    ];
+    const opens = (quotes: MarketQuote[]) => {
+      const b = marketBoards(quotes, "prematch").find((x) => x.market === "OU");
+      return b?.rows[b.main]?.line;
+    };
+    expect(opens([...ou, ...quarter])).toBe(2.5);
+    expect(opens(quarter)).toBe(2.25);
     expect(visibleRows([1, 2, 3, 4, 5, 6, 7, 8], 7, false)).toEqual([4, 5, 6, 7, 8]);
     expect(visibleRows([1, 2, 3, 4, 5, 6, 7, 8], 0, false)).toEqual([1, 2, 3, 4, 5]);
     expect(visibleRows([1, 2, 3], 1, false)).toEqual([1, 2, 3]);

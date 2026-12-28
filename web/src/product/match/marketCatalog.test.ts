@@ -109,6 +109,26 @@ describe("a catalogue market as shown", () => {
     expect(hiddenLines(v)).toBe(2);
   });
 
+  test("the line it opens on is one a parlay takes, not «Más de 8,75», when there is one (UX-577)", () => {
+    const at = (line: string, over: string, under: string) => [
+      sel("Over", line, [["1xBet", over]]),
+      sel("Under", line, [["1xBet", under]]),
+    ];
+    const opens = (selections: MarketCatalogSelection[]) => {
+      const v = catalogView(market({ selections }), sides);
+      return v.rows[v.main]?.line;
+    };
+    // Marítimo - Braga on 28 Dec 2026: the quarter line was the closest one
+    expect(
+      opens([
+        ...at("8.75", "1.86", "1.82"),
+        ...at("8.5", "1.72", "2.00"),
+        ...at("9", "2.05", "1.70"),
+      ]),
+    ).toBe(8.5);
+    expect(opens(at("8.75", "1.86", "1.82"))).toBe(8.75);
+  });
+
   test("each price says its bookmaker and since when; every bookmaker's, the best in gold", () => {
     const v = catalogView(corners, sides);
     const row = v.rows[v.main]!;

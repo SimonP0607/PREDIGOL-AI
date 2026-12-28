@@ -21,7 +21,7 @@ import { fmtLine, toNumber } from "@/lib/i18n/format";
 import { MARKETS, catalogueMarket, marketName } from "@/product/shared/markets";
 import { bookRows, openingNote } from "./books";
 import { housesOf, type House } from "./myBooks";
-import { SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
+import { mostBalanced, SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
 import { scoreSelection } from "./scoreSelections";
 
 type Sides = { home: string; away: string };
@@ -110,23 +110,15 @@ export interface MarketView {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
-/** The row whose two sides' prices are closest (`sides`: their columns); otherwise the one most bookmakers quote. */
+/**
+ * The row whose two sides' prices are closest (`sides`: their columns); otherwise the one most bookmakers quote. One that a parlay takes goes
+ * before a quarter one (UX-577): «Más de 8,75 córners» is two bets in one, and nobody starts there.
+ */
 export function mainRow(
-  rows: ReadonlyArray<{ cells: Array<BestPrice | null> }>,
+  rows: ReadonlyArray<{ line?: number | null; cells: Array<BestPrice | null> }>,
   sides: readonly [number, number] = [0, 1],
 ): number {
-  let best = -1;
-  let gap = Infinity;
-  rows.forEach((r, i) => {
-    const a = toNumber(r.cells[sides[0]]?.odds);
-    const b = toNumber(r.cells[sides[1]]?.odds);
-    if (a === null || b === null || a <= 0 || b <= 0) return;
-    const g = Math.abs(Math.log(a / b));
-    if (g < gap) {
-      gap = g;
-      best = i;
-    }
-  });
+  const best = mostBalanced(rows, (r) => [r.cells[sides[0]]?.odds, r.cells[sides[1]]?.odds]);
   if (best >= 0) return best;
   const quoted = (r: { cells: Array<BestPrice | null> }) =>
     r.cells.reduce((n, c) => n + (c?.books ?? 0), 0);
