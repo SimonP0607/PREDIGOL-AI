@@ -372,6 +372,26 @@ def tells_nothing(claim: str, kind: str) -> bool:
     return kind not in ("lineup", "injury", "suspension", "doubtful") and _WHEN_IT_IS.search(text) is not None
 
 
+_MISSING: Final = r"(?:baja|ausen|indispon|lesi|sanci|suspen|problema)"
+_NOBODY_MISSES: Final = re.compile(
+    rf"\b(?:no (?:se )?(?:han? )?(?:tienen?|hay|cuentan? con|constan?|figuran?|(?:present|report|registr|confirm|encontr|verific|inform)\w*)\b[^.;,]{{0,60}}?\b{_MISSING}"
+    rf"|sin (?!nombr|identific|dec|detall|precis|especific|mencion|confirm)(?:\w+ ){{0,3}}?{_MISSING}"
+    rf"|ning[uú]n\w* (?:\w+ ){{0,3}}?(?:{_MISSING}|jugador)"
+    r"|(?:plantilla|n[oó]mina|equipo|plantel) (?:al )?complet[oa]"
+    r"|todos (?:los|sus) (?:jugadores|futbolistas))", re.I)
+_OF_AN_INJURY, _OF_A_CARD = re.compile(r"\b(?:lesi|sano|f[ií]sic)", re.I), re.compile(r"\b(?:sanci|suspen|tarjeta)", re.I)
+
+
+def nobody_misses(claim: str) -> frozenset[str]:
+    """What a sentence says nobody of a team misses the match by (pure; IA-627): ``injured``, ``suspended`` or both («sin lesiones ni sanciones», «tiene su nómina
+    completa»); empty when it says nothing of the kind («tiene muchas lesiones, sin nombrar a los lesionados»)."""
+    text = " ".join(claim.split())
+    if _NOBODY_MISSES.search(text) is None:
+        return frozenset()
+    injury, card = _OF_AN_INJURY.search(text) is not None, _OF_A_CARD.search(text) is not None
+    return frozenset({"injured", "suspended"} if injury == card else {"injured"} if injury else {"suspended"})
+
+
 _SPOKE: Final = re.compile(r"\b(?:habl(?:[oó]|a|ar[aá]) (?:en|antes|sobre|del partido|de cara|con los medios|ante los medios)|ofreci[oó] (?:una|su) rueda de prensa|compareci[oó]|"
                            r"concedi[oó] una entrevista|atendi[oó] a (?:los medios|la prensa)|dio novedades|hizo balance|repas[oó])\b", re.I)
 _SAID_WHAT: Final = re.compile(
@@ -601,4 +621,4 @@ def tidy_en(text: str | None) -> str | None:
     return _finish(_capital(first))
 
 
-__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]
+__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "nobody_misses", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]

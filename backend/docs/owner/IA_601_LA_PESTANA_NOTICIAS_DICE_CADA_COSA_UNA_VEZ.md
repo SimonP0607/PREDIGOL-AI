@@ -40,6 +40,14 @@ Con las noticias de 166 partidos del 13 al 30 de diciembre (3.639 hechos de la w
 
 **El estado de las noticias**, con las reglas de hoy sobre 158 partidos ya jugados: cambian 48, 28 pasan de probable a superada y 20 de probable a confirmada. De las confirmadas se sabe la verdad de cinco bajas: las cinco fueron baja.
 
+## 28-dic-2026 (IA-627): que no falte nadie también tiene que saberse
+
+Al abrir la portada de Noticias se leía, bajo las tres bajas del Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; y, de dos equipos de la segunda división de Arabia Saudí, «Rumor · Al Jandal tiene su nómina completa», de un sitio de pronósticos.
+
+Una noticia que dice que no falta nadie sale ahora si la da el club o la liga, o si la da un medio que conocemos y ninguna otra noticia del mismo equipo la desmiente. Lo que se compara es lo mismo: «sin sancionados» no choca con un lesionado. Que «el equipo tiene muchas lesiones, sin nombrarlas» no es de estas: sigue saliendo.
+
+Medido en producción con 347 partidos, del 22-dic al 1-ene: de 3.466 tarjetas se van 40, leídas una por una. 36 eran de sitios que no conocemos, casi todos de pronósticos.
+
 ## Lo que no cambia
 
 - **Lo que lee un pick.** Guarda el estado de antes al lado (IA-554): eso es del eje 7.
@@ -48,4 +56,4 @@ Con las noticias de 166 partidos del 13 al 30 de diciembre (3.639 hechos de la w
 
 ## Dónde está
 
-`fbi/ai/one_man.py` (quién es y cómo se le llama), `fbi/ai/claim_text.py` (`undated`, `says_the_same`), `fbi/ai/evidence.py` (`classify(one_man=…)`), `fbi/api/services/news.py` (`one_man`, `told_once`). Pruebas: `tests/unit/test_news_told_once_ia601.py`, `tests/integration/test_news_told_once_ia601.py`.
+`fbi/ai/one_man.py` (quién es y cómo se le llama), `fbi/ai/claim_text.py` (`undated`, `says_the_same`, `nobody_misses`), `fbi/ai/evidence.py` (`classify(one_man=…)`), `fbi/api/services/news.py` (`one_man`, `told_once`, `somebody_misses`). Pruebas: `tests/unit/test_news_told_once_ia601.py`, `tests/unit/test_news_nobody_misses_ia627.py`, `tests/integration/test_news_told_once_ia601.py`.

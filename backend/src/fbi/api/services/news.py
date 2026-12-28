@@ -111,6 +111,9 @@ NEWS_TYPES: Final = frozenset(get_args(NewsType))
 """UX-496: the types of a piece of news the contract knows; one it does not know yet is sent as none, never as a word the web cannot read."""
 AVAILABILITY: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
 """What says who plays: the kinds PrediGol Intelligence compares to outdate or contradict an item."""
+OFFICIAL_OUTLETS: Final = frozenset({"official", "competition", "club"})
+OUTLETS: Final = OFFICIAL_OUTLETS | {"journalist", "media"}
+"""The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 MAX_READ: Final = 400
 """Items read per match, newest first: far above what one match gathers (the busiest had nine sources on one story)."""
 MAX_SOURCES: Final = 4
@@ -459,12 +462,30 @@ def told_once(stories: Sequence[Story]) -> list[Story]:
     return out
 
 
+def somebody_misses(stories: Sequence[Story]) -> list[Story]:
+    """The stories without the ones that say nobody is missing and tell a reader nothing (pure; IA-627). On the front page of Noticias, 28 Dec 2026: under
+    the three absences of Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; and, of two teams of the second division of Saudi Arabia, «Rumor · Al
+    Jandal tiene su nómina completa», from a site of forecasts nobody knows. What another story of the same team denies goes, and so does what no outlet
+    of the directory says. What the club or the league says stays."""
+    missing = {(s.newest.team_id, "suspended" if s.newest.kind == "suspension" else "injured") for s in stories
+               if s.newest.assertion in ("out", "doubtful") and s.status in ("CONFIRMED", "PROBABLE")}
+    kept: list[Story] = []
+    for story in stories:
+        lead, tiers = story.newest, {r.tier for r in story.chosen}
+        nobody = claim_text.nobody_misses(lead.claim) if _of_the_squad(lead) and not tiers & OFFICIAL_OUTLETS else frozenset()
+        unknown = not tiers & OUTLETS and story.status != "CONFIRMED"
+        if nobody and (unknown or any((lead.team_id, of) in missing for of in nobody)):
+            continue
+        kept.append(story)
+    return kept
+
+
 def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
     """The cards of one match's items (pure), in the order of section 27."""
     by_story: dict[str, list[Row]] = defaultdict(list)
     for r in one_man(list(rows)):
         by_story[r.story_key].append(r)
-    stories = told_once([Story(tuple(items)) for items in by_story.values()])
+    stories = somebody_misses(told_once([Story(tuple(items)) for items in by_story.values()]))
     out: list[NewsItem] = []
     against: dict[tuple[int | None, str], list[Story]] = defaultdict(list)
     for story in stories:
@@ -480,8 +501,6 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
 
 # ── Home's summary (plan de Inicio, 3.3) ─────────────────────────────────────────────────────────────────────────────
 
-OUTLETS: Final = frozenset({"official", "competition", "club", "journalist", "media"})
-"""The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 
 
 def outlet_key(source: NewsSource) -> str:
