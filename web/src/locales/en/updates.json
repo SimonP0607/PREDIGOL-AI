@@ -1,5 +1,9 @@
 {
   "items": {
+    "telegram": {
+      "title": "PrediGol on Telegram",
+      "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. Get your notices there and, with an active membership, join the group."
+    },
     "starters": {
       "title": "Each starter's probability",
       "body": "In Line-ups, once the official ones are out, see the probability of scoring of each starter. Tap a name and you will see the others: assisting, shooting on target, committing a foul and being booked."
@@ -266,7 +270,8 @@
     "inbox": "See your notices",
     "streaks": "See the streaks",
     "challenge": "Play today's",
-    "pool": "Go to the score pool"
+    "pool": "Go to the score pool",
+    "telegram": "Connect Telegram"
   },
   "older": "See earlier updates"
 }

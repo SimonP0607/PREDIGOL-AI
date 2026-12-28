@@ -1,5 +1,9 @@
 {
   "items": {
+    "telegram": {
+      "title": "PrediGol en Telegram",
+      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Recibe ahí tus avisos y, con la membresía activa, entra al grupo."
+    },
     "starters": {
       "title": "La probabilidad de cada titular",
       "body": "En Alineaciones, cuando salen las oficiales, mira la probabilidad de marcar de cada titular. Toca un nombre y verás las demás: asistir, tirar al arco, cometer falta y ver tarjeta."
@@ -266,7 +270,8 @@
     "inbox": "Ver tus avisos",
     "streaks": "Ver las rachas",
     "challenge": "Jugar el de hoy",
-    "pool": "Ir a La polla"
+    "pool": "Ir a La polla",
+    "telegram": "Conectar Telegram"
   },
   "older": "Ver novedades anteriores"
 }
