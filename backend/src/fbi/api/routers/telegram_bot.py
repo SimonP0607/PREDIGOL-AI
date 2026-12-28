@@ -30,6 +30,8 @@ TRANSPORT: httpx.BaseTransport | None = None
 """Tests put a fake Telegram here; in production it stays None."""
 CHATS: Final = SlidingWindow(per_window=30, window_s=60.0)
 """What one chat may ask of this process in a minute: nobody types that much, and a loop is not answered."""
+REPORTS: Final = SlidingWindow(per_window=3, window_s=600.0)
+"""How many messages of the group one person may tell of in ten minutes: each one sounds in the owner's phone (SEG-043). Past them, theirs goes and nobody is told."""
 FAILED: Final = {"es": "No pude responderte ahora. Inténtalo otra vez en un momento.", "en": "I couldn't answer just now. Try again in a moment."}
 
 
@@ -74,8 +76,11 @@ def _answer(update: Mapping[str, Any]) -> None:
             out.heard(pressed["id"])
         if chat is not None and not CHATS.allow(str(chat)):
             return
+        teller = community.who_reports(update)
+        heard = teller is None or REPORTS.allow(str(teller))
         for what in bot.answer(update, at=now()):
-            do(out, what)
+            if heard or not isinstance(what, Say):
+                do(out, what)
     except Exception as exc:  # never a 500: Telegram would bring the same message again and again
         log.error("telegram.answer_failed", error=type(exc).__name__)
         if chat is not None:

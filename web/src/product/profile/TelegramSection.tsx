@@ -6,23 +6,32 @@
  * is there, this waits and finds out by itself. The link lives in this component's memory - never in the cache, the address nor the
  * browser's storage. PrediGol never asks for a password there, and says so.
  *
+ * The owner's account says who it is first, with its password and its code (SEG-043): the readers' questions arrive in that chat.
+ *
  * Linked, it also says what PrediGol's group is for them (UX-538): in it, free to join, or for who has an active membership.
  *
  * TelegramView draws it from what it is given (a test renders it without a browser); TelegramSection acts.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, Send, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
-import type { TelegramGroup, TelegramLink, TelegramState } from "@/lib/api/v1/types_telegram";
+import type {
+  TelegramGroup,
+  TelegramLink,
+  TelegramLinkIn,
+  TelegramState,
+} from "@/lib/api/v1/types_telegram";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ConfirmAction } from "@/product/shared/Confirm";
 import { errorMessage } from "@/product/shared/States";
 import { Group } from "./Block";
+import { Reauth } from "./Reauth";
 import { SwitchRow } from "./SwitchRow";
 import { t } from "./telegramText";
 
@@ -81,11 +90,67 @@ function GroupRow({ group }: { group: TelegramGroup }) {
   );
 }
 
+/** Who asks, before the owner's Telegram is linked. What he writes lives here, and goes with this form. */
+export function WhoAsks({
+  needsCode,
+  busy,
+  onSay,
+  onCancel,
+}: {
+  needsCode: boolean;
+  busy: boolean;
+  onSay: (who: TelegramLinkIn) => void;
+  onCancel: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  return (
+    <form
+      noValidate
+      data-testid="telegram-identity"
+      className="space-y-3 border-t border-border pt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSay({ password, code: needsCode ? code : null });
+      }}
+    >
+      <p className="text-xs text-muted-foreground">{t("telegram.identity")}</p>
+      <Reauth
+        needsCode={needsCode}
+        password={password}
+        code={code}
+        setPassword={setPassword}
+        setCode={setCode}
+        testId="telegram"
+      />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={busy || !password || (needsCode && code.length < 6)}
+          data-testid="telegram-identity-confirm"
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+        >
+          {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
+          {t("telegram.connect")}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
+        >
+          {t("telegram.cancel")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function TelegramView({
   state,
   link,
   busy,
   failure,
+  identity = null,
   onConnect,
   onNotices,
   onDisconnect,
@@ -95,6 +160,8 @@ export function TelegramView({
   link: TelegramLink | null;
   busy: TelegramBusy;
   failure: string | null;
+  /** The owner saying who he is, in the place of the button that asked for it. */
+  identity?: ReactNode;
   onConnect: () => void;
   onNotices: () => void;
   onDisconnect: () => void;
@@ -141,7 +208,7 @@ export function TelegramView({
               ) : null}
             </div>
           </div>
-          {phase === "off" ? (
+          {phase === "off" && !identity ? (
             <button
               type="button"
               onClick={onConnect}
@@ -169,6 +236,7 @@ export function TelegramView({
             </div>
           ) : null}
         </div>
+        {phase === "off" ? identity : null}
         {phase === "linked" ? (
           <div className="border-t border-border pt-1">
             <SwitchRow
@@ -220,6 +288,8 @@ export function TelegramSection() {
   const [link, setLink] = useState<TelegramLink | null>(null);
   const [busy, setBusy] = useState<TelegramBusy>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const { user } = useAuth();
   const query = useQuery({
     ...live.telegram,
     refetchInterval: link ? ASK_EVERY_MS : false,
@@ -244,13 +314,14 @@ export function TelegramSection() {
     return () => window.clearTimeout(timer);
   }, [link]);
 
-  function connect() {
+  function connect(who?: TelegramLinkIn) {
     // the tab first, from this tap: a browser refuses the one that is opened later, when the answer comes
     const tab = window.open("about:blank", "_blank");
     setBusy("link");
     setFailure(null);
-    v1.linkTelegram().then(
+    v1.linkTelegram(who).then(
       (made) => {
+        setAsking(false);
         if (tab) {
           tab.opener = null;
           tab.location.replace(made.url);
@@ -286,7 +357,20 @@ export function TelegramSection() {
       link={link}
       busy={busy}
       failure={failure}
-      onConnect={connect}
+      identity={
+        asking ? (
+          <WhoAsks
+            needsCode={Boolean(user?.mfa_enabled)}
+            busy={busy === "link"}
+            onSay={connect}
+            onCancel={() => {
+              setAsking(false);
+              setFailure(null);
+            }}
+          />
+        ) : null
+      }
+      onConnect={() => (state.identity ? setAsking(true) : connect())}
       onNotices={() => void act("notices", () => v1.setTelegramNotices(!state.notices))}
       onDisconnect={() =>
         void act("disconnect", async () => {

@@ -20,7 +20,7 @@ psql_q() {
   [[ "${FAKE_DB_DOWN:-0}" == 1 ]] && return 1
   case "$1" in
     *"min(id)"*) echo "${FAKE_OWNER_Q:-1}" ;;
-    *"user.role_changed"*) echo "${FAKE_PRIV:-0|0|}" ;;
+    *"user.role_changed"*) echo "${FAKE_PRIV:-0|0||}" ;;
     *"NOT EXISTS"*) echo "${FAKE_NEWDEV:-0|}" ;;
     *"login.locked"*) echo "${FAKE_LOCKED:-0|}" ;;
     *"login.failed"*) echo "${FAKE_FAILED:-0}" ;;
@@ -72,9 +72,12 @@ reset; FAKE_NEWDEV='1|5' run; eq "$(keys)" "auth.newdevice" "4 new browser of an
 case "$(tail -n 1 "$T/sent")" in "[SEV2] auth.newdevice:"*"(id 5)"*) ok "4 message carries the id only" ;; *) no "4 message: $(tail -n 1 "$T/sent")" ;; esac
 
 # 5. privileged changes
-reset; FAKE_PRIV='0|0|' run; eq "$(keys)" "" "5 none: nothing"
-reset; FAKE_PRIV='2|0|7' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV2 "5 only the owner or the command line: SEV2"
-reset; FAKE_PRIV='3|1|6,7' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV1 "5 another account did it: SEV1"
+reset; FAKE_PRIV='0|0||' run; eq "$(keys)" "" "5 none: nothing"
+reset; FAKE_PRIV='2|0|7|' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV2 "5 only the owner or the command line: SEV2"
+reset; FAKE_PRIV='3|1|6,7|' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV1 "5 another account did it: SEV1"
+reset; FAKE_PRIV='1|0|7|7' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV2 "5 «No fui yo» to a change of e-mail: SEV2"
+case "$(tail -n 1 "$T/sent")" in "[SEV2] auth.privileged: dijeron «No fui yo» al cambio de correo de una cuenta"*"(id 7)"*) ok "5 and it says so, before the owner's own request" ;; *) no "5 message: $(tail -n 1 "$T/sent")" ;; esac
+reset; FAKE_PRIV='2|1|6|7' run; eq "$(jq -r '."auth.privileged".sev' "$T/state/alerts.json")" SEV1 "5 what another account did goes first"
 
 # 6. the owner id in the query
 reset; PREDIGOL_OWNER_USER_ID=1 FAKE_OWNER_Q=99 run
@@ -83,7 +86,7 @@ grep -q ':owner' "$T/sql" && no "6 the placeholder was not replaced" || ok "6 no
 grep -q 'min(id)' "$T/sql" && no "6 the owner was looked up although it is set" || ok "6 no lookup when it is set"
 reset; FAKE_OWNER_Q=5 run
 grep -q 'actor_user_id <> 5)' "$T/sql" && ok "6 default owner = the oldest SUPER_ADMIN" || no "6 default owner not used"
-reset; FAKE_OWNER_Q='?' FAKE_PRIV='3|1|6,7' run; eq "$?" 0 "6 an unreadable owner does not stop the script"; eq "$(keys)" "" "6 and the privileged check is skipped (no guess about who the owner is)"
+reset; FAKE_OWNER_Q='?' FAKE_PRIV='3|1|6,7|' run; eq "$?" 0 "6 an unreadable owner does not stop the script"; eq "$(keys)" "" "6 and the privileged check is skipped (no guess about who the owner is)"
 
 # 7. database down: no alert, no crash
 reset; FAKE_DB_DOWN=1 FAKE_FAILED=99 run; eq "$?" 0 "7 database down: exit 0"; eq "$(keys)" "" "7 database down: no alert from here"
@@ -100,7 +103,7 @@ reset; FAKE_FAILED=50 run --dry-run > "$T/dry.out"; eq "$(sent)" 0 "9 dry run se
 grep -q 'WOULD SEND: \[SEV2\] auth.bruteforce' "$T/dry.out" && ok "9 dry run prints what it would send" || no "9 dry run output: $(cat "$T/dry.out")"
 
 # 10. no personal data in any message
-reset; FAKE_FAILED=50 FAKE_LOCKED='3|6,7,8' FAKE_NEWDEV='1|5' FAKE_PRIV='3|1|6,7' run
+reset; FAKE_FAILED=50 FAKE_LOCKED='3|6,7,8' FAKE_NEWDEV='1|5' FAKE_PRIV='3|1|6,7|' run
 if grep -qE '@|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|Mozilla' "$T/sent"; then no "10 an email, address or user agent reached a message"; else ok "10 messages hold no email, address or user agent"; fi
 eq "$(sent)" 4 "10 four alerts, four messages"
 
@@ -109,7 +112,7 @@ reset; ( exec 9> "$T/state/security-alerts.lock"; flock -n 9; sleep 2 ) & sleep 
 FAKE_FAILED=50 run; eq "$?" 0 "11 a concurrent run exits 0"; eq "$(sent)" 0 "11 and does nothing"; wait
 
 # 12. a source that does not answer holds what is open: no false "recuperado", no new incident when it is back
-reset; export FAKE_FAILED=50 FAKE_LOCKED='2|6,7' FAKE_NEWDEV='1|5' FAKE_PRIV='3|1|6,7'
+reset; export FAKE_FAILED=50 FAKE_LOCKED='2|6,7' FAKE_NEWDEV='1|5' FAKE_PRIV='3|1|6,7|'
 for _ in $(seq 21); do logline 30 403 /api/v1/admin/users; done; run
 eq "$(keys)" "admin.denied,auth.bruteforce,auth.locked,auth.newdevice,auth.privileged" "12 five alerts open"
 n0=$(sent); inc0=$(jq -r '."auth.bruteforce".incident // empty' "$T/state/alerts.json")
@@ -127,7 +130,7 @@ eq "$(keys)" "admin.denied,auth.privileged" "12 owner unreadable: auth.privilege
 # the log cannot be read: admin.denied is held
 rm -f "$ACCESS"; FAKE_OWNER_Q=1 run
 eq "$(keys)" "admin.denied,auth.privileged" "12 log missing: admin.denied stays open"
-: > "$ACCESS"; FAKE_PRIV='0|0|' run
+: > "$ACCESS"; FAKE_PRIV='0|0||' run
 eq "$(keys)" "" "12 everything readable and quiet: both close"
 grep -c 'recuperado' "$T/sent" | grep -qx 5 && ok "12 five recoveries, one per alert, only when they really recovered" || no "12 recoveries: $(grep -c recuperado "$T/sent")"
 unset FAKE_FAILED FAKE_LOCKED FAKE_NEWDEV FAKE_PRIV

@@ -54,13 +54,16 @@ owner="${PREDIGOL_OWNER_USER_ID:-}"
 num "$owner" || owner="$(psql_q "$SQL_OWNER" 2> /dev/null || echo "?")"
 if num "$owner"; then
   r="$(psql_q "${SQL_PRIVILEGED//:owner/$owner}" 2> /dev/null || echo "?")"
-  [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] || alerts_hold auth.privileged
-  if [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] && (( BASH_REMATCH[1] > 0 )); then
+  if [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)\|([0-9,]*)$ ]]; then
     if (( BASH_REMATCH[2] > 0 )); then
-      alert_set auth.privileged SEV1 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña, ${BASH_REMATCH[2]} por otra cuenta que no es la del dueño, o con un enlace del correo (id ${BASH_REMATCH[3]})"
-    else
-      alert_set auth.privileged SEV2 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña (id ${BASH_REMATCH[3]})"
+      alert_set auth.privileged SEV1 "${BASH_REMATCH[1]} cambio(s) de rol, MFA, contraseña, correo o Telegram, ${BASH_REMATCH[2]} por otra cuenta que no es la del dueño, o con un enlace del correo (id ${BASH_REMATCH[3]})"
+    elif [[ -n "${BASH_REMATCH[4]}" ]]; then   # before the owner's own changes: whoever talked him into it is still there
+      alert_set auth.privileged SEV2 "dijeron «No fui yo» al cambio de correo de una cuenta, y quedó anulado: quien te lo pidió no era su dueño (id ${BASH_REMATCH[4]})"
+    elif (( BASH_REMATCH[1] > 0 )); then
+      alert_set auth.privileged SEV2 "${BASH_REMATCH[1]} cambio(s) de rol, MFA, contraseña, correo o Telegram (id ${BASH_REMATCH[3]})"
     fi
+  else
+    alerts_hold auth.privileged
   fi
 else
   alerts_hold auth.privileged   # who the owner is could not be read: no guess, and nothing open is closed

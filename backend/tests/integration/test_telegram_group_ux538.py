@@ -79,6 +79,8 @@ class FakeGroup(FakeTelegram):
         self.number = 100
         self.inside: set[int] = set()
         self.votes = (3, 1, 6)
+        self.anybody_adds = True
+        """As a group is born: its members may add people."""
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         method, body = request.url.path.rsplit("/", 1)[-1], json.loads(request.content or b"{}")
@@ -91,7 +93,9 @@ class FakeGroup(FakeTelegram):
         if method == "getMe":
             result = {"username": "PrediGolBot"}
         elif method == "getChat":
-            result = {"id": GROUP, "type": "supergroup", **({"is_forum": True} if self.forum else {})}
+            result = {"id": GROUP, "type": "supergroup", "permissions": {"can_send_messages": True, "can_invite_users": self.anybody_adds}, **({"is_forum": True} if self.forum else {})}
+        elif method == "setChatPermissions":
+            self.anybody_adds = body["permissions"]["can_invite_users"]
         elif method == "getChatMember" and body["user_id"] == BOT:
             result = {"status": "administrator", **{name: name in self.rights for name in community.RIGHTS}}
         elif method == "getChatMember":
@@ -271,6 +275,25 @@ def test_what_is_missing_is_told_once_and_nothing_is_made_twice(group: FakeGroup
     assert group.did("getChat") and not group.did("createForumTopic", "createChatInviteLink", "sendMessage")
 
 
+def test_it_is_not_ready_while_anybody_may_add_people(group: FakeGroup, database: str) -> None:  # noqa: F811
+    """Whoever is added by hand is the owner's guest: with the permissions a group is born with, a member's friend would be one (SEG-043)."""
+    group.fails["setChatPermissions"] = 429
+    told(put_in(GROUP, SIMON))
+    run(database, group, tick, AT)
+    with psycopg.connect(database) as conn:
+        assert community.open_group(conn) is None, "offered to nobody"
+    assert group.said(SIMON) == [] and group.did("createChatInviteLink") == []
+    group.fails.clear()
+    run(database, group, tick, AT + timedelta(minutes=6))
+    assert group.said(SIMON)[0]["text"].startswith("El grupo quedó listo ✅") and len(group.did("createForumTopic")) == 4, "the topics, once"
+    # looked at again with nothing to change, which Telegram refuses: it is closed all the same
+    group.fails["setChatPermissions"] = 400
+    told(put_in(GROUP, SIMON))
+    run(database, group, tick, AT + timedelta(minutes=7))
+    with psycopg.connect(database) as conn:
+        assert community.open_group(conn) is not None
+
+
 def test_it_leaves_a_group_that_is_not_predigols(group: FakeGroup, database: str) -> None:  # noqa: F811
     assert told(put_in(-100777, NOBODY)) == 204
     [bye] = group.said(-100777)
@@ -294,7 +317,7 @@ def test_turning_on_the_topics_changes_its_number_and_taking_the_bot_out_is_told
     assert group.did("getChat") == [], "added first, made administrator afterwards: it is given some minutes"
     told({"update_id": 1, "message": {"message_id": 5, "chat": {"id": -55, "type": "group"}, "from": {"id": SIMON}, "migrate_to_chat_id": GROUP}})
     run(database, group, tick, AT + timedelta(minutes=1))
-    assert group.did("getChat") == [{"chat_id": GROUP}]
+    assert group.did("getChat")[0] == {"chat_id": GROUP}
     group.calls.clear()
     told(put_in(GROUP, SIMON, status="kicked"))
     assert "Me sacaste del grupo" in group.said(SIMON)[0]["text"]
@@ -332,7 +355,7 @@ def test_who_asked_before_linking_goes_in_when_they_link(ready: FakeGroup, datab
     r = client(READER).post("/api/v1/me/telegram/link")
     told(wrote(LAURA, f"/start {r.json()['url'].split('start=')[1]}"))
     [menu, inside] = ready.said(LAURA)
-    assert "Tu cuenta quedó conectada" in menu["text"] and keys(menu)["👥 El grupo"] == "u" and "Ya estás dentro" in inside["text"]
+    assert "quedó conectado a la cuenta" in menu["text"] and keys(menu)["👥 El grupo"] == "u" and "Ya estás dentro" in inside["text"]
     assert ready.did("approveChatJoinRequest") == [{"chat_id": GROUP, "user_id": LAURA}]
     assert "Ya estás dentro" in one(ready, pressed(LAURA, "u"))["text"], "Telegram has not said yet that they are in"
     ready.fails["approveChatJoinRequest"] = 400
@@ -445,6 +468,9 @@ def test_links_phones_and_promotions_are_taken_out_and_explained(member: FakeGro
                                      says(LAURA, "aquí", entities=[{"type": "text_link", "offset": 0, "length": 4, "url": "https://t.me/otro_grupo"}]),
                                      says(LAURA, "https://predigolai.com.evil.example", entities=[{"type": "url", "offset": 0, "length": 35}]),
                                      says(LAURA, "https://predigolai.com@evil.example", entities=[{"type": "url", "offset": 0, "length": 35}]),
+                                     says(LAURA, "aquí", entities=[{"type": "text_link", "offset": 0, "length": 4, "url": "https://evil.example\\@predigolai.com/x"}]),
+                                     says(LAURA, "mira", via_bot={"id": 9, "is_bot": True}, reply_markup={"inline_keyboard": [[{"text": "Entra al VIP", "url": "https://evil.example"}]]}),
+                                     says(LAURA, None, story={"chat": {"id": -100999, "type": "channel"}, "id": 1}),
                                      says(LAURA, "llámame +57 300 000 0000", entities=[{"type": "phone_number", "offset": 8, "length": 16}]),
                                      says(LAURA, None, contact={"phone_number": "+573000000000"}),
                                      says(LAURA, "picks fijos", forward_origin={"type": "channel", "chat": {"id": -100999}}),
@@ -479,6 +505,12 @@ def test_a_message_is_reported_to_the_owner(member: FakeGroup) -> None:
     assert thanks["text"] == "Gracias por avisar. Ya lo sabe Simón."
     told(says(LAURA, "/reportar", thread=7, reply_to_message={"message_id": 7, "from": {"id": BOT, "is_bot": True}, "forum_topic_created": {"name": "Charla"}}))
     assert "respóndele con /reportar" in member.said(LAURA)[0]["text"] and member.said(SIMON) == []
+
+
+def test_one_person_does_not_fill_the_owners_phone_with_reports(member: FakeGroup) -> None:
+    for number in range(20):
+        told(says(LAURA, "/reportar", thread=7, number=100 + number, reply_to_message={"message_id": 30, "from": {"id": 777, "first_name": "Pepe"}}))
+    assert len(member.said(SIMON)) == len(member.said(LAURA)) == 3 and len(member.did("deleteMessage")) == 20, "three in ten minutes; none stays in the group"
 
 
 # ── the topic of help ────────────────────────────────────────────────────────────────

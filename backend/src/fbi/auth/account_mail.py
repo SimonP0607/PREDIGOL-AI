@@ -20,7 +20,7 @@ from fbi.auth import tokens
 from fbi.customer import push
 from fbi.messaging import outbox
 
-Change = Literal["password", "password_reset", "password_admin", "mfa_on", "mfa_off", "mfa_reset", "recovery_codes"]
+Change = Literal["password", "password_reset", "password_admin", "mfa_on", "mfa_off", "mfa_reset", "recovery_codes", "telegram"]
 LINK_TEMPLATES: dict[str, str] = {"invite": "invitation", "reset": "password_reset", "unlock": "account_unlock",
                                   "verify": "email_verification", "email_change": "email_change_confirm",
                                   "email_keep": "email_change_asked"}

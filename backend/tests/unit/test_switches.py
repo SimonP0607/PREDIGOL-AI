@@ -564,6 +564,16 @@ def test_a_key_that_will_not_do_changes_nothing(sb: Sandbox, name: str, key: str
     assert _file(sb) == SETTINGS and _starts(sb) == [1, 1, 1] and not _told(sb) and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
 
 
+def test_the_key_of_one_bot_is_not_put_in_the_place_of_the_others(sb: Sandbox) -> None:
+    """SEG-043: the two are made in the same page, and the bot of the owner's notices would begin to answer the readers."""
+    settings = sb.root / "app.env"
+    settings.write_text(settings.read_text().replace(f"FBI_TELEGRAM_BOT_TOKEN=1:{SECRET}", f"FBI_TELEGRAM_BOT_TOKEN={NEW['FBI_TELEGRAM_BOT_TOKEN']}"))
+    before = _file(sb)
+    code, said = _secret(sb, "FBI_TELEGRAM_READERS_TOKEN", NEW["FBI_TELEGRAM_BOT_TOKEN"])
+    assert code == 1 and "Esa es la clave de otro bot, el de FBI_TELEGRAM_BOT_TOKEN" in said and _file(sb) == before and not (_home(sb) / "asked").exists(), said
+    assert _secret(sb, "FBI_TELEGRAM_READERS_TOKEN", NEW["FBI_TELEGRAM_READERS_TOKEN"])[0] == 0
+
+
 def test_one_that_was_made_a_moment_ago_is_tried_again(sb: Sandbox) -> None:
     (_home(sb) / "answers").write_text("401\n000\n200\n")
     assert _secret(sb, "FBI_AI_KEY_ANTHROPIC", NEW["FBI_AI_KEY_ANTHROPIC"])[0] == 0

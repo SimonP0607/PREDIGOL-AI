@@ -39,6 +39,7 @@ from fbi.auth.service import (
     normalize_email,
 )
 from fbi.auth.settings import auth_settings
+from fbi.customer import telegram
 
 log = structlog.get_logger("auth.recovery")
 
@@ -192,9 +193,9 @@ def _second_factor(conn: psycopg.Connection[Any], user: dict[str, Any], *, grant
 
 def reset_password(link: str, new_password: str, *, code: str | None = None, recovery_code: str | None = None,
                    ip: str | None) -> None:
-    """The new password, once: every session of the account ends, its lock is lifted, its other recovery and unlock
-    links stop working and it is told by e-mail. The second factor is not touched - and, when there is one, its code
-    comes first."""
+    """The new password, once: every session of the account ends, its Telegram chat is unlinked, its lock is lifted, its
+    other recovery and unlock links stop working and it is told by e-mail. The second factor is not touched - and, when
+    there is one, its code comes first."""
     accept_link(ip)
     refusal: AuthError | None = None
     with write_connection() as conn:
@@ -217,6 +218,7 @@ def reset_password(link: str, new_password: str, *, code: str | None = None, rec
                                                   "must_change_password": False})
                 store.unlock(conn, user_id)
                 revoked = store.revoke_user_sessions(conn, user_id, "password_reset")
+                telegram.forget(conn, user_id)  # whoever was in the account may have linked their own chat (SEG-043)
                 tokens.use(conn, int(row["token_id"]))
                 tokens.revoke_open(conn, user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
                 # With its address, as every row a sign-in streak is made of: it ends the streak.

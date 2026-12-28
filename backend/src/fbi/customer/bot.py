@@ -25,7 +25,9 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.auth import signup
+from fbi.auth import account_mail, signup
+from fbi.auth import store as accounts
+from fbi.auth.email_change import masked
 from fbi.core import calendar, match_state
 from fbi.customer import bot_help as help_
 from fbi.customer import (
@@ -223,12 +225,20 @@ def _start(turn: Turn, code: str) -> None:
         _group(turn)
         return
     if code:
-        linked = telegram.connect(code, turn.chat, at=turn.at)
+        try:
+            linked = telegram.connect(code, turn.chat, at=turn.at)
+        except CustomerError:  # the chat is another account's: it stays there until whoever holds it says otherwise
+            turn.say(e(turn.t["code_other"]), [turn.key("k_unlink", "x")], [turn.key("k_menu", "m")])
+            return
         if linked is None:
             turn.say(e(turn.t["code_late"]), [turn.key("k_link", page="/profile#notifications", main=True)])
             return
         turn.reader, turn.locale = linked, "en" if linked.language == "en" else "es"
-        with write_connection() as conn:  # an account that is linked is told on its other devices: whoever did not do it finds out
+        with write_connection() as conn:
+            # An account that is linked is told by e-mail and on its other devices: whoever did not do it finds out. The e-mail, because the notice also goes to
+            # the chat that has just been linked, and to nobody else when the account has no device (SEG-043). And it is kept in the trail, without the chat.
+            account_mail.notify_change(conn, {"id": linked.user_id, "email": linked.email}, "telegram")
+            accounts.record_event(conn, "user.telegram_linked", actor_user_id=linked.user_id, target_user_id=linked.user_id)
             zone = linked.timezone
             push.queue(conn, user_id=linked.user_id, category="account", key=f"account:telegram:{int(turn.at.timestamp())}", at=turn.at,
                        title={"es": "Conectaste Telegram", "en": "You linked Telegram"}[turn.locale],
@@ -272,7 +282,7 @@ def _menu(turn: Turn, *, linked: bool = False) -> None:
     ahead = [p for p in picks if p["kickoff_at"] > turn.at]
     asked = _open_from_telegram(turn) if r.super_admin else 0
     last = (turn.key("k_o_open_n", "o", n=asked) if asked else turn.key("k_o_open", "o")) if r.super_admin else turn.key("k_person", "w")
-    turn.say(f"{b(t['linked' if linked else 'hello'].format(name=_first_name(r)))}\n\n{e(_membership_words(turn))}\n\n{e(t['what'])}",
+    turn.say(f"{b(t['linked' if linked else 'hello'].format(name=_first_name(r), account=masked(r.email)))}\n\n{e(_membership_words(turn))}\n\n{e(t['what'])}",
              [turn.key("k_picks_n", "p", main=True, n=len(ahead)) if ahead else turn.key("k_picks", "p")],
              [turn.key("k_matches", "g"), turn.key("k_membership", "s")], [turn.key("k_notices", "n"), turn.key("k_help", "h")], _group_key(turn, r), [last])
 
@@ -472,6 +482,8 @@ def _unlinked(turn: Turn) -> None:
     r = _who(turn)
     if r is not None:
         telegram.unlink(r.user_id)
+        with write_connection() as conn:
+            accounts.record_event(conn, "user.telegram_unlinked", actor_user_id=r.user_id, target_user_id=r.user_id)
         turn.say(e(turn.t["unlinked"]), [turn.key("k_help", "h")])
 
 
@@ -620,6 +632,7 @@ def _asked(turn: Turn, text: str) -> None:
 # ── a person ──────────────────────────────────────────────────────────────────────────
 
 NUMBER: Final = re.compile(r"(?:pregunta|question) (\d{1,12})\b", re.IGNORECASE)
+"""How the bot names a question in its own messages. What a person wrote, or is called, may say the same: it is read with ``_number_in``."""
 CARD: Final = "💬"
 
 
@@ -661,6 +674,13 @@ def _refused(turn: Turn, exc: CustomerError) -> None:
         turn.say(e(turn.t[name]), [turn.key("k_menu", "m")])
 
 
+def _number_in(quoted: str) -> int | None:
+    """Which question a message of the bot is about: the last one it names. The words of whoever asks and their name come before it, and may name another - and the
+    owner's answer went to whoever they said (SEG-043)."""
+    named = NUMBER.findall(quoted)
+    return int(named[-1]) if named else None
+
+
 def _is_prompt(quoted: str) -> bool:
     """Whether the message a reader answers is the bot's «Escríbeme tu pregunta», in either language and whoever reads it."""
     return any(re.match(re.escape(t["ask"]).replace(re.escape("{owner}"), ".{1,80}"), quoted) for t in (ES, EN))
@@ -671,15 +691,15 @@ def _replied(turn: Turn, quoted: str, text: str) -> bool:
     r = turn.reader
     if r is None:
         return False
-    number = NUMBER.search(quoted)
-    if r.super_admin and number and quoted.startswith(CARD):
-        _owner_answers(turn, int(number.group(1)), text)
+    number = _number_in(quoted)
+    if r.super_admin and number is not None and quoted.startswith(CARD):
+        _owner_answers(turn, number, text)
         return True
     if _is_prompt(quoted):
         _new_question(turn, r, text)
         return True
-    if number:
-        _more(turn, r, int(number.group(1)), text)
+    if number is not None:
+        _more(turn, r, number, text)
         return True
     return False
 

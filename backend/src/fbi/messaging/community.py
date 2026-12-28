@@ -77,6 +77,14 @@ def _missing(bot: wire.Telegram, g: community.Group) -> list[str] | None:
     return [name for name in community.RIGHTS if me.result.get(name) is not True]
 
 
+def _closed(bot: wire.Telegram, g: community.Group) -> bool:
+    """Whether nobody but its administrators may add people, as Telegram says it - asked, and not taken from the answer to the change, which refuses one that changes
+    nothing. A group is born open: whoever a member added would pass for a guest of the owner's, with no membership and for ever (SEG-043)."""
+    chat = bot.call("getChat", chat_id=g.chat_id)
+    may = chat.result.get("permissions") if chat.ok and isinstance(chat.result, dict) else None
+    return isinstance(may, dict) and may.get("can_invite_users") is not True
+
+
 def prepare(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Group, *, at: datetime) -> bool:
     """The group made ready, each step kept as it is done. False: something is missing or Telegram did not answer, and it is tried again."""
     community.prepared(conn, g.chat_id, tried_at=at)
@@ -110,6 +118,8 @@ def prepare(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Grou
         conn.commit()
     may = {name: name in ("can_send_messages", "can_send_photos", "can_send_videos", "can_send_voice_notes", "can_send_other_messages", "can_react_to_messages") for name in PERMISSIONS}
     bot.call("setChatPermissions", chat_id=g.chat_id, permissions=may, use_independent_chat_permissions=True)
+    if not _closed(bot, g):
+        return False
     bot.call("setChatDescription", chat_id=g.chat_id, description=texts.ABOUT)
     link = g.invite_link
     if link is None:

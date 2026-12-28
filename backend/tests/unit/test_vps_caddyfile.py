@@ -259,7 +259,9 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
     encoder = logs["default"]["encoder"]
     assert encoder["format"] == "filter" and encoder["wrap"] == {"format": "json"}
     # OPS-037: and where a request is sent on to. One without encryption (a calendar opened by `webcal://`) gets a 308 with the whole address in it
-    assert sorted(encoder["fields"]) == ["request>uri", "resp_headers>Location"]
+    # SEG-043: and the header in which Telegram repeats the secret that says a call is its own is not written at all
+    assert sorted(encoder["fields"]) == ["request>headers>X-Telegram-Bot-Api-Secret-Token", "request>uri", "resp_headers>Location"]
+    assert encoder["fields"]["request>headers>X-Telegram-Bot-Api-Secret-Token"] == {"filter": "delete"}
     rule = encoder["fields"]["request>uri"]
     assert rule["filter"] == "regexp" and encoder["fields"]["resp_headers>Location"] == rule, "the same rule for the two"
 
@@ -282,12 +284,13 @@ def test_the_console_of_caddy_has_the_filter_of_the_log_of_the_site() -> None:
     onward = re.findall(r"^\s*resp_headers>Location regexp .*$", _code(), flags=re.M)
     assert [line.strip().partition(" ")[2] for line in onward] == [rule.strip().partition(" ")[2] for rule in rules]
     assert _code().index(rules[0]) < _code().index("(security_headers)"), "one of them in the options of the whole server"
+    assert len(re.findall(r"^\s*request>headers>X-Telegram-Bot-Api-Secret-Token delete$", _code(), flags=re.M)) == 2, "and Telegram's secret, out of both (SEG-043)"
 
 
 @needs_caddy
 def test_a_calendar_asked_without_encryption_leaves_no_secret_in_the_log(tmp_path: Path) -> None:
     """OPS-037, with a Caddy that runs and nobody behind it. Seen in production on 26-dec-2026 with a made-up link: the 308 from http to https was written down with
-    its Location, and that is the whole address, the secret of the calendar in it."""
+    its Location, and that is the whole address, the secret of the calendar in it. And the secret that Telegram repeats in a header (SEG-043), however it is written."""
     caddy, log = _caddy(), tmp_path / "access.log"
     assert caddy
     with socket.socket() as plain, socket.socket() as secure:
@@ -304,21 +307,24 @@ def test_a_calendar_asked_without_encryption_leaves_no_secret_in_the_log(tmp_pat
         try:
             for address, answer in ((f"/api/v1/calendar/feed/{secret}.ics", 308), ("/matches/12", 308)):
                 assert _ask(http_port, address) == answer
-            written = _lines(log, 2)
+            for name in ("X-Telegram-Bot-Api-Secret-Token", "x-telegram-bot-api-secret-token"):
+                assert _ask(http_port, "/api/v1/telegram/readers", **{name: secret, "X-Kept": "yes"}) == 308
+            written = _lines(log, 4)
         finally:
             server.terminate()
     assert all(secret not in line for line in written)
-    onward = [json.loads(line)["resp_headers"]["Location"] for line in written]
+    assert all(json.loads(line)["request"]["headers"]["X-Kept"] == ["yes"] for line in written[2:]), "only that header goes"
+    onward = [json.loads(line)["resp_headers"]["Location"] for line in written[:2]]
     site = f"https://{SITE_ENV['PREDIGOL_SITE']}"
     assert [where[0].replace(f":{https_port}", "") for where in onward] == [f"{site}/api/v1/calendar/feed/REDACTED", f"{site}/matches/12"], "and only the secret is left out"
 
 
-def _ask(port: int, path: str) -> int:
+def _ask(port: int, path: str, **headers: str) -> int:
     """The answer to a request without encryption, waiting for the server to be there (ten seconds at most)."""
     for _ in range(100):
         try:
             connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-            connection.request("GET", path, headers={"Host": SITE_ENV["PREDIGOL_SITE"]})
+            connection.request("GET", path, headers={"Host": SITE_ENV["PREDIGOL_SITE"], **headers})
             return connection.getresponse().status
         except ConnectionError:
             time.sleep(0.1)

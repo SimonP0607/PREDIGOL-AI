@@ -10,7 +10,7 @@ from fbi.messaging.clock import Locale
 
 ES: Final[dict[str, str]] = {
     # the menu
-    "linked": "¡Hola, {name}! 👋 Tu cuenta quedó conectada.",
+    "linked": "¡Hola, {name}! 👋 Este Telegram quedó conectado a la cuenta {account}.",
     "hello": "¡Hola, {name}! 👋",
     "what": "¿Qué necesitas?",
     "k_picks": "⚽ Picks de hoy", "k_picks_n": "⚽ Picks de hoy · {n}", "k_matches": "📅 Mis partidos", "k_membership": "⭐ Mi membresía",
@@ -23,6 +23,8 @@ ES: Final[dict[str, str]] = {
     "k_link": "Conectar mi cuenta", "k_register": "Crear una cuenta", "k_whatsapp": "Escribir por WhatsApp",
     "link_first": "Para eso necesito saber quién eres. Conecta tu cuenta: el enlace está en tu perfil, en «Avisos y correos».",
     "code_late": "Ese enlace ya no sirve: dura diez minutos y se usa una sola vez. Pide otro en tu perfil, en «Avisos y correos».",
+    "code_other": "Este Telegram ya está conectado a otra cuenta de PrediGol, así que no cambié nada. Si quieres pasarlo a la del enlace, desconéctalo aquí primero y "
+                  "vuelve a tocar el enlace. Si ese enlace te lo mandó alguien, no lo uses.",
     "gate": "Antes de seguir, entra a PrediGol y acepta los términos.", "k_open": "Abrir PrediGol",
     # the day's picks: the matches, never what is recommended
     "picks_1": "Hoy hay 1 pick", "picks_n": "Hoy hay {n} picks", "picks_past": "Hoy hubo {n}, y sus partidos ya empezaron.", "picks_past_1": "Hoy hubo 1, y su partido ya empezó.",
@@ -73,7 +75,8 @@ ES: Final[dict[str, str]] = {
     "om_none": "Sin membresía.", "om_exempt": "Su cuenta no vence.",
     # the group (UX-538): what is said of it in the private chat
     "k_group": "👥 El grupo", "k_g_enter": "Entrar al grupo", "k_g_back": "Volver al grupo", "k_g_go": "Ir al grupo",
-    "g_offer": "El grupo de PrediGol es para hablar de fútbol con quienes también tienen la membresía: los partidos del día, una votación y el reto.",
+    "g_offer": "El grupo de PrediGol es para hablar de fútbol con quienes también tienen la membresía: los partidos del día, una votación y el reto. "
+               "Los demás verán tu nombre de Telegram.",
     "g_need": "El grupo es para quienes tienen la membresía activa. En cuanto la tengas, te abro la puerta.",
     "g_visitor": "¡Hola, {name}! Pediste entrar al grupo de PrediGol. Es para quienes tienen la membresía activa: conecta tu cuenta y te abro la puerta.",
     "g_inside": "Listo ✅ Ya estás dentro del grupo.\n\nTres reglas: respeto; nada de enlaces, teléfonos ni promociones; y solo mayores de 18.",
@@ -108,7 +111,7 @@ ES: Final[dict[str, str]] = {
 }
 
 EN: Final[dict[str, str]] = {
-    "linked": "Hi, {name}! 👋 Your account is linked.",
+    "linked": "Hi, {name}! 👋 This Telegram is linked to the account {account}.",
     "hello": "Hi, {name}! 👋",
     "what": "What do you need?",
     "k_picks": "⚽ Today's picks", "k_picks_n": "⚽ Today's picks · {n}", "k_matches": "📅 My matches", "k_membership": "⭐ My membership",
@@ -120,6 +123,8 @@ EN: Final[dict[str, str]] = {
     "k_link": "Link my account", "k_register": "Create an account", "k_whatsapp": "Write on WhatsApp",
     "link_first": "For that I need to know who you are. Link your account: the link is in your profile, in «Notices and e-mails».",
     "code_late": "That link no longer works: it lasts ten minutes and is used once. Ask for another in your profile, in «Notices and e-mails».",
+    "code_other": "This Telegram is already linked to another PrediGol account, so I changed nothing. To move it to the one in the link, unlink it here first and tap "
+                  "the link again. If somebody sent you that link, don't use it.",
     "gate": "Before we go on, open PrediGol and accept the terms.", "k_open": "Open PrediGol",
     "picks_1": "There is 1 pick today", "picks_n": "There are {n} picks today", "picks_past": "There were {n} today, and their matches have started.",
     "picks_past_1": "There was 1 today, and its match has started.",
@@ -163,7 +168,8 @@ EN: Final[dict[str, str]] = {
     "om_grace": "Their membership ended on {end}; they have access until {grace}.", "om_expired": "Their membership ended on {end}.",
     "om_suspended": "With their access paused.", "om_none": "Without a membership.", "om_exempt": "Their account does not expire.",
     "k_group": "👥 The group", "k_g_enter": "Join the group", "k_g_back": "Back to the group", "k_g_go": "Go to the group",
-    "g_offer": "PrediGol's group is for talking football with others who have the membership too: the day's matches, a vote and the challenge.",
+    "g_offer": "PrediGol's group is for talking football with others who have the membership too: the day's matches, a vote and the challenge. "
+               "The others will see your Telegram name.",
     "g_need": "The group is for people with an active membership. As soon as you have it, I'll open the door.",
     "g_visitor": "Hi, {name}! You asked to join PrediGol's group. It is for people with an active membership: link your account and I'll open the door.",
     "g_inside": "Done ✅ You are in the group.\n\nThree rules: respect; no links, phone numbers or promotions; and over 18s only.",

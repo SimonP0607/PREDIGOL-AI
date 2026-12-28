@@ -191,7 +191,7 @@ import type {
   PushUnsubscribeIn,
 } from "./types_push";
 import type { MatchReading } from "./types_reading";
-import type { TelegramLink, TelegramState } from "./types_telegram";
+import type { TelegramLink, TelegramLinkIn, TelegramState } from "./types_telegram";
 import type { ExplainIntent, Explanation, SlipLegBody } from "./types_explain";
 import type { PickExplanation } from "./types_explanation";
 import type { Inbox, InboxFilter, InboxUnread } from "./types_inbox";
@@ -773,8 +773,8 @@ export const v1 = {
 
   // ── the reader's chat with PrediGol's bot in Telegram (UX-537) ─────────────
   myTelegram: () => getJson<TelegramState>("/me/telegram"),
-  /** A link that works once, for ten minutes; the previous one stops working. 404 telegram_off while there is no bot. */
-  linkTelegram: () => postJson<TelegramLink>("/me/telegram/link", {}),
+  /** A link that works once, for ten minutes; the previous one stops working. 404 telegram_off while there is no bot; the owner's asks who he is (`identity`). */
+  linkTelegram: (who?: TelegramLinkIn) => postJson<TelegramLink>("/me/telegram/link", who ?? {}),
   /** 409 not_linked without a chat. */
   setTelegramNotices: (on: boolean) => putJson<TelegramState>("/me/telegram/notices", { on }),
   unlinkTelegram: () => deleteJson<void>("/me/telegram"),

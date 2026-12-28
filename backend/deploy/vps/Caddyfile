@@ -25,12 +25,15 @@
 	# What Caddy says on its own console. A request that fails (the API away for longer than the wait below) is told there with its whole address, and two addresses
 	# ARE a secret: the same filter as the log of the site, at the end of this file (SEG-040).
 	# And the address a request is sent on to: one that comes without encryption (`webcal://` may) is answered «go to https», with the whole address again (OPS-037).
+	# And one header: Telegram repeats in it the secret by which the API knows that a call is Telegram's (Caddy hides by itself only the cookies and Authorization).
+	# Whoever read it in the log could write to the API as any chat, the owner's too (SEG-043).
 	log {
 		format filter {
 			wrap json
 			fields {
 				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
 				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			}
 		}
 	}
@@ -187,6 +190,7 @@
 			fields {
 				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
 				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			}
 		}
 	}

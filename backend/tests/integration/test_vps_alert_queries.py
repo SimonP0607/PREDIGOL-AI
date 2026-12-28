@@ -236,8 +236,8 @@ def _pair(value: str) -> tuple[int, set[str]]:
 
 
 def _triple(value: str) -> tuple[int, int, set[str]]:
-    """'total|by_someone_else|ids' (privileged changes)."""
-    total, by_other, ids = value.split("|")
+    """'total|by_someone_else|ids|refused' (privileged changes), without the last."""
+    total, by_other, ids, _ = value.split("|")
     return int(total), int(by_other), {i for i in ids.split(",") if i}
 
 
@@ -410,6 +410,26 @@ def test_a_reader_who_recovers_his_password_is_not_told_and_an_administrator_alw
     assert (total - base_total, worst - base_worst, ids - base_ids) == (2, 1, {str(owner), str(reader)}), "a temporary password given in the console is still told"
 
 
+def test_a_change_of_e_mail_is_told_and_whoever_says_it_was_not_them_too(db: psycopg.Connection[Any]) -> None:
+    """UX-544 and SEG-043. Asked for in the console, confirmed by the reader's hand, refused by whoever has the mailbox in use; and the Telegram where the questions arrive."""
+    template = _security_sql()["SQL_PRIVILEGED"]
+    owner, other, reader, victim = (_user(db, f"{who}3@alerts.test", role) for who, role in (("owner", "SUPER_ADMIN"), ("admin", "SUPER_ADMIN"), ("reader", "USER"), ("victim", "USER")))
+    sql = template.replace(":owner", str(owner))
+    base = str(_scalar(db, sql)).split("|")
+
+    def since(action: str, actor: int, target: int) -> tuple[int, int, set[str]]:
+        db.execute("INSERT INTO auth.audit_events (action, actor_user_id, target_user_id, detail) VALUES (%s, %s, %s, '{}')", (action, actor, target))
+        total, worst, _, refused = str(_scalar(db, sql)).split("|")
+        return int(total) - int(base[0]), int(worst) - int(base[1]), set(refused.split(",")) - set(base[3].split(","))
+
+    assert since("user.email_change_asked", owner, reader) == (1, 0, set()), "his own request in the console: told"
+    assert since("user.email_changed", reader, reader) == (2, 0, set()), "confirmed from the new mailbox by the reader: told, and not as somebody else's"
+    assert since("user.email_kept", victim, victim) == (2, 0, {str(victim)}), "«No fui yo»: apart, whoever asked for it is still there"
+    assert since("user.telegram_linked", reader, reader) == (2, 0, {str(victim)}), "a reader's Telegram is their own business"
+    assert since("user.telegram_linked", owner, owner) == (3, 0, {str(victim)}), "the one where the questions arrive is told"
+    assert since("user.email_change_asked", other, reader) == (4, 1, {str(victim)}), "asked for by another administrator: the worst"
+
+
 def test_what_comes_out_of_a_read_only_psql_is_what_security_alerts_sh_parses(
     migrated_database: str,
 ) -> None:
@@ -423,7 +443,7 @@ def test_what_comes_out_of_a_read_only_psql_is_what_security_alerts_sh_parses(
         "SQL_LOCKED": r"\d+\|[\d,]*",
         "SQL_NEWDEVICE": r"\d+\|[\d,]*",
         "SQL_OWNER": r"\d+",
-        "SQL_PRIVILEGED": r"\d+\|\d+\|[\d,]*",
+        "SQL_PRIVILEGED": r"\d+\|\d+\|[\d,]*\|[\d,]*",
     }
     for name, shape in shapes.items():
         sql = queries[name].replace(":owner", "1")

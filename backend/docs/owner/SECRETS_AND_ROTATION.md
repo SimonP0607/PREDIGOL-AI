@@ -202,6 +202,9 @@ escriba, pero no los mensajes que el bot ya envió.
 `/revoke` → el bot de los lectores (el viejo muere en el momento: nadie más puede escribir como PrediGol) y después
 `predigolctl secret set FBI_TELEGRAM_READERS_TOKEN`. No hay que hacer nada más: al arrancar, el mensajero vuelve a decirle a Telegram dónde contesta, y
 el secreto de la cabecera cambia solo porque sale de la clave. Los lectores siguen conectados.
+**Quien tiene el Telegram del dueño tiene esta clave:** se ve en @BotFather. Si entran en él y todavía puedes abrirlo, cierra las demás sesiones y haz lo de
+arriba. Si ya no puedes, el bot es de otro: crea uno nuevo desde otra cuenta de Telegram, pon su clave con la misma orden (el mensajero lo registra y la página
+empieza a ofrecer ese) y avisa a los lectores desde la consola, porque el viejo puede seguir escribiéndoles. Cada uno conecta su chat otra vez.
 
 El secreto del webhook del canal de comunicados (`FBI_TELEGRAM_WEBHOOK_SECRET`, en `app.env`) se cambia aparte: pon otro de 24 caracteres
 aleatorios o más en `app.env`, reinicia la API y registra de nuevo el webhook del bot con el secreto nuevo en `secret_token` (la guía

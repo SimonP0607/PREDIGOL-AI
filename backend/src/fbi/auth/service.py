@@ -43,7 +43,7 @@ from fbi.auth import account_mail, crypto, passwords, store, throttle, tokens, t
 from fbi.auth.db import write_connection
 from fbi.auth.roles import Permission, Role, is_role, permissions_for
 from fbi.auth.settings import auth_settings, session_settings
-from fbi.customer import calendar_feed
+from fbi.customer import calendar_feed, telegram
 
 log = structlog.get_logger("auth")
 
@@ -895,6 +895,7 @@ def set_password_unattended(*, email: str, password: str, must_change: bool = Fa
         row = store.update_user(conn, int(user["id"]), fields)
         store.unlock(conn, int(user["id"]))
         store.revoke_user_sessions(conn, int(user["id"]), "password_reset")
+        telegram.forget(conn, int(user["id"]))  # whoever was in the account may have linked their own chat (SEG-043)
         tokens.revoke_open(conn, int(user["id"]), tokens.AFTER_NEW_PASSWORD, "password_changed")
         store.record_event(conn, "password.reset", target_user_id=user["id"], email=address,
                            detail={"by": "command_line", "must_change": must_change,
@@ -965,6 +966,7 @@ def update_user(actor: Principal, user_id: int, *, role: str | None = None, stat
                 store.revoke_user_sessions(conn, user_id, "account_disabled")
                 tokens.revoke_open(conn, user_id, tokens.EMAIL_CHANGE, "cancelled")  # a change of address asked for goes with it (UX-544)
                 calendar_feed.revoke_account(conn, user_id, at=datetime.now(UTC))  # SEG-010: its secret calendar link too
+                telegram.forget(conn, user_id)  # and its Telegram chat (SEG-043): enabling the account again does not bring it back
         if "mfa_required" in fields:
             store.record_event(conn, "user.mfa_requirement_changed", actor_user_id=actor.user_id,
                                target_user_id=user_id, ip=ip, detail={"required": fields["mfa_required"]})
@@ -994,6 +996,7 @@ def admin_reset_password(actor: Principal, user_id: int, *, password: str | None
         row = store.update_user(conn, user_id, fields)
         store.unlock(conn, user_id)
         revoked = store.revoke_user_sessions(conn, user_id, "password_reset")
+        telegram.forget(conn, user_id)  # whoever was in the account may have linked their own chat (SEG-043)
         tokens.revoke_open(conn, user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
         store.record_event(conn, "password.reset", actor_user_id=actor.user_id, target_user_id=user_id,
                            email=normalize_email(str(target["email"])), ip=ip,

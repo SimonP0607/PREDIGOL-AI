@@ -25,9 +25,9 @@ import { LEGAL_DOCUMENTS, dayOf, legalPath, versionDay } from "@/product/legal/l
 import { AnalyticsSection } from "./AnalyticsSection";
 import { FOCUS, Group } from "./Block";
 import { latestOf, settledOn, shownPurposes } from "./consents";
+import { Reauth } from "./Reauth";
 import { fieldVariants } from "@/components/ui/field";
 
-const INPUT = cn(fieldVariants(), "mt-1");
 const KINDS: readonly PrivacyRequestKind[] = ["privacy_query", "privacy_claim", "privacy_deletion"];
 
 export function ConsentRow({
@@ -232,49 +232,6 @@ function download(doc: unknown, locale: string) {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-/** The password again - and the code when the account has a second factor - before data leaves or is deleted. */
-function Reauth({
-  needsCode,
-  password,
-  code,
-  setPassword,
-  setCode,
-}: {
-  needsCode: boolean;
-  password: string;
-  code: string;
-  setPassword: (v: string) => void;
-  setCode: (v: string) => void;
-}) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{t("legal.privacy.password")}</span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          data-testid="privacy-password"
-          onChange={(e) => setPassword(e.target.value)}
-          className={INPUT}
-        />
-      </label>
-      {needsCode ? (
-        <label className="block">
-          <span className="text-xs text-muted-foreground">{t("legal.privacy.code")}</span>
-          <input
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))}
-            className={INPUT}
-          />
-        </label>
-      ) : null}
-    </div>
-  );
 }
 
 function ExportSection() {

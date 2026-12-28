@@ -64,6 +64,9 @@ ningún correo nuevo. Se enciende después del correo de A5 (`FBI_EMAIL_SEND=1` 
 Si alguien cambia con un enlace del correo la contraseña de una cuenta de **administrador**, llega el aviso `auth.privileged` con la
 máxima gravedad, aunque la cuenta sea la del dueño. Que un lector recupere la suya no avisa (SEG-042).
 
+Una contraseña nueva puesta con un enlace, por el dueño o desde el servidor cierra también el **Telegram** conectado a la cuenta, igual que
+desactivarla (SEG-043): quien había entrado pudo conectar el suyo. Cuando el lector cambia la suya desde su perfil, el Telegram sigue: sabe que es él.
+
 ## 5. Vuelta atrás
 
 `predigolctl switch off FBI_SELF_SERVICE --why '…'`: vuelve el alta con contraseña temporal, los enlaces ya enviados dejan
@@ -90,7 +93,8 @@ administración. **Entregar el correo de una cuenta es entregar la cuenta**: si 
 
 La petición se anula sola con otra petición, con una contraseña nueva, si desactivas o borras la cuenta, o si la anulas tú. El correo
 pedido se borra al confirmarlo, al anularlo y al vencer; el de antes, un día después de avisarle. En Actividad quedan los dos
-enmascarados. Te llega el aviso `auth.privileged` cuando un correo cambia.
+enmascarados. Te llega el aviso `auth.privileged` cuando se pide, cuando cambia y cuando alguien pulsa «No fui yo»: ese dice que quien te lo
+pidió no era el dueño de la cuenta. No lo pidas otra vez sin hablar con el lector por otro lado (SEG-043).
 
 Por dentro: migración **0211** (`auth.account_tokens.address` y dos clases de enlace), `fbi/auth/email_change.py`. Los dos correos que no
 van al de la cuenta toman la dirección de la fila de su enlace y nunca de la cola: el mensajero solo puede leer esa columna.

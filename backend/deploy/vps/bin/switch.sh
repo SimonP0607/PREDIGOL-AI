@@ -237,7 +237,7 @@ changed_on() {  # when it was changed with this, if it was
   { cat "$LEDGER" 2> /dev/null || true; } | jq -r --arg n "$1" 'select(.how == "secret" and .result == "ok" and .words[0].name == $n) | .ended' | tail -n 1 | grep . || echo "sin cambiar con esto"
 }
 cmd_secret() {  # list | set NAME
-  local name shape how where key rc=0
+  local name shape how where key other rc=0
   if [[ "${1:-}" == list && $# -eq 1 ]]; then
     printf '%-26s %-22s %s\n' "CLAVE" "CAMBIADA" "DÓNDE SE HACE Y SE DESACTIVA"
     grep -E '^[A-Z]' "$SECRETS" | while read -r name _ _ where; do printf '%-26s %-22s %s\n' "$name" "$([[ -n "${!name:-}" ]] && changed_on "$name" || echo "no está puesta")" "$where"; done
@@ -259,6 +259,12 @@ cmd_secret() {  # list | set NAME
   key="${key//[[:space:]]/}"
   [[ "$key" =~ ^($shape)$ ]] || die "Eso no tiene la forma de una clave de $name: no se ha cambiado nada"
   [[ "$key" != "${!name:-}" ]] || die "Es la misma que ya hay: no se ha cambiado nada"
+  # Two bots in the same page of @BotFather: with the key of one in the place of the other's, the first would begin to answer the readers (SEG-043)
+  if [[ "$how" == telegram ]]; then
+    while read -r other _; do
+      [[ "$other" == "$name" || "$key" != "${!other:-}" ]] || die "Esa es la clave de otro bot, el de $other: hace falta la del suyo. No se ha cambiado nada"
+    done < <(grep -E '^[A-Z]' "$SECRETS")
+  fi
   for _ in 1 2 3; do   # a key that has just been made may take a few seconds to be good
     rc=0; takes_it "$how" "$key" || rc=$?
     (( rc )) || break

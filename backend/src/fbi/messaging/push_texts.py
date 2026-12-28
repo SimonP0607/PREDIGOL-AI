@@ -202,6 +202,13 @@ def new_sign_in(device: str, locale: Locale) -> Words:
     return Words(f"Your account was opened from {device}", "If it was not you, change your password.")
 
 
+def email_change_asked(locale: Locale) -> Words:
+    """The owner was asked to change the e-mail of the account (UX-544): never which one is the new."""
+    if locale == "es":
+        return Words("Pidieron cambiar el correo de tu cuenta", "Si no fuiste tú, anúlalo con el correo que te enviamos o escríbenos hoy mismo.")
+    return Words("Someone asked to change your account's e-mail", "If it was not you, cancel it from the e-mail we sent you or write to us today.")
+
+
 def test_notice(locale: Locale) -> Words:
     if locale == "es":
         return Words("Así se verán tus avisos", "Este dispositivo ya recibe los avisos de PrediGol.")

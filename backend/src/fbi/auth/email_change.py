@@ -6,7 +6,8 @@ and gets in. The risk is somebody who talks the owner into it by WhatsApp, passi
 * **Only a SUPER_ADMIN asks**, never for their own account nor another SUPER_ADMIN's, proving who they are once more (password and second factor)
   and writing why and how they checked who it was. Both are kept in the trail; any address written in them is masked.
 * **Asking changes nothing.** The new address gets a one-use link of 24 hours (``email_change``) and the address in use a notice with another
-  (``email_keep``, «No fui yo») that annuls the request while it is not confirmed.
+  (``email_keep``, «No fui yo») that annuls the request while it is not confirmed. The reader's devices and their Telegram are told too (SEG-043): the
+  mailbox in use is often the one that no longer works.
 * **It is confirmed with a button**, not by opening the link - mail scanners open links -, and then everything is looked at again: the account is
   still active and a reader's, and nobody else has the address. Every session ends, every other link stops working, and the password and the second
   factor stay as they were. The former address is told that it changed, not to which.
@@ -40,6 +41,7 @@ from fbi.auth.service import (
     normalize_email,
     reauthenticate,
 )
+from fbi.customer import push
 
 log = structlog.get_logger("auth.email_change")
 
@@ -143,6 +145,7 @@ def ask(actor: Principal, user_id: int, *, email: str, reason: str, checked: str
             raise AuthError(429, "too_many_links", retry_after=3600)
         account_mail.enqueue_link(conn, user_id, "email_change", change)
         account_mail.enqueue_link(conn, user_id, "email_keep", keep)
+        push.email_change_notice(conn, user_id=user_id, language=target.get("language"), zone=target.get("timezone"), grant=change, at=datetime.now(UTC))
         store.record_event(conn, ASKED, actor_user_id=actor.user_id, target_user_id=user_id, ip=ip,
                            detail={"reason": why, "checked": how, "from": masked(str(target["email"])),
                                    "to": masked(address), "grant": change})
