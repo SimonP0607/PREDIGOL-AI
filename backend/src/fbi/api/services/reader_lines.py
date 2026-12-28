@@ -7,8 +7,8 @@ for the owner. This module says of each price the ONE figure a reader may be giv
 
 1. what the page of the match already states of it: the forecast (``forecast.stated_rows``: the caller's, untouched). Two numbers for one bet on one
    page would be worse than none.
-2. the goals, read off the forecast itself: the score matrix closest to its seven calibrated figures, moved as little as it takes to say them
-   exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
+2. the goals, read off the forecast itself: the score matrix closest to its calibrated result and over/under 2.5, moved as little as it takes to say
+   them exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
    even, every exact score and the bets that ask something else of the goals (``fbi.market.score_events``: to win to nil, the result and both teams to
    score...) are sums over that one distribution, so over 1.5 is never less likely than over 2.5; and so are the goals of each half, half time / full
    time and the half with more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has
@@ -253,23 +253,28 @@ class WholeMatch:
         return {"1st Half": first, "Draw": level, "2nd Half": second}
 
 
-STATED: Final = tuple((market, selection, line_of(line)) for market, selections, line in sm.STATED_MARKETS for selection in selections)
-"""The seven calibrated figures of a forecast: the result, over/under 2.5 and both teams to score."""
+SAID: Final = sm.RESULT_AND_TOTAL
+"""What the goals of a match are read off (IA-624): who wins and over/under 2.5. Until then both teams to score was a third thing they had to say, and
+its figure is put right on its own: once its price was older than six hours it was said with none beside a result and a total that had theirs, and
+one match in twenty had no distribution of goals that said the three, so nothing else of its goals could be said. Read off the other two, it
+says what happened as well as its own figure did and nearer on the whole (``docs/owner/IA_624_UNA_SOLA_CUENTA_DE_GOLES.md``)."""
+STATED: Final = tuple((market, selection, line_of(line)) for market, selections, line in SAID for selection in selections)
+"""The five calibrated figures of a forecast they are read off."""
 
 
 def whole_match(stated: Mapping[Key, tuple[float, datetime]], *, base: str | None = None, home_by: tuple[float, float] = (0.0, 0.0),
                 share: float = rl.FIRST_HALF) -> WholeMatch | None:
-    """The goals of the match read off its seven calibrated figures; None while one is missing, or when no score distribution says them.
+    """The goals of the match read off its calibrated result and total; None while one of the figures is missing, or when no score distribution says them.
 
-    The goal models' own kind of matrix (independent goals with Dixon-Coles' correction of the low scores) at the parameters whose seven
+    The goal models' own kind of matrix (independent goals with Dixon-Coles' correction of the low scores) at the parameters whose
     figures are closest, with the home side's wins as they are told apart (``home_by``: ``rl.Gate``), moved as little as it takes to say
     them exactly (``score_matrix.stating``). Every other market of the goals, of the match and of its halves, is a sum over that one
     distribution: a reader sees again, to the digit, what the page states, and no two figures of the match contradict."""
     if any(k not in stated for k in STATED):
         return None
     said = {(m, s, Decimal(line)): stated[(m, s, line)][0] for m, s, line in STATED}
-    found = sm.nearest(said)
-    score = None if found is None else sm.stating(sm.build(found.params), said, home_by=home_by)
+    found = sm.nearest(said, markets=SAID)
+    score = None if found is None else sm.stating(sm.build(found.params), said, home_by=home_by, markets=SAID)
     return None if score is None else WholeMatch(Goals.of(score), share, max(stated[k][1] for k in STATED), base)
 
 

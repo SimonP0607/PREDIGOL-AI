@@ -76,7 +76,7 @@ def store_forecast(w: World, seed: Seed, *markets: str) -> None:
 
 
 CORNERS = prediction(5.1, 4.4, Dispersion(0.095, 0.1, 0.021))
-HALF = prediction(0.8, 0.5, NO_DISPERSION)
+HALF = prediction(0.6, 0.4, NO_DISPERSION)
 
 
 def store_families(w: World, seed: Seed, version: str = reader_lines.LEVEL_ORIGIN) -> None:
@@ -160,6 +160,34 @@ def test_on_every_price_of_a_measured_line_has_its_probability(world: World, see
     half = found[("OU_1H", "Over", 0.5)].value
     assert ("OU_1H", "Over", 1.0) in found and not any(k[0] == "CARDS_OU" for k in found), "no family stored the cards of this match"
     assert 0.5 < half < over[0] and half != pytest.approx(1 - float(HALF.pmf_total[0]), abs=1e-3), "a half is read off the match, not off its family"
+
+
+def test_both_teams_to_score_comes_off_the_same_goals_on_the_page_and_in_mercados(world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-624: with the switch of the lines, the forecast of the page says it off the goals that say its result and its total, and so does Mercados."""
+    store_forecast(world, seed)
+    url = f"/api/v1/matches/{world.fixtures['A']}/forecast"
+
+    def told() -> dict[tuple[str, str], str]:
+        clear_cache()
+        return {(m["market"], o["selection"]): o["probability"] for m in data(client(world.db), url)["forecast"]["data"] for o in m["outcomes"]}
+
+    monkeypatch.setenv(READER_LINES, "off")
+    before = told()
+    assert before[("BTTS", "Yes")] == STATED["BTTS"]["Yes"]
+    monkeypatch.setenv("FBI_MARKET_PROBS", "1")
+    monkeypatch.setenv(READER_LINES, "on")
+    after = told()
+    whole = reader_lines.whole_match({(m, s, rl.line_of("2.5" if m == "OU" else 0)): (float(p), NOW) for m, ps in STATED.items() if m != "BTTS" for s, p in ps.items()},
+                                     home_by=rl.load().home_by)
+    assert whole is not None and float(after[("BTTS", "Yes")]) == pytest.approx(whole.goals.both_score("Yes") or 0.0, abs=1e-6)
+    assert float(after[("BTTS", "Yes")]) != pytest.approx(0.52, abs=1e-3) and float(after[("BTTS", "Yes")]) + float(after[("BTTS", "No")]) == pytest.approx(1.0, abs=2e-6)
+    assert {k: v for k, v in after.items() if k[0] != "BTTS"} == {k: v for k, v in before.items() if k[0] != "BTTS"}, "and nothing else of the page moves"
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: replace(quotes(fixture_id), quotes=tuple(
+        replace(q, bet_id=8, family="goals", kind="both_teams_score", market_key="BTTS", selection=s)
+        for q, s in zip(quotes(fixture_id).quotes[:6], ("Yes", "No") * 3, strict=True))))
+    clear_cache()
+    both = next(m for m in market_probs.build(world.db, world.fixtures["A"], at=NOW).markets.items if m.unit == "BTTS")
+    assert {x.selection: x.model.value for x in both.selections if isinstance(x.model, Probability)} == {s: float(after[("BTTS", s)]) for s in ("Yes", "No")}
 
 
 def test_a_price_that_hardly_ever_comes_in_is_told_under_one_in_a_hundred(world: World, seed: Seed, marks: Read, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811

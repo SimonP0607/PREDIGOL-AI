@@ -576,12 +576,13 @@ def count_half_rows(w: Walk, halves: Mapping[int, tuple[int, int, int, int]]) ->
 
 # -- the goals of the whole match ----------------------------------------------------------------------------------------------------------------
 
-STATED: Final = tuple((m, s, line) for m, selections, line in sm.STATED_MARKETS for s in selections)
+STATED: Final = tuple((m, s, line) for m, selections, line in service.SAID for s in selections)
+"""The figures of a calibrated forecast its goals are read off."""
 
 
 def _nearest(figures: Mapping[str, float]) -> tuple[float, float, float] | None:
     """The parameters of the matrix nearest to one calibrated forecast."""
-    found = sm.nearest({(m, s, line): figures[f"{m}|{s}"] for m, s, line in STATED})
+    found = sm.nearest({(m, s, line): figures[f"{m}|{s}"] for m, s, line in STATED}, markets=service.SAID)
     return None if found is None or found.params.rho is None else (found.params.lam_home, found.params.lam_away, found.params.rho)
 
 
@@ -661,8 +662,8 @@ class Scores:
         self.member[np.arange(size * size), self.group] = 1.0
         self.flat = matrices.reshape(self.n, -1)
         cell = np.arange(12)
-        self.parts = ((cell % 3, 3), (cell // 3 % 2, 2), (cell // 6, 2))
-        self.targets = [np.array([[f[f"{m}|{s}"] for s in selections] for f in figures]) for m, selections, _ in sm.STATED_MARKETS]
+        self.parts = [{"1X2": (cell % 3, 3), "OU": (cell // 3 % 2, 2)}[m] for m, _, _ in service.SAID]
+        self.targets = [np.array([[f[f"{m}|{s}"] for s in selections] for f in figures]) for m, selections, _ in service.SAID]
         self.targets = [t / t.sum(axis=1, keepdims=True) for t in self.targets]
         self.seen = np.minimum(home, size - 1).astype(int) * size + np.minimum(away, size - 1).astype(int)
 
@@ -725,7 +726,8 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
     side's wins of each part of the matches are told apart with what the other part taught, and the share of the first half is the one of
     the matches played before the window. A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
     final score known, on every match of the ``days`` of the window."""
-    kept = [d for d in read_lines(path) if len(d["p"]) == len(STATED) and all(c.endswith(":CALIBRATED") for c in d["cal"])]
+    kept = [d for d in read_lines(path) if all(f"{m}|{s}" in d["p"] for m, s, _ in STATED) and all(
+        f"{m}:CALIBRATED" in d["cal"] and f"{m}:UNCALIBRATED" not in d["cal"] for m, _, _ in service.SAID)]
     since = min(end - timedelta(days=days), min(datetime.fromisoformat(d["k"]) for d in kept))
     share = first_half_share(*halves, before=since)
     with ProcessPoolExecutor(workers) as pool:
@@ -742,7 +744,7 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
     ids = [int(d["f"]) for d, _ in use]
     known = [i for i, f in enumerate(ids) if f in halves[0] and f in halves[1]]
     played = [f for f in halves[0] if f in halves[1] and since <= halves[0][f].kickoff_at <= end]
-    print(f"the goals: {len(kept)} matches with the three markets calibrated, {len(use)} with a score matrix near them; the home side by two and by "
+    print(f"the goals: {len(kept)} matches with the result and the total calibrated, {len(use)} with a score matrix near them; the home side by two and by "
           f"three or more {wins.every}, from each part {wins.halves}: {1000 * wins.gain:+.2f} thousandths a match, error {1000 * wins.error:.2f}; the "
           f"first half takes {share:.4f} of the goals, seen on its own in {len(played)} matches", file=sys.stderr)
     of_the_match = _rows_of_goals("FT", said, (yh, ya), ago)
@@ -766,8 +768,8 @@ def _scores_of(ids: Sequence[int], halves: tuple[Mapping[int, Match], Mapping[in
 
 
 def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ago: Array) -> list[dict[str, Any]]:
-    """Every market of the goals of the match, or of one half. The result, over 2.5 and both teams to score of the MATCH are the forecast's own
-    figures: they are measured where it is calibrated, not here."""
+    """Every market of the goals of the match, or of one half. The result and over 2.5 of the MATCH are the forecast's own figures: they are measured
+    where it is calibrated, not here."""
     (h, a), suffix = y, "" if period == "FT" else f"_{period}"
     figures = {k: np.array([w[k + suffix] for w in said]) for k in (*SIDES, "1X2", "BTTS", "OE")}
     out: list[dict[str, Any]] = []
@@ -777,10 +779,9 @@ def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ag
         out += rows_of_lines(judge(m, shape=False), seen, sign=-1 if unit == "AH" else 1, name="Home" if unit == "AH" else "Over")
     j = judge(Market("1X2" + suffix, ago, *outcome({k: figures["1X2"][:, i] for i, k in enumerate(RESULTS)}, np.sign(h - a)), False), shape=False)
     out += rows_of_a_result(j, double="DC" + suffix, no_draw="DNB" + suffix)
-    yes_or_no = [("OE", "Odd", (h + a) % 2 == 1)]
+    yes_or_no = [("OE", "Odd", (h + a) % 2 == 1), ("BTTS", "Yes", (h > 0) & (a > 0))]
     if period != "FT":
         out += rows_of_outcomes(j)
-        yes_or_no.append(("BTTS", "Yes", (h > 0) & (a > 0)))
     for unit, name, hit in yes_or_no:
         out += rows_of_outcomes(judge(Market(unit + suffix, ago, {name: figures[unit][:, 0]}, {name: hit.astype(float)}, False), shape=False))
     for side, seen in (("HOME", h), ("AWAY", a)) if period == "FT" else ():

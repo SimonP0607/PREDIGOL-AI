@@ -137,7 +137,7 @@ HANDICAPS = tuple(D(n) / 4 for n in range(-14, 15))  # -3.5 ... +3.5
 @pytest.mark.parametrize("params", [sm.Params(1.62, 1.08, -0.06, "dixon_coles"), sm.Params(0.9, 1.9, 0.03, "dixon_coles"),
                                     sm.Params(2.7, 0.6, -0.1, "dixon_coles")])
 def test_the_whole_match_of_a_score_matrix_is_that_matrix(params: sm.Params) -> None:
-    """The seven figures of a forecast give back every other line of the matrix they come from."""
+    """The result and over 2.5 of a forecast give back every other line of the matrix they come from."""
     r = reader(stated=forecast_of(params))
     prices = sm.derive(sm.build(params), ou_lines=GOAL_LINES, team_lines=GOAL_LINES, ah_lines=HANDICAPS, eh_lines=())
     checked = 0
@@ -175,7 +175,7 @@ def test_a_calibrated_forecast_no_matrix_says_exactly_is_kept_to_the_digit() -> 
 
 
 def test_what_was_learnt_of_the_home_sides_wins_moves_the_handicaps_and_nothing_the_page_states() -> None:
-    """A home side wins by two or more less often than a matrix of goals says; the seven figures stay to the digit."""
+    """A home side wins by two or more less often than a matrix of goals says; the figures of the page stay to the digit."""
     before, after = service.whole_match(stated_of(CALIBRATED)), service.whole_match(stated_of(CALIBRATED), home_by=(-0.2, -0.25))
     assert before is not None and after is not None
     plain, told = before.goals, after.goals
@@ -231,10 +231,23 @@ def test_each_exact_score_is_let_through_on_its_own() -> None:
     assert said(r, "CS", "1:1") is not None and said(r, "CS", "0:0") is None and said(r, "CS", "2:1") is None
 
 
-def test_without_the_seven_figures_nothing_is_read_off_the_match() -> None:
-    short = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != "BTTS"}
-    assert service.whole_match(short) is None and said(reader(stated=short), "OU", "Over", "3.5") is None
-    impossible = stated_of({**CALIBRATED, ("OU", "Over", D("2.5")): 0.95, ("OU", "Under", D("2.5")): 0.05, ("BTTS", "Yes", D(0)): 0.1, ("BTTS", "No", D(0)): 0.9})
+def test_the_goals_are_read_off_the_result_and_the_total_alone() -> None:
+    """IA-624: both teams to score is a sum over the goals, not a third thing they have to say."""
+    whole = service.whole_match(stated_of(CALIBRATED))
+    assert whole is not None and {k[0] for k in service.STATED} == {"1X2", "OU"}
+    without = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != "BTTS"}
+    for both in (None, 0.1, 0.52, 0.9):
+        given = without if both is None else {**without, ("BTTS", "Yes", D("0.00")): (both, AT), ("BTTS", "No", D("0.00")): (1 - both, AT)}
+        again = service.whole_match(given)
+        assert again is not None and np.array_equal(again.goals.score.p, whole.goals.score.p), both
+    assert said(reader(stated=without), "OU", "Over", "3.5") is not None and said(reader(stated=without), "CS", "1:1") is not None
+
+
+def test_without_the_result_or_the_total_nothing_is_read_off_the_match() -> None:
+    for gone in ("1X2", "OU"):
+        short = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != gone}
+        assert service.whole_match(short) is None and said(reader(stated=short), "OU", "Over", "3.5") is None, gone
+    impossible = stated_of({**CALIBRATED, ("1X2", "Home", D(0)): 0.01, ("1X2", "Draw", D(0)): 0.98, ("OU", "Over", D("2.5")): 0.99, ("OU", "Under", D("2.5")): 0.01})
     assert service.whole_match(impossible) is None, "no score matrix is near those figures: nothing is read off one"
 
 
@@ -463,6 +476,14 @@ def test_a_market_that_is_not_evaluable_carries_a_measured_figure_and_no_other()
 RNG = np.random.default_rng(571)
 
 
+@pytest.fixture(autouse=True)
+def _the_same_draws_whoever_ran_before() -> None:
+    """Every test draws from the start: with the suite shared among several processes, the ones that ran before are never the same."""
+    global RNG
+    RNG = np.random.default_rng(571)
+
+
+
 def market(a: float, b: float, n: int = 40_000) -> tool.Market:
     """A market whose truth is a + b logit(what is said)."""
     p = RNG.uniform(0.15, 0.85, n)
@@ -512,14 +533,15 @@ def test_many_scores_at_once_are_said_as_the_product_says_each() -> None:
     for home_by in ((0.0, 0.0), (-0.2, -0.3)):
         said_of = scores.said(home_by)
         for i, x in enumerate(params):
-            one = sm.stating(sm.build(x), {(m, s, line): figures[i][f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=home_by)
+            one = sm.stating(sm.build(x), {(m, s, line): figures[i][f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=home_by, markets=service.SAID)
             assert one is not None and said_of[i] == pytest.approx(float(one.p[int(home[i]), int(away[i])]), abs=1e-7)
 
 
 def test_what_the_scores_say_of_the_home_sides_wins_is_found_and_judged_on_the_other_half() -> None:
     planted = (-0.6, -0.8)
     params, figures = forecasts(150)
-    truth = [sm.stating(sm.build(x), {(m, s, line): f[f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=planted) for x, f in zip(params, figures, strict=True)]
+    truth = [sm.stating(sm.build(x), {(m, s, line): f[f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=planted, markets=service.SAID)
+             for x, f in zip(params, figures, strict=True)]
     many, home, away = 20, [], []
     for t in truth:
         assert t is not None
@@ -556,14 +578,14 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
         prices, early, late = sm.derive(sm.build(params)), RNG.integers(0, 2, 2), RNG.integers(0, 3, 2)
         at = (AT - timedelta(days=30, hours=i)).isoformat()
         asked.append({"f": i, "c": 1, "k": at, "h": int(early[0] + late[0]), "a": int(early[1] + late[1]), "p": {f"{m}|{s}": prices[(m, s, ln)].win for m, s, ln in tool.STATED},
-                      "cal": ["1X2:CALIBRATED", "BTTS:CALIBRATED", "OU:CALIBRATED"]})
+                      "cal": ["1X2:CALIBRATED", f"BTTS:{'UN' if i % 2 else ''}CALIBRATED", "OU:CALIBRATED"]})  # IA-624: both teams to score has no say in it
         if i:  # the first one has no half-time score
             halves["first"].append(f"1,{i},{at},7,8,{early[0]},{early[1]},0,")
             halves["second"].append(f"1,{i},{at},7,8,{late[0]},{late[1]},0,")
     old = (AT - timedelta(days=400)).isoformat()
     halves["first"].append(f"1,500,{old},7,8,30,14,0,")
     halves["second"].append(f"1,500,{old},7,8,30,26,0,")
-    asked.append({**asked[0], "f": 999, "cal": ["1X2:CALIBRATED", "BTTS:UNCALIBRATED", "OU:CALIBRATED"]})
+    asked.append({**asked[0], "f": 999, "cal": ["1X2:CALIBRATED", "BTTS:CALIBRATED", "OU:UNCALIBRATED"]})
     (tmp_path / "f.jsonl").write_text("\n".join(json.dumps(x) for x in asked), encoding="utf-8")
     for name, played in halves.items():
         (tmp_path / f"{name}.csv").write_text("\n".join(["competition_id,fixture_id,kickoff_at,home_id,away_id,home,away,neutral,referee_id", *played]), encoding="utf-8")
@@ -584,6 +606,7 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
     draw = by[("1X2_1H", 0.0)]["selections"]["Draw"]
     assert draw["split"]["matches"] == 39 and draw["split"]["said"] != draw["said"] and "split" not in by[("OU", 2.5)]["selections"]["Over"], (
         "a half is measured twice: before the match, and with its final score known (the match of a year ago is out of the window)")
+    assert by[("BTTS", 0.0)]["selections"]["Yes"]["matches"] == 40, "both teams to score is measured as it is read: off the goals"
     assert len(by[("HTFT", 0.0)]["selections"]) == 9 and {("HSH", 0.0), ("HSH_HOME", 0.0), ("BTTS_2H", 0.0), ("OE_1H", 0.0), ("AH_1H", -1.0), ("DC_2H", 0.0)} <= set(by)
     assert "OU_1H" in printed.out and "lines pass ->" in printed.err
     with pytest.raises(SystemExit):

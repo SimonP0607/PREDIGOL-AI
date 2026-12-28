@@ -32,6 +32,12 @@ THE LEVEL OF EACH LEAGUE (IA-617, AD-B15). That calibrator treats every league a
 signed ``outcome-cal-v2`` (``fbi.outcomecal.levels``) its number takes the place, and with it a reader is also told who wins where no house has a price.
 A figure is not said in a league whose last twelve months are off what it says (``levels.quiet``), whichever version it is of.
 
+ONE ACCOUNT OF THE GOALS (IA-624, with ``FBI_READER_LINES``). Both teams to score was put right on its own, by a price of its own: when that price was
+six hours old the page said it with none, beside a result and a total that kept theirs, so it moved five points or more in 37 matches of 100 and could
+deny them - 54 % for over 2.5 and 43 % for both to score, where the goals that say the first say 58 %. With the switch on, in a match whose
+result and total rest on a price, it is read off the goals that say those two (``both_from_the_goals``), as every other bet on the goals is. Measured
+on 4,364 matches it says as much as its own figure did and nearer on the whole: 55.5 % said, 55.9 % happened, 54.3 % before.
+
 The families (plan F10: the goals of each half, the corners and the cards) forecast under a version of their own, ``family-v1``: research,
 uncalibrated, with no interval. This page never mixes them into the forecast above - that reads ``forecast-v1`` and nothing else - and a
 user never gets them: the preview alone gets a section of its own (``families``), and it is null in every other answer.
@@ -62,8 +68,10 @@ from fbi.api.services.family_rules import FAMILIES, rule_of
 from fbi.api.switches import reader_lines_on, user_switch
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
+from fbi.forecasting.figure_base import CALIBRATED_NO_MARKET
 from fbi.market import coherence
 from fbi.market.reader_lines import line_of
+from fbi.market.reader_lines import load as lines_gate
 from fbi.outcomecal import levels
 from fbi.outcomecal import store as outcome_store
 from fbi.outcomecal.levels import Bound
@@ -313,9 +321,42 @@ def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, D
             if total > 0 and set(raw) == set(stored.selections()):
                 cal = stored.apply({k: v / total for k, v in raw.items()})
                 out.extend({**r, "p": Decimal(str(round(cal[str(r["selection"])], 6))), "p_lo": None, "p_hi": None,
-                            "calibration": CALIBRATED, "basis": "champion", "figure_label": "calibrated_no_market"} for r in rs)
+                            "calibration": CALIBRATED, "basis": "champion", "figure_label": CALIBRATED_NO_MARKET} for r in rs)
                 continue
         out.extend(rs)
+    return out
+
+
+def _rests_on_a_price(rs: Sequence[Mapping[str, Any]] | None) -> bool:
+    return bool(rs) and all(r["calibration"] == CALIBRATED and r.get("figure_label") != CALIBRATED_NO_MARKET for r in rs or ())
+
+
+def both_from_the_goals(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """IA-624: the newest sets with both teams to score read off the goals that say the result and the total, when those two are calibrated with a
+    price (pure): the same distribution every other bet on the goals of the match is read off (``reader_lines.whole_match``), so no two of them
+    contradict and none of them moves alone. The set is replaced whole, with no interval and the label, the basis and the moment of the two it is
+    read off; the model and its own number stay as stored. The rows as they came when one of the two is missing, was put right without a
+    price - there both teams to score has the level of its league in it - or no distribution of goals says them."""
+    from fbi.api.services import reader_lines  # it reads the sets of this module
+
+    sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
+    for r in rows:
+        sets.setdefault((str(r["market_key"]), line_of(r["line"])), []).append(r)
+    two = [sets.get(key) for key in (("1X2", line_of(0)), ("OU", line_of("2.5")))]
+    both = ("BTTS", line_of(0))
+    if both not in sets or not all(_rests_on_a_price(rs) for rs in two):
+        return rows
+    told = [r for rs in two for r in rs or ()]
+    whole = reader_lines.whole_match({(str(r["market_key"]), str(r["selection"]), line_of(r["line"])): (float(r["p"]), r["known_at"]) for r in told},
+                                     home_by=lines_gate().home_by)
+    if whole is None:
+        return rows
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        p = whole.goals.both_score(str(r["selection"])) if (str(r["market_key"]), line_of(r["line"])) == both else None
+        out.append(r if p is None else {**r, "p": Decimal(str(round(p, 6))), "p_lo": None, "p_hi": None, "calibration": CALIBRATED, "basis": "champion",
+                                        "figure_label": told[0].get("figure_label"), "known_at": whole.at,
+                                        "data_cutoff_ts": max(x["data_cutoff_ts"] for x in told) if all(x.get("data_cutoff_ts") for x in told) else r.get("data_cutoff_ts")})
     return out
 
 
@@ -598,7 +639,8 @@ def last_said(conn: Conn, fixture_ids: Sequence[int], *, at: datetime, versions:
 
 def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, Any]]:
     """The newest set of each market of a match as its page states it: ``forecast-v1``'s and, where its own is not calibrated, the stable seal's
-    (IA-404) or the one calibrated without a price (IA-409), while their switches let a reader have them. Who puts PrediGol's number beside
+    (IA-404) or the one calibrated without a price (IA-409), while their switches let a reader have them; both teams to score, off the goals the other two
+    say while ``FBI_READER_LINES`` is on (IA-624). Who puts PrediGol's number beside
     something else reads it from here: C-14's marks read ``forecast-v1`` alone, and Mercados said nothing of PrediGol in 49 of the next 50 matches
     whose page gave its forecast (25-dec-2026; UX-504). A set that is not calibrated comes as it is, said so: to keep it from a reader is up to who
     asks (IA-394)."""
@@ -607,7 +649,7 @@ def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, 
         rows = with_seal(rows, fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": SEAL_VERSION, "at": at}))
     if nomarket_for_readers():  # IA-409, IA-617: in a market with no price at all, its signed champion fitted on every outcome
         rows = with_outcome_cal(rows, _nomarket_champions(conn, fixture_id, rows, at))
-    return rows
+    return both_from_the_goals(rows) if reader_lines_on() else rows  # IA-624: one account of the goals
 
 
 def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None, counts: bool = True) -> Envelope[MatchForecast | None]:
