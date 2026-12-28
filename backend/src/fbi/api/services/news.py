@@ -326,17 +326,23 @@ class Story:
         newest_first = sorted(self.chosen, key=self._first, reverse=True)
         # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
         outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
+        teller = newest_first[0]
         for r in newest_first:
             text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:
-                text_en = r.claim_en
+                text_en, teller = r.claim_en, r
                 break
         if text is None and self.status != "CONTRADICTORY":
             # a sentence that cannot be shown - it came in the language of its page: the item's own headline (A11), which says the same in Spanish
             lead = next((r for r in newest_first if r.headline_es), None)
             if lead is not None and lead.headline_es is not None:
-                text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
-        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en,
+                text, text_en, teller = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en), lead
+        text_en = text_en or newest_first[0].claim_en
+        if self.status == "RUMOR":
+            who = source_name(teller.source_name)
+            text = None if text is None else claim_text.as_somebody_tells(text, who)
+            text_en = None if text_en is None else claim_text.as_somebody_tells(text_en, who, english=True)
+        return NewsClaim(text=text, lang="es", text_en=text_en,
                          assertion="info" if _of_the_squad(self.newest) else cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
 
@@ -466,14 +472,15 @@ def somebody_misses(stories: Sequence[Story]) -> list[Story]:
     """The stories without the ones that say nobody is missing and tell a reader nothing (pure; IA-627). On the front page of Noticias, 28 Dec 2026: under
     the three absences of Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; and, of two teams of the second division of Saudi Arabia, «Rumor · Al
     Jandal tiene su nómina completa», from a site of forecasts nobody knows. What another story of the same team denies goes, and so does what no outlet
-    of the directory says. What the club or the league says stays."""
+    of the directory says, unless it is what its coach said. What the club or the league says stays."""
     missing = {(s.newest.team_id, "suspended" if s.newest.kind == "suspension" else "injured") for s in stories
                if s.newest.assertion in ("out", "doubtful") and s.status in ("CONFIRMED", "PROBABLE")}
     kept: list[Story] = []
     for story in stories:
         lead, tiers = story.newest, {r.tier for r in story.chosen}
-        nobody = claim_text.nobody_misses(lead.claim) if _of_the_squad(lead) and not tiers & OFFICIAL_OUTLETS else frozenset()
-        unknown = not tiers & OUTLETS and story.status != "CONFIRMED"
+        of_the_team = lead.news_type is None and lead.assertion not in ("out", "doubtful") and (not lead.player or claim_text.whole_squad(lead.claim))
+        nobody = claim_text.nobody_misses(claim_text.tidy(lead.claim, info=True) or "") if of_the_team and not tiers & OFFICIAL_OUTLETS else frozenset()
+        unknown = not tiers & OUTLETS and story.status != "CONFIRMED" and not claim_text.a_man_says(lead.claim)
         if nobody and (unknown or any((lead.team_id, of) in missing for of in nobody)):
             continue
         kept.append(story)

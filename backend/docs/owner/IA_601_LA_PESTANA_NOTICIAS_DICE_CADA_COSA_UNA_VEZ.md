@@ -40,13 +40,20 @@ Con las noticias de 166 partidos del 13 al 30 de diciembre (3.639 hechos de la w
 
 **El estado de las noticias**, con las reglas de hoy sobre 158 partidos ya jugados: cambian 48, 28 pasan de probable a superada y 20 de probable a confirmada. De las confirmadas se sabe la verdad de cinco bajas: las cinco fueron baja.
 
-## 28-dic-2026 (IA-627): que no falte nadie también tiene que saberse
+## 28-dic-2026 (IA-627): que no falte nadie tiene que saberse, y un rumor dice quién lo cuenta
 
-Al abrir la portada de Noticias se leía, bajo las tres bajas del Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; y, de dos equipos de la segunda división de Arabia Saudí, «Rumor · Al Jandal tiene su nómina completa», de un sitio de pronósticos.
+Al abrir la portada de Noticias se leía, bajo las tres bajas del Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; de dos equipos de la segunda división de Arabia Saudí, «Al Jandal tiene su nómina completa», de un sitio de pronósticos; y, con la etiqueta «Rumor», «Necaxa incorporó a Salvador Reyes», escrito como un hecho.
 
-Una noticia que dice que no falta nadie sale ahora si la da el club o la liga, o si la da un medio que conocemos y ninguna otra noticia del mismo equipo la desmiente. Lo que se compara es lo mismo: «sin sancionados» no choca con un lesionado. Que «el equipo tiene muchas lesiones, sin nombrarlas» no es de estas: sigue saliendo.
+- **Una noticia que dice que no falta nadie** sale si la da el club o la liga, si la da un medio que conocemos o si es lo que dijo su técnico, y siempre que ninguna otra noticia del mismo equipo la desmienta. Se compara lo mismo con lo mismo: «sin sancionados» no choca con un lesionado, y un rumor no desmiente a nadie. «El equipo tiene muchas lesiones», sin nombrarlas, no es de estas y sigue saliendo.
+- **Un rumor dice quién lo cuenta**, si su frase no lo dice ya: «Necaxa incorporó a Salvador Reyes…, según enjuegodeportes.com». Va al final de la primera frase, que es el título de la tarjeta. También en inglés.
 
-Medido en producción con 347 partidos, del 22-dic al 1-ene: de 3.466 tarjetas se van 40, leídas una por una. 36 eran de sitios que no conocemos, casi todos de pronósticos.
+Medido en producción, solo lectura:
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Tarjetas de 346 partidos, del 22-dic al 1-ene | 3.459 | 3.394 |
+| …de las que se van: dicen que no falta nadie | — | 65, leídas una por una; 62, de sitios que no conocemos |
+| Rumores de 266 partidos escritos como un hecho, sin decir quién lo cuenta | 77 de 174 | 0 |
 
 ## Lo que no cambia
 
@@ -56,4 +63,4 @@ Medido en producción con 347 partidos, del 22-dic al 1-ene: de 3.466 tarjetas s
 
 ## Dónde está
 
-`fbi/ai/one_man.py` (quién es y cómo se le llama), `fbi/ai/claim_text.py` (`undated`, `says_the_same`, `nobody_misses`), `fbi/ai/evidence.py` (`classify(one_man=…)`), `fbi/api/services/news.py` (`one_man`, `told_once`, `somebody_misses`). Pruebas: `tests/unit/test_news_told_once_ia601.py`, `tests/unit/test_news_nobody_misses_ia627.py`, `tests/integration/test_news_told_once_ia601.py`.
+`fbi/ai/one_man.py` (quién es y cómo se le llama), `fbi/ai/claim_text.py` (`undated`, `says_the_same`, `nobody_misses`, `as_somebody_tells`), `fbi/ai/evidence.py` (`classify(one_man=…)`), `fbi/api/services/news.py` (`one_man`, `told_once`, `somebody_misses`). Pruebas: `tests/unit/test_news_told_once_ia601.py`, `tests/unit/test_news_nobody_misses_ia627.py`, `tests/integration/test_news_told_once_ia601.py`.

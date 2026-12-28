@@ -373,13 +373,31 @@ def tells_nothing(claim: str, kind: str) -> bool:
 
 
 _MISSING: Final = r"(?:baja|ausen|indispon|lesi|sanci|suspen|problema)"
+_OF_IT: Final = r"(?:(?:nuev\w+|m[aá]s|otr\w+|ning[uú]n\w*|importantes?|graves?|serios?|(?:problemas?|reportes?|informes?|noticias?|casos?) (?:de|por)) ){0,2}"
 _NOBODY_MISSES: Final = re.compile(
     rf"\b(?:no (?:se )?(?:han? )?(?:tienen?|hay|cuentan? con|constan?|figuran?|(?:present|report|registr|confirm|encontr|verific|inform)\w*)\b[^.;,]{{0,60}}?\b{_MISSING}"
-    rf"|sin (?!nombr|identific|dec|detall|precis|especific|mencion|confirm)(?:\w+ ){{0,3}}?{_MISSING}"
-    rf"|ning[uú]n\w* (?:\w+ ){{0,3}}?(?:{_MISSING}|jugador)"
+    rf"|sin {_OF_IT}{_MISSING}|ning[uú]n\w* (?:\w+ ){{0,3}}?{_MISSING}"
+    r"|ning[uú]n (?:jugador|futbolista)[^.;]{0,30}?\b(?:lesionad|sancionad|suspendid|baja|fuera|ausent)"
     r"|(?:plantilla|n[oó]mina|equipo|plantel) (?:al )?complet[oa]"
-    r"|todos (?:los|sus) (?:jugadores|futbolistas))", re.I)
+    r"|todos (?:los|sus) (?:jugadores|futbolistas)[^.;]{0,30}?\b(?:disponib|list[oa]s|apt[oa]s|san[oa]s|a (?:su )?disposici))", re.I)
 _OF_AN_INJURY, _OF_A_CARD = re.compile(r"\b(?:lesi|sano|f[ií]sic)", re.I), re.compile(r"\b(?:sanci|suspen|tarjeta)", re.I)
+
+
+_WHOLE_SQUAD: Final = re.compile(r"\b(?:plantilla|n[oó]mina|equipo|plantel) (?:al )?complet[oa]", re.I)
+_A_MAN_SAYS: Final = re.compile(
+    r"\b(?:entrenador|t[eé]cnico|m[eé]dico|capit[aá]n)\b[^.;]{0,60}?\b(?:dijo|dice|afirm|asegur|confirm|declar|explic|inform|cuenta|tiene)\w*"
+    r"|^Seg[uú]n (?:el |su )?(?:entrenador|t[eé]cnico|m[eé]dico|capit[aá]n)\b"
+    r"|^(?:Seg[uú]n )?(?!El |La |Los |Las |Un |Una )[A-Z\u00c0-\u00de][\w'\u2019.-]+ (?:[A-Z\u00c0-\u00de][\w'\u2019.-]+ )?(?:dijo|dice|afirm\w+|asegur\w+|confirm\w+|declar\w+|explic\w+)\b")
+
+
+def a_man_says(claim: str) -> bool:
+    """Whether a sentence is what somebody of the team said, and not what a page counts («Neil Harris afirma que ...», «El técnico de Borneo no tiene ...»)."""
+    return _A_MAN_SAYS.search(" ".join(claim.split())) is not None
+
+
+def whole_squad(claim: str) -> bool:
+    """Whether a sentence says that a team has everybody («tiene la nómina completa»), whoever its reader took for the player."""
+    return _WHOLE_SQUAD.search(claim) is not None
 
 
 def nobody_misses(claim: str) -> frozenset[str]:
@@ -390,6 +408,31 @@ def nobody_misses(claim: str) -> frozenset[str]:
         return frozenset()
     injury, card = _OF_AN_INJURY.search(text) is not None, _OF_A_CARD.search(text) is not None
     return frozenset({"injured", "suspended"} if injury == card else {"injured"} if injury else {"suspended"})
+
+
+_TOLD_BY_ITSELF: Final = re.compile(
+    r"\b(?:seg[uú]n|suenan?|rumor(?:es)?|posibles?|supuest\w+|al parecer|(?:indic|inform|se[ñn]al|apunt|public|cuent|asegur|afirm|confirm|anunci|declar|explic|destac|report|"
+    r"sostien|sosten|recog|pronostic|estim|esper|advirti|advierte|coment|revel|menciona)\w*|dijo|dice|dicen|cree|creen|prev[eé]n?|habl[oó]|cit[oó])\b", re.I)
+_CONDITIONAL: Final = re.compile(r"\b(?!mar[ií]a\b|port|bat|gal|alegr|punt|categ|may|min)[a-záéíóúñü]+(?:[aei]r|[bdr]r)ían?\b")
+_TOLD_BY_ITSELF_EN: Final = re.compile(
+    r"\b(?:according to|reported(?:ly)?|reports?|rumou?r\w*|linked|possible|allegedly|sa(?:id|ys?)|tells?|told|claims?|claimed|could|may|might|would|believe[sd]?|expect\w*|"
+    r"hope[sd]?|indicat\w+|confirm\w*|announc\w+|explain\w*|admit\w*|insist\w*|suggest\w*|list(?:s|ed))\b", re.I)
+_A_POST: Final = {"youtube": ("un video de YouTube", "a YouTube video"), "x": ("una publicación en X", "a post on X"), "twitter": ("una publicación en X", "a post on X"),
+                  "facebook": ("una publicación en Facebook", "a Facebook post"), "instagram": ("una publicación en Instagram", "an Instagram post"),
+                  "reddit": ("una publicación en Reddit", "a Reddit post"), "tiktok": ("un video de TikTok", "a TikTok video")}
+_FIRST_SENTENCE: Final = re.compile(r"(.*?[^\s.]{4,})\.(?=\s+[A-Z\u00c0-\u00de¿¡«]|\s*$)", re.S)
+"""Up to the first full stop that ends a sentence: not the one of «St. Pauli»."""
+
+
+def as_somebody_tells(text: str, outlet: str, *, english: bool = False) -> str:
+    """A rumour's sentence with who tells it, unless it says it by itself (pure; IA-627): «Necaxa incorporó a Salvador Reyes ..., según En Juego Deportes.»
+    Under the word «Rumor» stood a sentence written as a fact in 122 of 174. At the end of its first sentence, which is the title of its card."""
+    if (_TOLD_BY_ITSELF_EN.search(text) if english else _TOLD_BY_ITSELF.search(text) or _CONDITIONAL.search(text)) is not None:
+        return text
+    who = _A_POST.get(outlet.lower(), (outlet, outlet))[1 if english else 0]
+    first = _FIRST_SENTENCE.match(text)
+    head, rest = (first.group(1), text[first.end():]) if first else (text.rstrip(" ."), "")
+    return f"{head}, {'according to' if english else 'según'} {who}.{rest}"
 
 
 _SPOKE: Final = re.compile(r"\b(?:habl(?:[oó]|a|ar[aá]) (?:en|antes|sobre|del partido|de cara|con los medios|ante los medios)|ofreci[oó] (?:una|su) rueda de prensa|compareci[oó]|"
@@ -621,4 +664,5 @@ def tidy_en(text: str | None) -> str | None:
     return _finish(_capital(first))
 
 
-__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "nobody_misses", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]
+__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "a_man_says", "as_somebody_tells", "names_result", "naming", "nobody_misses", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced",
+           "whole_squad"]
