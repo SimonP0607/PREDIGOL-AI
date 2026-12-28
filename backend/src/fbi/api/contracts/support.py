@@ -14,7 +14,7 @@ SupportCategory = Literal["access", "account", "technical", "wrong_data", "sugge
 TicketCategory = Literal["access", "account", "technical", "wrong_data", "suggestion", "complaint", "privacy"]
 Priority = Literal["urgent", "high", "medium", "low"]
 TicketStatus = Literal["open", "answered", "closed"]
-Channel = Literal["web", "email", "whatsapp"]
+Channel = Literal["web", "email", "whatsapp", "telegram"]
 Author = Literal["customer", "owner", "system"]
 Device = Literal["phone", "tablet", "desktop"]
 FirstAnswer = Literal["same_day", "24h", "48h", "week"]
@@ -48,7 +48,7 @@ class SupportMessage(Contract):
     author: Author
     body: str
     at: datetime
-    channel: Channel = Field(description="web: written in PrediGol; email / whatsapp: what the owner noted from a talk "
+    channel: Channel = Field(description="web: written in PrediGol; telegram: to its bot; email / whatsapp: what the owner noted from a talk "
                                          "there.")
 
 
@@ -78,6 +78,8 @@ class SupportContact(Contract):
     telegram_url: str | None = Field(default=None, description="PrediGol's official Telegram channel, announcements only "
                                                                "(FBI_TELEGRAM_CHANNEL_URL, https://t.me/...); null "
                                                                "until the owner gives it.")
+    telegram_bot: str | None = Field(default=None, description="PrediGol's bot in Telegram (UX-537), its user name: the help's answers at once, and a "
+                                                               "person; null while there is none.")
     channels: list[Literal["whatsapp", "tickets", "email", "telegram"]] = Field(
         description="The ways to reach PrediGol the reader is offered, in the order the owner chose "
                     "(FBI_SUPPORT_CHANNELS); only those that are available now.")
@@ -166,5 +168,6 @@ class TicketAnswerIn(BaseModel):
 
     body: str = Field(min_length=1, max_length=4000)
     status: TicketStatus = "answered"
-    channel: Channel = Field(default="web", description="web: the reader is told by e-mail; email / whatsapp: a note of "
-                                                        "what was said there (no e-mail).")
+    channel: Literal["web", "email", "whatsapp"] = Field(
+        default="web", description="web: the reader is told by e-mail, or in their Telegram if they asked there; email / whatsapp: a note of what "
+                                   "was said there (nobody is told).")

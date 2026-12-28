@@ -101,16 +101,21 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
 # A message to the owner's Telegram. The host's alert bot (predigol.env: PREDIGOL_ALERT_BOT_TOKEN and PREDIGOL_ALERT_CHAT_ID, which no
 # container receives) comes first; the application's FBI_TELEGRAM_* (app.env) are the fallback.
+# HOW IT SPEAKS (OPS-039; the owner, 27-dec-2026: «que hable claro»). What happened and what to do, in words of a person, first; a name of the system, if it helps
+# whoever has to look at it, on a line of its own. The bot has its name: no message begins with PrediGol's nor with the server's.
+# From 10 p.m. to 7 a.m. in Colombia it arrives without a sound, as the application's own, and is read in the morning. LOUD=1 notify ...: what cannot wait.
 # notify_ok: 0 Telegram took the message | 1 it did not answer | 2 no channel is configured (the caller of alerts_lib.sh tries again on its next run).
 notify_ok() {
-  local token chat
+  local token chat hour quiet=()
   if [[ -n "${PREDIGOL_ALERT_BOT_TOKEN:-}" && -n "${PREDIGOL_ALERT_CHAT_ID:-}" ]]; then token=$PREDIGOL_ALERT_BOT_TOKEN; chat=$PREDIGOL_ALERT_CHAT_ID
   elif [[ -n "${FBI_TELEGRAM_BOT_TOKEN:-}" && -n "${FBI_TELEGRAM_CHAT_ID:-}" ]]; then token=$FBI_TELEGRAM_BOT_TOKEN; chat=$FBI_TELEGRAM_CHAT_ID  # a bot and a chat always travel as a pair
   else return 2; fi
+  hour="$(TZ=America/Bogota date +%H)"
+  if [[ -z "${LOUD:-}" ]] && (( 10#$hour >= 22 || 10#$hour < 7 )); then quiet=(--data-urlencode disable_notification=true); fi
   # The token travels in curl's config on stdin, not on its command line (which `ps` shows to every user).
   printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
-    curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=${chat}" \
-      --data-urlencode "text=PrediGol ($(hostname)): $*" || { log "notify: Telegram did not answer"; return 1; }
+    curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=${chat}" "${quiet[@]}" \
+      --data-urlencode "text=$*" || { log "notify: Telegram did not answer"; return 1; }
 }
 # For whoever says it once and does not come back to it (a copy that failed, the weekly summary): when Telegram does not answer, it is tried twice more,
 # after 10 and 30 seconds. The alerts of alerts_lib.sh use notify_ok: they come back on their own every five minutes. Never fails the caller.
@@ -121,6 +126,41 @@ alert_channel() {
   if [[ -n "${PREDIGOL_ALERT_BOT_TOKEN:-}" && -n "${PREDIGOL_ALERT_CHAT_ID:-}" ]]; then echo server
   elif [[ -n "${FBI_TELEGRAM_BOT_TOKEN:-}" && -n "${FBI_TELEGRAM_CHAT_ID:-}" ]]; then echo app
   fi
+}
+
+# A reason that a session wrote, after a colon: without its last point, and in lower case when it begins with a word and not with a code.
+plain() {
+  local said="${1%.}"
+  [[ ! "$said" =~ ^[[:upper:]][[:lower:]] ]] || said="${said,}"
+  printf '%s' "$said"
+}
+# An hour as the owner reads it, in Colombia: «las 3:00 p. m.», «la 1:05 p. m.».
+hour_co() {
+  local hour half=a
+  hour="$(TZ=America/Bogota date -d "$1" +%-I:%M)" || return 1
+  (( 10#$(TZ=America/Bogota date -d "$1" +%H) < 12 )) || half=p
+  if [[ "$hour" == 1:* ]]; then echo "la $hour $half. m."; else echo "las $hour $half. m."; fi
+}
+# And a moment, after «hasta» or «desde»: today, its hour; if not, «mañana a las 3:00 p. m.», «ayer a las …», «el 29 de diciembre a las …».
+when_co() {
+  local -a months=("" enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
+  local day today hour
+  day="$(TZ=America/Bogota date -d "$1" +%F)" && today="$(TZ=America/Bogota date +%F)" && hour="$(hour_co "$1")" || return 1
+  if [[ "$day" == "$today" ]]; then echo "$hour"
+  elif [[ "$day" == "$(date -d "$today +1 day" +%F)" ]]; then echo "mañana a $hour"
+  elif [[ "$day" == "$(date -d "$today -1 day" +%F)" ]]; then echo "ayer a $hour"
+  else echo "el $((10#${day:8:2})) de ${months[$((10#${day:5:2}))]} a $hour"; fi
+}
+# The same, after a verb: «vence hoy a las 4:45 p. m.»
+day_co() { local when; when="$(when_co "$1")" || return 1; if [[ "$when" == la* ]]; then echo "hoy a $when"; else echo "$when"; fi; }
+# The newest whole copy of the database on this disk but the one named, as the owner reads it («ayer a las 11:52 p. m.»); nothing when there is none.
+other_copy() {
+  local file
+  while IFS= read -r file; do
+    [[ "$(basename "$file" .json)" != "${1:-}" && -e "${file%.json}.dump" ]] || continue
+    when_co "$(jq -r .created_at "$file" 2> /dev/null)" 2> /dev/null && return 0
+  done < <(find "$DB_BACKUPS" -maxdepth 1 -name 'predigol-*.json' 2> /dev/null | sort -r)
+  return 0
 }
 
 # Healthchecks.io: ping <url> [fail|start]. Empty url = not configured. Never fails the caller.

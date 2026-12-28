@@ -17,7 +17,9 @@ export function InboxDevice() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const here = push.device?.status;
-  if (!push.available || (here !== "off" && here !== "needs_install" && !failure)) return null;
+  // who gets them on Telegram chose where to receive (UX-537)
+  if (!push.available || push.state?.telegram) return null;
+  if (here !== "off" && here !== "needs_install" && !failure) return null;
 
   function enable() {
     setBusy(true);

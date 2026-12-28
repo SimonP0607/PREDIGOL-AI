@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Every Monday (predigol-weekly-summary.timer): ONE message with the last 7 days: incidents by severity, the longest one, what is open now, and the
-# three numbers that decide whether the week was calm (disk, local backup age, certificate days). Counts and ids only.
+# two numbers that decide whether the week was calm (disk, local backup age). Counts and ids only, in the owner's words (OPS-039). It is also where the disk is first
+# told, from 70 %: the alerts begin at 80.
 #
 #   bin/weekly-summary.sh [--dry-run]      --dry-run prints the message and sends nothing
 set -Euo pipefail
@@ -17,11 +18,21 @@ inc="$STATE/incidents.jsonl"
 lines() { [[ -r "$inc" ]] && jq -cR 'fromjson? | select(type == "object")' "$inc" 2> /dev/null; return 0; }
 count() { lines | jq -rs --arg s "$since" --arg sev "$1" '[.[] | select(.event == "open" and .at >= $s and .severity == $sev)] | length' 2> /dev/null || echo 0; }
 sev1="$(count SEV1)"; sev2="$(count SEV2)"; sev3="$(count SEV3)"
-closed="$(lines | jq -rs --arg s "$since" '[.[] | select(.event == "close" and .at >= $s)] | length' 2> /dev/null || echo 0)"
-longest="$(lines | jq -rs --arg s "$since" '[.[] | select(.event == "close" and .at >= $s)] | max_by(.minutes) | if . == null then "ninguno" else "\(.key) \(.minutes) min (\(.incident))" end' 2> /dev/null || echo ninguno)"
+# Somebody who came in is closed in the register after an hour: that is not something that got solved, nor something that lasted (alerts_lib.sh, _A_ONCE).
+over='map(select(.event == "close" and .at >= $s and (.key | test("^(ssh[.]login|auth[.](newdevice|privileged|locked))$") | not)))'
+closed="$(lines | jq -rs --arg s "$since" "$over | length" 2> /dev/null || echo 0)"
+longest="$(lines | jq -rs --arg s "$since" '(map(select(.event == "open") | {(.incident): (.text // .key | sub("[.] [[:upper:]].*$"; ""))}) | add // {}) as $said
+  | '"$over"' | max_by(.minutes) | if . == null then "" else "«\($said[.incident] // .key)», \(.minutes) minutos (\(.incident))" end' 2> /dev/null || true)"
 open_now="$(jq -r 'length' "$STATE/alerts.json" 2> /dev/null || echo 0)"
 disk="$(df -P "${PREDIGOL_DATA:-/}" | awk 'NR==2 {gsub("%",""); print $5}')"
 newest="$(find "${DB_BACKUPS:-/nonexistent}" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' 2> /dev/null | sort -nr | head -n 1)"
 if [[ -n "$newest" ]]; then backup="hace $(( (NOW - ${newest%.*}) / 3600 )) h"; else backup="sin copia"; fi
-msg="Resumen semanal (7 días): incidentes abiertos SEV1 $sev1, SEV2 $sev2, SEV3 $sev3; cerrados $closed; el más largo: $longest; abiertos ahora: $open_now. Disco al ${disk} %, última copia local $backup."
+msg="Resumen de la semana del servidor."
+if (( sev1 + sev2 + sev3 == 0 )); then msg+=$'\n'"Ningún aviso nuevo."; else msg+=$'\n'"Avisos graves: $sev1. Importantes: $sev2. Menores: $sev3. Resueltos: $closed.${longest:+ El más largo: $longest.}"; fi
+if (( open_now )); then msg+=$'\n'"Siguen abiertos: $open_now."; fi
+msg+=$'\n'"Disco: al ${disk} %.$( (( disk < 70 )) || echo " Va llegando al límite: díselo a Seguridad.") Última copia de seguridad: $backup."
+# What the sessions did in the server and was not told one by one (OPS-039): the owner still knows how much there was. `switch log` and `task log` say which.
+done_in() { { cat "$STATE/$1" 2> /dev/null || true; } | jq -rcR --arg s "$since" "fromjson? | select(type == \"object\" and .ended >= \$s and ($2))" 2> /dev/null | wc -l | tr -d ' '; }
+switched="$(done_in switches.jsonl '.result == "ok"')"; ran="$(done_in tasks.jsonl '.code == 0')"
+if (( switched + ran )); then msg+=$'\n'"Ajustes que cambiaron las sesiones: $switched. Tareas que corrieron sin fallos: $ran."; fi
 if (( DRY )); then echo "WOULD SEND: $msg"; else notify "$msg"; fi

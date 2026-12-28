@@ -5,6 +5,7 @@
  * flow); the owner's account says «Administrador», a reader's never a role.
  */
 import { useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -281,6 +282,17 @@ export function AccountPanel({ user, summary }: { user: Me; summary: AccountSumm
         <dl className="divide-y divide-border border-t border-border">
           <Row label={t("profile.email")}>
             <span data-testid="account-email-shown">{user.email}</span>
+            {admin ? null : (
+              // only the owner changes a reader's address (UX-544): the help says how to ask for it
+              <Link
+                to="/help"
+                hash="faq-change_email"
+                className="tap-y relative block text-right text-xs text-primary underline-offset-2 hover:underline"
+                data-testid="account-email-change"
+              >
+                {t("profile.emailChange")}
+              </Link>
+            )}
           </Row>
           {admin ? (
             // plan UX, A1 (F07): the owner's account says «Administrador»; a reader never sees a role

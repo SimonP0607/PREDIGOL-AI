@@ -69,7 +69,7 @@ def get_push(conn: Db, principal: App) -> PushState:
     s = push.state(conn, principal.user_id)
     return PushState(available=s.available, public_key=s.public_key, devices=[_device(d) for d in s.devices],
                      categories=PushCategories(**s.categories), quiet_start=push.QUIET_START.strftime("%H:%M"),
-                     quiet_end=push.QUIET_END.strftime("%H:%M"), daily_cap=push.DAILY_CAP)
+                     quiet_end=push.QUIET_END.strftime("%H:%M"), daily_cap=push.DAILY_CAP, telegram=s.telegram)
 
 
 @router.post("/devices", response_model=PushDevice, status_code=201)

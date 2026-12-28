@@ -55,9 +55,10 @@ def test_a_link_is_derived_from_its_row_and_its_nonce_under_the_servers_key(monk
 
 def test_the_lifetimes_and_the_states_each_link_is_for() -> None:
     lifetimes = {"invite": timedelta(days=7), "reset": timedelta(minutes=30), "unlock": timedelta(hours=1),
-                 "verify": timedelta(hours=24)}
+                 "verify": timedelta(hours=24), "email_change": timedelta(hours=24), "email_keep": timedelta(hours=24)}
     assert lifetimes == tokens.LIFETIME
-    assert tokens.STATUS_FOR == {"invite": "invited", "reset": "active", "unlock": "active", "verify": "pending"}
+    assert tokens.STATUS_FOR == {"invite": "invited", "reset": "active", "unlock": "active", "verify": "pending",
+                                 "email_change": "active", "email_keep": "active"}
     assert tokens.PER_HOUR == 3 and tokens.PER_DAY == 10 and tokens.KEEP_DAYS == 30 and tokens.NONCE_BYTES == 32
     assert {t.grant for t in LINK_TEMPLATES.values()} == set(tokens.LIFETIME)
     assert {TEMPLATES[name].grant for name in account_mail.LINK_TEMPLATES.values()} == set(tokens.LIFETIME)
@@ -96,7 +97,7 @@ def test_the_purge_is_born_dry(monkeypatch: pytest.MonkeyPatch, raw: str | None,
 
 def test_a_link_goes_only_in_the_buttons_address_and_the_queue_keeps_only_its_rows_number() -> None:
     assert set(LINK_TEMPLATES) == {"invitation", "password_reset", "account_unlock", "activation_reminder",
-                                   "email_verification"}
+                                   "email_verification", "email_change_confirm", "email_change_asked"}
     for t in LINK_TEMPLATES.values():
         assert t.params == ("grant",), t.name
         assert t.path is not None and t.path.endswith("#t={link}"), "in the fragment: never sent to a server"
@@ -110,6 +111,18 @@ def test_a_link_goes_only_in_the_buttons_address_and_the_queue_keeps_only_its_ro
         check_params("invitation", {"grant": "7; DROP"})
     with pytest.raises(TemplateError):
         check_params("invitation", {"grant": "7", "token": "abc"})
+
+
+def test_only_the_two_e_mails_of_a_change_of_address_go_anywhere_else_and_never_say_where() -> None:
+    """UX-544 (Security, 26 Dec 2026): every other e-mail goes to the address of its account. These two take theirs from the row of
+    ``auth.account_tokens`` whose number they carry, so the queue - which whoever took the API could write - holds none."""
+    assert {n: t.address_from for n, t in TEMPLATES.items() if t.address_from is not None} == {
+        "email_change_confirm": "email_change", "email_changed": "email_keep"}
+    for name in ("email_change_confirm", "email_changed"):
+        assert "grant" in TEMPLATES[name].params
+    assert TEMPLATES["email_changed"].grant is None, "the former address is told, and gets no link"
+    with pytest.raises(TemplateError, match="never keeps"):
+        check_params("email_changed", {"grant": "7", "when": "2026-12-27T20:00:00+00:00", "email": "x@example.org"})
 
 
 @pytest.mark.parametrize("name", sorted(LINK_TEMPLATES))

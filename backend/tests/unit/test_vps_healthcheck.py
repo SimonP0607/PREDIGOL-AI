@@ -133,7 +133,7 @@ def _alerts(lines: list[str], key_prefix: str = "") -> list[str]:
 
 # Each verdict that is a PROBLEM (or a warning that deserves a message) also asks alerts_lib.sh for an alert: the owner hears of it once,
 # with its key and severity (security plan S3). The alert is asserted with the verdict so that neither can change without the other.
-OFFSITE_30H = "backup.offsite SEV2 la copia más reciente fuera del servidor tiene 30 h"
+OFFSITE_30H = "backup.offsite SEV2 la última copia de seguridad fuera del servidor tiene 30 horas"
 
 
 @needs_tools
@@ -152,15 +152,15 @@ OFFSITE_30H = "backup.offsite SEV2 la copia más reciente fuera del servidor tie
             "PROBLEM",
             "the newest dump copied off the server is 80 h old",
             [
-                "backup.offsite SEV2 la copia más reciente fuera del servidor tiene 80 h",
-                "backup.offsite SEV1 la copia más reciente fuera del servidor tiene más de 3 días",
+                "backup.offsite SEV2 la última copia de seguridad fuera del servidor tiene 80 horas",
+                "backup.offsite SEV1 la última copia de seguridad fuera del servidor tiene más de 3 días",
             ],
         ),
         (
             None,
             "warning",
             "no dump has been copied off the server yet",
-            ["backup.offsite SEV3 todavía no hay ninguna copia verificada fuera del servidor"],
+            ["backup.offsite SEV3 todavía no hay ninguna copia de seguridad comprobada fuera del servidor"],
         ),
     ],
 )
@@ -248,15 +248,15 @@ def test_the_newest_proof_wins_and_a_broken_file_never_hides_a_good_one(
             {"passed": True, "checked_at": _ago(days=12)},
             "warning",
             "last proven 12 days ago",
-            ["backup.locks SEV3 los candados del cubo se comprobaron por última vez hace 12 días"],
+            ["backup.locks SEV3 hace 12 días que no se comprueba el candado de las copias de fuera del servidor"],
         ),
         (
             {"passed": False, "checked_at": _ago(days=1)},
             "PROBLEM",
             "lock check FAILED",
             [
-                "backup.locks SEV1 falló la última comprobación de los candados del cubo: "
-                "las copias fuera del servidor podrían borrarse"
+                "backup.locks SEV1 las copias de fuera del servidor se podrían borrar: "
+                "su candado no respondió bien"
             ],
         ),
         (None, "warning", "have not been proven yet", []),
@@ -283,7 +283,7 @@ def test_the_bucket_locks_must_have_been_proven_in_the_last_ten_days(
             {"hours": 13},
             "PROBLEM",
             "last copied off the server 13 h ago",
-            ["raw.sync SEV2 el almacén RAW se copió fuera del servidor por última vez hace 13 h"],
+            ["raw.sync SEV2 hace 13 horas que no se copian fuera del servidor los datos de los partidos"],
         ),
     ],
 )
@@ -306,7 +306,7 @@ def test_the_raw_sync_must_have_run_in_the_last_hours(
             {"days": 6},
             "PROBLEM",
             "the last full RAW pass was 6 days ago",
-            ["raw.full SEV2 la última pasada completa del RAW fue hace 6 días"],
+            ["raw.full SEV2 hace 6 días que no se repasa entera la copia de fuera del servidor de los datos de los partidos"],
         ),
         (None, "warning", "no full RAW pass has finished yet", []),
     ],
@@ -391,8 +391,8 @@ def _errors_verdict(
     return result.stdout.splitlines()
 
 
-ALERT_25 = "ALERT:   web.errors5xx SEV2 25 errores 5xx en 5 min"
-ALERT_60 = "ALERT:   web.errors5xx SEV2 60 errores 5xx en 5 min"
+ALERT_25 = "ALERT:   web.errors5xx SEV2 la página dio 25 errores en 5 minutos"
+ALERT_60 = "ALERT:   web.errors5xx SEV2 la página dio 60 errores en 5 minutos"
 GRACE = "(a deploy or a rollback finished in the last few minutes)"
 
 
@@ -504,7 +504,7 @@ def test_a_restore_test_in_progress_is_not_a_full_disk_nor_a_disk_that_grows(sb:
 @needs_tools
 def test_without_a_restore_test_the_same_disk_is_told(sb: Sandbox, tmp_path: Path) -> None:
     lines = _disk_verdict(sb, tmp_path, used=165, history=[101, 102, 103, 104, 105, 106, 107])
-    assert _alerts(lines) == ["disk.usage SEV2 el disco está al 83 %", "disk.forecast SEV2 al ritmo actual el disco llega al 90 % en unos 1 días (+9362 MB/día)"]
+    assert _alerts(lines) == ["disk.usage SEV2 el disco del servidor va por el 83 %", "disk.forecast SEV2 a este ritmo, el disco del servidor llega al 90 % en unos 1 días (crece 9362 MB al día)"]
 
 
 @needs_tools
@@ -513,7 +513,7 @@ def test_the_day_a_restore_test_does_not_fit_comes_before_the_disk_is_full_and_i
     """OPS-034: at 65 % of the disk no release with a copy of its own could go out, and the forecast only looked at the 90 %, a month later."""
     pace = [101, 102, 103, 104, 105, 106, 107]  # 108 today: a GB a day, and 92 free
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=80)
-    assert _alerts(lines) == ["disk.forecast SEV2 al ritmo actual la prueba de restauración deja de caber en el disco en unos 9 días, y sin ella no sale ningún despliegue con copia (+1024 MB/día)"]
+    assert _alerts(lines) == ["disk.forecast SEV2 a este ritmo, las copias de seguridad dejan de poder probarse en el servidor en unos 9 días, y sin esa prueba no sale ningún cambio grande (crece 1024 MB al día)"]
     assert _says(lines, "warning", "no room for a restore test in about 9 days")
     lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=95)
     assert _says(lines, "warning", "no room for a restore test in about 0 days"), "it does not fit today either"
@@ -526,7 +526,7 @@ def test_the_day_a_restore_test_does_not_fit_comes_before_the_disk_is_full_and_i
 @needs_tools
 def test_a_disk_that_is_close_to_full_wakes_the_owner_up_whoever_fills_it(sb: Sandbox, tmp_path: Path) -> None:
     lines = _disk_verdict(sb, tmp_path, used=182, restoring=57)
-    assert _alerts(lines) == ["disk.usage SEV1 el disco está al 91 %"]
+    assert _alerts(lines) == ["disk.usage SEV1 el disco del servidor está casi lleno: queda el 9 %"]
     lines = _disk_verdict(sb, tmp_path, used=186, restoring=57)
     assert _says(lines, "PROBLEM", "disk 93% used (65% without the restore test that is running)")
 

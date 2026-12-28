@@ -12,6 +12,12 @@
 # ids; NEVER an email, an address or a secret (the callers build it from fixed templates). Severity: SEV1 service down, data at risk or suspected
 # intrusion; SEV2 degradation or a security signal; SEV3 no impact.
 #
+# HOW IT IS SAID (OPS-040; the owner, 27-dec-2026: «que hable claro»). Two lines: how serious it is, what happens and what to do, in the words of a person; and under it, small,
+# the key that the guides go by and the number of the incident:
+#       Grave: la página no responde. Díselo a Seguridad ahora.
+#       web.health · INC-2026-014
+# The text of alert_set is what happens, as a clause without its last stop, and what to do is put here; a text that ends in a stop says it by itself («... Guía 5.»).
+#
 # State (STATE = $PREDIGOL_DATA/state):
 #   alerts.json     {"<key>": {"sev","text","since","incident","last_sent"[,"pinned"]}}   what is open now; last_sent = epoch of the last message that
 #                                                                               REACHED the channel (0 = never: the open message is retried);
@@ -47,10 +53,34 @@ alert_set() {
   [[ "${4:-}" != tell ]] || _A_TELL[$key]=1
 }
 
-# One message to the channel. 0 = it reached Telegram (or ALERTS_DRY_RUN printed it), 1 = it did not.
+# What happened once and is over: nobody "solves" that somebody came in. They are closed after their hour in the register, and that is no message.
+_A_ONCE=" ssh.login auth.newdevice auth.privileged auth.locked "
+
+some() { if (( $1 == 1 )); then echo "$1 $2"; else echo "$1 $3"; fi; }   # some 3 partido partidos
+_sev_word() { case "$1" in SEV1) echo Grave ;; SEV2) echo Importante ;; *) echo Menor ;; esac; }
+_sev_turn() { local word; word="$(_sev_word "$2")"; if (( $(_sev_rank "$2") < $(_sev_rank "$1") )); then echo "Ahora es ${word,,}"; else echo "Baja a ${word,,}"; fi; }   # before now
+_lasted() {  # minutes
+  if (( $1 < 1 )); then echo "menos de un minuto"; elif (( $1 < 120 )); then some "$1" minuto minutos
+  elif (( $1 < 2880 )); then some $(( $1 / 60 )) hora horas; else some $(( $1 / 1440 )) día días; fi
+}
+alert_words() {  # <how it begins> <severity> <text> <key> <incident> [note]
+  local todo=""
+  if [[ "$3" != *. ]]; then case "$2" in SEV1) todo=". Díselo a Seguridad ahora." ;; SEV2) todo=". Díselo a Seguridad." ;; *) todo=". Puede esperar." ;; esac; fi
+  printf '%s: %s%s\n%s · %s%s' "$1" "$3" "$todo" "$4" "$5" "${6:+ · $6}"
+}
+alert_over() {  # <text> <minutes> <key> <incident> [note]: what happened, without what there was to do
+  local text="${1%%. [[:upper:]]*}"
+  [[ "$text" != *[ap]". m" ]] || text+=.
+  printf 'Resuelto: «%s». Duró %s.\n%s · %s%s' "$text" "$(_lasted "$2")" "$3" "$4" "${5:+ · $5}"
+}
+
+# One message to the channel: <its severity, or nothing> <its key> <the message>. 0 = it reached Telegram (or ALERTS_DRY_RUN printed it), 1 = it did not.
 _alert_send() {
-  if [[ "${ALERTS_DRY_RUN:-0}" == 1 ]]; then echo "WOULD SEND: $*"; return 0; fi
-  if declare -F notify_ok > /dev/null; then notify_ok "$@"; else notify "$@"; fi
+  if [[ "${ALERTS_DRY_RUN:-0}" == 1 ]]; then echo "WOULD SEND: ${3//$'\n'/ · }"; return 0; fi
+  # The page down, somebody strange in the server, the disk at the end; and somebody in the owner's account, who at three in the morning is not him: at any hour.
+  # The others wait for the morning (OPS-039).
+  local LOUD=""; [[ "$1" != SEV1 && "$1 $2" != SEV?" auth."@(newdevice|privileged) ]] || LOUD=1
+  if declare -F notify_ok > /dev/null; then notify_ok "$3"; else notify "$3"; fi
 }
 
 _incident_next() {  # prints INC-<year>-<nnn>; the sequence restarts every year
@@ -89,7 +119,7 @@ _incident_event() {  # event incident key severity text [minutes]
 
 alerts_end() {
   _NOW=${ALERTS_NOW:-$(date +%s)}
-  local remind=${ALERT_REMIND_SECS:-3600} file="$STATE/alerts.json" prev new key sev text since inc last hhmm minutes pinned
+  local remind=${ALERT_REMIND_SECS:-3600} file="$STATE/alerts.json" prev new key sev text since inc last minutes pinned
   local owner=${_A_OWNER:-main} lockfd=""
   if [[ "${ALERTS_DRY_RUN:-0}" != 1 ]]; then   # two checkers share alerts.json: one writes at a time
     exec {lockfd}> "$STATE/alerts.lock"
@@ -114,22 +144,21 @@ alerts_end() {
       local prev_sev; prev_sev=$(jq -r --arg k "$key" '.[$k].sev' <<< "$prev")
       pinned=$(jq -r --arg k "$key" '.[$k].pinned // false' <<< "$prev")
       [[ "$pinned" != true ]] || sev=$prev_sev   # the owner chose this severity (bin/incident.sh severity): it stays until the incident closes
-      hhmm=$(date -u -d "$since" +%H:%M 2> /dev/null || echo "?")
       if [[ "$prev_sev" != "$sev" ]]; then
         _incident_event update "$inc" "$key" "$sev" "$text"
-        if _alert_send "[$sev] $key: $text (antes $prev_sev; $inc)"; then last=$_NOW; fi
+        if _alert_send "$sev" "$key" "$(alert_words "$(_sev_turn "$prev_sev" "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
       elif (( last == 0 )); then  # the open message never reached the channel: try again
-        if _alert_send "[$sev] $key: $text ($inc)"; then last=$_NOW; fi
+        if _alert_send "$sev" "$key" "$(alert_words "$(_sev_word "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
       elif [[ -n "${_A_TELL[$key]:-}" && "$text" != "$(jq -r --arg k "$key" '.[$k].text' <<< "$prev")" ]]; then  # the same incident, and there is more to say
         _incident_event update "$inc" "$key" "$sev" "$text"
-        if _alert_send "[$sev] $key: $text ($inc)"; then last=$_NOW; else last=0; fi
+        if _alert_send "$sev" "$key" "$(alert_words "$(_sev_word "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; else last=0; fi
       elif [[ "$sev" == SEV1 ]] && (( _NOW - last >= remind )); then
-        if _alert_send "[SEV1 sigue abierto desde las $hhmm UTC] $key: $text ($inc)"; then last=$_NOW; fi
+        if _alert_send SEV1 "$key" "$(alert_words "Sigue igual desde $(when_co "$since" 2> /dev/null || echo "hace un rato")" SEV1 "$text" "$key" "$inc")"; then last=$_NOW; fi
       fi
     else
       since=$(date -u -d "@${_NOW}" +%FT%TZ); inc=$(_incident_next); last=0
       _incident_event open "$inc" "$key" "$sev" "$text"
-      if _alert_send "[$sev] $key: $text ($inc)"; then last=$_NOW; fi
+      if _alert_send "$sev" "$key" "$(alert_words "$(_sev_word "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
     fi
     new=$(jq -c --arg k "$key" --arg sev "$sev" --arg text "$text" --arg since "$since" --arg inc "$inc" --argjson last "$last" --arg owner "$owner" --arg pinned "$pinned" \
       '. + {($k): ({sev: $sev, text: $text, since: $since, incident: $inc, last_sent: $last, owner: $owner} + (if $pinned == "true" then {pinned: true} else {} end))}' <<< "$new")
@@ -141,7 +170,7 @@ alerts_end() {
     since=$(jq -r --arg k "$key" '.[$k].since' <<< "$prev")
     minutes=$(( (_NOW - $(date -u -d "$since" +%s 2> /dev/null || echo "$_NOW")) / 60 ))
     _incident_event close "$inc" "$key" "$sev" "recuperado" "$minutes"
-    _alert_send "[recuperado] $key tras $minutes min ($inc)" || true
+    [[ "$_A_ONCE" == *" $key "* ]] || _alert_send "" "$key" "$(alert_over "$(jq -r --arg k "$key" '.[$k].text' <<< "$prev")" "$minutes" "$key" "$inc")" || true
   done < <(jq -r --arg o "$owner" 'to_entries[] | select((.value.owner // "main") == $o) | .key' <<< "$prev")
   if [[ "${ALERTS_DRY_RUN:-0}" != 1 ]]; then
     printf '%s\n' "$new" > "$file.tmp" && mv -f "$file.tmp" "$file"

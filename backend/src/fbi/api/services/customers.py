@@ -20,6 +20,7 @@ from fbi.api.contracts.customers import (
     Customer,
     CustomerConsent,
     CustomerDevice,
+    CustomerEmailChange,
     CustomerFeedback,
     CustomerFeedbackSummary,
     CustomerIdentity,
@@ -34,7 +35,7 @@ from fbi.api.contracts.customers import (
     LifecycleChange,
 )
 from fbi.api.contracts.membership import MembershipSummary
-from fbi.auth import crypto
+from fbi.auth import crypto, email_change
 from fbi.customer import consents, events, lifecycle, membership, push, support
 from fbi.customer.db import CustomerError
 
@@ -289,6 +290,14 @@ def _latest(conn: psycopg.Connection[Any], user_id: int) -> LifecycleChange | No
     return LifecycleChange(day=found[2], state=found[0], reasons=found[1])  # type: ignore[arg-type]
 
 
+def change_of(found: email_change.EmailChange | None) -> CustomerEmailChange | None:
+    """The last change of address of an account (UX-544), as the card tells it."""
+    if found is None:
+        return None
+    return CustomerEmailChange(state=found.state, asked_at=found.asked_at, ended_at=found.ended_at, address=found.address,
+                               expires_at=found.expires_at, delivery=found.delivery)
+
+
 def card(conn: psycopg.Connection[Any], user_id: int, *, at: datetime | None = None) -> Customer:
     """One reader's card (404 ``not_found`` for an account that is not a reader: the owner's own is not a customer)."""
     moment = at or datetime.now(UTC)
@@ -319,4 +328,4 @@ def card(conn: psycopg.Connection[Any], user_id: int, *, at: datetime | None = N
                                 closed_at=t.closed_at, messages=len(t.messages), late=t.late(moment))
                  for t in tickets[:20]],
         feedback=_feedback(conn, user_id), notes=_notes(conn, user_id), privacy_requests_open=len(requests),
-        lifecycle=_latest(conn, user_id), lifecycle_history=changes)
+        lifecycle=_latest(conn, user_id), lifecycle_history=changes, email_change=change_of(email_change.last(conn, user_id)))

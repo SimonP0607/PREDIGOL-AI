@@ -47,6 +47,7 @@
     "remove": "Quitar aviso",
     "night": "Te llega aunque sea de noche.",
     "elsewhere": "Te llega a tus dispositivos con avisos.",
+    "telegram": "Te llega a Telegram.",
     "needsDevice": "Para recibirlo, activa los avisos en este dispositivo.",
     "saved": "Te avisamos {minutes}.",
     "removed": "Aviso quitado.",
@@ -103,7 +104,7 @@
     "removeLabel": "Quitar {device}",
     "removed": "Ese dispositivo ya no recibirá avisos.",
     "test": "Enviar una prueba",
-    "testSent": "Enviado: llegará en unos segundos a tus dispositivos.",
+    "testSent": "Enviado: llega en unos segundos.",
     "families": {
       "chrome": "Chrome",
       "firefox": "Firefox",

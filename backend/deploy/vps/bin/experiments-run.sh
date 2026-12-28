@@ -23,10 +23,10 @@ if deploying; then
 fi
 
 JOB=experiments_due
-trap 'log "experiments run FAILED"; notify "los experimentos del plan (experiments_due) FALLARON: mira el libro de ejecuciones (experiment_run)"' ERR
+trap 'log "experiments run FAILED"; notify "Fallaron los experimentos de hoy. La página sigue igual. Díselo a Intelligence."' ERR
 rc=0
 experiments python -m scripts.experiment_run "$JOB" --allow-match-hours "$@" | tee "$STATE/experiments.log" || rc=$?
 trap - ERR
 if [[ $rc -eq 3 ]]; then log "experiments run refused (another experiment is running): it tries again tomorrow"; exit 0; fi
-[[ $rc -eq 0 ]] || { log "experiments run failed (exit $rc)"; notify "los experimentos del plan (experiments_due) FALLARON (salida $rc)"; exit "$rc"; }
+[[ $rc -eq 0 ]] || { log "experiments run failed (exit $rc)"; notify "Fallaron los experimentos de hoy. La página sigue igual. Díselo a Intelligence."$'\n'"experiments_due, salida $rc"; exit "$rc"; }
 log "experiments run done"

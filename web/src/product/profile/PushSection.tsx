@@ -9,7 +9,7 @@
  *
  * PushSectionView draws it from what it is given (a test renders it without a browser); PushSection acts.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BellOff, BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,7 +22,7 @@ import type { DeviceStatus } from "@/lib/push";
 import { formatRelative, wallClock } from "@/lib/time";
 import { track } from "@/lib/track";
 import { InstallGuide } from "@/product/push/InstallGuide";
-import { usePush } from "@/product/push/usePush";
+import { arrives, usePush } from "@/product/push/usePush";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { errorMessage } from "@/product/shared/States";
 import { Group } from "./Block";
@@ -52,6 +52,7 @@ export function PushSectionView({
   onToggle,
   onRemove,
   onTest,
+  beside = null,
 }: {
   state: PushState;
   /** This browser; null while it is being found out. */
@@ -66,6 +67,8 @@ export function PushSectionView({
   onToggle: (category: PushCategory) => void;
   onRemove: (device: PushDevice) => void;
   onTest: () => void;
+  /** Another place where they arrive, after this device: Telegram (UX-537). */
+  beside?: ReactNode;
 }) {
   const on = here === "on";
   // «Hoy hay picks» (UX-521): not for who chose to see no picks, nor from an API that does not have it yet
@@ -127,6 +130,8 @@ export function PushSectionView({
         </div>
       </Group>
 
+      {beside}
+
       <Group title={t("push.profile.categories")} className="space-y-0 py-1.5">
         <ul className="divide-y divide-border">
           {CATEGORIES.filter((c) => c !== "picks" || !noPicks).map((category) => (
@@ -155,7 +160,7 @@ export function PushSectionView({
         title={t("push.profile.devices")}
         className="space-y-0 py-1.5"
         aside={
-          state.devices.length > 0 ? (
+          arrives(state) ? (
             <button
               type="button"
               onClick={onTest}
@@ -225,13 +230,13 @@ export function PushSectionView({
   );
 }
 
-export function PushSection() {
+export function PushSection({ beside = null }: { beside?: ReactNode }) {
   const qc = useQueryClient();
   const push = usePush();
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const state = push.state;
-  if (!state || !push.available) return null;
+  if (!state || !push.available) return push.loading ? null : <>{beside}</>;
 
   function enable() {
     setBusy("enable");
@@ -261,6 +266,7 @@ export function PushSection() {
 
   return (
     <PushSectionView
+      beside={beside}
       state={state}
       here={push.device?.status ?? null}
       hereId={push.device?.deviceId ?? null}

@@ -69,7 +69,7 @@ describe("the texts of the customers' pages", () => {
   test("the groups the card reads by key are complete", () => {
     for (const tree of [es, en] as Tree[]) {
       for (const [group, keys] of [
-        ["status", ["active", "disabled", "invited"]],
+        ["status", ["active", "disabled", "invited", "pending"]],
         ["ticketStatus", ["open", "answered", "closed"]],
         ["author", ["customer", "owner", "system"]],
         ["emailStatuses", ["ok", "bounced", "complained"]],

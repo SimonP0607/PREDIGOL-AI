@@ -132,7 +132,7 @@ def _book(sb: Sandbox) -> list[dict[str, object]]:
     return [json.loads(line) for line in book.read_text().splitlines()] if book.exists() else []
 
 
-def test_a_script_runs_in_its_own_container_and_the_owner_knows(sb: Sandbox, task: Order) -> None:
+def test_a_script_runs_in_its_own_container_and_stays_written(sb: Sandbox, task: Order) -> None:
     phrase = "FIRMO la prueba, «con comillas», $HOME y `id`; --y más"
     code, said = task("run", "ia_protocols", "sign", "--key", "AD-K02", "--reason", phrase, "", "--confirm-owner", "--why", WHY)
     assert code == 0, said
@@ -141,11 +141,11 @@ def test_a_script_runs_in_its_own_container_and_the_owner_knows(sb: Sandbox, tas
     options, words = call[: call.index("task")], call[call.index("task") :]
     assert words == ["task", "--kill-after=10", "600", "python", "-m", "scripts.ia_protocols", "sign", "--key", "AD-K02", "--reason", phrase, "", "--confirm-owner"], "as they were said"
     assert {"--rm", "--no-deps", "-T"} <= set(options) and options[-2:] == ["--entrypoint", "timeout"], "and no key of the LAB, which it does not need"
-    # it stays written from the moment it starts, and the owner gets it when it ends
+    # it stays written from the moment it starts; one that ends well is not told, the weekly summary counts it (OPS-039)
     first, last = _book(sb)
     assert (first["ended"], first["code"]) == ("", None) and first["job"] == last["job"] and last["ended"]
     assert (last["script"], last["words"], last["why"], last["code"]) == ("ia_protocols", ["sign", "--key", "AD-K02", "--reason", phrase, "", "--confirm-owner"], WHY, 0)
-    assert f"tarea ia_protocols sign --key AD-K02 --reason {phrase}" in _told(sb) and f": bien. Motivo: {WHY}" in _told(sb)
+    assert not _told(sb)
     kept = sb.state / "task" / f"{last['job']}.txt"
     assert kept.stat().st_mode & 0o777 == 0o600 and PASSWORD not in kept.read_text() and not list(kept.parent.glob("*.raw"))
     assert task("out", str(last["job"]), "1") == (0, "la clave es ninguna\n") and "bien  ia_protocols sign" in task("status")[1]
@@ -163,7 +163,7 @@ def test_a_script_that_ends_badly_says_so(sb: Sandbox, task: Order, code: int, h
     (_home(sb) / "code").write_text(str(code))
     rc, said = task("run", "venue_geo", "link", "--apply", "--why", WHY)
     assert rc == 3 and f"el guion terminó con {code}" in said and "hecho: 3 filas" in said
-    assert _book(sb)[-1]["code"] == code and f"venue_geo link --apply: {how}. Motivo" in _told(sb)
+    assert _book(sb)[-1]["code"] == code and f"Una tarea del servidor falló: {WHY[0].lower() + WHY[1:]}. Díselo a Seguridad.\nvenue_geo link --apply: {how}\n" in _told(sb)
 
 
 @pytest.mark.parametrize(("words", "says"), [
@@ -209,7 +209,7 @@ def test_one_at_a_time_it_goes_on_without_the_connection_and_it_can_be_ended(sb:
     code, said = task("stop")
     assert code == 0 and "PARADA  venue_geo fetch" in said, said
     assert _book(sb)[-1]["code"] == 143, "it is never taken for a good end"
-    assert "PARADA antes de acabar" in _told(sb)
+    assert not _told(sb), "whoever stops it knows"
     calls = (_home(sb) / "calls").read_text()
     assert calls.count('["rm", "-f", "predigol-task"]') == 2 and "pg_terminate_backend" in calls, "nothing of it is left, in docker or in the database"
     assert task("stop") == (1, "No hay ninguna tarea en marcha\n") and "En marcha" not in task("status")[1]

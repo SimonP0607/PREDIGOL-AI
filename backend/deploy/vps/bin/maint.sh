@@ -17,7 +17,7 @@ exclusive maint
 
 confirm=--confirm
 [[ "${1:-}" == --dry-run ]] && confirm=""
-trap 'log "maintenance FAILED"; ping_hc "${HC_PING_MAINT:-}" fail; notify "el mantenimiento diario de la base FALLÓ"' ERR
+trap 'log "maintenance FAILED"; ping_hc "${HC_PING_MAINT:-}" fail; notify "El mantenimiento de la noche falló. La página sigue igual. Díselo a Seguridad."' ERR
 ping_hc "${HC_PING_MAINT:-}" start
 apply_grants
 ops python -m scripts.db_maintenance all $confirm --backups /backups | tee "$STATE/maint.log"

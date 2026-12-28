@@ -16,5 +16,33 @@
   "noCard": "This account is not a reader’s: it only has permissions and sessions.",
   "viewsLabel": "Which accounts are shown",
   "accounts": "Accounts",
-  "invitedNoMembership": "This account is an invitation not yet activated: it has no membership to manage. Resend the invitation from «Account and access»."
+  "invitedNoMembership": "This account is an invitation not yet activated: it has no membership to manage. Resend the invitation from «Account and access».",
+  "email": {
+    "button": "Change the e-mail",
+    "title": "Change the e-mail of {email}",
+    "how": "The new e-mail gets a link and the one in use a notice. The change is made when it is confirmed from the new one, within 24 hours.",
+    "warning": "Whoever has that e-mail will have the account. If you doubt who is asking, do not change it.",
+    "new": "New e-mail",
+    "reason": "Why are you changing it?",
+    "reasonHint": "They lost access to their usual e-mail.",
+    "checked": "How did you check they own the account?",
+    "checkedHint": "I wrote to the WhatsApp in their file and they told me the day of their last payment.",
+    "recorded": "Both answers stay in Activity. Do not write documents, passwords or payment details.",
+    "send": "Send the link",
+    "asked": "Done: the link is on its way to {email}. Their e-mail changes when they confirm it.",
+    "pending": "{email} has to confirm it",
+    "cancel": "Cancel the change",
+    "delivery": {
+      "queued": "The link is about to leave.",
+      "sent": "The link has left. It expires on {when}.",
+      "failed": "The link did not arrive: that e-mail does not exist or gets no messages. Cancel the change and check how it is written."
+    },
+    "ended": {
+      "changed": "Their e-mail changed on {when}.",
+      "kept": "From the usual e-mail they said “It was not me” on {when}, and nothing changed. Whoever asked you does not own the account.",
+      "cancelled": "The last change of e-mail was cancelled on {when}.",
+      "taken": "The change was not made: that e-mail already has another account.",
+      "expired": "Nobody confirmed the change in time: it expired on {when} and their e-mail stays the same."
+    }
+  }
 }

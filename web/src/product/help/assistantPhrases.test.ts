@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /**
- * 60 phrases readers write (plan AP-H02): at least nine in ten lead to an answer of the help, a step-by-step flow or a
+ * 62 phrases readers write (plan AP-H02): at least nine in ten lead to an answer of the help, a step-by-step flow or a
  * greeting; the rest lead to suggestions and a person - never to an error. Each phrase says where it should lead.
  */
 import { describe, expect, test } from "bun:test";
@@ -58,6 +58,8 @@ const PHRASES: readonly (readonly [string, Expect])[] = [
   ["que son las unidades", { faq: "units" }],
   ["verificacion en dos pasos", { faq: "two_steps" }],
   ["cambiar idioma", { faq: "language_zone" }],
+  ["quiero cambiar mi correo", { faq: "change_email" }],
+  ["change my email", { faq: "change_email" }],
   ["zona horaria", { faq: "language_zone" }],
   ["instalar en el celular", { faq: "install" }],
   ["avisos en el telefono", { faq: "push" }],
@@ -97,9 +99,9 @@ function outcome(turns: Turn[], expected: Expect): boolean {
   return bot.kind === "none" && bot.suggest.length === 3;
 }
 
-describe("60 phrases readers write", () => {
+describe("62 phrases readers write", () => {
   test("nine in ten lead where they should; none is an error", () => {
-    expect(PHRASES.length).toBe(60);
+    expect(PHRASES.length).toBe(62);
     const missed: string[] = [];
     for (const [phrase, expected] of PHRASES) {
       const turns = answerTo(phrase, FAQ_IDS);

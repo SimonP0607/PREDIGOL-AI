@@ -39,7 +39,7 @@ export const MAX_ANSWERS = 3;
  * What the assistant never answers (decision 5): who wins, what to bet, a pick on request, a sure bet. Folded text (no
  * accents, lower case), Spanish and English.
  */
-const BLOCKED: readonly RegExp[] = [
+export const BLOCKED: readonly RegExp[] = [
   /\b(quien|cual) (va a ganar|gana|ganara)\b/,
   /\bque (apuesto|juego|me recomiendas apostar)\b/,
   /\b(a que|a quien|a cual|por quien|por cual) (le )?(apuesto|voy|juego)\b/,
@@ -54,7 +54,7 @@ const BLOCKED: readonly RegExp[] = [
   /\bhow much should i (bet|stake)\b/,
 ];
 
-const STOP = new Set([
+export const STOP: ReadonlySet<string> = new Set([
   "como",
   "que",
   "cual",
@@ -128,7 +128,7 @@ export function isBlocked(query: string): boolean {
  * Words readers use for what the help calls something else (folded). A word matches its own synonyms too: «clave» finds
  * the answer about the contraseña, «plata» the one about payments.
  */
-const SYNONYMS: Record<string, readonly string[]> = {
+export const SYNONYMS: Record<string, readonly string[]> = {
   clave: ["contrasena", "password"],
   contrasena: ["clave", "password"],
   password: ["contrasena", "clave"],

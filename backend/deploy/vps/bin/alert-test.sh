@@ -23,7 +23,7 @@ case "$(alert_channel)" in
 esac
 
 rc=0
-notify_ok "mensaje de prueba de los avisos ($(date -u +%H:%M) UTC): si lo lees, los avisos de PrediGol te llegan a este chat." || rc=$?
+LOUD=1 notify_ok "Mensaje de prueba, enviado a $(when_co now): si lo lees, los avisos te llegan a este chat." || rc=$?
 if (( rc == 0 )); then
   log "alert-test: Telegram took the message, through $via. Look at your phone: if nothing arrives, the chat id is not yours (or you have not pressed Start in the bot's chat)"
   exit 0

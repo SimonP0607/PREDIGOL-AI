@@ -42,7 +42,7 @@ free_kb="$(free_now)"
 if (( free_kb < need_kb )); then
   log "restore-test SKIPPED: $(( free_kb / 1048576 )) GB free, $(( need_kb / 1048576 )) GB needed"
   jq -n --arg dump "$NAME" --arg at "$(date -u +%FT%TZ)" '{dump: $dump, tested_at: $at, passed: null, skipped: "not enough disk"}' > "$RESULT"
-  notify "prueba de restauración omitida: falta espacio en disco"
+  notify "No se pudo probar la última copia de seguridad: falta sitio en el disco. La copia está hecha. Díselo a Seguridad."
   exit 0
 fi
 
@@ -122,6 +122,8 @@ if [[ "$passed" == true ]]; then
 else
   log "restore-test FAILED: ${failures[*]}"
   ping_hc "${HC_PING_RESTORE_TEST:-}" fail
-  notify "la prueba de restauración FALLÓ ($NAME): ${failures[*]}"
+  before="$(other_copy "$NAME")"
+  if [[ -n "$before" ]]; then notify "La última copia de seguridad no pasó su prueba. La anterior es de $before y sigue guardada. Díselo a Seguridad."$'\n'"$NAME: ${failures[*]}"
+  else LOUD=1 notify "La copia de seguridad no pasó su prueba, y en el servidor no hay otra. Díselo a Seguridad ahora."$'\n'"$NAME: ${failures[*]}"; fi
   exit 1
 fi

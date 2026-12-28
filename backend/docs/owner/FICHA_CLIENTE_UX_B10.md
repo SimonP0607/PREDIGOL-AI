@@ -23,6 +23,7 @@ Todo queda en el rastro de auditoría (`auth.audit_events`) con tu cuenta y la d
 | Nota interna | Texto de 3 a 500 caracteres; el lector nunca la ve | `customer.note` |
 | Consultar el consentimiento | «Ver la prueba de cada decisión» (documento, versión, huella del texto, origen) | `customer.consents_viewed` |
 | Revisar un ticket | «Revisar» muestra la conversación | `customer.ticket_reviewed` |
+| Cambiar su correo | «Cambiar el correo» en Identidad: por qué, cómo comprobaste quién es y **tu contraseña** (y tu código). No cambia hasta que lo confirma desde el correo nuevo (UX-544; `CUENTA_ACCESO_UX_A7.md`, 7) | `customer.email_change`, `user.email_change_asked`, `user.email_changed`, `user.email_kept`, `user.email_change_cancelled` |
 | Exportar sus datos | Pide **tu contraseña** (y tu código 2FA si lo tienes); diez al día; el mismo archivo que él descargaría | `customer.export` + `customer.exported` |
 
 El borrado sigue donde estaba: la anonimización de la consola de usuarios, con el correo escrito otra vez.

@@ -82,6 +82,9 @@
     },
     "channels": {
       "title": "También puedes escribirnos por",
+      "bot": "Telegram",
+      "botBody": "Respuestas al momento y, si no basta, una persona",
+      "botOpen": "Abrir Telegram",
       "whatsappBody": "Lo más rápido para los pagos y la membresía",
       "whatsappOpen": "Abrir WhatsApp",
       "emailOpen": "Escribir",
@@ -111,6 +114,10 @@
     "cant_sign_in": {
       "q": "No puedo entrar a mi cuenta",
       "a": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}."
+    },
+    "change_email": {
+      "q": "¿Cómo cambio el correo de mi cuenta?",
+      "a": "Para cambiarlo, {reach}. Comprobamos que eres tú y te enviamos un enlace al correo nuevo: cuando lo confirmas, entras con ese. Tu contraseña sigue siendo la misma."
     },
     "two_steps": {
       "q": "¿Cómo activo la verificación en dos pasos?",
@@ -278,7 +285,8 @@
     },
     "channel": {
       "email": "por correo",
-      "whatsapp": "por WhatsApp"
+      "whatsapp": "por WhatsApp",
+      "telegram": "por Telegram"
     },
     "replyLabel": "Escribe tu respuesta",
     "reply": "Enviar",
@@ -378,6 +386,7 @@
       "channel": "Cómo",
       "channels": {
         "web": "Aquí, y le avisamos por correo",
+        "telegram": "Aquí, y le llega a su Telegram",
         "whatsapp": "Anotar lo hablado por WhatsApp",
         "email": "Anotar un correo ya enviado"
       },

@@ -20,9 +20,10 @@ from fbi.auth import tokens
 from fbi.customer import push
 from fbi.messaging import outbox
 
-Change = Literal["password", "password_reset", "password_admin", "mfa_on", "mfa_off", "mfa_reset", "recovery_codes"]
+Change = Literal["password", "password_reset", "password_admin", "mfa_on", "mfa_off", "mfa_reset", "recovery_codes", "telegram"]
 LINK_TEMPLATES: dict[str, str] = {"invite": "invitation", "reset": "password_reset", "unlock": "account_unlock",
-                                  "verify": "email_verification"}
+                                  "verify": "email_verification", "email_change": "email_change_confirm",
+                                  "email_keep": "email_change_asked"}
 KNOWN_DEVICE_DAYS = 90
 """A device seen in a completed sign-in within this long is known (sessions are kept 90 days after they end)."""
 
@@ -117,3 +118,20 @@ def notify_change(conn: psycopg.Connection[Any], user: dict[str, Any], change: C
                    params={"change": change, "when": _now_iso()},
                    dedup_key=f"security_change:{user['id']}:{change}:{uuid.uuid4().hex[:12]}")
     return True
+
+
+# ── a change of address (UX-544) ──────────────────────────────────────────────────────
+
+def tell_former_address(conn: psycopg.Connection[Any], user_id: int, grant: int) -> int | None:
+    """The address an account no longer has is told that it changed, without saying which one it has now. ``grant``: the row that
+    holds that address (fbi.auth.tokens.keep_former); the queue keeps only its number."""
+    return outbox.enqueue(conn, user_id=user_id, template="email_changed", params={"grant": str(grant), "when": _now_iso()},
+                          dedup_key=f"email_changed:{grant}")
+
+
+def tell_reset_held(conn: psycopg.Connection[Any], user_id: int, until: datetime) -> int | None:
+    """Whoever asks for a new password in the day after a change of address gets the hour from which it can be asked for, and
+    no link. Once for each change, however many times it is asked."""
+    return outbox.enqueue(conn, user_id=user_id, template="password_reset_held",
+                          params={"until": until.astimezone(UTC).isoformat(timespec="seconds")},
+                          dedup_key=f"password_reset_held:{user_id}:{int(until.timestamp())}")

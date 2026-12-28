@@ -14,7 +14,7 @@ import { useFeedbackReader } from "@/product/feedback/moments";
 import { useGuides } from "@/product/guides/context";
 import { PushOffer } from "./PushOffer";
 import { markLater, mayOfferPush, PushOfferContext, saidLater, type PushMoment } from "./moments";
-import { usePush } from "./usePush";
+import { arrives, usePush } from "./usePush";
 
 export function PushProvider({ children }: { children: ReactNode }) {
   const reader = useFeedbackReader();
@@ -31,7 +31,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
       reader: isReader,
       available: p.available,
       device: p.device?.status ?? null,
-      hasDevices: (p.state?.devices.length ?? 0) > 0,
+      hasDevices: arrives(p.state),
       later: saidLater(),
       asked: wasOffered(),
       tour: tourUp,

@@ -272,6 +272,12 @@ BEGIN
     -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
     -- anonymised (A7)
     'customer.match_votes:INSERT, UPDATE, DELETE',
+    -- PrediGol on Telegram (UX-537, migration 0210): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
+    -- when the account is anonymised (A7). Which bot it is, the messenger writes
+    'customer.telegram_links:INSERT, UPDATE, DELETE',
+    -- and its group (UX-538, migration 0211): the one the owner made, noted when Telegram says the bot is in it; and who asked to join, is in or was put
+    -- out, as Telegram tells it. What is written there is the messenger's
+    'customer.telegram_group:INSERT, UPDATE, DELETE', 'customer.telegram_group_members:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -628,6 +634,11 @@ DECLARE
     'customer.push_notices                 cliente     -     arwd',
     'customer.push_subscriptions           cliente     -     arwd',
     'customer.support_tickets              cliente     -     arw',
+    'customer.telegram_bot                 cliente     -     r',
+    'customer.telegram_group               cliente     -     arwd',
+    'customer.telegram_group_members       cliente     -     arwd',
+    'customer.telegram_group_posts         cliente     -     r',
+    'customer.telegram_links               cliente     -     arwd',
     'customer.ticket_messages              cliente     -     ar',
     'customer.wellbeing                    cliente     -     arwd',
     'features.elo_ratings                  futbol      arwd  r',
@@ -891,8 +902,9 @@ DECLARE
 -- messenger:begin
     -- whom to write to, in which language and at what hour. Never the password, the second factor, the names, the mobile or the sign-ins
     'auth.users: SELECT (id, email, display_name, role, status, language, timezone, created_at, origin)',
-    -- the one-use links: made as their e-mail leaves (fbi.auth.tokens.arm); the rows past their 30 days, deleted. It cannot ask for a new link
-    'auth.account_tokens: SELECT (id, user_id, purpose, nonce, created_at, sent_at, expires_at, used_at, revoked_at), UPDATE (token_hash, sent_at, expires_at), DELETE',
+    -- the one-use links: made as their e-mail leaves (fbi.auth.tokens.arm); the rows past their 30 days, deleted. It cannot ask for a new link.
+    -- address (UX-544): where the two e-mails of a change of address go, read and never written; the row goes whole when nobody needs it any more
+    'auth.account_tokens: SELECT (id, user_id, purpose, nonce, created_at, sent_at, expires_at, used_at, revoked_at, address), UPDATE (token_hash, sent_at, expires_at), DELETE',
     -- the queue of messages and that of the notices on devices: written, sent, closed; the notices past their 90 days, deleted
     'customer.messages_outbox: SELECT, INSERT, UPDATE',
     'customer.push_notices: SELECT, INSERT, UPDATE, DELETE',
@@ -903,6 +915,15 @@ DECLARE
     'customer.favorites: SELECT',
     'customer.match_alerts: SELECT',
     'customer.wellbeing: SELECT (user_id, football_only, paused_until)',
+    -- the readers' chat with the bot (UX-537): where to write to whom wants their notices there, and that they stopped it; and the bot it registers.
+    -- Never the code of a link
+    'customer.telegram_links: SELECT (user_id, chat_id, linked_at, notices, blocked_at), UPDATE (blocked_at)',
+    'customer.telegram_bot: SELECT, INSERT, UPDATE',
+    -- the group (UX-538): prepared, written in once a day of each kind, and whoever's membership ended taken out of it. The day's challenge: only that there is one
+    'customer.telegram_group: SELECT, UPDATE',
+    'customer.telegram_group_members: SELECT, INSERT, UPDATE, DELETE',
+    'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
+    'customer.daily_challenges: SELECT (day)',
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
     'customer.membership_events: SELECT, INSERT',
@@ -922,6 +943,8 @@ DECLARE
     'core.fixture_lineups: SELECT',
     'core.teams: SELECT',
     'core.competition_seasons: SELECT',
+    -- (which competitions PrediGol follows, for the group's list of the day, UX-538)
+    'core.competitions: SELECT (id, provider_league_id, is_tracked)',
     -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid)
     'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home)',
     'picks.user_picks: SELECT (id, user_id, fixture_id, market_key, selection, line, status, settled_at)',

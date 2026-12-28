@@ -20,7 +20,7 @@ function withQueries(node: React.ReactNode): string {
 }
 
 describe("the account pages", () => {
-  test("are the seven public addresses, with or without a trailing slash", () => {
+  test("are the nine public addresses, with or without a trailing slash", () => {
     for (const path of [
       "/activate",
       "/forgot-password",
@@ -29,6 +29,8 @@ describe("the account pages", () => {
       "/unsubscribe/",
       "/register",
       "/verify-email/",
+      "/confirm-new-email",
+      "/keep-my-email/",
     ]) {
       expect(isAccountPath(path), path).toBe(true);
     }

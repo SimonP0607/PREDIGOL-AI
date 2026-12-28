@@ -20,6 +20,8 @@ from fbi.api.contracts.auth import (
     ActivationInfo,
     EmailIn,
     Me,
+    NewEmailDone,
+    NewEmailInfo,
     ResetIn,
     ResetInfo,
     SignupConsents,
@@ -32,7 +34,7 @@ from fbi.api.contracts.customer import ConsentPurpose
 from fbi.api.deps import get_db
 from fbi.api.routers.auth import _signed_in
 from fbi.api.security import client_ip, same_site_only
-from fbi.auth import invitations, recovery, signup, tokens
+from fbi.auth import email_change, invitations, recovery, signup, tokens
 from fbi.customer.consents import Decision
 
 router = APIRouter(prefix="/auth", tags=["account"], dependencies=[Depends(same_site_only)])
@@ -108,6 +110,27 @@ def request_unlock(body: EmailIn, request: Request, background: BackgroundTasks)
 @router.post("/unlock", status_code=204)
 def unlock(body: TokenIn, request: Request) -> Response:
     recovery.unlock(body.token, ip=client_ip(request))
+    return Response(status_code=204)
+
+
+# ── a change of address the owner asked for (UX-544) ──────────────────────────────────
+
+@router.post("/email-change/check", response_model=NewEmailInfo)
+def check_new_email(body: TokenIn, request: Request) -> NewEmailInfo:
+    """Which address a link confirms (410 ``link_invalid`` when it does not work, whatever the reason). Opening it changes nothing."""
+    return NewEmailInfo(**email_change.check(body.token, ip=client_ip(request)))
+
+
+@router.post("/email-change", response_model=NewEmailDone)
+def confirm_new_email(body: TokenIn, request: Request) -> NewEmailDone:
+    """The reader confirms the new address from its own mailbox: the account changes, every session ends and the former address is told."""
+    return NewEmailDone(**email_change.confirm(body.token, ip=client_ip(request)))
+
+
+@router.post("/email-change/keep", status_code=204)
+def keep_email(body: TokenIn, request: Request) -> Response:
+    """«No fui yo»: whoever has the address in use annuls the change while nobody has confirmed it."""
+    email_change.keep(body.token, ip=client_ip(request))
     return Response(status_code=204)
 
 

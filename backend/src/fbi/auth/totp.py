@@ -79,5 +79,5 @@ def provisioning_uri(secret: bytes, *, account: str, issuer: str) -> str:
 
 def qr_svg_data_uri(uri: str) -> str:
     """The provisioning URI as a QR code, an SVG data URI the page shows as an image: drawn here, so the secret never
-    goes to a third-party QR service."""
+    goes to a third-party QR service. The one-use link of the reader's Telegram (UX-537) is drawn here too, for the same reason."""
     return str(segno.make(uri, error="m").svg_data_uri(scale=5, border=2, dark="#0d1512", light="#ffffff"))

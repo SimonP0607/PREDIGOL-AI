@@ -47,6 +47,7 @@
     "remove": "Remove reminder",
     "night": "It reaches you even at night.",
     "elsewhere": "It reaches your devices with notices on.",
+    "telegram": "It arrives on Telegram.",
     "needsDevice": "To receive it, turn notices on on this device.",
     "saved": "We will tell you {minutes}.",
     "removed": "Reminder removed.",
@@ -103,7 +104,7 @@
     "removeLabel": "Remove {device}",
     "removed": "That device will no longer receive notices.",
     "test": "Send a test",
-    "testSent": "Sent: it will reach your devices in a few seconds.",
+    "testSent": "Sent: it arrives in a few seconds.",
     "families": {
       "chrome": "Chrome",
       "firefox": "Firefox",

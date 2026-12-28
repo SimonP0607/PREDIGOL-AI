@@ -23,8 +23,9 @@ cp "$SRC/alerts_lib.sh" "$SRC/incident.sh" "$SRC/incident-dump.sh" "$T/bin/"
 cat > "$T/bin/lib.sh" <<LIB
 STATE="$T/state"; PREDIGOL_DATA="$T"
 log() { printf '%s\n' "\$*" >> "$T/log"; }
-notify_ok() { printf '%s\n' "\$*" >> "$T/sent"; return 0; }
+notify_ok() { printf '%s\n' "\${*//\$'\\n'/ · }" >> "$T/sent"; return 0; }   # a message is two lines: here it is one, with a dot between them
 LIB
+sed -n '/^hour_co() {/,/^}/p; /^when_co() {/,/^}/p; /^day_co() /p' "$SRC/lib.sh" >> "$T/bin/lib.sh"
 S="$T/state"; FILE="$S/incidents.jsonl"
 export INCIDENT_NO_DUMP=1
 now=$(date -u -d '2026-10-26 16:00:00' +%s)
@@ -39,7 +40,7 @@ out="$(inc open web SEV1 "la web no responde desde fuera" --at 2026-10-26T15:02Z
 has "$out" "Abierto INC-2026-001 (SEV1, web)" "A1 a manual incident gets the next number"
 eq "$(nlines)" 1 "A1 one line in the register"
 eq "$(jq -r '[.event, .incident, .key, .service, .severity, .actor, .at] | join(" ")' "$FILE")" "open INC-2026-001 manual.web web SEV1 owner 2026-10-26T15:02:00Z" "A1 the line has what the checks' lines have, plus the actor and the time given"
-has "$(last_sent)" "[SEV1] manual.web: la web no responde desde fuera (INC-2026-001; abierto a mano por el dueño)" "A1 the message goes to the channel"
+has "$(last_sent)" "Grave: la web no responde desde fuera. Díselo a Seguridad ahora. · manual.web · INC-2026-001 · lo abriste tú" "A1 the message goes to the channel"
 has "$(inc list)" "INC-2026-001  SEV1  ABIERTO  desde 2026-10-26T15:02:00Z  manual.web" "A2 list shows it open"
 
 echo "-- refusals (nothing is written)"
@@ -71,7 +72,7 @@ inc note INC-2026-001 affected_users 12 > /dev/null
 eq "$(jq -r 'select(.field == "affected_users") | .value' "$FILE")" 12 "A5 users as a number"
 out="$(inc note INC-2026-001 personal_data "si: correos de 12 titulares")"
 has "$out" "Llama a tu abogado hoy" "A6 a yes on personal data says what comes next"
-has "$(last_sent)" "[datos personales] INC-2026-001" "A6 and tells the channel"
+has "$(last_sent)" "Grave: anotaste que hay datos personales en juego, y los plazos ya corren. Guía 4. · manual.web · INC-2026-001" "A6 and tells the channel"
 show="$(inc show INC-2026-001)"
 has "$show" "open    owner  SEV1  la web no responde desde fuera" "A7 show: the opening"
 has "$show" "cause: falta de memoria del servidor por un pico de peticiones" "A7 show: the newest note of a field"
@@ -85,6 +86,8 @@ echo "-- severity"
 n=$(sent_n)
 has "$(inc severity INC-2026-001 SEV2 "ya funciona desde dentro")" "pasa de SEV1 a SEV2" "A8 the owner changes the severity"
 eq "$(sent_n)" $((n + 1)) "A8 and it is announced"
+has "$(last_sent)" "la web no responde desde fuera" "A8 with what the incident is, and not why he changed it"
+has "$(last_sent)" "lo cambiaste tú" "A8 and by whom"
 eq "$(jq -r 'select(.event == "update") | [.severity, .actor] | join(" ")' "$FILE")" "SEV2 owner" "A8 the line"
 eq "$(incs severity INC-2026-001 SEV2)" 2 "A8 the same severity again is refused"
 eq "$(incs severity INC-2026-001 SEV2 "x")" 2 "A8 (still)"
@@ -113,7 +116,7 @@ echo "-- closing a manual incident"
 eq "$(incs close INC-2026-001 "x" --at 2026-10-26T14:00Z)" 2 "A11 a closing before the opening is refused"
 out="$(inc close INC-2026-001 "reiniciado el contenedor de Caddy" --at 2026-10-26T15:30Z)"
 has "$out" "Cerrado INC-2026-001 tras 28 min" "A11 the minutes are from the opening to the closing"
-has "$(last_sent)" "[recuperado] manual.web tras 28 min (INC-2026-001; cerrado a mano por el dueño)" "A11 announced"
+has "$(last_sent)" "Resuelto: «la web no responde desde fuera». Duró 28 minutos. · manual.web · INC-2026-001 · lo cerraste tú" "A11 announced"
 eq "$(incs close INC-2026-001)" 2 "A11 closing twice is refused"
 eq "$(incs severity INC-2026-001 SEV1)" 2 "A11 a closed incident keeps its severity"
 has "$(inc note INC-2026-001 prevention "vigilar la memoria de Caddy")" "Anotado" "A11 a note on a closed incident is still welcome (the review comes later)"

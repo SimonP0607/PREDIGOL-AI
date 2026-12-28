@@ -33,20 +33,20 @@ alerts_begin security
 # 23. failed sign-ins
 n="$(psql_q "$SQL_FAILED" 2> /dev/null || echo "?")"
 num "$n" || alerts_hold auth.bruteforce
-if num "$n" && (( n > 20 )); then alert_set auth.bruteforce SEV2 "$n inicios de sesión fallidos en 5 min"; fi
+if num "$n" && (( n > 20 )); then alert_set auth.bruteforce SEV2 "$n intentos fallidos de entrar a cuentas en 5 minutos"; fi
 
 # 24. accounts on hold
 r="$(psql_q "$SQL_LOCKED" 2> /dev/null || echo "?")"
 [[ "$r" =~ ^([0-9]+)\|([0-9,]*)$ ]] || alerts_hold auth.locked
 if [[ "$r" =~ ^([0-9]+)\|([0-9,]*)$ ]] && (( BASH_REMATCH[1] > 0 )); then
-  alert_set auth.locked SEV3 "${BASH_REMATCH[1]} cuenta(s) en espera en la última hora (id ${BASH_REMATCH[2]})"
+  alert_set auth.locked SEV3 "$(some "${BASH_REMATCH[1]}" "cuenta quedó" "cuentas quedaron") en espera por fallar la contraseña en la última hora (id ${BASH_REMATCH[2]})"
 fi
 
 # 25. an administrator from a new browser
 r="$(psql_q "$SQL_NEWDEVICE" 2> /dev/null || echo "?")"
 [[ "$r" =~ ^([0-9]+)\|([0-9,]*)$ ]] || alerts_hold auth.newdevice
 if [[ "$r" =~ ^([0-9]+)\|([0-9,]*)$ ]] && (( BASH_REMATCH[1] > 0 )); then
-  alert_set auth.newdevice SEV2 "inicio de sesión de administrador desde un navegador nuevo (id ${BASH_REMATCH[2]})"
+  alert_set auth.newdevice SEV2 "entraron a una cuenta de administrador desde un navegador nuevo (id ${BASH_REMATCH[2]}). Si no fuiste tú, díselo a Seguridad ahora."
 fi
 
 # 26. privileged changes
@@ -54,13 +54,16 @@ owner="${PREDIGOL_OWNER_USER_ID:-}"
 num "$owner" || owner="$(psql_q "$SQL_OWNER" 2> /dev/null || echo "?")"
 if num "$owner"; then
   r="$(psql_q "${SQL_PRIVILEGED//:owner/$owner}" 2> /dev/null || echo "?")"
-  [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] || alerts_hold auth.privileged
-  if [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] && (( BASH_REMATCH[1] > 0 )); then
+  if [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)\|([0-9,]*)$ ]]; then
     if (( BASH_REMATCH[2] > 0 )); then
-      alert_set auth.privileged SEV1 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña, ${BASH_REMATCH[2]} por otra cuenta que no es la del dueño, o con un enlace del correo (id ${BASH_REMATCH[3]})"
-    else
-      alert_set auth.privileged SEV2 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña (id ${BASH_REMATCH[3]})"
+      alert_set auth.privileged SEV1 "cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta, y no fue desde la tuya (id ${BASH_REMATCH[3]})"
+    elif [[ -n "${BASH_REMATCH[4]}" ]]; then   # before the owner's own changes: whoever talked him into it is still there
+      alert_set auth.privileged SEV2 "dijeron «No fui yo» al cambio de correo de una cuenta, y quedó anulado: quien te lo pidió no era su dueño (id ${BASH_REMATCH[4]})"
+    elif (( BASH_REMATCH[1] > 0 )); then
+      alert_set auth.privileged SEV2 "desde tu cuenta cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta (id ${BASH_REMATCH[3]}). Si no fuiste tú, díselo a Seguridad ahora."
     fi
+  else
+    alerts_hold auth.privileged
   fi
 else
   alerts_hold auth.privileged   # who the owner is could not be read: no guess, and nothing open is closed
@@ -70,7 +73,7 @@ fi
 if [[ -r "$ACCESS" ]]; then
   since=$(( $(date +%s) - 600 ))
   n="$(tail -n 50000 "$ACCESS" | jq -r --argjson since "$since" 'select((.ts // 0) >= $since and ((.status // 0) == 401 or (.status // 0) == 403) and ((.request.uri // "") | startswith("/api/v1/admin"))) | .status' 2> /dev/null | wc -l)"
-  if num "$n" && (( n > 20 )); then alert_set admin.denied SEV2 "$n respuestas 401/403 en rutas de administrador en 10 min"; fi
+  if num "$n" && (( n > 20 )); then alert_set admin.denied SEV2 "$n intentos de abrir tus páginas de administrador en 10 minutos, y ninguno entró"; fi
 else
   alerts_hold admin.denied   # the log cannot be read (rotating, or Caddy not started): nothing open is closed
 fi

@@ -57,7 +57,8 @@ confirmas lo que solo tú ves:
    for c in health backup restore-test raw-sync pitr pitr-test maint; do predigolctl alert-drill --healthchecks "$c" --dry-run; done
    ```
 
-3. **La hora.** `date -u` en el servidor y la hora de tu móvil más 5 horas no difieren más de un minuto.
+3. **La hora.** `date -u` en el servidor y la hora de tu móvil más 5 horas no difieren más de un minuto. (Un simulacro suena a cualquier hora; los
+   avisos de verdad, de 10 p. m. a 7 a. m., solo si no pueden esperar.)
 4. **Healthchecks (tú).** Los siete checks existen con el periodo y el margen de la Tabla B, y el botón de prueba de la
    integración con Telegram hace llegar un mensaje.
 5. **Sentry, el monitor externo y GitHub (tú).** El proyecto de Sentry tiene la regla «issue nuevo → correo», el monitor
@@ -68,7 +69,9 @@ confirmas lo que solo tú ves:
 
 Cada fila es un mensaje que el servidor puede enviar. **#** es el número del aviso en el catálogo del plan (sección 20);
 «—» marca los que el servidor envía y el catálogo no numera (no tienen fila en el acta). El mensaje lleva valores de ejemplo
-en lugar de los recuentos reales, y llega así: `PrediGol (nombre-del-servidor): SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`.
+en lugar de los recuentos reales, y llega en dos líneas: «SIMULACRO · Grave: texto. Díselo a Seguridad ahora.» y, debajo,
+`clave · INC-AAAA-9NN`. SEV1 es «Grave», SEV2 «Importante» y SEV3 «Menor». Lo que se hace lo pone el servidor («Díselo a
+Seguridad», «Puede esperar»), salvo donde el texto ya lo dice.
 
 **●** = lo envía `alert-drill --all`: el mensaje de apertura de cada fila marcada, uno cada 3 segundos y sin mensajes de
 recuperación. Las filas sin marca son otras gravedades de un aviso que ya está en el registro; se envían de una en una.
@@ -77,62 +80,63 @@ nombre.
 
 | # | Clave | Gravedad | Mensaje | `--all` |
 |---|---|---|---|---|
-| 28 | `admin.denied` | SEV2 | 34 respuestas 401/403 en rutas de administrador en 10 min | ● |
-| 5 | `api.login` | SEV1 | `/auth/me` responde 200 sin sesión: el inicio de sesión no se está exigiendo | ● |
-| 5 | `api.login` | SEV3 | la comprobación de `/auth/me` no encuentra la ruta (¿cambió la API?) |  |
-| 23 | `auth.bruteforce` | SEV2 | 34 inicios de sesión fallidos en 5 min | ● |
-| 24 | `auth.locked` | SEV3 | 2 cuenta(s) en espera en la última hora (id 0,0) | ● |
-| 25 | `auth.newdevice` | SEV2 | inicio de sesión de administrador desde un navegador nuevo (id 0) | ● |
-| 26 | `auth.privileged` | SEV1 | 1 cambio(s) de rol, MFA o contraseña, 1 por otra cuenta que no es la del dueño, o con un enlace del correo (id 0) | ● |
-| 26 | `auth.privileged` | SEV2 | 1 cambio(s) de rol, MFA o contraseña (id 0) | ● |
-| — | `backup.local` | SEV2 | la copia local más reciente tiene más de 26 h | ● |
-| — | `backup.locks` | SEV1 | falló la última comprobación de los candados del cubo: las copias fuera del servidor podrían borrarse | ● |
-| — | `backup.locks` | SEV3 | los candados del cubo se comprobaron por última vez hace 12 días |  |
-| 13 | `backup.offsite` | SEV1 | la copia más reciente fuera del servidor tiene más de 3 días |  |
-| 13 | `backup.offsite` | SEV2 | la copia más reciente fuera del servidor tiene 30 h | ● |
-| 13 | `backup.offsite` | SEV3 | todavía no hay ninguna copia verificada fuera del servidor |  |
-| 32 | `config.drift` | SEV2 | cambió la configuración respecto a la línea base: Caddyfile | ● |
-| 10 | `db.connections` | SEV2 | PostgreSQL usa el 85 % de las conexiones | ● |
-| 8 | `disk.forecast` | SEV2 | al ritmo actual el disco llega al 90 % en unos 9 días (+4600 MB/día) | ● |
-| 8 | `disk.usage` | SEV1 | el disco está al 91 % | ● |
-| 8 | `disk.usage` | SEV2 | el disco está al 83 % | ● |
-| 9 | `host.resources` | SEV2 | el servidor está sobrecargado: CPU robada al 22 % durante 15 min | ● |
-| — | `incidents.dump` | SEV3 | 3 línea(s) nueva(s) del registro de incidentes no se pudieron copiar a la base (el fichero `state/incidents.jsonl` las conserva; log: incident-dump) | ● |
-| 17 | `ingest.live` | SEV2 | 3 partido(s) en juego y la última captura en vivo fue hace 14 min | ● |
-| 17 | `ingest.runs` | SEV2 | 25 ejecuciones de ingesta fallidas en la última hora | ● |
-| 19 | `picks.review` | SEV3 | 2 pick(s) de 1 partido(s) terminados esperan revisión (el motivo está en `picks.pick_results.review_reason`) | ● |
-| 19 | `picks.unsettled` | SEV2 | 3 pick(s) de 2 partido(s) terminados hace más de 3 h siguen sin liquidar (el más antiguo espera 25 h) | ● |
-| — | `pitr.backup` | SEV2 | la copia base PITR tiene más de 26 h | ● |
-| 15 | `pitr.test` | SEV2 | falló la última verificación del repositorio PITR | ● |
-| 14 | `pitr.wal` | SEV1 | el archivado de WAL hacia el repositorio PITR está fallando | ● |
-| 14 | `pitr.wal` | SEV3 | la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia |  |
-| 18 | `provider.quota` | SEV2 | el presupuesto diario de API-Football va por el 93 % | ● |
-| — | `provider.subscription` | SEV1 | la suscripción de API-Football no está activa o ya venció (plan free, fin 2026-11-29 21:45 UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor |  |
-| — | `provider.subscription` | SEV2 | la suscripción de API-Football vence en 9 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor | ● |
-| 16 | `raw.full` | SEV2 | la última pasada completa del RAW fue hace 6 días | ● |
-| 16 | `raw.sync` | SEV2 | el almacén RAW se copió fuera del servidor por última vez hace 14 h | ● |
-| 15 | `restore.test` | SEV2 | el último ensayo de restauración falló | ● |
-| 30 | `ssh.login` | SEV1 | acceso al servidor fuera de lo normal: entró alguien desde una red nueva (45.12.x.x) a las 22:14 (hora de Colombia). Si no fuiste tú, Guía 5 | ● |
-| 2 | `svc.<nombre>` | SEV1 | el contenedor `<nombre>` no está sano (parado) | ● |
-| 4 | `svc.<nombre>.loop` | SEV1 | el contenedor `<nombre>` se ha reiniciado 4 veces en 12 min | ● |
-| 11 | `tls.origin` | SEV1 | el certificado caduca en 5 días |  |
-| 11 | `tls.origin` | SEV2 | el certificado caduca en 15 días | ● |
-| — | `web.degraded` | SEV2 | la API informa salud degradada (detalle en `health.json`) | ● |
-| 6 | `web.errors5xx` | SEV2 | 31 errores 5xx en 5 min | ● |
-| 2 | `web.health` | SEV1 | la web no responde en `/health` | ● |
-| 2 | `web.login` | SEV1 | la web no responde en `/login` | ● |
-| 2 | `worker.heartbeat` | SEV1 | el worker dejó de latir; lo reinicié | ● |
+| 28 | `admin.denied` | SEV2 | 34 intentos de abrir tus páginas de administrador en 10 minutos, y ninguno entró | ● |
+| 5 | `api.login` | SEV1 | la página deja pasar a quien no ha iniciado sesión | ● |
+| 5 | `api.login` | SEV3 | no se pudo comprobar que la página pide iniciar sesión |  |
+| 23 | `auth.bruteforce` | SEV2 | 34 intentos fallidos de entrar a cuentas en 5 minutos | ● |
+| 24 | `auth.locked` | SEV3 | 2 cuentas quedaron en espera por fallar la contraseña en la última hora (id 0,0) | ● |
+| 25 | `auth.newdevice` | SEV2 | entraron a una cuenta de administrador desde un navegador nuevo (id 0). Si no fuiste tú, díselo a Seguridad ahora. | ● |
+| 26 | `auth.privileged` | SEV1 | cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta, y no fue desde la tuya (id 0) | ● |
+| 26 | `auth.privileged` | SEV2 | desde tu cuenta cambiaron el rol, la contraseña, el segundo paso, el correo o el Telegram de una cuenta (id 0). Si no fuiste tú, díselo a Seguridad ahora. | ● |
+| — | `backup.local` | SEV2 | la última copia de seguridad del servidor tiene más de un día | ● |
+| — | `backup.locks` | SEV1 | las copias de fuera del servidor se podrían borrar: su candado no respondió bien | ● |
+| — | `backup.locks` | SEV3 | hace 12 días que no se comprueba el candado de las copias de fuera del servidor |  |
+| 13 | `backup.offsite` | SEV1 | la última copia de seguridad fuera del servidor tiene más de 3 días |  |
+| 13 | `backup.offsite` | SEV2 | la última copia de seguridad fuera del servidor tiene 30 horas | ● |
+| 13 | `backup.offsite` | SEV3 | todavía no hay ninguna copia de seguridad comprobada fuera del servidor |  |
+| 32 | `config.drift` | SEV2 | alguien cambió ajustes del servidor a mano: Caddyfile | ● |
+| 10 | `db.connections` | SEV2 | la base de datos está muy ocupada: usa el 85 % de sus conexiones | ● |
+| 8 | `disk.forecast` | SEV2 | a este ritmo, el disco del servidor llega al 90 % en unos 9 días (crece 4600 MB al día) | ● |
+| 8 | `disk.usage` | SEV1 | el disco del servidor está casi lleno: queda el 9 % | ● |
+| 8 | `disk.usage` | SEV2 | el disco del servidor va por el 83 % | ● |
+| 9 | `host.resources` | SEV2 | el servidor va lento: su proveedor le quita el 22 % del procesador desde hace 15 minutos | ● |
+| — | `incidents.dump` | SEV3 | 3 anotaciones del registro de avisos no se pudieron guardar en la base; siguen escritas en el servidor | ● |
+| 17 | `ingest.live` | SEV2 | hay 3 partidos en juego y los marcadores llevan 14 minutos sin actualizarse | ● |
+| 17 | `ingest.runs` | SEV2 | fallaron 25 descargas de datos en la última hora | ● |
+| 19 | `picks.review` | SEV3 | 2 picks esperan que alguien revise su resultado, de 1 partido | ● |
+| 19 | `picks.unsettled` | SEV2 | 3 picks siguen sin resultado, de 2 partidos que ya acabaron (el más antiguo espera 25 horas) | ● |
+| — | `pitr.backup` | SEV2 | la copia continua lleva más de un día sin renovarse | ● |
+| 15 | `pitr.test` | SEV2 | la copia continua no pasó su última revisión | ● |
+| 14 | `pitr.wal` | SEV1 | la copia continua está fallando: si algo se rompe ahora, se pierde lo que pase desde este momento | ● |
+| 14 | `pitr.wal` | SEV3 | la copia continua no está puesta: solo se puede volver a la última copia diaria |  |
+| 18 | `provider.quota` | SEV2 | ya se gastó el 93 % de las consultas de hoy a API-Football | ● |
+| — | `provider.subscription` | SEV1 | tu plan de API-Football venció o no está activo (terminaba el 29 de noviembre a las 4:45 p. m.): la página casi no recibe datos nuevos. Renuévalo en su panel. |  |
+| — | `provider.subscription` | SEV2 | tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel. | ● |
+| 16 | `raw.full` | SEV2 | hace 6 días que no se repasa entera la copia de fuera del servidor de los datos de los partidos | ● |
+| 16 | `raw.sync` | SEV2 | hace 14 horas que no se copian fuera del servidor los datos de los partidos | ● |
+| 15 | `restore.test` | SEV2 | la última copia de seguridad no pasó su prueba | ● |
+| 30 | `ssh.login` | SEV1 | entraron al servidor desde una red nueva (45.12.x.x) a las 10:14 p. m. Si acabas de encender una VPN o cambiaste de internet, eres tú. Si no, Guía 5. | ● |
+| 2 | `svc.<nombre>` | SEV1 | una pieza del servidor dejó de funcionar: `<nombre>` (parado) | ● |
+| 4 | `svc.<nombre>.loop` | SEV1 | una pieza del servidor se ha reiniciado 4 veces en 12 minutos: `<nombre>` | ● |
+| 11 | `tls.origin` | SEV1 | el certificado de la página caduca en 5 días, y sin él los navegadores no dejan entrar |  |
+| 11 | `tls.origin` | SEV2 | el certificado de la página caduca en 15 días y no se ha renovado solo | ● |
+| — | `web.degraded` | SEV2 | la página funciona, pero algo por dentro no va bien | ● |
+| 6 | `web.errors5xx` | SEV2 | la página dio 31 errores en 5 minutos | ● |
+| 2 | `web.health` | SEV1 | la página no responde | ● |
+| 2 | `web.login` | SEV1 | la pantalla para iniciar sesión no carga | ● |
+| 2 | `worker.heartbeat` | SEV1 | los partidos dejaron de actualizarse; ya reinicié la pieza que los trae | ● |
 
 ```bash
 predigolctl alert-drill --list                         # todo lo que puede enviar, y el orden del registro
 predigolctl alert-drill backup.offsite SEV1            # una gravedad que --all no envía
 predigolctl alert-drill worker.heartbeat --reminder    # un SEV1 completo: apertura, recordatorio y recuperación
-predigolctl alert-drill disk.usage SEV2 --hold 30      # un aviso completo; el «recuperado» llega a los 30 segundos
+predigolctl alert-drill disk.usage SEV2 --hold 30      # un aviso completo; el «Resuelto» llega a los 30 segundos
 predigolctl alert-drill --all --pause 5                # el registro entero, un mensaje cada 5 segundos
 ```
 
-Sin `--hold`, el «recuperado» llega a los 20 segundos y dice «tras 0 min»: es normal, el simulacro dura 20 segundos. Una
-gravedad que el aviso nunca tiene (`disk.usage SEV3`) se rechaza antes de enviar nada.
+Sin `--hold`, el «Resuelto» llega a los 20 segundos y dice que duró «menos de un minuto»: es normal, el simulacro dura 20
+segundos. Lo que pasa una sola vez (`ssh.login`, `auth.newdevice`, `auth.privileged`, `auth.locked`) no tiene «Resuelto»: que
+alguien entró no se arregla. Una gravedad que el aviso nunca tiene (`disk.usage SEV3`) se rechaza antes de enviar nada.
 
 ## Tabla B · Los siete checks de Healthchecks
 
@@ -196,7 +200,7 @@ predigolctl alert-drill --all
 ```
 
 **4. La sesión: dos avisos con su ciclo completo.** El SEV1 del worker con su recordatorio (el que en la vida real se repite
-cada hora) y un SEV2 con su «recuperado».
+cada hora) y un SEV2 con su «Resuelto».
 
 ```bash
 predigolctl alert-drill worker.heartbeat --reminder
@@ -225,7 +229,7 @@ predigolctl alert-drill --evidence
 ```
 
 Cada simulacro deja una línea en `/srv/predigol/state/drills.jsonl` con la hora UTC del disparo y las etapas que Telegram
-aceptó (apertura, recordatorio, recuperado). `--evidence` la muestra como filas, y de ahí sale la columna «Disparo» del
+aceptó (apertura, recordatorio, resuelto). `--evidence` la muestra como filas, y de ahí sale la columna «Disparo» del
 acta; la hora de «Recibido» sale de tus capturas.
 
 ## El silencio del latido (recomendado)

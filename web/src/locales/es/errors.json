@@ -150,7 +150,14 @@
     "reference_used": "Ese pago ya estaba registrado.",
     "invalid_paid_on": "El día del pago no es válido.",
     "request_decided": "Ese aviso ya fue decidido.",
-    "request_not_found": "No encontramos ese aviso."
+    "request_not_found": "No encontramos ese aviso.",
+    "reason_missing": "Escribe por qué lo cambias, en una frase.",
+    "checked_missing": "Escribe cómo comprobaste que es el dueño de la cuenta.",
+    "same_email": "Ese ya es el correo de la cuenta.",
+    "account_not_active": "La cuenta no está activa: actívala antes de cambiar su correo.",
+    "cannot_change_own_email": "El correo de tu propia cuenta no se cambia desde aquí.",
+    "cannot_change_admin_email": "El correo de una cuenta de administración no se cambia desde aquí.",
+    "nothing_pending": "Ya no hay ningún cambio pendiente."
   },
   "problem": {
     "password_too_short": "Mínimo 15 caracteres, o 12 si usas la verificación en dos pasos.",

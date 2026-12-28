@@ -9,7 +9,7 @@
   does not work, the answer is the same.
 
 Everything here runs in the caller's transaction and decides nothing about who may ask for a link: that is
-``fbi.auth.invitations`` and ``fbi.auth.recovery``.
+``fbi.auth.invitations``, ``fbi.auth.recovery`` and ``fbi.auth.email_change``.
 """
 
 from __future__ import annotations
@@ -51,13 +51,15 @@ def same(a: str, b: str) -> bool:
 
 # ── an account's one-use links ────────────────────────────────────────────────────────
 
-Purpose = Literal["invite", "reset", "unlock", "verify"]
+Purpose = Literal["invite", "reset", "unlock", "verify", "email_change", "email_keep"]
 LIFETIME: dict[str, timedelta] = {"invite": timedelta(days=7), "reset": timedelta(minutes=30),
-                                  "unlock": timedelta(hours=1), "verify": timedelta(hours=24)}
+                                  "unlock": timedelta(hours=1), "verify": timedelta(hours=24),
+                                  "email_change": timedelta(hours=24), "email_keep": timedelta(hours=24)}
 """How long a link works, counted from when its e-mail left: an invitation 7 days, an unlock 1 hour (plan UX, A7) and the confirmation of an address given at registration 24 hours (tramo 1, UX-038),
 a password reset 30 minutes (R25 of the security plan, stricter than the UX plan's hour: the phase that comes first
-meets both)."""
-STATUS_FOR: dict[str, str] = {"invite": "invited", "reset": "active", "unlock": "active", "verify": "pending"}
+meets both), and the two links of a change of address 24 hours (UX-544)."""
+STATUS_FOR: dict[str, str] = {"invite": "invited", "reset": "active", "unlock": "active", "verify": "pending",
+                              "email_change": "active", "email_keep": "active"}
 """The state the account must be in for a link of each kind to leave and to work."""
 PER_HOUR = 3
 """Links of one kind an account may be sent in an hour (plan UX, section 19: «un límite de 3 por hora»)."""
@@ -66,6 +68,16 @@ PER_DAY = 10
 to that person, and more than the 90 a day that everybody's e-mails share (``fbi.messaging.outbox``)."""
 KEEP_DAYS = 30
 """A row is kept this long after it was used, expired or replaced (plan UX, section 17)."""
+EMAIL_CHANGE: tuple[str, ...] = ("email_change", "email_keep")
+"""The two links of a change of address (UX-544): the one that confirms it, sent to the new address, and the one that
+keeps things as they are, sent to the address in use. They stop working together."""
+AFTER_NEW_PASSWORD: tuple[str, ...] = ("reset", "unlock", *EMAIL_CHANGE)
+"""What a new password leaves without effect: whoever chose it holds the account, and a link asked for before may not be theirs."""
+RESET_HOLD = timedelta(hours=24)
+"""How long after a change of address «¿Olvidaste tu contraseña?» sends no link (UX-544; Security, 26 Dec 2026): whoever talked the owner into
+changing an address that is not theirs gets nothing from the new mailbox that day, and the former one has been told."""
+FORMER_KEPT = timedelta(hours=24)
+"""How long the former address stays in its row, to tell it that the account changed."""
 NONCE_BYTES = 32
 """The random part of a link (256 bits, R25 of the security plan); the server's key makes it a link."""
 SWITCH = "FBI_SELF_SERVICE"
@@ -95,7 +107,7 @@ class Armed:
     expires_at: datetime
 
 
-def _lock_account(conn: psycopg.Connection[Any], user_id: int) -> None:
+def lock_account(conn: psycopg.Connection[Any], user_id: int) -> None:
     """One issue of links at a time per account, until the transaction ends: two requests in two processes would
     each count the last hour before the other's row is written."""
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('account-tokens:' || %s::text, 7041))", (user_id,))
@@ -108,18 +120,20 @@ def _capped(conn: psycopg.Connection[Any], user_id: int, purpose: str) -> bool:
     return row is not None and (int(row[0]) >= PER_HOUR or int(row[1]) >= PER_DAY)
 
 
-def issue(conn: psycopg.Connection[Any], user_id: int, purpose: Purpose) -> int | None:
+def issue(conn: psycopg.Connection[Any], user_id: int, purpose: Purpose, *, address: str | None = None) -> int | None:
     """A new link of ``purpose`` for an account: its row - a nonce and no hash yet: the link is made when its e-mail
     leaves - or None when the account was sent PER_HOUR links of this kind in the last hour, or PER_DAY in the last day.
-    The earlier links of the same kind stop working (replaced)."""
+    The earlier links of the same kind stop working (replaced). ``address``: the new one of an ``email_change``, and of no other."""
     if purpose not in LIFETIME:
         raise ValueError(f"no link of kind {purpose!r}")
-    _lock_account(conn, user_id)
+    if (address is not None) != (purpose == "email_change"):
+        raise ValueError(f"a link of kind {purpose!r} {'needs' if address is None else 'has no'} address of its own")
+    lock_account(conn, user_id)
     if _capped(conn, user_id, purpose):
         return None
     revoke_open(conn, user_id, (purpose,), "superseded")
-    row = conn.execute("INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (%s, %s, %s) RETURNING id",
-                       (user_id, purpose, secrets.token_bytes(NONCE_BYTES))).fetchone()
+    row = conn.execute("INSERT INTO auth.account_tokens (user_id, purpose, nonce, address) VALUES (%s, %s, %s, %s) RETURNING id",
+                       (user_id, purpose, secrets.token_bytes(NONCE_BYTES), address)).fetchone()
     assert row is not None
     return int(row[0])
 
@@ -152,7 +166,15 @@ def arm(conn: psycopg.Connection[Any], grant: int, *, user_id: int, purpose: str
     return Armed(link, expires)
 
 
-LINK_COLUMNS = ("t.id AS token_id, t.purpose, t.sent_at, t.expires_at, t.used_at, t.revoked_at, "
+def address_of(conn: psycopg.Connection[Any], grant: int, *, user_id: int, purpose: str) -> str | None:
+    """Where the e-mail of a row goes when it is not the address of its account (UX-544): the messenger's only way to
+    write to any other address. None when it holds none: confirmed, annulled, expired, or another account's."""
+    row = conn.execute("SELECT address FROM auth.account_tokens WHERE id = %s AND user_id = %s AND purpose = %s",
+                       (grant, user_id, purpose)).fetchone()
+    return str(row[0]) if row is not None and row[0] else None
+
+
+LINK_COLUMNS = ("t.id AS token_id, t.purpose, t.address, t.sent_at, t.expires_at, t.used_at, t.revoked_at, "
                 "COALESCE(t.expires_at > now(), false) AS live, u.id AS user_id, u.email, u.display_name, u.status, "
                 "u.language, u.timezone, u.role")
 
@@ -188,9 +210,23 @@ def find_spent_invitation(conn: psycopg.Connection[Any], link: str | None) -> di
     return row
 
 
+def account_of(conn: psycopg.Connection[Any], link: str | None) -> int | None:
+    """Whose a link is, whether or not it works and without locking it: a step that takes the account's locks first
+    (tests/integration/test_auth_lock_order.py) needs the account before the link."""
+    if not looks_like_token(link):
+        return None
+    assert link is not None
+    row = conn.execute("SELECT user_id FROM auth.account_tokens WHERE token_hash = %s", (token_id(link),)).fetchone()
+    return int(row[0]) if row is not None else None
+
+
+CLOSED = "address = CASE WHEN purpose = 'email_keep' THEN address END"
+"""The new address asked for leaves its row the moment the link is used or annulled (UX-544)."""
+
+
 def use(conn: psycopg.Connection[Any], token: int) -> None:
     """The link has done its work: it never works again."""
-    cur = conn.execute("UPDATE auth.account_tokens SET used_at = now() WHERE id = %s AND used_at IS NULL "
+    cur = conn.execute(f"UPDATE auth.account_tokens SET used_at = now(), {CLOSED} WHERE id = %s AND used_at IS NULL "
                        "AND revoked_at IS NULL", (token,))
     if cur.rowcount != 1:
         raise RuntimeError("a link was used twice in one transaction")
@@ -198,16 +234,55 @@ def use(conn: psycopg.Connection[Any], token: int) -> None:
 
 def revoke(conn: psycopg.Connection[Any], token: int, reason: str) -> None:
     """One link stops working (a reset link that took too many wrong codes)."""
-    conn.execute("UPDATE auth.account_tokens SET revoked_at = now(), revoked_reason = %s "
+    conn.execute(f"UPDATE auth.account_tokens SET revoked_at = now(), revoked_reason = %s, {CLOSED} "
                  "WHERE id = %s AND used_at IS NULL AND revoked_at IS NULL", (reason, token))
 
 
 def revoke_open(conn: psycopg.Connection[Any], user_id: int, purposes: tuple[str, ...], reason: str) -> int:
     """Every link of these kinds an account has that could still work stops working."""
-    cur = conn.execute("UPDATE auth.account_tokens SET revoked_at = now(), revoked_reason = %s "
+    cur = conn.execute(f"UPDATE auth.account_tokens SET revoked_at = now(), revoked_reason = %s, {CLOSED} "
                        "WHERE user_id = %s AND purpose = ANY(%s) AND used_at IS NULL AND revoked_at IS NULL",
                        (reason, user_id, list(purposes)))
     return cur.rowcount
+
+
+# ── a change of address (UX-544) ──────────────────────────────────────────────────────
+
+def keep_former(conn: psycopg.Connection[Any], user_id: int, former: str) -> int | None:
+    """The account has changed its address: the link «No fui yo» stops working and its row holds the former address, for the
+    notice that tells it. The row, or None when the account has no such link open."""
+    row = conn.execute("""
+        UPDATE auth.account_tokens SET revoked_at = now(), revoked_reason = 'email_changed', address = %s
+         WHERE id = (SELECT id FROM auth.account_tokens WHERE user_id = %s AND purpose = 'email_keep' AND used_at IS NULL
+                        AND revoked_at IS NULL ORDER BY id DESC LIMIT 1)
+        RETURNING id
+    """, (former, user_id)).fetchone()
+    return int(row[0]) if row is not None else None
+
+
+def reset_held_until(conn: psycopg.Connection[Any], user_id: int) -> datetime | None:
+    """Until when no link to choose a new password is sent because the address changed less than RESET_HOLD ago; None when
+    nothing holds it."""
+    row = conn.execute("SELECT max(used_at) + %s FROM auth.account_tokens WHERE user_id = %s AND purpose = 'email_change' "
+                       "AND used_at > now() - %s", (RESET_HOLD, user_id, RESET_HOLD)).fetchone()
+    return row[0] if row is not None else None
+
+
+def forget_addresses(conn: psycopg.Connection[Any], user_id: int) -> None:
+    """The account is deleted: no address stays in its rows."""
+    revoke_open(conn, user_id, EMAIL_CHANGE, "account_closed")
+    conn.execute("UPDATE auth.account_tokens SET address = NULL WHERE user_id = %s AND address IS NOT NULL", (user_id,))
+
+
+def expire_addresses(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    """The rows that hold an address nobody needs any more: a change that was not confirmed in its 24 hours (counted from when it was
+    asked for, when its e-mail never left) and a former address told a day ago. Deleted whole - the messenger may read an address, never write
+    one - and whatever FBI_LINKS_PURGE says: it is what was promised (Security, 26 Dec 2026). The caller commits."""
+    return max(conn.execute("""
+        DELETE FROM auth.account_tokens
+         WHERE address IS NOT NULL
+           AND CASE purpose WHEN 'email_change' THEN COALESCE(expires_at, created_at + %s) ELSE revoked_at + %s END <= %s
+    """, (LIFETIME["email_change"], FORMER_KEPT, at)).rowcount, 0)
 
 
 PURGE_WHERE = "COALESCE(used_at, revoked_at, expires_at, created_at) < %s"

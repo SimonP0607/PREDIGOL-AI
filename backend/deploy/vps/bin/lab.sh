@@ -47,7 +47,7 @@ cmd_open() {
   ! is_open || die "Ya está abierto (lab status). Para cambiarlo, antes: lab close"
   until="$(date -u -d "+$hours hours" +%FT%TZ)"
   jq -nc --arg at "$(date -u +%FT%TZ)" --arg until "$until" --arg usd "$usd" --arg why "$why" '{order: "open", at: $at, until: $until, usd: ($usd | tonumber), why: $why}' >> "$BOOK"
-  notify "laboratorio abierto hasta el $(colombia "$until") (hora de Colombia) y hasta $usd USD. Motivo: $why"
+  notify "Se abrió una prueba con IA, hasta $(when_co "$until") y $usd $( (( usd == 1 )) && echo dólar || echo dólares) como mucho."$'\n'"${why%.}."
   say "Abierto hasta el $(colombia "$until") (hora de Colombia) y hasta $usd USD. Se usa con: ssh predigol-diag measure run --lab ..."
 }
 cmd_close() {
@@ -63,7 +63,7 @@ cmd_close() {
     sleep 1
   done
   told="$(spent "$since")${left:+, y una llamada que no ha acabado}"
-  notify "laboratorio cerrado: $told"
+  notify "La prueba con IA terminó: $told."
   say "Cerrado: $told"
 }
 cmd_status() {

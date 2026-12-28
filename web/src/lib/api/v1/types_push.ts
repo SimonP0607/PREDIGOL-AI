@@ -38,6 +38,8 @@ export interface PushState {
   quiet_end: string;
   /** At most this many results, line-ups, summaries and days of picks a day. */
   daily_cap: number;
+  /** They go to the reader's Telegram chat too (UX-537); absent from an API without the bot. */
+  telegram?: boolean;
 }
 
 /** PushSubscription.toJSON() of the browser, with what the page knows of it. */

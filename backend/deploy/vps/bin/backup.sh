@@ -64,12 +64,21 @@ COMMIT;
 SQL
 }
 
+# What the owner reads when it fails (OPS-039): what was lost, which copy there is, and whom to tell. Without another one on this disk it cannot wait.
+say_it_failed() {
+  local before what="La copia de seguridad de hoy falló."
+  case "$LABEL" in "") ;; -pre-deploy*) what="Falló la copia de seguridad de antes de publicar un cambio, y el cambio no salió." ;; *) what="Una copia de seguridad falló." ;; esac
+  before="$(other_copy "$NAME")"
+  if [[ -n "$before" ]]; then notify "$what La anterior es de $before y sigue guardada. Díselo a Seguridad."
+  else LOUD=1 notify "$what En el servidor no hay otra. Díselo a Seguridad ahora."; fi
+}
+
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 NAME="predigol-${STAMP}${LABEL}"
 PARTIAL="$DB_BACKUPS/$NAME.dump.partial"
 AGE_FILE="$DB_BACKUPS/$NAME.dump.age"
 # The encrypted copy is removed on failure too: it is as big as the dump and would otherwise stay until the next disk cleanup.
-trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE/offsite.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; notify "la copia diaria de la base FALLÓ ($NAME)"' ERR
+trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE/offsite.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; say_it_failed' ERR
 
 ping_hc "${HC_PING_BACKUP:-}" start
 log "backup $NAME: counting and dumping, in one snapshot"
@@ -173,7 +182,7 @@ if (( offsite && offsite_wanted )); then
     n="$(rclone lsf --use-server-modtime --min-age "${2}d" --include 'predigol-*.dump.age' "$BACKUP_RCLONE_REMOTE/dumps/$1/" 2> /dev/null | wc -l || true)"
     if (( n > 0 )); then
       log "WARNING off-server: $n copy(ies) in dumps/$1/ older than ${2} days - is the lifecycle rule missing?"
-      notify "R2: hay $n copia(s) en dumps/$1/ de más de ${2} días; revisa la regla de caducidad del cubo"
+      notify "Fuera del servidor quedan copias más viejas de lo que deberían. No se pierde nada. Díselo a Seguridad."$'\n'"R2, dumps/$1/: $n de más de ${2} días"
     fi
   }
   stale_check daily $(( ${BACKUP_REMOTE_DAYS:-14} + 4 ))
@@ -182,7 +191,7 @@ if (( offsite && offsite_wanted )); then
   # Once a week, on the Sunday copy: the locks still refuse a delete and an overwrite (bin/r2-lock-check.sh). Its verdict
   # lands in state/lock-check.json, which healthcheck.sh reads; a failing check never fails the backup.
   if [[ -z "$LABEL" && " ${tiers[*]} " == *" weekly "* ]]; then
-    "$KIT/bin/r2-lock-check.sh" || { log "WARNING off-server: the bucket-lock check FAILED"; notify "R2: el candado del cubo NO impide borrar o sobrescribir; revisa bin/r2-lock-check.sh"; }
+    "$KIT/bin/r2-lock-check.sh" || { log "WARNING off-server: the bucket-lock check FAILED"; LOUD=1 notify "Las copias de fuera del servidor se podrían borrar: su candado no respondió bien. Díselo a Seguridad ahora."$'\n'"r2-lock-check.sh"; }
   fi
 fi
 trap - ERR

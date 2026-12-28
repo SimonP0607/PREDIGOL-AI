@@ -14,11 +14,12 @@ AT = datetime(2026, 11, 5, 17, 40, 12, tzinfo=UTC)
 
 def test_the_qa_mailbox_holds_every_email_that_can_be_a_sample() -> None:
     names = {t.name for t in email_test.samples()}
-    assert names == {n for n, t in TEMPLATES.items() if t.grant is None and t.category not in COMMERCIAL}
+    assert names == {n for n, t in TEMPLATES.items() if t.grant is None and t.address_from is None and t.category not in COMMERCIAL}
     assert {"welcome", "trial_started", "payment_recorded", "maintenance_scheduled", "incident_resolved",
             "important_change"} <= names
     assert "activation_reminder" not in names and "invitation" not in names, "a link belongs to one token"
     assert "weekly_digest" not in names, "commercial mail needs the reader's consent"
+    assert "email_changed" not in names, "it goes to an address that is not the account's any more (UX-544)"
 
 
 def test_a_sample_keeps_its_shape_and_its_moments_are_ahead_of_now() -> None:

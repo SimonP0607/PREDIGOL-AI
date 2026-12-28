@@ -21,18 +21,26 @@ puede devolver a cualquier minuto (PITR): ese día se probó de verdad y volvió
 
 ## Cómo se lee un aviso
 
-Los avisos llegan por Telegram con esta forma:
+Los avisos llegan por Telegram en dos líneas: qué pasa y qué hacer, y debajo, pequeño, la **clave** y el **número**.
 
-* `[SEV1] svc.api: el contenedor api no está sano (parado) (INC-2026-014)`: se abrió un incidente. `svc.api` es la
-  clave del aviso y `INC-2026-014` su número; apúntalo, es el nombre de todo lo que hagas.
-* `[SEV1 sigue abierto desde las 13:05 UTC] svc.api: …`: un SEV1 que no se arregla se repite cada hora.
-* `[recuperado] svc.api tras 12 min (INC-2026-014)`: el problema terminó, lo arreglaras tú o no.
+| Llega | Qué quiere decir |
+| --- | --- |
+| **Grave: la página no responde. Díselo a Seguridad ahora.**<br>`web.health · INC-2026-014` | Se abrió un incidente. Con la clave se busca su guía en la tabla de abajo; el número es el nombre de todo lo que hagas: apúntalo |
+| **Sigue igual desde las 8:05 a. m.: la página no responde…** | Lo grave que no se arregla se repite cada hora |
+| **Ahora es grave…** o **Baja a importante…** | El mismo incidente cambió de gravedad |
+| **Resuelto: «la página no responde». Duró 12 minutos.** | El problema terminó, lo arreglaras tú o no. Lo que pasa una sola vez (alguien entró, alguien cambió una contraseña) no tiene «Resuelto» |
+
+**De 10 p. m. a 7 a. m. solo suenan un SEV1 y lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`). Lo demás llega sin
+sonido y lo lees por la mañana.
+
+Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores, un reinicio) son frases, sin clave ni
+número: dicen qué pasó y a quién decírselo.
 
 | Gravedad | Qué es | Cuándo actuar |
 | --- | --- | --- |
-| **SEV1** | La web, los datos o la seguridad están rotos ahora | Ya. Si dura más de 30 minutos, un aviso breve a los usuarios. Revisión en 5 días hábiles |
-| **SEV2** | Degradación o señal de seguridad | El mismo día |
-| **SEV3** | Aviso sin impacto | En la revisión semanal |
+| **SEV1**, «Grave» | La web, los datos o la seguridad están rotos ahora | Ya. Si dura más de 30 minutos, un aviso breve a los usuarios. Revisión en 5 días hábiles |
+| **SEV2**, «Importante» | Degradación o señal de seguridad | El mismo día |
+| **SEV3**, «Menor» | Aviso sin impacto | En la revisión semanal |
 
 PrediGol lo opera una sola persona: nadie promete atención las 24 horas. Si duermes, el aviso espera y se repite cada
 hora hasta que se arregle.
@@ -51,7 +59,7 @@ hora hasta que se arregle.
 | `backup.local`, `restore.test`, `pitr.backup`, `pitr.test` (SEV2) | Una copia o su prueba no se hizo | 2 |
 | `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
 | `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno; o, en menos de 14 días, se llena o deja de caber la prueba de restauración. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
-| `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta, o si es la contraseña de un administrador con un enlace del correo) | Cambio de rol, de MFA o de contraseña de una cuenta. No avisa cuando un lector recupera la suya | 4 |
+| `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta, o si es la contraseña de un administrador con un enlace del correo) | Cambio de rol, de MFA, de contraseña o de correo de una cuenta, o un Telegram conectado a la de un administrador. No avisa cuando un lector recupera la suya. Si dice «No fui yo», alguien te pidió el cambio de un correo que no era suyo: ya está anulado, no lo repitas | 4 si no fuiste tú |
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
@@ -131,7 +139,7 @@ consecuencias). Ve a la Guía 2, no a la 1.
 abre su consola. Al arrancar, `predigol.service` levanta el conjunto con las versiones del último despliegue y
 `predigol-post-boot.service` avisa cuando está sano.
 
-**Terminó cuando** `predigolctl health` no muestra ningún problema, llegan los `[recuperado]` y desde el móvil cargan
+**Terminó cuando** `predigolctl health` no muestra ningún problema, llegan los «Resuelto» y desde el móvil cargan
 la web y el login.
 
 **No hagas**
@@ -217,7 +225,7 @@ antigua mientras el fichero de entorno tiene la nueva, y la API o el worker no e
 contraseñas del fichero, sin reiniciar nada. No lo arregles con `ALTER ROLE` a mano: la contraseña pasaría por tu pantalla
 o tu historial.
 
-**Cómo sé que terminó:** `predigolctl health` sin problemas y llegan los `[recuperado]`; la revisión del esquema y las
+**Cómo sé que terminó:** `predigolctl health` sin problemas y llegan los «Resuelto»; la revisión del esquema y las
 cifras clave cuadran con el último volcado (Anexo A10 y `jq '{alembic_revision, counts_after}'
 /srv/predigol/backups/db/<el .json más reciente>`); hay una copia nueva (`predigolctl backup`) y
 `predigolctl pitr status` muestra la copia completa nueva.
@@ -270,7 +278,7 @@ página sigue igual, pero no sale ningún despliegue que lleve su copia (una mig
 * Logs: Docker rota los de todos los contenedores (5 ficheros de 20 MB cada uno) y el de Caddy también (5 de 20 MiB).
   Si un log ocupa gigas, algo está mal en ese contenedor: míralo con `predigolctl logs <servicio>`.
 
-**Terminó cuando** el uso baja del 80 % (llega el `[recuperado]`) y `predigolctl health` no se queja.
+**Terminó cuando** el uso baja del 80 % (llega el «Resuelto») y `predigolctl health` no se queja.
 
 **No hagas** · `docker system prune -a --volumes` · borrar a mano algo dentro de `pgdata`, `pg_wal`, `raw/` o
 `backups/db` (sin copia fuera verificada, un volcado puede ser el único) · `rm -rf` con comodines en
@@ -310,7 +318,8 @@ un cambio que no hiciste, el móvil del autenticador perdido o robado.
    La primera pone una contraseña nueva aleatoria y la deja en `/root/predigol-credentials/TU_CORREO.txt` (modo 600; no
    sale por pantalla ni queda en el historial). Léela con `cat`, pásala a tu gestor de contraseñas y borra el fichero
    con `rm`. La segunda te obliga a cambiarla al entrar. La tercera quita el segundo factor y cierra las sesiones: lo
-   configuras otra vez al entrar (es obligatorio para SUPER_ADMIN).
+   configuras otra vez al entrar (es obligatorio para SUPER_ADMIN). La primera también desconecta el Telegram de esa cuenta,
+   donde llegan las preguntas de los lectores: conéctalo otra vez desde tu perfil.
 6. Entra tú, desde un equipo de confianza, y comprueba que funciona. Cambia la contraseña por una tuya.
 
 **Después: ¿qué hizo? (30 minutos)**
@@ -494,7 +503,7 @@ siguen los intentos, se vuelve a bloquear.
    aguante; toca esperar a que pase o poner Cloudflare delante, y con el DNS en Hostinger eso tarda horas, no minutos. Es
    una de las razones de S5 y S10.
 
-**Terminó cuando** llega el `[recuperado]`, las cuentas atacadas siguen siendo de quien deben (paso 3), y has apuntado las
+**Terminó cuando** llega el «Resuelto», las cuentas atacadas siguen siendo de quien deben (paso 3), y has apuntado las
 direcciones que bloqueaste y cuándo las vas a desbloquear (Anexo C).
 
 **No hagas** · bloquear rangos enormes (`/8`, `/16`): cortas a miles de personas normales · tocar los límites de la API «para
@@ -557,7 +566,7 @@ qué hay abierto (Anexo E). Un aviso que no llegó se reintenta en la pasada sig
 Telegram llegan todos. El token del bot de avisos vive en `predigol.env` (`PREDIGOL_ALERT_BOT_TOKEN`, con
 `PREDIGOL_ALERT_CHAT_ID`), nunca en el chat.
 
-**Terminó cuando** llegan los `[recuperado]`, A7 ya no muestra fallos nuevos, A8 muestra un gasto normal y A11 está vacía.
+**Terminó cuando** llegan los «Resuelto», A7 ya no muestra fallos nuevos, A8 muestra un gasto normal y A11 está vacía.
 
 **No hagas** · subir a ciegas el presupuesto diario ni los reintentos «para que pase» (se quema la cuota) · cerrar picks o
 editar resultados con SQL a mano · pegar claves en el chat.

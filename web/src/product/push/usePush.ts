@@ -31,6 +31,8 @@ export interface PushView {
   available: boolean;
   /** What this browser is - null while it is being found out. */
   device: DeviceState | null;
+  /** A notice has somewhere to arrive: a device of the account, this one, or the reader's Telegram (UX-537). */
+  receives: boolean;
   loading: boolean;
   error: unknown;
   /** From the reader's tap on «Activar avisos». */
@@ -38,6 +40,11 @@ export interface PushView {
   /** «Desactivar en este dispositivo». */
   disable: () => Promise<void>;
   refresh: () => Promise<void>;
+}
+
+/** Whether the account has where to receive, whatever this browser is. */
+export function arrives(state: PushState | undefined): boolean {
+  return (state?.devices.length ?? 0) > 0 || state?.telegram === true;
 }
 
 export function usePush(enabled = true): PushView {
@@ -97,6 +104,7 @@ export function usePush(enabled = true): PushView {
     state,
     available: Boolean(state?.available && state.public_key),
     device,
+    receives: arrives(state) || device?.status === "on",
     loading: query.isPending,
     error: query.error,
     enable,

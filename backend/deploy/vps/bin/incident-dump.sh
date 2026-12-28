@@ -120,7 +120,7 @@ if (( counted == 1 )); then
   mark_json "$(date -u -d "@$NOW" +%FT%TZ)" "$sha" > "$MARK.tmp" && mv -f "$MARK.tmp" "$MARK"
   # a refused line stays in the file for good and is refused again by every pass: the alert is for NEW ones (the next pass, seeing no more, closes it)
   if (( rejected > prev_rejected )); then
-    alert_set incidents.dump SEV3 "$(( rejected - prev_rejected )) línea(s) nueva(s) del registro de incidentes no se pudieron copiar a la base (el fichero state/incidents.jsonl las conserva; log: incident-dump)"
+    alert_set incidents.dump SEV3 "$(( rejected - prev_rejected )) anotaciones del registro de avisos no se pudieron guardar en la base; siguen escritas en el servidor"
   fi
 else
   # the state code of the error the database gave, if it gave one (VERBOSITY=verbose prints it: "ERROR:  42P01: ..."); the code only, never the message, which can quote a row
@@ -133,7 +133,7 @@ else
   since=0; [[ -z "$since_iso" ]] || since="$(date -u -d "$since_iso" +%s 2> /dev/null || echo 0)"
   # the register file is the truth, so one failure is not worth a message; a day without a copy is
   if (( since > 0 )) && (( NOW - since > 86400 )); then
-    alert_set incidents.dump SEV3 "el registro de incidentes lleva más de 24 h sin copiarse a la base de datos (el fichero lo conserva)"
+    alert_set incidents.dump SEV3 "el registro de avisos lleva más de un día sin guardarse en la base; sigue escrito en el servidor"
   else
     alerts_hold incidents.dump
   fi

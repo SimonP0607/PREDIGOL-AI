@@ -17,10 +17,10 @@ set -Eeuo pipefail
 exclusive research
 
 JOB=research_v2
-trap 'log "research run FAILED"; notify "la investigación semanal (research_v2) FALLÓ: mira el libro de ejecuciones (experiment_run)"' ERR
+trap 'log "research run FAILED"; notify "Falló la investigación de la semana. La página sigue igual. Díselo a Intelligence."' ERR
 rc=0
 experiments python -m scripts.experiment_run "$JOB" --memory-mb 1536 "$@" | tee "$STATE/research.log" || rc=$?
 trap - ERR
 if [[ $rc -eq 3 ]]; then log "research run refused (another experiment, or match hours): it tries again next Monday"; exit 0; fi
-[[ $rc -eq 0 ]] || { log "research run failed (exit $rc)"; notify "la investigación semanal (research_v2) FALLÓ (salida $rc)"; exit "$rc"; }
+[[ $rc -eq 0 ]] || { log "research run failed (exit $rc)"; notify "Falló la investigación de la semana. La página sigue igual. Díselo a Intelligence."$'\n'"research_v2, salida $rc"; exit "$rc"; }
 log "research run done"

@@ -28,7 +28,9 @@ from fbi.api.contracts.announcements import (
 from fbi.api.errors import ApiError
 from fbi.api.security import UsersAdmin
 from fbi.customer import announcements as svc
+from fbi.customer.bot_say import Say
 from fbi.customer.db import CustomerError, write_connection
+from fbi.messaging import telegram as wire
 
 router = APIRouter(tags=["announcements"])
 admin_router = APIRouter(prefix="/announcements", tags=["admin: announcements"])
@@ -45,6 +47,17 @@ def _content(body: AnnouncementIn) -> svc.Content:
     return svc.Content(**body.model_dump())
 
 
+def _to_the_group(said: Say) -> tuple[bool, str | None]:
+    bot = wire.from_env(TELEGRAM_TRANSPORT)
+    if bot is None:
+        return False, "not_configured"
+    try:
+        became = bot.send(said)
+    finally:
+        bot.close()
+    return became == "sent", None if became == "sent" else became
+
+
 def _view(row: dict[str, Any]) -> Announcement:
     return Announcement.model_validate(row)
 
@@ -54,7 +67,8 @@ def list_announcements(_: UsersAdmin) -> AnnouncementList:
     with write_connection() as conn:
         rows = svc.listing(conn)
         today = svc.published_today(conn)
-    return AnnouncementList(telegram_configured=svc.telegram_configured(), daily_cap=svc.daily_cap(),
+        telegram = svc.telegram_configured(conn)
+    return AnnouncementList(telegram_configured=telegram, daily_cap=svc.daily_cap(),
                             published_today=today, items=[_view(r) for r in rows])
 
 
@@ -107,11 +121,14 @@ def publish_announcement(body: PublishIn, actor: UsersAdmin, announcement_id: An
         with write_connection() as conn:
             done = svc.publish(conn, actor.user_id, announcement_id, code=body.code, phrase=body.phrase)
             row = svc.get(conn, announcement_id)
+            in_the_group = svc.group_post(conn, row) if done.telegram else None
     except CustomerError as exc:
         raise _refused(exc) from exc
     telegram = "not_requested"
     if done.telegram:
         sent, reason = svc.post_to_channel(row, transport=TELEGRAM_TRANSPORT)
+        if in_the_group is not None and (sent or reason == "not_configured"):  # one of the two that fails is said; one there is not, no
+            sent, reason = _to_the_group(in_the_group)
         telegram = "sent" if sent else ("not_configured" if reason == "not_configured" else "failed")
         with write_connection() as conn:
             svc.record_telegram(conn, announcement_id, actor.user_id, sent=sent, reason=reason)

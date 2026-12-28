@@ -226,14 +226,17 @@ El monitor revisa:
   terminar; a mano, como último paso de un cambio a mano, `predigolctl config-baseline` (con `--status` solo mira y
   nombra los ficheros que difieren). Hasta que se toma la primera, ese aviso calla.
 
-Avisa solo cuando cambia el estado: UN mensaje al abrirse un problema (`[SEV1] clave: texto (INC-2026-014)`), un
-recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «recuperado» al cerrarse. Los 502 de un despliegue o de
+Avisa solo cuando cambia el estado: UN mensaje al abrirse un problema («Grave: la página no responde. Díselo a Seguridad ahora.» y, debajo, `web.health · INC-2026-014`), un
+recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «Resuelto» al cerrarse. De 10 p. m. a 7 a. m. en Colombia solo
+suenan un SEV1 y lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`); lo demás llega sin sonido. Los 502 de un despliegue o de
 una vuelta atrás no cuentan. Cada problema es un incidente del registro (`state/incidents.jsonl`, que el temporizador de 10
 minutos copia a `audit.incident_events`, para que viaje en las copias de la base). `security-alerts.sh` suma lo que sale de la
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador
 desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración; y
 lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunca se había usado, sin llave o con un usuario que
 no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan).
+Lo que escriben los demás guiones (una copia que falla, un interruptor, un reinicio) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
+técnico, si hace falta, en la línea de abajo (OPS-039; `tests/unit/test_owner_messages.py` lo mantiene).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer
 ante cada uno: `docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`.
 
@@ -544,8 +547,8 @@ el servidor una copia de `app.env` con todas las claves. Ahora es una orden, y q
 ```
 ssh predigol-switch list                                                          cómo está cada uno, qué puede ser y a qué vuelve
 ssh predigol-switch try FBI_HOME_LINES=on                                         qué cambiaría, y si se puede hacer ahora
-ssh predigol-switch "set FBI_HOME_LINES=on --why Lo decidió el dueño el 23-dic"   cambiarlo
-ssh predigol-switch "off FBI_HOME_LINES --why Sale una línea repetida"            volver atrás, en el acto
+ssh predigol-switch "set FBI_HOME_LINES=on --why Cada resultado lleva una línea que lo cuenta"   cambiarlo
+ssh predigol-switch "off FBI_HOME_LINES --why Sale una línea repetida"                            volver atrás, en el acto
 ssh predigol-switch status                                                        el cambio que se está haciendo, o cómo acabó el último (log 50: los últimos cincuenta)
 ```
 
@@ -554,7 +557,9 @@ ssh predigol-switch status                                                      
 * **`set`** no se hace con un despliegue en marcha, y espera a que nadie esté a mitad de una escritura larga: unos dos minutos y medio. **`off`** solo lleva a donde dice la lista,
   y por eso no espera más que a los minutos en que un despliegue cambia los servicios: menos de un minuto.
 * **Si los servicios no quedan bien, todo vuelve solo a como estaba,** también si alguien lo para a mitad. Si se corta la conexión, el cambio sigue.
-* **El dueño recibe cada cambio en Telegram, con su motivo.** Queda escrito en `state/switches.jsonl`. De `app.env` no queda ninguna copia.
+* **El motivo de `set` es lo que el dueño lee en su teléfono** (OPS-039): «Encendido: la crónica ya cuenta las noticias del partido». Se dice qué cambia para quien entra a la página,
+  sin códigos y sin contar quién lo decidió, que ya está en la lista; si no, la orden no empieza y dice cómo escribirlo. No le llega lo que empieza y acaba en `shadow` o `off`: ningún
+  lector ve nada distinto. Todo queda escrito en `state/switches.jsonl`, y de `app.env` no queda ninguna copia.
 * **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes y las de abajo: quien la tenga puede
   mover los interruptores de la lista entre sus palabras, correr los guiones de la otra lista, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
 
@@ -588,7 +593,7 @@ cmd /c "ssh predigol-switch task put wd.json < wd.json"                         
   más claves que la del laboratorio, y solo los guiones que la lista marca con `lab`.
 * **Una frase va entre comillas** (`--reason 'FIRMO...'`) y nada de ella se ejecuta. Un fichero solo puede ser de `/task`.
 * **Una tarea cada vez,** y ninguna mientras un despliegue cambia los servicios. Si se corta la conexión, sigue. Pararla deshace lo que no hubiera confirmado todavía en la base.
-* **El dueño recibe cada una en Telegram con su motivo y cómo acabó.** Queda escrito en `state/tasks.jsonl`.
+* **Al dueño le llega la que falla.** Todas quedan escritas en `state/tasks.jsonl`, y el resumen semanal le dice cuántas hubo.
 * **Para mirar con un guion del paquete no hace falta esto:** `ssh predigol-diag measure run -m scripts.NOMBRE`.
 
 ### El laboratorio, con el código de una rama (`predigolctl lab`, SEG-037)

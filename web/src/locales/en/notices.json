@@ -30,8 +30,8 @@
     "dest": {
       "banner": "At the top of the app, between two dates",
       "updates": "What's new (updates only)",
-      "telegram": "Telegram channel",
-      "telegramOff": "Telegram channel (not connected: it will not go out)",
+      "telegram": "Telegram",
+      "telegramOff": "Telegram (not connected: it will not go out)",
       "email": "E-mail (only if it is urgent)"
     },
     "counter": "{n} of {max}",

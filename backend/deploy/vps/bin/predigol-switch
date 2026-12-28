@@ -43,7 +43,7 @@ predigol-switch: the switches of the application, the scripts that write by hand
   task put FILE < file | get FILE | rm FILE | files    the folder the scripts see as /task
   lab open --usd N [--hours H] --why TEXT    Claude with the LAB's money for `ssh predigol-diag measure run --lab`, up to N dollars and for H hours (24)
   lab close | status                  no more questions | whether it is open and what it has spent
-TEXT says who decided it and what for, from 8 to 300 letters: the owner gets it, and it stays written
+TEXT, from 8 to 300 letters, stays written. The one of `set` is what the owner reads on his telephone: what changes for whoever opens the page, in his language and without codes
 EOF
 }
 

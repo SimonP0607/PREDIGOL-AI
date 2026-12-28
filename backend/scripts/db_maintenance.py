@@ -15,8 +15,8 @@ RETENTION removes ONLY operational leftovers that nothing reads and that are not
 not kept (section 7 of fbi/customer/texts/es/privacy.json; SEG-036, H-BD-10):
 
   auth.sessions            revoked or expired more than 90 days ago (the audit trail keeps every sign-in)
-  auth.audit_events        the address (IP) and the browser of an account that was erased, the same night; the history of accesses older than
-                           12 months; and of the other lines that old, the address and the browser: the line stays, with who and what.
+  auth.audit_events        the address (IP), the browser and any former e-mail address of an account that was erased, the same night; the history of
+                           accesses older than 12 months; and of the other lines that old, the address and the browser: the line stays, with who and what.
                            Only with FBI_EVENTS_PURGE=on, the owner's word for the retention of the readers' data; without it, only counted
   raw.provider_minute_usage  per-minute request counters older than 35 days (the daily totals stay in
                            raw.provider_quota)
@@ -65,6 +65,9 @@ TRACE = "(ip IS NOT NULL OR detail ? 'user_agent')"
 NO_TRACE = "ip = NULL, detail = detail - 'user_agent'"
 ACCESSES = f"action LIKE ANY (ARRAY[{', '.join(repr(a) for a in AUDIT_FAMILIES['access'])}])"
 YEAR_OLD = "at < now() - interval '12 months'"
+FORMER = ("email IS NOT NULL AND email <> 'deleted-' || target_user_id || '@deleted.invalid' "
+          "AND target_user_id IN (SELECT id FROM auth.users WHERE status = 'deleted') AND email NOT IN (SELECT email FROM auth.users)")
+"""A line about an account that was erased with an address of its own that is not masked - and that is nobody else's now."""
 
 RULES = (
     Rule("auth.sessions", "coalesce(revoked_at, expires_at) < now() - interval '90 days'",
@@ -72,6 +75,9 @@ RULES = (
     # whose address it is: who did it, or the account somebody tried to enter. (The console's own lines about that account carry the owner's.)
     Rule("auth.audit_events", f"{TRACE} AND coalesce(actor_user_id, target_user_id) IN (SELECT id FROM auth.users WHERE status = 'deleted')",
          "the address and the browser of an account that was erased", NO_TRACE, readers=True),
+    # the address it had before the owner changed it (UX-544): the console masks only the last one (fbi.auth.anonymize)
+    Rule("auth.audit_events", FORMER, "an address an erased account had before",
+         "email = 'deleted-' || target_user_id || '@deleted.invalid'", readers=True),
     Rule("auth.audit_events", f"{YEAR_OLD} AND {ACCESSES}", "the history of accesses older than 12 months", readers=True),
     Rule("auth.audit_events", f"{YEAR_OLD} AND {TRACE}", "the address and the browser of any other line older than 12 months", NO_TRACE, readers=True),
     Rule("raw.provider_minute_usage", "minute < now() - interval '35 days'",

@@ -18,6 +18,6 @@ for _ in $(seq 1 60); do
 done
 "$(dirname "$0")/healthcheck.sh"
 rc=$?
-status="$(jq -r .status "$STATE/health.json" 2> /dev/null || echo unknown)"
-notify "el servidor arrancó ($(uptime -p)); estado: $status$( (( rc )) && echo " - $(jq -r '.problems | join("; ")' "$STATE/health.json")")"
+if (( rc == 0 )); then notify "El servidor se reinició y todo funciona."
+else LOUD=1 notify "El servidor se reinició y algo no quedó bien. Díselo a Seguridad ahora."$'\n'"$(jq -r '.problems | join("; ")' "$STATE/health.json" 2> /dev/null)"; fi
 exit 0

@@ -10,8 +10,8 @@
 # WHERE A SCRIPT RUNS. In a container of its own (docker-compose.yml, `task`), with the image of production, one core and a ceiling of memory and of minutes: never inside the
 # worker, which has the matches to look after. It has the worker's rights over the database, the network, /task and the provider's stored answers to read. It has no key, but
 # the LAB's when tasks.conf says so.
-# WHO KNOWS. The owner is told of every run when it ends (Telegram): what, why and how it went. It is written from the moment it starts in state/tasks.jsonl. What it printed is
-# kept without the server's secrets (bin/diag-sanitize), the last fifty.
+# WHO KNOWS. It is written from the moment it starts in state/tasks.jsonl. The owner is told (Telegram) of the one that fails; how many there were, the weekly summary says.
+# What it printed is kept without the server's secrets (bin/diag-sanitize), the last fifty.
 # WHEN. One at a time, and never while a release changes the services. It runs in a unit of its own, so it goes on if the connection falls.
 # Exit: 0 done, 1 refused and nothing run, 2 usage, 3 the script ended badly (its own code is said), 5 still going when this connection stopped waiting.
 set -Eeuo pipefail
@@ -74,8 +74,9 @@ finish() {  # however it ends
   rm -f "$DIR/$JOB.raw"
   note "$(date -u +%FT%TZ)" >> "$LEDGER"
   find "$DIR" -maxdepth 1 -name '*.txt' -printf '%T@ %p\n' | sort -rn | tail -n +$(( KEEP + 1 )) | cut -d' ' -f2- | xargs -r rm -f
+  # Only the one that fails is told (OPS-039): `task log` keeps them all, and whoever stops one knows it. What it was for, in the words of whoever launched it.
   words="${SAID[*]}"
-  notify "tarea $SCRIPT ${words:0:300}: $how. Motivo: $WHY"
+  case "$CODE" in 0 | 143) ;; *) notify "Una tarea del servidor falló: $(plain "$WHY"). Díselo a Seguridad."$'\n'"$SCRIPT ${words:0:300}: $how" ;; esac
   exit 0
 }
 cmd_work() {  # job minutes key why script words...

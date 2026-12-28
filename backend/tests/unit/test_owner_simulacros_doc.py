@@ -697,7 +697,7 @@ def test_what_the_text_says_the_scripts_print_is_what_they_print() -> None:
     assert "401 o 404 es un token malo o revocado; 400 o 403, que el bot no puede escribir" in flat
     # what --evidence prints and where the drills are written
     assert '"| Disparo (UTC) | Qué | Clave o check |' in SCRIPT and "«Disparo»" in flat
-    for stage in ("apertura", "recordatorio", "recuperado"):
+    for stage in ("apertura", "recordatorio", "resuelto"):
         assert f'"{stage}"' in SCRIPT and stage in flat
     lib = (BIN / "lib.sh").read_text(encoding="utf-8")
     assert (
@@ -705,12 +705,10 @@ def test_what_the_text_says_the_scripts_print_is_what_they_print() -> None:
         and 'STATE="$PREDIGOL_DATA/state"' in lib
     )
     assert '"$REAL_STATE/drills.jsonl"' in SCRIPT and "`/srv/predigol/state/drills.jsonl`" in flat
-    # the shape of every message: the bot's prefix, the word SIMULACRO, and the drill's own incident number
-    assert "text=PrediGol ($(hostname)): $*" in lib
-    assert 'notify_ok "SIMULACRO · $*"' in SCRIPT
-    assert (
-        "`PrediGol (nombre-del-servidor): SIMULACRO · [SEV1] clave: texto (INC-AAAA-9NN)`" in flat
-    )
+    # the shape of every message: the word SIMULACRO and the drill's own incident number, and nothing before them (OPS-039)
+    assert "--data-urlencode \"text=$*\"" in lib
+    assert 'notify_ok "SIMULACRO · $3"' in SCRIPT
+    assert "«SIMULACRO · Grave: texto. Díselo a Seguridad ahora.» y, debajo, `clave · INC-AAAA-9NN`" in flat
     # the Healthchecks drill: /fail, a wait of --hold seconds, the plain ping
     assert "ping_one fail" in SCRIPT and re.search(
         r"sleep \"\$HOLD\".*\n\s*if ping_one; then", SCRIPT
@@ -802,9 +800,10 @@ def assert_nothing_secret_was_printed(done: subprocess.CompletedProcess[str]) ->
 
 
 DRY_MESSAGE = re.compile(
-    r"WOULD SEND: SIMULACRO · \[(?:SEV[123]|SEV1 sigue abierto desde las \d\d:\d\d UTC|recuperado)\] "
-    r"[a-z0-9_.-]+(?:: .+| tras \d+ min) \(INC-\d{4}-9\d\d\)"
+    r"WOULD SEND: SIMULACRO · (?:Grave|Importante|Menor|Sigue igual desde (?:ayer a )?las? \d{1,2}:\d\d [ap]\. m\.|Resuelto): "
+    r".+[.»] · [a-z0-9_.-]+ · INC-\d{4}-9\d\d"
 )
+WORDS = {"Grave": "SEV1", "Importante": "SEV2", "Menor": "SEV3"}
 
 
 def would_send(done: subprocess.CompletedProcess[str]) -> list[str]:
@@ -857,11 +856,12 @@ def test_all_in_a_dry_run_shows_the_record_and_the_incident_numbers_the_text_pro
     sends = would_send(done)
     assert len(sends) == len(record()) == 38
     assert all(DRY_MESSAGE.fullmatch(line) for line in sends)
-    numbers = [int(re.search(r"INC-\d{4}-(\d+)\)$", line)[1]) for line in sends]  # type: ignore[index]
+    numbers = [int(re.search(r"INC-\d{4}-(\d+)$", line)[1]) for line in sends]  # type: ignore[index]
     assert numbers == list(range(901, 939))
     shown = []
     for line in sends:
-        key, sev = re.search(r"\[(SEV\d)\] (\S+):", line)[2], re.search(r"\[(SEV\d)\]", line)[1]  # type: ignore[index]
+        word, key = re.search(r"SIMULACRO · (\w+): .+ · (\S+) · INC-", line).groups()  # type: ignore[union-attr]
+        sev = WORDS[word]
         service = re.fullmatch(rf"svc\.(?:{'|'.join(SERVICES)})(\.loop)?", key)
         shown.append((f"svc.<nombre>{service[1] or ''}" if service else key, sev))
     assert sorted(shown) == sorted(record())
@@ -870,19 +870,17 @@ def test_all_in_a_dry_run_shows_the_record_and_the_incident_numbers_the_text_pro
 
 @needs_tools
 def test_a_full_drill_has_the_messages_the_text_describes(sandbox: Sandbox) -> None:
-    """«un SEV1 completo: apertura, recordatorio y recuperación»; «un SEV2 con su "recuperado"», that says «tras 0 min» when the hold is short."""
+    """«un SEV1 completo: apertura, recordatorio y final»; «un SEV2 con su "Resuelto"», that says «menos de un minuto» when the hold is short."""
     done = sandbox.drill("worker.heartbeat", "--reminder", "--dry-run")
     first, again, last = would_send(done)
-    assert "[SEV1] worker.heartbeat:" in first
-    assert "[SEV1 sigue abierto desde las" in again and "UTC] worker.heartbeat:" in again
-    assert "[recuperado] worker.heartbeat tras 0 min (INC-" in last
+    assert "SIMULACRO · Grave: los partidos dejaron" in first and "Díselo a Seguridad ahora. · worker.heartbeat · INC-" in first
+    assert "SIMULACRO · Sigue igual desde " in again and " · worker.heartbeat · INC-" in again
+    assert "SIMULACRO · Resuelto: «los partidos dejaron" in last and "Duró menos de un minuto. · worker.heartbeat · INC-" in last
     done = sandbox.drill("disk.usage", "SEV2", "--hold", "30", "--dry-run")
     opening, recovered = would_send(done)
-    assert "[SEV2] disk.usage: el disco está al 83 %" in opening
-    assert "[recuperado] disk.usage tras 0 min" in recovered
-    assert "tras 0 min" in TEXT and "a los 20 segundos y dice «tras 0 min»" in re.sub(
-        r"\s+", " ", TEXT
-    )
+    assert "Importante: el disco del servidor va por el 83 %. Díselo a Seguridad. · disk.usage" in opening
+    assert "Resuelto: «el disco del servidor va por el 83 %». Duró menos de un minuto. · disk.usage" in recovered
+    assert "a los 20 segundos y dice que duró «menos de un minuto»" in re.sub(r"\s+", " ", TEXT)
 
 
 @needs_tools

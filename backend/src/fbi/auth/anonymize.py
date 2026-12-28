@@ -5,8 +5,9 @@ What goes: the reader's first and last name and mobile (tramo 1, UX-027), the pa
 their preferences and favourites (A13), their survey answers and «¿Te sirvió?» (B6), what they saved (picks and parlays), their sessions, their second factor and
 recovery codes, and every link of theirs that could still work. The account's row stays - its address masked
 (``deleted-<id>@deleted.invalid``, which the e-mail queue never sends to), its name replaced, a random password hash
-nobody knows, status ``deleted`` - and so does the address typed in the sign-in trail, masked the same way; the IP addresses and
-the browsers of that trail go in the night's maintenance (``scripts.db_maintenance``: the application cannot change that table). What
+nobody knows, status ``deleted`` - and so does the address typed in the sign-in trail, masked the same way; the IP addresses, the
+browsers and any former address (UX-544) of that trail go in the night's maintenance (``scripts.db_maintenance``: the application cannot change
+that table). What
 stays linked to the row, as the law asks: the consents (the proof of what was accepted, and when) and the privacy
 requests with their thread (the proof that the request was answered) and the support tickets with theirs (A14: the
 open ones are closed - nobody is left to answer). Messages still queued for the reader are not sent. Nothing about an anonymised account changes afterwards; no account of the owner's (SUPER_ADMIN) is anonymised.
@@ -28,6 +29,7 @@ from fbi.customer import (
     challenge,
     lifecycle,
     push,
+    telegram,
     votes,
     wellbeing,
 )
@@ -80,6 +82,7 @@ def anonymise(actor: Principal, user_id: int, *, confirm: str, ip: str | None) -
         wellbeing.forget(conn, user_id)  # the choice to see no prices (PM-14-07)
         challenge.forget(conn, user_id)  # the games of «El reto del día» (UX-526)
         votes.forget(conn, user_id)  # who they said wins each match (UX-527)
+        telegram.forget(conn, user_id)  # their Telegram chat (UX-537)
         # Their support tickets still open (plan UX, A14): nobody is left to answer. The thread stays, as a privacy
         # request's does.
         tickets = conn.execute("UPDATE customer.support_tickets SET status = 'closed', closed_at = now() "
@@ -93,6 +96,7 @@ def anonymise(actor: Principal, user_id: int, *, confirm: str, ip: str | None) -
         sessions = conn.execute("DELETE FROM auth.sessions WHERE user_id = %s", (user_id,)).rowcount
         store.clear_totp(conn, user_id)  # the second factor's secret and the recovery codes
         tokens.revoke_open(conn, user_id, tuple(tokens.LIFETIME), "account_closed")
+        tokens.forget_addresses(conn, user_id)  # the one asked for and the former one of a change of address (UX-544)
         dropped = conn.execute("""
             UPDATE customer.messages_outbox SET status = 'suppressed', last_error = 'the account was deleted',
                    updated_at = now()

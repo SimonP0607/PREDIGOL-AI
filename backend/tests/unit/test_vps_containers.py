@@ -60,12 +60,12 @@ def test_only_the_front_door_publishes_ports() -> None:
 SECRET = re.compile(r"^#? ?((?:FBI|EXA)_[A-Z_]*(?:KEY|TOKEN|SECRET|PASSWORD|DSN)(?:_[A-Z]+)*)=", re.M)
 """The settings of app.env.example that hold a secret, by their name."""
 USES = {
-    # answers the Internet: the second factor's key, the signatures of what Resend and the bot send it, the channel it posts to, the public key of
-    # the notices (it derives it from the private one) and Sentry's addresses
-    "api": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_WEBHOOK_SECRET", "FBI_TELEGRAM_BOT_TOKEN", "FBI_TELEGRAM_WEBHOOK_SECRET", "FBI_VAPID_PRIVATE_KEY",
-            "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
-    # sends to the readers: Resend, the devices' notices, the unsubscribe links it signs
-    "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # answers the Internet: the second factor's key, the signatures of what Resend and the bot send it, the channel it posts to, the readers' bot,
+    # which it answers with (UX-537), the public key of the notices (it derives it from the private one) and Sentry's addresses
+    "api": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_WEBHOOK_SECRET", "FBI_TELEGRAM_BOT_TOKEN", "FBI_TELEGRAM_WEBHOOK_SECRET", "FBI_TELEGRAM_READERS_TOKEN",
+            "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # sends to the readers: Resend, the devices' notices, the same ones in their Telegram, the unsubscribe links it signs
+    "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_TELEGRAM_READERS_TOKEN", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
     # the scripts that a session runs by hand (SEG-035): none; bin/task.sh hands the LAB's key to the ones that tasks.conf says
     "task": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
     # the gate of the LAB (SEG-037): none either; bin/lab.sh hands it the LAB's key
@@ -83,6 +83,12 @@ def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
     blanked = {k: v for k, v in environment.items() if k in known}
     assert set(blanked.values()) == {"not-here"}, blanked
     assert set(blanked) == known - USES[name], f"{name}: say who uses each secret, here or in docker-compose.yml"
+
+
+def test_who_reads_what_others_write_does_not_hold_the_readers_bot() -> None:
+    """SEG-043: the worker has the other secrets because it uses them; with this one it could write to every reader as PrediGol."""
+    holders = {n for n, s in SERVICES.items() if "env_file" in s and s["environment"].get("FBI_TELEGRAM_READERS_TOKEN") != "not-here"}
+    assert holders == {"api", "messenger"}, holders
 
 
 def test_an_image_that_is_not_built_here_is_fixed_by_version_and_digest() -> None:

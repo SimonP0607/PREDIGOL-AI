@@ -7,9 +7,9 @@
 * ``POST /me/support/tickets`` - a ticket: a category, up to 2,000 characters and the context the page attaches.
 * ``POST /me/support/tickets/{id}/messages`` / ``.../close`` / ``.../effort`` - a reader's message, «Ya está
   resuelto», and how easy it was (once, on a closed ticket).
-* ``GET /admin/support`` / ``POST /admin/support/{id}/answer`` - the owner's inbox (support tickets and privacy
-  requests together, waiting first by priority) and an answer to a support ticket; a privacy request is answered at
-  ``/admin/privacy-requests/{id}/answer`` with its legal rules.
+* ``GET /admin/support`` - the owner's inbox (support tickets and privacy requests together, waiting first by priority). An
+  answer to a support ticket is ``POST /admin/support/{id}/answer`` (fbi.api.routers.admin_support); a privacy request is
+  answered at ``/admin/privacy-requests/{id}/answer`` with its legal rules.
 
 The reader's routes sit outside the consent and the membership gates - a limited reader still reaches Ayuda, as the
 plan asks - and only ever read or touch the reader's own tickets: another reader's is «not found».
@@ -34,7 +34,6 @@ from fbi.api.contracts.support import (
     SupportMessage,
     SupportState,
     SupportTicket,
-    TicketAnswerIn,
     TicketCategory,
     TicketCloseIn,
     TicketEffortIn,
@@ -45,7 +44,7 @@ from fbi.api.deps import get_db
 from fbi.api.errors import ApiError
 from fbi.api.security import App, same_site_only
 from fbi.core.clock import now
-from fbi.customer import membership, support
+from fbi.customer import membership, support, telegram
 from fbi.customer.db import CustomerError
 
 public_router = APIRouter(prefix="/support", tags=["support"], dependencies=[Depends(same_site_only)])
@@ -61,10 +60,10 @@ def _refused(exc: CustomerError) -> ApiError:
     return ApiError(exc.status, exc.code, str(exc))
 
 
-def _contact() -> SupportContact:
-    whatsapp, email, telegram = membership.whatsapp(), membership.reply_address(), support.telegram_url()
-    return SupportContact(whatsapp=whatsapp, email=email, hours=support.contact_hours(), telegram_url=telegram,
-                          channels=support.contact_channels(whatsapp=whatsapp, email=email, telegram=telegram))
+def _contact(conn: psycopg.Connection[Any]) -> SupportContact:
+    whatsapp, email, channel = membership.whatsapp(), membership.reply_address(), support.telegram_url()
+    return SupportContact(whatsapp=whatsapp, email=email, hours=support.contact_hours(), telegram_url=channel, telegram_bot=telegram.bot(conn),
+                          channels=support.contact_channels(whatsapp=whatsapp, email=email, telegram=channel))
 
 
 def _messages(t: support.Ticket) -> list[SupportMessage]:
@@ -91,15 +90,15 @@ def _categories() -> list[SupportCategoryInfo]:
 
 
 @public_router.get("/contact", response_model=SupportContact)
-def contact() -> SupportContact:
+def contact(conn: Db) -> SupportContact:
     """How to reach PrediGol without signing in: the WhatsApp number and the e-mail address (fbi.customer.contact); null the
     one there is not. Public data by design."""
-    return _contact()
+    return _contact(conn)
 
 
 @router.get("", response_model=SupportState)
 def my_support(conn: Db, principal: App) -> SupportState:
-    return SupportState(enabled=support.support_on(), contact=_contact(), assistant=support.assistant_on(),
+    return SupportState(enabled=support.support_on(), contact=_contact(conn), assistant=support.assistant_on(),
                         categories=_categories(),
                         tickets=[_ticket(t) for t in support.tickets_of(conn, principal.user_id)],
                         max_text=support.MAX_TEXT, max_open=support.MAX_OPEN)
@@ -142,7 +141,7 @@ def rate(body: TicketEffortIn, ticket_id: TicketId, principal: App) -> SupportTi
 
 # ── the owner ────────────────────────────────────────────────────────────────────────
 
-def _admin_ticket(t: support.Ticket) -> AdminTicket:
+def admin_ticket(t: support.Ticket) -> AdminTicket:
     at = now()
     return AdminTicket(
         id=t.id, user_id=t.user_id, email=t.email or "", display_name=t.display_name or "",
@@ -164,14 +163,4 @@ def inbox(conn: Db, status: Annotated[InboxStatus, Query()] = "open",
     except CustomerError as exc:
         raise _refused(exc) from exc
     return AdminInbox(counts=SupportCounts(**support.counts(conn, at=now())),
-                      tickets=[_admin_ticket(t) for t in tickets])
-
-
-@admin_router.post("/{ticket_id}/answer", response_model=AdminTicket)
-def answer(body: TicketAnswerIn, ticket_id: TicketId) -> AdminTicket:
-    """The owner's message on a support ticket with its new status: written here (the reader is told by e-mail) or a
-    note of what was said on WhatsApp or by e-mail (no e-mail)."""
-    try:
-        return _admin_ticket(support.answer(ticket_id, body=body.body, status=body.status, channel=body.channel))
-    except CustomerError as exc:
-        raise _refused(exc) from exc
+                      tickets=[admin_ticket(t) for t in tickets])

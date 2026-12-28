@@ -10,8 +10,8 @@ when FBI_EMAIL_SEND is on. ``status`` prints a message's fate: queued, sent, bou
 suppressed, with the attempts and the provider's short error code. Nothing else of the reader is printed.
 
 ``--all`` is the QA mailbox of the closing plan (4.1): one sample of every e-mail a reader can receive, in the language
-of the account, to see each in a real mail app - except the two that cannot be a sample (an invitation's own link, and
-the weekly summary, which needs the reader's consent). The moments in a sample (the end of a trial, a maintenance's
+of the account, to see each in a real mail app - except those that cannot be a sample (a one-use link, the weekly summary,
+which needs the reader's consent, and the one that tells a former address it is not the account's any more, UX-544). The moments in a sample (the end of a trial, a maintenance's
 hours) are moved to the days ahead of now, so that a message that waited in the queue is not dropped as «too late».
 
 Exit status: 0 done, 1 refused (no such account, no such message), 2 usage error.
@@ -32,9 +32,15 @@ from fbi.messaging import outbox
 from fbi.messaging.templates import COMMERCIAL, TEMPLATES, Template, TemplateError
 
 
+def sendable(template: Template) -> bool:
+    """Without a one-use link, and to the account's own address: a link and an address of its own belong to one row of the account's tokens, which a sample
+    does not have."""
+    return template.grant is None and template.address_from is None
+
+
 def samples() -> list[Template]:
-    """The templates that can be a sample: no one-use link (it belongs to one account's token) and not commercial."""
-    return [t for _, t in sorted(TEMPLATES.items()) if t.grant is None and t.category not in COMMERCIAL]
+    """The templates that can be a sample: ``sendable`` and not commercial."""
+    return [t for _, t in sorted(TEMPLATES.items()) if sendable(t) and t.category not in COMMERCIAL]
 
 
 def current_sample(template: Template, at: datetime | None = None) -> dict[str, str]:
@@ -64,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--user", required=True, help="the account's address")
     # An e-mail with a one-use link (plan UX, A7) is never a sample: its link belongs to one account's token row.
     q.add_argument("--template", default="privacy_request_answered",
-                   choices=sorted(n for n, t in TEMPLATES.items() if t.grant is None))
+                   choices=sorted(n for n, t in TEMPLATES.items() if sendable(t)))
     q.add_argument("--all", action="store_true", help="one sample of every e-mail a reader can receive (QA mailbox)")
     s = sub.add_parser("status", help="a queued message's fate")
     s.add_argument("message_id", type=int)

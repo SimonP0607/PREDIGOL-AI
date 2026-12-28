@@ -32,7 +32,7 @@ import structlog
 from psycopg.rows import dict_row
 
 from fbi.core.env import environment
-from fbi.customer import wellbeing
+from fbi.customer import telegram, wellbeing
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
@@ -165,6 +165,14 @@ def sign_in_notice(conn: psycopg.Connection[Any], *, user_id: int, language: str
                  body=w.body, url="/profile#security", at=at, expires_at=at + timedelta(days=1), zone=zone) is not None
 
 
+def email_change_notice(conn: psycopg.Connection[Any], *, user_id: int, language: str | None, zone: str | None, grant: int, at: datetime) -> None:
+    """A change of e-mail was asked for (``fbi.auth.email_change``), told on the reader's devices, in their Telegram and in «Avisos» too: the mailbox in use, where the
+    e-mail goes, may be one that no longer works (SEG-043). Once for each request."""
+    w = texts.email_change_asked(texts.locale_of(language))
+    queue(conn, user_id=user_id, category="account", key=f"account:email_change:{grant}", title=w.title, body=w.body, url="/profile#security",
+          at=at, expires_at=at + timedelta(days=1), zone=zone)
+
+
 # ── what the reader keeps ─────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -183,6 +191,8 @@ class State:
     public_key: str | None
     devices: list[Device]
     categories: dict[str, bool]
+    telegram: bool
+    """They go to the reader's Telegram chat too (UX-537)."""
 
 
 DEVICES_SQL = """
@@ -209,7 +219,8 @@ def state(conn: psycopg.Connection[Any], user_id: int) -> State:
     vapid = protocol.vapid_from_env() if on else None
     with conn.cursor(row_factory=dict_row) as cur:
         devices = [Device(**r) for r in cur.execute(DEVICES_SQL, (user_id,)).fetchall()]
-    return State(available=on, public_key=vapid.public if vapid else None, devices=devices, categories=chosen(conn, user_id))
+    return State(available=on, public_key=vapid.public if vapid else None, devices=devices, categories=chosen(conn, user_id),
+                 telegram=telegram.receives(conn, user_id))
 
 
 def _off() -> CustomerError:
@@ -301,7 +312,7 @@ def send_test(user_id: int, *, title: str, body: str, at: datetime) -> int:
     with write_connection() as conn:
         live = conn.execute("SELECT count(*) FROM customer.push_subscriptions WHERE user_id = %s AND revoked_at IS NULL",
                             (user_id,)).fetchone()
-        if not live or not int(live[0]):
+        if (not live or not int(live[0])) and not telegram.receives(conn, user_id):
             raise CustomerError(409, "no_device", "no device receives notices")
         tests = conn.execute("SELECT count(*) FROM customer.push_notices WHERE user_id = %s AND category = 'test' "
                              "AND created_at > %s", (user_id, at - timedelta(days=1))).fetchone()

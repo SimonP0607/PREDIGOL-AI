@@ -68,7 +68,8 @@ def test_every_template_renders_with_its_sample(name: str, locale: str) -> None:
     until = datetime(2026, 11, 1, 18, 5, tzinfo=UTC) if TEMPLATES[name].grant else None
     out = render(name, locale, sample(name), {"name": "Ana"}, until=until)  # type: ignore[arg-type]
     assert "{" not in out.subject + out.text, "a placeholder was left unfilled"
-    assert "Ana" in out.text
+    # the one that goes to an address nobody has confirmed yet may reach a stranger: it names no one (UX-544)
+    assert ("Ana" in out.text) == (name != "email_change_confirm")
     assert out.html.startswith("<!doctype html>") and f'lang="{locale}"' in out.html
     # the account's footer, or - commercial e-mail, plan UX B8 - why the reader gets it and the one-click way out
     footer = (templates.COMMERCIAL_FOOTER[locale][0] if TEMPLATES[name].category in templates.COMMERCIAL  # type: ignore[index]

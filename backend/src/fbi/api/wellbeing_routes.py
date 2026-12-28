@@ -47,7 +47,7 @@ OPEN_PREFIXES: Final[tuple[str, ...]] = (
     "/news", "/players", "/search", "/streaks", "/support/", "/teams", "/telegram/", "/today/news",
     "/me/account", "/me/calendar-feed", "/me/challenge", "/me/consents", "/me/export", "/me/favorites", "/me/feedback", "/me/guides", "/me/hints",
     "/me/inbox", "/me/match-alerts", "/me/membership", "/me/needs", "/me/onboarding", "/me/payment-request", "/me/preferences",
-    "/me/privacy-requests", "/me/push", "/me/support", "/me/updates", "/me/wellbeing",
+    "/me/privacy-requests", "/me/push", "/me/support", "/me/telegram", "/me/updates", "/me/wellbeing",
 )
 """Prefixes of the calls that carry no price: the account, the law, support, news, the football's own facts (teams, players,
 competitions). A new ``/me/...`` or ``/matches/...`` call is in none of them until somebody puts it here, in ``MIXED`` or in ``BLOCKED``."""

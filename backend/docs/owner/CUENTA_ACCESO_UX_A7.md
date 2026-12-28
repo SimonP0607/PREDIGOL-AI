@@ -64,6 +64,9 @@ ningún correo nuevo. Se enciende después del correo de A5 (`FBI_EMAIL_SEND=1` 
 Si alguien cambia con un enlace del correo la contraseña de una cuenta de **administrador**, llega el aviso `auth.privileged` con la
 máxima gravedad, aunque la cuenta sea la del dueño. Que un lector recupere la suya no avisa (SEG-042).
 
+Una contraseña nueva puesta con un enlace, por el dueño o desde el servidor cierra también el **Telegram** conectado a la cuenta, igual que
+desactivarla (SEG-043): quien había entrado pudo conectar el suyo. Cuando el lector cambia la suya desde su perfil, el Telegram sigue: sabe que es él.
+
 ## 5. Vuelta atrás
 
 `predigolctl switch off FBI_SELF_SERVICE --why '…'`: vuelve el alta con contraseña temporal, los enlaces ya enviados dejan
@@ -74,3 +77,24 @@ la marcha atrás es el interruptor y no el código (la migración 0098 se niega 
 
 Al anonimizar se conserva el texto que el cliente escribió en sus solicitudes y tickets, como prueba de que se le
 respondió. Si el abogado dice que también debe borrarse, se adapta.
+
+## 7. Cambiar el correo de una cuenta (UX-544)
+
+Solo tú, desde la ficha del lector: Consola → Usuarios → su ficha → «Cambiar el correo». Nunca el de tu cuenta ni el de otra de
+administración. **Entregar el correo de una cuenta es entregar la cuenta**: si dudas de quién te lo pide, no lo cambies.
+
+| Paso | Qué pasa |
+| --- | --- |
+| Lo pides | Escribes el correo nuevo, **por qué** lo cambias y **cómo comprobaste** que es el dueño de la cuenta. Las dos respuestas quedan en Actividad. Te pide tu contraseña y tu código. Tres veces al día como mucho por lector |
+| Al correo nuevo | Un enlace de un solo uso, de 24 horas. Abrirlo no cambia nada: hay que pulsar «Confirmar este correo» |
+| Al correo de ahora | Un aviso, sin decir cuál es el nuevo, con «No fui yo»: anula el cambio mientras nadie lo haya confirmado, y tú lo ves en la ficha |
+| Al confirmarlo | Cambia el correo, se cierran sus sesiones y dejan de servir sus demás enlaces. La contraseña y la verificación en dos pasos siguen igual. El correo de antes recibe otro aviso |
+| Durante 24 horas | «¿Olvidaste tu contraseña?» no envía ningún enlace: le llega un correo que dice desde cuándo podrá pedirlo |
+
+La petición se anula sola con otra petición, con una contraseña nueva, si desactivas o borras la cuenta, o si la anulas tú. El correo
+pedido se borra al confirmarlo, al anularlo y al vencer; el de antes, un día después de avisarle. En Actividad quedan los dos
+enmascarados. Te llega el aviso `auth.privileged` cuando se pide, cuando cambia y cuando alguien pulsa «No fui yo»: ese dice que quien te lo
+pidió no era el dueño de la cuenta. No lo pidas otra vez sin hablar con el lector por otro lado (SEG-043).
+
+Por dentro: migración **0212** (`auth.account_tokens.address` y dos clases de enlace), `fbi/auth/email_change.py`. Los dos correos que no
+van al de la cuenta toman la dirección de la fila de su enlace y nunca de la cola: el mensajero solo puede leer esa columna.
