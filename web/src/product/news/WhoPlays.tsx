@@ -12,11 +12,20 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
 import { t } from "@/lib/i18n";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 import { cn } from "@/lib/utils";
 import { plainName } from "@/lib/plainName";
 import { whole } from "@/product/shared/whole";
 import { InSpanish, SourcesFoot, StatusChip } from "./NewsCard";
-import { kindLabel, ownHeadline, summary, summaryLang, whenBrief, type Standing } from "./news";
+import {
+  kindLabel,
+  levelHelp,
+  ownHeadline,
+  summary,
+  summaryLang,
+  whenBrief,
+  type Standing,
+} from "./news";
 
 const LINE = "flex w-full items-start gap-2 px-3.5 py-2.5 text-left";
 
@@ -45,7 +54,9 @@ function Player({
           >
             {plainName(item.player) ?? item.player}
           </span>
-          {item.status === told ? null : <StatusChip status={item.status} bare={to !== null} />}
+          {item.status === told ? null : (
+            <StatusChip status={item.status} bare={to !== null} help={levelHelp(item)} />
+          )}
         </span>
         <span
           className="block break-words text-caption leading-snug text-muted-foreground"
@@ -60,7 +71,7 @@ function Player({
               <InSpanish claim={claim} />
             </>
           ) : (
-            kindLabel(item.kind, claim.assertion)
+            ofWomen(kindLabel(item.kind, claim.assertion), womenSide(item.team?.name))
           )}
         </span>
       </span>

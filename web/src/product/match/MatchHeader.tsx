@@ -34,6 +34,7 @@ import {
 import { ChannelLine } from "@/product/tv/Channels";
 import { whereToWatch } from "@/product/tv/rights";
 import { FormChips } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 type Tone = "neutral" | "warning" | "negative";
 
@@ -394,7 +395,8 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const rivalry = rivalryLine(m);
   const played = phase === "live" || phase === "finished" || phase === "awaiting";
   const events = played && center?.events.status === "ok" ? center.events.data : [];
-  const goals = scorers(events, score);
+  const her = useOfWomen();
+  const goals = scorers(events, score, her(t("match.events.unknownPlayer")));
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
   const form = { home: headerForm(phase, center, "home"), away: headerForm(phase, center, "away") };
   const size = namesSize(m.home.name, m.away.name);

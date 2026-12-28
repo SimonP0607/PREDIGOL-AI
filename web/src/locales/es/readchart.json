@@ -1,5 +1,6 @@
 {
   "thin": "Son pocos partidos ({n}): tómalo como una anécdota, no como una tendencia.",
+  "thinOne": "Es un solo partido: tómalo como una anécdota, no como una tendencia.",
   "words": {
     "better": "mejor que el {pct} % de su liga",
     "worse": "peor que el {pct} % de su liga",
@@ -77,12 +78,14 @@
     "title": "¿Cómo le han ido los últimos partidos?",
     "axis": "Cada barra es un partido, del más antiguo al más reciente, con el rival debajo. La altura es la cifra elegida.",
     "read": "{name}, {fig} en sus últimos {n} partidos: {values}; de media, {mean}.",
+    "one": "{name}, {fig} en su último partido: {values}.",
     "none": "{name}: no hay cifra de {fig} en sus últimos partidos."
   },
   "minutes": {
     "title": "¿Cuántos minutos juega?",
     "axis": "Cada barra son los minutos de un partido, del más antiguo al más reciente; más oscura si fue titular.",
-    "read": "{name} ha sido titular en {starts} de {of} partidos de la temporada; en los últimos {k} sumó {sum} minutos."
+    "read": "{name} ha sido titular en {starts} de {of} partidos de la temporada; en los últimos {k} sumó {sum} minutos.",
+    "one": "{name} ha jugado un partido en la temporada: {sum} minutos."
   },
   "compareRadar": {
     "read": "{a} y {b} se parecen menos en {axis}: {a} está {aWords} y {b}, {bWords}.",

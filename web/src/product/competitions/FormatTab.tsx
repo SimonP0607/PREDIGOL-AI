@@ -11,6 +11,7 @@ import type {
   FormatSource,
   FormatVia,
 } from "@/lib/api/v1/types_competition_format";
+import { getLocale } from "@/lib/i18n";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { MARK_CLASS } from "@/product/shared/zoneMarkModel";
@@ -26,7 +27,7 @@ import {
   type FormatLine,
   type FormatPlaceLine,
 } from "./formatModel";
-import { t } from "./text";
+import { elsewhere, t } from "./text";
 
 const say = (key: string, vars?: Parameters<typeof t>[1]) => t(`competitions.format.${key}`, vars);
 const ICON = "h-4 w-4";
@@ -245,7 +246,7 @@ function WhatItGives({
               {r.to.map(({ competition: c }) =>
                 c.id === null ? (
                   <span key={c.name} className="flex min-h-9 items-center">
-                    {c.name}
+                    {elsewhere(c.name)}
                   </span>
                 ) : (
                   <Link
@@ -283,11 +284,12 @@ function Outside({ url, label }: { url: string; label: string }) {
   );
 }
 
-/** What changes, one card a season: the texts are the sheet's, in Spanish. */
+/** What changes, one card a season, in the reader's language (UX-553); in Spanish, and saying so, where the sheet has no other. */
 function Changes({ data, className }: { data: CompetitionFormat; className: string }) {
   const seasons = [...new Set(data.changes.map((c) => c.season))].sort((a, b) => a - b);
   // the provider opens a season weeks before its first match: what it brings is still to come while its regulation is not read
   const played = data.season ?? data.current_season ?? 0;
+  const here = getLocale() === "es";
   return seasons.map((season) => (
     <Block
       key={season}
@@ -300,9 +302,16 @@ function Changes({ data, className }: { data: CompetitionFormat; className: stri
         .filter((c) => c.season === season)
         .map((c) => (
           <div key={c.text} className="space-y-1">
-            <p lang="es" className="text-sm">
-              {c.text}
-            </p>
+            {here || c.text_en ? (
+              <p className="text-sm">{here ? c.text : c.text_en}</p>
+            ) : (
+              <p className="text-sm">
+                <span lang="es">{c.text}</span>{" "}
+                <span className="text-caption text-muted-foreground">
+                  {say("changes.inSpanish")}
+                </span>
+              </p>
+            )}
             {!c.official || c.url ? (
               <p className="flex flex-wrap items-center gap-x-2 text-small text-muted-foreground">
                 {c.official ? null : say("changes.press")}
@@ -359,7 +368,7 @@ function Documents({ documents }: { documents: readonly FormatSource[] }) {
               rel="noopener noreferrer"
               className="flex min-h-11 items-center font-semibold text-primary [overflow-wrap:anywhere] hover:underline lg:min-h-9"
             >
-              {d.title ?? siteOf(d.url)}
+              {(getLocale() === "es" ? null : d.title_en) ?? d.title ?? siteOf(d.url)}
             </a>
             <span className="-mt-1.5 block lg:-mt-1">
               {[d.publisher, d.read_on ? say("source.readOn", { date: readOn(d.read_on) }) : null]

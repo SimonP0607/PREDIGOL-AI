@@ -207,6 +207,25 @@ describe("what PrediGol says under a market", () => {
     expect(line?.houses).toBe(51);
   });
 
+  test("UX-533: where nobody gives a chance, the history is of the option that pays least, not of the first one", () => {
+    // seen on 27-dic in the exact scores of Crystal Palace – Arsenal: «0-0: pasó en 0 de los últimos 20 partidos»
+    const shown = view();
+    const [over, under] = shown.rows[shown.main]!.cells.map((c) => Number(c?.odds));
+    const cheap = over! < under! ? "Over" : "Under";
+    for (const order of [
+      ["Over", "Under"],
+      ["Under", "Over"],
+    ]) {
+      const m = {
+        ...CORNERS_MARKS,
+        selections: order.map((selection, i) =>
+          marks({ selection, line: 9.5, history: HISTORY(i, 20) }),
+        ),
+      } as unknown as MarketMarks;
+      expect(markLine(shown, [m], (s) => s)?.selection).toBe(cheap);
+    }
+  });
+
   test("with no figure at all, no line; with no marks for the market, none either", () => {
     const empty = {
       ...CORNERS_MARKS,

@@ -123,9 +123,9 @@ CAPABILITIES: Final[tuple[Capability, ...]] = (
                "decisión del dueño (26-dic-2026, Muestra 3): hasta 15 al mes; 8 búsquedas cada 3 horas a 0,007 son 13,4",
                prompts=("news-sweep-v1",)),
     Capability("news_general", "IA-585", "production", Decimal("9.00"),
-               "medido el 27-dic-2026: 0,00026 por página leída y 0,0049 por página con segunda mirada (3 de cada 10); unas 145 páginas al día son 7 al "
-               "mes; con margen, 9",
-               prompts=("news-general-v1", "news-general-check-v1", "news-general-check-v2")),
+               "medido el 28-dic-2026 (IA-611): 0,00026 por página leída y 0,007 por página con segunda mirada, que solo se paga cuando su noticia puede "
+               "salir (25 de las 58 del primer día y medio); unos 8 al mes; con margen, 9",
+               prompts=("news-general-v1", "news-general-check-v1", "news-general-check-v2", "news-general-check-v3")),
     Capability("page_bodies", "AD-C05", "exa", Decimal("9.00"),
                "ficha AD-C05 y costes del plan: de 6 a 9 al mes de cuerpos completos (se toma el alto)"),
     Capability("battery_v4", "AD-A03", "lab", Decimal("3.00"),

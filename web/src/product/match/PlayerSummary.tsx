@@ -15,6 +15,7 @@ import { plainName } from "@/lib/plainName";
 import { wantsSheet } from "@/lib/sheetOrCard";
 import { formatRelative } from "@/lib/time";
 import type { MatchPlayerSeason, PlayerLine } from "@/lib/api/v1/types_center";
+import type { StarterChances } from "@/lib/api/v1/types_starters";
 import { PlayerPhoto } from "@/components/football/Logos";
 import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,7 +23,9 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { FollowPlayer } from "@/product/favorites/FollowExtras";
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { cardFigures, cardLines, played, type MomentKind, type PlayerMoment } from "./playerCard";
+import { HisChances } from "./StarterChances";
 import { BallIcon, CardIcon, RatingBadge } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 /** A figure over its name, the same tile for the match and for the season. */
 function Tile({
@@ -150,7 +153,11 @@ export function ThisMatch({
           />
         ))}
       </dl>
-      <p className="text-micro text-muted-foreground">{ts("matchsheets.playerCard.matchSource")}</p>
+      {finished ? null : (
+        <p className="text-micro text-muted-foreground">
+          {ts("matchsheets.playerCard.matchSource")}
+        </p>
+      )}
     </section>
   );
 }
@@ -201,6 +208,9 @@ export interface PlayerCardProps {
   /** What the match's events name him for (`momentsByPlayer`). */
   moments?: readonly PlayerMoment[] | undefined;
   finished?: boolean | undefined;
+  /** What PrediGol said of him before the match, a starter of the official line-up (UX-540); `started`: the match is on, or over. */
+  chances?: StarterChances | undefined;
+  started?: boolean | undefined;
   playerId: number | null;
   admin: boolean;
 }
@@ -220,6 +230,7 @@ export function PlayerCard({
   className?: string | undefined;
 }) {
   const { season, playerId } = p;
+  const her = useOfWomen();
   const { over, under } = cardLines(p);
   const share = season ? seasonShare(season) : null;
   return (
@@ -227,7 +238,7 @@ export function PlayerCard({
       <div className="flex items-center gap-3">
         <PlayerPhoto src={p.photo ?? null} name={label} size={56} />
         <div className="min-w-0">
-          {over ? <p className="text-label text-muted-foreground">{over}</p> : null}
+          {over ? <p className="text-label text-muted-foreground">{her(over)}</p> : null}
           {heading}
           {under ? <p className="text-caption text-muted-foreground">{under}</p> : null}
         </div>
@@ -236,6 +247,7 @@ export function PlayerCard({
       {played(p.line) ? (
         <ThisMatch line={p.line} moments={p.moments} finished={p.finished} />
       ) : null}
+      {p.chances ? <HisChances man={p.chances} started={p.started === true} /> : null}
       <section>
         <h3 className="mb-1.5 text-label text-muted-foreground">
           {p.competition
@@ -271,7 +283,7 @@ export function PlayerCard({
             </p>
           </>
         ) : (
-          <p className="text-caption text-muted-foreground">{t("match.playerCard.none")}</p>
+          <p className="text-caption text-muted-foreground">{her(t("match.playerCard.none"))}</p>
         )}
       </section>
       {profiles && playerId !== null ? (
@@ -337,7 +349,8 @@ export function PlayerSummary({
   const [open, setOpen] = useState<"card" | "sheet" | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const label = plainName(card.name) ?? t("match.events.unknownPlayer");
+  const her = useOfWomen();
+  const label = plainName(card.name) ?? her(t("match.events.unknownPlayer"));
   const body = (heading: ReactNode) => (
     <PlayerCard {...card} label={label} heading={heading} profiles={profiles} />
   );

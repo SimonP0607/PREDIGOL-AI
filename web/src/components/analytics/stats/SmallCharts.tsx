@@ -232,7 +232,8 @@ export function LastFive({ strip, metric }: { strip: StripItem[]; metric: string
         {strip.map((s, i) => {
           const v = values[i];
           return (
-            <div key={s.fixture_id} className="flex flex-1 flex-col items-center gap-1">
+            // a fifth of the row at most: a single match was a bar as wide as the card (UX-562)
+            <div key={s.fixture_id} className="flex max-w-[20%] flex-1 flex-col items-center gap-1">
               <span className="numeric text-sm font-semibold">
                 {typeof v === "number" ? v : "—"}
               </span>
@@ -268,7 +269,10 @@ export function MinutesBars({
         {items.map((m) => (
           <span
             key={m.fixture_id}
-            className={cn("flex-1 rounded-t-md", m.starter ? "bg-primary" : "bg-primary-dim/60")}
+            className={cn(
+              "max-w-[10%] flex-1 rounded-t-md",
+              m.starter ? "bg-primary" : "bg-primary-dim/60",
+            )}
             style={{ height: `${Math.max(6, (100 * Math.min(m.minutes, 95)) / 95)}%` }}
             title={`${m.minutes}'`}
           />

@@ -3,7 +3,12 @@
  * 18-dic-2026): the pure parts - how a height reads, the season to show, the form chart's points, the provider's words. The
  * tabs and the positions are in playerTabs.ts (they load at start-up).
  */
-import type { PlayerMatch, PlayerSeason, PlayerTrophy } from "@/lib/api/v1/types_center";
+import type {
+  PlayerMatch,
+  PlayerSeason,
+  PlayerTransfer,
+  PlayerTrophy,
+} from "@/lib/api/v1/types_center";
 import { toNumber } from "@/lib/i18n/format";
 
 /** A height in the reader's notation: 182 -> «1,82 m» (es), «1.82 m» (en). Null without one or when it cannot be a height. */
@@ -104,6 +109,32 @@ export function transferType(raw: string | null | undefined): TransferKind | "fe
   if (low === "back from loan") return "backFromLoan";
   if (/^[€$£¥]|^\d/.test(s)) return "fee";
   return null;
+}
+
+const MONTH_MS = 31 * 86_400_000;
+
+/**
+ * A move written twice is one (UX-558): the same two clubs within a month («5 jul 2025» and «4 jul 2025»). It keeps the first day it was
+ * written on and what is known of it. The rows come newest first; a loan of the next season is another move.
+ */
+export function moves<
+  T extends Pick<PlayerTransfer, "transfer_date" | "type" | "team_in" | "team_out">,
+>(rows: readonly T[]): T[] {
+  const out: T[] = [];
+  for (const row of rows) {
+    const i = out.findIndex(
+      (x) =>
+        x.team_in === row.team_in &&
+        x.team_out === row.team_out &&
+        x.transfer_date !== null &&
+        row.transfer_date !== null &&
+        Math.abs(Date.parse(x.transfer_date) - Date.parse(row.transfer_date)) <= MONTH_MS,
+    );
+    const same = out[i];
+    if (!same) out.push(row);
+    else out[i] = transferType(row.type) === null ? { ...row, type: same.type } : row;
+  }
+  return out;
 }
 
 /** The honours his page shows before «Ver todo» (UX-347). */

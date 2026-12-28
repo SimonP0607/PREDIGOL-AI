@@ -9,7 +9,9 @@
 import { t } from "@/lib/i18n";
 import type { SearchHit } from "@/lib/api/v1/types";
 import type { SearchV2 } from "@/lib/api/v1/types_search";
+import { carries } from "@/lib/sideMarks";
 import {
+  clubSide,
   countryFromEnglish,
   domesticName,
   nationName,
@@ -105,6 +107,35 @@ export function entriesOfV2(answer: SearchV2, opened: Opened): Entry[] {
   ];
 }
 
+/**
+ * An answer with the sides of a second one, asked for as they are stored: who writes «arsenal femenino» asks for «arsenal w» too (UX-549).
+ * Only the ones that carry the mark, and the matches they play: that second answer brings the men's side as well. The answer to what was
+ * typed goes after them.
+ */
+export function withSides(own: SearchV2, marked: SearchV2 | undefined, side: string): SearchV2 {
+  const sides = (marked?.groups.teams.items ?? []).filter((h) =>
+    carries(h.matched ?? h.label, side),
+  );
+  if (!marked || sides.length === 0) return own;
+  const ids = new Set(sides.map((h) => h.id));
+  const played = marked.groups.fixtures.items.filter(
+    (f) => ids.has(f.home_team_id ?? 0) || ids.has(f.away_team_id ?? 0),
+  );
+  const first = <T extends { id: number }>(mine: readonly T[], rest: readonly T[]): T[] => {
+    const seen = new Set(mine.map((x) => x.id));
+    return [...mine, ...rest.filter((x) => !seen.has(x.id))];
+  };
+  const { teams, fixtures } = own.groups;
+  return {
+    ...own,
+    groups: {
+      ...own.groups,
+      teams: { ...teams, items: first(sides, teams.items) },
+      fixtures: { ...fixtures, items: first(played, fixtures.items) },
+    },
+  };
+}
+
 /** «¿Quisiste decir…?»: the close names of an answer with no hits, at most three. */
 export function suggestionsOfV2(answer: SearchV2 | undefined): string[] {
   return (answer?.did_you_mean.items ?? []).map((s) => s.text).slice(0, 3);
@@ -126,6 +157,7 @@ export function hitKickoff(sublabel: string): string | null {
 export function hitTitle(hit: Pick<Entry, "type" | "label"> & { sublabel?: string }): string {
   if (hit.type === "fixture") return hit.label.replace(" v ", " – ");
   if (hit.type === "national_team") return nationName(hit.label) ?? hit.label;
+  if (hit.type === "team") return clubSide(hit.label) ?? hit.label;
   if (hit.type !== "competition") return hit.label;
   return domesticName(hit.label, hit.sublabel) ?? tournamentName(hit.label) ?? hit.label;
 }

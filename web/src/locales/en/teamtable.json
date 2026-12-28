@@ -42,9 +42,11 @@
     "count": "{n} players",
     "shirt": "No. {n}",
     "none": "This team's squad is not available.",
-    "note": "The squad today. The figures are of this season for the team, friendlies apart. The rating is the mean of their matches, from 1 to 10.",
+    "note": "The squad today. The figures are of this season for the team, friendlies apart.",
+    "noteRating": "The rating is the mean of their matches, from 1 to 10.",
     "noteNames": "The squad today. Limited coverage: there are no figures per player for this competition.",
-    "notePlayed": "Who has played for the team in the last 400 days, with their figures in those matches. The rating is the mean, from 1 to 10.",
+    "notePlayed": "Who has played for the team in the last 400 days, with their figures in those matches.",
+    "notePlayedRating": "The rating is the mean, from 1 to 10.",
     "wide": {
       "apps": "Matches",
       "minutes": "Minutes",
@@ -55,7 +57,6 @@
   },
   "absences": {
     "title": "Who misses the next match",
-    "none": "Nobody is missing for now.",
     "source": "Checked {when}.",
     "hint": "Tap a player to see why."
   },

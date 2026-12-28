@@ -75,8 +75,15 @@ export function cleanSheet(m: SheetMatch): boolean {
   return (m.minutes ?? 0) >= 90 && m.goals_against === 0 && m.figures.goals_conceded === 0;
 }
 
-/** A sum over the matches that measure the figure; null when none does (not measured, never a 0). */
+/** At least half of them say it. One match of sixteen is not a list's shots, nor a column of its own. */
+export function mostSay<T>(rows: readonly T[], say: (row: T) => unknown): boolean {
+  const n = rows.filter((r) => say(r) !== null && say(r) !== undefined).length;
+  return n > 0 && 2 * n >= rows.length;
+}
+
+/** A sum over the matches that measure the figure; null when most of them do not (not measured, never a 0). */
 function sumOf(rows: readonly SheetMatch[], key: FigureKey): number | null {
+  if (!mostSay(rows, (m) => m.figures[key])) return null;
   let total: number | null = null;
   for (const m of rows) {
     const v = m.figures[key];
@@ -104,12 +111,30 @@ export function splitOf(out: PlayerMatchesOut, key: SplitKey): SheetSplit | null
   return out.splits.find((s) => s.key === key) ?? null;
 }
 
+/** The share of his matches that must say a figure for it to be his season's: the one a team's figures ask of its league (C-13). */
+const ENOUGH = 0.8;
+/** A percentage stands on this many matches, as a mean does on its minimum of minutes. */
+const FEW = 5;
+
+/** `measured` of the `matches` he played say it. Where nobody knows how many he played (UX-385), a figure is what it is. */
+function enough(measured: number, matches: number | null): boolean {
+  return !matches || measured >= ENOUGH * matches;
+}
+
+/**
+ * A figure of a split, when enough of his matches say it (UX-558). A league that gives a player's sheet now and then said it of one match
+ * of sixteen, and his season read «0 tiros» beside 10 goals. With too few there is no total, and a mean only from the minimum of minutes.
+ */
 export function figureOf(split: SheetSplit, key: FigureKey): SplitFigure | null {
-  return split.figures.find((f) => f.key === key) ?? null;
+  const f = split.figures.find((x) => x.key === key) ?? null;
+  if (!f || enough(f.matches_with_data, split.matches)) return f;
+  return f.short_sample ? null : { ...f, total: null };
 }
 
 export function ratioOf(split: SheetSplit, key: RatioKey): SplitRatio | null {
-  return split.ratios.find((r) => r.key === key) ?? null;
+  const r = split.ratios.find((x) => x.key === key) ?? null;
+  if (!r || enough(r.matches_with_data, split.matches)) return r;
+  return r.matches_with_data < FEW ? null : r;
 }
 
 /** How many matches he played is known. Where too many do not tell who did (UX-385), only what he did in all of them is. */
@@ -266,7 +291,7 @@ export function familyCells(split: SheetSplit, family: Family, mode: Mode): Cell
       continue;
     }
     const f = figureOf(split, cell.key);
-    if (!f || f.total === null) continue;
+    if (!f) continue;
     const m = cell.totalOnly ? "total" : mode;
     const value = modeValue(f, m);
     if (value === null) continue;

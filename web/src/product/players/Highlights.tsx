@@ -16,6 +16,7 @@ import { t as tp } from "@/product/teams/profileText";
 import { didText } from "./highlightText";
 import { t } from "./hubText";
 import { Face, MORE, PlayerLink } from "./pieces";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 function Highlight({ entry, className }: { entry: PlayerHighlight; className?: string }) {
   const did = didText(entry);
@@ -35,7 +36,12 @@ function Highlight({ entry, className }: { entry: PlayerHighlight; className?: s
           <span className="block break-words text-sm font-semibold leading-snug">{entry.name}</span>
           <span className="block break-words text-caption text-muted-foreground">
             {[
-              entry.position ? tp(`playerprofile.position.${entry.position}`) : null,
+              entry.position
+                ? ofWomen(
+                    tp(`playerprofile.position.${entry.position}`),
+                    womenSide(entry.team.name),
+                  )
+                : null,
               entry.team.name,
             ]
               .filter(Boolean)

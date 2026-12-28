@@ -44,6 +44,7 @@ import {
   formSummary,
   heightLabel,
   latestSeasonRows,
+  moves,
   playedMatches,
   ratingOf,
   transferType,
@@ -55,6 +56,7 @@ import {
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import {
   figureOf,
+  mostSay,
   isAll,
   keeperPoints,
   ratioOf,
@@ -66,6 +68,7 @@ import {
 import { KeeperFormChart, SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { keeperText } from "./keeperText";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
+import { OfSide, useOfWomen } from "@/product/shared/Women";
 
 /** The rates per 90 on his position's distribution, with the charts' library, come when «Estadísticas» is opened (UX-364). */
 const PlayerStatsHub = onDemand(
@@ -80,6 +83,7 @@ function None({ text }: { text: string }) {
 /** Lámina J02: initials, the position in the reader's language, the name, his club, then age, nationality and height. */
 function Header({ d }: { d: PlayerDetail }) {
   const p = d.player;
+  const her = useOfWomen();
   const position = positionKey(p.position);
   const age = ageOf(p.birth_date);
   const nationality = countryFromEnglish(p.nationality);
@@ -98,7 +102,9 @@ function Header({ d }: { d: PlayerDetail }) {
         <PlayerPhoto src={p.photo_url ?? null} name={p.name} size={64} className="rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="text-label text-muted-foreground" data-testid="player-position">
-            {position ? t(`playerprofile.position.${position}`) : t("intelligence.entity.player")}
+            {her(
+              position ? t(`playerprofile.position.${position}`) : t("intelligence.entity.player"),
+            )}
           </p>
           <h1 className="break-words font-display text-[1.75rem] font-medium leading-tight md:text-[2rem]">
             {p.name}
@@ -138,7 +144,7 @@ function Header({ d }: { d: PlayerDetail }) {
           data-testid="player-compare"
         >
           <ArrowLeftRight aria-hidden className="h-4 w-4" />
-          {t("playerprofile.compare")}
+          {her(t("playerprofile.compare"))}
         </Link>
       </div>
     </header>
@@ -150,6 +156,7 @@ function Header({ d }: { d: PlayerDetail }) {
  * provider says of now (`currentAbsence`, UX-343); nothing when it says nothing: «Apto» is never claimed.
  */
 export function Availability({ d }: { d: PlayerDetail }) {
+  const her = useOfWomen();
   const now = currentAbsence(
     d.absences?.data ?? [],
     d.sidelined?.data ?? [],
@@ -179,7 +186,7 @@ export function Availability({ d }: { d: PlayerDetail }) {
     >
       <p className="font-semibold">
         {ts(`matchsheets.availability.${now.state}`)}
-        {reason ? ` · ${reason}` : null}
+        {reason ? ` · ${her(reason)}` : null}
       </p>
       {when.length > 0 ? (
         <p className="text-caption text-muted-foreground">{when.join(" · ")}</p>
@@ -192,15 +199,16 @@ export function Availability({ d }: { d: PlayerDetail }) {
 /** «Lesiones y bajas» of Trayectoria: every spell on record, newest first (UX-342). */
 export function Injuries({ d }: { d: PlayerDetail }) {
   const [all, setAll] = useState(false);
+  const her = useOfWomen();
   const rows = injuryHistory(d.sidelined?.data ?? []);
-  if (rows.length === 0) return <None text={ts("matchsheets.availability.historyNone")} />;
+  if (rows.length === 0) return <None text={her(ts("matchsheets.availability.historyNone"))} />;
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <>
       <ol className="space-y-2.5" data-testid="player-injuries">
         {shown.map((s, i) => (
           <li key={`${s.start}-${i}`} className="text-sm">
-            <span className="block font-semibold">{injuryLabel(s.type)}</span>
+            <span className="block font-semibold">{her(injuryLabel(s.type) ?? "")}</span>
             <span className="block text-caption text-muted-foreground">
               {s.start && s.end
                 ? ts("matchsheets.availability.range", {
@@ -235,10 +243,11 @@ export function Injuries({ d }: { d: PlayerDetail }) {
 
 /** The four tabs as underlined text across the page, like the club's (on a phone they scroll sideways). */
 function PlayerTabs({ value, onChange }: { value: PlayerTab; onChange: (v: PlayerTab) => void }) {
+  const her = useOfWomen();
   return (
     <ScrollStrip
       role="tablist"
-      aria-label={t("playerprofile.tabsLabel")}
+      aria-label={her(t("playerprofile.tabsLabel"))}
       data-testid="player-tabs"
       wrapperClassName="-mx-4 sm:mx-0"
       className="flex border-b border-border px-4 sm:gap-1 sm:px-0"
@@ -331,15 +340,15 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         ? ["shots", "onTarget"]
         : [];
   const wait = coming.map((key) => ({ key, value: null }));
-  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»; nor how many
-  // matches he played in a league that mostly does not tell who did (UX-385)
+  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero», no «valoración —»
+  // (UX-558); nor how many matches he played in a league that mostly does not tell who did (UX-385)
   const figures: Array<{ key: string; value: string | null }> = [
     ...(s.apps !== null
       ? [
           { key: "apps", value: fmtInt(s.apps) },
           { key: "starts", value: fmtInt(s.starts) },
           { key: "minutes", value: fmtInt(s.minutes) },
-          { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
+          ...(rating !== null ? [{ key: "rating", value: localFixed(rating, 1) }] : []),
         ]
       : []),
     // a goalkeeper's own four (UX-358): his goals and shots would be four zeros
@@ -501,9 +510,9 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const sheets = usePlayerSheetAll(playerId);
   const every = sheets.data?.data ?? null;
   const all = every && isAll(every) && every.matches.length > 0 ? every : null;
-  // without one sheet of the provider among them (UX-379), his minutes and his goals: a chart of shots would be empty
+  // without the provider's sheet of most of them (UX-379, UX-558), his minutes and his goals: a chart of shots would be empty
   const latest = all ? shotPoints(all, n) : null;
-  const shots = latest?.some((p) => p.shots !== null) ? latest : null;
+  const shots = latest && mostSay(latest, (p) => p.shots) ? latest : null;
   // what came to his goal, in place of the shots he does not take (UX-358)
   const goal = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
   const kept = goal?.some((p) => p.saves !== null || p.conceded !== null) ? goal : null;
@@ -898,7 +907,7 @@ function StatsTab({
 }
 
 function Transfers({ d }: { d: PlayerDetail }) {
-  const rows = (d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out);
+  const rows = moves((d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out));
   if (rows.length === 0) return <None text={t("playerprofile.transfersNone")} />;
   return (
     <ol className="space-y-2.5" data-testid="player-transfers">
@@ -1043,27 +1052,29 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       replace: true,
     });
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="player-page">
-      <Header d={d} />
-      <PlayerTabs value={tab} onChange={go} />
-      <div
-        id="player-tab-panel"
-        role="tabpanel"
-        aria-labelledby={`player-tab-${tab}`}
-        data-testid={`player-panel-${tab}`}
-        className="min-w-0"
-      >
-        {tab === "matches" ? (
-          <MatchesTab d={d} playerId={playerId} />
-        ) : tab === "stats" ? (
-          <StatsTab d={d} playerId={playerId} statsV2={statsV2} />
-        ) : tab === "career" ? (
-          <CareerTab d={d} />
-        ) : (
-          <SummaryTab d={d} playerId={playerId} onTab={go} />
-        )}
+    <OfSide side={d.player.team}>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="player-page">
+        <Header d={d} />
+        <PlayerTabs value={tab} onChange={go} />
+        <div
+          id="player-tab-panel"
+          role="tabpanel"
+          aria-labelledby={`player-tab-${tab}`}
+          data-testid={`player-panel-${tab}`}
+          className="min-w-0"
+        >
+          {tab === "matches" ? (
+            <MatchesTab d={d} playerId={playerId} />
+          ) : tab === "stats" ? (
+            <StatsTab d={d} playerId={playerId} statsV2={statsV2} />
+          ) : tab === "career" ? (
+            <CareerTab d={d} />
+          ) : (
+            <SummaryTab d={d} playerId={playerId} onTab={go} />
+          )}
+        </div>
       </div>
-    </div>
+    </OfSide>
   );
 }
 

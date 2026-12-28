@@ -6,6 +6,7 @@ import {
   formSummary,
   heightLabel,
   latestSeasonRows,
+  moves,
   playedMatches,
   ratingOf,
   transferType,
@@ -199,6 +200,30 @@ describe("the provider's words", () => {
     expect(transferType("€ 3.5M")).toBe("fee");
     expect(transferType("N/A")).toBeNull();
     expect(transferType("Transfer")).toBeNull();
+  });
+
+  test("a move written twice within a month is one; a loan of the next season is another (UX-558)", () => {
+    const row = (transfer_date: string | null, type: string | null, to = "Terengganu") => ({
+      transfer_date,
+      type,
+      team_in: to,
+      team_out: "Gangneung City",
+    });
+    expect(moves([row("2025-07-05", "Free agent"), row("2025-07-04", "Free agent")])).toEqual([
+      row("2025-07-04", "Free agent"),
+    ]);
+    // the day it was first written, with what is known of it
+    expect(moves([row("2025-07-20", "€ 3.5M"), row("2025-07-04", "N/A")])).toEqual([
+      row("2025-07-04", "€ 3.5M"),
+    ]);
+    const two = [row("2025-07-04", "Loan"), row("2024-07-01", "Loan")];
+    expect(moves(two)).toEqual(two);
+    const others = [
+      row("2025-07-05", "Free"),
+      row("2025-07-04", "Free", "Selangor"),
+      row(null, null),
+    ];
+    expect(moves(others)).toEqual(others);
   });
 
   test("honours: winner and runner-up only", () => {

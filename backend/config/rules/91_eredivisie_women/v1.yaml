@@ -1,0 +1,91 @@
+# Eurojackpot Vrouwen Eredivisie (provider league 91 «Eredivisie Women», Netherlands), season 2026/27. KNVB: Promotie- en degradatieregeling
+# betaald voetbal vrouwen 2026/'27 (01-08-2026), arts. 1-4; the KNVB's announcement of the pyramid from 2026/27; and Reglement Wedstrijden
+# Betaald Voetbal art. 17, the order of level clubs. Parameters only; the text is not reproduced.
+# 10 clubs that meet three times: 27 rounds, no play-offs. The provider holds the first 18 (90 matches); the last nine come later.
+# The PDFs were read as text through a page reader, which gives the first 120,000 characters of a document: art. 17 comes after them. It is
+# taken from the reading of 21-12-2026 coded for leagues 88 and 89, with the date and the SHA-256 of that day.
+schema: competition-rules/1
+league_id: 91
+competition: Vrouwen Eredivisie
+country: Netherlands
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-27
+  why: none
+  note: "The provider writes no words on the ten places. The 3rd goes to the Women's Europa Cup, which has no word of its own here, so it is not told. The 10th goes down only if the champion of the Eerste Divisie holds the right to come up (art. 2), so it is not told either."
+  tables:
+    - {labels: ["Regular Season"], teams: 10, places: {"1": title, "2": champions_league}}
+sources:
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Promotie- en degradatieregeling betaald voetbal vrouwen seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30191/promotie--en-degradatieregeling-betaald-voetbal-vrouwen-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: "Titel I; arts. 1-4"
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Competitiepiramide betaald vrouwenvoetbal per seizoen 2026/'27
+    url: https://www.knvb.nl/node/71527
+    published: 2026-02-24
+    checked_at: 2026-12-27
+    applies_to: from season 2026/27 (ten clubs, three meetings, no play-offs)
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglementen Betaald Voetbal, juli 2026 - Reglement Wedstrijden Betaald Voetbal
+    url: https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal
+    checked_at: 2026-12-21
+    applies_to: professional football from 2026/27
+    articles: "Reglement Wedstrijden Betaald Voetbal art. 17 (1)-(4)"
+    edition: juli 2026
+    sha256: cac430075bf4ec86a958d706e1c26060bb01a9ce77d74a802ab5a2de94d6ccce
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 8, Netherlands: CH RU N3"
+tournaments:
+  - key: season
+    name: Vrouwen Eredivisie 2026/27
+    phases:
+      - key: league
+        name: Reguliere competitie
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 27
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: playoff, when: complete, note: "RWBV art. 17(4): a deciding match or series"}
+          in_progress:
+            - {criterion: points_lost_fewer, note: "RWBV art. 17(1), during the competition: level on points, the club that has dropped more ranks lower"}
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+          in_progress_fallback: alphabetical
+          h2h: {mode: once}
+          note: "RWBV art. 17(1) while the competition is played and art. 17(4) at its end, as for the men's two divisions."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: UEFA Women's Champions League, note: "art. 1: second qualifying round, the 1st on the champions path and the 2nd on the league path; subject to UEFA's final list"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: UEFA Women's Europa Cup, note: "art. 1: first qualifying round; subject to UEFA's final list"}
+          - {kind: relegation, from: 10, to: 10, conditional: true, target: Vrouwen Eerste Divisie, note: "art. 2: only if a first team wins the Eerste Divisie and its club asked for the right to come up before 15 August 2026; otherwise nobody goes down"}
+        note: "Each pair meets three times. A club whose licence is withdrawn for good during the season is taken out of the table (art. 3)."
+gaps:
+  - topic: relegation
+    reason: "Whether the 10th goes down depends on who wins the Eerste Divisie and on the clubs that asked for the right to come up (art. 2), a list the documents do not print; and a licence withdrawn after the season can save it (art. 4). Never certified from the table."
+  - topic: tiebreak
+    reason: "The women's regulation names RWBV art. 17 only for the pools of the lower divisions; for the Eredivisie it speaks of the table alone. Art. 17 is applied as the general rule of professional football. It does not say how the head-to-head counts between clubs that meet three times: all their matches count here."
+  - topic: format
+    reason: "How the third meetings are arranged (rounds 19 to 27) is not in the documents read, and their matches are not on the provider's calendar yet: until they are, it holds 90 of the 135."

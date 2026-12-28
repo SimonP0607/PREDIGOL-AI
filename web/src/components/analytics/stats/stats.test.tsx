@@ -7,7 +7,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { Probability } from "@/lib/api/v1/types_intelligence";
-import type { MarketProbs, StatsProfile, TeamBody, PlayerBody } from "@/lib/api/v1/types_stats";
+import type {
+  MarketProbs,
+  StatsProfile,
+  TeamBody,
+  PlayerBody,
+  TrendColumn,
+  TrendRow,
+} from "@/lib/api/v1/types_stats";
 import preview from "./fixtures/c13_preview.json";
 import player from "./fixtures/c13_player.json";
 import probs from "./fixtures/c14_match.json";
@@ -15,6 +22,7 @@ import probsPrivate from "./fixtures/c14_match_private.json";
 import { lineWindow } from "@/product/match/stats/lines";
 import { FigurePairs } from "./FigurePairs";
 import { PercentileBars } from "./PercentileBars";
+import { RadarBars } from "./RadarBars";
 import { PulseChart } from "./PulseChart";
 import { numberFrom, roundTicks } from "./axes";
 import { MirrorBins } from "./MirrorBins";
@@ -22,7 +30,7 @@ import { SurvivalCurve } from "./SurvivalCurve";
 import { TrendMatrix, WilsonRow } from "./Trends";
 import { DistributionRow } from "./PositionDistribution";
 import { LastFive, StateBar } from "./SmallCharts";
-import { figValue, goodness, missingText } from "./format";
+import { figValue, goodness, missingText, toldAxes, toldMatrix, unmeasured } from "./format";
 import {
   MarketCard,
   PROBABILITIES_REVIEW,
@@ -78,6 +86,53 @@ describe("C-13 drawn", () => {
     expect(html).not.toContain("truncate");
     expect(html.match(/Local FC: /g)?.length).toBe(2);
     expect(html.match(/Visita FC: /g)?.length).toBe(2);
+  });
+
+  test("a figure or an axis nobody has is not a row of dashes: a league without match figures (UX-557)", () => {
+    const none = { missing_reason: "sin_datos" } as const;
+    const lost = (body: TeamBody, keys: readonly string[]) =>
+      body.figures.map((f) => (keys.includes(f.key) ? { ...f, value: none, percentile: none } : f));
+    const away = profile.entities[1]!.team as TeamBody;
+    const pairs = (h: TeamBody["figures"], a: TeamBody["figures"]) =>
+      renderToStaticMarkup(
+        <FigurePairs
+          keys={["goals_for", "xg_for", "shots_for"]}
+          sides={[
+            { name: "Local FC", color: "red", figures: h },
+            { name: "Visita FC", color: "blue", figures: a },
+          ]}
+        />,
+      );
+    const two = ["xg_for", "shots_for"];
+    expect(pairs(lost(home, two), lost(away, two)).match(/<li/g)).toHaveLength(1);
+    // one of the two has it: the row stays, and says who does not
+    const one = pairs(lost(home, two), lost(away, ["xg_for"]));
+    expect(one.match(/<li/g)).toHaveLength(2);
+    expect(one).toContain("—");
+
+    const without = (body: TeamBody, keys: readonly string[]) => ({
+      axes: body.radar.map((a) => (keys.includes(a.key) ? { ...a, percentile: none } : a)),
+    });
+    const all = ["ataque", "pegada", "volumen", "presencia", "defensa", "disciplina"];
+    expect(toldAxes([without(home, []), without(away, [])])).toEqual(all as never);
+    expect(toldAxes([without(home, all), without(away, ["ataque"])])).toEqual(
+      all.slice(1) as never,
+    );
+    expect(toldAxes([without(home, all), without(away, all)])).toEqual([]);
+    const four = all.slice(2);
+    const radar = renderToStaticMarkup(
+      <RadarBars sides={[{ name: "Local FC", color: "red", ...without(home, four) }]} />,
+    );
+    // two axes are a line and not a shape: the bars, and nothing to choose
+    expect(radar.match(/<li/g)).toHaveLength(2);
+    expect(radar).not.toContain('role="radio');
+    // what the league does not write down, and what is still to come
+    const f = home.figures.find((x) => x.key === "goals_for")!;
+    expect(unmeasured(f)).toBe(false);
+    expect(unmeasured({ ...f, value: none })).toBe(true);
+    expect(unmeasured({ ...f, value: { missing_reason: "sin_cobertura" } } as never)).toBe(true);
+    const short = { missing_reason: "muestra_insuficiente", sample: 2, min_sample: 8 };
+    expect(unmeasured({ ...f, value: short } as never)).toBe(false);
   });
 
   test("the pulse draws the band and keeps a table of its numbers", () => {
@@ -139,6 +194,37 @@ describe("C-13 drawn", () => {
     expect(matrix).toContain("Gana");
     // a least width of 320 px left the last context past the edge of a 360 px phone (UX-465)
     expect(matrix).not.toMatch(/min-w-\[/);
+  });
+
+  test("what repeats is of most of its matches: no row nor column of dashes (UX-559)", () => {
+    const row = (key: string, hits: number, n: number) =>
+      ({ ...home.trends.items[0]!, key, hits, n }) as TrendRow;
+    const columns: TrendColumn[] = [
+      { context: "all", matches: 10, rows: [row("btts", 6, 10), row("corners_over_9_5", 1, 2)] },
+      { context: "away", matches: 6, rows: [row("btts", 4, 6), row("corners_over_9_5", 1, 1)] },
+      { context: "favorite", matches: 0, rows: [] },
+    ];
+    const told = toldMatrix(columns, ["over_2_5", "btts", "corners_over_9_5"]);
+    expect(told.keys).toEqual(["btts"]);
+    expect(told.columns.map((c) => [c.context, c.rows.map((r) => r.key)])).toEqual([
+      ["all", ["btts"]],
+      ["away", ["btts"]],
+    ]);
+    const html = renderToStaticMarkup(<TrendMatrix columns={told.columns} keys={told.keys} />);
+    expect(html).toContain("6/10");
+    expect(html).not.toContain("—");
+    expect(html).not.toMatch(/favorito/i);
+    expect(html).toContain("En casa y fuera");
+    expect(toldMatrix([], ["btts"])).toEqual({ columns: [], keys: [] });
+    // «— · — · 0 de 1»: all of them together do not say it, so one place's single match does not (UX-562)
+    const cards = toldMatrix(
+      [
+        { context: "all", matches: 6, rows: [row("btts", 2, 6), row("cards_over_4_5", 0, 1)] },
+        { context: "away", matches: 2, rows: [row("btts", 0, 2), row("cards_over_4_5", 0, 1)] },
+      ],
+      ["btts", "cards_over_4_5"],
+    );
+    expect(cards.keys).toEqual(["btts"]);
   });
 
   test("a player on the distribution of his position, and his last five", () => {

@@ -117,6 +117,7 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "news_stories",
     "signals_ingest",
     "eve_research",
+    "last_news",
     "source_credibility_shadow",
     "council_reduced_shadow",
     "ai_day_start",

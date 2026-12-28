@@ -17,6 +17,7 @@ import { formatOdds, toNumber } from "@/lib/i18n/format";
 import { live } from "@/lib/api/v1/queries";
 import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
+import { useExchanges } from "@/product/odds/ExchangeRows";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { ChipGroup } from "@/product/picks/Controls";
 import { Card } from "@/product/shared/States";
@@ -268,6 +269,11 @@ function markLineOf(view: MarketView, marks: readonly MarketMarks[] | undefined)
   return markLine(view, marks, labelOf);
 }
 
+/** «Comparar casas»: what each house pays and, under them, the places where people bet with each other (UX-546). */
+function Compared({ view, fixtureId }: { view: MarketView; fixtureId: string }) {
+  return <BooksTable view={view} exchanges={useExchanges(fixtureId)} />;
+}
+
 /** One market open: its prices, what PrediGol says of it, and what is behind (more lines, more scores, every house). */
 function MarketBody({
   view,
@@ -336,7 +342,7 @@ function MarketBody({
           </MoreButton>
         ) : null}
       </div>
-      {books && bookCount > 0 ? <BooksTable view={view} /> : null}
+      {books && bookCount > 0 ? <Compared view={view} fixtureId={fixtureId} /> : null}
     </>
   );
 }

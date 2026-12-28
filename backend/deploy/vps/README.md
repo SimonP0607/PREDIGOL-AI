@@ -272,7 +272,7 @@ la copia `pre-deploy`).
 | Capa | Qué | Retención |
 |---|---|---|
 | PITR (pgBackRest → R2) | WAL continuo (máx. 5 min de retraso) + completa semanal y diferencial diaria, cifrado AES-256 | 4 completas (≈ 4 semanas) |
-| Volcado diario | `pg_dump` leído entero, sha256, recuentos; fuera cifrado con `age` | servidor: 3 días + 2 semanas por omisión (en producción, dos volcados como máximo desde el 25-dic-2026, con la copia en R2 comprobada); R2: 14 días, 8 domingos, 12 primeros de mes (los caduca el cubo, no el servidor) |
+| Volcado diario | `pg_dump` leído entero, sha256 y los recuentos de las tablas clave en su misma foto (OPS-038); fuera cifrado con `age` | servidor: 3 días + 2 semanas por omisión (en producción, dos volcados como máximo desde el 25-dic-2026, con la copia en R2 comprobada); R2: 14 días, 8 domingos, 12 primeros de mes (los caduca el cubo, no el servidor) |
 | RAW | `rclone copy --immutable`: solo añade, nunca modifica ni borra fuera | indefinida |
 | Imágenes del sitio (`media`) | no se copian: el worker las vuelve a bajar solo, en un día y medio (§8) | — |
 

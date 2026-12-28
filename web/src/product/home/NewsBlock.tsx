@@ -18,7 +18,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { TodayNews } from "@/lib/api/v1/types_news";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import { StatusChip } from "@/product/news/NewsCard";
-import { homeNews, summaryLang, told } from "@/product/news/news";
+import { homeNews, levelHelp, summaryLang, told } from "@/product/news/news";
 import { Card, SectionHeader } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
 
@@ -88,7 +88,7 @@ export function NewsBlock({
                   className="block space-y-1 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-                    <StatusChip status={item.status} />
+                    <StatusChip status={item.status} help={levelHelp(item)} />
                     <span className="min-w-0 break-words" data-testid="home-news-match">
                       {t("home.news.match", {
                         home: match.home,

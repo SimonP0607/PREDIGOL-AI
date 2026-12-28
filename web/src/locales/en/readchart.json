@@ -1,5 +1,6 @@
 {
   "thin": "Only {n} matches: take it as an anecdote, not as a trend.",
+  "thinOne": "It is a single match: take it as an anecdote, not as a trend.",
   "words": {
     "better": "better than {pct} % of its league",
     "worse": "worse than {pct} % of its league",
@@ -77,12 +78,14 @@
     "title": "How have his last matches gone?",
     "axis": "Each bar is one match, oldest to newest, with the opponent below. Height is the chosen figure.",
     "read": "{name}, {fig} in his last {n} matches: {values}; on average, {mean}.",
+    "one": "{name}, {fig} in his last match: {values}.",
     "none": "{name}: no {fig} figure in his last matches."
   },
   "minutes": {
     "title": "How many minutes does he play?",
     "axis": "Each bar is the minutes of one match, oldest to newest; darker if he started.",
-    "read": "{name} has started {starts} of {of} matches this season; in the last {k} he played {sum} minutes."
+    "read": "{name} has started {starts} of {of} matches this season; in the last {k} he played {sum} minutes.",
+    "one": "{name} has played one match this season: {sum} minutes."
   },
   "compareRadar": {
     "read": "{a} and {b} differ most in {axis}: {a} is {aWords} and {b}, {bWords}.",

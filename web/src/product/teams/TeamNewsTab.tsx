@@ -2,10 +2,14 @@
  * «Noticias» of a team (UX-511): what the press says of it before its matches, by match - who plays in one list and then the rest, as in the
  * match's own Noticias -, with the rumours folded. It comes from the news feed (GET /news?team=, FBI_NEWS_FEED), which also carries the
  * rival's: only the team's own are shown, each player once. Until UX-511 the tab said that the news «llegarán aquí», with the feed on.
+ *
+ * Over them, while FBI_NEWS_V2 is on, what is said of the team that is of no match (UX-552): who comes, who goes, its coach.
  */
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Newspaper } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { TodayNewsItem } from "@/lib/api/v1/types_news";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -13,7 +17,10 @@ import { t as translate } from "@/lib/i18n";
 import { formatKickoff } from "@/lib/time";
 import { competitionOf, each } from "@/product/news/front";
 import { NewsCard } from "@/product/news/NewsCard";
-import { MatchLine } from "@/product/news/FrontParts";
+import { Block, MatchLine } from "@/product/news/FrontParts";
+import { StoryList } from "@/product/news/StoryParts";
+import { t as ts } from "@/product/news/storyText";
+import { useStoryList } from "@/product/news/useStories";
 import { whoPlays } from "@/product/news/news";
 import { WhoPlays } from "@/product/news/WhoPlays";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -117,8 +124,38 @@ export function TeamNewsView({
   );
 }
 
+/** The stories shown before «Ver más noticias»: under them is who plays the team's next match. */
+const STORIES = 4;
+
+/** The stories of the last thirty days that name the team, the newest first. */
+function TeamStories({ list, now }: { list: ReturnType<typeof useStoryList>; now: number }) {
+  const [all, setAll] = useState(false);
+  if (list.lines.length === 0) return null;
+  const shown = all ? list.lines : list.lines.slice(0, STORIES);
+  const more = shown.length < list.lines.length ? () => setAll(true) : list.more;
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <Block title={ts("stories.title")} testId="team-stories">
+        <StoryList lines={shown} now={now} />
+        {more ? (
+          <button
+            type="button"
+            onClick={more}
+            disabled={list.loading}
+            className={buttonVariants({ variant: "secondary", block: true })}
+            data-testid="team-stories-more"
+          >
+            {ts("stories.older")}
+          </button>
+        ) : null}
+      </Block>
+    </div>
+  );
+}
+
 export function TeamNewsTab({ teamId, name }: { teamId: number; name: string }) {
   const open = useAuth().user?.news_feed === true;
+  const stories = useStoryList({ team: teamId });
   const q = useQuery({
     queryKey: ["v1", "news-feed", "team", teamId],
     queryFn: () => v1.newsFeed({ team: teamId }),
@@ -127,7 +164,7 @@ export function TeamNewsTab({ teamId, name }: { teamId: number; name: string }) 
     staleTime: 5 * 60_000,
   });
   const gone = q.error instanceof LiveApiError && q.error.status === 404;
-  if (open && q.isPending) return <SkeletonCards count={2} />;
+  if (open && (q.isPending || stories.pending)) return <SkeletonCards count={2} />;
   if (q.isError && !gone)
     return (
       <Card>
@@ -135,8 +172,11 @@ export function TeamNewsTab({ teamId, name }: { teamId: number; name: string }) 
       </Card>
     );
   const items = q.data?.data?.items ?? [];
+  const own = <TeamStories list={stories} now={Date.now()} />;
   if (teamNewsByMatch(items, teamId).length === 0)
-    return (
+    return stories.lines.length > 0 ? (
+      own
+    ) : (
       <Card className="p-4">
         <EmptyState
           icon={<Newspaper aria-hidden className="h-5 w-5" />}
@@ -155,5 +195,10 @@ export function TeamNewsTab({ teamId, name }: { teamId: number; name: string }) 
         />
       </Card>
     );
-  return <TeamNewsView items={items} teamId={teamId} />;
+  return (
+    <div className="flex flex-col gap-6">
+      {own}
+      <TeamNewsView items={items} teamId={teamId} />
+    </div>
+  );
 }

@@ -15,6 +15,7 @@ from fbi.competitions import review_calendar as rc
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
 from fbi.competitions import side_division as sd
+from fbi.competitions import zone_words as zw
 from fbi.competitions.confederation import confederation, continent
 
 EXPANSION = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "expansion.yaml").read_text(encoding="utf-8"))
@@ -32,7 +33,7 @@ def entry(league: int) -> sh.CompetitionEntry:
 
 
 def test_every_league_of_the_batch_has_its_sheet_its_rulebook_entry_and_its_dates() -> None:
-    assert len(LEAGUES) == 43 and len(sh.loaded().sheets.competitions) == 243
+    assert len(LEAGUES) == 43 and set(LEAGUES) <= {e.league_id for e in sh.loaded().sheets.competitions}
     coverage = {c.league_id: c for c in rl.Library.read().coverage.competitions}
     dated = {i for r in rc.read().reviews if r.done is None for i in r.leagues}
     for i in LEAGUES:
@@ -41,11 +42,11 @@ def test_every_league_of_the_batch_has_its_sheet_its_rulebook_entry_and_its_date
         assert e.kind == "league" and e.division is not None and e.format is not None and e.organiser and e.note, i
         assert e.source is not None or i == 322, "only Jamaica's league has no site that works"
         assert e.confederation == confederation(e.country) and continent(e.country) is not None, i
-        assert coverage[i].status == "not_coded" and coverage[i].detail and i in dated, i
+        assert coverage[i].detail and i in dated, i  # what each rulebook is waiting for: test_rulebooks_ia610.py
 
 
 def test_no_new_league_takes_the_research_of_the_ones_followed_before() -> None:
-    assert {e.league_id for e in sh.loaded().sheets.competitions if e.research is not None} == set(LEAGUES)
+    assert {e.league_id for e in sh.loaded().sheets.competitions if e.research is not None} >= set(LEAGUES)
     assert all(entry(i).research == "C" and sh.level_for(i) is None for i in LEAGUES)
     assert entry(200).division == 1 and sh.level_for(239) == "A" and sh.level_for(141) == "A" and sh.level_for(43) == "B", "the others keep theirs"
 
@@ -82,17 +83,23 @@ SIZE = {310: 10, 186: 16, 190: 11, 419: 12, 418: 10, 417: 12, 588: 12, 146: 8, 1
         110: 16, 494: 16, 339: 12, 234: 12, 274: 18, 699: 12, 408: 12, 382: 16, 138: 20, 942: 20, 943: 20, 322: 14, 387: 10, 278: 12, 200: 16,
         91: 10, 492: 18, 368: 8, 208: 10, 297: 18, 589: 8, 202: 16, 340: 14}
 TOLD: dict[int, dict[int, tuple[str, str]]] = {
-    310: places((TITLE, 1, 1)), 110: places((TITLE, 1, 1)), 408: places((TITLE, 1, 1)), 382: {},  # they split: the half gives no place
+    408: places((TITLE, 1, 1)),  # it splits: the half gives no place
     186: places(*AFRICA, (DOWN, 14, 16)), 202: places(*AFRICA, (DOWN, 14, 16)), 200: places(*AFRICA, (STAYS, 13, 14), (DOWN, 15, 16)),
     419: places((TITLE, 1, 1), (("europe", "uecl"), 2, 3), (STAYS, 11, 11), (DOWN, 12, 12)),
     418: places((UP, 1, 1), (PLAYS_UP, 2, 2), (STAYS, 9, 9), (DOWN, 10, 10)),
-    417: places((TITLE, 1, 1), (STAYS, 9, 10), (DOWN, 11, 12)), 588: places((DOWN, 11, 12)), 387: places((TITLE, 1, 1), (DOWN, 9, 10)),
-    274: places((TITLE, 1, 1), (ABROAD, 2, 2), (DOWN, 16, 18)), 278: places((CL["AFC"], 1, 1)), 368: places((CL["AFC"], 1, 1)),
+    417: places((TITLE, 1, 1), (STAYS, 9, 10), (DOWN, 11, 12)), 588: places((DOWN, 11, 12)),
+    274: places((TITLE, 1, 1), (ABROAD, 2, 2), (DOWN, 16, 18)), 278: places((CL["AFC"], 1, 1)),
     190: places((NEXT, 1, 6)), 162: places((NEXT, 1, 4)), 370: places((NEXT, 1, 6)), 322: places((NEXT, 1, 6)),
     184: places((UP, 1, 1), (PLAYS_UP, 2, 4), (STAYS, 10, 10)), 208: places((UP, 1, 1), (PLAYS_UP, 2, 2), (DOWN, 10, 10)),
-    297: places((UP, 1, 2), (PLAYS_UP, 3, 6), (DOWN, 16, 18)), 373: places((STAYS, 9, 9), (DOWN, 10, 10)), 142: places((DOWN, 15, 16)),
-    699: places((DOWN, 11, 12)), 435: PRIMERA_FEDERACION, 436: PRIMERA_FEDERACION, 138: SERIE_C, 942: SERIE_C, 943: SERIE_C,
-    492: {}, 589: {}, 146: {}, 494: {}, 339: {}, 234: {}, 91: {}, 340: {},  # not told, or no words at all
+    297: places((UP, 1, 2), (PLAYS_UP, 3, 6), (DOWN, 16, 18)),
+    435: PRIMERA_FEDERACION, 436: PRIMERA_FEDERACION, 138: SERIE_C, 942: SERIE_C, 943: SERIE_C,
+    589: {}, 494: {}, 339: {}, 234: {}, 340: {},  # not told, or no words at all
+    # IA-610: the ones whose rulebook says what each place gives, and not the provider's words
+    110: places((TITLE, 1, 1), (STAYS, 14, 14), (DOWN, 15, 16)), 310: places((TITLE, 1, 1), (STAYS, 9, 9), (DOWN, 10, 10)),
+    382: places((NEXT, 1, 8), (STAYS, 14, 14), (DOWN, 15, 16)), 146: places((TITLE, 1, 1), (NEXT, 2, 4)),
+    142: places((TITLE, 1, 1), (CL["UEFA"], 2, 3), (DOWN, 15, 16)), 91: places((TITLE, 1, 1), (CL["UEFA"], 2, 2)),
+    373: places((TITLE, 1, 1), (("europe", "uecl"), 2, 3), (STAYS, 9, 9), (DOWN, 10, 10)), 368: places((TITLE, 1, 1)), 492: places((TITLE, 1, 1)),
+    387: places((TITLE, 1, 1), (DOWN, 9, 10)), 699: places((UP, 1, 1), (PLAYS_UP, 2, 3), (DOWN, 11, 12)),
 }
 
 
@@ -112,7 +119,8 @@ def test_each_table_tells_only_the_places_its_rules_give(league: int) -> None:
     season, n = season_of(league), SIZE[league]
     conf = confederation(entry(league).country)
     for group, said in REVIEWED_WORDS[season].items():
-        words = dict(said)
+        told = zw.told_table(league, season[1], group, n)
+        words = dict(said) if told is None else zw.words(told, range(1, n + 1))
         rows = [ctx.TableRow(1000 + r, r, 3 * (n - r) + 2, 10, words.get(r)) for r in range(1, n + 1)]
         got = ctx.row_zones(rows, league_season=season, group=group, uefa=conf == "UEFA", confederation=conf, with_places=True)
         assert {team - 1000: zone for team, zone in (got or {}).items()} == TOLD[league], (season, group)

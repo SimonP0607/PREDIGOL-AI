@@ -27,6 +27,7 @@ import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
 import { chosenTab, competitionKind, competitionTabs, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { averageText, noZoneWord } from "./seasonZones";
+import { OfSide } from "@/product/shared/Women";
 
 afterAll(() => setLocale("es"));
 
@@ -351,6 +352,24 @@ describe("the leaders", () => {
     expect(out).not.toContain("Fuente");
   });
 
+  test("a women's league has «Goleadoras» (UX-551)", async () => {
+    const [list] = reference.leaders.data;
+    if (!list) throw new Error("no list");
+    const two: CompetitionReference = {
+      ...reference,
+      leaders: { ...reference.leaders, data: [list, { ...list, kind: "topassists" }] },
+    };
+    const men = await html(<LeadersTab reference={two} />);
+    expect(men).toContain("Goleadores");
+    const women = await html(
+      <OfSide women>
+        <LeadersTab reference={two} />
+      </OfSide>,
+    );
+    expect(women).toContain("Goleadoras");
+    expect(women).not.toContain("Goleadores");
+  });
+
   test("a list counted from the matches says how many, and the goals nobody is named for", async () => {
     const list = reference.leaders.data[0];
     if (!list) throw new Error("no list");
@@ -662,6 +681,20 @@ describe("BE-121 (UX-330): «Fecha X de Y» in the table's head", () => {
     const none = await html(<ProviderTables table={tableWith(null)} />);
     expect(none).not.toContain('data-testid="table-matchday"');
     expect(none).not.toContain("Fecha");
+  });
+
+  test("alone on the page, a table still says of which tournament it is; a league's own table says nothing more (UX-555)", async () => {
+    const done = { current: 22, total: 22, basis: "stage_finished" };
+    const only = (label: string) => {
+      const { tables, ...rest } = tableWith(done) as unknown as { tables: object[] };
+      return { ...rest, tables: [{ ...tables[0], label }] } as unknown as CompetitionTable;
+    };
+    const honduras = await html(<ProviderTables table={only("Primera Division: Apertura")} />);
+    expect(honduras).toContain("Apertura · <span");
+    expect(honduras).toContain("Fase terminada · 22 fechas");
+    const england = await html(<ProviderTables table={only("Premier League")} />);
+    expect(england).not.toContain("Premier League · <span");
+    expect(england).toContain("Fase terminada · 22 fechas");
   });
 
   test("IA-514: a table PrediGol computes says so; any other says nothing of whose it is (UX-401)", async () => {

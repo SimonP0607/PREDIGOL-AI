@@ -1,0 +1,17 @@
+# Points the rules of the league take from a club, Scottish League Two 2026/27 (provider league 184, season 2026) - IA-610.
+schema: competition-decisions/1
+league_id: 184
+season: 2026
+adjustments:
+  - team: 6766
+    points: -5
+    phase: season.league
+    source: https://spfl.co.uk/league/league-two/table
+    decided_on: 2025-08-05
+    evidence: >-
+      Edinburgh City: five points off the 2026/27 table, printed by the SPFL under its own table (read on 27-dic-2026). They are the second
+      part of the deduction for an insolvency event: 15 points in 2025/26, confirmed by the SPFL on 5-aug-2025
+      (https://spfl.co.uk/news/spfl-statement-edinburgh-city-50695) and upheld on appeal on 27-aug-2025
+      (https://spfl.co.uk/news/spfl-statement-edinburgh-city-50750), and 5 in the season after (SPFL Rules E1-E3, read in the edition of
+      June 2026). No decision of its own was found for the 5 points: the date is that of the first part. The provider's table and the
+      SPFL's both give the club 21 points, its results 26.

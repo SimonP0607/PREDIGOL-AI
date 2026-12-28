@@ -48,7 +48,7 @@ def told(outlet: str, *, official: bool = False, **changes: Any) -> g.Told:
 def test_the_instruction_is_the_one_of_the_version_and_the_words_are_one_everywhere() -> None:
     # a change of the instruction is a NEW version: this pin fails until the version's name changes with it
     assert (g.VERSION, hashlib.sha256(g.SYSTEM.encode()).hexdigest()[:12]) == ("news-general-v1", "5dc77f544efc")
-    assert (g.CHECK_VERSION, hashlib.sha256(g.CHECK_SYSTEM.encode()).hexdigest()[:12]) == ("news-general-check-v2", "52c20e2ee319")
+    assert (g.CHECK_VERSION, hashlib.sha256(g.CHECK_SYSTEM.encode()).hexdigest()[:12]) == ("news-general-check-v3", "e4bf125f9fe8")
     assert g.VERSION.startswith(reads.GENERAL_TEXT), "the news page knows the sweep's stories by the version of their text"
     assert sweep.VERSION.startswith(reads.SWEEP) and sweep.STORY_PREFIX.startswith("st-")
     assert get_args(c06.NewsTypeWord) == g.TYPES and get_args(c06.WeightWord) == news_reader.LEVELS
@@ -230,7 +230,10 @@ def test_no_sentence_of_ours_has_quotation_marks(text: str | None, clean: str | 
 @pytest.mark.parametrize(("a", "b", "same"), [
     ("Vinícius Júnior", "Vinicius Jr.", True), ("Vinícius", "Vinícius Júnior", True), ("Emi Buendía", "Emiliano Buendía", True),
     ("T. Palacios", "Tomás Palacios", True), ("Jhon Jader Durán", "Jhon Durán", True), ("Camilo Durán", "Jhon Durán", False),
-    ("Luis Díaz", "Brahim Díaz", False), ("Rodri", "Rodrigo", False), (None, "Rodri", False)])
+    ("Luis Díaz", "Brahim Díaz", False), ("Rodri", "Rodrigo", False), (None, "Rodri", False),
+    # IA-611: one name inside the other, which is how the press of Colombia writes them; a first name alone is nobody
+    ("Santos Borré", "Rafael Santos Borré", True), ("Falcao", "Radamel Falcao García", True), ("Luis Díaz", "Luis Fernando Díaz Marulanda", True),
+    ("Gabriel", "Gabriel Jesus", False), ("James", "James Rodríguez", False), ("Radamel Falcao", "Falcao García", False)])
 def test_two_names_of_one_person(a: str | None, b: str | None, same: bool) -> None:
     assert g.same_person(a, b) is same and g.same_person(b, a) is same
 
@@ -255,8 +258,11 @@ def test_a_rumour_is_never_shown_as_a_fact() -> None:
     assert nobody is not None and nobody.headline.endswith(", según la prensa") and str(nobody.headline_en).endswith(", according to press reports")
     vague = g.shown_words(entry(**{**rumour, "claim": "El Real Madrid escucha ofertas por Vinícius para enero."}, credited_to="prensa española"))
     assert vague is not None and vague.claim == "El Real Madrid escucha ofertas por Vinícius para enero, según la prensa."
-    fact = g.shown_words(entry(**{**rumour, "stated_as": "reported"}, credited_to="Sky Sports"))
+    sure = {**rumour, "stated_as": "reported", "claim": "El Real Madrid escucha ofertas por Vinícius para enero."}
+    fact = g.shown_words(entry(**sure, credited_to="Sky Sports"))
     assert fact is not None and fact.headline == rumour["headline"], "what a page gives as a fact is told as the story's certainty says"
+    doubted = g.shown_words(entry(**{**rumour, "stated_as": "reported"}, credited_to="Sky Sports"))
+    assert doubted is not None and doubted.headline == rumour["headline"] + ", según Sky Sports", "unless our own sentence doubts it (IA-611)"
     long = entry(**{**rumour, "headline": "El Arsenal vuelve a por Vinícius " + "y el Madrid abre la puerta " * 4}, credited_to="Sky Sports")
     assert g.shown_words(long) is None and g.leading([g.Told("a", long)]) is None, "one that does not fit with who tells it is not shown"
 

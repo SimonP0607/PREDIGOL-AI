@@ -17,6 +17,7 @@ import type {
   FormatPlace,
   FormatStep,
   FormatTable,
+  FormatVia,
 } from "@/lib/api/v1/types_competition_format";
 import { setLocale } from "@/lib/i18n";
 import { FormatTab } from "./FormatTab";
@@ -725,6 +726,35 @@ describe("the tab", () => {
     expect(out).toContain("Organiza</dt>");
   });
 
+  test("what it leads to and PrediGol does not follow goes by its name in the page's language (UX-556)", async () => {
+    const to = (via: FormatVia, name: string) => ({
+      via,
+      competition: { id: null, name, country: null },
+    });
+    const data = format([table(["Regular Season"])], {
+      links: [
+        to("winner", "Algerian Super Cup"),
+        to("winner", "Superpuchar Polski"),
+        to("qualification", "UEFA Women's Europa Cup"),
+        to("relegation", "Cypriot Second Division"),
+        to("relegation", "Regionalliga"),
+      ],
+    });
+    const es = await html(data);
+    for (const name of [
+      "Supercopa de Argelia",
+      "Supercopa de Polonia",
+      "Copa de Europa femenina de la UEFA",
+      "Segunda División",
+      "Regionalliga",
+    ])
+      expect(es).toContain(`>${name}</span>`);
+    setLocale("en");
+    const en = await html(data);
+    expect(en).toContain(">Algerian Super Cup</span>");
+    expect(en).toContain(">Polish Super Cup</span>");
+  });
+
   test("a season opened before its regulation is read says so, and its changes are still to come", async () => {
     const out = await html(
       format([table(["Regular Season"])], {
@@ -746,6 +776,42 @@ describe("the tab", () => {
     expect(out).toContain("Según la prensa");
     expect(out).toContain("deportesrcn.com");
     expect(out.match(/Según la prensa/g)).toHaveLength(1);
+  });
+
+  test("on an English page, what changes and the other documents in English; in Spanish, and saying so, where there is no other (UX-553)", async () => {
+    const data = format([table(["Regular Season"])], {
+      changes: [
+        {
+          season: 2026,
+          text: "Pasa de 20 a 18 clubes.",
+          text_en: "It goes from 20 clubs to 18.",
+          official: true,
+          url: null,
+        },
+        { season: 2027, text: "Vuelven los clásicos.", official: true, url: null },
+      ],
+      documents: [
+        {
+          title: "Calendario de la temporada",
+          title_en: "Calendar of the season",
+          publisher: "Liga",
+          url: "https://liga.example/c.pdf",
+          read_on: null,
+        },
+      ],
+    });
+    const es = await html(data);
+    expect(es).toContain("Pasa de 20 a 18 clubes.");
+    expect(es).toContain("Calendario de la temporada");
+    expect(es).not.toContain("(en español)");
+    setLocale("en");
+    const en = await html(data);
+    expect(en).toContain("What changed in 2026</");
+    expect(en).toContain("It goes from 20 clubs to 18.");
+    expect(en).toContain("Calendar of the season");
+    expect(en).not.toContain("20 a 18");
+    expect(en.match(/lang="es"/g)).toHaveLength(1);
+    expect(en).toContain("(in Spanish)");
   });
 
   test("with only the sheet: its page as the source, and no list of tie-breakers", async () => {

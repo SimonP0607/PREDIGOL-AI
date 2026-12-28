@@ -37,10 +37,17 @@ reviews:
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
-    leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138, 942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
-    title: "Las 43 ligas de la primera tanda"
-    read: "Con sus partidos ya en el sistema: ver que las rondas y las tablas son las de su ficha; leer las zonas de Bangladés, Hong Kong, el Championship de Indonesia, la Liga Femenil BBVA y la segunda de Chequia cuando tengan tabla de esta temporada; y escribir como datos el reglamento de las que lo publican (Albania, Chequia, Guatemala, Indonesia, Liga F, Primera Federación, Serie C, Singapur y Vietnam)."
-    known: "Fichas y zonas leídas el 27-dic-2026 (IA-605). Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica; cuántos bajan en Hong Kong y Malasia; con qué tabla baja uno en El Salvador; la serie final de la A-League femenina."
+    leagues: [186, 417, 398, 588, 494, 408, 322, 380, 278, 202, 673, 162, 234, 339, 370, 340, 589, 200]
+    title: "Las 18 de la primera tanda sin reglamento activo"
+    read: "Las siete escritas en sombra: ver si el proveedor ya corrigió lo que las separa de su tabla (Costa Rica, Guatemala, El Salvador, Honduras y Taiwán), si llegaron los partidos de Vietnam, y la circular de descensos de Marruecos. Las once sin documento: volver a buscarlo. Y leer las zonas de Bangladés, Hong Kong y la Liga Femenil BBVA cuando tengan tabla de esta temporada."
+    known: "Leído el 27-dic-2026 (IA-610): 25 de las 43 tienen su reglamento activo. Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática. Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica, y cuántos bajan en Hong Kong y Malasia."
+  - id: tanda-2-mercados-de-prediccion
+    since: 2026-12-31
+    before: 2027-01-12
+    leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
+    title: "Las 28 de la segunda tanda"
+    read: "Con sus partidos ya en el sistema: ver que las rondas son las de su ficha; el reglamento del Mineiro 2027 (cuántos bajan y cómo se desempata); qué decide un empate en los cuartos de la Players Cup femenina (13 de enero), y las fases que faltan de Aruba."
+    known: "Fichas leídas el 27-dic-2026 (IA-606). Muchas reglas de empate son las de 2025-26: semifinales y final de Grecia y Serbia, final de la Coppa Italia Serie C, ASEAN y Bangladés."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31
@@ -49,6 +56,13 @@ reviews:
     read: "El acta oficial de la final del 1 de enero (partido 87, m87.pdf): si dice prórroga y penales, como las 86 anteriores, escribirlo en la final del reglamento."
     known: "Kashima - Gamba Osaka, en el Estadio Nacional de Tokio. Las 86 actas, hasta semifinales, dan 90 minutos, prórroga de 30 y penales; ningún documento lo dice de la final (JFA, leído el 27-dic-2026)."
     where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m87.pdf"]
+  - id: tanda-3-mercados-de-prediccion
+    since: 2027-01-03
+    before: 2027-01-22
+    leagues: [131, 116, 75, 259, 171, 170, 1095, 866, 489, 1130, 329, 246, 1087, 327, 164, 491, 367, 974, 497, 389, 365, 362, 885, 104, 501, 1232, 563, 564, 369]
+    title: "Las 29 de la tercera tanda"
+    read: "Con sus datos ya en el sistema: ver que la edición que se muestra es la de su ficha y poner al día las zonas de las tablas de 2027 que ya estén. El reglamento de 2027 de la Primera B Metropolitana (qué puestos juegan las dos promociones y cuántos equipos son) y las primeras rondas de la Suomen Cup."
+    known: "Fichas leídas el 27-dic-2026 (IA-607). La Primera B 2027 ya está en el sistema con 23 equipos y tres descensos, uno por promoción; sin reglamento que lo diga, sus zonas no se cuentan."
   - id: supercopas-enero-2027
     since: 2027-01-05
     before: 2027-01-19
@@ -57,6 +71,13 @@ reviews:
     read: "Los reglamentos de la Supercopa de Chile (19 y 20 de enero), la Superliga de Colombia, la Supercopa Uruguaya y la Supercopa do Brasil (24 de enero) y la Recopa (18 y 25 de febrero): partidos por cruce y qué decide un empate; escribir sus archivos de reglas."
     known: "Recopa: Boca de local el jueves 18 de febrero y Palmeiras el 25 (CONMEBOL, 17-dic-2026; el proveedor aún muestra 17 y 24); el reglamento de 2026 se aprobó en enero. Supercopa do Brasil: Flamengo - Palmeiras, partido único, 24 de enero (CBF). Supercopa Uruguaya: Peñarol - Wanderers, partido único, miércoles 20 de enero (la diaria, El Observador y ESPN; el proveedor aún muestra el 24). Supercopa de Chile: semifinales el 19 y el 20 y final el 24, todo a partido único; la sede de Coquimbo seguía en revisión el 21-dic (prensa)."
     where: ["https://www.conmebol.com/reglamentos-de-competiciones/", "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/", "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"]
+  - id: tanda-4-mercados-de-prediccion
+    since: 2027-01-06
+    before: 2027-02-12
+    leagues: [24, 28, 1189, 960, 1083, 880, 743, 666, 913, 8, 920, 1164]
+    title: "Las 12 de la cuarta tanda"
+    read: "Con sus partidos ya en el sistema: las tres plazas que faltan del Mundial femenino (26 de febrero, en Rabat), el calendario de la clasificación a la Eurocopa 2028 y los amistosos femeninos de la primera ventana."
+    known: "Fichas leídas el 27-dic-2026 (IA-607). La Finalissima de 2026 se canceló. El torneo femenino de la ASEAN de julio de 2026 es otro, la AFF Women's Cup."
   - id: panama-clausura-2027
     since: 2027-01-07
     before: 2027-01-15
@@ -165,6 +186,18 @@ reviews:
     title: "Grecia, Rumanía, India y copas de Egipto: buscar otra vez su reglamento"
     read: "Volver a buscar el documento oficial de la temporada 2026/27 de la Super League griega y de la segunda división de la India: en diciembre no había ninguno publicado. El de Rumanía (sus desempates y la mitad de los puntos salen hoy de la prensa y de sus tablas de tres temporadas) y el de la ISL (qué decide un empate en los play-offs y si baja el último), para completar lo que su página no dice. Los de la segunda y la Copa de Egipto se leyeron en copias escaneadas de un medio y siguen en sombra (a la Copa le faltan cuartos y semifinales)."
     known: "Rumanía y la ISL tienen reglamento v1 desde el 22-dic-2026, escrito con la página oficial de cada liga. Grecia: la asamblea del 15-jul-2026 aprobó su reglamento, que no está publicado; por la prensa, play-offs 1-4 y 5-8 (estos con los puntos a la mitad) y play-outs 9-14, y bajan dos."
+  - id: tanda-3-febrero-2027
+    since: 2027-01-25
+    before: 2027-02-19
+    leagues: [259, 1130, 362, 327, 489, 329, 365, 367, 389, 170]
+    title: "Las que empiezan entre febrero y marzo"
+    read: "Reglamento, equipos y calendario de 2027 de cada una, y sus zonas en la tabla nueva. En Georgia, el fallo sobre el Dinamo Batumi, que mueve las plazas europeas. En Letonia, el recurso de Riga FC por los tres puntos. En China, qué puestos bajan."
+  - id: tanda-2-febrero-2027
+    since: 2027-01-26
+    before: 2027-02-09
+    leagues: [629, 697, 1191, 1039, 871, 384, 811, 1049, 298, 420, 732, 375, 891]
+    title: "Copas de la segunda tanda: cuartos y semifinales"
+    read: "Qué se publicó de los cuartos, las semifinales y las finales: fechas, sedes y qué decide un empate. En Israel, si los cuartos de la Copa del Estado son a uno o a dos partidos."
   - id: oceania-2027
     since: 2027-01-27
     before: 2027-02-05
@@ -262,13 +295,25 @@ reviews:
     before: 2027-03-15
     leagues: [146, 382, 494, 588, 190, 398]
     title: "Bélgica femenina, Israel, Grecia, Myanmar, Australia y Bangladés"
-    read: "Si se publicó cómo se juega el final de la temporada: los play-offs de Bélgica, la segunda fase y la permanencia de la Liga Leumit, la serie final de la A-League femenina y las fechas que faltan de Myanmar y Bangladés."
+    read: "Que las rondas del proveedor sean las del reglamento en los play-offs de Bélgica, la segunda fase de la Liga Leumit y la serie final de la A-League femenina; si se publicó el final de la temporada en Grecia, y las fechas que faltan de Myanmar y Bangladés."
+  - id: tanda-3-marzo-2027
+    since: 2027-03-01
+    before: 2027-03-26
+    leagues: [1232, 116, 171, 1087, 104, 563, 564, 75, 491, 164, 1095]
+    title: "Las que empiezan entre marzo y abril"
+    read: "Reglamento, equipos y calendario de 2027 de cada una, y sus zonas en la tabla nueva. En Bielorrusia, dónde juegan sus clubes las copas europeas. En Perú, si hay Copa de la Liga en 2027."
   - id: nordicos-2027
     since: 2027-03-08
     before: 2027-03-27
     leagues: [103, 113, 114, 549, 244]
     title: "Noruega, Suecia y Finlandia 2027"
     read: "Los reglamentos de 2027 de Eliteserien, Allsvenskan, Superettan, Damallsvenskan y Veikkausliiga; escribirlos con sus fichas y sus zonas."
+  - id: tanda-2-abril-2027
+    since: 2027-03-08
+    before: 2027-04-05
+    leagues: [720, 1129, 702, 703, 1254, 680, 199, 1171]
+    title: "Copas y juveniles de la segunda tanda: el final"
+    read: "La Copa del Emir de Kuwait, las semifinales del Campeonato de Clubes de la ASEAN, los play-offs de la Premier League 2 y de la Professional Development League, y las semifinales de Eslovaquia, Grecia y la Coppa Italia femenina."
   - id: finales-de-liga-2027
     since: 2027-03-15
     before: 2027-04-02
@@ -304,6 +349,12 @@ reviews:
     read: "El reglamento de la Copa 2027 de la DIMAYOR; escribir la v2 con los grupos y las llaves de 2027."
     known: "El de 2026 se publicó el 13 de abril y la Copa empezó el 7 de mayo."
     where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento"]
+  - id: tanda-3-abril-2027
+    since: 2027-04-05
+    before: 2027-04-28
+    leagues: [974, 501]
+    title: "Supercopa de la Serie C y Copa Paraguay"
+    read: "Fechas y reglamento del triangular de campeones de la Serie C (mayo) y de la Copa Paraguay de 2027."
   - id: zonas-norte-2027
     since: 2027-04-12
     before: 2027-04-20
@@ -330,6 +381,12 @@ reviews:
     title: "Copa de Corea: cuartos, semifinales y final"
     read: "El sorteo y las rondas del proveedor desde los cuartos (19 y 26 de mayo y 5 de junio de 2027) frente al reglamento escrito."
     where: ["https://www.kfa.or.kr/"]
+  - id: selecciones-femeninas-2027
+    since: 2027-05-03
+    before: 2027-06-10
+    leagues: [8, 1189, 666]
+    title: "Mundial femenino y selecciones femeninas"
+    read: "El reglamento del Mundial de Brasil (desempates, prórroga y penales), las 32 selecciones y el calendario; la sede y las fechas del campeonato femenino de la ASEAN."
   - id: leagues-cup-2027
     since: 2027-06-08
     before: 2027-08-03
@@ -358,6 +415,12 @@ reviews:
     leagues: [262, 263]
     title: "México 2027/28"
     read: "El reglamento de la Liga MX y de la Liga de Expansión para el Apertura 2027; escribir las versiones nuevas."
+  - id: tanda-3-verano-2027
+    since: 2027-06-21
+    before: 2027-08-05
+    leagues: [866, 369, 497, 1164, 885]
+    title: "Las que cambian de calendario y las del verano"
+    read: "Uzbekistán y la Japan Football League en 2027/28: equipos, descensos y ascensos. El partido de las estrellas de la MLS, la Campeones Cup (qué campeón de la MLS la juega) y la Champions League femenina de la CAF."
   - id: europa-2027-28-a
     since: 2027-07-05
     before: 2027-07-30
@@ -388,6 +451,12 @@ reviews:
     leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138, 942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
     title: "La primera tanda en 2027/28"
     read: "Los reglamentos de 2027/28 de las 43 ligas de la primera tanda: equipos, formato, plazas y desempates."
+  - id: tanda-2-2027-28
+    since: 2027-07-12
+    before: 2027-08-20
+    leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
+    title: "La segunda tanda en 2027/28"
+    read: "Los reglamentos y las fechas de 2027/28 de las 28 de la segunda tanda: formato, partidos por cruce y qué decide un empate."
   - id: copas-2027-28
     since: 2027-07-19
     before: 2027-08-14
@@ -406,3 +475,9 @@ reviews:
     leagues: [1, 4, 9, 15, 29, 30, 31, 32, 33, 34, 37]
     title: "Mundial 2030, Eurocopa 2028, Copa América 2028 y Mundial de Clubes 2029"
     read: "Si la FIFA y las confederaciones ya publicaron el formato y las fechas de sus próximas ediciones y de sus clasificaciones; poner al día las fichas."
+  - id: selecciones-2027-28
+    since: 2027-10-04
+    before: 2027-12-31
+    leagues: [1083, 743, 24, 28, 913, 920]
+    title: "Las ediciones que vienen de los torneos de selecciones"
+    read: "Qué se ha publicado de la clasificación a la Eurocopa femenina de 2029, de los campeonatos de la ASEAN y de la SAFF, del Mundial sub-20 femenino de 2028 y de una nueva Finalissima."

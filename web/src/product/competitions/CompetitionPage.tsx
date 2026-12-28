@@ -37,7 +37,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
-import { stageLabel, tableLabel } from "@/product/shared/rounds";
+import { ofTournament, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import {
   Card,
@@ -64,6 +64,8 @@ import { matchdayText } from "./matchday";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
 import { t } from "./text";
+import { genderOf } from "@/product/matches/facets";
+import { OfSide, useOfWomen } from "@/product/shared/Women";
 
 const NO_TEAMS: ReadonlySet<number> = new Set();
 
@@ -138,7 +140,9 @@ export function ProviderTables({
         const label = all.some((x) => x !== tb && tableLabel(x.label) === named)
           ? t("competitions.table.groupLabel", { table: named, n: i + 1, count: all.length })
           : named;
-        const head = all.length > 1 ? label : null;
+        // alone on the page, a table still says of which tournament it is: a finished «Apertura» read as the whole season (UX-555)
+        const head =
+          all.length > 1 || (sections.length === 1 && ofTournament(tb.label)) ? label : null;
         // UX-363: what each place gives, as a club's page and a match already mark it - by the season's rules when they were read
         const reviewed = tb.zones_reviewed === true;
         return (
@@ -330,6 +334,7 @@ const LEADER_KINDS: readonly LeaderListName[] = [
 export function LeadersTab({ reference }: { reference: CompetitionReference }) {
   // «Jugadores» (UX-339), with the shots, key passes, dribbles and rating PrediGol computes: one tap away while it is on
   const { playersHub } = useUxFixSwitches();
+  const her = useOfWomen();
   const lists = reference.leaders.status === "ok" ? reference.leaders.data : [];
   const kinds = LEADER_KINDS.filter((k) => lists.some((l) => l.kind === k && l.rows.length > 0));
   const [kind, setKind] = useState<LeaderListName | null>(null);
@@ -356,7 +361,10 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
             onChange={setKind}
             label={t("competitions.leaders.choose")}
             testId="leader-kinds"
-            options={kinds.map((k) => ({ value: k, label: t(`competitions.leaders.kind.${k}`) }))}
+            options={kinds.map((k) => ({
+              value: k,
+              label: her(t(`competitions.leaders.kind.${k}`)),
+            }))}
           />
         </div>
       ) : null}
@@ -541,7 +549,9 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         {tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
         ) : tab === "leaders" && ref ? (
-          <LeadersTab reference={ref} />
+          <OfSide women={genderOf(c) === "women"}>
+            <LeadersTab reference={ref} />
+          </OfSide>
         ) : tab === "format" ? (
           format.data?.data ? (
             <FormatTab data={format.data.data} supercup={c.type === "supercup"} />

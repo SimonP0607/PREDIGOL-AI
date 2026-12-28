@@ -170,12 +170,6 @@ describe("«cuota justa» means the market's fair price on every reader's screen
   test("the model's 1/p is «cuota según PrediGol» wherever a reader sees it", () => {
     expect(translate("match.analysis.figure.fair", undefined, "es")).toBe("Cuota según PrediGol");
     expect(translate("match.analysis.figure.fair", undefined, "en")).toBe("PrediGol's odds");
-    expect(translate("match.priceStatus.model", undefined, "es")).toContain(
-      "cuota según PrediGol {fair}",
-    );
-    expect(translate("match.priceStatus.model", undefined, "en")).toContain(
-      "PrediGol's odds {fair}",
-    );
     expect(translate("match.forecast.admin.fairOdds", undefined, "es")).toBe(
       "cuota según PrediGol {odds}",
     );

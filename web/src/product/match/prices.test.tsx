@@ -5,7 +5,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LiveOdds, PriceRow } from "./prices";
+import { phaseCtx } from "./phaseFixtures";
+import { LiveOdds, PriceRow, PriceStatusNotes } from "./prices";
 import type { LivePrice } from "./model";
 import type { BestPrice } from "./model";
 
@@ -85,5 +86,45 @@ describe("in-play prices (UX-275)", () => {
   test("a withdrawn price says so", () => {
     const html = renderToStaticMarkup(<LiveOdds price={null} />);
     expect(html).not.toContain('data-state="suspended"');
+  });
+});
+
+describe("a market no bookmaker prices (UX-555)", () => {
+  const watched = (market_key: string, line: string, selection: string) => ({
+    market_key,
+    line,
+    status: "PRICE_UNAVAILABLE" as const,
+    bookmakers: 0,
+    last_capture: null,
+    model_view: {
+      status: "MODEL_INTERESTING_NO_PRICE" as const,
+      selection,
+      probability: "0.5300",
+      fair_odds: "1.90",
+      min_odds: "3.39",
+      model: "dixon_coles",
+      rule_version: "no-price-watch-v1",
+      evaluation_mode: true,
+      data_cutoff_ts: "2026-12-27T22:24:00Z",
+    },
+  });
+
+  test("says why, and no number: PrediGol's is the match's forecast, and this one contradicted it", () => {
+    const ctx = {
+      ...phaseCtx("scheduled"),
+      priceStatus: [watched("1X2", "0", "Away"), watched("OU", "2.5", "Under")],
+    };
+    const html = renderToStaticMarkup(<PriceStatusNotes ctx={ctx} />);
+    expect(html.match(/Ninguna casa cotiza este mercado por ahora\./g)).toHaveLength(2);
+    expect(html).toContain("Más/Menos 2,5 goles");
+    expect(html).not.toMatch(/53|1,90|3,39|PrediGol/);
+  });
+
+  test("with a price on show there is nothing to say", () => {
+    expect(
+      renderToStaticMarkup(
+        <PriceStatusNotes ctx={{ ...phaseCtx("scheduled"), priceStatus: [] }} />,
+      ),
+    ).toBe("");
   });
 });

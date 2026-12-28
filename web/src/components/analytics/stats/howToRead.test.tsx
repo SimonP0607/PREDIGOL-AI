@@ -38,6 +38,7 @@ import {
   xgReading,
   xgPoint,
 } from "./howToRead";
+import { banded } from "./format";
 import { PercentileBars } from "./PercentileBars";
 import { RadarBars } from "./RadarBars";
 import { XgLine } from "./SmallCharts";
@@ -178,6 +179,13 @@ describe("the sentences of the team's charts come from the contract", () => {
 
   test("the trends name what differs most from the league, with its sample", () => {
     setLocale("es");
+    // one match of the ten, or two as favourite, do not stand out: «en el 100 % de sus 1 partidos» (UX-559)
+    const one = { ...body.trends.items[0]!, key: "corners_over_9_5", hits: 1, n: 1, pct: 100 };
+    const far = { ...one, league_pct: 22, deviation_pts: 78 };
+    expect(trendsReading(name, [far], 10)).toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 4 }], 4)).toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 5 }], 10)).not.toBeNull();
+    expect(trendsReading(name, [{ ...far, n: 5 }], 16)).toBeNull();
     const r = trendsReading(name, body.trends.items, body.record.matches);
     if (r)
       expect(r.sentence).toMatch(
@@ -203,7 +211,7 @@ describe("the sentences of a player's charts and of the comparisons", () => {
   test("few minutes played are said to be an anecdote", () => {
     setLocale("es");
     const r = playerReading({ ...pl, nineties: 1.2, min_nineties: 5 }, "medio");
-    expect(r.sentence).toContain("Pocos minutos jugados (1 partidos completos)");
+    expect(r.sentence).toContain("Pocos minutos jugados (1 partido completo)");
     expect(r.n).toBeLessThan(r.minSample);
   });
 
@@ -213,6 +221,52 @@ describe("the sentences of a player's charts and of the comparisons", () => {
     const r = lastFiveReading(pl.player.name, pl.last5, metric);
     expect(r.sentence).toContain(pl.player.name);
     expect(r.sentence).toMatch(/de media, [\d,]+/);
+  });
+
+  test("one match is said of one, and with nothing to say there is no anecdote (UX-562)", () => {
+    setLocale("es");
+    const strip = [
+      { ...pl.last5[0]!, values: [{ key: "goals", value: 2 }] },
+    ] as unknown as PlayerBody["last5"];
+    expect(lastFiveReading("Careca", strip, "goals").sentence).toBe(
+      "Careca, goles en su último partido: 2. Es un solo partido: tómalo como una anécdota, no como una tendencia.",
+    );
+    const none = [
+      { ...pl.last5[0]!, values: [{ key: "goals", value: { missing_reason: "sin_datos" } }] },
+    ] as unknown as PlayerBody["last5"];
+    expect(lastFiveReading("Careca", none, "goals").sentence).toBe(
+      "Careca: no hay cifra de goles en sus últimos partidos.",
+    );
+    const single = {
+      ...pl,
+      appearances: 1,
+      starts: 1,
+      recent_minutes: [{ ...pl.recent_minutes[0]!, minutes: 54 }],
+    };
+    expect(minutesReading(single).sentence).toStartWith(
+      `${pl.player.name} ha jugado un partido en la temporada: 54 minutos.`,
+    );
+    const apart = {
+      ...pl,
+      nineties: 0.6,
+      min_nineties: 5,
+      figures: pl.figures.map((f) => ({
+        ...f,
+        percentile: { missing_reason: "muestra_insuficiente" },
+        distribution: { missing_reason: "muestra_insuficiente" },
+      })),
+    } as unknown as PlayerBody;
+    const r = playerReading(apart, "delantero");
+    expect(r.sentence).toBe(
+      `${pl.player.name}: todavía no hay cifras suficientes para compararlo con los de su puesto.`,
+    );
+    // under the minimum it is still told to be few («Pocos partidos»)
+    expect(r.n < r.minSample).toBe(true);
+    expect(comparePlayersReading(apart, apart).sentence).toEndWith(
+      "todavía no hay cifras suficientes para compararlos.",
+    );
+    expect(banded(apart.figures)).toEqual([]);
+    expect(banded(pl.figures).length).toBeGreaterThan(0);
   });
 
   test("minutes: starts of appearances and the sum of the last ones", () => {

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Card } from "./States";
 import {
   groupUnavailable,
+  inSentence,
   listText,
   type AvailabilityStep,
   type Unavailable,
@@ -167,8 +168,15 @@ export function ThinSample({
           </div>
           <p className="mt-1 text-small text-foreground-soft">
             {hasMin
-              ? t("availability.thin.body", { subject, n: localInt(n), min: localInt(min) })
-              : t("availability.thin.bodyCount", { subject, n: localInt(n) })}
+              ? t("availability.thin.body", {
+                  subject: inSentence(subject),
+                  n: localInt(n),
+                  min: localInt(min),
+                })
+              : t(n === 1 ? "availability.thin.bodyOne" : "availability.thin.bodyCount", {
+                  subject: inSentence(subject),
+                  n: localInt(n),
+                })}
           </p>
         </div>
       </div>

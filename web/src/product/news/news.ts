@@ -19,6 +19,7 @@ import type {
   NewsType,
   TodayNewsItem,
 } from "@/lib/api/v1/types_news";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 /** The kinds whose label depends on what is asserted (an absence, a doubt, a return, a starter). */
 const BY_ASSERTION: ReadonlySet<NewsKind> = new Set(["injury", "suspension", "doubtful", "lineup"]);
@@ -182,6 +183,20 @@ export function statusHelp(status: NewsStatus): string {
   return t(`match.news.status.${status}.help`);
 }
 
+/** What confirms an item (IA-589, UX-539): «por una fuente oficial». Null for one that is not confirmed, or that does not tell. */
+export function confirmedBy(item: NewsItem): string | null {
+  return item.status === "CONFIRMED" && item.confirmed_by
+    ? t(`match.news.confirmedBy.${item.confirmed_by}`)
+    : null;
+}
+
+/** What its level rests on: of a confirmed item, the one thing that confirms it instead of the three that could. */
+export function levelHelp(item: NewsItem): string {
+  return item.status === "CONFIRMED" && item.confirmed_by
+    ? t(`match.news.confirmedWhy.${item.confirmed_by}`)
+    : statusHelp(item.status);
+}
+
 /** «sport.es · medio de comunicación». */
 export function sourceLine(source: NewsSource): string {
   return `${source.name} · ${t(`match.news.tier.${source.tier}`)}`;
@@ -282,10 +297,11 @@ export function summary(item: Pick<NewsItem, "player" | "team">, claim: NewsClai
   const source = claim.sources[0]?.name ?? t("match.news.someSource");
   const person = item.player ? who(item) : null;
   if (person) return t(`match.news.fallback.${claim.assertion}.player`, { who: person, source });
-  return t(`match.news.fallback.${claim.assertion}.team`, {
-    team: item.team?.name ?? t("match.news.theTeam"),
-    source,
-  });
+  const team = item.team?.name ?? t("match.news.theTeam");
+  return ofWomen(
+    t(`match.news.fallback.${claim.assertion}.team`, { team, source }),
+    womenSide(team),
+  );
 }
 
 /** The language of the summary shown, for its element: Spanish unless it is the English translation or the card's own words. */

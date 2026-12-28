@@ -37,7 +37,9 @@ const OUTLETS: ReadonlySet<NewsTier> = new Set<NewsTier>(["media", "journalist"]
  * squad list of the match confirms it (IA-554). Without saying so its page read «Confirmado… Ninguna es oficial.» (UX-480).
  */
 export function confirmedByList(item: NewsItem): boolean {
-  if (item.status !== "CONFIRMED" || officialCount(item) > 0) return false;
+  if (item.status !== "CONFIRMED") return false;
+  if (item.confirmed_by) return item.confirmed_by === "list"; // the server says it since IA-589
+  if (officialCount(item) > 0) return false;
   return distinctSources(item).filter((s) => OUTLETS.has(s.tier)).length < 2;
 }
 

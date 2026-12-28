@@ -147,8 +147,8 @@
         }
       },
       {
-        "version": "2026-12-27-v2",
-        "date": "2026-12-27",
+        "version": "2026-12-28-v1",
+        "date": "2026-12-28",
         "draft": false,
         "material": false,
         "changes": {
@@ -156,13 +156,13 @@
           "en": "Telegram is added, for whoever links their account or writes to PrediGol's bot. Nothing changes for anyone else: there is nothing to accept again."
         },
         "sha256": {
-          "es": "fd4cfffc2fa5698e5b084695c93875f00755efb36139994c4045be759dfcc271",
-          "en": "c11070a57772f94be72b27642a7bded79089628ed6914cce145ff458900098cc"
+          "es": "c95a4facaa24a42ee2c70b813dfffd0e0128cdae0cff31bc43a567fbc7c89709",
+          "en": "023109118f8edfd3f567564b0f28c5ee50bffed5a7f1dc6815347f8276bbb22c"
         }
       },
       {
-        "version": "2026-12-27-v3",
-        "date": "2026-12-27",
+        "version": "2026-12-28-v2",
+        "date": "2026-12-28",
         "draft": false,
         "material": false,
         "changes": {
@@ -170,8 +170,8 @@
           "en": "PrediGol's group in Telegram is added, for whoever wants to join. Nothing changes for anyone else: there is nothing to accept again."
         },
         "sha256": {
-          "es": "6a15f23b499f3dddd6ef030dfe049d8f5af3af93cb2ba22b82d37a71ae65d61e",
-          "en": "b70cbcd5986d238e20962094b9962d742b1a3f98126771fa191de20a5c176ea9"
+          "es": "5fd5f7dc7f293cafd9af886fe27110bb8d0b9bfd796e41e2a45be6ffd4675d36",
+          "en": "3b75f737af54fc79150b3bcd1c598b1fd68c3ec3a62a0ce25e6a2d34eae42e61"
         }
       }
     ]

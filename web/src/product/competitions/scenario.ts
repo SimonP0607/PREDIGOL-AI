@@ -40,7 +40,11 @@ function points(choice: Choice, side: "home" | "away", rule: PointsRule): number
 }
 
 /** -1 when a ranks above b. An average compares the exact quotients (cross-multiplied: no rounding ever decides). */
-function compare(kind: TableKind, a: WhatIfRow, b: WhatIfRow): number {
+function compare(
+  kind: TableKind,
+  a: Pick<WhatIfRow, "points" | "played">,
+  b: Pick<WhatIfRow, "points" | "played">,
+): number {
   if (kind === "aggregate") return b.points - a.points;
   if (a.played === 0 || b.played === 0) {
     const av = a.played === 0 ? 0 : a.points / a.played;
@@ -106,6 +110,32 @@ export function applyChoices(
     tied: sorted.some((o) => o.team !== r.team && compare(kind, o, r) === 0),
     before: order.indexOf(r.team) + 1,
   }));
+}
+
+/** The clubs that change place, the one that moves most first. */
+export function movesOf(lines: readonly WhatIfLine[]): WhatIfLine[] {
+  const by = (l: WhatIfLine) => Math.abs(l.before - l.position);
+  return lines.filter((l) => by(l) > 0).sort((a, b) => by(b) - by(a) || a.position - b.position);
+}
+
+/**
+ * The clubs the chosen results leave exactly level, group by group. A group where nobody played one of those matches was level already,
+ * and the table above says it: it is not repeated.
+ */
+export function levelOf(
+  kind: TableKind,
+  lines: readonly WhatIfLine[],
+  played: ReadonlySet<number>,
+): number[][] {
+  const groups: WhatIfLine[][] = [];
+  for (const l of lines) {
+    const last = groups.at(-1);
+    if (last?.[0] && compare(kind, last[0], l) === 0) last.push(l);
+    else groups.push([l]);
+  }
+  return groups
+    .map((g) => g.map((l) => l.team))
+    .filter((g) => g.length > 1 && g.some((id) => played.has(id)));
 }
 
 export interface ZoneShift {

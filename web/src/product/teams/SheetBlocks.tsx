@@ -41,6 +41,7 @@ import {
   familiesFor,
   familyCells,
   figureOf,
+  mostSay,
   isAll,
   refOf,
   scoreLine,
@@ -60,6 +61,7 @@ import {
 } from "./playerSheet";
 import type { PositionKey } from "./playerTabs";
 import { usePlayerSheet, usePlayerSheetAll } from "./usePlayerSheet";
+import { useOfWomen } from "@/product/shared/Women";
 
 const RESULT_TONE = {
   W: "bg-primary/20 text-primary",
@@ -197,13 +199,14 @@ function MatchDetail({
   position: PositionKey | null;
 }) {
   const lines = detailLines(m, position);
+  const her = useOfWomen();
   const how = [
     m.started === null
       ? null
       : m.started
         ? t("playerprofile.sheet.started")
         : t("playerprofile.sheet.bench"),
-    m.captain ? t("playerprofile.sheet.captain") : null,
+    m.captain ? her(t("playerprofile.sheet.captain")) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -356,11 +359,11 @@ export function SheetMatches({
       else next.add(id);
       return next;
     });
-  // a column none of these matches measures is left out (UX-379)
+  // a column that most of these matches do not measure is left out (UX-379, UX-558): each match says its own under its row
   const cols = tableColumns(position).filter(
-    (k) => k === "cards" || rows.some((m) => m.figures[k] !== null),
+    (k) => k === "cards" || mostSay(rows, (m) => m.figures[k]),
   );
-  const rated = rows.some((m) => m.rating !== null);
+  const rated = mostSay(rows, (m) => m.rating);
   const line = [
     known ? t("playerprofile.matchesN", { count: sum.matches }) : null,
     known ? t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }) : null,
@@ -578,7 +581,9 @@ export function SheetMatches({
           ) : null}
         </>
       )}
-      <p className="text-caption text-muted-foreground">{t("playerprofile.matchesHint")}</p>
+      {rows.some((m) => m.rating !== null) ? (
+        <p className="text-caption text-muted-foreground">{t("playerprofile.matchesHint")}</p>
+      ) : null}
     </Card>
   );
 }
@@ -621,7 +626,10 @@ function DivisionsTable({
 }) {
   const rows = divisionRows(out);
   const cols = divisionColumns(position).filter((c) =>
-    rows.some((s) => (figureOf(s, c)?.total ?? null) !== null),
+    rows.some((s) => {
+      const f = figureOf(s, c);
+      return (f?.total ?? f?.per90 ?? null) !== null;
+    }),
   );
   if (rows.length === 0) return null;
   return (
@@ -697,6 +705,7 @@ function Families({
   position: PositionKey | null;
   mode: Mode;
 }) {
+  const her = useOfWomen();
   const families = familiesFor(position)
     .map((f) => ({ f, cells: familyCells(split, f, mode) }))
     // a player who has nothing to do with penalties is not told four zeros of them
@@ -711,7 +720,7 @@ function Families({
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="sheet-families">
       {families.map(({ f, cells }) => (
         <Card key={f.key} className="space-y-2 p-4" data-testid={`sheet-family-${f.key}`}>
-          <h2 className="text-subheading">{t(`playerprofile.sheet.family.${f.key}`)}</h2>
+          <h2 className="text-subheading">{her(t(`playerprofile.sheet.family.${f.key}`))}</h2>
           {/* two by two: one figure per line was three screens of a phone (UX-511) */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
             {cells.map((v) => {

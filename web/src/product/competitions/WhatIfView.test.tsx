@@ -131,8 +131,10 @@ describe("the calculator", () => {
     expect(out.match(/aria-pressed="false"/g)).toHaveLength(3);
     expect(out).toContain("min-h-11");
     expect(out).toContain("no un pronóstico");
-    expect(out).toContain("nunca inventa marcadores");
-    expect(out).not.toContain("Tu escenario");
+    expect(out).toContain("Los que no elijas no cuentan.");
+    // before a choice, the line that will say what changes is there already: choosing moves nothing
+    expect(out).toContain("Elige un resultado y aquí ves qué cambia.");
+    expect(out).not.toContain("Así quedaría");
     expect(out).not.toMatch(/%|probabilidad de|cuota/i);
   });
 
@@ -145,7 +147,10 @@ describe("the calculator", () => {
     }));
     const lines = applyChoices(table.kind, rows, matches, choices, DATA([]).points);
     const teams = new Map(table.rows.map((r) => [r.team.provider_team_id, r.team] as const));
-    return <Scenario table={table} lines={lines} teams={teams} onClear={() => {}} />;
+    const played = new Set(Object.keys(choices).flatMap((i) => matches[Number(i)] ?? []));
+    return (
+      <Scenario table={table} lines={lines} teams={teams} played={played} onClear={() => {}} />
+    );
   };
 
   test("FE-014: the average of a scenario reads as the table's own: cut, with the reader's comma", async () => {
@@ -166,11 +171,53 @@ describe("the calculator", () => {
       zones: [{ ...TABLE.zones[0]!, kind: "promotion", target: "Primera A 2028" }],
     };
     const out = await html(scenario(up, [[2, 4]], { "0": "home" }));
-    expect(out).toContain("Sporting Sabana entra en: Ascenso.");
-    expect(out).toContain("Valle Verde sale de: Ascenso.");
-    expect(out).not.toContain("Cupo internacional");
+    expect(out).toContain("Sporting Sabana entra a los puestos de ascenso");
+    expect(out).toContain("Valle Verde sale de los puestos de ascenso");
+    expect(out).not.toContain("copa internacional");
     expect(await html(scenario(TABLE, [[2, 4]], { "0": "home" }))).toContain(
-      "Sporting Sabana entra en: Cupo internacional.",
+      "Sporting Sabana entra a los puestos de copa internacional",
+    );
+  });
+
+  // the Mexican average has no zones, and a real one of 27-dic: Atlante had played 17 matches and everybody else 85
+  const cociente: SeasonTable = {
+    ...TABLE,
+    key: "cociente",
+    kind: "average",
+    zones: [],
+    rows: [
+      { ...row(1, 5, "Necaxa", 95), played: 85 },
+      { ...row(2, 6, "Independiente", 95), played: 85 },
+      { ...row(3, 7, "Querétaro", 93), played: 85 },
+      { ...row(4, 8, "Atlante", 14), played: 17 },
+      { ...row(5, 9, "Puebla", 68), played: 85 },
+    ],
+  };
+
+  test("UX-543: without zones, who moves and to which place; nobody, or many, in one sentence", async () => {
+    const lost = await html(scenario(cociente, [[8, 7]], { "0": "away" }));
+    expect(lost).toContain("Puebla sube al 4.º y Atlante baja al 5.º<");
+    expect(await html(scenario(cociente, [[5, 9]], { "0": "home" }))).toContain(
+      "Nadie cambia de puesto<",
+    );
+    // 23 points in 20 matches: Atlante goes from the fourth place to the first
+    const upset = scenario(
+      cociente,
+      [
+        [8, 5],
+        [8, 6],
+        [8, 7],
+      ],
+      { "0": "home", "1": "home", "2": "home" },
+    );
+    expect(await html(upset)).toContain("Cambian de puesto 4 equipos<");
+  });
+
+  test("UX-543: only who a chosen result leaves level is said to be; the rest was level already", async () => {
+    // Necaxa and Independiente were level before: a match of others says nothing of them
+    expect(await html(scenario(cociente, [[8, 7]], { "0": "away" }))).not.toContain("iguales");
+    expect(await html(scenario(cociente, [[5, 6]], { "0": "draw" }))).toContain(
+      "Necaxa e Independiente quedan iguales: decide el desempate<",
     );
   });
 

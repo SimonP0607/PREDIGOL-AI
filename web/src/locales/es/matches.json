@@ -102,11 +102,13 @@
     "CI": "Costa de Marfil",
     "CD": "RD del Congo",
     "HK": "Hong Kong",
+    "MM": "Myanmar",
     "MO": "Macao",
     "PS": "Palestina"
   },
   "national": {
     "women": "Femenina",
+    "club": "Femenino",
     "under": "Sub-{n}"
   },
   "tournament": {
@@ -153,6 +155,11 @@
     "uefa_europa_cup_women": "Copa de Europa femenina de la UEFA",
     "premier_league_international_cup": "Copa Internacional Premier League (sub-21)",
     "uae_qatar_super_cup": "Supercopa Emiratos-Catar"
+  },
+  "common": {
+    "cup": "Copa de {country}",
+    "super_cup": "Supercopa de {country}",
+    "league_cup": "Copa de la Liga de {country}"
   },
   "domestic": {
     "albania": {

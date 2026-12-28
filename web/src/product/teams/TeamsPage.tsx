@@ -311,7 +311,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
       </label>
       {term.length >= 2 ? (
         <section aria-label={t("profiles.teams.results")}>
-          {found.isPending ? (
+          {found.isPending || (teamsFound.length === 0 && aliased.some((a) => a.isPending)) ? (
             <SkeletonCards count={1} />
           ) : found.isError && teamsFound.length === 0 ? (
             <Card>

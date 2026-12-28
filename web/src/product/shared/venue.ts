@@ -10,6 +10,15 @@ export function venuePlace(v: VenueRef): string {
   return parts.filter((x, i) => parts.indexOf(x) === i).join(", ");
 }
 
+/** «Estadio», «Stadium», «Stadion», «Stade», «Stadyumu», «Arena»: a name that says already what it is. */
+const SAYS_GROUND = /(^| )(e?stadi|stade|stadyum|arena)/;
+
+/** «Estadio Villa Park», but «Estadio Atanasio Girardot» and «Stadion Kanjuruhan» as they are: «Estadio Estadio…» said it twice (UX-558). */
+export function groundName(name: string, said: (name: string) => string): string {
+  const plain = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return SAYS_GROUND.test(plain) ? name : said(name);
+}
+
 /** The provider's surface text in the reader's language ("grass" -> "césped"); an unknown text stays as sent. */
 export function venueSurface(surface: string | null | undefined): string | null {
   if (!surface) return null;

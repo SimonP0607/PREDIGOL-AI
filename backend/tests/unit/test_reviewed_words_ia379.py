@@ -29,8 +29,9 @@ def rows(words: tuple[tuple[int, str], ...], size: int = 0) -> list[ctx.TableRow
 
 
 SILENT = {(58, 2026), (59, 2026), (931, 2026), (60, 2026), (324, 2026), (308, 2026), (288, 2026), (306, 2026), (506, 2026),
-          (146, 2026), (494, 2026), (339, 2026), (234, 2026), (91, 2026), (340, 2027)}
-"""IA-487: the nine seasons whose tables the provider worded with no zone at all when they were read (21-dic-2026). IA-605: six more (27-dic)."""
+          (146, 2026), (494, 2026), (339, 2026), (234, 2026), (91, 2026), (340, 2027), (1254, 2026),
+          (1095, 2026), (365, 2026), (362, 2026), (563, 2026), (564, 2026)}
+"""IA-487: the nine seasons whose tables the provider worded with no zone at all when they were read (21-dic-2026). IA-605 to IA-607: twelve more (27-dic)."""
 
 
 def test_every_reviewed_season_has_the_words_its_review_read_and_no_other_season_has_any() -> None:

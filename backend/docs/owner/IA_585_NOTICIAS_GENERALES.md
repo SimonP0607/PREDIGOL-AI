@@ -14,7 +14,7 @@ Cada tres horas, dentro de la pasada de noticias:
 | 2. Aparta sin leer | Sitios excluidos o que reservan su texto; páginas que ellas mismas dicen que son viejas (ver «Una noticia vieja con fecha de hoy»); páginas que firma una máquina; sitios desconocidos cuya fecha viene sin hora; directos, agendas y fantasy, por el título |
 | 3. Lee | Un modelo pequeño dice de qué deporte es la página, si cuenta una noticia, y la escribe con palabras de PrediGol: un titular y una frase, en español de Colombia (técnico, arquero, nómina, banca) y en inglés |
 | 4. Comprueba | La noticia se cae si trae un número o un nombre que la página no dice, si es de otros días, si no está en español, o si es un rumor sobre la salud de alguien. Si la frase se parece demasiado a la del medio, la página cuenta como medio, pero sus palabras no se enseñan nunca: salen las de otra página |
-| 5. Segunda mirada | Un modelo mejor compara con su página cada titular que podría salir, y dice por su cuenta cuánto llama (ver abajo). Sin esa mirada no se enseña ninguno |
+| 5. Segunda mirada | Un modelo mejor compara con su página cada titular que podría salir, y dice por su cuenta cuánto llama (ver abajo). Sin esa mirada no se enseña ninguno. Desde IA-611, solo se mira la página cuya noticia ya puede salir |
 | 6. Reconoce a quién nombra | Enlaza cada equipo y cada jugador con los de PrediGol (ver «Dos equipos con el mismo nombre»). Una baja cuyo jugador no está en la nómina de ninguno de los equipos que nombra se descarta |
 | 7. Junta | Las páginas que hablan de la misma persona y del mismo tipo de noticia, en 72 horas, son una sola noticia con varios medios |
 | 8. Clasifica | Tipo, certeza y nivel, con reglas; nunca lo decide el modelo |
@@ -34,6 +34,8 @@ Dos modelos, cada uno por su lado y con la misma definición, dicen cuánto para
 Dos reglas más: un título, un ascenso o un descenso ya decidido sube un escalón (son los que usted nombró: «títulos, campeonatos, descensos de último momento»), y el titular de un fichaje o de una baja dice de quién: «un mundialista colombiano» no sale.
 
 El titular también cambia: abre con lo más fuerte (el nombre, el giro, la cifra), con verbo vivo, sin «oficializa» ni «confirma». Sin preguntas, exclamaciones, comillas ni «bombazo»: no promete nada que la noticia no diga.
+
+*Desde IA-611 sale también una noticia de otro tipo si es de Colombia y la cuentan dos medios, y la de un jugador colombiano es de Colombia, juegue donde juegue.*
 
 ## La segunda mirada
 
@@ -114,7 +116,7 @@ La regla de las noticias de cada partido: frase propia, nombre del medio y enlac
 | Concepto | Cifra |
 |---|---|
 | Búsquedas | 8 cada tres horas a US$0,007: unos US$13,4 al mes. Tope: US$15 |
-| Lectura y segunda mirada | US$0,00026 por página leída y US$0,0049 por página con segunda mirada: unos US$7 al mes, de los US$200 de Claude. Tope: US$9 |
+| Lectura y segunda mirada | US$0,00026 por página leída y US$0,007 por página con segunda mirada: unos US$8 al mes, de los US$200 de Claude (IA-611). Tope: US$9 |
 | Si el día va justo | El barrido solo usa la mitad de lo que Exa puede gastar ese día: se para antes que la investigación de los partidos |
 
 El mensaje de la mañana en Telegram dice cuántos barridos se hicieron, cuánto costaron y cuántos no se hicieron por presupuesto.

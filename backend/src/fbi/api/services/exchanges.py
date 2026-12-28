@@ -1,7 +1,8 @@
 """The prices of a match at Kalshi, Polymarket and Smarkets, served (IA-603): the last reading of each (``market.exchange_book``), the prices worth telling
 (``fbi.providers.exchanges.base.told``), after the exchange's fee, under the names of the book of prices. Read only: nobody asks an exchange anything from here.
 
-An exchange whose result is far from the houses' (``APART``) is left out whole: that is another match, or its sides the wrong way round, and not a better price."""
+An exchange whose result is far from the houses' (``APART``) is left out whole: that is another match, or its sides the wrong way round, and not a better price. IA-609: and so is one the owner leaves out
+(``fbi.api.switches.exchange_shown``)."""
 
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from fbi.api.contracts.exchanges import (
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.switches import exchanges_on
+from fbi.api.switches import exchange_shown, exchanges_on
 from fbi.core.clock import now as clock_now
 from fbi.odds.book_markets import PLAYER_SELECTION, Market, index
 from fbi.odds.book_parse import band
@@ -65,7 +66,8 @@ def _cached(conn: Conn, fixture_id: int) -> Envelope[MatchExchanges]:
     if fixture is None:
         raise ApiError(404, "not_found", "not found")
     rows = {str(r["exchange"]): r for r in fetch_all(conn, BOOK_SQL, {"f": fixture_id})}
-    kept = {e: told(e, unpacked(rows[e]["body"])) for e in EXCHANGES if e in rows and (rows[e]["apart"] is None or rows[e]["apart"] <= APART)}
+    kept = {e: told(e, unpacked(rows[e]["body"])) for e in EXCHANGES
+            if e in rows and exchange_shown(e) and (rows[e]["apart"] is None or rows[e]["apart"] <= APART)}
     kept = {e: prices for e, prices in kept.items() if prices}
     kickoff_at: datetime = fixture["kickoff_at"]
     body = MatchExchanges(fixture_id=fixture_id, kickoff_at=kickoff_at, markets=markets_of(kept), exchanges=[

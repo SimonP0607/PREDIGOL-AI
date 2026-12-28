@@ -66,8 +66,8 @@ export function matchesQuery(e: Entry, q: string): boolean {
   return hay.some((h) => fold(h).includes(needle));
 }
 
-/** What the chips of the page choose: everything, the reader's own, or one topic - the topics of a match's Noticias (UX-496). */
-export type Section = "all" | "mine" | NewsTopic;
+/** What the chips of the page choose: everything, the news of football (UX-552), the reader's own, or one topic - the topics of a match's Noticias (UX-496). */
+export type Section = "all" | "general" | "mine" | NewsTopic;
 
 const ABSENCE: ReadonlySet<NewsKind> = new Set(["injury", "suspension", "doubtful"]);
 const VERIFIED: ReadonlySet<NewsStatus> = new Set(["CONFIRMED", "PROBABLE"]);

@@ -1,0 +1,61 @@
+# Super League (provider league 274), season 2026/27. I.League competition regulation of the BRI Super League 2026/27, arts. 6-7.
+# Parameters only; the text is not reproduced. The points taken off two clubs are in decisions/2026.yaml.
+# No sha256 in `sources`: the document was read on 27-dec-2026 as text, by article, and its file was not kept.
+schema: competition-rules/1
+league_id: 274
+competition: Super League
+country: Indonesia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: I.League / Persatuan Sepak Bola Seluruh Indonesia (PSSI)
+    title: Regulasi Kompetisi BRI Super League 2026-27
+    url: https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27
+    articles: arts. 6, 7(1), 7(3)-(8)
+    edition: August 2026
+  - publisher: I.League
+    title: Competition Regulation BRI Super League 2026-27
+    url: https://assets.ileague.id/uploads/files/eng-_-competition-regulation-super-league-202627.pdf
+    checked_at: 2026-12-27
+    applies_to: season 2026/27, English version of the same regulation
+    articles: art. 7(4)-(8)
+  - publisher: Jawa Pos
+    title: Kabar baik, Indonesia dapat jatah 2 klub di AFC Champions League Two musim 2027/2028
+    url: https://www.jawapos.com/sepak-bola-indonesia/2605250189/kabar-baik-indonesia-dapat-jatah-2-klub-di-afc-champions-league-two-musim-20272028
+    published: 2026-05-25
+    checked_at: 2026-12-27
+    applies_to: "places of 2027/28, given by season 2026/27"
+tournaments:
+  - key: season
+    name: Super League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 7(4)(b)(i), matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: goal_difference, note: "art. 7(4)(b)(ii)"}
+            - goals_for
+            - {criterion: disciplinary_points, note: "Appendix 1: fewer points from yellow and red cards ranks higher"}
+            - {criterion: lots, note: "drawn by I.League"}
+          h2h: {mode: reapply, requires_equal_played: true}
+          note: "Art. 7(4)(b): the three head-to-head steps are run once more among the clubs still level. They apply when the clubs have the same points, matches played and meetings; I.League's own table uses them during the season too, with one match more or fewer played (read 27-dec-2026)."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 7(5); art. 7(7): also the AFF club competition of 2027/28"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: AFC Champions League Two, note: "art. 7(6): the first clubs of the table, with the AFC licence. Two places in 2027/28: the champion in the group stage, the runner-up in the play-off round (Jawa Pos, 25-may-2026)"}
+          - {kind: relegation, from: 16, to: 18, target: Championship, note: "art. 7(8)"}
+gaps:
+  - topic: tiebreak
+    reason: "Art. 7(4)(b) voids the whole head-to-head when it leaves clubs level after its second pass and starts again from goal difference; coded as 'reapply', which keeps apart the clubs the head-to-head had already separated. It does not say what ranks clubs with a different number of matches played."
+  - topic: continental
+    reason: "Art. 7(6) gives the AFC places down the table without their number or their competition; those come from the press and depend on the AFC licence and on PSSI."

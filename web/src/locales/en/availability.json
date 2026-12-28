@@ -40,6 +40,7 @@
     "badge": "Few data",
     "body": "We show {subject} from {min} matches. With {n}, the figure says nothing.",
     "bodyCount": "There are {n} matches with {subject}: too few for a percentage. We say how many.",
+    "bodyOne": "There is a single match with {subject}: too little for a percentage.",
     "progress": "{n} of {min} matches",
     "left": "{k} to go",
     "group": "Few data for {subjects}: we say how many, not a percentage."

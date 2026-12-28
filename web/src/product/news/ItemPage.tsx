@@ -35,7 +35,7 @@ import {
   headline,
   kindBeside,
   kindLabel,
-  statusHelp,
+  levelHelp,
   summary,
   summaryLang,
   told,
@@ -43,8 +43,9 @@ import {
   whenTitle,
 } from "./news";
 import { useNews } from "./useNews";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
-function Section({
+export function Section({
   title,
   testId,
   children,
@@ -69,12 +70,12 @@ function Level({ item }: { item: NewsItem }) {
     <Section title={t("newsitem.level.title")} testId="item-level">
       <div className="space-y-2 p-4">
         <StatusChip status={item.status} bare />
-        <p className="text-sm leading-relaxed text-foreground/90">{statusHelp(item.status)}</p>
+        <p className="text-sm leading-relaxed text-foreground/90">{levelHelp(item)}</p>
         <p className="text-caption text-muted-foreground" data-testid="item-basis">
           {t("newsitem.level.basis", { count })}{" "}
           {official > 0
             ? t("newsitem.level.official", { count: official })
-            : confirmedByList(item)
+            : confirmedByList(item) || item.confirmed_by === "official"
               ? null
               : t("newsitem.level.noOfficial")}
         </p>
@@ -84,7 +85,7 @@ function Level({ item }: { item: NewsItem }) {
 }
 
 /** A source: who, its standing where it says something, when it told it and the way to it. */
-function SourceRow({ source }: { source: NewsSource }) {
+export function SourceRow({ source }: { source: NewsSource }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
@@ -133,7 +134,7 @@ function Version({ item, claim }: { item: NewsItem; claim: NewsClaim }) {
   return (
     <div data-testid="item-version" className="border-b border-border/70 last:border-0">
       <p className="px-4 pt-3 text-caption font-semibold text-muted-foreground">
-        {kindLabel(item.kind, claim.assertion)}
+        {ofWomen(kindLabel(item.kind, claim.assertion), womenSide(item.team?.name))}
       </p>
       <p
         className="px-4 pt-0.5 text-sm leading-relaxed text-foreground/90"
@@ -172,7 +173,7 @@ function Sources({ item }: { item: NewsItem }) {
   );
 }
 
-const ROW =
+export const ROW =
   "flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-elevated/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** The match it is about and the team it touches, each one tap away. */

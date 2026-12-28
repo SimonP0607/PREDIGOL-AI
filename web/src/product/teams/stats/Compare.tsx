@@ -28,6 +28,7 @@ import {
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
 import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
+import { banded, toldAxes } from "@/components/analytics/stats/format";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { DistributionRow } from "@/components/analytics/stats/PositionDistribution";
 import { VolumeAccuracy } from "@/components/analytics/stats/SmallCharts";
@@ -187,25 +188,27 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
         />
       </ChartCard>
       <div className="flex min-w-0 flex-col gap-4">
-        <EvidenceChart
-          {...common}
-          title={r("readchart.compare.radarTitle")}
-          axes={r("readchart.radar.axis")}
-          reading={compareRadarReading(
-            { name: a.team.name, axes: a.radar },
-            { name: b.team.name, axes: b.radar },
-            Math.min(a.record.matches, b.record.matches),
-          )}
-          footer={r("readchart.radar.how")}
-          testId="compare-radar"
-        >
-          <RadarBars
-            sides={[
-              { name: a.team.name, axes: a.radar, color: teamColor(0) },
-              { name: b.team.name, axes: b.radar, color: teamColor(1) },
-            ]}
-          />
-        </EvidenceChart>
+        {toldAxes([{ axes: a.radar }, { axes: b.radar }]).length > 0 ? (
+          <EvidenceChart
+            {...common}
+            title={r("readchart.compare.radarTitle")}
+            axes={r("readchart.radar.axis")}
+            reading={compareRadarReading(
+              { name: a.team.name, axes: a.radar },
+              { name: b.team.name, axes: b.radar },
+              Math.min(a.record.matches, b.record.matches),
+            )}
+            footer={r("readchart.radar.how")}
+            testId="compare-radar"
+          >
+            <RadarBars
+              sides={[
+                { name: a.team.name, axes: a.radar, color: teamColor(0) },
+                { name: b.team.name, axes: b.radar, color: teamColor(1) },
+              ]}
+            />
+          </EvidenceChart>
+        ) : null}
         <ChartCard title={t("stats.compareStates")} testId="compare-states">
           <dl className="divide-y divide-border text-sm">
             {rows.map(([label, x, y]) => (
@@ -247,23 +250,26 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
     Math.floor(Math.min(a.nineties, b.nineties)),
     Math.ceil(Math.max(a.min_nineties, b.min_nineties)),
   );
+  // a row is a place on the band of their position: without a band there is nothing to compare them on, and the sentence says so
+  const rows = a.figures
+    .map((fa) => ({ fa, fb: b.figures.find((f) => f.key === fa.key) }))
+    .filter(({ fa, fb }) => banded(fb ? [fa, fb] : [fa]).length > 0);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <EvidenceChart
         {...common}
         title={r("readchart.comparePlayers.title")}
-        axes={r("readchart.comparePlayers.axis")}
+        axes={rows.length > 0 ? r("readchart.comparePlayers.axis") : undefined}
         reading={comparePlayersReading(a, b)}
         testId="compare-distributions"
       >
-        <p className="mb-3 text-small text-subtle-foreground">
+        <p className="text-small text-subtle-foreground">
           {a.player.name}: {t("stats.sampleNineties", { n: localFixed(a.nineties, 1) })} ·{" "}
           {b.player.name}: {t("stats.sampleNineties", { n: localFixed(b.nineties, 1) })}
         </p>
-        <div className="space-y-3">
-          {a.figures.map((fa) => {
-            const fb = b.figures.find((f) => f.key === fa.key);
-            return (
+        {rows.length > 0 ? (
+          <div className="mt-3 space-y-3">
+            {rows.map(({ fa, fb }) => (
               <DistributionRow
                 key={fa.key}
                 players={[
@@ -273,9 +279,9 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
                     : []),
                 ]}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        ) : null}
       </EvidenceChart>
       {scatterRead ? (
         <EvidenceChart

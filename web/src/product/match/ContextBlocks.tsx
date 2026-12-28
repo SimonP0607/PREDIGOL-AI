@@ -10,6 +10,7 @@ import { tableLabel } from "@/product/shared/rounds";
 import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatDay, formatRelative } from "@/lib/time";
+import { track } from "@/lib/track";
 import type { TeamRef } from "@/lib/api/v1/types";
 import type { Absence, H2HMatch, Side, StandingLine, TableRow } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
@@ -23,7 +24,8 @@ import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormCh
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
-import { Block, CenterSection, FormChips, MoreButton, SectionNote } from "./ui";
+import { Block, CenterSection, FormChips, MoreButton, Nobody, SectionNote } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 const SIDES: readonly Side[] = ["home", "away"];
 
@@ -232,7 +234,7 @@ function GroupTable({
     ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
     : null;
   const shown = group ?? rows.filter((r) => mine.has(r.team_id));
-  return <FullTable rows={shown} mine={mine} label={tableLabel(label)} marks reviewed={reviewed} />;
+  return <FullTable rows={shown} mine={mine} label={label} marks reviewed={reviewed} />;
 }
 
 /** Whether the page has the whole table and not only the two rows of the match. */
@@ -256,6 +258,10 @@ function FullTables({
   const tables = matchTables(rows, ctx.center.data?.standings_tables);
   if (!wholeTables(ctx, rows)) return null;
   const mine = new Set([ctx.match.home.id, ctx.match.away.id]);
+  // the one table there is goes by the name over it, also for who hears it («W-League Women» is the A-League's; UX-559)
+  const [only, ...others] = captionLabels(rows, ctx.match.competition.name);
+  const nameOf = (label: string) =>
+    tableLabel(tables.length === 1 && only && others.length === 0 ? only : label);
   return (
     <div className="mt-2">
       {onToggle ? (
@@ -273,7 +279,7 @@ function FullTables({
             <div key={tb.key} className="mt-2">
               {tables.length > 1 ? (
                 <p className="mb-1 text-caption font-medium text-muted-foreground">
-                  {tableLabel(tb.label)}
+                  {nameOf(tb.label)}
                 </p>
               ) : null}
               {mixedGroups(tb.rows) ? (
@@ -281,7 +287,7 @@ function FullTables({
                   ctx={ctx}
                   rows={tb.rows}
                   stage={tb.stage}
-                  label={tb.label}
+                  label={nameOf(tb.label)}
                   mine={mine}
                   reviewed={tb.zones_reviewed === true}
                 />
@@ -289,7 +295,7 @@ function FullTables({
                 <FullTable
                   rows={tb.rows}
                   mine={mine}
-                  label={tableLabel(tb.label)}
+                  label={nameOf(tb.label)}
                   marks
                   reviewed={tb.zones_reviewed === true}
                 />
@@ -609,7 +615,45 @@ export function idleText(idle: Absence["idle"], kickoff: string | null | undefin
     : t("match.absences.idle.since", { day, count: idle.missed });
 }
 
+/**
+ * Why he is out, in the reader's words (owner, 21-dic; UX-342). When the list of absences does not say it and a page read for this match did (IA-587), what
+ * that page told goes in its place, with who told it and the way there: «Lesión de rodilla, según AS» (UX-539).
+ */
+export function AbsenceReason({ absence }: { absence: Absence }) {
+  const her = useOfWomen();
+  const { cause } = absence;
+  const reason = cause?.reason ?? absence.reason;
+  return (
+    <span data-testid="absence-reason">
+      {her(injuryLabel(reason) ?? t(`match.absences.reason.${absenceReason(reason)}`))}
+      {cause ? (
+        <>
+          {", "}
+          {cause.source_url ? (
+            <a
+              href={cause.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("news_link_clicked")}
+              className="tap-y relative text-foreground/90 underline decoration-border-strong underline-offset-2 hover:decoration-current"
+              data-testid="absence-told-by"
+            >
+              {t("match.absences.toldBy", { source: cause.source_name })}
+              <span className="sr-only">{t("match.news.newTab")}</span>
+            </a>
+          ) : (
+            <span data-testid="absence-told-by">
+              {t("match.absences.toldBy", { source: cause.source_name })}
+            </span>
+          )}
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
+  const her = useOfWomen();
   const groups: Array<{ side: Side | null; rows: Absence[] }> = [
     { side: "home", rows: rows.filter((a) => a.side === "home") },
     { side: "away", rows: rows.filter((a) => a.side === "away") },
@@ -674,7 +718,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                             admin={ctx.showAdmin}
                             className="tap-y relative block min-w-0 break-words font-medium leading-snug"
                           >
-                            {a.player ?? t("match.events.unknownPlayer")}
+                            {a.player ?? <Nobody />}
                           </PlayerSummary>
                           <span
                             className={cn(
@@ -686,14 +730,10 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                           </span>
                         </div>
                         <p className="flex flex-wrap gap-x-2 text-caption leading-snug text-muted-foreground">
-                          {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
-                          <span>
-                            {injuryLabel(a.reason) ??
-                              t(`match.absences.reason.${absenceReason(a.reason)}`)}
-                          </span>
+                          <AbsenceReason absence={a} />
                           {weight ? (
                             <span className="font-semibold text-warning">
-                              {t(`match.absences.key.${weight}`)}
+                              {her(t(`match.absences.key.${weight}`))}
                             </span>
                           ) : null}
                         </p>

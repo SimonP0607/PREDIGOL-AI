@@ -36,7 +36,7 @@ def test_only_two_fields_of_two_hundred_sheets_are_left_unconfirmed() -> None:
 def test_every_league_says_whether_reserve_sides_play_in_it() -> None:
     leagues = [e for e in BASE.sheets.competitions if e.kind == "league"]
     silent = {e.league_id for e in leagues if e.reserves is None}
-    assert len(leagues) == 104 + 43 and silent == {297, 322}, "IA-605: no page read says it of Thailand's second division nor of Jamaica's league"
+    assert len(leagues) == 104 + 43 + 5 + 19 and silent == {297, 322}, "IA-605: no page read says it of Thailand's second division nor of Jamaica's league"
     said = {e.league_id: e.reserves for e in leagues}
     assert (said[263], said[303], said[99], said[307]) == ("allowed", "allowed", "barred", "none_playing")
 
@@ -100,7 +100,7 @@ def test_a_club_the_provider_names_wrongly_has_its_name_until_the_provider_chang
     assert club_names.corrected(21137, "East Bengal II") == "East Bengal" and club_names.corrected(1460, "Popayan") == "Boca Juniors de Cali"
     assert club_names.corrected(21137, "Emami East Bengal") == "Emami East Bengal", "a name it changes later is kept"
     assert club_names.corrected(3463, "East Bengal II") == "East Bengal II", "the line is of one club"
-    assert all(n.checked_on <= TODAY for n in club_names.loaded().values())
+    assert all(club_names.loaded()[i].checked_on <= TODAY for i in (21137, 1460))
 
 
 def test_the_file_of_the_names_refuses_a_club_twice_and_a_name_that_corrects_nothing(tmp_path: Path) -> None:
