@@ -12,7 +12,8 @@ Never their name nor what anybody writes there.
 WHAT IT TAKES OUT. Links that are not PrediGol's, also behind a button, phone numbers, e-mails, contacts and what is brought from a channel: whoever wrote it is told in private. And
 Telegram's own lines «X joined» and «X was removed»: who comes and who goes is not told to the others.
 
-WHAT IT ANSWERS. Only in its topic of help and with the page's own answers. What is of an account (its picks, its membership, a payment) goes to the private chat:
+WHAT IT ANSWERS. Only in its topic of help: when a team plays (fbi.customer.bot_teams) and the page's own answers. What is of an account (its picks, its membership, a
+payment) goes to the private chat:
 ``answer`` returns an ``Ask`` and fbi.customer.bot answers it there.
 
 Nothing here calls Telegram: ``answer`` takes one update and returns what to say and to do.
@@ -27,13 +28,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
 
 from fbi.customer import bot_help as help_
+from fbi.customer import bot_teams, membership, telegram
 from fbi.customer import community_texts as texts
-from fbi.customer import membership, telegram
 from fbi.customer.bot_say import Do, Key, Say, b, e
 from fbi.customer.bot_texts import words
 from fbi.messaging.clock import Locale
@@ -406,7 +408,7 @@ def _message(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any]
         return [out, *_report(conn, g, message, person, who, t, owner)]
     thread = g.topics.get("help")
     if thread is not None and message.get("message_thread_id") == thread and not text.startswith("/"):
-        return _question(conn, g, message, person, thread, text.strip())
+        return _question(conn, g, message, person, thread, text.strip(), at)
     return []
 
 
@@ -441,7 +443,22 @@ A_QUESTION: Final = re.compile(
 """What asks for something. The rest of what is written there is people talking."""
 
 
-def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any], person: int, thread: int, text: str) -> list[Say | Do | Ask]:
+ZONE: Final = "America/Bogota"
+"""The hour of the group: everybody reads the same one."""
+
+
+def _plays(conn: psycopg.Connection[Any], q: bot_teams.Question, at: datetime) -> tuple[str, Sequence[Sequence[Key]]] | None:
+    """When a team plays, for everybody to read; None when nobody is called so."""
+    found, rival = bot_teams.about(conn, q, user_id=None, zone=ZONE, at=at)
+    if not found:
+        return None
+    t = words("es")
+    card = bot_teams.card(conn, found[0], t, locale="es", zone=ZoneInfo(ZONE), zone_name=ZONE, form="12h", at=at, q=q, rival=rival)
+    see = [[Key(t["k_see_match"], page=f"/matches/{card.match_id}")]] if card.match_id is not None else []
+    return "\n".join([b(card.title), *(e(line) for line in card.lines)]), see
+
+
+def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any], person: int, thread: int, text: str, at: datetime) -> list[Say | Do | Ask]:
     """A question in the topic of help. One person answering another is a conversation: the bot keeps out of it."""
     quoted = _answered(message)
     if quoted and _map(quoted.get("from")).get("is_bot") is not True:
@@ -452,6 +469,10 @@ def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any
     def reply(html: str, keys: Sequence[Sequence[Key]] = ()) -> Say:
         return Say(g.chat_id, html, keys, thread=thread, reply_to=int(message["message_id"]), quiet=True)
 
+    about = bot_teams.asked(text[:300])
+    said = None if about is None else _plays(conn, about, at)
+    if said is not None:
+        return [reply(*said)]
     found = help_.ask(text[:300], "es", reach=texts.REACH)
     if found.kind in ("greeting", "menu", "thanks", "bye"):
         return []
