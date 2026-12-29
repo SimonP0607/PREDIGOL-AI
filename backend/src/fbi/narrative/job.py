@@ -34,6 +34,8 @@ WHAT IS CHECKED before anything is shown (``validate``), sentence by sentence, l
   small numbers too: «4 of 5» must be the facts' 4 and 5, a score the cited result's;
 * no forbidden phrase: no certainty («seguro», «fijo», «garantizado», «sin duda», «sure», «guaranteed»...), no betting word or
   advice, no «valor», no «pick», no code of the system, no link;
+* the Spanish is Spanish, and whole: a word the outlet wrote is told with the Spanish one, and a sentence half in another language or
+  cut half-way («empató… ganó 3-0») is refused (IA-640, ``fbi.core.one_language``);
 * a DESCRIPTIVE context factor (the head-to-head, the table scenarios, the tactics, the rest - the brief's own rule,
   ``fbi.ai.brief.descriptive_factor``) is not a cause: a sentence that cites one never says «porque», «por eso», «because»,
   «due to»...;
@@ -125,14 +127,14 @@ from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN
-from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.services.story import Fact
 from fbi.api.switches import reader_lines_on
 from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation, names_europe_wrongly
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
-from fbi.core import spoken
+from fbi.core import one_language, spoken
+from fbi.core.spanish import reads_as_spanish
 from fbi.narrative import counts as count_words
 from fbi.narrative import level_words
 
@@ -1210,6 +1212,8 @@ def _in_its_mouth(claim: str, status: str, source: str | None, lang: str) -> str
     «…, según X» when the claim already says who said it, «Según X, …» otherwise; and as it is when it attributes itself («Según el
     diario, …»: its outlet is among the chronicle's sources). Never «Se informa de que…»: it is told, or its outlet tells it (IA-596)."""
     claim = claim if claim.endswith((".", "!", "?")) else f"{claim}."
+    if lang == "es":
+        claim = one_language.in_spanish(claim)  # IA-640
     if (opens := _IT_IS_SAID[lang].match(claim)) is not None and (status == "CONFIRMED" or _outlet(source) is not None):
         rest = claim[opens.end():]
         claim = rest[:1].upper() + rest[1:]
@@ -1305,12 +1309,14 @@ def _side_placed(item: NewsItem, inp: NarrativeInput) -> str | None:
 def _readable(text: str, lang: str, inp: NarrativeInput, source: str | None) -> bool:
     """A sentence the code places reads as one of the chronicle's: of its length, with none of the words a reader is never told
     (``FORBIDDEN``: certainty, advice, betting - also in a coach's mouth) and none that only the system says (``SYSTEM_TOKENS``). A
-    name - a team's, a player's, the outlet's - is no word. Nor one that names Europe in a match of another confederation («se
+    name - a team's, a player's, the outlet's - is no word. Nor one half in another language (IA-640), nor one that names Europe in a match of another confederation («se
     marcha a un club europeo», in Colombia): the page hides a whole chronicle that does (``names_europe_wrongly``, IA-262)."""
     plain = _clean(text)
     if names_europe_wrongly(plain, inp.country, names=(inp.competition,)) is not None:
         return False
     bare = _strip_names(plain, (*inp.names, *(outlet_names(source) if source else ())))
+    if lang == "es" and one_language.half_told(bare):
+        return False  # IA-640
     return TEXT_MIN <= len(plain) <= TEXT_MAX and SYSTEM_TOKENS.search(bare) is None and FORBIDDEN[lang].search(fold(bare)) is None
 
 
@@ -8876,8 +8882,9 @@ def tidy(text: str, lang: str) -> str:
     told in years (the months are its own ``months_ago``, so the check allows ``months_ago // 12``) and, in Spanish, «también no» as
     «tampoco», a decimal comma and no contraction before a name that begins with «El» (IA-556). IA-325: a meeting of this month, «hace 0
     meses» / «0 months ago», told «hace menos de un mes» / «less than a month ago» (the first leg of a tie: «El último duelo, hace 0
-    meses, terminó 2-1»). IA-596: the level of a piece of news as a reader understands it, never «la información es probable», and the
-    words of another language copied from a report in Spanish (``fbi.narrative.level_words``). IA-637: «e Inter», «u Osasuna»."""
+    meses, terminó 2-1»). IA-596: the level of a piece of news as a reader understands it, never «la información es probable»
+    (``fbi.narrative.level_words``), and IA-640 the words of another language copied from a report in Spanish
+    (``fbi.core.one_language``). IA-637: «e Inter», «u Osasuna»."""
     def years(m: re.Match[str]) -> str:
         word, months = m.group(1), int(m.group(2)) if m.group(2).isdigit() else 0
         if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
@@ -8893,7 +8900,7 @@ def tidy(text: str, lang: str) -> str:
 
     text = level_words.level_told(MONTHS_AGO[lang].sub(years, text), lang, lambda t: says_who(t, lang))
     if lang == "es":
-        text = level_words.in_spanish(text)
+        text = one_language.in_spanish(text)
         text = NOT_EITHER.sub(lambda m: "Tampoco" if m.group(1) == "T" else "tampoco", text)
         text = DECIMAL_POINT.sub(r"\1,\2", text)
         text = spoken.told(ARTICLE_IN_THE_NAME.sub(r"\1 ", text))  # IA-556
@@ -9223,6 +9230,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return f"forbidden phrase: {m.group(0)!r}"
     if (m := SELF_CORRECTION[lang].search(folded)) is not None:
         return f"corrects itself: {m.group(0)!r}"  # IA-323
+    if lang == "es" and (why := one_language.half_told(bare)) is not None:
+        return why  # IA-640
     conf = confederation(inp.country)
     if conf is not None and conf != "UEFA" and (m := EUROPEAN.search(folded)) is not None:
         return f"names Europe ({m.group(0)!r}) in a {conf} competition"

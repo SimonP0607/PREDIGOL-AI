@@ -35,7 +35,7 @@ El filtro que lo decide usaba una lista de 40 palabras y se dejaba fuera frases 
 
 De las 32 que siguen sin frase, 26 están en italiano. En 14 días, además, deja de enseñar 70 frases, 66 de ellas en portugués.
 
-La regla nueva (`fbi.api.services.spanish`) lee las palabras en minúscula, sin nombres propios ni direcciones web, y pide el doble de palabras españolas que de otro idioma.
+La regla nueva (`fbi.core.spanish`) lee las palabras en minúscula, sin nombres propios ni direcciones web, y pide el doble de palabras españolas que de otro idioma.
 
 ## 3. Los jugadores que la plantilla guardada no tiene
 
@@ -62,6 +62,6 @@ De las que quedan, 16 no nombran a nadie, una docena trae el nombre en tailandé
 ## Dónde está
 
 - `backend/src/fbi/ai/club_sources.py` (`lot_sites`, `supplement_sites`, `plan_supplement`, `revert_supplement`), `backend/src/fbi/ai/source_registry.py` (`CLUB_SITES`), `backend/scripts/ia_sources_load.py` (`clubs --supplement`).
-- `backend/src/fbi/api/services/spanish.py`; la usa `news.own_summary`.
+- `backend/src/fbi/core/spanish.py`; la usa `news.own_summary`.
 - `backend/src/fbi/ai/web_players.py` (`SEEN_SQL`, resultado `seen`).
 - Pruebas: `tests/unit/test_official_sites_ia570.py`, `tests/unit/test_spanish_ia570.py`, `tests/unit/test_web_players_ia553.py`, `tests/integration/test_official_sites_ia570.py`.

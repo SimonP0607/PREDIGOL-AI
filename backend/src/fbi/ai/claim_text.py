@@ -65,6 +65,8 @@ import unicodedata
 from collections.abc import Iterable
 from typing import Final
 
+from fbi.core import one_language
+
 ID: Final = r"(?:E:)?R[0-9]{1,2}"
 """A search result as the extraction call numbers it (``fbi.ai.collectors``: ``R1`` .. ``Rn``); «E:R4» is the same number written as a
 reference of the readers' narrative."""
@@ -677,7 +679,7 @@ def plainly(text: str | None) -> str | None:
     out = _BRACKET.sub(part, text)
     for word, ours in _WORDS:
         out = word.sub(ours, out)
-    return out
+    return one_language.in_spanish(out)  # IA-640: and the ones an outlet writes in any other language
 
 
 _OUTLET: Final = re.compile(rf"^(?:seg[uú]n\s+(?P<by>[^,;()]{{2,40}}?){_NOTE}\s*,\s+|(?P<who>[^,;()]{{2,40}}?){_NOTE}\s+{_SAYS}\s+que\s+)(?=\S)", re.I)

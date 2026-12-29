@@ -1,12 +1,12 @@
-"""IA-570: whether a stored sentence reads as Spanish (``fbi.api.services.spanish``). The sentences are the shapes production writes, with
+"""IA-570: whether a stored sentence reads as Spanish (``fbi.core.spanish``). The sentences are the shapes production writes, with
 invented names: the ones of the first list were kept from the reader until this change."""
 
 from __future__ import annotations
 
 import pytest
 
-from fbi.api.services import spanish
-from fbi.api.services.spanish import reads_as_spanish
+from fbi.core import spanish
+from fbi.core.spanish import reads_as_spanish
 
 KEPT_BACK_BEFORE = [
     "Preparador espera tenerlo disponible pese a problemas de ingle.",
