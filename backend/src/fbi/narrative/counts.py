@@ -104,6 +104,16 @@ def _listed(words: Sequence[str], lang: int) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} {last} {words[-1]}"
 
 
+def in_last(n: int, of: int, lang: int, *, last: bool = True) -> str:
+    """In how many of a side's last matches, after «en» / "in": «8 de los últimos 10», and at the two ends «ninguno de los últimos 10» and «los últimos 10»
+    (IA-637: «en 10 de los últimos 10» and «en 0 de los últimos 10» are what a table says). ``last``: False once the paragraph has said which ones they are:
+    «9 de los 10», «los 10»."""
+    these = (f"los últimos {of}" if last else f"los {of}") if lang == 0 else f"the last {of}" if last else f"the {of}"
+    if lang == 0:
+        return these if n == of else f"{'ninguno' if n == 0 else n} de {these}"
+    return f"{'all' if n == of else 'none' if n == 0 else n} of {these}"
+
+
 def _what(count: str, way: str, line: float, lang: int) -> str | None:
     """What happened in a match, in the count's own terms - and of two sides at the low end, in those of its other side."""
     if count == "goals_1h":
@@ -141,9 +151,9 @@ def seen_sentences(f: Fact, *, on: date, agreed: bool, went: bool, where: Pair =
         reading = next(words for least, words in _ABOVE if min(h, a) * 10 - u >= least)[lang]
         only = "" if p.get("last") is True else _ONLY[0][lang]
         first.append(
-            f"{opening[0]}: {what} en {h} de los últimos {hn} partidos{only} de {p['home_team']} y en {a} de los últimos {an} de {p['away_team']}{means}, "
+            f"{opening[0]}: {what} en {in_last(h, hn, 0)} partidos{only} de {p['home_team']} y en {in_last(a, an, 0)} de {p['away_team']}{means}, "
             f"{reading} {where[0]} ({u} de cada 100)." if lang == 0 else
-            f"{opening[1]}: {what} in {h} of the last {hn} matches{only} of {p['home_team']} and in {a} of the last {an} of {p['away_team']}{means}, "
+            f"{opening[1]}: {what} in {in_last(h, hn, 1)} matches{only} of {p['home_team']} and in {in_last(a, an, 1)} of {p['away_team']}{means}, "
             f"{reading} {where[1]} ({u} of every 100).")
     said.append((first[0], first[1]))
     told = count_patterns.told(count, way, on=on)

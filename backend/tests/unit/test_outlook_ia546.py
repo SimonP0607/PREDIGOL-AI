@@ -15,6 +15,7 @@ import pytest
 from fbi.api.contracts.reading import NarrativeKey, ReadingFact, ReadingSection
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading
+from fbi.core import spoken
 from fbi.narrative import basic
 from fbi.narrative import job as un
 
@@ -152,9 +153,9 @@ def test_whose_moment_it_is_is_told_beside_the_result_when_the_two_are_far_apart
     assert out["en"][0]["text"].endswith(" The moment of the two sides points the same way: Liverpool has won 5 of its last 6 matches and "
                                          "Manchester United, 1.")
     assert un.OUTLOOK_MOMENT == 0.5 and un.OUTLOOK_FORM == 5
-    spoken = told(forecast=seen(result=("home", 0.57)), facts=form((4, 6), (0, 6)), away="Ipswich", fixture_id=6)[0]
-    assert spoken.endswith(": Manchester United ha ganado 4 de sus últimos 6 partidos e Ipswich no ha ganado ninguno de sus últimos 6 partidos.")
-    assert [un._y(name) for name in ("Ipswich", "Independiente", "Hibernian", "Inter", "Hierro", "Iowa", "Liverpool", "Huracán", "«Inter»")] == [
+    last = told(forecast=seen(result=("home", 0.57)), facts=form((4, 6), (0, 6)), away="Ipswich", fixture_id=6)[0]
+    assert last.endswith(": Manchester United ha ganado 4 de sus últimos 6 partidos e Ipswich no ha ganado ninguno de sus últimos 6 partidos.")
+    assert [spoken.y(name) for name in ("Ipswich", "Independiente", "Hibernian", "Inter", "Hierro", "Iowa", "Liverpool", "Huracán", "«Inter»")] == [
         "e", "e", "e", "e", "y", "y", "y", "y", "e"]
 
 

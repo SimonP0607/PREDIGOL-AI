@@ -7,11 +7,11 @@ the most repeated ones, by the match, so that a day's picks do not read as one t
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Final
 
+from fbi.core import spoken
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import count_words
 from fbi.picks.ideas.catalogue import Idea, Layer
@@ -37,7 +37,6 @@ KINDS: Final[dict[str, Pair]] = {"injury": ("lesión", "injury"), "suspension": 
                                  "fitness": ("condición física", "fitness")}
 ROLES: Final[dict[str, Pair]] = {"keeper": ("arquero titular", "first-choice goalkeeper"), "scorer": ("goleador", "top scorer"), "starter": ("titular", "regular starter")}
 COUNT: Final = count_words.COUNT
-_BEFORE_I: Final = re.compile(r"\by (?=(?:[iíIÍ]|[hH][iíIÍ])(?![aeouáéóúAEOUÁÉÓÚ]))")
 
 
 def num(x: Any, spanish: bool, *, places: int | None = None) -> str:
@@ -64,7 +63,7 @@ def ordinal(n: Any, spanish: bool) -> str:
 
 def linked(es: str) -> str:
     """«y» as it is said before the sound of an i: «e Inter», «e Hibernian»; and «y Iago», «y hierro»."""
-    return _BEFORE_I.sub("e ", es)
+    return spoken.told(es)
 
 
 def joined(parts: Sequence[str], spanish: bool) -> str:
