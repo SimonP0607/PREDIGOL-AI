@@ -12,11 +12,13 @@ intel.idea_picks          one row a pick: the idea, the market, the figure of th
                           at 1,000,000,000,000 so that none is ever one of ``picks.picks``. ``scope`` tells a pick from a price over 3,00, kept to be studied.
 intel.idea_pick_events    what each later look found, when, and what made it look.
 intel.idea_pick_now       the figure of the page and the price of each pick at the last look, written over on every look: what a board shows without asking again.
-                          It says nothing the other tables do not say of what happened, and is the only one of the six that is not kept.
+                          It says nothing the other tables do not say of what happened.
 intel.idea_pick_results   how it ended, and what its price was worth at the close.
 intel.idea_reason_grades  what became of each of its reasons in the match: whether it ended where the reason pointed, and whether the fact was seen in it.
+intel.pick_looks          when each match still to be played was last looked at, whatever was found: whose turn it is. Each pass is a process of its own (PM-13-05), so
+                          it cannot be remembered in memory. Written over, and gone once its match has started.
 
-Additive only: six new tables; the five that are kept, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
+Additive only: seven new tables; the five that are kept, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
 ``deploy/vps/db/grants.sql`` (the worker writes, the API reads). Downgrade drops them only while they are empty.
 
 Revision ID: 0215
@@ -33,7 +35,7 @@ branch_labels = None
 depends_on = None
 
 KEPT = ("idea_reason_grades", "idea_pick_results", "idea_pick_events", "idea_picks", "pick_readings")
-TABLES = ("idea_pick_now", *KEPT)
+TABLES = ("pick_looks", "idea_pick_now", *KEPT)
 
 
 def upgrade() -> None:
@@ -169,6 +171,14 @@ def upgrade() -> None:
         COMMENT ON TABLE intel.idea_reason_grades IS
           'IA-635: what became of each reason of a pick once its match is over. went: the match ended where it pointed. seen: the fact itself was seen in the match. '
           'Null when the match does not say it. The raw material of what is learnt from the picks: one match proves nothing. Append-only.';
+
+        CREATE TABLE intel.pick_looks (
+            fixture_id BIGINT      PRIMARY KEY REFERENCES core.fixtures(id),
+            looked_at  TIMESTAMPTZ NOT NULL
+        );
+        COMMENT ON TABLE intel.pick_looks IS
+          'IA-635: when each match still to be played was last looked at for its picks, whatever was found; written over, and deleted once it has started. It says '
+          'whose turn it is and nothing else.';
     """)
     for table in reversed(KEPT):
         op.execute(f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION ai.refuse_change()")

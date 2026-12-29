@@ -35,14 +35,15 @@ class _Log:
 
 
 class _World:
-    """The worker with the process, the room and the book of runs replaced."""
+    """The worker with the process, the room and the book of runs replaced; ``job``: the function that starts the pass."""
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, job_name: str = "_scenarios_shadow_now") -> None:
         from apps.worker import scheduler
 
         from fbi.coverage import job
 
         self.scheduler: Any = scheduler
+        self.now: Any = getattr(scheduler, job_name).__wrapped__
         self.log = _Log()
         self.calls: list[tuple[list[str], dict[str, Any]]] = []
         self.counted: list[int] = []
@@ -53,7 +54,7 @@ class _World:
         monkeypatch.setattr(subprocess, "run", self._run)
         monkeypatch.setattr(job, "headroom_mib", lambda: self.room)
         monkeypatch.setattr(job_book, "count", self.counted.append)
-        monkeypatch.setattr(job_book, "skip", self.skipped.append)
+        monkeypatch.setattr(job_book, "skip", lambda reason=job_book.SKIPPED_SWITCH_OFF: self.skipped.append(reason))
 
     def _run(self, args: list[str], **kw: Any) -> Any:
         self.calls.append((args, kw))
@@ -63,7 +64,7 @@ class _World:
 
     def ends(self, stdout: str, *, code: int = 0, stderr: str = "") -> None:
         self.answer = subprocess.CompletedProcess([], code, stdout, stderr)
-        self.scheduler._scenarios_shadow_now.__wrapped__()
+        self.now()
 
 
 @pytest.fixture()
@@ -105,7 +106,7 @@ def test_a_process_that_ends_without_its_report_is_a_failed_pass(worker: _World,
 
 def test_a_step_that_never_ends_is_cut_before_the_jobs_deadline_and_the_next_start(worker: _World) -> None:
     worker.answer = subprocess.TimeoutExpired("x", 1)
-    worker.scheduler._scenarios_shadow_now.__wrapped__()
+    worker.now()
     assert worker.log.lines == [("error", "scenarios.timeout", {"seconds": worker.scheduler.SCENARIOS_TIMEOUT})]
     assert timedelta(seconds=worker.scheduler.SCENARIOS_TIMEOUT) < timeout_for("scenarios_shadow") < timedelta(minutes=store.EVERY_MINUTES)
 

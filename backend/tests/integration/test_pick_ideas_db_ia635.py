@@ -115,7 +115,6 @@ class Match:
 def match(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> Match:  # noqa: F811
     monkeypatch.setenv(forecast_service.USERS_SWITCH, "1")
     monkeypatch.setenv(READER_LINES, "off")
-    monkeypatch.setattr(job, "_looked", {})
     houses = Houses()
     monkeypatch.setattr(in_force, "book", houses.book)
     fid = match_with_forecast(world)
@@ -303,6 +302,26 @@ def test_a_match_without_a_pick_waits_by_how_near_it_is(match: Match) -> None:
     assert job.due(match.db, AT + timedelta(hours=4)) == [match.fid]
     match.run(KO - timedelta(hours=2))
     assert job.due(match.db, KO - timedelta(hours=2) + timedelta(minutes=15)) == [match.fid], "in its last three hours, on every pass"
+
+
+def test_whose_turn_it_is_is_kept_for_the_next_process(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each pass is a process of its own: what it looked at is in the database, also when it found nothing to say; and a match that failed is asked again."""
+    def looks() -> list[tuple[int, datetime]]:
+        return [(r["fixture_id"], r["looked_at"]) for r in match.rows("pick_looks", "fixture_id")]
+
+    monkeypatch.setattr(job, "look", lambda *_a, **_k: None)  # no story to tell yet: no reading is kept
+    assert match.run(AT).looked == 0 and match.rows("pick_readings") == [] and looks() == [(match.fid, AT)]
+    assert job.due(match.db, AT + timedelta(hours=1)) == [] and job.due(match.db, AT + timedelta(hours=4)) == [match.fid]
+
+    def broken(*_a: Any, **_k: Any) -> None:
+        raise LookupError("a shape nobody expected")
+
+    monkeypatch.setattr(job, "look", broken)
+    report = match.run(AT + timedelta(hours=4))
+    assert report.failed == 1 and report.errors == [f"{match.fid}: LookupError: a shape nobody expected"] and report.as_log()["errors"] == report.errors
+    assert looks() == [(match.fid, AT)] and job.due(match.db, AT + timedelta(hours=4, minutes=15)) == [match.fid], "it was not looked at: it is asked again"
+    match.settle(KO + timedelta(minutes=1))
+    assert looks() == [], "once it has started it is nobody's turn"
 
 
 @pytest.mark.parametrize(("word", "is_"), [("", "off"), ("off", "off"), ("1", "off"), ("shadow", "shadow"), (" ON ", "on")])

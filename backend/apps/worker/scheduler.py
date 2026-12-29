@@ -71,7 +71,8 @@ at worst, and a duplicated tick costs nothing at all.
     each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``pick_ideas``  every 15 min, only while ``FBI_PICK_IDEAS`` is not off (off by default): the matches of the next two days, the nearest ones more often, read
     from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
-    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in four tables of their own. No reader is shown them. Database only, and no language model.
+    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
+    only, and no language model.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -220,7 +221,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -1340,27 +1341,34 @@ async def _family_match() -> None:
     await asyncio.to_thread(_family_match_due_now)
 
 
+PICK_IDEAS_TIMEOUT = 10 * 60.0
+"""The most the worker waits for a pass of the picks: less than the job's deadline (``fbi.ops.run_watchdog``: 12 minutes) and than the quarter of an hour between two.
+Each match is kept as it is read, so a pass cut here goes on at the next one."""
+PICK_IDEAS_MEMORY_MIB = 1536
+"""Address space, not resident memory (``LEAN_ENV``): the page's own figures and stories, numpy and scipy."""
+PICK_IDEAS_HEADROOM_MIB = 448
+
+
 @_booked("pick_ideas")
 def _pick_ideas_now() -> None:
-    """A pass of the picks that are born from the reading of their match (IA-635), while ``FBI_PICK_IDEAS`` is not off. Never raises; a match that fails is
-    counted and does not stop the others."""
+    """START a pass of the picks that are born from the reading of their match (IA-635), while ``FBI_PICK_IDEAS`` is not off, in a process of its own
+    (``scripts.pick_ideas``): PM-13-05, no new job of the plan runs inside the worker. Never raises; a match that fails is counted and does not stop the others."""
     from fbi.picks.ideas import job as ideas
 
     if ideas.mode() == "off":
         job_book.skip()
         return
-    try:
-        with _connect() as conn:
-            done = ideas.run_pass(conn, at=now(), code_version=code_version())
-        job_book.count(done.rows)
-        if done.skipped is not None:
-            job_book.skip("ya hay una pasada en marcha")
-        elif done.failed or done.unbacked:
-            log.error("pick_ideas.incomplete", **done.as_log())
-        else:
-            log.info("pick_ideas.pass", **done.as_log())
-    except Exception as exc:
-        log.error("pick_ideas.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+    done = _own_process("pick_ideas", "pick_ideas", ["scripts.pick_ideas", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=PICK_IDEAS_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed") or done.get("unbacked"):
+        log.error("pick_ideas.incomplete", **done)
+    else:
+        log.info("pick_ideas.pass", **done)
 
 
 async def _pick_ideas() -> None:
@@ -1459,22 +1467,9 @@ def _scenarios_shadow_now() -> None:
     own cap, never here. Inside the worker it took the interpreter from the matches in play: on 28-dic-2026, with 47 of them, a step of 212
     seconds left four passes of the live score between 9 and 33 seconds (PM's measurement; 2.4 the usual one). Same step, same switch, same
     row in the book of runs, which now counts the readings written. What fails is written down and makes the row a failed one."""
-    if _no_room("scenarios_shadow", False, SCENARIOS_HEADROOM_MIB, record=False):
-        job_book.skip("sin_margen_de_memoria")
-        return
-    try:
-        done = subprocess.run([sys.executable, "-m", "scripts.ia_scenarios", "run", "--json", "--max-memory-mib", str(SCENARIOS_MEMORY_MIB)],
-                              cwd=APP_DIR, capture_output=True, text=True, timeout=SCENARIOS_TIMEOUT, check=False,
-                              env={**os.environ, **LEAN_ENV})
-    except subprocess.TimeoutExpired:
-        log.error("scenarios.timeout", seconds=SCENARIOS_TIMEOUT)
-        return
-    try:
-        report = json.loads((done.stdout or "").strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        report = {"error": _tail(done)}  # it ended without its line: what it left on the way out
-    if "error" in report:
-        log.error("scenarios.failed", exit=done.returncode, error=str(report["error"])[:300])
+    report = _own_process("scenarios_shadow", "scenarios", ["scripts.ia_scenarios", "run", "--json"], memory_mib=SCENARIOS_MEMORY_MIB,
+                          headroom_mib=SCENARIOS_HEADROOM_MIB, timeout_s=SCENARIOS_TIMEOUT)
+    if report is None:
         return
     job_book.count(int(report.get("written", 0)))
     log.info("scenarios.shadow", **{k: v for k, v in report.items() if k != "errors"}, errors=report.get("errors", [])[:3])
@@ -2084,6 +2079,30 @@ def _no_room(job_type: str, retry: bool, needed_mib: float | None = None, *, rec
             ledger.close(run_id, RunCounters(stopped_early="sin_margen_de_memoria"))
     log.warning(f"{job_type}.skipped", reason="sin_margen_de_memoria", headroom_mib=room, needed_mib=needed)
     return True
+
+
+def _own_process(job_type: str, event: str, args: Sequence[str], *, memory_mib: int, headroom_mib: float, timeout_s: float) -> dict[str, Any] | None:
+    """IA-639: a pass of a booked job (``_booked``) in a process of its own, ``python -m <args>``: a lean environment, a cap of its address space (the process sets it,
+    with its lower priority: ``scripts.period_backfill.cap_memory``) and only while the container has the room it needs. What it returns is the report the process prints
+    on its last line. None when there is none: without room, the row of the pass says so and nothing starts; and a process that takes too long, or ends without its
+    report, is written down as an error, which makes the row a failed one."""
+    if _no_room(job_type, False, headroom_mib, record=False):
+        job_book.skip("sin_margen_de_memoria")
+        return None
+    try:
+        done = subprocess.run([sys.executable, "-m", *args, "--max-memory-mib", str(memory_mib)], cwd=APP_DIR, capture_output=True, text=True,
+                              timeout=timeout_s, check=False, env={**os.environ, **LEAN_ENV})
+    except subprocess.TimeoutExpired:
+        log.error(f"{event}.timeout", seconds=timeout_s)
+        return None
+    try:
+        report = json.loads((done.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        report = None
+    if not isinstance(report, dict) or "error" in report:
+        log.error(f"{event}.failed", exit=done.returncode, error=(str(report["error"]) if isinstance(report, dict) else _tail(done))[:300])
+        return None
+    return report
 
 
 def _done_today(job_type: str) -> bool:

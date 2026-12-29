@@ -698,6 +698,7 @@ DECLARE
     'intel.outcome_calibrators             interno     arwd  r',
     'intel.parlay_v6_legs                  interno     arwd  r',
     'intel.parlays_v6                      interno     arwd  r',
+    'intel.pick_looks                      interno     arwd  r',
     'intel.pick_readings                   interno     ar    r',
     'intel.player_forecasts                interno     arwd  r',
     'intel.postmortems                     interno     arwd  r',

@@ -76,22 +76,23 @@ Es lo mismo que decía el análisis hecho a mano.
 
 ## Qué se guarda
 
-Migración `0215`, seis tablas en `intel`. Cinco solo admiten filas nuevas: nada de lo dicho se reescribe.
+Migración `0215`, siete tablas en `intel`. Cinco solo admiten filas nuevas: nada de lo dicho se reescribe.
 
 | Tabla | Qué tiene |
 |---|---|
 | `pick_readings` | Lo que la lectura dice de cada idea y por qué no hubo pick. Una fila cuando algo cambia |
 | `idea_picks` | El pick como se dio, con sus diez respuestas |
 | `idea_pick_events` | Cada paso de su vida, con su hora y su motivo |
-| `idea_pick_now` | La cifra y la cuota de la última mirada. Es la única que se escribe encima |
+| `idea_pick_now` | La cifra y la cuota de la última mirada. Se escribe encima |
 | `idea_pick_results` | Cómo terminó y cuánto valía la cuota tomada frente a la de cierre |
 | `idea_reason_grades` | Qué pasó con cada razón: si el partido terminó hacia donde apuntaba y si el hecho se vio en el partido |
+| `pick_looks` | Cuándo se miró cada partido por última vez, para saber a cuál le toca. Se escribe encima y se borra cuando empieza |
 
 Antes de guardar un pick, un control busca cada número de sus frases en sus datos. Si uno no está, el pick no sale.
 
 ## Cuándo se mira cada partido
 
-El worker pasa cada quince minutos (`pick_ideas`).
+Hay una pasada cada quince minutos (`pick_ideas`). El worker la empieza en un proceso aparte, con menos prioridad (`scripts/pick_ideas.py`): leer un partido es trabajo de procesador y dentro del worker se lo quitaría al directo.
 
 | Partido | Cada cuánto |
 |---|---|

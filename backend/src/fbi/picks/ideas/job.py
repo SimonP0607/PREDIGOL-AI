@@ -1,4 +1,5 @@
-"""The pass that reads the matches of the next two days and gives, looks at again and settles their picks (IA-635). In the worker, by ``FBI_PICK_IDEAS``.
+"""The pass that reads the matches of the next two days and gives, looks at again and settles their picks (IA-635). Started by the worker, by ``FBI_PICK_IDEAS``, in
+a process of its own (``scripts.pick_ideas``, PM-13-05): reading a match is work of the processor, and in the worker's it would be taken from the matches in play.
 
     off     nothing runs (the default).
     shadow  it runs and keeps what it finds; nobody is shown it.
@@ -60,8 +61,7 @@ LOCK: Final = 635_2026
 """The advisory lock of the pass: a second one leaves it to the first."""
 
 DUE_SQL: Final = """
-SELECT f.id, f.kickoff_at,
-       (SELECT max(r.known_at) FROM intel.pick_readings r WHERE r.fixture_id = f.id AND r.version = %(v)s) AS read_at,
+SELECT f.id, f.kickoff_at, (SELECT l.looked_at FROM intel.pick_looks l WHERE l.fixture_id = f.id) AS looked_at,
        EXISTS (SELECT 1 FROM intel.idea_picks p WHERE p.fixture_id = f.id AND p.version = ANY(%(all)s) AND p.scope = 'pick') AS given
   FROM core.fixtures f
  WHERE f.status_group = 'scheduled' AND f.kickoff_at > %(at)s AND f.kickoff_at <= %(until)s
@@ -69,8 +69,12 @@ SELECT f.id, f.kickoff_at,
  ORDER BY f.kickoff_at, f.id
 """
 
-_looked: dict[int, datetime] = {}
-"""When each match was last looked at by this process, whatever it found: a look that finds nothing new writes nothing."""
+LOOKED_SQL: Final = """
+INSERT INTO intel.pick_looks (fixture_id, looked_at) VALUES (%(f)s, %(at)s)
+ON CONFLICT (fixture_id) DO UPDATE SET looked_at = greatest(intel.pick_looks.looked_at, EXCLUDED.looked_at)
+"""
+"""A match was looked at, whatever was found: a look that finds nothing new leaves no reading, and the next pass is another process."""
+STARTED_SQL: Final = "DELETE FROM intel.pick_looks l USING core.fixtures f WHERE f.id = l.fixture_id AND f.kickoff_at <= %(at)s"
 
 
 def mode(env: Mapping[str, str] | None = None) -> str:
@@ -96,6 +100,7 @@ class Report:
     events: Counter[str] = field(default_factory=Counter)
     why_not: Counter[str] = field(default_factory=Counter)
     unbacked: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
     @property
     def rows(self) -> int:
@@ -104,21 +109,20 @@ class Report:
     def as_log(self) -> dict[str, Any]:
         return {"due": self.due, "looked": self.looked, "readings": self.readings, "given": self.given, "studied": self.studied, "settled": self.settled,
                 "graded": self.graded, "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
-                **({} if self.skipped is None else {"skipped": self.skipped})}
+                "errors": self.errors[:3], **({} if self.skipped is None else {"skipped": self.skipped})}
 
 
 def due(conn: psycopg.Connection[Any], at: datetime) -> list[int]:
     """The matches to look at on this pass: the ones with a pick, and then the nearest first."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "v": cat.VERSION, "all": list(cat.VERSIONS)})
+        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "all": list(cat.VERSIONS)})
         rows = cur.fetchall()
     given = [int(r["id"]) for r in rows if r["given"]]
     others: list[int] = []
     for r in rows:
         fid, away = int(r["id"]), r["kickoff_at"] - at
         wait = next((gap for limit, gap in GAPS if away <= limit), GAPS[-1][1])
-        last = max((x for x in (_looked.get(fid), r["read_at"]) if x is not None), default=None)
-        if not r["given"] and (last is None or at - last >= wait):
+        if not r["given"] and (r["looked_at"] is None or at - r["looked_at"] >= wait):
             others.append(fid)
     return [*given, *others][:MATCHES_A_PASS]
 
@@ -217,21 +221,21 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
             try:
                 with conn.transaction():
                     _one(conn, fid, report, at=at, code_version=code_version)
-                _looked[fid] = at
+                    conn.execute(LOOKED_SQL, {"f": fid, "at": at})
             except UNREADABLE as exc:
                 report.failed += 1
+                report.errors.append(f"{fid}: {type(exc).__name__}: {exc}"[:200])
                 log.warning("pick_ideas.match_failed", fixture_id=fid, error=f"{type(exc).__name__}: {exc}"[:300])
         with conn.transaction():
             report.settled = settle.settle_pass(conn, at=at)
             report.graded = grade.grade_pass(conn, at=at)
+            conn.execute(STARTED_SQL, {"at": at})
     finally:
         if commit:
             conn.rollback()  # what was left half done; what was written is already committed
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK,))
         if commit:
             conn.commit()
-    for fid in [f for f, when in _looked.items() if at - when > cat.HORIZON]:
-        del _looked[fid]
     return report
 
 
