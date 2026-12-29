@@ -132,6 +132,7 @@ from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation, names_europe_wrongly
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
+from fbi.core import spoken
 from fbi.narrative import counts as count_words
 from fbi.narrative import level_words
 
@@ -2799,7 +2800,7 @@ def table_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
         if first is not None and second is not None and first[1] == second[1]:
             where_es, _, where_en = _PLACE_IN[(first[1], inp.cup)]
             refs = list(dict.fromkeys([*refs_h, *refs_a]))
-            out["es"].append({"text": f"En {where_es}, {home} es {first[0]}.º y {away} es {second[0]}.º.", "refs": refs, "by": BY_CODE})
+            out["es"].append({"text": f"En {where_es}, {home} es {first[0]}.º {spoken.y(away)} {away} es {second[0]}.º.", "refs": refs, "by": BY_CODE})
             out["en"].append({"text": f"In {where_en}, {home} is {ordinal_en(first[0])} and {away} is {ordinal_en(second[0])}.",
                               "refs": refs, "by": BY_CODE})
             return out
@@ -2979,7 +2980,7 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     down = p.get("zone") == "relegation"
     if gap == 0:
         first, second = (other, mine) if down else (mine, other)  # the side ahead in the table first
-        es = (f"{_joint(first, second)} están igualados a puntos: {mine} está en {zone.es} y {other}, fuera de {zone.it}.")
+        es = f"{spoken.both(first, second)} están igualados a puntos: {mine} está en {zone.es} {spoken.y(other)} {other}, fuera de {zone.it}."
         en = f"{first} and {second} are level on points: {mine} are in {zone.en} and {other} are outside {zone.it_en}."
     elif down:
         pts_es, pts_en = _points(gap)
@@ -3049,7 +3050,7 @@ def _rivals_sharing(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, 
         goal = RIVAL_GOALS.get(zone)
         if goal is None:
             return None
-        es = f"{_joint(first, second)} son rivales directos {goal[0]}: {apart_es}."
+        es = f"{spoken.both(first, second)} son rivales directos {goal[0]}: {apart_es}."
         en = f"{first} and {second} are direct rivals {goal[1]}: {apart_en}."
     elif kind == "zone":
         both = TABLE_ZONES.get((zone, None))
@@ -3061,7 +3062,7 @@ def _rivals_sharing(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, 
         if mine is None or other is None or mine == other:
             return None
         if gap == 0:
-            es = f"{_joint(first, second)} están igualados a puntos: {first} está en {mine.es} y {second}, en {other.es}."
+            es = f"{spoken.both(first, second)} están igualados a puntos: {first} está en {mine.es} {spoken.y(second)} {second}, en {other.es}."
             en = f"{first} and {second} are level on points: {first} are in {mine.en} and {second} are in {other.en}."
         else:
             es = f"{first}, en {mine.es}, tiene {pts_es} más que {second}, que está en {other.es}."
@@ -3167,8 +3168,7 @@ def played_told(inp: NarrativeInput, *, points_told: bool = False) -> dict[str, 
     if points_told:
         es, en = f"{mine} ha jugado {g_es} menos que {other}.", f"{mine} have played {g_en} fewer than {other}."
     elif gap == 0:
-        joint = "e" if re.match(r"h?i(?![aeo])", other, re.IGNORECASE) else "y"
-        es = f"{mine} {joint} {other} están igualados a puntos, y {mine} ha jugado {g_es} menos."
+        es = f"{spoken.both(mine, other)} están igualados a puntos, {spoken.y(mine)} {mine} ha jugado {g_es} menos."
         en = f"{mine} and {other} are level on points, and {mine} have played {g_en} fewer."
     else:
         pts_es, pts_en = _points(gap)
@@ -3323,7 +3323,7 @@ def _calendar_rest(p: Mapping[str, Any]) -> tuple[str, str] | None:
     if theirs > LONG_REST:  # IA-536: what PrediGol has of its calendar, never «32 días de descanso»
         return (f"{team} llega con {d_es} de descanso; el último partido de {rival} que PrediGol tiene es de hace {theirs} días.",
                 f"{team} come into the match on {d_en} rest; the last match of {rival} that PrediGol has was {theirs} days ago.")
-    return (f"{team} llega con {d_es} de descanso y {rival}, con {theirs}.",
+    return (f"{team} llega con {d_es} de descanso {spoken.y(rival)} {rival}, con {theirs}.",
             f"{team} come into the match on {d_en} rest and {rival} on {theirs}.")
 
 
@@ -3711,11 +3711,6 @@ def _stake(p: Mapping[str, Any]) -> dict[str, tuple[str, str]] | None:
             "lose": OUT_OF[2] if out_of else put(words.lose), "whatever": _WHATEVER[min(others, 2)]}
 
 
-def _joint(first: str, second: str) -> str:
-    """«A y B» - «e» before a name that begins with the sound of an i («Getafe e Ittihad»)."""
-    return f"{first} {'e' if re.match(r'h?i(?![aeo])', second, re.IGNORECASE) else 'y'} {second}"
-
-
 _THEIRS: Final[dict[tuple[str, ...], tuple[str, str, str, str]]] = {
     ("home",): ("{x} gane a {y}", "{x} gana a {y}", "{x} to beat {y}", "{x} beats {y}"),
     ("away",): ("{y} gane a {x}", "{y} gana a {x}", "{y} to beat {x}", "{y} beats {x}"),
@@ -3735,7 +3730,7 @@ def _theirs(results: Any, other: Any) -> tuple[str, str, str, str] | None:
     if words is None or not isinstance(other, list | tuple) or len(other) != 2 or not all(other):
         return None
     x, y = str(other[0]), str(other[1])
-    return tuple(s.format(x=x, y=y, xy=_joint(x, y)) for s in words)  # type: ignore[return-value]
+    return tuple(s.format(x=x, y=y, xy=spoken.both(x, y)) for s in words)  # type: ignore[return-value]
 
 
 def _stake_combo(team: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]]) -> tuple[str, str] | None:
@@ -3819,9 +3814,9 @@ def _stake_both(home: str, away: str, p: Mapping[str, Any], w: Mapping[str, tupl
     """IA-517: the sentence of a claim the two sides share - (Spanish, English) - or None when it is told of each on its own."""
     kind, result = p.get("type"), p.get("result")
     if kind == "got":
-        return f"{_joint(home, away)} {w['both'][0]}.", f"{home} and {away} {w['both'][1]}."
+        return f"{spoken.both(home, away)} {w['both'][0]}.", f"{home} and {away} {w['both'][1]}."
     if kind == "lost":
-        return f"{_joint(home, away)} {w['lost_both'][0]}.", f"{home} and {away} {w['lost_both'][1]}."
+        return f"{spoken.both(home, away)} {w['lost_both'][0]}.", f"{home} and {away} {w['lost_both'][1]}."
     if kind == "enough" and result == "win":
         return f"El que gane {w['will'][0]}{w['whatever'][0]}.", f"Whichever side wins {w['will'][1]}{w['whatever'][1]}."
     if kind == "enough" and result == "draw":
@@ -3972,7 +3967,7 @@ def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     if not isinstance(found, tuple) or max(found) > len(TIERS["es"]):
         return None
     (es_h, es_a), (en_h, en_a) = ((TIERS[lang][found[0] - 1], TIERS[lang][found[1] - 1]) for lang in ("es", "en"))
-    return _by_code(inp, f"{inp.home} juega en la {es_h} categoría y {inp.away}, en la {es_a}",
+    return _by_code(inp, f"{inp.home} juega en la {es_h} categoría {spoken.y(inp.away)} {inp.away}, en la {es_a}",
                     f"{inp.home} plays in the {en_h} tier and {inp.away} in the {en_a}")
 
 
@@ -4131,12 +4126,11 @@ from what is usual in their competition, each on one side of it (``split``) or n
 what the paragraph has just said, by that too (``first``, ``after_argument``, ``after_none``). A market with no opening here («plain»: a
 side with fewer than ten matches, a competition with too few to say what is usual in it) is told by its counts alone."""
 _MARKET_SEEN: Final[dict[bool, tuple[str, str]]] = {
-    True: ("{what} en {h} de los últimos {hn} {noun} de {home} y en {a} de los últimos {an} de {away}",
-           "{what} in {h} of the last {hn} {noun} of {home} and in {a} of the last {an} of {away}"),
-    False: ("{what} en {h} de los {hn} de {home} y en {a} de los {an} de {away}",
-            "{what} in {h} of the {hn} of {home} and in {a} of the {an} of {away}"),
+    True: ("{what} en {h} {noun} de {home} y en {a} de {away}", "{what} in {h} {noun} of {home} and in {a} of {away}"),
+    False: ("{what} en {h} de {home} y en {a} de {away}", "{what} in {h} of {home} and in {a} of {away}"),
 }
-"""The two counts, by whether it is the first market the paragraph tells (the later ones are of the same matches: «de los 10 de X»)."""
+"""The two counts (``counts.in_last``: «8 de los últimos 10», «ninguno de los últimos 10»), by whether it is the first market the paragraph tells (the
+later ones are of the same matches: «9 de los 10 de X»)."""
 _MARKET_USUAL: Final[dict[bool, tuple[str, str]]] = {
     True: (" ({where}, {u} de cada 100 en el último año)", " ({where}, {u} of every 100 in the last year)"),
     False: (" ({where}, {u} de cada 100)", " ({where}, {u} of every 100)"),
@@ -4155,6 +4149,13 @@ _MARKET_BEHIND: Final[dict[str, tuple[str, str]]] = {
     "btts": ("En ese tramo, {home} marcó en {hf} de sus {hn} {noun} y encajó en {ha}; {away}, en {af} y en {aa}.",
              "Over that stretch {home} scored in {hf} of their {hn} {noun} and conceded in {ha}; {away}, in {af} and in {aa}."),
 }
+_BEHIND_ENDS: Final[dict[str, tuple[tuple[str, str], tuple[str, str], tuple[str, str]]]] = {
+    "marcó": (("marcó en {k} de sus {n} {noun}", "scored in {k} of their {n} {noun}"), ("no marcó en ninguno de sus {n} {noun}", "scored in none of their {n} {noun}"),
+              ("marcó en sus {n} {noun}", "scored in all of their {n} {noun}")),
+    "encajó": (("encajó en {k}", "conceded in {k}"), ("no encajó en ninguno", "conceded in none"), ("encajó en todos", "conceded in all of them")),
+}
+"""IA-637: the same where one of the four counts is at an end - none of them or all of them -, which is said with a verb for each side: «marcó en sus 10
+partidos y no encajó en ninguno», and not «marcó en 10 de sus 10 partidos y encajó en 0»."""
 """IA-539: what is behind the count of two sides at the same end, in the same matches (``story._market_behind``): the figures of THAT
 market, as an analyst puts them next to his argument. Once in a paragraph, of the first market that has an end."""
 _MARKET_WENT: Final[dict[bool, tuple[str, str]]] = {
@@ -4258,6 +4259,16 @@ def _market_behind(f: Fact, *, seed: int) -> tuple[str, str] | None:
         return None
     hf, ha, af, aa = figures
     said: list[str] = []
+    if market == "btts" and any(x in (0, hn) for x in figures):
+        for i in (0, 1):
+            noun = _variant(_MARKET_NOUNS[i], seed)
+
+            def told(verb: str, k: int, *, i: int = i, noun: str = noun) -> str:
+                return _BEHIND_ENDS[verb][1 if k == 0 else 2 if k == hn else 0][i].format(k=k, n=hn, noun=noun)
+
+            each = [f"{f.params.get(f'{side}_team')} {told('marcó', k)} {('y', 'and')[i]} {told('encajó', x)}" for side, k, x in (("home", hf, ha), ("away", af, aa))]
+            said.append(f"{('En ese tramo,', 'Over that stretch')[i]} {each[0]}; {each[1]}.")
+        return said[0], said[1]
     for i, lang in enumerate(("es", "en")):
         said.append(_MARKET_BEHIND[market][i].format(
             home=f.params.get("home_team"), away=f.params.get("away_team"), hn=hn, noun=_variant(_MARKET_NOUNS[i], seed),
@@ -4291,8 +4302,9 @@ def _market_sentences(f: Fact, *, friendly: bool, before: str | None, spanned: b
     out: tuple[list[str], list[str]] = ([], [])
     for i, lang in enumerate(("es", "en")):
         where = _MARKET_WHERE[friendly][i]
-        seen = _MARKET_SEEN[before is None][i].format(what=_MARKET_WHAT[(market, over)][i], h=h, hn=hn, a=a, an=an, home=names[0],
-                                                      away=names[1], noun=_variant(_MARKET_NOUNS[i], seed))
+        seen = _MARKET_SEEN[before is None][i].format(
+            what=_MARKET_WHAT[(market, over)][i], h=count_words.in_last(h, hn, i, last=before is None), a=count_words.in_last(a, an, i, last=before is None),
+            home=names[0], away=names[1], noun=_variant(_MARKET_NOUNS[i], seed))
         if lead is None:
             seen = seen[0].upper() + seen[1:]
         else:
@@ -4515,14 +4527,6 @@ def _played_with(f: Fact | None, *, high: bool) -> tuple[str, str] | None:
     return es.format(**fill), en.format(**fill)
 
 
-def _y(following: str) -> str:
-    """«y», or «e» before a name that begins with the sound of an i: «e Ipswich», «e Independiente», «e Hibernian» - not before
-    «Hierro» or «Iowa», where the i opens a diphthong."""
-    low = fold(following).lstrip("«\"'( ")
-    rest = low[2:] if low.startswith("hi") else low[1:] if low.startswith("i") else None
-    return "e" if rest is not None and not rest.startswith(("a", "e", "o", "u")) else "y"
-
-
 def _won(team: str, wins: int, n: int) -> tuple[str, str]:
     if wins == 0:
         return f"{team} no ha ganado ninguno de sus últimos {n} partidos", f"{team} has won none of its last {n} matches"
@@ -4563,7 +4567,7 @@ def _moment(inp: NarrativeInput, favoured: str) -> tuple[str, str, list[str]] | 
         b = (f"{team[second]}, {counted[second][0]}",) * 2  # «…ha ganado 5 de sus últimos 6 partidos y Liverpool, 2»
     lead = (("El momento de los dos equipos va en esa dirección", "The moment of the two sides points the same way") if apart > 0
             else ("El momento de los dos equipos dice otra cosa", "The moment of the two sides says otherwise"))
-    return f" {lead[0]}: {a[0]} {_y(b[0])} {b[0]}.", f" {lead[1]}: {a[1]} and {b[1]}.", [form[first].ref, form[second].ref]
+    return f" {lead[0]}: {a[0]} {spoken.y(b[0])} {b[0]}.", f" {lead[1]}: {a[1]} and {b[1]}.", [form[first].ref, form[second].ref]
 
 
 _OUTLOOK_RESULT: Final[dict[str, tuple[tuple[str, str], ...]]] = {
@@ -7617,6 +7621,12 @@ TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
 """IA-339: the words that say what a result of TODAY does to a two-legged tie - what a side needs, what is enough, what a draw or a win by
 so many goals leaves, extra time and penalties (no fact says what follows a level aggregate). And «el ganador de este partido se queda
 con el título», of the second leg of a final whose first leg had a winner (LAB A/B of 11-dic-2026): the tie's winner does, not today's."""
+AFTER_NINETY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"prorroga|penales|penaltis|tanda de|tiempo extra|tiempo suplementario|alargue"),
+    "en": re.compile(r"extra time|penalties|penalty shoot-?out|shoot-?out"),
+}
+"""IA-637: of the words of ``TIE_WORTH``, the ones that say as well how an EARLIER match ended. Of the second leg of a tie, «Hibernian perdió en los penaltis
+(2-3) su último partido» was refused as telling what today's result is worth, and the reader was not told that side's last match."""
 LED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bpor delante\b|\b(?:con|en|lleva|tiene|llega con|parte con)(?: la| una)? ventaja\b|\bla ventaja\b|\bventaja de\b"),
     "en": re.compile(r"\bahead\b|\blead\b|\bleads\b|\bleading\b|\bled\b|\badvantage\b|\bcushion\b|\bin front\b"),
@@ -7713,7 +7723,10 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
     first = next((f for f in inp.facts if f.code == "first_leg"), None)
     if first is None and not any(f.code == "tie_outlook" for f in inp.facts):
         return None
-    if (m := TIE_WORTH[lang].search(whole)) is not None:
+    late = any(f.code in ("result", "h2h_meeting") and (f.params.get("after_extra_time") or f.params.get("shootout")) for f in cited)
+    for m in TIE_WORTH[lang].finditer(whole):
+        if late and AFTER_NINETY[lang].fullmatch(m.group(0)) is not None:
+            continue  # IA-637: of the earlier match the sentence cites, which did go to extra time or to penalties
         return f"tells what a result of today is worth in the tie, which PrediGol writes itself ({m.group(0)[:60]!r})"
     legs = list(FIRST_LEG[lang].finditer(whole))
     if first is None or not legs:
@@ -8864,7 +8877,7 @@ def tidy(text: str, lang: str) -> str:
     «tampoco», a decimal comma and no contraction before a name that begins with «El» (IA-556). IA-325: a meeting of this month, «hace 0
     meses» / «0 months ago», told «hace menos de un mes» / «less than a month ago» (the first leg of a tie: «El último duelo, hace 0
     meses, terminó 2-1»). IA-596: the level of a piece of news as a reader understands it, never «la información es probable», and the
-    words of another language copied from a report in Spanish (``fbi.narrative.level_words``)."""
+    words of another language copied from a report in Spanish (``fbi.narrative.level_words``). IA-637: «e Inter», «u Osasuna»."""
     def years(m: re.Match[str]) -> str:
         word, months = m.group(1), int(m.group(2)) if m.group(2).isdigit() else 0
         if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
@@ -8883,7 +8896,7 @@ def tidy(text: str, lang: str) -> str:
         text = level_words.in_spanish(text)
         text = NOT_EITHER.sub(lambda m: "Tampoco" if m.group(1) == "T" else "tampoco", text)
         text = DECIMAL_POINT.sub(r"\1,\2", text)
-        text = ARTICLE_IN_THE_NAME.sub(r"\1 ", text)  # IA-556
+        text = spoken.told(ARTICLE_IN_THE_NAME.sub(r"\1 ", text))  # IA-556
     return text
 
 
@@ -10703,15 +10716,19 @@ _CHANCES_READ: Final = (("genera más de lo que concede", "create more than they
                         ("concede más de lo que genera", "allow more than they create"),
                         ("genera y concede casi lo mismo", "create and allow about the same"))
 _CHANCES: Final = (
-    "{team} {reading}: crea ocasiones para {made} goles por partido y permite a sus rivales ocasiones para {allowed}, en {n} partidos "
-    "recientes.",
-    "{team} {reading}: they create chances worth {made} goals a match and allow their opponents chances worth {allowed}, over {n} recent "
-    "matches.")
+    "{team} {reading}: crea ocasiones para {made} por partido y permite a sus rivales ocasiones para {allowed}, en {n} partidos recientes.",
+    "{team} {reading}: they create chances worth {made} a match and allow their opponents chances worth {allowed}, over {n} recent matches.")
 
 
 def _decimal(x: float, lang: str) -> str:
     text = f"{x:.2f}".rstrip("0").rstrip(".")
     return text.replace(".", ",") if lang == "es" else text
+
+
+def _goals_a_match(x: float, lang: str) -> str:
+    """«1,73 goles», «1 gol» (IA-637)."""
+    said = _decimal(x, lang)
+    return f"{said} {(('goles', 'gol') if lang == 'es' else ('goals', 'goal'))[said == '1']}"
 
 
 def chances_told(f: Fact) -> tuple[str, str] | None:
@@ -10729,7 +10746,7 @@ def chances_told(f: Fact) -> tuple[str, str] | None:
         return None
     made, allowed = figures
     reading = _CHANCES_READ[0 if made - allowed >= CHANCES_APART else 1 if allowed - made >= CHANCES_APART else 2]
-    es, en = (_CHANCES[i].format(team=team, reading=reading[i], made=_decimal(made, lang), allowed=_decimal(allowed, lang), n=n)
+    es, en = (_CHANCES[i].format(team=team, reading=reading[i], made=_goals_a_match(made, lang), allowed=_decimal(allowed, lang), n=n)
               for i, lang in enumerate(("es", "en")))
     return es, en
 

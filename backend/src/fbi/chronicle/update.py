@@ -29,6 +29,7 @@ from typing import Any, Final
 
 from fbi.chronicle.plan import SECTIONS, ContentPlan, PlanFact
 from fbi.chronicle.review import fold as fold_name
+from fbi.core import spoken
 from fbi.core.calendar import DAY_TZ
 
 VERSION: Final = "lineup-update-v1"
@@ -250,7 +251,7 @@ def label(s: Selection, plan: ContentPlan) -> tuple[str, str]:
         ("OU", "Over"): (f"más de {line_es} goles", f"over {line} goals"), ("OU", "Under"): (f"menos de {line_es} goles", f"under {line} goals"),
         ("BTTS", "Yes"): ("marcan los dos equipos", "both teams score"), ("BTTS", "No"): ("no marcan los dos equipos", "not both teams score"),
         ("DC", "1X"): (f"{home} o empate", f"{home} or a draw"), ("DC", "X2"): (f"{away} o empate", f"{away} or a draw"),
-        ("DC", "12"): (f"{home} o {away}", f"{home} or {away}"),
+        ("DC", "12"): (f"{home} {spoken.o(away)} {away}", f"{home} or {away}"),
         ("AH", "Home"): (f"{home} con hándicap asiático {line_es}", f"{home} on the Asian handicap {line}"),
         ("AH", "Away"): (f"{away} con hándicap asiático {line_es}", f"{away} on the Asian handicap {line}"),
     }
