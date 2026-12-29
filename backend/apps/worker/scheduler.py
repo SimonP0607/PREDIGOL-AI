@@ -213,6 +213,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import importlib
+import json
 import os
 import signal
 import subprocess
@@ -1442,20 +1443,47 @@ async def _exchange_prices() -> None:
     await asyncio.to_thread(_exchange_prices_now)
 
 
+SCENARIOS_TIMEOUT = 25 * 60.0
+"""The most the worker waits for a step of the scenarios engine: less than the job's deadline (``fbi.ops.run_watchdog``: 30 minutes). Each
+season is kept as it is read, so a step cut here goes on at the next one with those it left."""
+SCENARIOS_MEMORY_MIB = 1536
+"""Address space, not resident memory (``LEAN_ENV``): numpy, scipy and the results of a competition of several years."""
+SCENARIOS_HEADROOM_MIB = 512
+"""The room the container must have before a step starts (``_no_room``); without it the row of the pass says so and nothing starts: what a
+match decides does not wait for it (``fbi.ai.match_stakes_store``, IA-639)."""
+
+
 @_booked("scenarios_shadow")
 def _scenarios_shadow_now() -> None:
-    from fbi.competitions.scenario_store import run_shadow
-
-    with _connect() as conn:
-        report = run_shadow(conn, at=now(), code_version=code_version())
-        conn.commit()
+    """IA-639: START the step of the scenarios engine in a process of its own (``scripts.ia_scenarios run``), with a lower priority and its
+    own cap, never here. Inside the worker it took the interpreter from the matches in play: on 28-dic-2026, with 47 of them, a step of 212
+    seconds left four passes of the live score between 9 and 33 seconds (PM's measurement; 2.4 the usual one). Same step, same switch, same
+    row in the book of runs, which now counts the readings written. What fails is written down and makes the row a failed one."""
+    if _no_room("scenarios_shadow", False, SCENARIOS_HEADROOM_MIB, record=False):
+        job_book.skip("sin_margen_de_memoria")
+        return
+    try:
+        done = subprocess.run([sys.executable, "-m", "scripts.ia_scenarios", "run", "--json", "--max-memory-mib", str(SCENARIOS_MEMORY_MIB)],
+                              cwd=APP_DIR, capture_output=True, text=True, timeout=SCENARIOS_TIMEOUT, check=False,
+                              env={**os.environ, **LEAN_ENV})
+    except subprocess.TimeoutExpired:
+        log.error("scenarios.timeout", seconds=SCENARIOS_TIMEOUT)
+        return
+    try:
+        report = json.loads((done.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        report = {"error": _tail(done)}  # it ended without its line: what it left on the way out
+    if "error" in report:
+        log.error("scenarios.failed", exit=done.returncode, error=str(report["error"])[:300])
+        return
+    job_book.count(int(report.get("written", 0)))
     log.info("scenarios.shadow", **{k: v for k, v in report.items() if k != "errors"}, errors=report.get("errors", [])[:3])
 
 
 async def _scenarios_shadow() -> None:
     """The scenarios engine (IA-082, scenarios-v2) in shadow: one reading per live coded competition season, appended to
-    intel.scenario_readings when something changed. Database only; nothing a reader sees. In a thread so the live jobs keep their
-    cadence."""
+    intel.scenario_readings when something changed. Database only. In a process of its own (``_scenarios_shadow_now``) and a thread that
+    waits for it, so the live jobs keep their cadence."""
     new_run_id()
     await asyncio.to_thread(_scenarios_shadow_now)
 

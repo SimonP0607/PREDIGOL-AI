@@ -132,7 +132,8 @@ asegura—; Nürnberg (Frauen-Bundesliga), FC Cajamarca (Perú), Chipre (Nations
 - **Por defecto está apagado** (`FBI_SCENARIOS=off` en el código). Con `FBI_SCENARIOS=shadow` (y reiniciar el worker), el trabajo
   `scenarios_shadow` escribe cada hora (cada 6 hasta IA-517) una lectura por temporada codificada en juego, solo si algo cambió desde la anterior. Desde
   IA-517 la crónica de lectores cuenta lo que una lectura demuestra de un partido, y solo si está hecha de la temporada como está
-  (`backend/docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md`, paso 4); con el interruptor apagado no hay lecturas y no se cuenta nada. Apagar: volver a `off` (o quitar la línea) y reiniciar el worker; lo escrito se queda.
+  (`backend/docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md`, paso 4); con el interruptor apagado no hay lecturas y no se cuenta nada. Desde IA-639 el trabajo corre en un proceso aparte y, si entra un resultado
+  entre dos pasadas, el ciclo de la IA lee lo demostrado de esa temporada al armar el paquete (`IA_639_LO_QUE_SE_JUEGA_LLEGA_A_TIEMPO.md`). Apagar: volver a `off` (o quitar la línea) y reiniciar el worker; lo escrito se queda.
 - **Migración 0147**: crea `intel.scenario_readings` y su función de rechazo; no escribe datos. Bajarla borra la tabla.
 - **A mano, solo lectura**: `python -m scripts.ia_scenarios read --league 239 --season 2026`,
   `... compare --since 2026-11-14 --until 2026-11-20`, `... replay --league 39 --season 2025`

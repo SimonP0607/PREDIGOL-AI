@@ -721,10 +721,12 @@ def _row(conn: psycopg.Connection[Any], sql: str, params: dict[str, Any]) -> dic
 class PacketBuilder:
     """Builds packets for many fixtures with the per-run lookups (the Elo run) done once."""
 
-    def __init__(self, conn: psycopg.Connection[Any], *, typed_evidence: bool = False) -> None:
+    def __init__(self, conn: psycopg.Connection[Any], *, typed_evidence: bool = False, proofs: match_stakes_store.Budget | None = None) -> None:
         self.conn = conn
         self.typed_evidence = typed_evidence
         """Whether the claims of research v2 are part of the packet's ``evidence`` block (research v2 ``on``; shadow shows none)."""
+        self.proofs = proofs
+        """IA-639: what the builder may spend reading again the proofs of a season that moved since the engine did (the cycle's); None: nothing."""
         self._elo_run: dict[datetime, tuple[str, int] | None] = {}
         self._grounds: dict[int, trips.Ground] | None = None
         """IA-524: every stadium with coordinates, read once a run (``_trip``)."""
@@ -1030,7 +1032,7 @@ class PacketBuilder:
             with self.conn.transaction():
                 return match_stakes_store.block(self.conn, fixture_id, int(f["home_team_id"]), int(f["away_team_id"]),
                                                 league=f["provider_league_id"], season=f["season"],
-                                                competition_season_id=int(f["season_id"]), at=at)
+                                                competition_season_id=int(f["season_id"]), at=at, budget=self.proofs)
         except (psycopg.Error, ValueError, KeyError, TypeError):
             return None
 
@@ -1444,8 +1446,11 @@ carries. Nothing a review, a brief or a model reads is built differently: the bu
 the one it built. ``off`` (the default, and anything not listed as on): as before. Nothing stored is changed or deleted (the table is
 append-only). The worker needs a restart to read it."""
 
-AGE_FIELDS: tuple[tuple[str, ...], ...] = (("schedule", "calendar", "home", "age_hours"), ("schedule", "calendar", "away", "age_hours"))
-"""The fields that measure time since a read rather than describe the match: left out of the comparison of ``FBI_PACKET_STORE_STABLE``."""
+AGE_FIELDS: tuple[tuple[str, ...], ...] = (("schedule", "calendar", "home", "age_hours"), ("schedule", "calendar", "away", "age_hours"),
+                                             ("match_stakes", "reading"), ("match_stakes", "computed_at"))
+"""The fields that measure time since a read rather than describe the match: left out of the comparison of ``FBI_PACKET_STORE_STABLE``.
+IA-639: which reading of the scenarios engine a packet took and when that was made too. The engine writes a reading whenever a match of the
+season kicks off or its model learns a result, with the same things proved: what tells two apart is ``match_stakes.proofs``."""
 
 NEWEST_CONTENT_SQL = "SELECT packet_version, content, missing FROM ai.match_packets WHERE id = %s"
 
