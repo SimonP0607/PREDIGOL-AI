@@ -42,6 +42,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from fbi.ai import news_reader
 from fbi.ai import source_policy as sp
 from fbi.ai.providers.base import JsonRequest
+from fbi.core import spoken
 from fbi.news import anticopy, health, page_dates, vocab
 from fbi.news.grouping import SECOND_LEVEL
 
@@ -483,18 +484,13 @@ _OPENS: Final = frozenset({"no", "sí", "si", "es", "hay", "el", "la", "los", "l
                            "no,", "tengo", "vamos", "aquí", "nada"})
 
 
-_AND: Final = re.compile(r"\by (?=[Hh]?[IiÍí](?![aeou]))")
-_OR: Final = re.compile(r"\bo (?=[Hh]?[OoÓó])")
-"""«Uribe e Independiente Medellín», «Millonarios u Once Caldas»: the names of clubs make the models forget it."""
-
-
 def unquoted(text: str | None) -> str | None:
     """A sentence of ours without quotation marks: what somebody said is told in our words, and a mark would say they are his. An apostrophe inside a name
     («N'Golo», «O'Neil») stays, and what opened a quote after a colon goes on in lower case («: No es suficiente»)."""
     if text is None:
         return None
     text = _QUOTED_AFTER_COLON.sub(lambda m: m[1] + (m[2].lower() if m[2].lower() in _OPENS else m[2]), text)
-    return _OR.sub("u ", _AND.sub("e ", " ".join(_QUOTES.sub("", text).split())))
+    return spoken.told(" ".join(_QUOTES.sub("", text).split()))  # «Uribe e Independiente Medellín»: the names of clubs make the models forget it
 
 
 def parse(data: Any, *, results: Iterable[str]) -> tuple[dict[str, Entry], Counter[str]] | None:
