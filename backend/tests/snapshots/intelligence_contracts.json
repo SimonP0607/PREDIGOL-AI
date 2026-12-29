@@ -23636,7 +23636,7 @@
    ]
   },
   "C-10": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "public": [
     "$ :: object",
     "$.contract",
@@ -23645,6 +23645,10 @@
     "$.contract_version",
     "$.contract_version !always",
     "$.contract_version :: string",
+    "$.country",
+    "$.country :: one of null, string",
+    "$.country|null :: null",
+    "$.country|string :: string",
     "$.did_you_mean",
     "$.did_you_mean !always",
     "$.did_you_mean :: object",
@@ -24378,6 +24382,10 @@
     "$.contract_version",
     "$.contract_version !always",
     "$.contract_version :: string",
+    "$.country",
+    "$.country :: one of null, string",
+    "$.country|null :: null",
+    "$.country|string :: string",
     "$.did_you_mean",
     "$.did_you_mean !always",
     "$.did_you_mean :: object",
@@ -65733,6 +65741,10 @@
   {
    "date": "2026-12-28",
    "reason": "IA-635: C-19 1.0.0, la ficha del pick y el pick al final de la crónica"
+  },
+  {
+   "date": "2026-12-29",
+   "reason": "IA-638: C-10 says the reader's country and puts its teams first (1.2.0), asked by UX on 28-dic-2026"
   }
  ]
 }

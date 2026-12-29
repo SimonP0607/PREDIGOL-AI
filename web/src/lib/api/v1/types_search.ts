@@ -36,6 +36,8 @@ export interface SearchGroupV2<T> {
 export interface SearchV2 {
   query: string;
   normalized: string;
+  /** C-10 1.2: the country whose teams went first, by its code («CO»); absent when none was sent, or none we know. */
+  country?: string;
   groups: {
     teams: SearchGroupV2<SearchEntityHitV2>;
     national_teams: SearchGroupV2<SearchEntityHitV2>;

@@ -1027,8 +1027,10 @@ export const v1 = {
   fixtureOdds: (id: number | string, market?: string) =>
     getJson<Envelope<FixtureOdds>>(`/odds/fixtures/${id}`, { market }),
   search: (q: string) => getJson<Envelope<SearchHit[]>>("/search", { q, limit: 8 }),
-  /** C-10 (AP-B07): the readers' search in groups - teams, national teams, players, competitions, matches. */
-  searchV2: (q: string) => getJson<Envelope<SearchV2>>("/search/v2", { q }),
+  /** C-10 (AP-B07): the readers' search in groups - teams, national teams, players, competitions, matches. C-10 1.2: with the reader's
+   *  country («CO») or their time zone («America/Bogota»), its own teams go first: «nacional» is Atlético Nacional. */
+  searchV2: (q: string, country?: string) =>
+    getJson<Envelope<SearchV2>>("/search/v2", { q, country }),
   center: (id: number | string) => getJson<Envelope<MatchCenter | null>>(`/matches/${id}/center`),
   /** The two teams before the match, each figure with how many matches carry its data (REVIEW pt 5). */
   matchProfile: (id: number | string) =>
