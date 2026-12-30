@@ -33,10 +33,13 @@ from fbi.auth import service, throttle
 from fbi.auth.settings import reset as reset_session_settings
 from fbi.core.config import reset_cache
 from fbi.customer import consents, legal, privacy, workdays
+from fbi.ingestion.ledger import RunLedger
 from fbi.messaging import notices, outbox, runner, templates, webhooks
 from fbi.messaging.legal_change import enqueue_legal_changes
 from fbi.messaging.provider import Outgoing, ProviderError
 from fbi.messaging.templates import Copy, Template, TemplateError
+from tests.integration.as_the_messenger import as_the_messenger
+from tests.integration.conftest import XDIST_WORKER
 from tests.integration.helpers import forget_memberships, forget_sign_in_failures
 
 READER = "zq.distinto+a5@example.org"
@@ -371,6 +374,37 @@ def test_a_cycle_is_one_row_of_the_ledger_and_sends_only_when_switched_on(
     conn.commit()
     assert [r[0] for r in rows] == ["completed", "completed", "interrupted"]
     assert rows[0][1].startswith("sending off") and "sent 1" in rows[1][1] and rows[1][2] == 1
+
+
+def test_the_next_messenger_closes_the_cycle_that_a_deploy_cut(fresh: str, conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """OPS-050: cut before it could write its end, its row stayed open for a quarter of an hour and the owner was told that something was wrong inside."""
+    ledger = RunLedger(conn)
+    cut, somebody_elses = ledger.open(runner.JOB_TYPE), ledger.open("live_odds_capture")
+    if XDIST_WORKER:  # (with the messenger's own permissions, where the roles of the server are)
+        monkeypatch.setattr(runner, "close_what_was_left", as_the_messenger(runner.close_what_was_left))
+    stop = threading.Event()
+    seen: list[Any] = []
+
+    def look() -> None:
+        seen.extend(conn.execute("SELECT status, finished_at IS NOT NULL, last_error FROM raw.ingestion_runs WHERE id = ANY(%s) ORDER BY id", ([cut, somebody_elses],)).fetchall())
+        conn.commit()
+        stop.set()
+
+    runner.run(stop, dsn=fresh, provider_factory=look, tick_s=0.01, cycle_s=0.05, alive_file=tmp_path / "alive")
+    assert seen[0][:2] == ("interrupted", True) and "closed by the next one" in seen[0][2], "before its own first cycle"
+    assert seen[1] == ("running", False, None), "the worker's are the worker's"
+
+
+def test_a_messenger_that_cannot_close_them_works_all_the_same(fresh: str, conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def refused(lock: psycopg.Connection[Any]) -> int:
+        raise psycopg.errors.InsufficientPrivilege("permission denied")
+
+    monkeypatch.setattr(runner, "close_what_was_left", refused)
+    stop = threading.Event()
+    monkeypatch.setattr(runner, "start_of_cycle", lambda *a, **k: stop.set())
+    runner.run(stop, dsn=fresh, provider_factory=lambda: None, tick_s=0.01, cycle_s=0.05, alive_file=tmp_path / "alive")
+    assert conn.execute("SELECT count(*) FROM raw.ingestion_runs WHERE job_type = %s", (runner.JOB_TYPE,)).fetchone() == (1,), "its cycle ran"
+    conn.commit()
 
 
 # ── the webhook ───────────────────────────────────────────────────────────────────────
