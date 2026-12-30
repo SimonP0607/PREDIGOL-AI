@@ -55,7 +55,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 | Certificado de origen de Cloudflare (solo con `PREDIGOL_TLS_MODE=origin`) | `/etc/predigol/origin/key.pem` (600) | Caddy | suplantar el origen ante Cloudflare | «Certificado de origen de Cloudflare» |
 | Clave privada `age` | gestor del dueño y copia sin conexión; **nunca en el servidor** | el dueño, para abrir las copias | con acceso al cubo, leer las copias externas | «Clave `age`» |
 | Token `predigol-lectura` | gestor; en el portátil, solo durante un simulacro | el simulacro de restauración | leer las copias cifradas; no puede escribir ni borrar | «Tokens de R2» |
-| `secrets-<fecha>.tar.age` | gestor y copia sin conexión; en el servidor, hasta copiarlo | el dueño | nada sin la clave privada `age` | «Copia de los secretos» |
+| `secrets-<fecha>.tar.age` | el cubo (`secrets/`) y el portátil; en el servidor, solo si se hace a mano y hasta copiarlo | el dueño | nada sin la clave privada `age` | «Copia de los secretos» |
 | Contraseña, TOTP y códigos de recuperación del dueño | gestor y teléfono | inicio de sesión en la aplicación | entrar como SUPER_ADMIN | Guía 4 y «Sesiones» |
 | Llave SSH del servidor | portátil del dueño | acceso al servidor | acceso root | «Llave SSH» |
 | Cuentas de los proveedores | gestor del dueño | el dueño | quien entre cambia lo que ese proveedor controla (DNS, servidor, cubos) | «Cuentas de los proveedores» |
@@ -63,8 +63,8 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 ## Cómo se rota cada uno
 
 Siempre: copia antes (`predigolctl backup`), fuera de partidos en vivo, con aviso al dueño si el cambio recrea un
-contenedor, y una línea en el registro de cambios del dueño (qué, cuándo, por qué). Después, `predigolctl secrets-export` (ver «Copia de
-los secretos»), para que el fichero cifrado lleve el valor nuevo.
+contenedor, y una línea en el registro de cambios del dueño (qué, cuándo, por qué). Después, `predigolctl secrets-export --off-server` (ver
+«Copia de los secretos»), para que el fichero cifrado lleve el valor nuevo; la copia de cada noche lo hace también, si algo ha cambiado.
 
 **Las claves que da un proveedor** (API-Football, las dos de Claude, Exa, The Odds API, Resend y el bot de Telegram). Se cambian de una en una, con un
 solo mandato (SEG-038):
@@ -105,7 +105,7 @@ factores.
 
 1. `predigolctl rotate-db-passwords --check-only`: dice si se puede; no cambia nada;
 2. `predigolctl rotate-db-passwords`: las cambia;
-3. `predigolctl secrets-export` (ver «Copia de los secretos»).
+3. `predigolctl secrets-export --off-server` (ver «Copia de los secretos»). Si se olvida, sale esa noche.
 
 Las contraseñas nuevas se generan en el servidor y la base recibe solo sus verificadores SCRAM: nadie las teclea ni las ve. Es un corte
 planeado, fuera de partidos y con aviso al dueño: PostgreSQL se recrea una vez (del orden de un minuto en el que las peticiones que
@@ -270,6 +270,11 @@ cuáles están vacíos). Se repite cada vez que se rota un secreto, y cada vez: 
 en la copia sin conexión, y **se borra del servidor** (lo que contiene ya está en claro en el servidor: dejarlo no protege nada). El
 fichero anterior se conserva mientras exista algo que solo él pueda abrir (por ejemplo, un repositorio PITR con la frase antigua). Para
 abrirlo, en el portátil: `age -d -i clave.txt secrets-<fecha>.tar.age > secrets.tar` y `tar -xf secrets.tar`.
+
+Y sale solo (OPS-047): `predigolctl secrets-export --off-server` manda ese mismo fichero cifrado al cubo, a `secrets/`, si algo ha cambiado
+desde el último que llegó, y lo lee de vuelta antes de darlo por enviado. La copia de cada noche lo llama: nadie tiene que acordarse. En el
+servidor no queda ninguno, los anteriores se conservan en el cubo (unos 30 KB cada uno) y la copia semanal del portátil baja el más nuevo.
+Así lo único que el dueño tiene que guardar por su cuenta es la clave privada `age`: con ella y su cuenta de Cloudflare se recupera todo.
 
 **Llave SSH.** Hoy es una sola llave de root, que usan a la vez el dueño, los scripts y los agentes. La fase S4 la sustituye por una llave
 por actor: un usuario personal del dueño con `sudo` y contraseña, `predigol-diag` para las sesiones, que mira y no puede cambiar nada, y root

@@ -4,6 +4,7 @@ printed (not even in the manifest inside), a private key must be refused whereve
 from __future__ import annotations
 
 import io
+import json
 import shutil
 import subprocess
 import tarfile
@@ -207,3 +208,72 @@ def test_the_file_age_makes_opens_with_the_private_key_and_only_with_it(
     )
     assert wrong.returncode != 0, "a different key opened it"
     assert CIPHER.encode() not in out.read_bytes(), "the file is not readable as it is"
+
+
+# --- to the owner's bucket, when something has changed (OPS-047) -------------------------------------------------------------------------------
+
+
+def _off(sb: Sandbox, now: str = "2026-12-30 05:20:00 UTC", **env: str) -> subprocess.CompletedProcess[str]:
+    passing = sb.root / "tmp"
+    passing.mkdir(exist_ok=True)
+    result = sb.run("secrets-export.sh", "--off-server", FAKE_NOW=now, TMPDIR=str(passing), RCLONE_CONFIG_R2_NO_HEAD="true", **env)
+    for secret in (CIPHER, AUTH, DBPASS, R2KEY):
+        assert secret not in result.stdout + result.stderr, "a value was printed"
+    state = sb.state / "secrets-offsite.json"
+    if state.exists():
+        assert json.loads(state.read_text())["mark"] not in result.stdout + result.stderr, "and not even a hash of them"
+    assert not list(passing.iterdir()), "nothing of it stays on this server, whatever happened"
+    return result
+
+
+def _sent(sb: Sandbox) -> list[Path]:
+    return sorted((sb.bucket / "secrets").glob("*"))
+
+
+def test_the_package_leaves_the_server_sealed_and_nothing_of_it_stays(sb: Sandbox) -> None:
+    result = _off(sb)
+    assert result.returncode == 0, result.stdout + result.stderr
+    (there,) = _sent(sb)
+    assert there.name == "secrets-20261230T052000Z.tar.age" and "read back" in result.stdout
+    here = str(sb.root).lstrip("/")
+    assert f"bundle/{here}/app.env" in _bundle(there).getnames(), "the same package as the one made by hand"
+    state = sb.state / "secrets-offsite.json"
+    kept = json.loads(state.read_text())
+    assert state.stat().st_mode & 0o777 == 0o600
+    assert set(kept) == {"remote", "bytes", "verified_at", "salt", "mark"} and kept["bytes"] == there.stat().st_size
+    assert list(sb.root.rglob("secrets-2*.tar.age*")) == [there], "and there is no other copy of it"
+
+
+def test_it_goes_again_only_when_something_in_it_has_changed(sb: Sandbox) -> None:
+    assert _off(sb).returncode == 0
+    again = _off(sb, "2026-12-31 05:20:00 UTC")
+    assert again.returncode == 0 and "nothing has changed" in again.stdout and len(_sent(sb)) == 1
+    app = sb.root / "app.env"
+    app.write_text(app.read_text() + "FBI_NEW_SWITCH=1\n")
+    changed = _off(sb, "2027-01-01 05:20:00 UTC")
+    assert changed.returncode == 0 and "read back" in changed.stdout
+    assert [p.name for p in _sent(sb)] == ["secrets-20261230T052000Z.tar.age", "secrets-20270101T052000Z.tar.age"], "and the one before stays"
+    assert "nothing has changed" in _off(sb, "2027-01-02 05:20:00 UTC").stdout
+
+
+def test_one_that_is_no_longer_there_goes_again(sb: Sandbox) -> None:
+    assert _off(sb).returncode == 0
+    _sent(sb)[0].unlink()
+    again = _off(sb, "2026-12-31 05:20:00 UTC")
+    assert again.returncode == 0 and [p.name for p in _sent(sb)] == ["secrets-20261231T052000Z.tar.age"]
+
+
+def test_one_that_arrives_broken_or_does_not_arrive_is_not_taken_as_sent(sb: Sandbox) -> None:
+    broken = _off(sb, RCLONE_STUB_TRUNCATE_MATCH="secrets/")
+    assert broken.returncode == 1 and "is not what was sent" in broken.stdout
+    assert not (sb.state / "secrets-offsite.json").exists(), "so the next night tries again"
+    refused = _off(sb, "2026-12-31 05:20:00 UTC", RCLONE_STUB_DENY_PUT="secrets/")
+    assert refused.returncode == 1 and "could not be sent" in refused.stdout
+    assert _off(sb, "2027-01-01 05:20:00 UTC").returncode == 0
+
+
+def test_without_a_bucket_it_says_so_and_goes_with_no_other_word(sb: Sandbox) -> None:
+    sb.set_env(BACKUP_RCLONE_REMOTE=None)
+    result = _off(sb)
+    assert result.returncode == 1 and "there is no remote" in result.stdout
+    assert sb.run("secrets-export.sh", "--off-server", "--out", "/tmp").returncode == 2

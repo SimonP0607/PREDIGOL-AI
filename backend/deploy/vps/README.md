@@ -184,7 +184,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
 | `predigolctl db-roles [--check-only]` | crea los usuarios de la base que un despliegue añade (hoy, el del mensajero) y les da la contraseña del fichero; no reinicia nada. El despliegue lo hace solo |
-| `predigolctl secrets-export` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor |
+| `predigolctl secrets-export` / `--off-server` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor. `--off-server`: al cubo, si algo ha cambiado (lo hace la copia de cada noche) |
 | `predigolctl alert-test` | un mensaje de prueba a tu Telegram, por el mismo camino que usan los avisos; dice qué bot lo envió y no imprime ningún token |
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
 | `predigolctl sentry-drill` | UN error inventado a Sentry, con los ajustes de la API, para ver llegar el aviso de «excepción nueva»; no imprime el DSN |
@@ -399,7 +399,13 @@ la configuración de rclone en **un solo fichero**, cifrado con la clave **públ
 ```
 predigolctl secrets-export                  /root/secrets-<fecha>.tar.age (600)
 predigolctl secrets-export --out DIR        en otra carpeta
+predigolctl secrets-export --off-server     al cubo, r2:<cubo>/secrets/, si algo ha cambiado desde el último que llegó
 ```
+
+La tercera la llama la copia de cada noche (OPS-047): compara los tres ficheros con la marca que guardó del último envío
+(`state/secrets-offsite.json`, 600; una huella con sal de los ficheros enteros, que no se imprime), manda uno nuevo si han cambiado, lo lee de
+vuelta y no deja ninguno en el servidor. `secrets/` no tiene candado en el cubo; los anteriores no se borran. Si no puede salir, la copia de la
+base no falla y el dueño recibe un aviso.
 
 No imprime ningún valor ni su hash, y no escribe nunca una copia en claro en el disco (`tar` va directo a `age`). Dentro lleva
 un `MANIFEST.txt` con los **nombres** de los ajustes (cuáles tienen valor y cuáles están vacíos) y las rutas que tienen en el

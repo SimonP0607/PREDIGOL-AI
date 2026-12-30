@@ -191,6 +191,14 @@ if (( offsite && offsite_wanted )); then
   stale_check daily $(( ${BACKUP_REMOTE_DAYS:-14} + 4 ))
   stale_check weekly $(( 7 * (${BACKUP_REMOTE_WEEKS:-8} + 1) + 4 ))
   stale_check monthly $(( 31 * (${BACKUP_REMOTE_MONTHS:-12} + 1) + 4 ))
+  # The secrets of the server, sealed for the owner, when they have changed (OPS-047): with a copy of the database and without them, a new server has to be given every key
+  # again, and the point-in-time copies cannot be read at all. A failing one never fails the backup.
+  if [[ -z "$LABEL" ]]; then
+    "$KIT/bin/secrets-export.sh" --off-server < /dev/null || {
+      log "WARNING off-server: the sealed secrets did NOT go"
+      notify "Las claves del servidor cambiaron y su copia cifrada no pudo salir. No se pierde nada: se intenta otra vez mañana. Si vuelve a pasar, díselo a Seguridad."$'\n'"secrets-export.sh --off-server"
+    }
+  fi
   # Once a week, on the Sunday copy: the locks still refuse a delete and an overwrite (bin/r2-lock-check.sh). Its verdict
   # lands in state/lock-check.json, which healthcheck.sh reads; a failing check never fails the backup.
   if [[ -z "$LABEL" && " ${tiers[*]} " == *" weekly "* ]]; then
