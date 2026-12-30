@@ -56,7 +56,7 @@ import structlog
 
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
-from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, why
+from fbi.ai.news_certainty import NOT_LISTED, OF_THE_RIVAL, OFFICIAL_SOURCE, why
 from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
@@ -730,7 +730,7 @@ def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = Fal
     for r in fetch_all(conn, EVIDENCE_SQL, {"fixtures": list(fixtures), "at": at, "limit": MAX_READ,
                                             "translated": translated, "typed": typed_visible(conn)}):
         row = _row(r, translated=translated)
-        if (news or row.news_type is None) and is_news(row):
+        if (news or row.news_type is None) and is_news(row) and why(r["status_reason"]) != OF_THE_RIVAL:  # IA-646: of a team it never was of
             found[int(r["fixture_id"])].append(row)
     return found
 

@@ -50,6 +50,10 @@ BANNED = row(8, "Pedro Santos está sancionado y no jugará ante el Gil Vicente.
     ("Todos los jugadores están listos para el partido.", {"injured", "suspended"}), ("Llega sin nuevas lesiones.", {"injured"}),
     ("Ningún jugador está lesionado ni suspendido por acumulación de tarjetas.", {"injured", "suspended"}),
     ("El entrenador de York, Lindsey, informa de que no hay otras preocupaciones.", set()),
+    # IA-646: under «Baja: Bukayo Saka», on 30 Dec 2026
+    ("Sports Mole indica que Arsenal no tiene jugadores descartados.", {"injured", "suspended"}),
+    ("Al-Wasl no tiene jugadores no disponibles en FotMob al momento de la publicación.", {"injured", "suspended"}),
+    ("Sports Mole indica que Fulham no tiene jugadores dudosos.", set()), ("El técnico no ha descartado a Saka para el partido.", set()),
 ])
 def test_what_a_sentence_says_nobody_misses_by(claim: str, of: set[str]) -> None:
     assert nobody_misses(claim) == of

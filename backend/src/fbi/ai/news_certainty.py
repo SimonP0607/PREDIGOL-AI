@@ -57,6 +57,9 @@ NOT_LISTED: Final = "absent from the official matchday list"
 """The reasons (``ai.evidence.status_reason``) of the two things the official matchday list decides (``fbi.ai.evidence.classify``): the
 absence of a player who is on its bench is OUTDATED, the absence of one a whole list does not name is CONFIRMED. Here, and not with the
 rules, because a reader of the news tells an absence the list confirms as an official fact (``fbi.api.services.match_intelligence``)."""
+OF_THE_RIVAL: Final = "written under the team its own sentence is against"
+"""IA-646: the reason of a fact on who plays that is OUTDATED for being under the wrong team (``fbi.ai.web_players.of_the_rival``). No reader is shown it, not even as
+an old one: it never was of that team."""
 
 OFFICIAL_SOURCE: Final = "an official source"
 """How the reason of what a federation, a competition or the player's own club says with a date begins (``fbi.ai.evidence``). A club's site speaking of
@@ -80,4 +83,4 @@ def told(item: Mapping[str, Any], certainty: Any) -> Any:
     return item.get("status")
 
 
-__all__ = ["BLOCK", "NOT_LISTED", "OFFICIAL_SOURCE", "ON_THE_BENCH", "TOLD_SQL", "TOLD_TEXT_SQL", "before", "before_sql", "marked", "told", "why"]
+__all__ = ["BLOCK", "NOT_LISTED", "OFFICIAL_SOURCE", "OF_THE_RIVAL", "ON_THE_BENCH", "TOLD_SQL", "TOLD_TEXT_SQL", "before", "before_sql", "marked", "told", "why"]

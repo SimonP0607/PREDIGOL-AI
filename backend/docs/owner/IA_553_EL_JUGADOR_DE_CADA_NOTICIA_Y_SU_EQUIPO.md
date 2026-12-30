@@ -103,5 +103,17 @@ Medido en producción, solo lectura, sobre las mismas 14.136 noticias de 14 día
 
 - `backend/src/fbi/ai/web_players.py`: `load`, `squads`, `place`, `may_be`; en las noticias generales, `backend/src/fbi/news/sweep.py`: `player_in`, `tied_to_another`.
 - `backend/src/fbi/ai/collectors.py`: al guardar cada noticia; la pasada cuenta `web_identified` y `web_moved`.
-- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/unit/test_web_players_ia622.py`, `tests/unit/test_web_players_ia625.py`, `tests/integration/test_web_players_stored_ia553.py`, `tests/integration/test_official_sites_ia570.py`.
+- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/unit/test_web_players_ia622.py`, `tests/unit/test_web_players_ia625.py`, `tests/unit/test_web_players_ia646.py`, `tests/integration/test_web_players_stored_ia553.py`, `tests/integration/test_web_players_db_ia646.py`, `tests/integration/test_official_sites_ia570.py`.
 - Revisión del eje: `claude/REVISION_EJE_5_NOTICIAS_20261224.md` (proyecto).
+
+## Lo que cambió el 30-dic-2026 (IA-646)
+
+Una frase que nombra al equipo ya no se toma siempre por buena: cuenta **cómo** lo nombra. «Reece James no jugará contra el Ipswich» estaba guardada como del Ipswich, y la página daba allí cuatro bajas del Chelsea.
+
+| La frase | Qué se hace |
+|---|---|
+| Lo ata al equipo: «Patati (Viktoria Köln)», «es baja en el Ipswich», «el Ipswich no contará con él» | Como antes: no se mueve |
+| Solo lo nombra como rival: «contra», «ante», «frente a», «visita a», «el partido en…» | Pasa al otro equipo. Si la nómina del otro lo tiene, se dice quién es |
+| Ya estaba guardada en el equipo equivocado | Se aparta y no la ve ningún lector. Lo que dice una noticia no cambia nunca |
+
+Medido en 14 días: 15.799 noticias de quién juega; toca 22, y 21 son del otro equipo.

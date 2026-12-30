@@ -56,9 +56,16 @@ import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import club_sources, factor_schema, news_reader, news_wording, outlet_sources
+from fbi.ai import (
+    club_sources,
+    factor_schema,
+    news_reader,
+    news_wording,
+    outlet_sources,
+    web_players,
+)
 from fbi.ai.contracts.mcp import source_class
-from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, ON_THE_BENCH, marked
+from fbi.ai.news_certainty import NOT_LISTED, OF_THE_RIVAL, OFFICIAL_SOURCE, ON_THE_BENCH, marked
 from fbi.ai.one_man import men_of
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
 from fbi.core import sided
@@ -417,6 +424,9 @@ class Row:
     expected: bool = False
     """IA-642: a fact of the web on who plays whose own sentence tells it as what somebody expects («se espera que se pierda el partido», «once probable»:
     ``fbi.ai.news_wording``). Whoever publishes it, it does not confirm it."""
+    rival: bool = False
+    """IA-646: a fact of the web on who plays that was stored under the team its own sentence is against («Reece James no jugará contra el Ipswich», of Ipswich:
+    ``fbi.ai.web_players.of_the_rival``). It is OUTDATED and takes part in nothing."""
 
     @property
     def flagged(self) -> bool:
@@ -592,7 +602,8 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     no match («he is out») and one for this match («he is available») are about the same man. ``lineups``: the confirmed line-ups of the
     teams in any match; a claim that belongs to no match and says a player is out is disproved by a line-up that came after it with him
     in the eleven - and stays disproved, whichever match is being prepared."""
-    out: dict[int, tuple[Status, str]] = {}
+    out: dict[int, tuple[Status, str]] = {r.id: ("OUTDATED", OF_THE_RIVAL) for r in rows if r.rival}
+    rows = [r for r in rows if not r.rival]  # IA-646: of the other team, whoever he is
     men = men_of((r.id, r.team_id, r.player_name, r.squad_id) for r in rows if r.origin == "web" and not r.typed and r.kind in AVAILABILITY) if one_man else {}
     stories = {r.id: f"man:{r.team_id}:{men[r.id]}:{r.kind}:{r.assertion}" if r.id in men else r.story_key for r in rows}
     # the claims of a page that read like an order to a model are a story of their own: they neither lift nor are lifted by the honest
@@ -747,6 +758,7 @@ def rows_of(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]], *, 
     typed_hosts = [r["source_domain"] for r in raw if r.get("subject_type") is not None]
     outlets = outlets_of(conn, typed_hosts) if typed_hosts else {}
     foreign = club_sources.foreign_ids(conn, raw, fixture_id=fixture_id)
+    rivals = web_players.of_the_rival(conn, raw)
     return [Row(int(r["id"]), r["fixture_id"], r["team_id"], r["provider_player_id"],
                 normalize_name((r["attributes"] or {}).get("player_name")), r["kind"], r["origin"], r["source_tier"],
                 r["source_domain"], str((r["attributes"] or {}).get("assertion") or "info"), r["published_at"],
@@ -756,7 +768,8 @@ def rows_of(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]], *, 
                 publisher=outlet_sources.publisher_of(r["source_domain"]) if r["origin"] == "web" else None,
                 foreign=int(r["id"]) in foreign,
                 expected=r["origin"] == "web" and r.get("subject_type") is None and r["kind"] in AVAILABILITY
-                and news_wording.expected(r.get("claim"), str((r["attributes"] or {}).get("assertion") or "info"))) for r in raw]
+                and news_wording.expected(r.get("claim"), str((r["attributes"] or {}).get("assertion") or "info")),
+                rival=int(r["id"]) in rivals) for r in raw]
 
 
 def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: datetime, kickoff: datetime | None,
