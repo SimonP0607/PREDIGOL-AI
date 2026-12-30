@@ -38,7 +38,14 @@
     "tv": "La hora y el canal, en Colombia",
     "serves": "En qué puesto queda según su resultado",
     "pool": "Tus marcadores contra tus amigos y PrediGol",
-    "challenge": "Un jugador escondido, uno nuevo cada día"
+    "challenge": "Un jugador escondido, uno nuevo cada día",
+    "competitions": "Tablas, goleadores y partidos"
+  },
+  "moreGroup": {
+    "picks": "Picks y cuotas",
+    "football": "Fútbol",
+    "games": "Juegos",
+    "account": "Ayuda y cuenta"
   },
   "install": {
     "label": "Instalar PrediGol",
@@ -65,7 +72,7 @@
     "title": "Buscar",
     "open": "Buscar",
     "openHint": "Buscar ( / o Ctrl K )",
-    "placeholder": "Equipos, competiciones o partidos",
+    "placeholder": "Equipos, partidos o una pregunta",
     "recent": "Recientes en este dispositivo",
     "forget": "Borrar los recientes",
     "goTo": "Ir a",
@@ -78,7 +85,7 @@
     "loading": "Buscando…",
     "error": "No pudimos buscar ahora.",
     "none": "Sin resultados para «{q}»",
-    "noneHint": "Prueba con el nombre corto del equipo o de la competición.",
+    "noneHint": "Prueba con el nombre corto del equipo o de la competición, o escríbenos desde Ayuda.",
     "groups": {
       "team": "Equipos",
       "national_team": "Selecciones",
@@ -87,12 +94,20 @@
       "fixture": "Partidos"
     },
     "didYouMean": "¿Quisiste decir…?",
-    "scope": "Busca equipos, selecciones, jugadores, competiciones y partidos.",
-    "keys": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar"
+    "scope": "Busca equipos, jugadores, competiciones, partidos y páginas, o escribe tu duda.",
+    "keys": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar",
+    "pages": "Páginas",
+    "help": "En la ayuda",
+    "hint": {
+      "home": "Lo de hoy, de un vistazo",
+      "matches": "Los de cada día, con su pronóstico",
+      "picks": "Lo que recomendamos, y por qué"
+    }
   },
   "streaks": "Rachas",
   "tv": "Dónde verlo",
   "serves": "Qué le sirve a tu equipo",
   "pool": "La polla",
-  "challenge": "El reto del día"
+  "challenge": "El reto del día",
+  "competitions": "Competiciones"
 }

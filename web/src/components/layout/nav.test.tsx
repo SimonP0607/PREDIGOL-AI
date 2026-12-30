@@ -30,9 +30,12 @@ import {
 import {
   currentMore,
   destinationOf,
+  groupHide,
   holds,
+  moreGroups,
   moreItems,
   moreNav,
+  NAV_V1,
   UPDATES_PATH,
   userNav,
 } from "./nav";
@@ -296,13 +299,55 @@ describe("«Más»", () => {
     expect(await list("/home")).not.toContain("more-account");
   });
 
-  test("its rows in the plan's order, each 56 px tall, the page's own marked", async () => {
+  test("four groups by what one goes there for, and every item of «Más» in one of them (UX-572)", () => {
+    const flags = { v2: true, news: true, profiles: true, competitions: true };
+    const held = (f: typeof flags & { noPrices?: boolean }, transparency = true) =>
+      Object.fromEntries(
+        moreGroups(moreItems(transparency, true, f)).map((g) => [g.id, g.items.map((i) => i.to)]),
+      );
+    expect(held(flags)).toEqual({
+      picks: ["/my-picks", "/parlays", "/odds", "/transparency"],
+      football: ["/competitions", "/teams", "/streaks", "/donde-verlo", "/que-le-sirve"],
+      games: ["/polla", "/reto"],
+      account: ["/help", "/profile", "/help/glossary", "/updates"],
+    });
+    // none is lost on the way, whatever this reader has open
+    for (const f of [NAV_V1, { ...flags, noPrices: true }, { ...flags, competitions: false }]) {
+      const items = moreItems(true, true, f);
+      const grouped = moreGroups(items).flatMap((g) => g.items);
+      expect(grouped).toHaveLength(items.length);
+      expect(new Set(grouped)).toEqual(new Set(items));
+    }
+    // in «Solo fútbol» there is no group of prices, not even its name
+    expect(Object.keys(held({ ...flags, noPrices: true }))).toEqual([
+      "football",
+      "games",
+      "account",
+    ]);
+  });
+
+  test("the desk's menu names a group only where one of its rows is not a pill of the bar", () => {
+    const flags = { v2: true, news: true, profiles: true };
+    const picks = (transparency: boolean) =>
+      moreGroups(moreItems(transparency, true, flags)).find((g) => g.id === "picks")!.items;
+    expect(groupHide(picks(true), flags)).toBeUndefined();
+    // Mis picks and Parlays from 1280 px and Cuotas from 1600 px: from there, nothing is left under the name
+    expect(groupHide(picks(false), flags)).toBe("min-[1600px]:hidden");
+  });
+
+  test("its places in their groups, each at least 52 px tall, the page's own marked", async () => {
     setLocale("es");
     const out = await list("/help/glossary");
     const order = [
+      "more-group-picks",
       "more-parlays",
       "more-odds",
       "more-transparency",
+      "more-group-football",
+      "more-streaks",
+      "more-group-games",
+      "more-pool",
+      "more-group-account",
       "more-help",
       "more-profile",
       "more-glossary",
@@ -312,8 +357,9 @@ describe("«Más»", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(tag(out, "more-glossary")).toContain('aria-current="page"');
     expect(tag(out, "more-help")).not.toContain("aria-current");
-    expect(tag(out, "more-profile")).toContain("min-h-14");
+    expect(tag(out, "more-profile")).toContain("min-h-13");
     expect(tag(out, "more-sign-out")).toContain("min-h-12");
+    expect(out).toContain("Picks y cuotas");
   });
 
   test("«Escríbenos por WhatsApp» is a row of «Más» only once the owner gave the number - and there is no floating bubble", async () => {

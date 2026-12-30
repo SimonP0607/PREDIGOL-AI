@@ -622,7 +622,7 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   }
   await page.keyboard.press("/");
   await expect(page.getByTestId("reader-search")).toBeVisible();
-  await page.getByTestId("reader-search-input").fill("zz-no-team-zz");
+  await page.getByTestId("reader-search-input").fill("zzqxw");
   await expect(page.getByTestId("search-empty")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("reader-search")).toHaveCount(0);

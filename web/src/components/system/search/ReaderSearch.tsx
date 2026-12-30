@@ -2,12 +2,14 @@
  * The readers' global search (plan maestro unificado, UX-153; maqueta 14): a layer over the page, opened from the top bar,
  * with «/» or Ctrl/⌘ K. It reads `GET /search/v2` (C-10, AP-B07; `useReaderSearch`, with the earlier `GET /search` as its
  * fallback) and draws the answer grouped - Equipos, Selecciones, Jugadores, Competiciones, Partidos - in the maqueta's order;
- * with nothing found, «¿Quisiste decir…?». Each hit leads to its own page. Before typing: the recent searches of this
- * device (kept here, never sent) and the shortcuts. Arrows move, Intro opens, Esc closes (cmdk and the dialog).
+ * with what the reader follows first in each, and with nothing found, «¿Quisiste decir…?». Each hit leads to its own page. It finds PrediGol's own pages too («polla», «rachas») and,
+ * when what is typed is none of that, what the help says to it («cómo pago»; UX-571). Before typing: the recent searches of this device
+ * (kept here, never sent) and the shortcuts. Arrows move, Intro opens, Esc closes (cmdk and the dialog).
  *
  * Loaded on first use only: no page pays for it until someone searches.
  */
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CalendarDays,
@@ -15,7 +17,9 @@ import {
   X,
   Coins,
   Flag,
+  LifeBuoy,
   Newspaper,
+  Phone,
   RotateCcw,
   Shield,
   Target,
@@ -26,9 +30,16 @@ import {
 import { Command as CommandPrimitive } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { isPriceAddress } from "@/components/layout/nav";
+import { buttonVariants } from "@/components/ui/button";
 import { useFocusBack } from "@/components/ui/focusBack";
 import { t } from "@/lib/i18n";
-import { useNoPrices, useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { live } from "@/lib/api/v1/queries";
+import {
+  useAuth,
+  useNoPrices,
+  useProfilesOpen,
+  usePmReaderSwitches,
+} from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
@@ -40,14 +51,20 @@ import {
   hitLink,
   hitPlace,
   hitTitle,
+  mineFirst,
   MIN_QUERY,
   pushRecent,
   readRecent,
+  withMine,
   writeRecent,
   type RecentHit,
   type SearchGroup,
 } from "./model";
+import { asksSomething, pagesFor, viewOf, type PageHit } from "./pages";
+import { usePages } from "./usePages";
 import { useReaderSearch } from "./useReaderSearch";
+import { useSearchHelp } from "./useSearchHelp";
+import type { HelpAnswer, SaidByHelp } from "./help";
 
 const GROUP_ICON: Record<SearchGroup, LucideIcon> = {
   team: Shield,
@@ -94,6 +111,71 @@ function HitRow({ hit, onPick }: { hit: RecentHit; onPick: (hit: RecentHit) => v
   );
 }
 
+/** A page of PrediGol: its icon, its name and what «Más» says of it. */
+function PageRow({ page, onGo }: { page: PageHit; onGo: (to: string) => void }) {
+  return (
+    <CommandPrimitive.Item
+      value={`page-${page.to}`}
+      onSelect={() => onGo(page.to)}
+      className={ITEM}
+      data-testid="search-page"
+      data-page={page.to}
+    >
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated text-muted-foreground group-data-[selected=true]:bg-primary-soft group-data-[selected=true]:text-primary">
+        <page.icon aria-hidden className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{page.name}</span>
+        {page.hint ? (
+          <span className="block truncate text-caption text-muted-foreground">{page.hint}</span>
+        ) : null}
+      </span>
+    </CommandPrimitive.Item>
+  );
+}
+
+/** A question of the help, with the beginning of its answer. */
+function HelpRow({ answer, onGo }: { answer: HelpAnswer; onGo: (hash: string) => void }) {
+  return (
+    <CommandPrimitive.Item
+      value={`help-${answer.id}`}
+      onSelect={() => onGo(answer.hash)}
+      className={cn(ITEM, "items-start")}
+      data-testid="search-help"
+      data-faq={answer.id}
+    >
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated text-muted-foreground group-data-[selected=true]:bg-primary-soft group-data-[selected=true]:text-primary">
+        <LifeBuoy aria-hidden className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{answer.question}</span>
+        <span className="mt-0.5 line-clamp-2 text-caption leading-snug text-muted-foreground">
+          {answer.answer}
+        </span>
+      </span>
+    </CommandPrimitive.Item>
+  );
+}
+
+/** Where to call right now. */
+function Crisis({ said }: { said: NonNullable<SaidByHelp["crisis"]> }) {
+  return (
+    <div className="px-4 py-6" role="alert" data-testid="search-crisis">
+      <p className="text-sm leading-relaxed">{said.text}</p>
+      <p className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <a href="tel:106" className={buttonVariants({ variant: "primary" })}>
+          <Phone aria-hidden className="h-4 w-4" />
+          {said.line}
+        </a>
+        <a href="tel:123" className={buttonVariants({ variant: "secondary" })}>
+          <Phone aria-hidden className="h-4 w-4" />
+          {said.emergency}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 const SHORTCUTS: {
   to: "/matches" | "/picks" | "/odds" | "/news";
   label: string;
@@ -124,7 +206,27 @@ export default function ReaderSearch({
   const term = cleanQuery(raw);
   const typing = term.length >= MIN_QUERY;
   const { hits, suggestions, pending, error, refetch } = useReaderSearch(term, open);
-  const groups = useMemo(() => groupHits(hits ?? [], leadOf(hits ?? [])), [hits]);
+  const { status } = useAuth();
+  const { data: mine } = useQuery({ ...live.favorites, enabled: open && status === "signed-in" });
+  const groups = useMemo(() => {
+    const came = typing && hits ? withMine(hits, mine, term) : [];
+    return mineFirst(groupHits(came, leadOf(came)), mine);
+  }, [hits, mine, term, typing]);
+  const all = usePages();
+  const { pages, sure } = pagesFor(typing ? term : "", all);
+  // the help answers a question, and whatever there is no team, player or match to show for
+  const help = useSearchHelp(
+    term,
+    typing && (asksSomething(term) || (!pending && groups.length === 0)),
+  );
+  const view = viewOf({
+    typing,
+    crisis: help.crisis !== null,
+    // all at once: what the help says never pushes down a team that was already under the finger
+    pending: pending || help.pending,
+    error,
+    found: groups.length + pages.length + help.answers.length,
+  });
   // it opens from the magnifier or from a key, so the dialog has no trigger of its own to give the focus back to (UX-453)
   const focus = useFocusBack({});
 
@@ -147,10 +249,61 @@ export default function ReaderSearch({
     else void navigate({ to: link.to, params: link.params });
   }
 
+  function go(to: string, hash?: string) {
+    close();
+    void navigate({ to: to as never, ...(hash ? { hash } : {}) });
+  }
+
   function forget() {
     setRecent([]);
     writeRecent(deviceStore(), []);
   }
+
+  const waiting = (
+    <CommandPrimitive.Loading>
+      <div aria-hidden className="space-y-2 px-3 py-3" data-testid="search-loading">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="h-8 w-8 animate-pulse rounded-full bg-elevated" />
+            <div className="h-4 flex-1 animate-pulse rounded bg-elevated" />
+          </div>
+        ))}
+      </div>
+      <span className="sr-only">{t("nav.search.loading")}</span>
+    </CommandPrimitive.Loading>
+  );
+  const nothing = (
+    <div className="px-4 py-8 text-center" data-testid="search-empty">
+      <p className="font-semibold">{t("nav.search.none", { q: term })}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("nav.search.noneHint")}</p>
+      {suggestions.length > 0 ? (
+        <div className="mt-3" data-testid="search-did-you-mean">
+          <p className="text-sm text-muted-foreground">{t("nav.search.didYouMean")}</p>
+          <ul className="mt-1.5 flex flex-wrap justify-center gap-2">
+            {suggestions.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => setRaw(s)}
+                  className="tap-y relative rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-elevated"
+                >
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+  const pageRows =
+    pages.length > 0 ? (
+      <CommandPrimitive.Group heading={t("nav.search.pages")}>
+        {pages.map((page) => (
+          <PageRow key={page.to} page={page} onGo={go} />
+        ))}
+      </CommandPrimitive.Group>
+    ) : null;
 
   return (
     <DialogPrimitive.Root
@@ -193,7 +346,7 @@ export default function ReaderSearch({
             <CommandPrimitive.List
               className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3", HEADING)}
             >
-              {!typing ? (
+              {view === "idle" ? (
                 <>
                   {recent.length ? (
                     <CommandPrimitive.Group heading={t("nav.search.recent")}>
@@ -232,62 +385,53 @@ export default function ReaderSearch({
                     ))}
                   </CommandPrimitive.Group>
                 </>
-              ) : pending ? (
-                <CommandPrimitive.Loading>
-                  <div aria-hidden className="space-y-2 px-3 py-3" data-testid="search-loading">
-                    {[0, 1, 2].map((i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <div className="h-8 w-8 animate-pulse rounded-full bg-elevated" />
-                        <div className="h-4 flex-1 animate-pulse rounded bg-elevated" />
-                      </div>
-                    ))}
-                  </div>
-                  <span className="sr-only">{t("nav.search.loading")}</span>
-                </CommandPrimitive.Loading>
-              ) : error ? (
-                <div className="px-4 py-6 text-center" role="alert" data-testid="search-error">
-                  <p className="text-sm text-muted-foreground">{t("nav.search.error")}</p>
-                  <button
-                    type="button"
-                    onClick={refetch}
-                    className="tap-y relative mt-2 text-sm font-semibold text-primary hover:underline"
-                  >
-                    {t("common.retry")}
-                  </button>
-                </div>
-              ) : groups.length === 0 ? (
-                <div className="px-4 py-8 text-center" data-testid="search-empty">
-                  <p className="font-semibold">{t("nav.search.none", { q: term })}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{t("nav.search.noneHint")}</p>
-                  {suggestions.length > 0 ? (
-                    <div className="mt-3" data-testid="search-did-you-mean">
-                      <p className="text-sm text-muted-foreground">{t("nav.search.didYouMean")}</p>
-                      <ul className="mt-1.5 flex flex-wrap justify-center gap-2">
-                        {suggestions.map((s) => (
-                          <li key={s}>
-                            <button
-                              type="button"
-                              onClick={() => setRaw(s)}
-                              className="tap-y relative rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-elevated"
-                            >
-                              {s}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+              ) : view === "waiting" ? (
+                waiting
+              ) : view === "results" ? (
+                <>
+                  {sure ? pageRows : null}
+                  {help.answers.length > 0 ? (
+                    <CommandPrimitive.Group heading={t("nav.search.help")}>
+                      {help.answers.map((a) => (
+                        <HelpRow key={a.id} answer={a} onGo={(hash) => go("/help", hash)} />
+                      ))}
+                    </CommandPrimitive.Group>
                   ) : null}
-                </div>
-              ) : (
-                groups.map((g) => (
-                  <CommandPrimitive.Group key={g.group} heading={t(`nav.search.groups.${g.group}`)}>
-                    {g.hits.map((h) => (
-                      <HitRow key={`${h.type}-${h.id}`} hit={h} onPick={pick} />
-                    ))}
-                  </CommandPrimitive.Group>
-                ))
-              )}
+                  {groups.map((g) => (
+                    <CommandPrimitive.Group
+                      key={g.group}
+                      heading={t(`nav.search.groups.${g.group}`)}
+                    >
+                      {g.hits.map((h) => (
+                        <HitRow key={`${h.type}-${h.id}`} hit={h} onPick={pick} />
+                      ))}
+                    </CommandPrimitive.Group>
+                  ))}
+                  {sure ? null : pageRows}
+                </>
+              ) : null}
             </CommandPrimitive.List>
+            {/* what is not a row to choose is said outside the list */}
+            {error && (view === "results" || view === "error") ? (
+              <div
+                className={cn(
+                  "px-4 text-center",
+                  view === "results" ? "border-t border-border py-3" : "py-6",
+                )}
+                role="alert"
+                data-testid="search-error"
+              >
+                <p className="text-sm text-muted-foreground">{t("nav.search.error")}</p>
+                <button
+                  type="button"
+                  onClick={refetch}
+                  className="tap-y relative mt-2 text-sm font-semibold text-primary hover:underline"
+                >
+                  {t("common.retry")}
+                </button>
+              </div>
+            ) : null}
+            {help.crisis ? <Crisis said={help.crisis} /> : view === "none" ? nothing : null}
             <p
               id="reader-search-hint"
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2.5 text-caption text-subtle-foreground"

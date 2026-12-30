@@ -1,6 +1,6 @@
 /**
- * «Más» (plan UX, A15, section 36): what does not fit in the five cells of the bar, one tap from any screen - Parlays,
- * Cuotas, Transparencia (once it is open to readers), Ayuda, Perfil, Glosario and Novedades, then «Instalar PrediGol» with the
+ * «Más» (plan UX, A15, section 36): what does not fit in the five cells of the bar, one tap from any screen - in four groups by what one
+ * goes there for (picks and odds, football, games, help and account; UX-572) -, then «Instalar PrediGol» with the
  * basic steps for this device (section 35) - and, where the browser offered its own install prompt, a button that shows
  * it (B7) - and «Cerrar sesión»,
  * which revokes the session on the server as the account menu does. Novedades (B6) carries a dot while it holds an
@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -61,11 +62,14 @@ import { useInstallPrompt } from "@/product/push/useInstallPrompt";
 import { initialsOf, LanguageRadios, LanguageSwitch } from "./HeaderControls";
 import {
   currentMore,
+  groupHide,
+  moreGroups,
   moreHide,
   NAV_PILL,
   NAV_V1,
   privateItems,
   UPDATES_PATH,
+  type MoreGroupId,
   type MoreItem,
   type NavFlags,
 } from "./nav";
@@ -199,7 +203,49 @@ export function AccountHeader({
   );
 }
 
-/** The rows of «Más», then the install steps (not inside the installed app) and «Cerrar sesión». */
+/** One place of «Más» under the thumb: its icon and its name, two to a row; the last of an odd group takes the whole row. */
+function MoreTile({
+  item,
+  here,
+  unread,
+  onPick,
+}: {
+  item: MoreItem;
+  here: boolean;
+  unread: boolean;
+  onPick: () => void;
+}) {
+  const Icon = item.icon;
+  return (
+    <li className="[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:col-span-1">
+      <Link
+        to={item.to}
+        onClick={onPick}
+        aria-current={here ? "page" : undefined}
+        data-testid={item.testId}
+        className={cn(
+          "motion-press flex h-full min-h-13 items-center gap-2.5 rounded-lg border px-3 py-2 max-[359px]:gap-2 max-[359px]:px-2.5 text-sm font-medium leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          here
+            ? "border-primary/45 bg-primary-soft"
+            : "border-border bg-elevated/60 hover:bg-elevated",
+        )}
+      >
+        <Icon
+          aria-hidden
+          // on the narrowest phones the word goes before its drawing: «Competiciones» does not fit beside it
+          className={cn(
+            "h-5 w-5 shrink-0 max-[299px]:hidden",
+            here ? "text-primary" : "text-muted-foreground",
+          )}
+        />
+        <span className="min-w-0 flex-1">{t(item.label)}</span>
+        {unread ? <UnreadDot /> : null}
+      </Link>
+    </li>
+  );
+}
+
+/** The places of «Más» in their groups, then the install steps (not inside the installed app) and «Cerrar sesión». */
 export function MoreList({
   items,
   pathname,
@@ -242,43 +288,32 @@ export function MoreList({
           className="mt-3 border border-border"
         />
       ) : null}
-      <nav aria-label={t("nav.moreTitle")} className="mt-3">
-        <ul className="grid gap-1 sm:grid-cols-2">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const here = current?.to === item.to;
-            return (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  onClick={onPick}
-                  aria-current={here ? "page" : undefined}
-                  data-testid={item.testId}
-                  className={cn(
-                    "flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    here && "bg-elevated",
-                  )}
-                >
-                  <Icon
-                    aria-hidden
-                    className={cn(
-                      "h-5 w-5 shrink-0",
-                      here ? "text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      {t(item.label)}
-                      {unread.includes(item.to) ? <UnreadDot /> : null}
-                    </span>
-                    <span className="block text-caption text-muted-foreground">{t(item.hint)}</span>
-                  </span>
-                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label={t("nav.moreTitle")} className="mt-3 space-y-3.5">
+        {moreGroups(items).map((group) => (
+          <section
+            key={group.id}
+            aria-labelledby={`more-title-${group.id}`}
+            data-testid={`more-group-${group.id}`}
+          >
+            <h3
+              id={`more-title-${group.id}`}
+              className="px-1 pb-1.5 text-label text-subtle-foreground"
+            >
+              {t(group.label)}
+            </h3>
+            <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {group.items.map((item) => (
+                <MoreTile
+                  key={item.to}
+                  item={item}
+                  here={current?.to === item.to}
+                  unread={unread.includes(item.to)}
+                  onPick={onPick}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
       </nav>
       {owner.length > 0 ? (
         <nav
@@ -448,6 +483,12 @@ export function MoreSheet({
   );
 }
 
+/** The desk's menu, in two columns of about the same height; the arrows go down the first and on to the second. */
+const MENU_COLUMNS: readonly (readonly MoreGroupId[])[] = [
+  ["picks", "football"],
+  ["games", "account"],
+];
+
 /**
  * «Más» in the desk's top bar: the same items as the sheet, in a menu (the account menu keeps «Cerrar sesión»), and
  * the language below them since it left the bar.
@@ -480,6 +521,7 @@ export function MoreMenu({
 }) {
   const current = currentMore(pathname, items);
   const marked = items.some((item) => unread.includes(item.to));
+  const groups = moreGroups(items);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -497,7 +539,12 @@ export function MoreMenu({
         {marked ? <UnreadDot label="nav.moreUnread" /> : null}
         <ChevronDown aria-hidden className="h-3.5 w-3.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72" data-testid="nav-more-menu">
+      <DropdownMenuContent
+        align="center"
+        collisionPadding={16}
+        className="w-[36rem]"
+        data-testid="nav-more-menu"
+      >
         {account ? (
           <>
             <DropdownMenuItem asChild>
@@ -506,34 +553,60 @@ export function MoreMenu({
             <DropdownMenuSeparator />
           </>
         ) : null}
-        {items.map((item) => {
-          const Icon = item.icon;
-          const here = current?.to === item.to;
-          return (
-            <DropdownMenuItem key={item.to} asChild>
-              <Link
-                to={item.to}
-                aria-current={here ? "page" : undefined}
-                data-testid={`nav-${item.testId}`}
-                className={cn(
-                  "flex items-start gap-2.5 py-2 pointer-coarse:min-h-11",
-                  here && "bg-accent",
-                  // a pill of the bar from 1280 px: not twice
-                  moreHide(item.to, flags),
-                )}
-              >
-                <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2 font-medium">
-                    {t(item.label)}
-                    {unread.includes(item.to) ? <UnreadDot /> : null}
-                  </span>
-                  <span className="block text-caption text-muted-foreground">{t(item.hint)}</span>
-                </span>
-              </Link>
-            </DropdownMenuItem>
-          );
-        })}
+        <div className="grid grid-cols-2 gap-x-1">
+          {MENU_COLUMNS.map((ids) => (
+            <div key={ids[0]} className="min-w-0">
+              {groups
+                .filter((g) => ids.includes(g.id))
+                .map((group) => (
+                  <DropdownMenuGroup key={group.id} aria-labelledby={`nav-more-title-${group.id}`}>
+                    <DropdownMenuLabel
+                      id={`nav-more-title-${group.id}`}
+                      className={cn(
+                        "pb-1 pt-2.5 text-label text-muted-foreground",
+                        groupHide(group.items, flags),
+                      )}
+                    >
+                      {t(group.label)}
+                    </DropdownMenuLabel>
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const here = current?.to === item.to;
+                      return (
+                        <DropdownMenuItem key={item.to} asChild>
+                          <Link
+                            to={item.to}
+                            aria-current={here ? "page" : undefined}
+                            data-testid={`nav-${item.testId}`}
+                            className={cn(
+                              "flex items-start gap-2.5 py-2 pointer-coarse:min-h-11",
+                              here && "bg-accent",
+                              // a pill of the bar from 1280 px: not twice
+                              moreHide(item.to, flags),
+                            )}
+                          >
+                            <Icon
+                              aria-hidden
+                              className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                            />
+                            <span className="min-w-0">
+                              <span className="flex items-center gap-2 font-medium">
+                                {t(item.label)}
+                                {unread.includes(item.to) ? <UnreadDot /> : null}
+                              </span>
+                              <span className="block text-caption text-muted-foreground">
+                                {t(item.hint)}
+                              </span>
+                            </span>
+                          </Link>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuGroup>
+                ))}
+            </div>
+          ))}
+        </div>
         {owner.length > 0 ? (
           <>
             <DropdownMenuSeparator />
