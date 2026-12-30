@@ -393,11 +393,11 @@ def test_the_repository_is_not_asked_when_nothing_failed_since_the_newest_copy(
 
 def test_after_a_power_cut_postgresql_forgets_what_failed_and_the_repository_is_asked_until_it_answers(tmp_path: Path) -> None:
     """OPS-045: its counters start again from nothing. A hole of before the cut would be there and nobody would look for it."""
-    cut = {"failed_since": "reset 1766979379"}
-    assert any("HOLE" in line for line in _monitor(tmp_path, 1, **cut))
-    assert "asked whole" in _monitor(tmp_path, 4, **cut), "no answer: it is asked again"
-    assert f"ok   the continuous copy has everything since {COPY}" in _monitor(tmp_path, 0, **cut)
-    assert not any(line.startswith("asked") for line in _monitor(tmp_path, 1, **cut)), "all was there: once is enough"
+    cut = "reset 1766979379"
+    assert any("HOLE" in line for line in _monitor(tmp_path, 1, failed_since=cut))
+    assert "asked whole" in _monitor(tmp_path, 4, failed_since=cut), "no answer: it is asked again"
+    assert f"ok   the continuous copy has everything since {COPY}" in _monitor(tmp_path, 0, failed_since=cut)
+    assert not any(line.startswith("asked") for line in _monitor(tmp_path, 1, failed_since=cut)), "all was there: once is enough"
     assert "asked whole" in _monitor(tmp_path, 0, failed_since="reset 1766990000"), "until the next cut"
     assert "asked whole" in _monitor(tmp_path, 0), "or until something fails"
 
