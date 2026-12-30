@@ -94,7 +94,7 @@ export const TOPICS = [
     id: "odds",
     faq: ["track", "who_forecasts", "guarantee", "should_bet", "get_help", "football_only"],
   },
-  { id: "notices", faq: ["emails", "push", "push_iphone", "telegram", "install"] },
+  { id: "notices", faq: ["emails", "push", "goals", "push_iphone", "telegram", "install"] },
   { id: "privacy", faq: ["my_data", "delete_account", "legal_texts", "report_context"] },
 ] as const satisfies readonly { id: string; faq: readonly FaqId[] }[];
 
@@ -570,6 +570,15 @@ export const INTENTS: readonly Intent[] = [
     ],
   },
   {
+    next: { answers: ["faq:goals", "faq:push"] },
+    when: [
+      /\b(avis[a-z]*|notific[a-z]*|alertas?|suene?|enterarme)\b.*\bgol(es)?\b/,
+      /\bgol(es)?\b.*\b(avis[a-z]*|notific[a-z]*|alertas?|al momento|al instante)\b/,
+      /\bgoal (alerts?|notices?|notifications?)\b/,
+      /\b(notify|tell|alert|let) me\b.*\bgoals?\b/,
+    ],
+  },
+  {
     next: { answers: ["how:matches", "how:analysis"] },
     when: [
       /\b(como (quedo|quedaron|va|van)|cuanto van?|quien (metio|marco|hizo)|resultados? de (ayer|hoy|anoche)|en vivo|marcador(es)?)\b/,
@@ -579,6 +588,7 @@ export const INTENTS: readonly Intent[] = [
   {
     next: { answers: ["faq:push", "faq:follow_team"] },
     when: [
+      /^(los |mis |las )?(avisos|notificaciones|alertas|notices|notifications|alerts)$/,
       /\b(recordatorio|recordatorios|recordarme|recuerdame|reminder|remind)\b/,
       /\b(avisame|avisenme|avisarme|me avisen|me avisan|notify me)\b/,
     ],

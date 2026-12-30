@@ -49,7 +49,7 @@ export const FAQ_GROUPS = [
   },
   { id: "picks", items: ["what_pick", "when_picks", "save_pick", "own_selection", "parlay"] },
   { id: "settlement", items: ["when_settled", "void_half", "units", "excel"] },
-  { id: "notices", items: ["emails", "push", "push_iphone", "telegram", "install"] },
+  { id: "notices", items: ["emails", "push", "goals", "push_iphone", "telegram", "install"] },
   { id: "privacy", items: ["my_data", "delete_account", "legal_texts", "report_context"] },
   { id: "responsible", items: ["should_bet", "get_help", "football_only"] },
 ] as const;
@@ -94,6 +94,7 @@ export const FAQ_LINKS: Partial<Record<FaqId, { to: string; label: string }>> = 
   when_settled: { to: "/my-picks", label: "myPicks" },
   emails: { to: "/profile#notifications", label: "notifications" },
   push: { to: "/profile#notifications", label: "notifications" },
+  goals: { to: "/profile#notifications", label: "notifications" },
   push_iphone: { to: "/profile#notifications", label: "notifications" },
   telegram: { to: "/profile#notifications", label: "telegram" },
   my_data: { to: "/profile#privacy", label: "privacy" },
@@ -104,7 +105,7 @@ export const FAQ_LINKS: Partial<Record<FaqId, { to: string; label: string }>> = 
 };
 
 /** The questions about the notices on the devices: shown only while notices are available (GET /me/push). */
-export const FAQ_NEEDS_PUSH: ReadonlySet<FaqId> = new Set<FaqId>(["push", "push_iphone"]);
+export const FAQ_NEEDS_PUSH: ReadonlySet<FaqId> = new Set<FaqId>(["push", "goals", "push_iphone"]);
 /** The one about PrediGol's bot in Telegram: shown only while there is a bot. */
 export const FAQ_NEEDS_TELEGRAM: ReadonlySet<FaqId> = new Set<FaqId>(["telegram"]);
 

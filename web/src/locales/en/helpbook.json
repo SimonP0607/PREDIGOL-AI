@@ -108,6 +108,10 @@
       "q": "Can I get notices on my phone?",
       "a": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap."
     },
+    "goals": {
+      "q": "Will you tell me about goals?",
+      "a": "Yes, for the teams you follow: each goal and the final score. Turn it on in Profile, under “Notices and emails”. For a single match, tap its bell."
+    },
     "push_iphone": {
       "q": "Why don't notices reach my iPhone?",
       "a": "On an iPhone or iPad, notices only reach PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then «Add to Home Screen», open it from its icon and turn them on in your profile. If you blocked them, allow them in Settings → Notifications → PrediGol."

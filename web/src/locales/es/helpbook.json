@@ -108,6 +108,10 @@
       "q": "¿Puedo recibir avisos en el teléfono?",
       "a": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque."
     },
+    "goals": {
+      "q": "¿Me avisan de los goles?",
+      "a": "Sí, de los equipos que sigues: cada gol y el final. Actívalo en Perfil, en «Avisos y correos». Para un solo partido, toca su campana."
+    },
     "push_iphone": {
       "q": "¿Por qué no me llegan los avisos en el iPhone?",
       "a": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol."

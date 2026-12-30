@@ -286,6 +286,13 @@
     "open": "Elegir tus avisos"
    },
    {
+    "id": "faq:goals",
+    "title": "¿Me avisan de los goles?",
+    "text": "Sí, de los equipos que sigues: cada gol y el final. Actívalo en Perfil, en «Avisos y correos». Para un solo partido, toca su campana.",
+    "page": "/profile#notifications",
+    "open": "Elegir tus avisos"
+   },
+   {
     "id": "faq:push_iphone",
     "title": "¿Por qué no me llegan los avisos en el iPhone?",
     "text": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol.",
@@ -768,6 +775,7 @@
     "answers": [
      "faq:emails",
      "faq:push",
+     "faq:goals",
      "faq:push_iphone",
      "faq:telegram",
      "faq:install"
@@ -1166,6 +1174,13 @@
     "id": "faq:push",
     "title": "Can I get notices on my phone?",
     "text": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap.",
+    "page": "/profile#notifications",
+    "open": "Choose your notices"
+   },
+   {
+    "id": "faq:goals",
+    "title": "Will you tell me about goals?",
+    "text": "Yes, for the teams you follow: each goal and the final score. Turn it on in Profile, under “Notices and emails”. For a single match, tap its bell.",
     "page": "/profile#notifications",
     "open": "Choose your notices"
    },
@@ -1652,6 +1667,7 @@
     "answers": [
      "faq:emails",
      "faq:push",
+     "faq:goals",
      "faq:push_iphone",
      "faq:telegram",
      "faq:install"
@@ -2661,6 +2677,18 @@
    },
    {
     "answers": [
+     "faq:goals",
+     "faq:push"
+    ],
+    "when": [
+     "\\b(avis[a-z]*|notific[a-z]*|alertas?|suene?|enterarme)\\b.*\\bgol(es)?\\b",
+     "\\bgol(es)?\\b.*\\b(avis[a-z]*|notific[a-z]*|alertas?|al momento|al instante)\\b",
+     "\\bgoal (alerts?|notices?|notifications?)\\b",
+     "\\b(notify|tell|alert|let) me\\b.*\\bgoals?\\b"
+    ]
+   },
+   {
+    "answers": [
      "how:matches",
      "how:analysis"
     ],
@@ -2675,6 +2703,7 @@
      "faq:follow_team"
     ],
     "when": [
+     "^(los |mis |las )?(avisos|notificaciones|alertas|notices|notifications|alerts)$",
      "\\b(recordatorio|recordatorios|recordarme|recuerdame|reminder|remind)\\b",
      "\\b(avisame|avisenme|avisarme|me avisen|me avisan|notify me)\\b"
     ]
