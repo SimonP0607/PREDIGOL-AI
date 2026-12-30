@@ -1003,6 +1003,8 @@ export const v1 = {
   joinPool: (code: string) =>
     postJson<Envelope<{ id: number }>>(`/pools/invites/${encodeURIComponent(code)}`, {}),
   renamePool: (id: number, name: string) => patchJson<void>(`/pools/${id}`, { name }),
+  /** Another link: the one before leads nowhere, and whoever is in it stays (UX-569). */
+  newPoolLink: (id: number) => postJson<void>(`/pools/${id}/link`, {}),
   closePool: (id: number) => postJson<void>(`/pools/${id}/close`, {}),
   /** Puts somebody out, or lets them back. */
   putOutOfPool: (id: number, member: number, out: boolean) =>

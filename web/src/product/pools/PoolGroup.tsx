@@ -5,7 +5,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LogOut, MessageCircle, Pencil } from "lucide-react";
+import { LogOut, MessageCircle, Pencil, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-field";
@@ -116,12 +116,14 @@ export function PoolGroupView({
   group,
   busy = false,
   onOut,
+  onNewLink,
   onClose,
   onLeave,
 }: {
   group: PoolPeople;
   busy?: boolean;
   onOut: (p: PoolPerson, out: boolean) => void;
+  onNewLink: () => void;
   onClose: () => void;
   onLeave: () => void;
 }) {
@@ -157,6 +159,22 @@ export function PoolGroupView({
               </a>
               <CopyLink path={path} className="px-3" />
             </div>
+            {manage ? (
+              // a link that got away: before, the only way was to put people out one by one (UX-569)
+              <ConfirmAction
+                trigger={
+                  <Button variant="text" size="sm" disabled={busy} className="-ml-3.5">
+                    <RefreshCw aria-hidden />
+                    {t("pools.group.newLink")}
+                  </Button>
+                }
+                title={t("pools.group.newLinkTitle")}
+                body={t("pools.group.newLinkText")}
+                confirm={t("pools.group.newLink")}
+                onConfirm={onNewLink}
+                testId="pool-new-link"
+              />
+            ) : null}
           </Card>
         ) : null}
         <SeenAs name={seen} must={false} />
@@ -248,8 +266,13 @@ export function PoolGroupTab({ id }: { id: string }) {
   const navigate = useNavigate();
   const group = query.data?.data;
   const act = useMutation({
-    mutationFn: async (what: { do: "out" | "close" | "leave"; member?: number; out?: boolean }) => {
+    mutationFn: async (what: {
+      do: "out" | "link" | "close" | "leave";
+      member?: number;
+      out?: boolean;
+    }) => {
       if (what.do === "out") await v1.putOutOfPool(Number(id), what.member ?? 0, what.out === true);
+      else if (what.do === "link") await v1.newPoolLink(Number(id));
       else if (what.do === "close") await v1.closePool(Number(id));
       else await v1.leavePool(Number(id));
     },
@@ -259,6 +282,7 @@ export function PoolGroupTab({ id }: { id: string }) {
         await client.invalidateQueries({ queryKey: live.pools.queryKey, exact: true });
         await navigate({ to: "/polla" });
       } else await client.invalidateQueries({ queryKey: ["v1", "pools"] });
+      if (what.do === "link") toast.success(t("pools.group.newLinkDone"));
     },
     onError: (e) => toast.error(problem(e)),
   });
@@ -268,6 +292,7 @@ export function PoolGroupTab({ id }: { id: string }) {
         group={group}
         busy={act.isPending}
         onOut={(p, out) => act.mutate({ do: "out", member: p.member, out })}
+        onNewLink={() => act.mutate({ do: "link" })}
         onClose={() => act.mutate({ do: "close" })}
         onLeave={() => act.mutate({ do: "leave" })}
       />

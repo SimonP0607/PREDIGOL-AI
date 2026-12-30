@@ -1,5 +1,17 @@
 {
   "items": {
+    "telegram": {
+      "title": "PrediGol en Telegram",
+      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Recibe ahí tus avisos y, con la membresía activa, entra al grupo."
+    },
+    "starters": {
+      "title": "La probabilidad de cada titular",
+      "body": "En Alineaciones, cuando salen las oficiales, mira la probabilidad de marcar de cada titular. Toca un nombre y verás las demás: asistir, tirar al arco, cometer falta y ver tarjeta."
+    },
+    "newsGeneral": {
+      "title": "Las noticias del fútbol, en Noticias",
+      "body": "Fichajes, técnicos, sanciones y lo que dicen las figuras. En cada una, quién la cuenta y qué tan segura es. Están arriba en Noticias y en la página de cada equipo."
+    },
     "pool": {
       "title": "La polla: tus marcadores contra tus amigos",
       "body": "Pon el marcador de cada partido, invita a tus amigos con un enlace y mira quién va ganando. PrediGol también juega, y hay una abierta a todos con la Liga BetPlay. Sin plata y sin premios: solo puntos."
@@ -258,7 +270,8 @@
     "inbox": "Ver tus avisos",
     "streaks": "Ver las rachas",
     "challenge": "Jugar el de hoy",
-    "pool": "Ir a La polla"
+    "pool": "Ir a La polla",
+    "telegram": "Conectar Telegram"
   },
   "older": "Ver novedades anteriores"
 }
