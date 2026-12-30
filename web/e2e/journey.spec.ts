@@ -375,7 +375,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       }
     });
 
-    await test.step("4 · Bienvenida: «Tu fútbol» y «Qué es PrediGol» en menos de 90 segundos desde el enlace", async () => {
+    await test.step("4 · Bienvenida: «Tu fútbol», «¿Dónde juegas?» y «Qué es PrediGol» en menos de 90 segundos desde el enlace", async () => {
       await expect(page).toHaveURL(/\/welcome$/);
       const welcome = page.getByTestId("welcome");
       await expect(welcome).toHaveAttribute("data-step", "football");
@@ -388,6 +388,10 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await expect(result).toHaveAttribute("aria-pressed", "true");
       await fits(page, "«Tu fútbol»");
       await page.getByTestId("welcome-save").click();
+      await expect(welcome).toHaveAttribute("data-step", "houses");
+      await expect(page.getByTestId("houses-panel")).toBeVisible();
+      await fits(page, "«¿Dónde juegas?»");
+      await page.getByTestId("welcome-houses-done").click();
       await expect(welcome).toHaveAttribute("data-step", "about");
       await expect(page.getByTestId("welcome-about").locator("li")).toHaveCount(3);
       await page.getByTestId("welcome-enter").click();

@@ -6,7 +6,6 @@
  */
 import { t } from "./texts/analytics";
 import { useState } from "react";
-import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel } from "@/components/primitives/Panel";
 import {
@@ -20,8 +19,7 @@ import {
 } from "@/components/primitives/DataTable";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
 import { Numeric } from "@/components/primitives/Indicators";
-import { CalibrationChart, ChartContainer } from "@/components/analytics/Charts";
-import { sized, type ChartSize } from "@/components/analytics/chartSize";
+import { CalibrationChart, ChartContainer, LinesChart } from "@/components/analytics/Charts";
 import { SegmentedTabs } from "@/components/system/Filters";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice, StatusNotice } from "@/components/system/LiveState";
@@ -219,50 +217,20 @@ function CompetitionsTab() {
   );
 }
 
-function EloChart({ points, width, height }: { points: TeamAnalytics["elo"] } & ChartSize) {
-  const data = points.map((p) => ({
-    at: utcDate(p.kickoff_at),
-    rating: Math.round(p.rating_after),
-  }));
+function EloChart({ points }: { points: TeamAnalytics["elo"] }) {
   return (
-    <LineChart
-      {...sized({ width, height })}
-      data={data}
-      margin={{ top: 6, right: 12, bottom: 0, left: -12 }}
-    >
-      <CartesianGrid stroke="var(--color-border)" strokeDasharray="2 4" vertical={false} />
-      <XAxis
-        dataKey="at"
-        stroke="var(--color-border-strong)"
-        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-        tickLine={false}
-        minTickGap={40}
-      />
-      <YAxis
-        domain={["dataMin - 20", "dataMax + 20"]}
-        stroke="var(--color-border-strong)"
-        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
-        tickLine={false}
-        width={52}
-      />
-      <Tooltip
-        contentStyle={{
-          background: "var(--color-card)",
-          border: "1px solid var(--color-border-strong)",
-          borderRadius: 6,
-          fontSize: 12,
-        }}
-      />
-      <Line
-        type="monotone"
-        dataKey="rating"
-        name={t("analytics.teams.elo.rating")}
-        stroke="var(--color-primary)"
-        strokeWidth={1.6}
-        dot={false}
-        isAnimationActive={false}
-      />
-    </LineChart>
+    <LinesChart
+      label={t("analytics.teams.elo.title")}
+      names={points.map((p) => utcDate(p.kickoff_at))}
+      lines={[
+        {
+          name: t("analytics.teams.elo.rating"),
+          values: points.map((p) => Math.round(p.rating_after)),
+        },
+      ]}
+      format={int}
+      axis={int}
+    />
   );
 }
 
@@ -632,6 +600,8 @@ function MarketTab() {
             height={260}
           >
             <CalibrationChart
+              label={t("analytics.market.calibration.title")}
+              sample={t("analytics.performance.sample")}
               bins={m.calibration
                 .filter((b) => b.n > 0 && b.mean_probability !== null && b.observed_rate !== null)
                 .map((b) => ({

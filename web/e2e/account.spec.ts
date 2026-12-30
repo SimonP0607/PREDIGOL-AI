@@ -237,6 +237,9 @@ test.describe("self-service on, with the QA messenger", () => {
         await gate.getByTestId(`consent-${kind}`).check();
       await gate.getByTestId("consent-submit").click();
       await expect(page).toHaveURL(/\/welcome$/);
+      // «Tu fútbol» and «¿Dónde juegas?» (UX-568), skipped one by one; «Qué es PrediGol» has only its way in
+      await page.getByTestId("welcome-skip").click();
+      await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", "houses");
       await page.getByTestId("welcome-skip").click();
       await page.getByTestId("welcome-enter").click();
       await expect(page).toHaveURL(/\/home$/);

@@ -4,17 +4,7 @@ import { DemoRegion } from "@/components/system/DataSources";
 import { ModelsLive } from "@/live/ModelsLive";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CalibrationChart, LinesChart } from "@/components/analytics/Charts";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Panel,
@@ -268,61 +258,12 @@ function ModelsPage() {
                     Predicted probability vs observed frequency
                   </div>
                   <div className="mt-3 h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ScatterChart margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                        <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-                        <XAxis
-                          type="number"
-                          dataKey="predicted"
-                          domain={[0, 1]}
-                          tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
-                          stroke="var(--subtle-foreground)"
-                          fontSize={12}
-                          label={{
-                            value: "Predicted",
-                            position: "insideBottom",
-                            offset: -12,
-                            fill: "var(--subtle-foreground)",
-                            fontSize: 12,
-                          }}
-                        />
-                        <YAxis
-                          type="number"
-                          dataKey="observed"
-                          domain={[0, 1]}
-                          tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
-                          stroke="var(--subtle-foreground)"
-                          fontSize={12}
-                        />
-                        <Tooltip
-                          cursor={{ stroke: "var(--border-strong)" }}
-                          contentStyle={{
-                            background: "var(--popover)",
-                            border: "1px solid var(--border)",
-                            borderRadius: 8,
-                            fontSize: 12,
-                          }}
-                          formatter={(v) => pct(Number(v), 1)}
-                        />
-                        <Line
-                          type="linear"
-                          dataKey="observed"
-                          data={[
-                            { predicted: 0, observed: 0 },
-                            { predicted: 1, observed: 1 },
-                          ]}
-                          stroke="var(--border-strong)"
-                          strokeDasharray="4 4"
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                        <Scatter
-                          data={calibration.data ?? []}
-                          fill="var(--primary)"
-                          isAnimationActive={false}
-                        />
-                      </ScatterChart>
-                    </ResponsiveContainer>
+                    <CalibrationChart
+                      bins={calibration.data ?? []}
+                      label="Predicted probability vs observed frequency"
+                      sample="Sample"
+                      axis="Predicted"
+                    />
                   </div>
                   <p className="mt-2 text-caption text-muted-foreground">
                     The dashed diagonal is perfect calibration. Points above it mean the model is
@@ -366,42 +307,18 @@ function ModelsPage() {
                     Brier delta vs market baseline (rolling)
                   </div>
                   <div className="mt-3 h-56 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart
-                        data={[
-                          { w: "W1", d: -0.011 },
-                          { w: "W2", d: -0.009 },
-                          { w: "W3", d: -0.007 },
-                          { w: "W4", d: -0.008 },
-                          { w: "W5", d: -0.006 },
-                          { w: "W6", d: -0.006 },
-                        ]}
-                        margin={{ top: 8, right: 12, bottom: 8, left: 4 }}
-                      >
-                        <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-                        <XAxis dataKey="w" stroke="var(--subtle-foreground)" fontSize={12} />
-                        <YAxis
-                          stroke="var(--subtle-foreground)"
-                          fontSize={12}
-                          tickFormatter={(v: number) => v.toFixed(3)}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            background: "var(--popover)",
-                            border: "1px solid var(--border)",
-                            borderRadius: 8,
-                            fontSize: 12,
-                          }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="d"
-                          stroke="var(--primary)"
-                          strokeWidth={2}
-                          dot={false}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <LinesChart
+                      label="Brier delta vs market baseline (rolling)"
+                      names={["W1", "W2", "W3", "W4", "W5", "W6"]}
+                      lines={[
+                        {
+                          name: "Brier delta",
+                          values: [-0.011, -0.009, -0.007, -0.008, -0.006, -0.006],
+                          strong: true,
+                        },
+                      ]}
+                      format={(v) => v.toFixed(3)}
+                    />
                   </div>
                 </div>
                 <EmptyState
