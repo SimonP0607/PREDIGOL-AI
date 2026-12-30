@@ -144,7 +144,7 @@ SELECT fixture_id, count(*) AS n FROM core.fixture_events
 LINEUPS_SQL = """
 SELECT l.fixture_id, l.team_side, l.formation, COALESCE(l.coach_id::text, 'p' || l.provider_coach_id::text) AS coach,
        l.coach_name
-  FROM core.fixture_lineups l
+  FROM core.fixture_lineups_sided l
  WHERE l.fixture_id = ANY(%(fixtures)s) AND (l.coach_id IS NOT NULL OR l.provider_coach_id IS NOT NULL)
 """
 

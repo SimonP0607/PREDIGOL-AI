@@ -344,6 +344,13 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     if prog == "psql" and "database_bytes" in state and "pg_database_size" in tail[-1]:  # the live database, asked for its size
         print(state["database_bytes"])
         sys.exit(0)
+    if prog == "psql":  # state["answers"] = [[a piece of the query, what the live database says to it], ...] (OPS-043)
+        for piece, answer in state.get("answers", []):
+            if piece in tail[-1]:
+                state.setdefault("asked_sql", []).append(tail[-1])
+                save()
+                print(answer)
+                sys.exit(0)
     if prog != "predigol-pitr":
         sys.stderr.write("the stand-in docker does not know %s\\n" % args)
         sys.exit(9)
@@ -351,7 +358,12 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     box.setdefault("calls", []).append(tail[0])
     save()
     if tail[0] == "info":
-        print(json.dumps([{"status": {"code": 0}, "backup": box.get("backups", []), "archive": []}] if box.get("stanza") else []))
+        print(json.dumps([{"status": {"code": 0}, "backup": box.get("backups", []), "archive": box.get("archive", [])}] if box.get("stanza") else []))
+    elif tail[0] == "repo-ls":  # pitr["repo"] = {a folder of the repository: [the files in it]}; without it nobody answers, nor for the ones of "repo_fails"
+        if "repo" not in box or tail[1] in box.get("repo_fails", []):
+            sys.stderr.write("ERROR: [103]: unable to find a valid repository\\n")
+            sys.exit(103)
+        print("\\n".join(box["repo"].get(tail[1], [])))
     elif tail[0] == "backup":
         box.setdefault("asked", []).append(tail[1])
         box.setdefault("backups", []).append({"type": tail[1].split("=", 1)[1]})

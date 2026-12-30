@@ -14,6 +14,7 @@ import { formatRelative, formatTime } from "@/lib/time";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { MatchStateBadge, ResultBadge, Units } from "@/product/records/Badges";
 import { OddsPill } from "@/product/shared/Bits";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { edgePoints } from "@/product/shared/EdgeWords";
 import type { ResultStatus } from "@/lib/api/v1/types_records";
 import { matchPhaseOf } from "@/product/matches/status";
@@ -82,13 +83,14 @@ function CardWhy({
   );
 }
 
-/** «en Casa Dos · 9 puntos más que las casas»: who pays it and what separates PrediGol from the bookmakers (UX-510). */
+/** «en Casa Dos · 9 puntos más que las casas»: who pays it and, but for a pick of a reading, what separates PrediGol from the bookmakers (UX-510). */
 function factsOf(
+  pickId: number,
   bookmaker: string | null,
   model: string | number,
   market: string | number | null,
 ): string {
-  const points = edgePoints(model, market);
+  const points = isIdeaPick(pickId) ? null : edgePoints(model, market);
   return [
     bookmaker ? t("records.card.at", { bookmaker }) : null,
     points !== null ? t("picks.edge", { count: points }) : null,
@@ -128,7 +130,7 @@ function PlannedSlide({
   const why = below ? null : serverWhy(pick.why);
   // a price flagged as a data problem says nothing of its edge (IA-279), as on every pick card
   const market = pick.plausibility === "anomalia_datos" ? null : pick.p_market;
-  const facts = factsOf(pick.bookmaker, pick.p_model, market);
+  const facts = factsOf(pick.pick_id, pick.bookmaker, pick.p_model, market);
   return (
     <article
       data-testid="match-pick-slide"
@@ -214,7 +216,7 @@ function TakenSlide({
   });
   const result = pick.result_status ? RESULTS[pick.result_status] : undefined;
   const phaseNow = matchPhaseOf(pick.status_short, pick.kickoff_at, Date.now(), pick.phase);
-  const facts = factsOf(pick.bookmaker, pick.p_model, pick.p_market);
+  const facts = factsOf(pick.pick_id, pick.bookmaker, pick.p_model, pick.p_market);
   return (
     <article
       data-testid="taken-pick-slide"

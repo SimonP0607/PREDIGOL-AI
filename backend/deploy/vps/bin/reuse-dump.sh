@@ -5,7 +5,8 @@
 #   bin/reuse-dump.sh DIR RESTORE_TEST_JSON CURRENT_REVISION HEAD_REVISION MAX_AGE_MIN [NOW_EPOCH]
 #
 # Exit 0 and the dump's name on stdout when EVERY one of these holds; exit 1 and the first reason otherwise - the caller
-# then makes its own dump, as it always did:
+# then makes its own dump, as it always did. Exit 3 when all of them do but one, that a migration is pending: the dump is good and what it lacks is what was written
+# since, which predigolctl deploy takes from the continuous copy instead of a second dump (OPS-044). Whoever only asks for a yes takes it as a no:
 #   - the last restore test passed, with no failure and not skipped, and names a dump that is still on the disk with its
 #     manifest;
 #   - that file is the one that was tested: its size and its sha256 are the manifest's;
@@ -37,9 +38,9 @@ tested="$(date -u -d "$(jq -r '.tested_at // empty' "$result")" +%s 2> /dev/null
 revision="$(jq -r '.alembic_revision // empty' "$manifest")"
 [[ -n "$current" && -n "$head" && -n "$revision" ]] || no "a schema revision could not be read"
 [[ "$revision" == "$current" ]] || no "the database moved to revision $current since the dump ($revision)"
-[[ "$head" == "$current" ]] || no "a migration is pending ($current -> $head): this release gets its own dump"
 bytes="$(jq -r '.bytes // empty' "$manifest")"
 [[ "$(stat -c %s "$dump")" == "$bytes" ]] || no "the tested dump's size is not its manifest's"
 sha="$(jq -r '.sha256 // empty' "$manifest")"
 [[ -n "$sha" && "$(sha256sum "$dump" | cut -d' ' -f1)" == "$sha" ]] || no "the tested dump's sha256 is not its manifest's"
+[[ "$head" == "$current" ]] || { echo "a migration is pending ($current -> $head); $name is proven, and $(( age / 60 )) minutes old"; exit 3; }
 echo "$name"

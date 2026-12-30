@@ -6,10 +6,10 @@
 import { Hint } from "@/components/system/Hint";
 import type { TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
-import { fmtLine } from "@/lib/i18n/format";
+import { fmtInt, fmtLine } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { TableTeam } from "./TableTeam";
-import { rankedRows, type Split } from "./standings";
+import { dockedIn, rankedRows, type Split } from "./standings";
 import { marksIn } from "./zoneMarkModel";
 import { MarksLegend, RowMark } from "./zoneMarks";
 
@@ -98,7 +98,34 @@ export function FullTable({
         split={split}
       />
       <MarksLegend marks={legend} reviewed={reviewed} testId="table-marks" className="mt-2" />
+      {split === "all" ? <DockedNote rows={rows} className="mt-2" /> : null}
     </>
+  );
+}
+
+/** The points a decision took from a club, under its table: without them, its place has no reason (UX-574). */
+export function DockedNote({
+  rows,
+  whole = rows,
+  className,
+}: {
+  /** The ones drawn. */
+  rows: readonly TableRow[];
+  /** The table they come from, when it is drawn in part. */
+  whole?: readonly TableRow[];
+  className?: string;
+}) {
+  const docked = dockedIn(whole).filter((d) => rows.includes(d.row));
+  const [only] = docked;
+  if (!only) return null;
+  return (
+    <p className={cn("text-caption text-muted-foreground", className)} data-testid="table-docked">
+      {docked.length === 1
+        ? t("match.standings.docked", { team: only.row.team, count: only.points })
+        : t("match.standings.dockedMany", {
+            teams: docked.map((d) => `${d.row.team}, ${fmtInt(d.points)}`).join(" · "),
+          })}
+    </p>
   );
 }
 

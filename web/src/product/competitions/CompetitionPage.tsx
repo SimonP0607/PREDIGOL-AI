@@ -33,6 +33,7 @@ import { EntityHeader } from "@/product/shared/intelligence/Pieces";
 import { leaderFigure } from "@/product/shared/reference";
 import {
   defaultSection,
+  dockedIn,
   hasCompleteSplits,
   tableSections,
   type Split,
@@ -287,6 +288,12 @@ export function TableTab({
     enabled: competitionTables,
   });
   const computed = tables.data?.status === "ok" ? tables.data.data : null;
+  // the points a club won and does not have (UX-574): the table beside says fewer
+  const docked = new Map(
+    (standings.data?.data?.tables ?? []).flatMap((tb) =>
+      dockedIn(tb.rows).map((d) => [d.row.team_id, d.points] as const),
+    ),
+  );
   return (
     <div className="max-lg:settles grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
       {/* the classification first: it is what a reader opens a league for (UX-511) */}
@@ -314,7 +321,7 @@ export function TableTab({
         {computed ? <OwnTables data={computed} current={current} whatIf={whatIf} /> : null}
         {xt ? (
           <Block title={t("competitions.expected.title")} icon={<LineChart className="h-4 w-4" />}>
-            <ExpectedTableView data={xt} />
+            <ExpectedTableView data={xt} docked={docked} />
           </Block>
         ) : null}
       </div>

@@ -180,6 +180,14 @@ def clean_name(raw: str) -> str:
     return name
 
 
+def readers_name(raw: str) -> str:
+    """The name of a reader's group: one that does not pass for PrediGol's own (UX-569)."""
+    name = clean_name(raw)
+    if readers.of_the_house(name):
+        raise CustomerError(422, "name_of_the_house", "a name that passes for PrediGol's own")
+    return name
+
+
 def shows_address(name: str, email: str) -> bool:
     """Whether a visible name says part of the reader's address: the one an account gets until its reader writes another is what goes before the @
     (``fbi.auth.store.free_display_name``). A group shows it to others: they choose one first."""
@@ -254,7 +262,7 @@ def _open_of(conn: psycopg.Connection[Any], user_id: int) -> tuple[int, int]:
 
 def make(user_id: int, *, name: str, season_id: int, tournament: str | None, round_: str | None, predigol: bool, at: datetime) -> Pool:
     """A group of the reader's, with them in it."""
-    kept = clean_name(name)
+    kept = readers_name(name)
     with write_connection() as conn:
         made, inside = _open_of(conn, user_id)
         if made >= MOST_MADE:
@@ -334,10 +342,17 @@ def _owned(conn: psycopg.Connection[Any], user_id: int, pool_id: int) -> Pool:
 
 
 def rename(user_id: int, pool_id: int, name: str) -> None:
-    kept = clean_name(name)
+    kept = readers_name(name)
     with write_connection() as conn:
         _owned(conn, user_id, pool_id)
         conn.execute("UPDATE customer.pools SET name = %s WHERE id = %s", (kept, pool_id))
+
+
+def new_link(user_id: int, pool_id: int) -> None:
+    """Another link for a group: the one before leads nowhere from now on, and whoever is in it stays (UX-569)."""
+    with write_connection() as conn:
+        _owned(conn, user_id, pool_id)
+        conn.execute("UPDATE customer.pools SET code = %s WHERE id = %s", (_code(), pool_id))
 
 
 def close(user_id: int, pool_id: int, *, at: datetime) -> None:
@@ -530,5 +545,5 @@ def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
 
 
 __all__ = ["AHEAD", "IN_POOL", "MISSING_SQL", "MOST_IN", "MOST_MADE", "MOST_PEOPLE", "PREDIGOL", "Call", "Mine", "Missing", "Person", "Pool", "State",
-           "by_code", "calls", "clean_name", "close", "end", "export_rows", "forget", "going", "join", "leave", "make", "members", "mine", "missing", "must_name", "names", "of",
-           "official", "open_official", "people", "put_out", "rename", "said_by", "said_of", "say", "shows_address", "tallies", "without_call", "write_call"]
+           "by_code", "calls", "clean_name", "close", "end", "export_rows", "forget", "going", "join", "leave", "make", "members", "mine", "missing", "must_name", "names",
+           "new_link", "of", "official", "open_official", "people", "put_out", "readers_name", "rename", "said_by", "said_of", "say", "shows_address", "tallies", "without_call", "write_call"]

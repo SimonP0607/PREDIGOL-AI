@@ -4,7 +4,8 @@
 * ``GET /pools/options``, ``POST /pools`` - the competitions a group may be of, and a new one.
 * ``GET /pools/{pool_id}?round=``, ``/table``, ``/people``, ``/matches/{fixture_id}`` - a round to fill in, the table, who is in it, and what each
   one said of a match that started.
-* ``PATCH /pools/{pool_id}``, ``POST /pools/{pool_id}/close``, ``PATCH /pools/{pool_id}/people/{member}`` - for whoever made it.
+* ``PATCH /pools/{pool_id}``, ``POST /pools/{pool_id}/link``, ``POST /pools/{pool_id}/close``, ``PATCH /pools/{pool_id}/people/{member}`` - for
+  whoever made it.
 * ``PUT /pools/scores/{fixture_id}`` - a score, good for every group of the reader's, until the match starts.
 * ``GET /pools/invites/{code}`` - what a link says, without a session: the group, its competition and how many are in it, and nobody's name.
   ``POST`` - enters it.
@@ -90,7 +91,8 @@ def get_options(conn: Db, principal: App) -> Envelope[PoolOptions]:
 
 @router.post("/pools", response_model=Envelope[PoolMade], status_code=201)
 def post_pool(body: PoolIn, conn: Db, principal: App) -> Envelope[PoolMade]:
-    """Makes a group. 409 ``name_needed``, ``nothing_to_play``, ``too_many_made``, ``too_many_in``; 422 ``invalid_name``, ``name_goes_elsewhere``."""
+    """Makes a group. 409 ``name_needed``, ``nothing_to_play``, ``too_many_made``, ``too_many_in``; 422 ``invalid_name``, ``name_goes_elsewhere``,
+    ``name_of_the_house``."""
     return svc.make(conn, principal, body, now())
 
 
@@ -134,6 +136,16 @@ def patch_pool(body: PoolName, principal: App, pool_id: PoolId) -> Response:
     """Another name, by whoever made the group."""
     try:
         store.rename(principal.user_id, pool_id, body.name)
+    except CustomerError as exc:
+        raise _refused(exc) from exc
+    return Response(status_code=204)
+
+
+@router.post("/pools/{pool_id}/link", status_code=204)
+def new_link(principal: App, pool_id: PoolId) -> Response:
+    """Another link for the group, by whoever made it: the one before leads nowhere, and whoever is in it stays."""
+    try:
+        store.new_link(principal.user_id, pool_id)
     except CustomerError as exc:
         raise _refused(exc) from exc
     return Response(status_code=204)

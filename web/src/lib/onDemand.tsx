@@ -42,6 +42,12 @@ export function onDemand<P extends object>(
   return Piece;
 }
 
+/**
+ * React's `lazy` with the second chance `onDemand` has (UX-576), for a piece that draws its own wait. With React's alone, one that a phone
+ * lost on the way, or that a deploy took off the server, put the page's error in its place for a moment and reloaded the whole page.
+ */
+export const lazily: typeof lazy = (load) => lazy(() => askTwice(load));
+
 /** For a hand or a key that is about to open the piece: if its code cannot come now, opening it says so. */
 export function bringAhead(piece: { bring: () => Promise<unknown> } | undefined): void {
   piece?.bring().catch(() => undefined);

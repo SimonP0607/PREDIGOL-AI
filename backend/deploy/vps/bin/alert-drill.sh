@@ -51,7 +51,11 @@ db.connections|SEV2|la base de datos está muy ocupada: usa el 85 % de sus conex
 disk.forecast|SEV2|a este ritmo, el disco del servidor llega al 90 % en unos 9 días (crece 4600 MB al día)
 disk.usage|SEV1|el disco del servidor está casi lleno: queda el 9 %
 disk.usage|SEV2|el disco del servidor va por el 83 %
+group.admin|SEV2|el grupo de Telegram tiene 1 administrador nuevo. Si no fue cosa tuya, quita a quien no conozcas y díselo a Seguridad ahora.
+group.bot|SEV3|el bot de los lectores puede nombrar administradores en el grupo, y no lo necesita. Quítaselo en el grupo: toca su nombre, Editar, Administradores, el bot, y apaga «Añadir administradores».
 host.resources|SEV2|el servidor va lento: su proveedor le quita el 22 % del procesador desde hace 15 minutos
+host.restarted|SEV1|el servidor se reinició hoy a las 4:36 p. m. y algo no volvió bien
+host.restarted|SEV2|el servidor se reinició hoy a las 4:36 p. m. y todo volvió bien. Si no estaba previsto, díselo a Seguridad.
 incidents.dump|SEV3|3 anotaciones del registro de avisos no se pudieron guardar en la base; siguen escritas en el servidor
 ingest.live|SEV2|hay 3 partidos en juego y los marcadores llevan 14 minutos sin actualizarse
 ingest.runs|SEV2|fallaron 25 descargas de datos en la última hora
@@ -87,7 +91,7 @@ HC_NAMES=(health backup restore-test raw-sync pitr pitr-test maint)
 RECORD=(
   admin.denied:SEV2 api.login:SEV1 auth.bruteforce:SEV2 auth.locked:SEV3 auth.newdevice:SEV2 auth.privileged:SEV1 auth.privileged:SEV2
   backup.local:SEV2 backup.locks:SEV1 backup.offsite:SEV2 bot.deaf:SEV2 bot.owner:SEV1 bot.readers:SEV1 config.drift:SEV2 db.connections:SEV2 disk.forecast:SEV2 disk.usage:SEV1 disk.usage:SEV2
-  host.resources:SEV2 incidents.dump:SEV3 ingest.live:SEV2 ingest.runs:SEV2 picks.review:SEV3 picks.unsettled:SEV2 pitr.backup:SEV2 pitr.test:SEV2
+  group.admin:SEV2 group.bot:SEV3 host.resources:SEV2 host.restarted:SEV2 incidents.dump:SEV3 ingest.live:SEV2 ingest.runs:SEV2 picks.review:SEV3 picks.unsettled:SEV2 pitr.backup:SEV2 pitr.test:SEV2
   pitr.wal:SEV1 provider.quota:SEV2 provider.subscription:SEV2 raw.full:SEV2 raw.sync:SEV2 restore.test:SEV2 ssh.login:SEV1 svc.api:SEV1 svc.api.loop:SEV1
   tls.origin:SEV2 web.degraded:SEV2 web.errors5xx:SEV2 web.health:SEV1 web.login:SEV1 worker.heartbeat:SEV1
 )

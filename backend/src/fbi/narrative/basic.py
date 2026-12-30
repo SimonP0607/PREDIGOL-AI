@@ -49,6 +49,7 @@ from psycopg.rows import dict_row
 from fbi.api.services import absence_words, competition_words
 from fbi.api.services import reading as reading_service
 from fbi.api.services.story import UNKNOWN_CODE, Fact
+from fbi.core import spoken
 from fbi.narrative import job
 
 log = structlog.get_logger(__name__)
@@ -121,7 +122,7 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
         return None
     friendly = next((x for x in facts if x.code == "match_kind" and x.params.get("kind") == "friendly"), None)
     if friendly is not None:  # no competition to name («Friendlies») and, often, no host
-        return (f"{job._joint(inp.home, inp.away)} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.",
+        return (f"{spoken.both(inp.home, inp.away)} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.",
                 [f.ref, friendly.ref])
     told = job.round_told(inp.tie)  # IA-504: what the competition's rules say the tie is, when the provider's label does not
     words = None if told is None else told.words
@@ -137,7 +138,7 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
     day, kind = f.params.get("match_day"), inp.tie.get("kind")
     two_legs = kind in TIE_WORDS or any(x.code == "first_leg" for x in facts)
     es, en = f"{inp.home} recibe a {inp.away}", f"{inp.home} hosts {inp.away}"
-    both = job._joint(inp.home, inp.away)  # IA-548: «Getafe e Ittihad»
+    both = spoken.both(inp.home, inp.away)
     # IA-548: the lead of the voice opens in one of three ways, by the match - the one its story carries (``job._voiced_fact``)
     es, en = {"visitor": (f"{inp.away} visita a {inp.home}", f"{inp.away} visits {inp.home}"),
               "both": (f"{both} se miden", f"{inp.home} and {inp.away} meet")}.get(str(f.params.get("lead_opening")), (es, en))

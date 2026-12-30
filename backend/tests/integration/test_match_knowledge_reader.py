@@ -351,6 +351,27 @@ def test_the_sheets_the_provider_crossed_are_found_as_the_tactics_module_finds_t
     assert layers.build(got[crossed].inputs).layers[layers.C5_TACTICS]["notes"].count("sheets_crossed") == 1
 
 
+def test_a_match_put_right_is_read_whole_and_built_again_once(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """IA-634: once ``core.side_corrections`` says the sheets of a match came the other way round, the views give them right: it is no longer a crossed
+    match, its formations are told, each on its side, and its fingerprint moves - that once, and nobody else's."""
+    w = World(db, seed)
+    wrong, fine = w.match(), w.match(KICKOFF + timedelta(days=1))
+    home, away = list(range(701, 712)), list(range(801, 812))
+    for fid, swap in ((wrong, True), (fine, False)):
+        w.men(fid, "home", [(p, {"minutes": 90}) for p in home])
+        w.men(fid, "away", [(p, {"minutes": 90}) for p in away])
+        w.sheet(fid, "home", "4-3-3" if swap else "4-4-2", away if swap else home)
+        w.sheet(fid, "away", "4-4-2" if swap else "4-3-3", home if swap else away)
+    before, same = fingerprint(db, wrong), fingerprint(db, fine)
+    db.execute("INSERT INTO core.side_corrections (fixture_id, source, block, reason, men, apart, known_from, version) VALUES (%s, 'api-football', 'lineups', 'statistics', 22, 22, %s, "
+               "'sides-v2')", (wrong, KICKOFF))
+    assert moved(before, fingerprint(db, wrong)) == {"lineups", "crossed"} and fingerprint(db, fine) == same
+    got = reader.read(db, [wrong, fine])
+    assert not got[wrong].inputs.sheets_crossed
+    told = {fid: layers.build(got[fid].inputs).layers[layers.C5_TACTICS] for fid in (wrong, fine)}
+    assert told[wrong].get("notes") == told[fine].get("notes") and {s.side: s.formation for s in got[wrong].inputs.lineups} == {"home": "4-4-2", "away": "4-3-3"}
+
+
 def test_a_leg_of_a_tie_reads_the_tie(db: psycopg.Connection[Any], seed: Seed) -> None:
     w = World(db, seed)
     fid = w.match(KICKOFF, home=0, away=1, goals=(1, 0), status="FT")

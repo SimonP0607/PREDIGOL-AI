@@ -121,6 +121,17 @@ def test_it_opens_for_so_much_and_for_so_long_and_the_owner_knows(sb: Sandbox, l
     assert datetime.fromisoformat(str(_book(sb)[2]["until"])) - datetime.fromisoformat(str(_book(sb)[2]["at"])) == timedelta(hours=24)
 
 
+def test_it_lasts_what_was_asked_whatever_second_it_opens_in(sb: Sandbox, lab: Order) -> None:
+    """SEG-048: the clock was read twice, and in between the second could change: 5 h 59 min 59 s, and this file red once in a while (28 Dec 2026). Here it changes every time."""
+    (sb.stubs / "date").write_text(
+        f'#!/usr/bin/env bash\nn=$(( $(cat "{_home(sb)}/looks" 2> /dev/null || echo 0) + 1 )); echo "$n" > "{_home(sb)}/looks"\n'
+        'case " $* " in *" -d +"*) exec "$REAL_DATE" "$@" ;; *" -d "*) exec "$REAL_DATE" "$@" ;; esac\nexec "$REAL_DATE" -d "@$(( $("$REAL_DATE" +%s) + n ))" "$@"\n'
+    )
+    assert lab("open", "--usd", "1", "--hours", "6", "--why", WHY)[0] == 0
+    [opening] = _book(sb)
+    assert datetime.fromisoformat(str(opening["until"])) - datetime.fromisoformat(str(opening["at"])) == timedelta(hours=6)
+
+
 @pytest.mark.parametrize("words", [
     ["--why", WHY], ["--usd", "0", "--why", WHY], ["--usd", "21", "--why", WHY], ["--usd", "2.5", "--why", WHY], ["--usd", "-1", "--why", WHY], ["--usd", "3$(id)", "--why", WHY],
     ["--usd", "3", "--hours", "0", "--why", WHY], ["--usd", "3", "--hours", "73", "--why", WHY], ["--usd", "3", "--hours", "x", "--why", WHY],

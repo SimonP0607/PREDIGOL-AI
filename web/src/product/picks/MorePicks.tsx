@@ -27,6 +27,7 @@ import {
 } from "@/product/favorites/follow";
 import { ScopeSwitch } from "@/product/favorites/ScopeSwitch";
 import { WhyChip } from "@/product/favorites/WhyChip";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { DataDelayed } from "@/product/shared/DataDelayed";
 import { FilterSheet } from "@/product/shared/FilterSheet";
@@ -177,14 +178,18 @@ export function MorePicks({
   // nothing in the next 24 hours nor in the next seven days, and no filter chosen: the block has nothing to say
   if (!error && !filtered && picks.length === 0) return null;
   const withheld = board?.withheld ?? 0;
+  // the picks of the matches' readings (UX-581) are there for their reasons, not for what they pay over their worth
+  const reading = picks.length > 0 && picks.every((p) => isIdeaPick(p.pick_id));
 
   return (
     <section className="scroll-mt-20 space-y-3" id="picks-all" data-testid="picks-all">
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <SectionHeader
           className="min-w-0 flex-1 basis-60"
-          title={t("picks.all.title")}
-          subtitle={error ? undefined : t("picks.all.subtitle")}
+          title={t(reading ? "picks.all.readingTitle" : "picks.all.title")}
+          subtitle={
+            error ? undefined : t(reading ? "picks.all.readingSubtitle" : "picks.all.subtitle")
+          }
           icon={<ListFilter aria-hidden className="h-4 w-4 text-primary" />}
         />
         <div className="flex flex-wrap items-center gap-2">

@@ -85,10 +85,11 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
-from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.switches import news_carried_on, user_switch
+from fbi.core import one_language
 from fbi.core.clock import now
 from fbi.core.said_here import said_here
+from fbi.core.spanish import reads_as_spanish
 from fbi.intel.day_priority import group_of
 from fbi.people.identity.names import alias_key, names_compatible
 
@@ -147,7 +148,9 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
 
     IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»).
 
-    IA-601: and it does not talk of its page - the day it came out, that it has none, what its table writes - (``claim_text.undated``)."""
+    IA-601: and it does not talk of its page - the day it came out, that it has none, what its table writes - (``claim_text.undated``).
+
+    IA-640: nor is it shown half in another language, or with a player told in his own alphabet and no other (``fbi.core.one_language``)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -159,7 +162,7 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
             return None
     text = claim_text.undated(claim_text.tidy(written, info=info)) if reads_as_spanish(written) else None
     text = claim_text.plainly(claim_text.undated(claim_text.naming(claim_text.unsourced(text, outlets), player)))
-    return None if text is None else said_here(named(text))
+    return None if text is None or one_language.half_told(text) else said_here(named(text))
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -368,9 +371,14 @@ def is_news(row: Row) -> bool:
     if row.assertion != "info" or row.news_type is not None:
         return True
     written = " ".join(row.claim.split())
-    if reads_as_spanish(written):
+    if _told_in_spanish(written):
         return not claim_text.tells_nothing(written, row.kind)
     return row.headline_es is not None
+
+
+def _told_in_spanish(written: str) -> bool:
+    """Whether the sentence of a fact is one a reader is shown, by its language alone (``own_summary``)."""
+    return reads_as_spanish(written) and not one_language.half_told(one_language.in_spanish(written))
 
 
 _POINTS_AT_HIM: Final = re.compile(r"\b(?:este|ese|dicho|el citado|el mismo) (?:jugador|futbolista|portero|delantero|defensa|centrocampista|extremo)\b|^[^,;]{2,40}?\s(?:lo|la)\s", re.I)
@@ -379,7 +387,7 @@ _POINTS_AT_HIM: Final = re.compile(r"\b(?:este|ese|dicho|el citado|el mismo) (?:
 def _names_somebody(claim: str) -> bool:
     """Whether the sentence of a fact says by itself, in Spanish, whom it is about."""
     written = " ".join(claim.split())
-    return reads_as_spanish(written) and _POINTS_AT_HIM.search(written) is None
+    return _told_in_spanish(written) and _POINTS_AT_HIM.search(written) is None
 
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:

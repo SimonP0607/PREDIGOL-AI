@@ -6,7 +6,7 @@
 #   bin/security-alerts.sh [--dry-run]      --dry-run prints what it would send and writes nothing
 #
 # 23 auth.bruteforce SEV2 | 24 auth.locked SEV3 | 25 auth.newdevice SEV2 | 26 auth.privileged SEV1 (an account other than the owner did it, or the link of an e-mail) or SEV2 |
-# 28 admin.denied SEV2 (401+403 on /api/v1/admin in Caddy's log) | 30 ssh.login SEV1 (security_alerts_ssh.sh) | bot.readers and bot.owner SEV1, bot.deaf SEV2 (security_alerts_bots.sh). A check that cannot read its source says nothing
+# 28 admin.denied SEV2 (401+403 on /api/v1/admin in Caddy's log) | 30 ssh.login SEV1 (security_alerts_ssh.sh) | bot.readers and bot.owner SEV1, bot.deaf SEV2, group.admin SEV2, group.bot SEV3 (security_alerts_bots.sh). A check that cannot read its source says nothing
 # (healthcheck.sh tells when the database is down); a source that is unreadable is not a reason to open an incident here, and it is not a reason to close one
 # either: the alert that was open stays exactly as it is (alerts_hold) until the source answers again, so there is no false "recuperado" and no new incident when
 # it is back.
@@ -83,7 +83,8 @@ fi
 # 30. a sign-in to the server itself that is not like the others
 ssh_login_check
 
-# and whose our bots in Telegram are
+# and whose our bots in Telegram are, and who runs the group
 bots_check
+group_check
 
 alerts_end

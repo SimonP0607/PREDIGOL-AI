@@ -4,10 +4,11 @@
  * every match, club and player.
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
-import { bringAhead, onDemand } from "./onDemand";
+import { Suspense } from "react";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
+import { bringAhead, lazily, onDemand } from "./onDemand";
 
 const SRC = join(import.meta.dir, "..");
 
@@ -36,6 +37,36 @@ describe("a piece that comes when it is shown", () => {
     await Piece.bring();
     expect(asked).toBe(2);
     bringAhead(undefined);
+  });
+
+  test("lost on the way once, it comes the second time and nothing is said (UX-576)", async () => {
+    let asked = 0;
+    const Piece = lazily(async () => {
+      asked += 1;
+      if (asked === 1) throw new TypeError("Failed to fetch dynamically imported module: /a.js");
+      return { default: Hello };
+    });
+    const page = await renderToReadableStream(
+      <Suspense fallback={null}>
+        <Piece name="Ana" />
+      </Suspense>,
+    );
+    await page.allReady;
+    expect(await new Response(page).text()).toContain("Ana");
+    expect(asked).toBe(2);
+  });
+
+  test("no piece is asked for once and no more: React's own `lazy` is used only here", () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const path = join(dir, f);
+        return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(f) ? [path] : [];
+      });
+    const bare = files(SRC)
+      .filter((f) => !/\.test\.tsx?$/.test(f))
+      .filter((f) => /\blazy\(/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(bare).toEqual(["lib/onDemand.tsx"]);
   });
 });
 

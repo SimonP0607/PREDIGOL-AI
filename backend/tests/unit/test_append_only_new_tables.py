@@ -21,8 +21,12 @@ BACKEND = Path(__file__).resolve().parents[2]
 FIRST = "0138"
 """The first revision of the definitive architecture's plan (IA-056)."""
 SCHEMAS = ("ai", "intel", "news")
-EXEMPT: dict[str, str] = {}
-"""``schema.table`` -> why it may be rewritten. Empty: no table of the plan is."""
+EXEMPT: dict[str, str] = {
+    "intel.idea_pick_now": "IA-635: the page's figure and the price of a pick at the last look, written over every quarter of an hour for the board to show. What happened "
+                           "to the pick is in its events, which are append-only; nothing is decided nor measured with this one",
+    "intel.pick_looks": "IA-635: when each match still to be played was last looked at, so that the next pass - another process - knows whose turn it is; gone once the "
+                        "match has started. It says nothing of what was found"}
+"""``schema.table`` -> why it may be rewritten: a copy of the last look or whose turn it is, and nothing that says what was said or what happened."""
 
 CREATE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(ai|intel|news)\.([a-z_][a-z0-9_]*)", re.IGNORECASE)
 TRIGGER = re.compile(r"CREATE\s+TRIGGER\s+\w+\s+BEFORE\s+UPDATE\s+OR\s+DELETE\s+ON\s+(ai|intel|news)\.([a-z_][a-z0-9_]*)\s+"

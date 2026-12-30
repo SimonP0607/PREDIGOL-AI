@@ -195,7 +195,7 @@ describe("the page", () => {
     const shown = (hours: number | null) =>
       text(renderToStaticMarkup(<StorageView data={afterDeploys(hours)} stale={false} />));
     expect(shown(10)).toContain("verificada hace 10 h");
-    expect(shown(30)).toContain("atrasada: la última salió hace");
+    expect(shown(30)).toMatch(/atrasada: la última salió (ayer|anteayer)/);
     expect(shown(null)).toContain("Configurada, pero todavía no ha salido ninguna copia");
   });
 

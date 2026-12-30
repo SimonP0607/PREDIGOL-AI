@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import psycopg.errors
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -36,3 +38,17 @@ def test_a_text_with_a_nul_byte_is_422_invalid_too() -> None:
 def test_any_other_database_error_is_still_a_500_without_details() -> None:
     r = app_that_raises(psycopg.errors.UndefinedTable("relation x does not exist")).get("/boom")
     assert r.status_code == 500 and r.json()["error"]["code"] == "internal" and "relation" not in r.text
+
+
+def test_a_day_that_is_not_in_the_calendar_is_the_callers_too() -> None:
+    """SEG-046: 9999-12-31 is a date, and the day after it is not."""
+    try:
+        date.max + timedelta(days=1)
+    except OverflowError as exc:
+        r = app_that_raises(exc).get("/boom")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid" and "date" in r.json()["error"]["message"]
+
+
+def test_any_other_number_that_overflows_is_still_our_fault() -> None:
+    r = app_that_raises(OverflowError("cannot convert float infinity to integer")).get("/boom")
+    assert r.status_code == 500 and r.json()["error"]["code"] == "internal" and "infinity" not in r.text

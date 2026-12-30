@@ -67,6 +67,7 @@ def test_one_story_is_served_from_the_store_with_what_each_source_allows(conn: p
     assert (s.id, s.category, s.level) == (key, "selecciones", "oficial")
     assert s.headline_es == "Club Ejemplo Norte cita a sus dos atacantes titulares" and s.essentials_es == s.summary_es
     assert [x.url for x in s.sources] == [RESERVADO, RADIO, OFICIAL], "newest first; one per article (its newest version)"
+    assert [x.lang for x in s.sources] == ["es", "es", "es"], "C-06 1.3 (IA-633): the language each article was stored with, as a feed gives it"
     assert all(x.author == Missing(missing_reason="pendiente_derechos") for x in s.sources), "the radio's author is not served"
     assert [(e.type, e.id, e.role) for e in s.entities] == [("team", NORTE, "protagonista"), ("player", 880009, "protagonista"),
                                                            ("player", 880010, "protagonista")], "the homonym taken back is not there"

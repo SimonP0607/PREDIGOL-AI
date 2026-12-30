@@ -520,6 +520,12 @@ def owner_ticket(conn: psycopg.Connection[Any], ticket_id: int) -> Ticket:
     return found[0]
 
 
+def owner_has(conn: psycopg.Connection[Any], ticket_id: int, message_id: int) -> None:
+    """The question is in the owner's chat in Telegram up to this message (UX-564)."""
+    if message_id > 0:
+        conn.execute("UPDATE customer.support_tickets SET owner_has = greatest(owner_has, %s) WHERE id = %s", (message_id, ticket_id))
+
+
 def tell_by_mail(conn: psycopg.Connection[Any], ticket: Ticket) -> None:
     """«Tienes una respuesta», by e-mail, for the ticket's last answer: once for each one."""
     last = next((m.id for m in reversed(ticket.messages) if m.author == "owner"), None)

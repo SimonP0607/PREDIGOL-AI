@@ -35,6 +35,9 @@ published (``first_at``), whether it is news of a front page (``highlight``), an
 What a list carries changes in one thing: a story without a headline of PrediGol's own is in none of them (it is still found by its key). A story of
 the sweep shows its headline while one of its articles may be shown at all - PrediGol's own sentence, the outlet's name and the link, as the news of a
 match.
+
+1.3.0 (C-06 1.3, IA-633, asked by UX on 28-dic-2026) - additive: the language of each article of a story (``sources[].lang``), so that a page can send a
+reader first to one they can read. Left out when nothing says it (``fbi.ai.page_lang``).
 """
 
 from __future__ import annotations
@@ -103,6 +106,9 @@ class StorySource(IntelligenceModel):
     published_day_only: bool
     known_at: UtcDatetime = Field(description="When PrediGol first saw it.")
     url: str
+    lang: str | None = Field(default=None, exclude_if=_absent, pattern=r"^[a-z]{2,3}$", description=(
+        "1.3.0 (IA-633): the language the article is written in (ISO 639: «es», «en», «pt»), as what was stored with it, its address or its outlet's "
+        "one language in the directory say; left out when none of them does. For sending a reader first to an article they can read."))
 
 
 class StorySourcePrivate(StorySource):
@@ -310,7 +316,7 @@ class News(IntelligenceContract):
     """C-06, public projection: one of ``front``, ``story``, ``search`` or ``match``, as ``view`` says."""
 
     CONTRACT_ID: ClassVar[str] = "C-06"
-    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.3.0"
 
     view: NewsView
     front: Front | None = Field(default=None, exclude_if=_absent)

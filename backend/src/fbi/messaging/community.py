@@ -22,10 +22,8 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.core import match_state
-from fbi.core.suggestions import SUGGESTED_LEAGUES
 from fbi.customer import bot as private
-from fbi.customer import community, membership, telegram, updates, votes
+from fbi.customer import bot_teams, community, membership, telegram, updates, votes
 from fbi.customer import community_texts as texts
 from fbi.customer.bot_say import Key, Say, e
 from fbi.customer.bot_texts import words
@@ -170,28 +168,10 @@ def _number(got: wire.Answer) -> int | None:
 
 # ── the day ───────────────────────────────────────────────────────────────────────────
 
-MATCHES_SQL: Final = """
-SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national, count(*) OVER () AS total
-  FROM core.fixtures f
-  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-  JOIN core.competitions c ON c.id = cs.competition_id AND c.is_tracked
-  JOIN core.teams th ON th.id = f.home_team_id
-  JOIN core.teams ta ON ta.id = f.away_team_id
- WHERE f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s AND NOT f.status_short = ANY(%(off)s)
- ORDER BY array_position(%(suggested)s::int[], c.provider_league_id) NULLS LAST,
-          (SELECT count(*) FROM customer.favorites v WHERE v.kind = 'team' AND v.team_id IN (f.home_team_id, f.away_team_id)) DESC,
-          f.kickoff_at, f.id
- LIMIT %(limit)s
-"""
-"""A day's matches, the ones that matter most to the readers first: the leagues PrediGol suggests, and then the teams more of them follow (how many, never who)."""
-OFF: Final = sorted(match_state.CANCELLED | match_state.ABANDONED | match_state.NOT_PLAYED | match_state.POSTPONED)
-
-
 def _matches(conn: psycopg.Connection[Any], since: datetime) -> list[dict[str, Any]]:
     """Those that begin from a moment until the end of its day in Colombia."""
     until = datetime.combine(day_of(since) + timedelta(days=1), time(), ZONE)
-    with conn.cursor(row_factory=dict_row) as cur:
-        return cur.execute(MATCHES_SQL, {"since": since, "until": until, "off": OFF, "suggested": list(SUGGESTED_LEAGUES), "limit": SHOWN}).fetchall()
+    return bot_teams.day_matches(conn, since, until, limit=SHOWN)
 
 
 def _sides(m: Mapping[str, Any]) -> tuple[str, str]:
@@ -376,15 +356,17 @@ def close(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Group,
 # ── the door ──────────────────────────────────────────────────────────────────────────
 
 MEMBERS_SQL: Final = """
-SELECT m.chat_id, m.state, m.since, u.id, u.email, u.role, u.language, l.blocked_at IS NOT NULL AS stopped
+SELECT m.chat_id, m.state, m.since, u.id, u.email, u.role, u.language, l.blocked_at IS NOT NULL AS stopped, x.user_id IS NOT NULL AS put_out
   FROM customer.telegram_group_members m
   LEFT JOIN (customer.telegram_links l JOIN auth.users u ON u.id = l.user_id AND u.status = 'active') ON l.chat_id = m.chat_id
+  LEFT JOIN customer.telegram_group_put_out x ON x.user_id = u.id
  WHERE m.state <> 'banned' ORDER BY m.since
 """
 
 
 def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Group, *, at: datetime) -> Report:
-    """Everybody the bot let in or keeps waiting, against their membership of now. An account that is gone leaves at any hour; the others, by day and told."""
+    """Everybody the bot let in or keeps waiting, against their membership of now. An account that is gone leaves at any hour; the others, by day and told. One the owner put
+    out stays out, also with the other Telegram it links afterwards (UX-564)."""
     report = Report()
     with conn.cursor(row_factory=dict_row) as cur:
         everybody = cur.execute(MEMBERS_SQL).fetchall()
@@ -397,7 +379,7 @@ def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.G
         account = p["id"] is not None
         if account and not by_day:
             continue
-        may = account and community.may_be_in(known[int(p["id"])])
+        may = account and not p["put_out"] and community.may_be_in(known[int(p["id"])])
         person, state = int(p["chat_id"]), str(p["state"])
         t = words("en" if p["language"] == "en" else "es")
         if state == "in" and not may:
@@ -405,10 +387,16 @@ def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.G
             if wire.became(done) == "later":
                 continue
             # refused: the owner made them an administrator, and it is his to decide
-            community.mark(conn, person, "out" if account and done.ok else None, at=at)
+            community.mark(conn, person, "out" if account and done.ok and not p["put_out"] else None, at=at)
             report.went += int(done.ok)
             if account and done.ok:
-                _tell(bot, p, Say(person, e(t["g_out"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]]))
+                _tell(bot, p, community.no_way_in(person, t) if p["put_out"] else Say(person, e(t["g_out"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]]))
+        elif state == "asked" and p["put_out"]:
+            done = bot.call("declineChatJoinRequest", chat_id=g.chat_id, user_id=person)
+            if wire.became(done) == "later":
+                continue
+            community.mark(conn, person, None, at=at)
+            _tell(bot, p, community.no_way_in(person, t))
         elif state == "asked" and may:
             done = bot.call("approveChatJoinRequest", chat_id=g.chat_id, user_id=person)
             if wire.became(done) == "later":

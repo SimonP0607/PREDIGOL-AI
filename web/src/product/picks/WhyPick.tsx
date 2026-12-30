@@ -35,6 +35,7 @@ import { ProbCompare } from "@/product/shared/Bits";
 import { serverWhy } from "@/product/shared/serverWhy";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { readerLines } from "@/lib/i18n/format";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { reasonText } from "@/product/shared/userStatus";
@@ -52,6 +53,7 @@ import {
   marketLines,
   riskLines,
   selectionOf,
+  writtenByAi,
   type Layer,
 } from "./explanation";
 
@@ -67,16 +69,7 @@ const BUTTON =
 
 const asked = (pickId: number) => track("pick_explanation_opened", { pick_id: pickId });
 
-export function WhyPickButton({
-  pickId,
-  testId = "why-pick",
-  className,
-  autoOpen = false,
-  layer,
-  lead = null,
-  questions = true,
-  children,
-}: {
+interface WhyButton {
   pickId: number;
   testId?: string;
   className?: string | undefined;
@@ -90,7 +83,42 @@ export function WhyPickButton({
   questions?: boolean;
   /** Its words when they are not «¿Por qué este pick?». */
   children?: ReactNode;
-}) {
+}
+
+/** The sheet with the pick's explanation; one that came out of its match's reading (C-19, UX-581) has a page that answers it instead. */
+export function WhyPickButton(props: WhyButton) {
+  return isIdeaPick(props.pickId) ? <IdeaPageLink {...props} /> : <WhySheetButton {...props} />;
+}
+
+function IdeaPageLink({
+  pickId,
+  testId = "why-pick",
+  className,
+  children,
+}: Pick<WhyButton, "pickId" | "testId" | "className" | "children">) {
+  return (
+    <Link
+      to="/picks/$pickId"
+      params={{ pickId: String(pickId) }}
+      onClick={() => asked(pickId)}
+      data-testid={testId}
+      className={cn(BUTTON, className)}
+    >
+      {children ?? <WhyWords />}
+    </Link>
+  );
+}
+
+function WhySheetButton({
+  pickId,
+  testId = "why-pick",
+  className,
+  autoOpen = false,
+  layer,
+  lead = null,
+  questions = true,
+  children,
+}: WhyButton) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"bottom" | "right">("bottom");
   useEffect(() => {
@@ -165,7 +193,7 @@ export function WhyPickLink({
   /** As `WhyPickButton`'s, for the sheet. */
   autoOpen?: boolean;
 }) {
-  if (!why?.has_full)
+  if (!why?.has_full || isIdeaPick(pickId))
     return (
       <WhyPickButton
         pickId={pickId}
@@ -372,7 +400,7 @@ export function PickExplanationView({
               {contextEmptyText(e)}
             </p>
           )}
-          {e.narrative ? (
+          {writtenByAi(e) ? (
             <p className="text-caption text-subtle-foreground">
               {t("picks.why.context.narrative")}
             </p>

@@ -21,7 +21,9 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
-import { ASK_BUTTON, OddsPill, ProbCompare } from "@/product/shared/Bits";
+import { isIdeaPick } from "@/product/ideas/ideaId";
+import { IdeaPickPage } from "@/product/ideas/IdeaPickPage";
+import { ASK_BUTTON, OddsPill, ProbCompare, ShadowBadge } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
 import { EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { readerLines } from "@/lib/i18n/format";
@@ -39,6 +41,7 @@ import {
   marketLines,
   riskLines,
   selectionOf,
+  writtenByAi,
 } from "./explanation";
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -146,7 +149,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         ) : (
           <p className="text-sm text-muted-foreground">{contextEmptyText(e)}</p>
         )}
-        {e.narrative ? (
+        {writtenByAi(e) ? (
           <p className="text-caption text-subtle-foreground">{t("picks.why.context.narrative")}</p>
         ) : null}
       </Block>
@@ -223,36 +226,50 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
   );
 }
 
+/** A pick that came out of its match's reading (C-19, UX-581) is told by its own answer: this one has none for it. */
 export function PickDetailPage({ pickId }: { pickId: string }) {
-  const valid = /^\d{1,15}$/.test(pickId);
-  const id = valid ? Number(pickId) : 0;
+  const id = /^\d{1,15}$/.test(pickId) ? Number(pickId) : 0;
+  const idea = isIdeaPick(id);
+  const owner = useAuth().showAdmin;
+  return (
+    <div
+      className={cn("mx-auto space-y-5", idea ? "max-w-5xl" : "max-w-2xl")}
+      data-testid="pick-detail"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to="/picks"
+          className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ChevronLeft aria-hidden className="h-4 w-4" />
+          {t("nav.picks")}
+        </Link>
+        {idea && owner ? <ShadowBadge /> : null}
+      </div>
+      {idea ? <IdeaPickPage id={id} /> : <PickById id={id} />}
+    </div>
+  );
+}
+
+function PickById({ id }: { id: number }) {
+  const valid = id > 0;
   const preview = usePreviewParam();
   const q = useQuery({ ...live.pickExplanation(id, preview), enabled: valid });
   const e = q.data?.data;
   const missing =
     !valid || (q.isError && q.error instanceof LiveApiError && q.error.status === 404);
-  return (
-    <div className="mx-auto max-w-2xl space-y-5" data-testid="pick-detail">
-      <Link
-        to="/picks"
-        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
-        {t("nav.picks")}
-      </Link>
-      {missing ? (
-        <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
-      ) : q.isPending ? (
-        <Loading className="space-y-3">
-          <SkeletonBlock className="h-40" />
-          <SkeletonBlock className="h-24" />
-          <SkeletonBlock className="h-40" />
-        </Loading>
-      ) : q.isError || !e ? (
-        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
-      ) : (
-        <Detail e={e} pickId={id} />
-      )}
-    </div>
-  );
+  if (missing)
+    return (
+      <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
+    );
+  if (q.isPending)
+    return (
+      <Loading className="space-y-3">
+        <SkeletonBlock className="h-40" />
+        <SkeletonBlock className="h-24" />
+        <SkeletonBlock className="h-40" />
+      </Loading>
+    );
+  if (q.isError || !e) return <ErrorState page error={q.error} onRetry={() => void q.refetch()} />;
+  return <Detail e={e} pickId={id} />;
 }

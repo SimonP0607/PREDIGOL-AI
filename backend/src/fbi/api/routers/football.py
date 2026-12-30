@@ -153,20 +153,22 @@ def get_search(
 
 
 SearchQuery = Annotated[str, Query(min_length=2, max_length=60)]
+ReaderCountry = Annotated[str | None, Query(max_length=60, description="C-10 1.2 (IA-638): the reader's country, by its ISO code («CO», «GB-ENG»), its name or "
+                                            "their time zone («America/Bogota»). Of the teams found, its own go first. One that is not known changes nothing.")]
 
 
 @router.get("/search/v2", response_model=Envelope[SearchV2])
-def get_search_v2(conn: Db, q: SearchQuery) -> Envelope[SearchV2]:
+def get_search_v2(conn: Db, q: SearchQuery, country: ReaderCountry = None) -> Envelope[SearchV2]:
     """C-10 (AD-I02): the search in groups - teams, national teams, players, competitions, coaches, referees, stadiums,
     matches and news - in three passes (prefix, words, trigrams), up to 8 per group, with the aliases in force. Additive:
     /search keeps its list."""
-    return ok(search_v2.public_answer(conn, q))
+    return ok(search_v2.public_answer(conn, q, country=country))
 
 
 @admin_router.get("/search/v2", response_model=Envelope[SearchV2Private])
-def get_search_v2_private(conn: Db, q: SearchQuery) -> Envelope[SearchV2Private]:
+def get_search_v2_private(conn: Db, q: SearchQuery, country: ReaderCountry = None) -> Envelope[SearchV2Private]:
     """C-10, private projection: each hit's score, popularity and rank, and the state of the index (for calibrating)."""
-    return ok(search_v2.private_answer(conn, q))
+    return ok(search_v2.private_answer(conn, q, country=country))
 
 
 @admin_router.get("/rankings", response_model=Envelope[Rankings | None])

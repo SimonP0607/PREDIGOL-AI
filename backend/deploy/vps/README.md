@@ -180,6 +180,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl logs worker` | logs en vivo de un servicio |
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora; si la última copia ya pasó hoy no la repite: con su nombre, sí |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
+| `predigolctl pitr whole` · `predigolctl pitr mark NOMBRE` | si la copia continua está entera; un momento al que volver por su nombre (§7) |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
 | `predigolctl db-roles [--check-only]` | crea los usuarios de la base que un despliegue añade (hoy, el del mensajero) y les da la contraseña del fichero; no reinicia nada. El despliegue lo hace solo |
@@ -228,15 +229,17 @@ El monitor revisa:
 
 Avisa solo cuando cambia el estado: UN mensaje al abrirse un problema («Grave: la página no responde. Díselo a Seguridad ahora.» y, debajo, `web.health · INC-2026-014`), un
 recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «Resuelto» al cerrarse. De 10 p. m. a 7 a. m. en Colombia solo
-suenan un SEV1 y lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`); lo demás llega sin sonido. Los 502 de un despliegue o de
+suenan un SEV1, lo que pase en la cuenta del dueño (`auth.newdevice`, `auth.privileged`) y un administrador nuevo en su grupo (`group.admin`); lo demás llega sin sonido. Los 502 de un despliegue o de
 una vuelta atrás no cuentan. Cada problema es un incidente del registro (`state/incidents.jsonl`, que el temporizador de 10
 minutos copia a `audit.incident_events`, para que viaje en las copias de la base). `security-alerts.sh` suma lo que sale de la
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador
 desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración; y
 lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunca se había usado, sin llave o con un usuario que
 no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan). Y le
-pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045).
-Lo que escriben los demás guiones (una copia que falla, un interruptor, un reinicio) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
+pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045). Y quién
+administra el grupo de los lectores: el dueño y el bot, y el bot sin poder nombrar a otros (SEG-047).
+Si el servidor arrancó de nuevo, lo dice (`host.restarted`), y lo intenta cada cinco minutos hasta que llega: la red puede tardar más que él (OPS-045).
+Lo que escriben los demás guiones (una copia que falla, un interruptor) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
 técnico, si hace falta, en la línea de abajo (OPS-039; `tests/unit/test_owner_messages.py` lo mantiene).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer
 ante cada uno: `docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`.
@@ -253,7 +256,8 @@ Desde el portátil, una orden: `deploy/release.sh --host predigol` (un host de `
 
 `predigolctl deploy`:
 
-* hace una copia `pre-deploy`;
+* se asegura de poder volver: con la copia que la cadena acaba de hacer y de probar; si además trae una migración, apunta un momento de la copia continua
+  (`pre-deploy-<commit>-<fecha>`, OPS-044), que tiene lo escrito desde entonces. Con cualquier duda, un volcado propio, `pre-deploy`;
 * migra con 5 intentos. Si falla, no toca lo que está en marcha;
 * recrea solo lo que cambió. La base solo se reinicia si cambió su imagen;
 * espera a que todo esté sano y pasa el monitor.
@@ -268,8 +272,9 @@ como mucho, en vez de recibir un error; `/health` no espera, para que quien vigi
 responde con error hasta que la base vuelve.
 
 `predigolctl rollback` arranca la versión anterior en segundos (sus imágenes se conservan). La base **no** se baja
-de versión sola; si la versión anterior necesita el esquema anterior, se decide con el dueño (`alembic downgrade` o
-la copia `pre-deploy`).
+de versión sola; si la versión anterior necesita el esquema anterior, se decide con el dueño: `alembic downgrade`, o volver al momento de antes de la
+migración con `predigolctl pitr recover --confirm --name pre-deploy-…` (el nombre está en `deploy.log` y en `state/pitr-moments.jsonl`) y perder lo escrito
+después. Si aquel despliegue hizo un volcado propio, ese es el de antes.
 
 ## 7. Copias y desastres
 
@@ -282,6 +287,16 @@ la copia `pre-deploy`).
 
 Pruebas automáticas: el volcado se restaura cada lunes en un PostgreSQL sin red; el PITR se verifica cada miércoles y
 se restaura de verdad a un punto cada mes.
+
+**Un hueco en la copia continua (OPS-043).** Si R2 no contesta durante horas, el WAL espera en una cola de 4 GiB, que con el uso de diciembre de 2026 se llena entre 6 y 13
+horas. Llena, pgBackRest **tira lo que tiene y le dice a PostgreSQL que salió**: deja de fallar, `pgbackrest check` pasa y, sin embargo, no se puede volver a ningún momento
+posterior al hueco hasta que haya otra copia. `predigolctl pitr whole` lo mira en R2, segmento a segmento, desde la última copia (0 entera, 1 hueco, 4 no contesta). El monitor
+lo pregunta solo cuando algo falló desde esa copia; si hay un hueco, el aviso `pitr.wal` sigue abierto y empieza él la copia nueva, una vez por hueco.
+
+**Un momento con nombre (OPS-043).** `predigolctl pitr mark NOMBRE` apunta un momento, antes de algo que pueda salir mal, y no dice que sí hasta haber visto fuera del servidor
+la última copia y todos los segmentos hasta ese momento; con cualquier duda dice que no. Se vuelve con `pitr restore --name NOMBRE` (en una base aparte) o con
+`pitr recover --confirm --name NOMBRE`, también después de otras copias: `state/pitr-moments.jsonl` guarda de cuál sale cada uno. A un nombre puesto a mano con
+`pg_create_restore_point` solo se llega hasta la copia siguiente; después, por su hora, con `--time`.
 
 ### Copias fuera del servidor (R2)
 
@@ -418,8 +433,9 @@ sigue limpio; solo falta la constancia).
 
 1. Servidor nuevo y §3, pasos 1–6, con los **mismos** `PITR_*` y `PITR_CIPHER_PASS` (del gestor de contraseñas).
 2. `predigolctl pitr recover --confirm` restaura desde R2 hasta el último WAL archivado, o hasta un momento:
-   `--time "2026-10-08 12:00:00+00"`.
-   * Si hay una carpeta de datos, la aparta (`pgdata.before-recover-<fecha>`); nunca la borra.
+   `--time "2026-10-08 12:00:00+00"` o `--name NOMBRE`.
+   * Si hay una carpeta de datos, la aparta (`pgdata.before-recover-<fecha>`); nunca la borra. Por eso hace falta sitio para otra
+     base: si no lo hay, lo dice antes de parar nada.
    * Arranca la base en una línea temporal nueva, levanta el resto y hace una copia completa.
 3. RAW: `rclone copy r2:CUBO/raw /srv/predigol/raw --exclude '_lockcheck/**'` y `chown -R 1000:1000 /srv/predigol/raw`.
 4. `predigolctl health`.
@@ -637,7 +653,11 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
 ## 9. Reinicios y caídas
 
 * Al arrancar la máquina, Docker devuelve los contenedores y `predigol.service` deja el conjunto en las versiones del
-  último despliegue (también la de la imagen de la base). `predigol-post-boot.service` espera a que esté sano y avisa.
+  último despliegue (también la de la imagen de la base). `predigol-post-boot.service` espera a que esté sano y pasa el monitor, que
+  se lo dice al dueño.
+* Tras un corte de golpe, el registro de un contenedor queda con un trozo de ceros, y `docker logs` se para ahí sin decirlo: parece que no pasó nada
+  más. `post-boot.sh` los cambia por espacios al arrancar (`bin/logs-mend`, OPS-045).
+* PostgreSQL, tras un corte de golpe, empieza a contar de cero (`pg_stat_*`): una medida que venga de ahí empieza a esa hora.
 * PostgreSQL corre bajo `tini`. Si el repositorio PITR no responde, el WAL espera en cola (máx. 4 GiB) y el monitor
   avisa: la base no se reinicia por eso.
 * El worker no pierde trabajo programado: el catch-up anclado al ledger rehace lo vencido. Lo que no se recupera son
@@ -718,7 +738,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/db-roles.sh`, `bin/db_roles_lib.sh` | los usuarios de la base que llegaron después de nacer el servidor, y lo que comparten con la rotación |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
-| `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |
+| `bin/healthcheck.sh`, `post-boot.sh`, `logs-mend` | monitor, comprobación tras arrancar y arreglo de los registros que un corte dejó ilegibles |
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
 | `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `diag-measure`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base, sus mediciones (SEG-033) y su usuario en la base |

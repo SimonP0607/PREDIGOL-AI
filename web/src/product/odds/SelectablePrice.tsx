@@ -9,6 +9,7 @@ import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
+import { tablePickId } from "@/product/ideas/ideaId";
 import { useSavedPicks } from "@/product/records/hooks";
 import { hasStarted, normLine, selectionKey } from "@/product/records/model";
 import type { Pickable } from "@/product/records/pickable";
@@ -109,7 +110,7 @@ export function SaveToggle({ sel, label }: { sel: Pickable; label: string }) {
       market_key: market,
       selection: sel.selection,
       line: normLine(sel.line),
-      pick_id: sel.pick_id ?? null,
+      pick_id: tablePickId(sel.pick_id),
     });
   const button = (
     <button

@@ -21,7 +21,7 @@ import { fmtLine, toNumber } from "@/lib/i18n/format";
 import { MARKETS, catalogueMarket, marketName } from "@/product/shared/markets";
 import { bookRows, openingNote } from "./books";
 import { housesOf, type House } from "./myBooks";
-import { SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
+import { mostBalanced, SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
 import { scoreSelection } from "./scoreSelections";
 
 type Sides = { home: string; away: string };
@@ -110,23 +110,15 @@ export interface MarketView {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
-/** The row whose two sides' prices are closest (`sides`: their columns); otherwise the one most bookmakers quote. */
+/**
+ * The row whose two sides' prices are closest (`sides`: their columns); otherwise the one most bookmakers quote. One that a parlay takes goes
+ * before a quarter one (UX-577): «Más de 8,75 córners» is two bets in one, and nobody starts there.
+ */
 export function mainRow(
-  rows: ReadonlyArray<{ cells: Array<BestPrice | null> }>,
+  rows: ReadonlyArray<{ line?: number | null; cells: Array<BestPrice | null> }>,
   sides: readonly [number, number] = [0, 1],
 ): number {
-  let best = -1;
-  let gap = Infinity;
-  rows.forEach((r, i) => {
-    const a = toNumber(r.cells[sides[0]]?.odds);
-    const b = toNumber(r.cells[sides[1]]?.odds);
-    if (a === null || b === null || a <= 0 || b <= 0) return;
-    const g = Math.abs(Math.log(a / b));
-    if (g < gap) {
-      gap = g;
-      best = i;
-    }
-  });
+  const best = mostBalanced(rows, (r) => [r.cells[sides[0]]?.odds, r.cells[sides[1]]?.odds]);
   if (best >= 0) return best;
   const quoted = (r: { cells: Array<BestPrice | null> }) =>
     r.cells.reduce((n, c) => n + (c?.books ?? 0), 0);
@@ -437,9 +429,14 @@ export type ScoreSide = "home" | "draw" | "away";
 /** Of each column, the scores shown before asking for the rest. */
 export const FEW_SCORES = 3;
 
-/** The exact scores by who wins with them, each list as the view has it (the likeliest first); `at` is the score's place in the view. */
+/**
+ * The exact scores by who wins with them, the likeliest first; `at` is the score's place in the view. By PrediGol's probability where it
+ * says one (`chance`), and the rest behind, as the view has them - by their price: a house pays the 0-10 at its cap of 100, less than
+ * another pays the 0-2, and it went third in FC Porto – Nacional (UX-579).
+ */
 export function scoreColumns(
   view: Pick<MarketView, "columns">,
+  chance: (selection: string) => number | null = () => null,
 ): Array<{ side: ScoreSide; scores: Array<{ at: number; column: ViewColumn }> }> {
   const by: Record<ScoreSide, Array<{ at: number; column: ViewColumn }>> = {
     home: [],
@@ -451,7 +448,11 @@ export function scoreColumns(
     if (h === undefined || a === undefined || Number.isNaN(h) || Number.isNaN(a)) return;
     by[h > a ? "home" : h < a ? "away" : "draw"].push({ at, column });
   });
-  return (["home", "draw", "away"] as const).map((side) => ({ side, scores: by[side] }));
+  const likely = (x: { column: ViewColumn }) => chance(x.column.selection) ?? -1;
+  return (["home", "draw", "away"] as const).map((side) => ({
+    side,
+    scores: by[side].sort((x, y) => likely(y) - likely(x)),
+  }));
 }
 
 /** «Ver 44 marcadores más»: the exact scores kept behind the likeliest three of each column. Any other market shows all its selections. */

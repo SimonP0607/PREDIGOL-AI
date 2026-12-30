@@ -15,6 +15,7 @@ import {
   formatDateTime,
   formatKickoff,
   formatKickoffInside,
+  formatRelative,
   formatTime,
   hourCycle,
   isValidTimeZone,
@@ -150,6 +151,22 @@ describe("days and labels", () => {
     expect(at("2026-10-04T18:00:00Z")).toBe("tomorrow 20:00");
     // a day of the week keeps the capital English gives it
     expect(at("2026-09-30T18:00:00Z")).toMatch(/^[A-Z]/);
+  });
+
+  test("what happened over a day ago goes by the reader's calendar: «ayer», not «hace 38 h» (UX-574)", () => {
+    const now = Date.parse("2026-12-28T12:33:00Z"); // 07:33 in Bogotá
+    setTimeZone("America/Bogota");
+    setLocale("es");
+    const ago = (iso: string) => formatRelative(iso, now);
+    expect(ago("2026-12-27T18:00:00Z")).toBe("hace 19 h");
+    expect(ago("2026-12-27T11:00:00Z")).toBe("ayer"); // 26 h, 06:00 of the day before
+    expect(ago("2026-12-26T22:44:00Z")).toBe("anteayer"); // 38 h, 17:44 two days before
+    expect(ago("2026-12-25T20:00:00Z")).toBe("hace 3 días"); // 65 h
+    // what is to come counts down in hours for two days
+    expect(ago("2026-12-29T19:00:00Z")).toBe("dentro de 30 h");
+    expect(ago("2026-12-31T19:00:00Z")).toBe("dentro de 3 días");
+    setLocale("en");
+    expect(ago("2026-12-27T11:00:00Z")).toBe("yesterday");
   });
 
   test("zone names are validated", () => {

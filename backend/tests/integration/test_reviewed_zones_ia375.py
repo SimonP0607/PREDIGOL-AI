@@ -43,8 +43,8 @@ def test_a_season_nobody_reviewed_tells_positions_and_no_zone(db: psycopg.Connec
     inp = un.NarrativeInput(fixture_id=1, packet_id=1, data_at=ko, story_hash="a" * 64, home=names["home"], away=names["away"],
                             competition="-", facts=tuple(facts), news=(), caps={"summary": 2, "home": 3, "away": 3})
     told = [s["text"] for s in un.code_told(inp)["es"]]
-    assert told == [f"{names['home']} es 6.º en la tabla.", f"{names['away']} es 5.º en la tabla."], (
-        "the last and the 5th: their positions, and not «en zona de descenso» nor a margin over it")
+    assert told == [f"En la tabla, {names['home']} es 6.º y {names['away']} es 5.º."], (
+        "the last and the 5th: their positions (IA-632: in one sentence), and not «en zona de descenso» nor a margin over it")
 
     # read against its rules, the same season tells its zones as before
     monkeypatch.setitem(ctx.REVIEWED_ZONES, (LEAGUE, 2026), "Liga (test)")

@@ -99,7 +99,7 @@ def test_the_packet_carries_what_is_proved_and_no_model_is_given_it(db: psycopg.
     third, fourth = f"Side {LEAGUE}-3", f"Side {LEAGUE}-4"
     level = f"si {fourth} gana a {third}, terminaría igualado a puntos y decidirían los criterios de desempate."
     assert lines(got, fid) == [
-        f"{name} es 1.º en la tabla.", f"{rival} es 2.º en la tabla.",
+        f"En la tabla, {name} es 1.º y {rival} es 2.º.",  # IA-632: two positions told alone are one sentence
         # IA-518: the regulation says each club plays three matches: it is the last one, whatever the provider's calendar knows
         "Es el último partido de los dos equipos en la fase regular.",
         f"A {name} le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en el otro partido.",

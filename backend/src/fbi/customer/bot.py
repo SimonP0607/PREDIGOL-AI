@@ -5,7 +5,8 @@ WHO. A private chat; what happens in PrediGol's group is ``fbi.customer.communit
 tells what PrediGol is, answers from the help and offers to link the account. It never asks for a password, a code or a payment, and never signs anyone in.
 
 WHAT IT SAYS. The day's picks (how many and of which matches: never what is recommended, its price nor its probability), the matches of what the reader
-follows, their membership, their notices, the help's own answers (fbi.customer.bot_help) and, when that is not enough, a person: what they write becomes
+follows, when any team plays (fbi.customer.bot_teams), their membership, their notices, the help's own answers (fbi.customer.bot_help) and, when that is not
+enough, a person: what they write becomes
 a ticket of the inbox (fbi.customer.support), with the same promise of an answer as on the page. The owner, if he linked his own Telegram, reads the
 question there and answers by replying to it; the answer goes back to the reader's chat, and all of it stays in the console.
 
@@ -31,9 +32,11 @@ from fbi.auth.email_change import masked
 from fbi.core import calendar, match_state
 from fbi.customer import bot_help as help_
 from fbi.customer import (
+    bot_teams,
     community,
     consents,
     contact,
+    favorites,
     membership,
     push,
     support,
@@ -59,7 +62,9 @@ MINE: Final = r"(membresia|suscripcion|prueba|acceso|membership|trial|access)"
 OWN: Final = (
     ("p", re.compile(r"\b(hay|habra|dame|cuantos|cuales|muestrame|are there|any|show me)\b.*\bpicks?\b|\bpicks? (de |del |para )?(hoy|dia|today)\b|"
                      r"\btoday.{0,2}s picks\b|^(los |mis )?picks?$")),
-    ("g", re.compile(r"\b(mis|my) (partidos|equipos|matches|teams)\b|\b(partidos|juegos|matches) (de |para )?(hoy|today)\b")),
+    ("g", re.compile(r"\b(mis?|my) (partidos?|equipos?|match(es)?|teams?)\b|\bpartidos?\b.*\btengo\b|\bmatches\b.*\bi have\b")),
+    ("d1", re.compile(r"\b(partidos?|juegos|futbol|juegan?|hay|matches|games|plays?|playing)\b.*\b(manana|tomorrow)\b")),
+    ("d", re.compile(r"\b(partidos?|juegos|futbol|juegan?|matches|games|plays?|playing|football)\b.*\b(hoy|today|tonight)\b|\b(hoy|today)\b.*\b(partidos?|juegos|futbol|juegan?|matches|games)\b")),
     ("s", re.compile(rf"^(mi|my) {MINE}$|\bhasta cuando\b|"
                      rf"^(?=.*\b(cuando|when)\b)(?=.*\b(vence|termina|acaba|caduca|ends?|expires?)\b)(?=.*\b{MINE}\b)")),
 )
@@ -189,15 +194,24 @@ def _written(turn: Turn, message: Mapping[str, Any]) -> None:
         _asked(turn, text)
 
 
+def _ids(text: str) -> list[int]:
+    """The ids a button carries. Whoever sends one by hand writes what they like: «²» is a digit for Python and not a number, and some numbers are no id."""
+    return [int(i) for i in text.split(",") if i.isdecimal() and len(i) < 19]
+
+
 def _pressed(turn: Turn, data: str) -> None:
     what, _, rest = data.partition(":")
-    does = {"m": _menu, "p": _picks, "g": _matches, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
+    does = {"m": _menu, "p": _picks, "g": _matches, "d": _today, "d1": _tomorrow, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
     if does is not None:
         does(turn)
     elif what == "n1" or what == "n0":
         _set_notices(turn, what == "n1")
     elif what == "x1":
         _unlinked(turn)
+    elif what in ("e", "ef") and _ids(rest):
+        (_team if what == "e" else _follow_team)(turn, _ids(rest)[0])
+    elif what == "eo":
+        _which_team(turn, _ids(rest))
     elif what == "c":
         _topic(turn, rest)
     elif what == "f":
@@ -210,6 +224,8 @@ def _pressed(turn: Turn, data: str) -> None:
         turn.say(e(turn.t["served"]), [turn.key("k_menu", "m")])
     elif what in ("t1", "t2") and rest.isdigit():
         _ticket_key(turn, int(rest), solved=what == "t1")
+    elif what == "u2" and rest.isdigit():
+        _let_back(turn, int(rest))
     else:
         _menu(turn)
 
@@ -254,7 +270,12 @@ def _start(turn: Turn, code: str) -> None:
 def _door(turn: Turn, r: telegram.Reader) -> None:
     """Whoever asked to join the group before linking their account goes in now, if they may."""
     g = community.open_group(turn.conn)
-    if g is not None and community.state_of(turn.conn, turn.chat) == "asked" and community.may_be_in(_membership_of(turn, r)):
+    if g is None or community.state_of(turn.conn, turn.chat) != "asked":
+        return
+    if community.is_put_out(turn.conn, r.user_id):  # the owner put this account out, with another Telegram (UX-564)
+        community.mark(turn.conn, turn.chat, None, at=turn.at)
+        turn.out += [community.stays_out(g, turn.chat), community.no_way_in(turn.chat, turn.t)]
+    elif community.may_be_in(_membership_of(turn, r)):
         turn.out.append(community.lets_in(g, turn.chat, turn.t))
 
 
@@ -267,7 +288,7 @@ def _group_key(turn: Turn, r: telegram.Reader) -> list[Key]:
     if r.super_admin:
         return [turn.key("k_group" if community.group(turn.conn) is not None else "k_g_make", "u")]
     place = community.place_of(turn.conn, r.user_id, email=r.email, super_admin=False, at=turn.at)
-    return [turn.key("k_group", "u")] if place is not None and place.state != "members_only" else []
+    return [turn.key("k_group", "u")] if place is not None and place.state in ("in", "open") else []
 
 
 def _menu(turn: Turn, *, linked: bool = False) -> None:
@@ -431,6 +452,89 @@ def _line(turn: Turn, m: Mapping[str, Any], zone: Any, form: TimeFormat) -> str:
     return f"{hour(m['kickoff_at'].astimezone(zone), form)}  {e(_match(turn, m))}"
 
 
+def _today(turn: Turn) -> None:
+    _day(turn, 0)
+
+
+def _tomorrow(turn: Turn) -> None:
+    _day(turn, 1)
+
+
+def _day(turn: Turn, ahead: int) -> None:
+    """What is played today - from now on - or tomorrow, whoever the reader follows: theirs first."""
+    r, t = _who(turn), turn.t
+    if r is None or not _may_see(turn):
+        return
+    zone, form = push.zone_of(r.timezone), _time_format(turn)
+    since, until = push.day_bounds(push.local_day(turn.at, r.timezone) + timedelta(days=ahead), r.timezone)
+    found = bot_teams.day_matches(turn.conn, since if ahead else turn.at, until, limit=MATCHES_SHOWN, user_id=r.user_id, playing=not ahead)
+    see = [turn.key("k_see_matches", page="/matches", main=True)]
+    name = "day_1" if ahead else "day"
+    if not found:
+        turn.say(e(t[f"{name}_0"]), see, [turn.key("k_menu", "m")])
+        return
+    lines = [b(t[name]), *(_line(turn, m, zone, form) for m in sorted(found, key=lambda m: (m["kickoff_at"], m["id"])))]
+    if int(found[0]["total"]) > len(found):
+        lines += ["", e(t["more"].format(n=int(found[0]["total"]) - len(found)))]
+    turn.say("\n".join(lines), see, [turn.key("k_matches", "g"), turn.key("k_menu", "m")])
+
+
+# ── when a team plays ─────────────────────────────────────────────────────────────────
+
+def _plays(turn: Turn, q: bot_teams.Question) -> bool:
+    """The answer to a question about a team. False when nobody is called so: the help may know what it is about."""
+    r = turn.reader
+    found, rival = bot_teams.about(turn.conn, q, user_id=r.user_id if r else None, zone=r.timezone if r else None, at=turn.at)
+    if not found:
+        return False
+    if _who(turn) is not None and _may_see(turn):
+        _say_team(turn, found[0], q=q, rival=rival, others=[] if rival else found[1:])
+    return True
+
+
+def _say_team(turn: Turn, who: bot_teams.Team, *, q: bot_teams.Question | None = None, rival: bot_teams.Team | None = None, others: Sequence[bot_teams.Team] = ()) -> None:
+    r = turn.reader
+    assert r is not None
+    zone = push.zone_of(r.timezone)
+    card = bot_teams.card(turn.conn, who, turn.t, locale=turn.locale, zone=zone, zone_name=str(zone), form=_time_format(turn), at=turn.at, q=q, rival=rival)
+    mine = favorites.chosen(turn.conn, r.user_id)
+    follow = [] if rival is not None or (mine is not None and who.id in mine.teams) else [turn.key("k_e_follow", f"ef:{who.id}")]
+    turn.say("\n".join([b(card.title), *(e(line) for line in card.lines)]),
+             [turn.key("k_see_match", page=f"/matches/{card.match_id}", main=True)] if card.match_id is not None else [], follow,
+             [*([turn.key("k_e_other", f"eo:{','.join(str(x.id) for x in others)}")] if others else []), turn.key("k_menu", "m")])
+
+
+def _team(turn: Turn, team_id: int) -> None:
+    who = bot_teams.team(turn.conn, team_id)
+    if who is None:
+        _menu(turn)
+    elif _who(turn) is not None and _may_see(turn):
+        _say_team(turn, who)
+
+
+def _which_team(turn: Turn, ids: Sequence[int]) -> None:
+    """«No es ese»: the other teams with that name, each with its country."""
+    found = [x for x in (bot_teams.team(turn.conn, i) for i in ids[:bot_teams.OTHERS]) if x is not None]
+    if not found:
+        _menu(turn)
+        return
+    turn.say(e(turn.t["e_which"]), *[[Key(bot_teams.of_country(x, turn.locale), data=f"e:{x.id}")] for x in found], [turn.key("k_menu", "m")])
+
+
+def _follow_team(turn: Turn, team_id: int) -> None:
+    """One more team in what the reader follows, with what they had - or with what was suggested to them, if they had not chosen."""
+    r, who = _who(turn), bot_teams.team(turn.conn, team_id)
+    if r is None or who is None:
+        return
+    mine = favorites.chosen(turn.conn, r.user_id) or favorites.suggested(turn.conn)
+    try:
+        favorites.replace(r.user_id, mine.leagues, [*mine.teams, who.id], at=turn.at)
+    except CustomerError:
+        turn.say(e(turn.t["e_too_many"]), [turn.key("k_follow", page="/profile#football")], [turn.key("k_menu", "m")])
+        return
+    turn.say(e(turn.t["e_followed_told" if r.notices else "e_followed"].format(team=bot_teams.called(who, turn.locale))), [turn.key("k_matches", "g"), turn.key("k_menu", "m")])
+
+
 # ── the membership and the notices ────────────────────────────────────────────────────
 
 def _membership_words(turn: Turn, *, theirs: bool = False) -> str:
@@ -507,6 +611,8 @@ def _group(turn: Turn) -> None:
         waiting = g is not None and community.state_of(turn.conn, turn.chat) == "asked"
         # whoever had asked is let in without asking again
         turn.out.append(community.lets_in(g, turn.chat, t, otherwise=offer) if g is not None and waiting else offer)
+    elif place.state == "put_out":
+        turn.out.append(community.no_way_in(turn.chat, t))
     else:
         turn.say(f"{e(_membership_words(turn))} {e(t['g_need'])}", [turn.key("k_renew", page="/profile#membership", main=True)], [turn.key("k_menu", "m")])
 
@@ -541,6 +647,29 @@ def _look_again(turn: Turn) -> None:
         return
     community.look_again(turn.conn)
     turn.say(e(turn.t["g_looking"]))
+
+
+def _let_back(turn: Turn, user_id: int) -> None:
+    """The owner lets an account back into the group (UX-564): here and in Telegram, which keeps out the chat he put out. Then they are told, and so is he. Pressed again,
+    when Telegram did not answer, it is tried again with the chat they have now."""
+    r = _who(turn)
+    if r is None or not r.super_admin:
+        _menu(turn)
+        return
+    g, chat = community.open_group(turn.conn), telegram.chat_of(turn.conn, user_id)
+    out = community.let_back(turn.conn, user_id, at=turn.at) or chat
+    done = Say(turn.chat, e(turn.t["g_let_back"]), [[turn.key("k_menu", "m")]])
+    if g is None or out is None:
+        turn.out.append(done)
+        return
+    reader = None if chat is None else telegram.reader_of(turn.conn, chat)
+    told = done
+    if chat is not None and reader is not None:
+        t = words(push_texts.locale_of(reader.language))
+        way = [[Key(t["k_g_back"], link=g.invite_link, main=True)]] if community.may_be_in(_membership_of(turn, reader)) else []
+        told = Say(chat, e(t["g_forgiven"]), way, then=done, otherwise=done)
+    turn.out.append(Do("unbanChatMember", {"chat_id": g.chat_id, "user_id": out, "only_if_banned": True}, then=told,
+                       otherwise=Say(turn.chat, e(turn.t["g_not_now"]), [[turn.key("k_g_let_back", f"u2:{user_id}")]])))
 
 
 # ── the help ──────────────────────────────────────────────────────────────────────────
@@ -606,9 +735,15 @@ def _asked(turn: Turn, text: str) -> None:
     """A message in the reader's own words: the help's answer to it."""
     said = text[:MAX_ASKED]
     plain = help_.fold(said)
+    about = bot_teams.asked(said)
+    if about is not None and _plays(turn, about):
+        return
     own = None if WHY.search(plain) else next((data for data, words_ in OWN if words_.search(plain)), None)
     if own is not None:
         _pressed(turn, own)
+        return
+    if about is not None and about.sure:
+        turn.say(e(turn.t["e_unknown"]), [turn.key("k_see_matches", page="/matches")], [turn.key("k_person", "w"), turn.key("k_menu", "m")])
         return
     if PRICE.search(plain) and membership.prices():
         price = (" o " if turn.locale == "es" else " or ").join(_money(p) for p in membership.prices())
@@ -625,7 +760,7 @@ def _asked(turn: Turn, text: str) -> None:
         _step(turn, found.flow, "start")
     elif found.answers:
         _shown(turn, found.answers[0].id, found.answers[1:])
-    else:
+    elif (name := bot_teams.only_a_name(said)) is None or not _plays(turn, bot_teams.Question((name,))):
         _none(turn)
 
 
@@ -752,22 +887,31 @@ def _card(turn: Turn, ticket: support.Ticket, locale: Locale) -> tuple[str, list
     row = turn.conn.execute("SELECT email, timezone, language FROM auth.users WHERE id = %s", (ticket.user_id,)).fetchone()
     about = Turn(turn.conn, turn.chat, turn.at, telegram.Reader(ticket.user_id, str(row[0]) if row else "", name, False, locale, str(row[1]) if row else "America/Bogota", True), locale)
     paid = turn.conn.execute("SELECT 1 FROM customer.payment_requests WHERE user_id = %s AND status = 'submitted' LIMIT 1", (ticket.user_id,)).fetchone()
-    what = [e(t["question"].format(n=ticket.id)), e(_membership_words(about, theirs=True)), *([e(t["o_paid"])] if paid else [])]
+    out = community.is_put_out(turn.conn, ticket.user_id)
+    what = [e(t["question"].format(n=ticket.id)), e(_membership_words(about, theirs=True)), *([e(t["o_paid"])] if paid else []), *([e(t["o_put_out"])] if out else [])]
     html = "\n\n".join([b(t["o_card"].format(name=name)), f"«{e(mine[-1].body if mine else '')}»", "\n".join(what), e(t["o_reply"])])
     return html, [[Key(t["k_o_user"], page=f"/admin/customers/{ticket.user_id}"),
-                   Key(t["k_o_paid"], page="/admin/payments") if paid else Key(t["k_o_console"], page="/admin/support")]]
+                   Key(t["k_o_paid"], page="/admin/payments") if paid else Key(t["k_o_console"], page="/admin/support")],
+                  *([[Key(t["k_g_let_back"], data=f"u2:{ticket.user_id}")]] if out else [])]
+
+
+def _up_to(ticket: support.Ticket) -> tuple[int, int]:
+    """The question a message brings to the owner, and the last thing asked in it: once it is in his chat, his other bot has nothing to tell him (UX-564)."""
+    return ticket.id, max((m.id for m in ticket.messages if m.author == "customer"), default=0)
 
 
 def _tell_owner(turn: Turn, ticket_id: int) -> None:
-    """The question in the owner's chat with this bot, if he linked his. Without it his own bot tells him there is one (fbi.messaging.notices)."""
+    """The question in the owner's chat with this bot, if he linked his. Without it, or if it does not arrive, his own bot tells him there is one
+    (fbi.messaging.notices)."""
     chat = telegram.owner_chat(turn.conn)
     if chat is None:
         return
     owner = telegram.reader_of(turn.conn, chat)
     locale: Locale = "en" if owner is not None and owner.language == "en" else "es"
     with write_connection() as conn:  # what the ticket holds now: this turn's connection began before it was written
-        html, keys = _card(Turn(conn, chat, turn.at, owner, locale), support.owner_ticket(conn, ticket_id), locale)
-    turn.say(html, *keys, chat=chat)
+        ticket = support.owner_ticket(conn, ticket_id)
+        html, keys = _card(Turn(conn, chat, turn.at, owner, locale), ticket, locale)
+    turn.out.append(Say(chat, html, keys, question=_up_to(ticket)))
 
 
 def _from_telegram(turn: Turn) -> list[support.Ticket]:
@@ -793,7 +937,7 @@ def _waiting(turn: Turn) -> None:
         return
     for ticket in waiting[:5]:
         html, keys = _card(turn, ticket, turn.locale)
-        turn.say(html, *keys)
+        turn.out.append(Say(turn.chat, html, keys, question=_up_to(ticket)))
 
 
 def asked_here(conn: psycopg.Connection[Any], ticket_id: int) -> bool:

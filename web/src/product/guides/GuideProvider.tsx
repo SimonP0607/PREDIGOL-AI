@@ -8,18 +8,10 @@
  * account, and goes the next time; meanwhile the page counts it, so the guide does not come back. The survey and the offer of
  * notices wait while a guide is up (`active`).
  */
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { lazily } from "@/lib/onDemand";
 import { v1 } from "@/lib/api/v1/client";
 import type { Me } from "@/lib/api/v1/types_auth";
 import type { Envelope } from "@/lib/api/v1/types";
@@ -44,7 +36,7 @@ import { applied, seenOf, withGuide } from "./state";
 
 // The layer (the ring, the card and their measuring) is a chunk of its own: only a reader with a guide open downloads it, so
 // the first visit's JS does not grow with it (bundle budget, plan de cierre UX 5.2).
-const GuideLayer = lazy(() => import("./GuideLayer").then((m) => ({ default: m.GuideLayer })));
+const GuideLayer = lazily(() => import("./GuideLayer").then((m) => ({ default: m.GuideLayer })));
 
 const ME_KEY = ["auth", "me"] as const;
 

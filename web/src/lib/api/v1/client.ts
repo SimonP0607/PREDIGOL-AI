@@ -4,6 +4,7 @@ import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
+import type { IdeaPicks } from "./types_idea_picks";
 import type { MatchMarkets, MatchProfile } from "./types_profile";
 import type { CatalogCategory, MarketCatalog } from "./types_market_catalog";
 import type {
@@ -1003,6 +1004,8 @@ export const v1 = {
   joinPool: (code: string) =>
     postJson<Envelope<{ id: number }>>(`/pools/invites/${encodeURIComponent(code)}`, {}),
   renamePool: (id: number, name: string) => patchJson<void>(`/pools/${id}`, { name }),
+  /** Another link: the one before leads nowhere, and whoever is in it stays (UX-569). */
+  newPoolLink: (id: number) => postJson<void>(`/pools/${id}/link`, {}),
   closePool: (id: number) => postJson<void>(`/pools/${id}/close`, {}),
   /** Puts somebody out, or lets them back. */
   putOutOfPool: (id: number, member: number, out: boolean) =>
@@ -1027,8 +1030,10 @@ export const v1 = {
   fixtureOdds: (id: number | string, market?: string) =>
     getJson<Envelope<FixtureOdds>>(`/odds/fixtures/${id}`, { market }),
   search: (q: string) => getJson<Envelope<SearchHit[]>>("/search", { q, limit: 8 }),
-  /** C-10 (AP-B07): the readers' search in groups - teams, national teams, players, competitions, matches. */
-  searchV2: (q: string) => getJson<Envelope<SearchV2>>("/search/v2", { q }),
+  /** C-10 (AP-B07): the readers' search in groups - teams, national teams, players, competitions, matches. C-10 1.2: with the reader's
+   *  country («CO») or their time zone («America/Bogota»), its own teams go first: «nacional» is Atlético Nacional. */
+  searchV2: (q: string, country?: string) =>
+    getJson<Envelope<SearchV2>>("/search/v2", { q, country }),
   center: (id: number | string) => getJson<Envelope<MatchCenter | null>>(`/matches/${id}/center`),
   /** The two teams before the match, each figure with how many matches carry its data (REVIEW pt 5). */
   matchProfile: (id: number | string) =>
@@ -1324,6 +1329,14 @@ export const v1 = {
   intelMatches: (
     q: { day?: string | undefined; q?: string | undefined; limit?: number | undefined } = {},
   ) => getJson<Envelope<IntelPicker>>("/admin/intelligence/matches", q as Params),
+  /** The picks that come out of a match's reading (C-19): of the next hours and the last 36. 404 while they are not made. */
+  ideaPicks: (hours = 48) =>
+    getJson<Envelope<IdeaPicks>>("/admin/intelligence/idea-picks", { hours }),
+  /** Those of its match, by the number of one of them, of any day: 404 when there is none with it. */
+  ideaPick: (id: number) => getJson<Envelope<IdeaPicks>>(`/admin/intelligence/idea-picks/${id}`),
+  /** Those of one match, with what its reading said of each idea and why there was no pick. */
+  matchIdeaPicks: (fixtureId: number) =>
+    getJson<Envelope<IdeaPicks>>(`/admin/intelligence/matches/${fixtureId}/idea-picks`),
   /** The registry of context factors as it stands. */
   intelFactors: () => getJson<Envelope<IntelFactorsRegistry>>("/admin/intelligence/factors"),
   intelCalibration: () => getJson<Envelope<IntelCalibration>>("/admin/intelligence/calibration"),

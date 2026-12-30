@@ -32,6 +32,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.core import sided
 from fbi.people import caps as cp
 from fbi.people import player_history as ph
 from fbi.people import spells as sp
@@ -48,13 +49,13 @@ TEAMS_SQL: Final = """
 SELECT t.id, t.name, COALESCE(k.is_national, t.is_national) AS national
   FROM core.teams t LEFT JOIN core.team_kind k ON k.team_id = t.id WHERE t.id = ANY(%(teams)s)"""
 
-SHEET_SQL: Final = """
+SHEET_SQL: Final = f"""
 SELECT lp.provider_player_id AS player, max(lp.player_name) AS name
-  FROM core.fixture_lineups l
-  JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
+  JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE l.fixture_id = %(fixture)s AND l.team_side = %(side)s AND l.fetched_at <= %(at)s AND lp.is_starter
  GROUP BY lp.provider_player_id ORDER BY lp.provider_player_id"""
-"""The starting eleven of one side of one match, from the sheets fetched by ``at``."""
+"""The starting eleven of one side of one match, from the sheets fetched by ``at``, on the side it could be known to be of by then."""
 
 LAST_MATCH_SQL: Final = """
 SELECT f.id, f.kickoff_at, (f.home_team_id = %(team)s) AS at_home
@@ -79,7 +80,8 @@ SELECT * FROM (
        AND COALESCE(k.is_national, t.is_national) IS FALSE AND COALESCE(p.minutes, 0) > 0
      GROUP BY p.provider_player_id, f.id, f.kickoff_at
 ) m WHERE m.rn <= %(n)s ORDER BY m.player, m.rn"""
-"""The matches he played for a CLUB (a team classified as not national), newest first, at most ``n`` each."""
+"""The matches he played for a CLUB (a team classified as not national), newest first, at most ``n`` each. His side is asked only for the kind of his
+team, which is the kind of both, so the table says it as well as the corrected side."""
 
 CLUBS_SQL: Final = "SELECT provider_team_id, name FROM core.teams WHERE provider_team_id = ANY(%(clubs)s)"
 

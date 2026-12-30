@@ -23,8 +23,9 @@ two pairs of the rotation history counted as nought. Two sides the chronicle was
 ``straightened`` reads the match from the other sheet when the team's own matches say whose it is: of the eleven filed under the team, ``REVERSED_OWN`` or
 fewer started one of its ``WITNESSES`` matches before or after, and ``REVERSED_THEIRS`` or more of those filed under its rival did. In the 11 matches the
 team's own sheet shared NO starter with them. A real change of the whole eleven shares few with both sheets and is left alone; so is a match with fewer
-than two full line-ups around it. Every witness is a match of the same history, finished before the moment asked: nothing later is read. It is this
-module's own reading until the corrections of ``sides-v2`` (Plan PM) are stored for every reader of a line-up; then it reads those.
+than two full line-ups around it. Every witness is a match of the same history, finished before the moment asked: nothing later is read. Since IA-634 the
+sheets and the statistics come with the side the corrections of ``sides-v2`` give them, as they could be known at the moment asked (``fbi.core.sided``):
+``straightened`` is left for the match nobody has put right yet.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ from typing import Any, Final
 
 import psycopg
 from psycopg.rows import dict_row
+
+from fbi.core import sided
 
 VERSION: Final = "minutes-facts-v2"
 TABLES: Final = ("core.fixtures", "core.fixture_lineup_players", "core.fixture_player_stats")
@@ -64,19 +67,19 @@ filed under the rival did (measured: 0 and 6 to 11 in the 11 matches found)."""
 RULE: Final = ("Minutos de los titulares habituales en los 14 días anteriores y rotación probable según el historial propio del equipo: hechos y "
                "regularidades calculados, no una alineación anunciada ni un juicio sobre el estado físico.")
 
-APPEARANCES_SQL: Final = """
+APPEARANCES_SQL: Final = f"""
 SELECT f.id AS fixture_id, f.kickoff_at, lp.provider_player_id AS player, bool_or(lp.is_starter) AS starter, max(ps.minutes) AS minutes,
        (lp.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END) AS own
   FROM core.fixtures f
-  JOIN core.fixture_lineup_players lp ON lp.fixture_id = f.id
-  LEFT JOIN core.fixture_player_stats ps ON ps.fixture_id = lp.fixture_id AND ps.team_side = lp.team_side
+  JOIN {sided.as_of(sided.PLAYERS, "before")} lp ON lp.fixture_id = f.id
+  LEFT JOIN {sided.as_of(sided.STATISTICS, "before")} ps ON ps.fixture_id = lp.fixture_id AND ps.team_side = lp.team_side
    AND ps.provider_player_id = lp.provider_player_id
  WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
    AND f.kickoff_at < %(before)s AND f.kickoff_at >= %(since)s
  GROUP BY f.id, f.kickoff_at, lp.team_side, lp.provider_player_id
  ORDER BY f.kickoff_at, f.id
 """
-"""Both sheets of every match of the team: ``own`` says which rows the provider filed under the team (IA-523, ``straightened``)."""
+"""Both sheets of every match of the team: ``own`` says which rows are under the team, by what was known then (IA-523, ``straightened``; IA-634)."""
 
 
 @dataclass(frozen=True, slots=True)

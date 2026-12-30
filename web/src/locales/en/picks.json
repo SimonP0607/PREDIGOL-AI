@@ -6,6 +6,8 @@
   "all": {
     "title": "More picks with value",
     "subtitle": "They pay more than they are worth, but they lack something we ask of a pick of the day.",
+    "readingTitle": "More picks",
+    "readingSubtitle": "They have their reasons too, though fewer than the picks of the day.",
     "wide": "There are no more for the next 24 hours. These are for the next 7 days."
   },
   "count_one": "{count} pick",

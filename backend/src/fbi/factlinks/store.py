@@ -23,6 +23,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from fbi.core import sided
 from fbi.factlinks import VERSION
 from fbi.factlinks.validate import Fact, Link, Person, SelectionDependency, World, validate_all
 
@@ -42,14 +43,14 @@ SELECT t.team_id, (SELECT max(f.kickoff_at) FROM core.fixtures f
                       AND f.id <> %(fixture)s) AS previous
   FROM unnest(%(teams)s::bigint[]) AS t(team_id)
 """
-PEOPLE_SQL: Final = """
+PEOPLE_SQL: Final = f"""
 SELECT w.team_id, w.provider_player_id, p.id AS player_id, p.name, array_remove(array_agg(DISTINCT w.seen_name), NULL) AS seen
   FROM (
     SELECT sm.team_id, sm.provider_player_id, sm.player_name AS seen_name
       FROM core.squad_members sm WHERE sm.team_id = ANY(%(teams)s)
     UNION ALL
     SELECT CASE lp.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END, lp.provider_player_id, lp.player_name
-      FROM core.fixtures f JOIN core.fixture_lineup_players lp ON lp.fixture_id = f.id
+      FROM core.fixtures f JOIN {sided.as_of(sided.PLAYERS, "kickoff")} lp ON lp.fixture_id = f.id
      WHERE (f.home_team_id = ANY(%(teams)s) OR f.away_team_id = ANY(%(teams)s))
        AND f.kickoff_at > %(kickoff)s - make_interval(days => %(days)s) AND f.kickoff_at <= %(kickoff)s
   ) w
