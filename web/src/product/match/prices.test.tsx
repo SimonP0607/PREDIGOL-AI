@@ -120,6 +120,28 @@ describe("a market no bookmaker prices (UX-555)", () => {
     expect(html).not.toMatch(/53|1,90|3,39|PrediGol/);
   });
 
+  test("no market of the match has one: said once, of the match (UX-574)", () => {
+    const all = [
+      watched("1X2", "0", "Away"),
+      watched("OU", "2.5", "Under"),
+      watched("BTTS", "0", "Yes"),
+    ];
+    const say = (priceStatus: typeof all, nothing: boolean) =>
+      renderToStaticMarkup(
+        <PriceStatusNotes ctx={{ ...phaseCtx("scheduled"), priceStatus }} nothing={nothing} />,
+      );
+    const once = say(all, true);
+    expect(once).toContain("Ninguna casa cotiza este partido por ahora.");
+    expect(once).not.toContain("este mercado");
+    expect(once).not.toContain("Ambos marcan");
+    // another market has a price: it is not true of the whole match
+    expect(say(all, false).match(/este mercado por ahora/g)).toHaveLength(3);
+    const pending = all.map((p) => ({ ...p, status: "PRICE_PENDING" as const }));
+    expect(
+      say(pending as unknown as typeof all, true).match(/Aún no hay cuotas de este partido/g),
+    ).toHaveLength(1);
+  });
+
   test("with a price on show there is nothing to say", () => {
     expect(
       renderToStaticMarkup(
