@@ -113,7 +113,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from fbi.ai import claim_text, news_certainty, team_bank, user_budget
+from fbi.ai import claim_text, last_minute, news_certainty, team_bank, user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
@@ -160,10 +160,13 @@ AFTER_KICKOFF: Final = timedelta(hours=2)
 """... or kicked off less than two hours ago."""
 RECHECK_AFTER: Final = timedelta(hours=2)
 """A match with a chronicle (or a refusal) written in the last two hours is not read again: a new absence or a new piece of
-news is told within two hours, and the reader keeps the facts until then."""
+news is told within two hours, and the reader keeps the facts until then. IA-650: but for the official squads, which come twenty minutes
+before kick-off and settle who plays: a chronicle written before them does not hold its match back (``SQUADS_SINCE``)."""
 MAX_PER_DAY: Final = 3
 """Chronicles tried for one match in a day (Bogotá) - a changed story may ask for another; never more."""
 LAST_HOURS: Final = timedelta(hours=6)
+SQUADS_EXTRA: Final = 1
+"""IA-650: and one more for the official squads of a match whose calls are spent (6 of 167 matches of 25 to 30 Dec 2026). A call costs US$ 0.004."""
 LAST_EXTRA: Final = 1
 """IA-478: one more call is kept for the last ``LAST_HOURS`` before kick-off - the hours a reader most reads a match. Measured on
 14 to 17-dic-2026: 30 of 172 matches with a chronicle were shown the basic one at kick-off, 28 of them with ``MAX_PER_DAY`` spent."""
@@ -10962,9 +10965,16 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
 
 # ── the job ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-DUE_SQL: Final = """
+SQUADS_SINCE: Final = """EXISTS (SELECT 1 FROM core.fixture_lineups l
+                    WHERE l.fixture_id = f.id AND f.kickoff_at > %(at)s AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s
+                      AND coalesce(l.first_seen_at, l.fetched_at) > (SELECT max(w.created_at) FROM ai.user_narratives w
+                           WHERE w.fixture_id = f.id AND w.version = %(version)s AND w.model IS DISTINCT FROM 'recheck'))"""
+"""IA-650: whether the official squads of a match (``f``) still to start came in after its last chronicle was written. A match never told is not one of them: it has its
+turn as any other."""
+
+DUE_SQL: Final = f"""
 WITH due AS (
-    SELECT f.id AS fixture_id, f.kickoff_at
+    SELECT f.id AS fixture_id, f.kickoff_at, {SQUADS_SINCE} AS squads
       FROM core.fixtures f
      WHERE f.kickoff_at > %(kicked)s AND f.kickoff_at <= %(until)s
        AND (EXISTS (SELECT 1 FROM ai.fixture_passes fp
@@ -10976,17 +10986,18 @@ WITH due AS (
             -- IA-335: a match no pass has analysed four hours before kick-off will most likely have none; its packet is enough
             OR (f.kickoff_at <= %(late)s
                 AND EXISTS (SELECT 1 FROM ai.match_packets lp WHERE lp.fixture_id = f.id AND lp.as_of <= %(at)s)))
-       AND NOT EXISTS (SELECT 1 FROM ai.user_narratives n
-                        WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
-                          AND n.status IN ('ok', 'rejected', 'invalid_output')
-                          AND n.model IS DISTINCT FROM 'recheck')  -- IA-353: a chronicle carried to a new table is no call
+       AND (NOT EXISTS (SELECT 1 FROM ai.user_narratives n
+                         WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
+                           AND n.status IN ('ok', 'rejected', 'invalid_output')
+                           AND n.model IS DISTINCT FROM 'recheck')  -- IA-353: a chronicle carried to a new table is no call
+            OR {SQUADS_SINCE})  -- IA-650: nor does one from before the official squads hold it back
        -- IA-589: once a match has started its reader keeps the chronicle of before (reading.KEPT_SQL): no call for one nobody is shown
        AND (f.kickoff_at > %(at)s
             OR NOT EXISTS (SELECT 1 FROM ai.user_narratives b
                             WHERE b.fixture_id = f.id AND b.status = 'ok' AND b.created_at <= f.kickoff_at AND b.data_at <= f.kickoff_at
                               AND NOT (b.content ? 'withdrawn')))
 )
-SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
+SELECT d.fixture_id, d.kickoff_at, d.squads, p.tier, p.absences, p.news,
        EXISTS (SELECT 1 FROM ai.user_narratives t WHERE t.fixture_id = d.fixture_id AND t.version = %(version)s
                 AND t.status IN ('ok', 'rejected', 'invalid_output')) AS told,
        EXISTS (SELECT 1 FROM picks.picks k WHERE k.fixture_id = d.fixture_id AND k.status IN ('qualified', 'published'))
@@ -11008,8 +11019,8 @@ SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
      LIMIT 1) p
 """
 """The matches to look at: Intelligence has analysed them (any pass), they kick off within a day or kicked off less than two hours
-ago with no chronicle of before, and no chronicle was written in the last two hours - with what ranks them: the competition's tier (``competition_tier`` of
-the packet's fixture block: 1 is the big five and the Champions League), the absences listed and the web news that can be told,
+ago with no chronicle of before, and no chronicle was written in the last two hours - or the official squads came in after it (IA-650) - with what ranks them: that,
+the competition's tier (``competition_tier`` of the packet's fixture block: 1 is the big five and the Champions League), the absences listed and the web news that can be told,
 and whether a pick of theirs is qualified or published. The newest packet of each through its index, never a DISTINCT ON over
 all of them."""
 
@@ -11032,7 +11043,7 @@ of a pass has just stored and nobody has rated yet (``fbi.ai.evidence.store``: r
 whose rating has changed since the packet froze it. The story's identity holds every item with its status, so a chronicle written now
 would stop being the story's at the next packet: on 17-dic-2026 the chronicles written at 14:13 UTC, eight minutes after the research
 of the afternoon, were hidden at 14:35 when its 205 items were rated, with the day's calls spent."""
-KICKOFF_SQL: Final = "SELECT kickoff_at FROM core.fixtures WHERE id = %s"
+KICKOFF_SQL: Final = f"SELECT f.kickoff_at, {SQUADS_SINCE} AS squads FROM core.fixtures f WHERE f.id = %(fixture)s"
 
 
 def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> bool:
@@ -11046,10 +11057,11 @@ def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime
         return int((cur.fetchone() or (0,))[0]) > 0
 
 
-def day_calls(kickoff: datetime | None, at: datetime) -> int:
-    """IA-478: the calls a match may have in a day: ``MAX_PER_DAY``, and ``LAST_EXTRA`` more within ``LAST_HOURS`` of kick-off."""
+def day_calls(kickoff: datetime | None, at: datetime, *, squads: bool = False) -> int:
+    """IA-478: the calls a match may have in a day: ``MAX_PER_DAY``, and ``LAST_EXTRA`` more within ``LAST_HOURS`` of kick-off. ``squads`` (IA-650):
+    the official squads came in after its last chronicle; ``SQUADS_EXTRA`` more."""
     near = kickoff is not None and timedelta(0) <= kickoff - at <= LAST_HOURS
-    return MAX_PER_DAY + (LAST_EXTRA if near else 0)
+    return MAX_PER_DAY + ((LAST_EXTRA + (SQUADS_EXTRA if squads else 0)) if near else 0)
 
 
 UNTOLD_SHARE: Final = 2
@@ -11073,11 +11085,12 @@ def candidates(rows: Sequence[Mapping[str, Any]]) -> list[int]:
 
 
 def priority(row: Mapping[str, Any]) -> tuple[int, int, int, int, datetime, int]:
-    """Where the money goes first: a match with a pick a reader may be shown, then the first tier of competitions, then the
+    """Where the money goes first: a match about to start whose official squads have just come in (IA-650: the next run would find it
+    started), then a match with a pick a reader may be shown, then the first tier of competitions, then the
     rest by how much there is to say (named absences, news that can be told), then the nearest kick-off - and, of two matches level
     on all of it, the one stored first: ``DUE_SQL`` gives its rows in no order, so two matches of the same kick-off came out as the
     table's pages had them (the run of the same two matches could start with either, as CI saw on 23-dic-2026)."""
-    first = 0 if row["has_pick"] else 1 if int(row["tier"]) == 1 else 2
+    first = -1 if row.get("squads") else 0 if row["has_pick"] else 1 if int(row["tier"]) == 1 else 2
     richness = min(int(row["absences"]), 8) + 2 * min(int(row["news"]), 4)
     return (first, -richness, int(row["tier"]), 0, row["kickoff_at"], int(row["fixture_id"]))
 
@@ -11114,12 +11127,12 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         return "already_answered"  # a validated or a refused answer to this very input is never paid for again (IA-322)
     if _carried(conn, inp, at=at) is not None:
         return "carried"  # IA-353: only the table changed since a chronicle of this match: no call, whatever the day's count or the budget
-    if settling(conn, inp, at=at):
-        return "news_settling"  # IA-478: its news are being rated: the story changes at the next packet, so the call waits for it
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(KICKOFF_SQL, (fixture_id,))
-        kickoff = (cur.fetchone() or (None,))[0]
-    if tried >= day_calls(kickoff, at):
+        cur.execute(KICKOFF_SQL, {"fixture": fixture_id, "at": at, "version": VERSION})
+        kickoff, squads = cur.fetchone() or (None, False)
+    if not squads and settling(conn, inp, at=at):  # IA-650: with the official squads in, the match is about to start and there is no later
+        return "news_settling"  # IA-478: its news are being rated: the story changes at the next packet, so the call waits for it
+    if tried >= day_calls(kickoff, at, squads=bool(squads)):
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
         return "user_over_budget"
@@ -11158,6 +11171,7 @@ def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, mo
         report.counts["translations"] += len(out.fresh) - len(inp.fresh)
         return out
 
+    report.counts.update(last_minute.follow(conn, settings, at=at))  # IA-650: the packets of the matches about to start follow who plays them, and this very run tells it
     report.counts.update(recheck_shown(conn, at=at, memo=memo, clock=clock,
                                        translate=translate if reading_service.news_mode() == "on" else None))
     if reading_service.basic_mode() != "off":  # IA-343: what each match's facts say, written by the code (``fbi.narrative.basic``)

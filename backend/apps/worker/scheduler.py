@@ -1367,7 +1367,7 @@ def _pick_ideas_now() -> None:
     job_book.count(int(done.pop("rows", 0)))
     if done.get("skipped") is not None:
         job_book.skip("ya hay una pasada en marcha")
-    elif done.get("failed") or done.get("unbacked"):
+    elif done.get("failed") or done.get("unbacked") or (done.get("pages") or {}).get("error"):  # IA-650: the review of the pages goes behind the pass
         log.error("pick_ideas.incomplete", **done)
     else:
         log.info("pick_ideas.pass", **done)
