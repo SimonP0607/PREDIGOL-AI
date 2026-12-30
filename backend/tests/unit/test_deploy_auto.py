@@ -154,6 +154,12 @@ def test_the_auto_workflow_holds_the_key_only_in_its_own_environment_and_never_i
 # server, follows its chain until the clock runs out, and when it does it ends RED saying the chain goes on. It never calls that a deploy.
 
 GITHUB_JOB_LIMIT_MINUTES = 360
+NIGHT_MINUTES = 163
+"""From 02:52 to 05:35 UTC no chain starts: the copies of the night (CI-029). A release in the queue outwaits it, or it would need a hand at dawn."""
+LOOK_SECONDS = 28
+"""One look at the server, besides the pause: 45 of them with 60 s in between ended after 66 minutes."""
+CHAIN_MINUTES = 95
+"""The longest chain: a full copy, its restore test and the release."""
 
 
 def _release_steps() -> dict[str, dict[str, Any]]:
@@ -176,7 +182,10 @@ def test_the_release_job_has_one_clock_that_fits_under_the_limit_of_github() -> 
     waited = re.search(r'ci_precheck\.sh predigol-gh "\$KIT_NAME" (\d+) (\d+) ', next(s["run"] for n, s in steps.items() if n.startswith("Precheck")))
     assert waited, "the precheck states how long it waits for a busy server"
     tries, pause = int(waited.group(1)), int(waited.group(2))
-    assert 30 * 60 <= tries * pause < minutes * 60 // 2, "long enough for a backup to end, short enough to leave the chain most of the clock"
+    assert tries * pause < minutes * 60 // 2, "short enough to leave the chain most of the clock"
+    waits = tries * (pause + LOOK_SECONDS) // 60
+    assert waits >= NIGHT_MINUTES, "what was merged before the copies of the night goes out after them, by itself"
+    assert waits + CHAIN_MINUTES < minutes, "and its chain still fits in the clock"
 
 
 def _follow(tmp_path: Path, statuses: list[str], deadline: str) -> tuple[subprocess.CompletedProcess[str], str, int]:

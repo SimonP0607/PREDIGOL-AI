@@ -412,7 +412,7 @@ def _of_the_squad(row: Row) -> bool:
     return row.kind in ("injury", "suspension", "doubtful") and not row.player and not row.unread and row.assertion not in ("out", "doubtful")
 
 
-def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam]) -> NewsItem:
+def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam], men: dict[str, int] | None = None) -> NewsItem:
     ordered = sorted(stories, key=lambda s: (s.newest.when, s.newest.id), reverse=True)
     lead = ordered[0].newest
     rows = [r for s in ordered for r in s.chosen]
@@ -420,8 +420,11 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     relevance = min((relevance_of(s.newest.kind, s.newest.player, s.newest.level) for s in ordered), key=RELEVANCE_ORDER.index)
     player = next((s.newest.player for s in ordered if s.newest.player), None)
     own = status != "CONTRADICTORY"  # a headline of one side would take that side
+    key = f"n{min(r.id for s in ordered for r in s.rows)}"
+    if men is not None and (man := next((r.man for s in ordered for r in s.rows if r.man is not None), None)) is not None:
+        men[key] = man
     return NewsItem(
-        id=f"n{min(r.id for s in ordered for r in s.rows)}",
+        id=key,
         kind="lineup" if _of_the_squad(lead) else cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
         status=status, confirmed_by=confirmed_by(rows, status), relevance=relevance,
         team=teams.get(lead.team_id) if lead.team_id is not None else None,
@@ -498,8 +501,9 @@ def somebody_misses(stories: Sequence[Story]) -> list[Story]:
     return kept
 
 
-def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
-    """The cards of one match's items (pure), in the order of section 27."""
+def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam], men: dict[str, int] | None = None) -> list[NewsItem]:
+    """The cards of one match's items (pure), in the order of section 27. In ``men``, when it is given, who each card's player is (``Row.man``): no reader is told an id,
+    and the picks of a match ask for it (``fbi.picks.ideas.sheet``)."""
     by_story: dict[str, list[Row]] = defaultdict(list)
     for r in one_man(list(rows)):
         by_story[r.story_key].append(r)
@@ -511,9 +515,9 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
         if story.status == "CONTRADICTORY" and name_key(lead.player):
             against[(lead.team_id, name_key(lead.player))].append(story)
         else:
-            out.append(_card([story], story.status, teams))
+            out.append(_card([story], story.status, teams, men))
     for group in against.values():
-        out.append(_card(group, "CONTRADICTORY", teams))
+        out.append(_card(group, "CONTRADICTORY", teams, men))
     return sorted(out, key=_order)
 
 
@@ -798,14 +802,14 @@ def carried_absences(conn: Conn, fixture: Mapping[str, Any]) -> list[CarriedAbse
         return None
 
 
-def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> Envelope[MatchNews | None]:
+def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None, men: dict[str, int] | None = None) -> Envelope[MatchNews | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
         raise ApiError(404, "not_found", "no such fixture")
     if not users_may_see():
         return unavailable(None, "The news are not shown to users at the moment.")
     moment = at or now()
-    items = cards(_read(conn, [fixture_id], moment, news=True).get(fixture_id, []), _teams(fixture))
+    items = cards(_read(conn, [fixture_id], moment, news=True).get(fixture_id, []), _teams(fixture), men)
     search = _search(conn, fixture_id, moment)
     if search.searched == "no":
         search = _with_plan(conn, fixture_id, moment, search)

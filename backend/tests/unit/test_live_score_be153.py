@@ -12,6 +12,7 @@ from fbi.ingestion.live_match import LiveMatchState
 from fbi.ingestion.live_score import (
     ASKS_MAX,
     BEHIND_MAX,
+    FEWER_LOOKS,
     WAKE,
     LiveScore,
     Said,
@@ -101,6 +102,21 @@ def test_a_goal_taken_away_is_believed_the_second_time_the_list_says_it() -> Non
     assert memory.moved(MATCHES, fewer, held(home=2)) == [(1, 901)] and memory.at_least()[901] == 1
     memory.moved(MATCHES, said(entry(901, home=2), entry(902)), held(home=2))
     assert memory.moved(MATCHES, fewer, held(home=2)) == [], "it was a list from before: the count begins again"
+
+
+def test_the_same_answer_given_twice_does_not_take_a_goal_away() -> None:
+    """BE-157: 29 Dec 2026, 20:30:12 and 20:30:30, the same answer to the letter; at 20:30:50 the two goals were there again."""
+    memory, old, new = LiveScore(), said(entry(901, home=1), entry(902)), said(entry(901, home=2), entry(902))
+    assert [memory.moved(MATCHES, old, held(home=2), answer="a") for _ in range(2)] == [[], []] and memory.at_least()[901] == 2
+    assert memory.moved(MATCHES, new, held(home=2), answer="b") == [], "the goal never went"
+    assert memory.moved(MATCHES, old, held(home=2), answer="c") == [] and memory.moved(MATCHES, old, held(home=2), answer="d") == [(1, 901)], "two answers do take it away"
+
+
+def test_the_same_answer_three_times_is_believed() -> None:
+    """At half time nothing else changes in the list, so another answer may take minutes."""
+    memory, fewer = LiveScore(), said(entry(901, "HT", home=1), entry(902))
+    assert [memory.moved(MATCHES, fewer, held(home=2, status="HT"), answer="a") for _ in range(FEWER_LOOKS)] == [[]] * (FEWER_LOOKS - 1) + [[(1, 901)]]
+    assert memory.at_least()[901] == 1 and memory.moved(MATCHES, fewer, held(home=2, status="HT"), answer="b") == [(1, 901)], "until we hold it"
 
 
 def test_a_reading_is_held_to_the_goals_of_the_list_three_times_and_then_believed() -> None:

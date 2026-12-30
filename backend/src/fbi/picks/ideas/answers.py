@@ -17,10 +17,12 @@ from typing import Any, Final
 
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import words
-from fbi.picks.ideas.catalogue import LAYERS, SIDES, Idea, Side, other
+from fbi.picks.ideas.catalogue import LAYERS, SIDES, Idea, Layer, Side, other
 from fbi.picks.ideas.choose import GOAL_LINE, Choice, SaidAs
 from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Note, Signal, notes
+from fbi.picks.ideas.reasons import light as weightless
+from fbi.picks.ideas.reasons import missing as absent
 from fbi.picks.ideas.sheet import OF_WHO_PLAYS, NewsLine, Sheet, number, obj
 from fbi.picks.ideas.words import Pair, joined, num, odds, pct, sentence
 from fbi.statmath import formulas as fx
@@ -29,6 +31,7 @@ VERSION: Final = "idea-answers-v1"
 QUESTIONS: Final = ("market", "why_market", "data", "news", "against", "probability", "risk", "changes", "when", "unknown")
 MOST_REASONS: Final = 6
 MOST_NEWS: Final = 4
+MOST_LIGHT: Final = 3
 SENTENCES: Final = (4, 6)
 """The justification's length."""
 HOUSES_APART: Final = 0.03
@@ -103,14 +106,21 @@ def of_idea(i: Idea) -> tuple[Side, ...]:
 
 
 def touching(sheet: Sheet, i: Idea) -> list[NewsLine]:
-    """The news that touch an idea: who plays, and what is said of the sides it is about; confirmed or probable, the most relevant first. None touches a corner, a card
-    or a shot by itself: who is missing does not say how many there will be."""
+    """The news that touch an idea: who plays, and what is said of the sides it is about when it can weigh on the match - a player who likens another to a third is not an
+    answer to «¿qué noticias influyen?» -; confirmed or probable, who gives a reason first, then the most relevant, and each player once. None touches a corner, a card or
+    a shot by itself: who is missing does not say how many there will be."""
     if i.apart:
         return []
-    found = [n for n in sheet.news if n.status in TOLD_NEWS and (n.kind in OF_WHO_PLAYS or n.news_type in OF_THE_SIDE)
+    found = [n for n in sheet.news if n.status in TOLD_NEWS and (n.kind in OF_WHO_PLAYS or (n.news_type in OF_THE_SIDE and n.relevance != "low"))
              and (n.side is None or n.side in of_idea(i)) and (n.es or n.player)]
     order = {"high": 0, "medium": 1, "low": 2}
-    return sorted(found, key=lambda n: (order.get(n.relevance, 3), not n.firm, n.id))[:MOST_NEWS]
+    weighs = {(side, a.id) for side in SIDES for a in absent(sheet, side) if a.mark is not None and a.id is not None}
+    ranked = sorted(found, key=lambda n: ((n.side, n.man) not in weighs, order.get(n.relevance, 3), not n.firm, n.id))
+    out: list[NewsLine] = []
+    for n in ranked:
+        if not any(n.side == x.side and ((n.man is not None and n.man == x.man) or (n.player is not None and n.player == x.player)) for x in out):
+            out.append(n)
+    return out[:MOST_NEWS]
 
 
 def _told(n: NewsLine, sheet: Sheet) -> dict[str, Any]:
@@ -146,17 +156,22 @@ def of_the_market(p: Price, sheet: Sheet) -> list[Note]:
 
 
 def scorers(sheet: Sheet, i: Idea) -> list[dict[str, Any]]:
-    """The players an idea leans on: the scorer of the side it is about, or of the two when goals are expected. A tight match leans on nobody's goals."""
+    """The players an idea leans on: the scorer of the side it is about, or of the two when goals are expected - not one who is already known to be out. A tight match leans
+    on nobody's goals."""
     if i.key == "cerrado" or i.apart:
         return []
     sides = SIDES if i.side is None else (i.side,)
     return [{"side": side, "team": sheet.team(side), "id": x.id, "player": x.name, "goals": x.goals, "matches": x.matches}
-            for side in sides if (x := sheet.scorer(side)) is not None]
+            for side in sides if (x := sheet.scorer(side)) is not None and not any(a.out and (a.player == x.name or (a.id is not None and a.id == x.id)) for a in absent(sheet, side))]
 
 
 def unknown(sheet: Sheet, i: Idea) -> list[str]:
-    """What is not known yet: the line-ups until they are out, the referee when it is about the cards, and what PrediGol does not have of the match."""
-    return [*([] if sheet.lineups else ["lineups"]), *(["referee"] if i.axis == "cards" and sheet.referee is None else []), *(g for g in sheet.gaps if g in words.UNKNOWN)]
+    """What is not known yet: the line-ups until they are out, the referee when it is about the cards, and what PrediGol does not have of the match. The packet may have been
+    written before the news came: of the news it is said what is missing now, of the two sides, of one or of none."""
+    of = {n.side for n in sheet.news}
+    quiet = [] if None in of else [s for s in SIDES if s not in of]
+    gaps = [{0: "", 1: "news_one"}.get(len(quiet), g) if g == "news" else g for g in sheet.gaps]
+    return [*([] if sheet.lineups else ["lineups"]), *(["referee"] if i.axis == "cards" and sheet.referee is None else []), *(g for g in gaps if g in words.UNKNOWN)]
 
 
 # ── the ten answers ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -258,10 +273,31 @@ def _changes(c: Choice, leans: Sequence[Mapping[str, Any]], sheet: Sheet) -> tup
     return es, en
 
 
-def _against(against: Sequence[Mapping[str, Any]], c: Choice) -> tuple[list[str], list[str]]:
-    """What goes against it, and the layers that were looked at and have nothing."""
-    quiet = [x for x in LAYERS if x in c.reading.looked and not any(a["layer"] == x for a in against)]
-    es, en = [str(a["es"]) for a in against], [str(a["en"]) for a in against]
+def _quiet(against: Sequence[Mapping[str, Any]], c: Choice, light: Pair | None) -> list[Layer]:
+    """The layers that were looked at and say nothing against it: not the news, when they bring absences of its side that are told apart (``_light``)."""
+    return [x for x in LAYERS if x in c.reading.looked and not any(a["layer"] == x for a in against) and not (x == "noticias" and light is not None)]
+
+
+def _light(c: Choice, sheet: Sheet) -> Pair | None:
+    """The absences of the side of an idea that give no reason, told with why they do not: the news a reader sees beside the pick name them."""
+    if c.idea.side is None or c.idea.apart:
+        return None
+    out, known = weightless(sheet, c.idea.side)
+    if not out:
+        return None
+    team, one = sheet.team(c.idea.side), len(out) == 1
+    names = [a.player for a in out[:MOST_LIGHT]]
+    some = ("entre otros, ", "among others, ") if len(out) > MOST_LIGHT else ("", "")
+    es = ("que no es titular habitual" if one else "que no son titulares habituales") if known else f"y no sabemos cuánto {'pesa' if one else 'pesan'} en el equipo"
+    en = ("who is not a usual starter" if one else "who are not usual starters") if known else f"and we do not know how much {'he weighs' if one else 'they weigh'} in the side"
+    return (f"A {team} {'le falta' if one else 'le faltan'}{', ' if some[0] else ' '}{some[0]}{joined(names, True)}, {es}.",
+            f"{team} are without{', ' if some[1] else ' '}{some[1]}{joined(names, False)}, {en}.")
+
+
+def _against(against: Sequence[Mapping[str, Any]], c: Choice, light: Pair | None) -> tuple[list[str], list[str]]:
+    """What goes against it, who is out and does not weigh, and the layers that were looked at and have nothing."""
+    quiet = _quiet(against, c, light)
+    es, en = [*(str(a["es"]) for a in against), *([light[0]] if light else [])], [*(str(a["en"]) for a in against), *([light[1]] if light else [])]
     if quiet:
         names = words.layers(quiet)
         es.append(f"No encontramos nada en contra en {names[0]}.")
@@ -274,7 +310,7 @@ def _clean(text: str) -> str:
     return text[:-1] if text.endswith(".") else text
 
 
-def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int) -> list[dict[str, Any]]:
+def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int, light: Pair | None = None) -> list[dict[str, Any]]:
     """Four to six sentences, each with what it is and what it rests on: the idea with its first reason, the next one or two, what goes against it, the figure and
     the price, and what it depends on."""
     price = c.price
@@ -288,7 +324,7 @@ def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]],
     elif danger is not None:
         out.append(_said("against", (f"El riesgo: {_lower(danger, 'es', sheet)}.", f"The risk: {_lower(danger, 'en', sheet)}."), str(danger["ref"])))
     else:
-        names = words.layers([x for x in LAYERS if x in c.reading.looked])
+        names = words.layers(_quiet(against, c, light))
         out.append(_said("against", (f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}.")))
     who = _who(price)
     houses = ("", "") if price.houses_pct is None else (f", lo mismo que {who[0]}", f", the same as {who[1]}") if price.houses_pct == price.pct else \
@@ -371,7 +407,8 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
     if c.idea.count is not None:
         chosen["central"] = sheet.count(c.idea.count).get("line")  # the line that parts the matches of the competition: what the reasons are set against
     others = [{"role": a.role, **priced(a.price, sheet)} for a in c.alternatives]
-    risk, changes, contrary = _risk(c, dangers), _changes(c, leans, sheet), _against(against, c)
+    light = _light(c, sheet)
+    risk, changes, contrary = _risk(c, dangers), _changes(c, leans, sheet), _against(against, c, light)
     who, says = _who(price), ("dice", "says") if price.houses_in == 1 else ("dicen", "say")
     figure = (sentence(f"{pct(price.pct, True)}{'' if price.houses_pct is None else f', y {who[0]} {says[0]} {pct(price.houses_pct, True)}'}"),
               sentence(f"{pct(price.pct, False)}{'' if price.houses_pct is None else f', and {who[1]} {says[1]} {pct(price.houses_pct, False)}'}"))
@@ -387,7 +424,7 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
         contrary, figure, risk, changes,
         ("El análisis lleva la hora de los datos del partido, de la cifra y de la cuota.", "The analysis carries the time of the match's data, of the figure and of the price."),
         _gaps(missing)]
-    text = justification(c, sheet, against, dangers, seed)
+    text = justification(c, sheet, against, dangers, seed, light)
     return {
         "v": VERSION, "words": words.VERSION, "idea": {"name": c.idea.name, "key": c.idea.key, "family": c.idea.family, "side": c.idea.side, "apart": c.idea.apart, "es": idea_es, "en": idea_en},
         "pick": chosen, "said_as": c.said_as, "alternatives": others, "reasons": reasons, "against": against, "notes": dangers, "news": news, "leans_on": leans,
