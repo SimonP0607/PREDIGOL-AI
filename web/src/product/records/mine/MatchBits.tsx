@@ -11,7 +11,6 @@ import { t } from "@/lib/i18n";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { liveLabel } from "@/product/matches/status";
-import { RESULT_MARK } from "./marks";
 import { phaseNow } from "./standing";
 
 /** The match of a selection, as the line that leads to it: the arrow says that it opens (UX-490). */
@@ -24,40 +23,6 @@ export function MatchLine({ children }: { children: ReactNode }) {
         {"\u2060"}
         <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
       </span>
-    </span>
-  );
-}
-
-/** How a selection ended, as a drawing with its word for who cannot see it; while it is open, its number. */
-export function ResultMark({
-  status,
-  n,
-  testId,
-}: {
-  status: ResultStatus;
-  /** The number of a leg still to be decided. */
-  n?: number | undefined;
-  testId: string;
-}) {
-  const mark = RESULT_MARK[status];
-  const Icon = mark?.icon;
-  return (
-    <span
-      className={cn(
-        "numeric mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-micro font-semibold",
-        mark?.tone ?? "border border-border-strong text-muted-foreground",
-      )}
-      data-testid={testId}
-      data-status={status}
-    >
-      {Icon ? (
-        <>
-          <Icon aria-hidden className="h-3.5 w-3.5" />
-          <span className="sr-only">{t(`records.status.${status}`)}</span>
-        </>
-      ) : (
-        n
-      )}
     </span>
   );
 }

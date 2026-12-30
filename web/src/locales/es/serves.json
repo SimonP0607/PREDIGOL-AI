@@ -64,8 +64,7 @@
   "home": {
     "text": "{team}: si gana, queda {range}",
     "when": "Hoy es {place} · juega a las {time}",
-    "live": "Hoy es {place} · en juego",
-    "all": "Ver qué le sirve"
+    "live": "Hoy es {place} · en juego"
   },
   "other": "Lo mismo sale en la página de cada equipo.",
   "search": "Buscar un equipo",

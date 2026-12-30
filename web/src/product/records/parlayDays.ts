@@ -5,6 +5,9 @@
 import { dayKey, formatDate } from "@/lib/time";
 import type { ParlayRecordLeg } from "@/lib/api/v1/types_records";
 
+/** The days «Parlays anteriores» goes back, today among them: before those, a parlay has no page of its own. */
+export const HISTORY_DAYS = 7;
+
 export interface DayGroup<L> {
   /** The reader's calendar day, `2026-11-07`. */
   day: string;

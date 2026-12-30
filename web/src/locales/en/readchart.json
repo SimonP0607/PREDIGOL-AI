@@ -83,7 +83,7 @@
   },
   "minutes": {
     "title": "How many minutes does he play?",
-    "axis": "Each bar is the minutes of one match, oldest to newest; darker if he started.",
+    "axis": "Each bar is the minutes of one match, oldest to newest; lighter if he started.",
     "read": "{name} has started {starts} of {of} matches this season; in the last {k} he played {sum} minutes.",
     "one": "{name} has played one match this season: {sum} minutes."
   },

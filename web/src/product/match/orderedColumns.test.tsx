@@ -30,6 +30,30 @@ describe("the ordered columns", () => {
     expect(html).not.toContain("lg:grid");
   });
 
+  test("UX-590: asked to, the side's last block goes along with a longer page, and scrolls inside when it is taller than the window", () => {
+    const columns = (along: boolean) =>
+      renderToStaticMarkup(
+        <OrderedColumns
+          testId="x"
+          along={along}
+          main={[{ key: "list", node: <p>l</p>, order: 2 }]}
+          side={[
+            { key: "first", node: <p>f</p>, order: 1 },
+            { key: "how", node: <p>h</p>, order: 3 },
+          ]}
+        />,
+      );
+    const follows = (html: string) =>
+      [...html.matchAll(/data-block="(\w+)" class="[^"]*lg:sticky[^"]*lg:overflow-y-auto/g)].map(
+        (m) => m[1],
+      );
+    expect(follows(columns(true))).toEqual(["how"]);
+    // the column is as tall as the other one: a block has no room to move in one of its own height
+    expect(columns(true)).toMatch(/<aside class="[^"]*lg:self-stretch/);
+    expect(follows(columns(false))).toEqual([]);
+    expect(columns(false)).not.toContain("self-stretch");
+  });
+
   test("UX-488: while the block that opens a phone loads, the others are there and not painted; at a desk they are", () => {
     const columns = (holding: boolean) =>
       renderToStaticMarkup(

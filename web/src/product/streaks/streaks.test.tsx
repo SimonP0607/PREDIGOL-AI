@@ -330,14 +330,16 @@ describe("elsewhere", () => {
   });
 
   test("Inicio: one line with its hour, and how many more there are; nothing without one", async () => {
-    const said = words(
-      await renderPage(
-        <HomeStreakView data={{ team: row(1, "Genk", "over_25", 7), mine: false, today: 12 }} />,
-      ),
+    const line = (today: number) =>
+      renderPage(
+        <HomeStreakView data={{ team: row(1, "Genk", "over_25", 7), mine: false, today }} />,
+      );
+    expect(words(await line(12))).toBe(
+      "Genk lleva 7 seguidos con más de 2,5 goles Juega hoy a las 18:10 · 11 rachas más",
     );
-    expect(said).toBe(
-      "Genk lleva 7 seguidos con más de 2,5 goles Juega hoy a las 18:10 Ver las 12 rachas de hoy",
-    );
+    expect(words(await line(2))).toContain("· 1 racha más");
+    expect(words(await line(1))).toEndWith("Juega hoy a las 18:10");
+    expect(await line(12)).toContain('href="/streaks"');
     expect(await renderPage(<HomeStreakView data={{ team: null, mine: false, today: 0 }} />)).toBe(
       "",
     );

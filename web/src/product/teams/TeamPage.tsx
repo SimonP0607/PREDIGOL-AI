@@ -767,17 +767,6 @@ function Body({
         </Section>
       ),
     },
-    {
-      key: "season",
-      order: 7,
-      node: (
-        <Section title={t("profiles.stats")}>
-          <Card className="p-4 sm:p-5">
-            <Stats detail={detail} />
-          </Card>
-        </Section>
-      ),
-    },
   ];
   const side: OrderedBlock[] = [
     {
@@ -823,6 +812,17 @@ function Body({
             </Card>
           </Section>
         ) : null,
+    },
+    {
+      key: "season",
+      order: 7,
+      node: (
+        <Section title={t("profiles.stats")}>
+          <Card className="p-4 sm:p-5">
+            <Stats detail={detail} />
+          </Card>
+        </Section>
+      ),
     },
     {
       key: "honours",

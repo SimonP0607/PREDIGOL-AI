@@ -3,8 +3,11 @@
  * same selections, the same words (UX-513) - shown while the reader picks prices. Its figures are the sheet's own client figures (the
  * product of the prices; PrediGol's estimate only when the selections carry it); saving opens the sheet, where the server checks the
  * parlay before it is kept. Nothing here calls an AI.
+ *
+ * It is never taller than the window: with many selections in a low one it is their list that scrolls, and the total and the button
+ * to save stay in view (UX-585).
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Layers, Trash2, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -29,6 +32,13 @@ export function SlipCard({
   const { registerPanel } = slip;
   useEffect(() => (from ? registerPanel(from) : undefined), [from, registerPanel]);
   const legs = slip.legs;
+  // one more, in a list that no longer fits: it is the one to see
+  const list = useRef<HTMLDivElement>(null);
+  const held = useRef(legs.length);
+  useEffect(() => {
+    if (legs.length > held.current) list.current?.scrollTo({ top: list.current.scrollHeight });
+    held.current = legs.length;
+  }, [legs.length]);
   const total = slipOdds(legs);
   const p =
     slipEstimate(
@@ -41,7 +51,10 @@ export function SlipCard({
     <section
       data-testid="slip-card"
       aria-labelledby="slip-card-title"
-      className={cn("card-surface space-y-4 rounded-feature border-gold/45 p-5", className)}
+      className={cn(
+        "card-surface flex max-h-[calc(100dvh-6rem)] flex-col gap-4 rounded-feature border-gold/45 p-5",
+        className,
+      )}
     >
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">
@@ -74,46 +87,53 @@ export function SlipCard({
         </p>
       ) : (
         <>
-          <ol className="divide-y divide-border/70 border-y border-border/70">
-            {legs.map((leg) => {
-              const selection = selectionLabel({
-                market_key: leg.market_key,
-                selection: leg.selection,
-                line: leg.line,
-                home: leg.home,
-                away: leg.away,
-              });
-              const match = `${leg.home} – ${leg.away}`;
-              return (
-                <li
-                  key={leg.key}
-                  className="flex items-start gap-2 py-2.5"
-                  data-testid="slip-card-leg"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-semibold leading-snug">{selection}</p>
-                    <LegMarket market={leg.market_key} />
-                    <p className="break-words text-caption text-muted-foreground">
-                      {match}
-                      {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}
-                    </p>
-                  </div>
-                  <span className="numeric shrink-0 text-sm font-semibold">
-                    {formatOdds(leg.odds)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => slip.remove(leg.key)}
-                    title={t("records.slip.remove")}
-                    aria-label={t("records.slip.removeLeg", { selection, match })}
-                    className="tap relative -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          {/* as wide as the card, so that the taps that reach past a row do not widen it */}
+          <div
+            ref={list}
+            className="-mx-5 min-h-14 overflow-y-auto overscroll-contain px-5"
+            data-testid="slip-card-legs"
+          >
+            <ol className="divide-y divide-border/70 border-y border-border/70">
+              {legs.map((leg) => {
+                const selection = selectionLabel({
+                  market_key: leg.market_key,
+                  selection: leg.selection,
+                  line: leg.line,
+                  home: leg.home,
+                  away: leg.away,
+                });
+                const match = `${leg.home} – ${leg.away}`;
+                return (
+                  <li
+                    key={leg.key}
+                    className="flex items-start gap-2 py-2.5"
+                    data-testid="slip-card-leg"
                   >
-                    <X aria-hidden className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold leading-snug">{selection}</p>
+                      <LegMarket market={leg.market_key} />
+                      <p className="break-words text-caption text-muted-foreground">
+                        {match}
+                        {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}
+                      </p>
+                    </div>
+                    <span className="numeric shrink-0 text-sm font-semibold">
+                      {formatOdds(leg.odds)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => slip.remove(leg.key)}
+                      title={t("records.slip.remove")}
+                      aria-label={t("records.slip.removeLeg", { selection, match })}
+                      className="tap relative -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X aria-hidden className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
           {alone ? (
             <KeepOne leg={alone} />
           ) : missing > 0 ? (
@@ -158,7 +178,7 @@ export function SlipCard({
             type="button"
             onClick={() => slip.clear()}
             data-testid="slip-card-clear"
-            className="tap-y relative inline-flex items-center gap-1 text-caption font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="tap-y relative inline-flex items-center gap-1 self-start text-caption font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Trash2 aria-hidden className="h-3.5 w-3.5" />
             {t("records.slip.clear")}

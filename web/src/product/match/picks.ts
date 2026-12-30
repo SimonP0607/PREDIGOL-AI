@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
 import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { useHold } from "@/lib/useHold";
-import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
+import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
 import type { MatchCtx } from "./context";
 
 /** This match's qualified picks, each once, in the board's own order (value now first). */
@@ -20,19 +20,6 @@ export function matchPicks(
       return true;
     })
     .sort((a, b) => (order.get(a.pick_id) ?? -1) - (order.get(b.pick_id) ?? -1));
-}
-
-/** Won / lost / in play / void, from the frozen pre-match picks. Half results count with their side. */
-export function outcomeCounts(picks: readonly StartedPick[]) {
-  const c = { won: 0, lost: 0, open: 0, void: 0 };
-  for (const p of picks) {
-    const r = p.result_status;
-    if (r === "win" || r === "half_win") c.won += 1;
-    else if (r === "loss" || r === "half_loss") c.lost += 1;
-    else if (r === "void" || r === "push") c.void += 1;
-    else c.open += 1;
-  }
-  return c;
 }
 
 export function useMatchPicks(ctx: MatchCtx) {
@@ -54,16 +41,13 @@ export function usePicksPending(ctx: MatchCtx): boolean {
   return useHold(!off && q.isPending, ctx.fixtureId);
 }
 
-/** From this many pre-match picks on, their panel takes the page's width instead of the side column. */
-export const WIDE_PICKS_FROM = 3;
-
-/**
- * Whether the match's pre-match picks need the page's whole width (plan maestro UX/UI 2026, P10-P11): the side column holds
- * one or two cards well; with more it becomes a long ribbon beside an empty column. Same query as the panel (cached).
- */
-export function useWidePicks(ctx: MatchCtx): boolean {
-  const q = useMatchPicks(ctx);
+/** Whether it had picks before kick-off, once that is known. Same query as the panel; in «solo fútbol» it is not asked. */
+export function useHadPicks(ctx: MatchCtx): boolean {
+  const preview = usePreviewParam();
   const fixture = Number(ctx.fixtureId);
-  const taken = (q.data?.data?.started ?? []).filter((p) => p.fixture_id === fixture).length;
-  return taken >= WIDE_PICKS_FROM;
+  const q = useQuery({
+    ...live.productPicks({ hours: 168, fixture_id: fixture }, preview),
+    enabled: !useNoPrices(),
+  });
+  return (q.data?.data?.started ?? []).some((p) => p.fixture_id === fixture);
 }

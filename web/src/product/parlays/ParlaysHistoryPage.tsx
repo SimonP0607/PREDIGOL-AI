@@ -13,13 +13,12 @@ import { formatDateLong } from "@/lib/time";
 import { EvaluationBadge } from "@/product/records/Badges";
 import { ParlayLine } from "@/product/records/mine/ParlayLine";
 import { parlayOutcome } from "@/product/records/model";
+import { HISTORY_DAYS } from "@/product/records/parlayDays";
 import { isSettled } from "@/product/records/ParlayRecordCard";
 import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
 import { Card, EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 import { parlayTitle } from "./parlayText";
-
-const DAYS = 7;
 
 /** The last `n` product days, newest first, as YYYY-MM-DD in the product's zone (America/Bogota). */
 export function lastDays(n: number, now = Date.now()): string[] {
@@ -119,7 +118,7 @@ export function EntriesView({ entries }: { entries: readonly Entry[] }) {
 
 export function ParlaysHistoryPage() {
   const preview = usePreviewParam();
-  const days = lastDays(DAYS);
+  const days = lastDays(HISTORY_DAYS);
   const qs = useQueries({ queries: days.map((d) => live.daily(preview, d)) });
   const entries = ourEntries(days.map((day, i) => ({ day, data: qs[i]?.data?.data })));
   return (
@@ -134,7 +133,7 @@ export function ParlaysHistoryPage() {
       <div>
         <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("parlayhist.days", { count: DAYS })}
+          {t("parlayhist.days", { count: HISTORY_DAYS })}
         </p>
       </div>
       {/* a day that could not be read is left out; while one is on its way, what is here is not all */}

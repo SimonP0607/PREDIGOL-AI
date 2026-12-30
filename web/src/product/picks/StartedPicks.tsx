@@ -132,7 +132,7 @@ export function StartedPicks({ ofDay }: { ofDay: ReadonlySet<string> }) {
             {t("picks.started.count", { count: shown.length })} ·{" "}
             {t("picks.started.matches", { count: groups.length })}
           </p>
-          <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-2">
             {paged.items.map((g) => (
               <StartedMatchCard key={g.fixtureId} group={g} />
             ))}

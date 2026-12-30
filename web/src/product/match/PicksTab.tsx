@@ -42,8 +42,10 @@ export type UpcomingPicksLoad =
       top: readonly PickCardData[];
     };
 
-/** «Goles totales · Más de 2,5»: which pick the text under the band is about. */
-function pickName(p: PickCardData | StartedPick): string {
+/** «Goles totales · Más de 2,5»: which pick the text under the band is about; «Ambos marcan: Sí» names its market by itself (UX-584). */
+export function pickName(
+  p: Pick<PickCardData | StartedPick, "market_key" | "selection" | "line" | "home" | "away">,
+): string {
   const label = selectionLabel({
     market_key: p.market_key,
     selection: p.selection,
@@ -51,7 +53,8 @@ function pickName(p: PickCardData | StartedPick): string {
     home: p.home.name,
     away: p.away.name,
   });
-  return `${marketName(p.market_key)} · ${label}`;
+  const market = marketName(p.market_key);
+  return label.startsWith(market) ? label : `${market} · ${label}`;
 }
 
 /**
@@ -105,12 +108,19 @@ export function UpcomingPicksView({
   const rankOf = new Map(load.top.map((p, i) => [p.pick_id, i + 1]));
   // they came out of the match's reading (UX-581): ordered by their reasons, not by their value
   const readings = picks.every((p) => isIdeaPick(p.pick_id));
+  // a match's only pick has its why beside it at a desk, and not two thirds of a row with nothing (UX-584)
+  const beside = band && told !== null && !several;
   const cards = (
     <section
       aria-label={shadow ? t("match.intelligence.picksShadow") : t("match.intelligence.picks")}
       data-testid="match-picks"
       data-shadow={shadow ? "true" : "false"}
-      className={cn(PICK_GRID_HOST, "space-y-3 rounded-lg", shadow && "border border-info/40 p-3")}
+      className={cn(
+        PICK_GRID_HOST,
+        "space-y-3 rounded-lg",
+        beside && "flex flex-col",
+        shadow && "border border-info/40 p-3",
+      )}
     >
       {band ? (
         <div className="space-y-1">
@@ -120,9 +130,12 @@ export function UpcomingPicksView({
             </h2>
             {shadow ? <ShadowBadge compact /> : null}
           </div>
-          <p className="text-caption text-muted-foreground">
-            {t(readings ? "match.picksBand.subtitleReading" : "match.picksBand.subtitle")}
-          </p>
+          {/* one alone is not first of anything */}
+          {picks.length > 1 ? (
+            <p className="text-caption text-muted-foreground">
+              {t(readings ? "match.picksBand.subtitleReading" : "match.picksBand.subtitle")}
+            </p>
+          ) : null}
         </div>
       ) : (
         <>
@@ -150,6 +163,7 @@ export function UpcomingPicksView({
         slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
         single={!band}
         stretch={band}
+        className={beside ? "-mb-1 flex flex-1 flex-col *:last:flex-1" : undefined}
         onView={onView}
       >
         {picks.map((p) => {
@@ -170,17 +184,26 @@ export function UpcomingPicksView({
   );
   if (!band) return cards;
   return (
-    <div className="space-y-5">
-      {cards}
-      {told ? (
-        <FullWhySection
-          pickId={told.pick.pick_id}
-          why={told.why}
-          name={several ? pickName(told.pick) : null}
-          model={told.pick.p_model}
-          market={told.pick.p_market}
-        />
-      ) : null}
+    <div className="@container">
+      <div
+        className={cn(
+          "space-y-5",
+          beside &&
+            "@[64rem]:grid @[64rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @[64rem]:gap-5 @[64rem]:space-y-0",
+        )}
+        data-testid="match-picks-band"
+      >
+        {cards}
+        {told ? (
+          <FullWhySection
+            pickId={told.pick.pick_id}
+            why={told.why}
+            name={several ? pickName(told.pick) : null}
+            model={told.pick.p_model}
+            market={told.pick.p_market}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -276,7 +299,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
     </Block>
   );
   return (
-    <>
+    <div className="space-y-5">
       {cards}
       {told ? (
         <FullWhySection
@@ -288,7 +311,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
           started
         />
       ) : null}
-    </>
+    </div>
   );
 }
 

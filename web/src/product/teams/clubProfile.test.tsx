@@ -66,6 +66,11 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     expect(html.slice(strip, html.indexOf("</ol>", strip))).not.toContain("<a ");
     const rows = html.indexOf('data-testid="profile-form-rows"');
     expect(html.slice(rows, html.indexOf("</ol>", rows))).toContain('href="/matches/');
+    // at a desk its season by competition closes the narrow column, under where it stands and what comes next (UX-590)
+    const blocks = (part: string) => [...part.matchAll(/data-block="(\w+)"/g)].map((m) => m[1]);
+    const side = html.indexOf("<aside");
+    expect(blocks(html.slice(0, side))).toEqual(["next", "serves", "absences", "form"]);
+    expect(blocks(html.slice(side))).toEqual(["table", "calendar", "season", "honours"]);
   });
 });
 

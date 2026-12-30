@@ -5,13 +5,12 @@
  * before kick-off - the pre-match picks in a carousel under the header; left: PrediGol Intelligence (short, the whole
  *                   chronicle is in Análisis) and the forecast; right: the best prices, «Antes del partido» (a line for each
  *                   thing to know, with the way to the whole of it) and the match's news;
- * in play        - left: the match events, minute by minute; right: key figures, the table (live or provisional, with its
- *                  hour), in-play prices (suspended ones locked) and the pre-match picks as they were taken; below,
+ * in play        - left: the match events, minute by minute, and the pre-match picks as they were taken, with their why; right: key
+ *                  figures, the table (live or provisional, with its hour) and in-play prices (suspended ones locked); below,
  *                  closed, how the two arrived: form and head to head;
- * after          - the same frame: events; final figures, the table, reference odds from before kick-off, and the picks
- *                  with how they ended; below, closed, form and head to head as they were before the kick-off. The
- *                  result is not told again (the header has it) and the forecast against the result, the post-mortem and
- *                  the chronicle are the Análisis';
+ * after          - the same frame: events and the picks with how they ended; final figures, the table and reference odds from before
+ *                  kick-off; below, closed, form and head to head as they were before the kick-off. The result is not told again (the
+ *                  header has it) and the forecast against the result, the post-mortem and the chronicle are the Análisis';
  * not played     - what happened (postponed, cancelled, abandoned, awarded), the picks and the match's context.
  */
 import { BarChart3, CalendarX2, Newspaper } from "lucide-react";
@@ -34,7 +33,7 @@ import { MatchStreaksBlock } from "@/product/streaks/MatchStreaks";
 import { MatchVoteBlock } from "@/product/votes/MatchVote";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { MatchServesBlock } from "@/product/serves/blocks";
-import { usePicksPending } from "./picks";
+import { useHadPicks, usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
 import { Block, CenterSection, Fold, MoreButton, StatBars, TeamsLegend } from "./ui";
@@ -187,12 +186,23 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
 }
 
 /**
- * In play: the events on the left; key figures, the table, in-play prices and the pre-match picks on the right. On a phone
- * the picks come first - as they were taken, with what the match is doing -, then the events (what happened, before how much of it
- * there was; UX-505), the figures, the table, the prices and, for who voted, their vote (UX-527).
+ * The reader's vote at a desk: under the events or, when the match had picks, which go there, closing the narrow column (UX-588): each with
+ * the shorter one, so neither column ends long before the other. On a phone it is where `order` says, either way.
+ */
+function useVoteColumn(ctx: MatchCtx, order: number) {
+  const block: OrderedBlock[] = [{ key: "vote", node: <VoteBlock ctx={ctx} />, order }];
+  return useHadPicks(ctx) ? { main: [], side: block } : { main: block, side: [] };
+}
+
+/**
+ * In play: the events on the left and, under them, the pre-match picks: with their why they are the tallest of the page, and on the right they
+ * left the events alone over nothing (UX-588); key figures, the table and in-play prices on the right. On a phone the picks come first - as
+ * they were taken, with what the match is doing -, then the events (what happened, before how much of it there was; UX-505), the figures, the
+ * table, the prices and, for who voted, their vote (UX-527).
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
+  const vote = useVoteColumn(ctx, 6);
   return (
     <div className="space-y-6" data-testid="summary-live-view">
       <OrderedColumns
@@ -200,13 +210,14 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
         holding={holding}
         main={[
           { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
-          { key: "vote", node: <VoteBlock ctx={ctx} />, order: 6 },
+          ...vote.main,
+          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 3 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
           { key: "odds", node: <LiveOddsBlock ctx={ctx} />, order: 5 },
-          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
+          ...vote.side,
         ]}
       />
       <PreMatchContext ctx={ctx} />
@@ -217,6 +228,7 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
 /** After the match: the same frame as in play, with what was final; after the events, whether the reader's vote was right (UX-527). */
 function AfterMatch({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
+  const vote = useVoteColumn(ctx, 3);
   return (
     <div className="space-y-6" data-testid="summary-after">
       <OrderedColumns
@@ -224,13 +236,14 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
         holding={holding}
         main={[
           { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
-          { key: "vote", node: <VoteBlock ctx={ctx} />, order: 3 },
+          ...vote.main,
+          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 4 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 5 },
           { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 6 },
-          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
+          ...vote.side,
         ]}
       />
       <PreMatchContext ctx={ctx} />
