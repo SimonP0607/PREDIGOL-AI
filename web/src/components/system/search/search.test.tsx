@@ -24,6 +24,7 @@ import {
   readRecent,
   withMine,
   RECENT_KEY,
+  saysTyped,
   suggestionsOfV2,
   withSides,
   writeRecent,
@@ -50,6 +51,23 @@ function memory(seed: Record<string, string> = {}) {
 }
 
 describe("the answer", () => {
+  test("while the next answer comes, only the rows that still say what is typed stay (UX-592)", () => {
+    const nacional = {
+      type: "team",
+      id: 1,
+      label: "Atlético Nacional",
+      sublabel: "Colombia",
+    } as const;
+    expect(["na", "NACIO", "atletico nac", "atl"].every((q) => saysTyped(nacional, q))).toBe(true);
+    expect(
+      ["nacionales", "cional", "millonarios", "atletico m"].some((q) => saysTyped(nacional, q)),
+    ).toBe(false);
+    // a match, by either of its teams
+    expect(
+      saysTyped({ type: "fixture", id: 9, label: "Millonarios v Santa Fe", sublabel: "" }, "santa"),
+    ).toBe(true);
+  });
+
   test("grouped as the maqueta: teams, competitions, matches; empty groups are not drawn", () => {
     expect(groupHits(hits).map((g) => g.group)).toEqual(["team", "competition", "fixture"]);
     expect(groupHits([hits[1]!]).map((g) => g.group)).toEqual(["competition"]);
