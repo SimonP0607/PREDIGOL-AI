@@ -240,15 +240,19 @@ def fails_in_ten(page: float) -> int:
     return min(9, max(1, int(fx.half_up(round((1 - page) * 10, 6)))))
 
 
+STRENGTH: Final[Mapping[str, Pair]] = {"alta": ("fuertes", "strong"), "media": ("buenas", "good"), "justa": ("suficientes", "enough")}
+"""How much there is behind a pick, in the words its page has beside the figure («Las razones: Buenas», UX-581): one page does not say it in two ways (IA-645)."""
+
+
 def _risk(c: Choice, dangers: Sequence[Mapping[str, Any]]) -> tuple[list[str], list[str]]:
     """How often one like it fails, how much there is behind it, whether its price pays for it and what can go wrong."""
     price = c.price
     assert price is not None and price.page is not None
     n = fails_in_ten(price.page)
     fails = (f"Un pick así falla unas {n} de cada 10 veces." if n > 1 else "Un pick así falla más o menos 1 de cada 10 veces.", f"A pick like this fails about {n} in 10 times.")
-    grade = {"alta": ("alta", "strong"), "media": ("media", "medium"), "justa": ("justa", "just enough")}[c.evidence]
-    es = f"Evidencia {grade[0]}: a favor hablan {words.layers(c.reading.layers_for)[0]}"
-    en = f"The evidence is {grade[1]}: {words.layers(c.reading.layers_for)[1]} speak for it"
+    grade = STRENGTH[c.evidence]
+    es = f"Las razones son {grade[0]}: a favor hablan {words.layers(c.reading.layers_for)[0]}"
+    en = f"The reasons are {grade[1]}: {words.layers(c.reading.layers_for)[1]} speak for it"
     if c.reading.layers_against:
         es += f"; en contra, {words.layers(c.reading.layers_against)[0]}"
         en += f"; {words.layers(c.reading.layers_against)[1]}, against it"
@@ -363,15 +367,15 @@ def _lower(of: Mapping[str, Any], lang: str, sheet: Sheet) -> str:
 
 
 def _last(sheet: Sheet, dangers: Sequence[Mapping[str, Any]]) -> Pair:
-    """What the pick still depends on."""
-    doubt = next((d for d in dangers if d["code"] == "doubt"), None)
+    """What the pick still depends on: the official line-ups and, until they are out, whoever is in doubt - each one the risks name, not the first alone (IA-645)."""
     if sheet.lineups:
         return words.LINEUPS_IN
-    if doubt is not None:
-        name = doubt["params"]["player"]
-        return (f"Falta la alineación oficial y {name} está en duda: cuando salga, lo volvemos a mirar.",
-                f"The official line-ups are still to come and {name} is a doubt: when they are out we look at it again.")
-    return words.LINEUPS_TO_COME
+    doubts = [str(d["params"]["player"]) for d in dangers if d["code"] == "doubt"][:MOST_LIGHT]
+    if not doubts:
+        return words.LINEUPS_TO_COME
+    one = len(doubts) == 1
+    return (words.linked(f"Falta la alineación oficial{'' if one else ','} y {joined(doubts, True)} {'está' if one else 'están'} en duda: cuando salga, lo volvemos a mirar."),
+            f"The official line-ups are still to come and {joined(doubts, False)} {'is a doubt' if one else 'are doubts'}: when they are out we look at it again.")
 
 
 def _gaps(missing: Sequence[str]) -> Pair:
