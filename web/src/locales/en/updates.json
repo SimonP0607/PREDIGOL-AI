@@ -1,5 +1,13 @@
 {
   "items": {
+    "ask": {
+      "title": "Ask in your own words",
+      "body": "In Help and in the magnifier at the top you can now write the way you talk: “I paid and I am not active”, “what time do the picks come out”. The magnifier also finds every page of PrediGol."
+    },
+    "career": {
+      "title": "Each player's career, season by season",
+      "body": "On a player's page, open Career: where they played each year, their matches, their goals and their assists, also in the leagues we do not follow."
+    },
     "myPlaces": {
       "title": "My bookmakers and markets",
       "body": "Tick in Profile the bookmakers and markets where you play. From then on you see which matches they have, what they pay in Odds, whether a pick is worth it at yours and where you can put your whole parlay together. If another bookmaker pays more, we say so."

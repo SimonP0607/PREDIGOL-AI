@@ -620,7 +620,7 @@
    {
     "id": "how:news",
     "title": "Noticias",
-    "text": "Lo que dice la prensa de los próximos partidos: bajas, dudas, alineaciones y técnicos.",
+    "text": "Lo que dice la prensa: arriba, las noticias del fútbol; después, las de los próximos partidos, con sus bajas, dudas, alineaciones y técnicos.",
     "page": "/help/how-it-works#card-news"
    },
    {
@@ -1504,7 +1504,7 @@
    {
     "id": "how:news",
     "title": "News",
-    "text": "What the press says about the next matches: absences, doubts, line-ups and coaches.",
+    "text": "What the press says: football news at the top; then that of the next matches, with their absences, doubts, line-ups and coaches.",
     "page": "/help/how-it-works#card-news"
    },
    {
