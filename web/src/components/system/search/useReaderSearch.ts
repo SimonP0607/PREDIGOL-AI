@@ -9,6 +9,7 @@ import { v1 } from "@/lib/api/v1/client";
 import { useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { storedSide } from "@/lib/sideMarks";
 import { getTimeZone } from "@/lib/time";
+import { staysHere } from "@/product/help/harm";
 import { entriesOfV2, MIN_QUERY, suggestionsOfV2, withSides, type Entry } from "./model";
 import { useSearchHits } from "./useSearchHits";
 
@@ -37,7 +38,8 @@ export function searchQuery(q: string) {
 
 export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
   const q = term.trim();
-  const on = enabled && q.length >= MIN_QUERY;
+  // what somebody the game is hurting writes is answered by the help and never leaves their phone (UX-591)
+  const on = enabled && q.length >= MIN_QUERY && !staysHere(q);
   const profiles = useProfilesOpen();
   const { competitionPage } = usePmReaderSwitches();
   const res = useQuery({ ...searchQuery(q), enabled: on });
