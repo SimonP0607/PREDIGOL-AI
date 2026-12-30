@@ -73,7 +73,12 @@ const parlay = (status: string, legs: string[], over: Record<string, unknown> = 
   }) as unknown as ParlayRecord;
 
 const TODAY = "2026-12-28";
-const draw = (daily_parlay: ParlayRecord | null, day = TODAY, picked = 0) =>
+const draw = (
+  daily_parlay: ParlayRecord | null,
+  day = TODAY,
+  picked = 0,
+  evaluation_mode = false,
+) =>
   renderPage(
     <SlipContext.Provider value={slip(picked)}>
       <PicksSide
@@ -82,7 +87,7 @@ const draw = (daily_parlay: ParlayRecord | null, day = TODAY, picked = 0) =>
         board={
           {
             isError: false,
-            data: { data: { evaluation_mode: false, daily_parlay } },
+            data: { data: { evaluation_mode, daily_parlay } },
           } as unknown as ComponentProps<typeof PicksSide>["board"]
         }
       />
@@ -101,6 +106,12 @@ describe("the parlay of the day beside the picks", () => {
     expect(none).toContain("Hoy PrediGol no tiene parlay");
     expect(none).not.toContain("Ver detalle");
     expect(count(none, 'href="/parlays"')).toBe(1);
+  });
+
+  test("in evaluation mode it does not say there are no picks to make one with: they are above (UX-602)", async () => {
+    const html = await draw(null, TODAY, 0, true);
+    expect(html).toContain("los picks en evaluación no se juntan en uno");
+    expect(html).not.toContain("no hay con qué");
   });
 
   test("once it has begun it says how it goes, and which selection was right", async () => {

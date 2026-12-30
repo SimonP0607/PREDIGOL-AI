@@ -77,7 +77,7 @@ export function PicksSide({
         >
           <Layers aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
           <span className="min-w-0">
-            {t("home.parlaysNone")}{" "}
+            {t(data.evaluation_mode ? "home.parlaysEvaluation" : "home.parlaysNone")}{" "}
             <Link
               to="/parlays"
               className="tap-y relative inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-primary hover:underline"

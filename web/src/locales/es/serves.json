@@ -60,7 +60,7 @@
     }
   },
   "live": "en juego",
-  "foot": "Son cuentas con los puntos de hoy, no un pronóstico.",
+  "foot": "Según cómo terminen los demás partidos de la fecha. Son cuentas, no un pronóstico.",
   "home": {
     "text": "{team}: si gana, queda {range}",
     "when": "Hoy es {place} · juega a las {time}",

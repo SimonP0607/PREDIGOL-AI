@@ -74,6 +74,10 @@
     "by3": "{team} to win by three goals or more",
     "by4": "{team} to win by four goals or more"
   },
+  "most": {
+    "corners_1x2": "{team} to take more corners",
+    "yellow_cards_1x2": "{team} to get more yellow cards"
+  },
   "gate": {
     "not_qualified": "Its forecast has not beaten the bookmakers in past matches yet",
     "model_retired": "It comes from a forecast we no longer use",

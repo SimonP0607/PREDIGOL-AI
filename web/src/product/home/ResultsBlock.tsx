@@ -1,7 +1,7 @@
 /**
  * «Últimos resultados» (plan de Inicio, 3.1; UX-506), the last block of the page: the matches that ended in the last 24 hours, six at
  * most, of the competitions that come first - chosen by the server (GET /home), the most recent first. One of the reader's that
- * «Tus partidos» already shows is left out. Each row says when it was
+ * «Tus partidos» already shows is left out, and the next one by importance takes its place (UX-602). Each row says when it was
  * played («Hoy · 18:00», «Ayer · 21:30»), who against whom with the score, the competition and how it ended («Final», «Final
  * (prór.)», «Final (pen.)» and the shoot-out), and opens the match on its Postpartido. A refresh that fails keeps the rows
  * with a small notice (plan de Inicio, 1.4); a day without results says so.
@@ -21,6 +21,18 @@ import { lineOf } from "./line";
 import type { HomeQuery } from "./LiveBlock";
 
 const NONE: ReadonlySet<number> = new Set();
+const SHOWN = 6;
+
+/** The six of the block: the first that «Tus partidos» does not show, in the order the server chose them, the newest first. */
+export function resultsShown(
+  all: readonly HomeResult[],
+  hide: ReadonlySet<number> = NONE,
+): HomeResult[] {
+  return all
+    .filter((r) => !hide.has(r.fixture_id))
+    .slice(0, SHOWN)
+    .sort((a, b) => Date.parse(b.kickoff_at) - Date.parse(a.kickoff_at));
+}
 
 /** «Hoy», «Ayer» or «sáb 4 oct», then the hour: «Hoy · 18:00». */
 export function playedAt(at: string, now: number = Date.now()): string {
@@ -104,7 +116,7 @@ export function ResultsBlock({
 }) {
   const home = query.data?.data ?? null;
   const all = home?.results?.data ?? [];
-  const rows = all.filter((r) => !hide.has(r.fixture_id));
+  const rows = resultsShown(all, hide);
   // A phone keeps four of the six (plan de Inicio, 4.1).
   const fold = useFold(rows.length, 4);
   // the only ones are the reader's, said above: nothing is missing, so nothing is said
