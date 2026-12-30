@@ -211,6 +211,15 @@ rm -f "$SUBF"; reset; FAKE_SUB="$(sub true $((endt - 7200)) "$END" ultra)" CHECK
 eq "$(cut -d'|' -f2,3 "$CALLS")" "SEV2|tu plan de API-Football vence el 29 de noviembre a las 4:45 p. m. Renuévalo en su panel." "11 two hours left: still SEV2 (no hourly reminders before the end)"
 reset; CHECKS_NOW=$((endt + 60)) check_provider_subscription
 eq "$(cut -d'|' -f1,2 "$CALLS")" "provider.subscription|SEV1" "11 the end has passed (judged on the cached line): SEV1"
+# (the line was read two hours before the end) once it has ended, whoever renewed it is not kept waiting for six hours (OPS-045)
+c=$(compose_calls); reset; FAKE_SUB="$(sub true $((endt + 300)) "$END" ultra)" CHECKS_NOW=$((endt + 300)) check_provider_subscription
+eq "$(compose_calls):$(cut -d'|' -f2 "$CALLS")" "$((c + 1)):SEV1" "11 ended, and read long ago: the worker is asked"
+reset; CHECKS_NOW=$((endt + 900)) check_provider_subscription
+eq "$(compose_calls):$(cut -d'|' -f2 "$CALLS")" "$((c + 1)):SEV1" "11 ... ten minutes after, not again"
+reset; FAKE_SUB="$(sub true $((endt + 1200)) '"2026-12-29T21:45:57Z"' ultra)" CHECKS_NOW=$((endt + 1200)) check_provider_subscription
+eq "$(compose_calls):$(calls)" "$((c + 2)):0" "11 ... a quarter of an hour after, yes: it was renewed, and the alert closes"
+reset; CHECKS_NOW=$((endt + 3000)) check_provider_subscription
+eq "$(compose_calls):$(calls)" "$((c + 2)):0" "11 ... and with a plan that runs it is asked every six hours again"
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub false "$n0" "$END" ultra)" CHECKS_NOW=$n0 check_provider_subscription
 eq "$(cat "$CALLS")" "provider.subscription|SEV1|tu plan de API-Football venció o no está activo (terminaba el 29 de noviembre a las 4:45 p. m.): la página casi no recibe datos nuevos. Renuévalo en su panel." "11 not active: SEV1"
 rm -f "$SUBF"; reset; FAKE_SUB="$(sub true "$n0" '"2027-01-01T00:00:00Z"' free)" CHECKS_NOW=$n0 check_provider_subscription

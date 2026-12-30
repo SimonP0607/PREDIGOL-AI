@@ -37,7 +37,7 @@ SENTENCES = [(name, text) for name, text in SAID if not text.startswith(("$", "S
 
 def test_the_messages_are_found() -> None:
     names = {name for name, _ in SENTENCES}
-    assert {"alert-test.sh", "backup.sh", "lab.sh", "pitr.sh", "post-boot.sh", "predigolctl", "restore-test.sh", "root-door.sh", "switch.sh", "task.sh"} <= names
+    assert {"alert-test.sh", "backup.sh", "lab.sh", "pitr.sh", "predigolctl", "restore-test.sh", "root-door.sh", "switch.sh", "task.sh"} <= names
     # and what begins with a variable is a text that another test reads: a drill, the summary, the reason of a switch, what failed in a copy, how much the base grew
     assert {text.split("$'")[0][:14] for name, text in SAID if (name, text) not in SENTENCES} <= {"$*", "$@", "$2", "$3", "$msg", "$said", "SIMULACRO · $3", "$what La anter", "$what En el se", "$(jq -r 'def g"}
 

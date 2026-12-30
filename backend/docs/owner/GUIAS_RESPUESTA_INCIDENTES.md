@@ -33,7 +33,7 @@ Los avisos llegan por Telegram en dos líneas: qué pasa y qué hacer, y debajo,
 **De 10 p. m. a 7 a. m. solo suenan un SEV1, lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`) **y un administrador nuevo
 en tu grupo** (`group.admin`). Lo demás llega sin sonido y lo lees por la mañana.
 
-Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores, un reinicio) son frases, sin clave ni
+Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores) son frases, sin clave ni
 número: dicen qué pasó y a quién decírselo.
 
 | Gravedad | Qué es | Cuándo actuar |
@@ -70,6 +70,7 @@ hora hasta que se arregle.
 | `config.drift` (SEV2) | Cambió la configuración sin un despliegue | 5 (si fue un cambio tuyo, ver la guía) |
 | `ssh.login` (SEV1) | Alguien entró al servidor (a la máquina, no a la web) desde una red que nunca se había usado, sin llave o con un usuario que no es root; o cambió la lista de llaves que pueden entrar | **5** si no fuiste tú ni una sesión que trabaja para ti (con una VPN nueva o desde otra ciudad es normal que llegue una vez) |
 | `host.resources` (SEV2) | CPU «robada» por el proveedor, o memoria agotada | 1; si es sostenido y no lo explica nada: 5 |
+| `host.restarted` (SEV2; SEV1 si algo no volvió) | El servidor se apagó y arrancó de nuevo. Contabo lo hace a veces, para mover la máquina o ponerla al día | SEV2: nada, si nadie avisa de otra cosa; una sesión mira por qué. SEV1: 1 |
 | `ingest.live`, `ingest.runs`, `provider.quota` (SEV2) | Captura en vivo parada, ejecuciones fallidas, cuota del proveedor | 8 |
 | `provider.subscription` (SEV2; **SEV1** si ya venció o no está activa) | La suscripción de API-Football vence en menos de 10 días (prepago sin renovación automática): renuévala en su panel (`OPS_008_VENCIMIENTO_API_FOOTBALL.md`) | 8 |
 | `picks.unsettled` (SEV2), `picks.review` (SEV3) | Picks de partidos terminados que no se liquidan | 8 |
@@ -141,7 +142,7 @@ consecuencias). Ve a la Guía 2, no a la 1.
 
 **Si el servidor no contesta ni por SSH:** reinicia la máquina desde el panel de Contabo; si en 10 minutos no vuelve,
 abre su consola. Al arrancar, `predigol.service` levanta el conjunto con las versiones del último despliegue y
-`predigol-post-boot.service` avisa cuando está sano.
+el monitor te avisa de cómo volvió (`host.restarted`).
 
 **Terminó cuando** `predigolctl health` no muestra ningún problema, llegan los «Resuelto» y desde el móvil cargan
 la web y el login.

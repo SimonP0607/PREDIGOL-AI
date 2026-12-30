@@ -54,7 +54,7 @@ alert_set() {
 }
 
 # What happened once and is over: nobody "solves" that somebody came in. They are closed after their hour in the register, and that is no message.
-_A_ONCE=" ssh.login auth.newdevice auth.privileged auth.locked group.admin "
+_A_ONCE=" ssh.login auth.newdevice auth.privileged auth.locked group.admin host.restarted "
 
 some() { if (( $1 == 1 )); then echo "$1 $2"; else echo "$1 $3"; fi; }   # some 3 partido partidos
 _sev_word() { case "$1" in SEV1) echo Grave ;; SEV2) echo Importante ;; *) echo Menor ;; esac; }
@@ -119,7 +119,7 @@ _incident_event() {  # event incident key severity text [minutes]
 
 alerts_end() {
   _NOW=${ALERTS_NOW:-$(date +%s)}
-  local remind=${ALERT_REMIND_SECS:-3600} file="$STATE/alerts.json" prev new key sev text since inc last minutes pinned
+  local remind=${ALERT_REMIND_SECS:-3600} file="$STATE/alerts.json" prev new key sev text since inc last minutes pinned how
   local owner=${_A_OWNER:-main} lockfd=""
   if [[ "${ALERTS_DRY_RUN:-0}" != 1 ]]; then   # two checkers share alerts.json: one writes at a time
     exec {lockfd}> "$STATE/alerts.lock"
@@ -146,7 +146,8 @@ alerts_end() {
       [[ "$pinned" != true ]] || sev=$prev_sev   # the owner chose this severity (bin/incident.sh severity): it stays until the incident closes
       if [[ "$prev_sev" != "$sev" ]]; then
         _incident_event update "$inc" "$key" "$sev" "$text"
-        if _alert_send "$sev" "$key" "$(alert_words "$(_sev_turn "$prev_sev" "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
+        how="$(_sev_word "$sev")"; if (( last )); then how="$(_sev_turn "$prev_sev" "$sev")"; fi   # "Baja a importante" is for who was told that it was serious
+        if _alert_send "$sev" "$key" "$(alert_words "$how" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
       elif (( last == 0 )); then  # the open message never reached the channel: try again
         if _alert_send "$sev" "$key" "$(alert_words "$(_sev_word "$sev")" "$sev" "$text" "$key" "$inc")"; then last=$_NOW; fi
       elif [[ -n "${_A_TELL[$key]:-}" && "$text" != "$(jq -r --arg k "$key" '.[$k].text' <<< "$prev")" ]]; then  # the same incident, and there is more to say
