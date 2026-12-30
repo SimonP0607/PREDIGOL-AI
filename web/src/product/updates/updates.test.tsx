@@ -57,7 +57,7 @@ describe("the entries", () => {
       /^\/parlays$/,
       /^\/matches$/,
       /^\/picks$/,
-      /^\/profile(#football|#wellbeing)?$/,
+      /^\/profile(#football|#wellbeing|#notifications)?$/,
       /^\/help$/,
       /^\/home$/,
       /^\/help\/how-it-works$/,
