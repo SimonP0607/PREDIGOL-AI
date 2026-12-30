@@ -33,7 +33,7 @@ AT = datetime(2026, 11, 21, 16, 42, tzinfo=UTC)
 def test_c10_is_registered_with_its_two_routes() -> None:
     spec = by_id()["C-10"]
     assert (spec.public, spec.private) == (SearchV2, SearchV2Private)
-    assert spec.version == "1.1.0"  # C-10 1.1: localized names and the senior team first, no field changed
+    assert spec.version == "1.2.0"  # C-10 1.2 (IA-638): the reader's country, in the request and in the answer; 1.1: localized names and the senior team first
     assert spec.public_routes == CATALOGUE["C-10"].public == ("/api/v1/search/v2",)
     assert spec.private_routes == CATALOGUE["C-10"].private == ("/api/v1/admin/search/v2",)
 
@@ -81,7 +81,7 @@ def test_freshness_says_when_the_index_is_missing_or_old() -> None:
 
 
 def test_the_sql_is_static_and_parametrised() -> None:
-    for sql in (repo.ENTITIES_SQL, repo.NAMES_NOW_SQL, repo.FIXTURES_SQL, repo.SUGGEST_SQL, repo.STATE_SQL):
+    for sql in (repo.ENTITIES_SQL, repo.FIRST_TIER_SQL, repo.NAMES_NOW_SQL, repo.FIXTURES_SQL, repo.SUGGEST_SQL, repo.STATE_SQL):
         assert "{" not in sql, "no formatting into the SQL text"
     assert "%(key)s" in repo.ENTITIES_SQL and "%(prefix)s" in repo.ENTITIES_SQL
 

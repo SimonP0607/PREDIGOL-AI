@@ -1,0 +1,92 @@
+{
+  "contract": "C-10",
+  "contract_version": "1.2.0",
+  "projection": "public",
+  "freshness": {
+    "generated_at": "2026-11-21T16:42:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "query": "ejemplo",
+  "normalized": "ejemplo",
+  "country": "CO",
+  "per_group": 8,
+  "groups": {
+    "teams": {
+      "items": [
+        {
+          "kind": "team",
+          "id": 101,
+          "label": "Atlético Ejemplo",
+          "sublabel": "Colombia",
+          "matched": "Atlético Ejemplo",
+          "alias_type": "official",
+          "match": "palabras"
+        },
+        {
+          "kind": "team",
+          "id": 104,
+          "label": "Ejemplo",
+          "sublabel": "Portugal",
+          "matched": "Ejemplo",
+          "alias_type": "official",
+          "match": "prefijo"
+        },
+        {
+          "kind": "team",
+          "id": 105,
+          "label": "Club Ejemplo",
+          "sublabel": "Uruguay",
+          "matched": "Club Ejemplo",
+          "alias_type": "official",
+          "match": "palabras"
+        }
+      ]
+    },
+    "national_teams": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "players": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "competitions": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "coaches": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "referees": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "venues": {
+      "items": [],
+      "missing_reason": "sin_resultados"
+    },
+    "fixtures": {
+      "items": [
+        {
+          "id": 901,
+          "label": "Atlético Ejemplo v Deportivo Ficticio",
+          "sublabel": "Liga Ficticia",
+          "kickoff_at": "2026-11-23T20:00:00Z",
+          "home_team_id": 101,
+          "away_team_id": 103
+        }
+      ]
+    },
+    "news": {
+      "items": [],
+      "missing_reason": "no_entregado",
+      "expected_piece": "AD-G01"
+    }
+  },
+  "did_you_mean": {
+    "items": [],
+    "missing_reason": "sin_resultados"
+  }
+}

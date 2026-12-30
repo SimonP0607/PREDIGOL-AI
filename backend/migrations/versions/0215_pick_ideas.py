@@ -22,7 +22,7 @@ Additive only: seven new tables; the five that are kept, append-only by trigger 
 ``deploy/vps/db/grants.sql`` (the worker writes, the API reads). Downgrade drops them only while they are empty.
 
 Revision ID: 0215
-Revises: 0213
+Revises: 0214
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0215"
-down_revision = "0213"
+down_revision = "0214"
 branch_labels = None
 depends_on = None
 
