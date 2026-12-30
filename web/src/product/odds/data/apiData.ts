@@ -19,6 +19,7 @@ import type {
 } from "@/lib/api/v1/types_odds_explorer";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { followSet, type FollowSet } from "@/product/favorites/follow";
+import { useMyPlaces } from "@/product/houses/useMyPlaces";
 import type {
   BoardPages,
   BoardQuery,
@@ -51,6 +52,8 @@ export function boardParams(q: BoardQuery): OddsBoardQuery {
     line: q.line,
     sort: "competition",
     limit: q.limit,
+    // left out unless it is asked: the answer every reader shares stays the same one
+    ...(q.houses ? { houses: true } : {}),
   };
 }
 
@@ -118,4 +121,6 @@ export const API_ODDS_DATA: OddsData = {
     const favorites = useQuery({ ...live.favorites, enabled: reader });
     return useMemo(() => (reader ? followSet(favorites.data) : null), [reader, favorites.data]);
   },
+
+  usePlaces: useMyPlaces,
 };

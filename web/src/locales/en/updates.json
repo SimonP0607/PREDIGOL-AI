@@ -1,5 +1,9 @@
 {
   "items": {
+    "myPlaces": {
+      "title": "My bookmakers and markets",
+      "body": "Tick in Profile the bookmakers and markets where you play. From then on you see which matches they have, what they pay in Odds, whether a pick is worth it at yours and where you can put your whole parlay together. If another bookmaker pays more, we say so."
+    },
     "telegram": {
       "title": "PrediGol on Telegram",
       "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. Get your notices there and, with an active membership, join the group."
@@ -271,7 +275,8 @@
     "streaks": "See the streaks",
     "challenge": "Play today's",
     "pool": "Go to the score pool",
-    "telegram": "Connect Telegram"
+    "telegram": "Connect Telegram",
+    "houses": "Choose my bookmakers"
   },
   "older": "See earlier updates"
 }

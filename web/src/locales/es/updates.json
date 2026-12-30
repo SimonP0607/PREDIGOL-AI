@@ -1,5 +1,9 @@
 {
   "items": {
+    "myPlaces": {
+      "title": "Mis casas y mercados",
+      "body": "Marca en Perfil las casas y los mercados donde juegas. Desde ahí ves qué partidos tienen, lo que pagan en Cuotas, si un pick vale la pena en la tuya y en cuál puedes armar tu parlay completo. Si otra casa paga más, te lo decimos."
+    },
     "telegram": {
       "title": "PrediGol en Telegram",
       "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Recibe ahí tus avisos y, con la membresía activa, entra al grupo."
@@ -271,7 +275,8 @@
     "streaks": "Ver las rachas",
     "challenge": "Jugar el de hoy",
     "pool": "Ir a La polla",
-    "telegram": "Conectar Telegram"
+    "telegram": "Conectar Telegram",
+    "houses": "Elegir mis casas"
   },
   "older": "Ver novedades anteriores"
 }

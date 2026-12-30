@@ -38,7 +38,7 @@ import { present } from "@/lib/api/v1/types_intelligence";
 import type { MarketMarks } from "@/lib/api/v1/types_stats";
 import { Age, BooksTable } from "./MarketFold";
 import { PriceRow } from "./prices";
-import { MyBooksContext, myHouseOf } from "./myBooks";
+import { housesAt, MyBooksContext, myHouseOf } from "./myBooks";
 import { MoreButton } from "./ui";
 
 type Sides = { home: string; away: string };
@@ -76,6 +76,7 @@ function Rows({
 }) {
   // «Mis casas» (BE-132, P16): what the reader's houses pay beside each best price; nothing while FBI_MY_BOOKS is off
   const books = useContext(MyBooksContext);
+  const paid = rows.map((r) => (books ? housesAt(view, r, books) : []));
   return (
     <>
       {rows.map((r, n) => (
@@ -96,7 +97,7 @@ function Rows({
                 note={r.cells[i] ? <Age at={r.cells[i]?.capturedAt} /> : null}
                 prob={probs(c.selection, r.line)}
                 mine={
-                  books ? myHouseOf(toNumber(r.cells[i]?.odds), r.houses?.[i], books.mine) : null
+                  books ? myHouseOf(toNumber(r.cells[i]?.odds), paid[n]?.[i], books.mine) : null
                 }
               />
             ))}

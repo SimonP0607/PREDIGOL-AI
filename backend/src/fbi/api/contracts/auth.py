@@ -82,7 +82,7 @@ class Me(Contract):
     welcome_due: bool = Field(default=False, description="The account still owes its welcome (plan UX, A13; FBI_ONBOARDING): "
                                                          "the page opens /welcome after the consents. Readers only, once.")
     welcome_steps: list[str] = Field(default_factory=list, description="football (the favourites) and, for a new account, "
-                                                                       "about («Qué es PrediGol»).")
+                                                                       "houses («Mis casas y mercados») and about («Qué es PrediGol»).")
     hints_seen: list[str] = Field(default_factory=list, description="The first-visit hints the reader dismissed (picks, match, "
                                                                     "parlay, my_picks): never shown again.")
     guides: list[GuideState] = Field(default_factory=list, description="What the reader has seen of the welcome tour and of "

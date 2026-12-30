@@ -73,8 +73,8 @@ export function OddsFilterSheet({
   onDraft: (q: string) => void;
   onChange: (patch: Partial<OddsState>) => void;
   onReset: () => void;
-  /** The ones that pay the most for something of what is on show. */
-  bookmakers: ReadonlyArray<{ key: string; label: string }>;
+  /** The ones that pay the most for something of what is on show; null: it is not asked («Las mías»). */
+  bookmakers: ReadonlyArray<{ key: string; label: string }> | null;
   /** The reader's teams and leagues are known. */
   follow: boolean;
   /** How many matches are left; none while they load. */
@@ -116,18 +116,20 @@ export function OddsFilterSheet({
           />
         </div>
       </SheetField>
-      <SheetField label={t("oddspage.filters.bookmaker")}>
-        <FacetPicker<string>
-          label={t("oddspage.filters.bookmaker")}
-          anyLabel={t("oddspage.filters.anyBookmaker")}
-          emptyText={t("oddspage.filters.anyBookmaker")}
-          value={state.bookmaker === null ? null : String(state.bookmaker)}
-          options={bookmakers}
-          onChange={(b) => onChange({ bookmaker: b === null ? null : Number(b) })}
-          icon={<BookOpen />}
-          testId="odds-bookmaker"
-        />
-      </SheetField>
+      {bookmakers ? (
+        <SheetField label={t("oddspage.filters.bookmaker")}>
+          <FacetPicker<string>
+            label={t("oddspage.filters.bookmaker")}
+            anyLabel={t("oddspage.filters.anyBookmaker")}
+            emptyText={t("oddspage.filters.anyBookmaker")}
+            value={state.bookmaker === null ? null : String(state.bookmaker)}
+            options={bookmakers}
+            onChange={(b) => onChange({ bookmaker: b === null ? null : Number(b) })}
+            icon={<BookOpen />}
+            testId="odds-bookmaker"
+          />
+        </SheetField>
+      ) : null}
       <SheetField label={t("oddspage.filters.range")}>
         <div
           role="group"

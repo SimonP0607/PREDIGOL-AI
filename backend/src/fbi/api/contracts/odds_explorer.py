@@ -22,6 +22,7 @@ from typing import Literal
 from pydantic import Field
 
 from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract
+from fbi.api.contracts.exchanges import ExchangeKey
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 
 Subject = Literal["match", "home", "away", "player", "keeper"]
@@ -92,6 +93,25 @@ class OddsSelectionPrice(Contract):
                                         "current and not started.")
 
 
+class OddsBookPrices(Contract):
+    bookmaker_id: int
+    odds: list[Decimal | None] = Field(description="This bookmaker's price of each selection of the line, in the order of "
+                                                   "``selections``; null where it does not quote one.")
+
+
+class OddsExchange(Contract):
+    """A prediction market or a betting exchange (IA-603): where people trade with each other, beside the houses and apart from them."""
+
+    key: ExchangeKey
+    name: str
+
+
+class OddsExchangePrices(Contract):
+    exchange: ExchangeKey
+    odds: list[Decimal | None] = Field(description="What each selection of the line pays there after the exchange's fee, in the order of "
+                                                   "``selections``; null where it has none. Never part of ``best_odds``.")
+
+
 class OddsBoardRow(Contract):
     fixture_id: int
     kickoff_at: datetime
@@ -106,6 +126,10 @@ class OddsBoardRow(Contract):
                                              "have been read again since they were first fetched.")
     provider_update_at: datetime | None = Field(description="The provider's own update stamp of that body.")
     state: RowState
+    books: list[OddsBookPrices] | None = Field(default=None, description="With ``houses=true`` (UX-568): every bookmaker's price of the line shown, "
+                                                                         "by id. Null when it was not asked for.")
+    exchanges: list[OddsExchangePrices] | None = Field(default=None, description="With ``houses=true``: the same line at Kalshi, Polymarket and Smarkets, "
+                                                                                "the prices worth telling of a reading that is not late.")
 
 
 class OddsBookmaker(Contract):
@@ -128,13 +152,8 @@ class OddsBoardPage(Contract):
     next_cursor: str | None = Field(description="Pass back as ``cursor`` for the next page; null on the last one. Opaque.")
     competitions: list[OddsCompetition] = Field(description="The competitions of the rows (a dictionary).")
     bookmakers: list[OddsBookmaker] = Field(description="The bookmakers the rows name (a dictionary).")
+    exchanges: list[OddsExchange] = Field(default_factory=list, description="With ``houses=true``: the markets the rows name (a dictionary).")
     generated_at: datetime
-
-
-class OddsBookPrices(Contract):
-    bookmaker_id: int
-    odds: list[Decimal | None] = Field(description="This bookmaker's price of each selection of the line, in the order of "
-                                                   "``selections``; null where it does not quote one.")
 
 
 class OddsBookLine(Contract):

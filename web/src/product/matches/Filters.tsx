@@ -11,6 +11,7 @@ import {
   Crown,
   Search,
   Star,
+  Store,
   Trophy,
   X,
 } from "lucide-react";
@@ -295,7 +296,7 @@ function Chip({
 }
 
 /**
- * The row of chips under the days (UX-508): every match, the reader's own, what is in play, what has a pick, what is to come and what is
+ * The row of chips under the days (UX-508): every match, the ones their houses have, the reader's own, what is in play, what has a pick, what is to come and what is
  * over - only the ones that have something that day. A day with nothing to tell apart (tomorrow, for a reader without favourites) has no
  * row. Every chip that is on narrows the list; «Todos» takes them all off, and a second tap takes one off.
  */
@@ -305,11 +306,14 @@ export function StatusChips({
   total,
   mine,
   scope,
+  houses,
+  onlyHouses,
   picks,
   onlyPick,
   expected,
   onAll,
   onMine,
+  onHouses,
   onStatus,
   onPick,
 }: {
@@ -321,6 +325,9 @@ export function StatusChips({
   /** The reader's own among them; null for who has chosen no favourites. */
   mine: number | null;
   scope: Scope;
+  /** The matches that some house or market of the reader has (UX-568); null for who has chosen none, or a day that is over. */
+  houses: number | null;
+  onlyHouses: boolean;
   /** The matches whose Picks tab shows a pick («Con pick», lámina P01). */
   picks: number;
   onlyPick: boolean;
@@ -328,6 +335,7 @@ export function StatusChips({
   expected: boolean;
   onAll: () => void;
   onMine: () => void;
+  onHouses: () => void;
   onStatus: (status: StatusFilter) => void;
   onPick: () => void;
 }) {
@@ -338,8 +346,10 @@ export function StatusChips({
   const several = counts === null || STATES.filter((s) => counts[s] > 0).length > 1;
   const states = STATES.filter((s) => status === s || (has(s) && (several || s === "live")));
   const withPicks = onlyPick || picks > 0;
-  if (counts === null && !expected && mine === null) return null;
-  if (counts !== null && states.length === 0 && mine === null && !withPicks) return null;
+  const withHouses = houses !== null && (onlyHouses || counts === null || houses > 0);
+  if (counts === null && !expected && mine === null && !withHouses) return null;
+  if (counts !== null && states.length === 0 && mine === null && !withPicks && !withHouses)
+    return null;
   const chip = (s: (typeof STATES)[number]) =>
     states.includes(s) ? (
       <Chip
@@ -370,13 +380,24 @@ export function StatusChips({
       data-guide="matches-status"
     >
       <Chip
-        on={status === "all" && scope === "all" && !onlyPick}
+        on={status === "all" && scope === "all" && !onlyPick && !onlyHouses}
         count={counts ? total : null}
         onClick={onAll}
         testId="matches-all"
       >
         {statusLabel("all")}
       </Chip>
+      {withHouses ? (
+        <Chip
+          on={onlyHouses}
+          count={counts ? houses : null}
+          onClick={onHouses}
+          testId="matches-houses"
+          icon={<Store aria-hidden className="h-3.5 w-3.5" />}
+        >
+          {t("matches.status.houses")}
+        </Chip>
+      ) : null}
       {mine === null ? null : (
         <Chip
           on={scope === "mine"}

@@ -183,6 +183,8 @@ describe("the welcome and the hints", () => {
       "football",
       "about",
     ]);
+    const whole = ["football", "houses", "about"];
+    expect(welcomeSteps(me({ welcome_steps: whole }))).toEqual(whole as never);
     expect(welcomeSteps(me({ welcome_steps: ["football"] }))).toEqual(["football"]);
     expect(welcomeSteps(me({ welcome_steps: ["nonsense"] }))).toEqual(["football"]);
     expect(welcomeSteps(null)).toEqual(["football"]);

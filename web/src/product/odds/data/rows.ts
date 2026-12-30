@@ -51,6 +51,27 @@ export function priceMap(rows: readonly OddsBoardRow[]): Map<string, number> {
   return out;
 }
 
+/** One board's prices at its last update. `board` null: the answer before, still on screen while the one asked for comes. */
+export interface BoardPrices {
+  board: string | null;
+  at: number;
+  prices: ReadonlyMap<string, number>;
+}
+
+/**
+ * What an update leaves: the prices to compare the next one with, and the ones that moved (null: nothing to say again). Another board starts
+ * afresh, and what stays on screen meanwhile is nobody's: with it as «Las mías»' own, every price read as moved when theirs came (UX-568).
+ */
+export function afterUpdate(
+  held: BoardPrices | null,
+  next: BoardPrices,
+): { held: BoardPrices | null; moves: ReadonlyMap<string, Move> | null } {
+  if (next.board === null) return { held: null, moves: new Map() };
+  if (held?.board !== next.board) return { held: next, moves: new Map() };
+  if (next.at <= held.at) return { held, moves: null };
+  return { held: next, moves: priceMoves(held.prices, next.prices) };
+}
+
 /** The prices that moved between two updates (a price new to the board did not move). */
 export function priceMoves(
   before: ReadonlyMap<string, number>,

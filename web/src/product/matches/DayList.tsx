@@ -19,12 +19,14 @@ import { rememberOpened } from "./backToList";
 import { CompetitionSection, type Joined } from "./CompetitionSection";
 import type { CompetitionGroup, MatchItem } from "./model";
 import { limitOf, openByDefault, secondColumn } from "./open";
-import { keepSizes, keptSizes } from "./sectionSize";
+import { keepSizes, keptSizes, type RowPlaces } from "./sectionSize";
 
 /** What the list shows: the competitions, whose they are and whether it is the whole day or what a search or a filter found. */
 export interface DayListView {
   groups: CompetitionGroup[];
   follow: FollowSet | null;
+  /** Which of the reader's houses and markets have each match (UX-568). */
+  places: RowPlaces;
   /** The whole day: the big competitions and the reader's own come open and the rest closed. A search or a filter opens every one. */
   whole: boolean;
   /** The day and its filters: coming back to the same ones, the list has the heights it had. */
@@ -62,7 +64,7 @@ export const DayList = memo(function DayList({
   /** Another list is being prepared: this one dims if it takes a moment. */
   behind?: boolean;
 }) {
-  const { groups, follow, whole, key } = view;
+  const { groups, follow, places, whole, key } = view;
   const rowWhy = useMemo(() => (follow ? rowWhyOf(follow) : undefined), [follow]);
   const byItself = useMemo(() => openByDefault(groups, ownGroup(follow)), [groups, follow]);
   const second = useMemo(
@@ -115,6 +117,7 @@ export const DayList = memo(function DayList({
         onToggle={onToggle}
         onStar={onStar}
         rowWhy={follow && !follow.leagues.has(g.id) ? rowWhy : undefined}
+        places={places}
         limit={limited(g) ? limitOf(g) : undefined}
         kept={kept.get(g.id)}
       />

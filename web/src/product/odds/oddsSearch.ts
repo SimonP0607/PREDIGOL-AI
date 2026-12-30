@@ -13,6 +13,7 @@ export const ODDS_SEARCH_KEYS = [
   "sort",
   "q",
   "mine",
+  "casas",
   "bk",
   "min",
   "max",
@@ -21,7 +22,7 @@ export const ODDS_SEARCH_KEYS = [
 export type OddsSearchKey = (typeof ODDS_SEARCH_KEYS)[number];
 export type OddsSearch = Partial<Record<OddsSearchKey, string | number>>;
 
-const NUMERIC: ReadonlySet<string> = new Set(["l", "mine", "bk", "min", "max"]);
+const NUMERIC: ReadonlySet<string> = new Set(["l", "mine", "casas", "bk", "min", "max"]);
 const MAX_TEXT = 120;
 
 function value(key: string, v: unknown): string | number | null {

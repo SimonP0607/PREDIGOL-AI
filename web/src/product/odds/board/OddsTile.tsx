@@ -47,8 +47,18 @@ export function OddsTile({
   className?: string | undefined;
 }) {
   const bookmaker = price ? (env.bookmakers.get(price.bookmaker_id) ?? "—") : null;
-  const leg = price ? oddsLeg(cell.info, cell.period, cell.row, price, bookmaker) : null;
-  const parlay = useParlayLeg(leg, null, { outlier: price?.outlier });
+  // «Mi parlay» takes the best of all, from «Las mías» too: which of the reader's can hold the whole parlay is said there (UX-568)
+  const taken = price?.of_all ?? price;
+  const leg = taken
+    ? oddsLeg(
+        cell.info,
+        cell.period,
+        cell.row,
+        taken,
+        env.bookmakers.get(taken.bookmaker_id) ?? "—",
+      )
+    : null;
+  const parlay = useParlayLeg(leg, null, { outlier: taken?.outlier });
   if (!price)
     return (
       <span
@@ -63,7 +73,8 @@ export function OddsTile({
         <span aria-hidden>—</span>
       </span>
     );
-  const block = priceBlock(cell.info, cell.period, cell.row, price, env.now);
+  const block = priceBlock(cell.info, cell.period, cell.row, taken ?? price, env.now);
+  const mine = price.of_all !== undefined;
   const tappable = parlay !== null && (parlay.inSlip || (block === null && parlay.block === null));
   const inSlip = !!parlay?.inSlip;
   const move = env.moves.get(priceKey(cell.row, price));
@@ -81,9 +92,11 @@ export function OddsTile({
           "max-[309px]:grid max-[309px]:grid-cols-[1fr_auto_1fr] max-[309px]:gap-2 max-[309px]:px-2.5",
         inSlip
           ? "border-gold bg-gold text-gold-foreground"
-          : tappable
-            ? "border-border bg-elevated/50 hover:border-border-strong hover:bg-elevated"
-            : "border-dashed border-border",
+          : mine && tappable
+            ? "border-primary/45 bg-primary-soft hover:border-primary"
+            : tappable
+              ? "border-border bg-elevated/50 hover:border-border-strong hover:bg-elevated"
+              : "border-dashed border-border",
         // at 60 % the bookmaker's name read at 3.2:1 (UX-438)
         (cell.row.state === "stale" || price.outlier) && !inSlip && "opacity-80",
       )}
@@ -117,7 +130,7 @@ export function OddsTile({
           // «Marathonbet» fills a narrow column edge to edge
           label === "none" && (bookmaker?.length ?? 0) > 10 && "tracking-tighter",
           label === "narrow" && "max-[309px]:text-right",
-          inSlip ? "" : "text-muted-foreground",
+          inSlip ? "" : mine ? "text-primary" : "text-muted-foreground",
         )}
       >
         {bookmaker}

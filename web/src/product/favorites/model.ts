@@ -24,8 +24,6 @@ export interface Choice {
   markets: FollowedMarketKey[];
   /** Markets of a match's catalogue, by the catalogue's own key (CUOTAS, BE-025): apart from the five classic `markets`. */
   catalog: string[];
-  /** «Mis casas» (BE-132): only while FBI_MY_BOOKS is on and the profile edits them (`withBooks`); left out of every other save. */
-  books?: BookmakerBadge[];
 }
 
 export interface Limits {
@@ -34,8 +32,6 @@ export interface Limits {
   players: number;
   markets: number;
   catalog: number;
-  /** «Mis casas»: 10 (`max_bookmakers`). */
-  books?: number;
 }
 
 /** The API's own limits (fbi/customer/favorites.py) while its answer is not here yet. */
@@ -93,26 +89,8 @@ export function limitsOf(view: FavoritesView | undefined): Limits {
         players: view.max_players ?? DEFAULT_LIMITS.players,
         markets: view.max_markets ?? DEFAULT_LIMITS.markets,
         catalog: view.max_catalog_markets ?? DEFAULT_LIMITS.catalog,
-        ...(view.max_bookmakers !== undefined ? { books: view.max_bookmakers } : {}),
       }
     : DEFAULT_LIMITS;
-}
-
-/** The API's limit of «Mis casas» while its answer is not here yet. */
-export const MAX_BOOKS = 10;
-
-/** The profile edits the reader's houses too (FBI_MY_BOOKS on): the choice carries them, in the order kept. */
-export function withBooks(choice: Choice, view: FavoritesView): Choice {
-  return { ...choice, books: [...(view.bookmakers ?? [])] };
-}
-
-/** Adds the house (at the end) or takes it away; at the limit nothing is added. */
-export function toggleBook(choice: Choice, book: BookmakerBadge, limits: Limits): Choice {
-  const books = choice.books ?? [];
-  const max = limits.books ?? MAX_BOOKS;
-  if (books.some((b) => b.id === book.id))
-    return { ...choice, books: books.filter((b) => b.id !== book.id) };
-  return { ...choice, books: books.length >= max ? [...books] : [...books, book] };
 }
 
 function toggle<T extends { id: number }>(list: readonly T[], item: T, max: number): T[] {
@@ -228,7 +206,6 @@ export function bodyOf(choice: Choice): {
   players: number[];
   markets: FollowedMarketKey[];
   catalog_markets: string[];
-  bookmakers?: number[];
 } {
   return {
     leagues: choice.leagues.map((l) => l.id),
@@ -236,8 +213,7 @@ export function bodyOf(choice: Choice): {
     players: choice.players.map((p) => p.id),
     markets: [...choice.markets],
     catalog_markets: [...choice.catalog],
-    // left out unless the profile edited them: every other save keeps the reader's houses as they are (BE-132)
-    ...(choice.books ? { bookmakers: choice.books.map((b) => b.id) } : {}),
+    // the houses and the markets where people trade are left out: a save without them keeps the reader's as they are (BE-132, UX-568)
   };
 }
 

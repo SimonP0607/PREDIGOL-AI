@@ -5,7 +5,7 @@
  * catalogue market the server takes in Mi parlay (plan EA, EA-503) is chosen the same way, saying what it settles with; any
  * other market of the catalogue is shown only.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -22,9 +22,20 @@ import {
   type ViewRow,
 } from "./marketCatalog";
 import type { MatchExchanges } from "@/lib/api/v1/types_exchanges";
+import {
+  GroupHeading,
+  OWN_GROUND,
+  OwnHeading,
+  OwnName,
+  TopMark,
+  restHeading,
+} from "@/product/houses/OwnRows";
+import { apart, topOf } from "@/product/houses/places";
 import { ExchangeNote, ExchangeRows } from "@/product/odds/ExchangeRows";
 import { exchangeRows } from "@/product/odds/data/exchanges";
+import { t as exchangeText } from "@/product/odds/exchangesText";
 import { taxOf } from "./marketLink";
+import { MyBooksContext } from "./myBooks";
 import { PriceInline, PriceTile } from "./prices";
 import { MoreButton } from "./ui";
 
@@ -184,13 +195,32 @@ const COLUMNS_THAT_FIT = 3;
 const SELECT =
   "numeric h-8 min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-3";
 
-/** A house's price: the figure, how it moved and how old it is. */
-function BookCell({ cell }: { cell: BookLine["cells"][number] }) {
+/**
+ * A house's price: the figure, how it moved and how old it is. `top`: the best of the reader's own; beside theirs (`own`) the best of all goes
+ * in a ring, as in Cuotas: in green too, a column had two best ones (UX-568).
+ */
+function BookCell({
+  cell,
+  top = false,
+  own = false,
+}: {
+  cell: BookLine["cells"][number];
+  top?: boolean;
+  own?: boolean;
+}) {
   if (!cell) return <span className="text-subtle-foreground">—</span>;
   return (
     <span className="inline-flex flex-col items-end">
-      <span className={cn("numeric", cell.best && "font-bold text-primary")}>
+      <span
+        className={cn(
+          "numeric",
+          (cell.best || top) && "font-bold",
+          (top || (cell.best && !own)) && "text-primary",
+          cell.best && own && "-mr-1 rounded px-1 ring-1 ring-primary/60",
+        )}
+      >
         {formatOdds(cell.odds)}
+        <TopMark best={cell.best} top={top} />
       </span>
       {cell.firstSeen ? <Moved now={cell.odds} first={cell.firstSeen} /> : null}
       {cell.since ? (
@@ -224,6 +254,25 @@ export function BooksTable({
     : table;
   const tax = taxOf(view);
   const others = tax ? exchangeRows(exchanges, { ...tax, line: row?.line ?? null }, columns) : [];
+  // the reader's houses and markets first (UX-568): the row's houses say the number of each name
+  const places = useContext(MyBooksContext)?.places ?? null;
+  const ids = new Map((row?.houses ?? []).flatMap((h) => (h ?? []).map((x) => [x.name, x.id])));
+  const split = apart(places, lines, others, (r, my) => my.ids.get(ids.get(r.bookmaker) ?? 0));
+  const own = split.own.map((l) => ({
+    key: l.place.key,
+    name: l.place.name,
+    kind: l.market?.kind ?? null,
+    cells: columns.map((_, i): BookLine["cells"][number] => {
+      if (l.house !== null) return l.house.cells[from + i] ?? null;
+      const odds = l.market.cells[i] ?? null;
+      return odds === null ? null : { odds, since: null, firstSeen: null, best: false };
+    }),
+  }));
+  const tops = topOf(
+    own.map((r) => r.cells.map((c) => c?.odds ?? null)),
+    columns.length,
+  );
+  const head = "max-w-[9rem] break-words px-2 py-1.5 text-left font-normal";
   return (
     <div className="mt-2 space-y-2" data-testid="books-panel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
@@ -260,15 +309,20 @@ export function BooksTable({
           </label>
         ) : null}
       </div>
-      <div className="relative overflow-x-auto">
+      {/* the ground of the reader's rows goes a little past the words, which stay in line with the rest of the card */}
+      <div className="relative -mx-2 overflow-x-auto">
         <table className="w-full min-w-0 text-xs">
           <thead>
             <tr className="text-caption text-subtle-foreground">
-              <th scope="col" className="pb-1 pr-2 text-left font-medium">
+              <th scope="col" className="px-2 pb-1 text-left font-medium">
                 {t("match.books.bookmaker")}
               </th>
               {columns.map((c) => (
-                <th key={c.selection} scope="col" className="pb-1 pl-2 text-right font-medium">
+                <th
+                  key={c.selection}
+                  scope="col"
+                  className="pb-1 pl-2 text-right font-medium last:pr-2"
+                >
                   <span className="block break-words leading-tight">
                     {many ? optionLabel(view, c, row?.line ?? null) : c.label}
                   </span>
@@ -276,28 +330,54 @@ export function BooksTable({
               ))}
             </tr>
           </thead>
+          {places ? (
+            <tbody className="divide-y divide-border/50" data-testid="books-own">
+              <OwnHeading columns={columns.length + 1} className={head} none={own.length === 0} />
+              {own.map((r) => (
+                <tr key={r.key} className={OWN_GROUND}>
+                  <th scope="row" className={head}>
+                    <OwnName
+                      name={r.name}
+                      kind={r.kind ? exchangeText(`exchanges.kind.${r.kind}`) : null}
+                    />
+                  </th>
+                  {columns.map((c, i) => (
+                    <td key={c.selection} className="py-1.5 pl-2 text-right last:pr-2">
+                      <BookCell
+                        cell={r.cells[i] ?? null}
+                        top={(toNumber(r.cells[i]?.odds) ?? 0) === tops[i]}
+                        own
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ) : null}
           <tbody className="divide-y divide-border/50">
-            {lines.map((r) => (
+            {places && split.houses.length > 0 ? (
+              <GroupHeading columns={columns.length + 1} className={head}>
+                {restHeading()}
+              </GroupHeading>
+            ) : null}
+            {split.houses.map((r) => (
               <tr key={r.bookmaker}>
-                <th
-                  scope="row"
-                  className="max-w-[9rem] break-words py-1.5 pr-2 text-left font-normal"
-                >
+                <th scope="row" className={head}>
                   {r.bookmaker}
                 </th>
                 {columns.map((c, i) => (
-                  <td key={c.selection} className="py-1.5 pl-2 text-right">
-                    <BookCell cell={r.cells[from + i] ?? null} />
+                  <td key={c.selection} className="py-1.5 pl-2 text-right last:pr-2">
+                    <BookCell cell={r.cells[from + i] ?? null} own={places !== null} />
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
           <ExchangeRows
-            rows={others}
+            rows={split.markets}
             columns={columns.length + 1}
-            head="max-w-[9rem] break-words py-1.5 pr-2 text-left font-normal"
-            cell="py-1.5 pl-2 text-right"
+            head={head}
+            cell="py-1.5 pl-2 text-right last:pr-2"
           />
         </table>
       </div>

@@ -36,6 +36,12 @@ describe("the height of a competition that is not drawn yet", () => {
     expect(sectionSize([row({ pick: true })], on)).toBe(45 + 67 + 24);
   });
 
+  test("and another with the reader's houses that have it", () => {
+    const places = new Map([[1, []]]);
+    expect(sectionSize([row(), row({ pick: true })], on, places)).toBe(45 + 2 * 67 + 24 + 2 * 24);
+    expect(sizeStyle([row()], on, undefined, places)).toEqual({ "--size": "136px" } as never);
+  });
+
   test("the class reads the height, and the one it had when there is one", () => {
     expect(sizeStyle([row()], on, undefined)).toEqual({ "--size": "112px" } as never);
     expect(sizeStyle([row()], on, 301)).toEqual({ "--size": "301px" } as never);

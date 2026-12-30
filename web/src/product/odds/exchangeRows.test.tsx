@@ -12,6 +12,8 @@ import { setLocale } from "@/lib/i18n";
 import type { MatchExchanges } from "@/lib/api/v1/types_exchanges";
 import { BooksTable } from "@/product/match/MarketFold";
 import type { MarketView } from "@/product/match/marketCatalog";
+import { idsOf, housesAt, MyBooksContext } from "@/product/match/myBooks";
+import { placesOf } from "@/product/houses/places";
 import { useExchanges } from "./ExchangeRows";
 import en from "@/locales/en/exchanges.json";
 import es from "@/locales/es/exchanges.json";
@@ -171,5 +173,108 @@ describe("the exchanges under the houses", () => {
     const own = after(page(table));
     expect(own).toContain("Where people bet with each other");
     expect(own).toContain("In Colombia, use only sites licensed by Coljuegos.");
+  });
+});
+
+describe("the reader's houses and markets first (UX-568)", () => {
+  const house = (name: string, home: string, draw: string, best = [false, false]) => ({
+    bookmaker: name,
+    cells: [
+      { odds: home, since: null, firstSeen: null, best: best[0]! },
+      { odds: draw, since: null, firstSeen: null, best: best[1]! },
+      null,
+    ],
+  });
+  const at = (odds: [number, number, string][]) =>
+    odds.map(([id, o, name]) => ({ id, odds: o, name }));
+  const view: MarketView = {
+    ...VIEW,
+    rows: [
+      {
+        ...VIEW.rows[0]!,
+        books: [
+          house("Bet365", "2.05", "3.30", [false, true]),
+          house("Betano", "2.01", "3.20"),
+          house("Pinnacle", "2.08", "3.25", [true, false]),
+        ],
+        houses: [
+          at([
+            [1, 2.05, "Bet365"],
+            [2, 2.01, "Betano"],
+            [3, 2.08, "Pinnacle"],
+          ]),
+          at([
+            [1, 3.3, "Bet365"],
+            [2, 3.2, "Betano"],
+            [3, 3.25, "Pinnacle"],
+          ]),
+          null,
+        ],
+      },
+    ],
+    books: 3,
+  };
+  const badge = (id: number, name: string) => ({ id, provider_id: 100 + id, name, recent: true });
+  const books = (houses: [number, string][], kalshi: boolean, exchanges = answer()) => {
+    const places = placesOf({
+      bookmakers: houses.map(([id, name]) => badge(id, name)),
+      exchanges: kalshi ? [{ key: "kalshi", name: "Kalshi", kind: "prediction" }] : [],
+    })!;
+    return { places, mine: idsOf(places), only: false, exchanges };
+  };
+  const table = (of: ReturnType<typeof books>) =>
+    renderToStaticMarkup(
+      <MyBooksContext.Provider value={of}>
+        <BooksTable view={view} exchanges={answer()} />
+      </MyBooksContext.Provider>,
+    );
+  /** What each row is called: its first words, past its star. */
+  const names = (html: string) =>
+    html
+      .split('<th scope="row')
+      .slice(1)
+      .map((th) =>
+        th
+          .split("<")
+          .map((part) => part.slice(part.indexOf(">") + 1))
+          .find((text) => text !== ""),
+      );
+
+  test("theirs in their order, the market among them; under them the rest, and the other markets apart", () => {
+    const html = table(books([[2, "Betano"]], true));
+    expect(names(html)).toEqual([
+      "Las tuyas",
+      "Betano",
+      "Kalshi",
+      "Las demás",
+      "Bet365",
+      "Pinnacle",
+      "Donde la gente apuesta entre sí",
+      "Smarkets",
+    ]);
+    // the best of theirs in green, the best of all in a ring: one mark each, and each says what it is
+    const [own = "", rest = ""] = html.split("Las demás");
+    expect(own.match(/font-bold text-primary/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(rest).toContain('ring-primary/60">2,08');
+    expect(rest).toContain('ring-primary/60">3,30');
+    expect(rest).not.toContain("font-bold text-primary");
+    expect(own).toContain("(la mejor de las tuyas)");
+    expect(rest).toContain("(la más alta entre las casas)");
+  });
+
+  test("none of theirs has it: it is said, and the rest are there", () => {
+    const html = table(books([[9, "Otra"]], false));
+    expect(names(html).slice(0, 3)).toEqual(["Las tuyas", "Las demás", "Bet365"]);
+    expect(html).toContain("Ninguna tiene cuota aquí.");
+  });
+
+  test("a price of the list: what their market pays counts with what their houses pay", () => {
+    const at = housesAt(view, view.rows[0]!, books([[2, "Betano"]], true));
+    expect(at[0]?.map((h) => h.name)).toEqual(["Bet365", "Betano", "Pinnacle", "Kalshi"]);
+    expect(at[0]?.at(-1)?.id).toBeLessThan(0);
+    // a market that is not theirs is not named, and without theirs nothing changes
+    expect(housesAt(view, view.rows[0]!, books([[2, "Betano"]], false))).toBe(
+      view.rows[0]!.houses!,
+    );
   });
 });

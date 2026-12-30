@@ -12,6 +12,12 @@
       "skip": "Saltar",
       "skipHelp": "Si saltas, quedan las sugeridas para Colombia. Las cambias cuando quieras en tu perfil."
     },
+    "houses": {
+      "title": "¿Dónde juegas?",
+      "intro": "Marca tus casas y mercados y verás sus cuotas en toda la página. Si no juegas, sáltalo.",
+      "next": "Seguir",
+      "enter": "Entrar a PrediGol"
+    },
     "about": {
       "title": "Qué es PrediGol",
       "analysis": "Nuestro pronóstico, cómo llega cada equipo y lo que se juega.",

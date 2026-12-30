@@ -153,8 +153,8 @@ def code(r: Any) -> str:
 def test_the_options_are_the_houses_with_a_recent_closing_price_by_name_with_both_ids(fresh: World) -> None:
     body = client(READER).get("/api/v1/me/favorites/options").json()
     assert mine(body["bookmakers"], fresh) == [
-        {"id": fresh.houses["dos"], "provider_id": fresh.providers["dos"], "name": "Casa Dos", "recent": True},
-        {"id": fresh.houses["uno"], "provider_id": fresh.providers["uno"], "name": "Casa Uno", "recent": True}], (
+        {"id": fresh.houses["dos"], "provider_id": fresh.providers["dos"], "name": "Casa Dos", "recent": True, "licensed": False},
+        {"id": fresh.houses["uno"], "provider_id": fresh.providers["uno"], "name": "Casa Uno", "recent": True, "licensed": False}], (
         "by name; the house priced forty days ago and the one never priced are not offered")
     names = [b["name"] for b in body["bookmakers"]]
     assert names == sorted(names, key=str.lower)

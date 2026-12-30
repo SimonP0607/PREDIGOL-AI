@@ -158,9 +158,10 @@ def test_the_welcome_is_owed_to_readers_only_once_and_never_with_the_switch_off(
 
 
 def test_a_new_account_sees_the_whole_welcome_an_older_one_the_favourites_alone() -> None:
-    assert favorites.welcome_steps(conn([(True,)]), 1) == ("football", "about")
-    assert favorites.welcome_steps(conn([(False,)]), 1) == ("football",)
-    assert favorites.welcome_steps(conn([]), 1) == ("football",)
+    assert favorites.welcome_steps(conn([(True,)]), 1, houses=False) == ("football", "about")
+    assert favorites.welcome_steps(conn([(True,)]), 1, houses=True) == ("football", "houses", "about"), "and where they play (UX-568)"
+    for known in ([(False,)], []):
+        assert favorites.welcome_steps(conn(known), 1, houses=True) == ("football",)
 
 
 def match(home: tuple[int, str], away: tuple[int, str], league: tuple[int, str]) -> TodayMatch:

@@ -4,7 +4,7 @@ import type { SlipLeg } from "@/product/records/model";
 import { SlipContext } from "@/product/records/slipContext";
 import { slipAnnouncement } from "../data/legs";
 import type { BoardPages, OddsBoardRow } from "../data/model";
-import { priceMap, priceMoves, type Move } from "../data/rows";
+import { afterUpdate, priceMap, type BoardPrices, type Move } from "../data/rows";
 
 export interface PriceMoves {
   /** The prices that changed in the last update: their arrow stays until the next one. */
@@ -17,25 +17,20 @@ const NO_MOVES: PriceMoves = { moves: new Map(), version: 0 };
 
 /**
  * Which prices moved between two updates of the SAME markets of the same day (`board`). Another board starts afresh: a draw-no-bet «Home»
- * is not the «Home» of who wins.
+ * is not the «Home» of who wins. `board` null: what is on screen is the answer before, while the one asked for comes.
  */
 export function usePriceMoves(
   rows: readonly OddsBoardRow[],
-  board: string,
+  board: string | null,
   updatedAt: number,
 ): PriceMoves {
-  const held = useRef<{ board: string; at: number; prices: Map<string, number> } | null>(null);
+  const held = useRef<BoardPrices | null>(null);
   const [state, setState] = useState<PriceMoves>(NO_MOVES);
   useEffect(() => {
-    const prices = priceMap(rows);
-    const before = held.current;
-    if (before && before.board === board && updatedAt <= before.at) return;
-    held.current = { board, at: updatedAt, prices };
-    if (!before || before.board !== board) {
-      setState((s) => (s.moves.size ? { moves: new Map(), version: s.version } : s));
-      return;
-    }
-    const moves = priceMoves(before.prices, prices);
+    const now = afterUpdate(held.current, { board, at: updatedAt, prices: priceMap(rows) });
+    held.current = now.held;
+    const moves = now.moves;
+    if (moves === null) return;
     setState((s) =>
       moves.size ? { moves, version: s.version + 1 } : s.moves.size ? { ...s, moves } : s,
     );

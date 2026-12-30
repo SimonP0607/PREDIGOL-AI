@@ -32,6 +32,25 @@
     "more": "More markets",
     "moreShort": "More"
   },
+  "mine": {
+    "label": "Whose odds",
+    "all": "All bookmakers",
+    "mine": "Mine",
+    "choose": "Choose your bookmakers",
+    "subtitle_one": "What {names} pays",
+    "subtitle_other": "What {names} pay",
+    "best": "No other bookmaker pays more",
+    "better": "Best on {sel}: {odds} at {bookmaker}",
+    "also": "{sel}: {odds} at {bookmaker}",
+    "more": "and {count} more",
+    "notHere": "None of yours has this market.",
+    "notYours": "Not at yours",
+    "outside_one": "{count} match is not at yours.",
+    "outside_other": "{count} matches are not at yours.",
+    "seeAll": "See all bookmakers",
+    "emptyTitle": "None of these matches is at yours",
+    "emptyBody": "Your bookmakers do not have their odds yet, or do not offer this market."
+  },
   "picker": {
     "body": "Choose the one to see for every match.",
     "search": "Find a market",
@@ -101,7 +120,6 @@
   "compare": {
     "open": "Compare the {count} bookmakers",
     "region": "What each bookmaker pays: {market}",
-    "best": "(the highest)",
     "margin": "Margin",
     "fair": "Fair price",
     "marginHelp": "Margin: of every 100 staked, what the bookmaker keeps.",
@@ -155,6 +173,7 @@
     "bookmaker": "Bookmaker",
     "sr_one": "{selection}: {odds} at {bookmaker}, the only bookmaker offering it.",
     "sr_other": "{selection}: {odds} at {bookmaker}, the highest among {count} bookmakers.",
+    "srMine": "{selection}: {odds} at {bookmaker}, the best of yours.",
     "srFair": "Fair would be {fair}.",
     "overFair": "Pays {pct} more than fair",
     "underFair": "Pays {pct} less than fair",

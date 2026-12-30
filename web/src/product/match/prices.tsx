@@ -17,7 +17,7 @@ import { priceVariants } from "@/product/shared/price";
 import { priceChooser, type Choose } from "./choose";
 import { probText } from "./marketMarks";
 import type { MyHouse } from "./myBooks";
-import { t as tb } from "@/product/favorites/myBooksText";
+import { t as tb } from "@/product/houses/housesText";
 import type { MatchCtx } from "./context";
 import {
   ageLevel,
@@ -196,7 +196,10 @@ export function PriceRow({
             className="break-words text-micro leading-4 text-subtle-foreground"
             data-mine="mine"
           >
-            {mine.name} · <span className="text-positive">{tb("mybooks.yours")}</span>
+            {mine.name} ·{" "}
+            <span className="text-positive">
+              {tb(mine.market ? "mybooks.yoursMarket" : "mybooks.yours")}
+            </span>
             {note ? <> · {note}</> : null}
           </span>
         ) : (

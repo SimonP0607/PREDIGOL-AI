@@ -28,6 +28,7 @@ from fbi.customer import (
     challenge,
     consents,
     events,
+    favorites,
     feedback,
     lifecycle,
     membership,
@@ -278,6 +279,7 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         LEFT JOIN market.bookmakers b ON b.id = f.bookmaker_id
         WHERE f.user_id = %s ORDER BY f.created_at, f.ref_id NULLS LAST, f.market_key, f.catalog_key
     """, (user_id,))
+    favourite_rows = [{**r, "name": r["name"] or favorites.exchange_name(r["market"])} for r in favourite_rows]
     welcome = _all(conn, "SELECT onboarded_at, hints_seen, guides_auto, time_format, odds_format, reduce_motion, home_default "
                    "FROM customer.preferences WHERE user_id = %s",
                    (user_id,))

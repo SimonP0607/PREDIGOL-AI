@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
+import { PickAtMine } from "@/product/houses/PickAtMine";
 import { isIdeaPick } from "@/product/ideas/ideaId";
 import { IdeaPickPage } from "@/product/ideas/IdeaPickPage";
 import { ASK_BUTTON, OddsPill, ProbCompare, ShadowBadge } from "@/product/shared/Bits";
@@ -124,6 +125,8 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
           {reasonText(e.status_reason)}
         </p>
       </article>
+
+      <PickAtMine e={e} pickId={pickId} />
 
       {/* PM-14-04 (FBI_MATRIX_PICKS, show or on): what C-16 says of this pick's market; the pick itself is never withdrawn. */}
       <MatrixNotes

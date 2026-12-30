@@ -10,9 +10,9 @@ import { v1 } from "@/lib/api/v1/client";
 import type { Me } from "@/lib/api/v1/types_auth";
 import type { HintKey, OnboardingState, WelcomeStep } from "@/lib/api/v1/types_favorites";
 
-const STEPS: readonly WelcomeStep[] = ["football", "about"];
+const STEPS: readonly WelcomeStep[] = ["football", "houses", "about"];
 
-/** The welcome's steps, as the API lists them (football always; about only for a new account). */
+/** The welcome's steps, as the API lists them (football always; houses and about only for a new account). */
 export function welcomeSteps(me: Pick<Me, "welcome_steps"> | null | undefined): WelcomeStep[] {
   const listed = (me?.welcome_steps ?? []).filter((s): s is WelcomeStep =>
     (STEPS as readonly string[]).includes(s),

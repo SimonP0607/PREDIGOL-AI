@@ -45,7 +45,7 @@ import "@/product/parlays/parlayHistText";
 import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";
 import "@/product/picks/selectionsText";
-import "@/product/favorites/myBooksText";
+import "@/product/houses/housesText";
 import "@/product/ideas/ideasText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";

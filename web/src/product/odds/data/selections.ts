@@ -202,10 +202,13 @@ export function edgeText(edge: Dec | number | null | undefined): string | null {
  */
 export function priceDescription(
   label: string,
-  sel: Pick<OddsSelectionPrice, "best_odds" | "n_books" | "fair_odds" | "price_edge">,
+  sel: Pick<OddsSelectionPrice, "best_odds" | "n_books" | "fair_odds" | "price_edge"> & {
+    of_all?: unknown;
+  },
   bookmaker: string,
 ): string {
-  const head = t("oddspage.price.sr", {
+  // in «Las mías» it is the best of the reader's, never of all (UX-568)
+  const head = t(sel.of_all ? "oddspage.price.srMine" : "oddspage.price.sr", {
     selection: label,
     odds: formatOdds(sel.best_odds),
     bookmaker,

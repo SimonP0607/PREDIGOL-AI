@@ -37,6 +37,8 @@ from fbi.api.contracts.odds_explorer import (
     OddsBookPrices,
     OddsCompetition,
     OddsDay,
+    OddsExchange,
+    OddsExchangePrices,
     OddsFamilies,
     OddsFamily,
     OddsHealth,
@@ -59,6 +61,7 @@ from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import odds_explorer as repo
+from fbi.api.services import exchanges
 from fbi.core.clock import now as clock_now
 from fbi.core.config import settings
 from fbi.intel.day_priority import group_of
@@ -67,6 +70,7 @@ from fbi.odds.book_markets import PLAYER_SELECTION, Market, index
 from fbi.odds.book_parse import Read, format_number
 from fbi.odds.book_taxonomy import PERIODS, BookSpec
 from fbi.odds.quote_current import LOOKBACK
+from fbi.providers.exchanges.base import KNOWN_AS
 
 CACHE_SECONDS = 60
 MOVEMENT_SECONDS = 300
@@ -121,6 +125,18 @@ def selection_price(spec: BookSpec, group_line: Any, sel: Mapping[str, Any], *, 
         price_edge=_dec(sel["edge"]) if priced else None, outlier=outlier,
         parlay_ok=freshness.parlay_ok(parlay_market=spec.parlay, line=own, outlier=outlier, state=state,
                                       kickoff_at=kickoff_at, now=moment))
+
+
+def line_books(sels: Sequence[Mapping[str, Any]]) -> list[OddsBookPrices]:
+    """Every bookmaker's price of each selection of a summary line, by id."""
+    return [OddsBookPrices(bookmaker_id=b, odds=[_dec(s["odds"].get(str(b))) for s in sels])
+            for b in sorted({int(b) for s in sels for b in s["odds"]})]
+
+
+def known_exchanges(keys: Iterable[str]) -> list[OddsExchange]:
+    """The exchanges among ``keys`` with their names, always in the same order."""
+    wanted = set(keys)
+    return [OddsExchange(key=cast(Any, key), name=name) for key, (name, _) in KNOWN_AS.items() if key in wanted]
 
 
 def _bookmakers(conn: Conn, ids: Iterable[int]) -> list[OddsBookmaker]:
@@ -259,6 +275,7 @@ class BoardQuery:
     sort: Sort = "time"
     cursor: str | None = None
     limit: int = 20
+    houses: bool = False
 
 
 def sort_key(row: Mapping[str, Any], sort: str) -> tuple[Any, ...]:
@@ -339,7 +356,8 @@ def _spec_of(market: Market, definitions: Mapping[int, int], definition_id: int,
 @shared(CACHE_SECONDS)
 def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envelope[OddsBoardPage]:
     """One market's board: a row per match of the window with the line asked for (or each match's main line), the best price
-    of each selection, its bookmaker and the fair price where it means something - filtered, ordered and paged here."""
+    of each selection, its bookmaker and the fair price where it means something - filtered, ordered and paged here. With ``houses``,
+    also what every house and every market asks for that line (UX-568): the page picks the reader's own from it."""
     moment = at or clock_now()
     market = _market(query.market, query.period)
     definitions = _definitions(conn)
@@ -362,6 +380,9 @@ def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envel
     rows: list[OddsBoardRow] = []
     competitions: dict[int, OddsCompetition] = {}
     bookmaker_ids: set[int] = set()
+    traded = (exchanges.of_market(conn, market.key, query.period, at=moment, until=max(r["kickoff_at"] for r in details.values()),
+                                  fixtures=ids) if query.houses and details else {})
+    named: set[str] = set()
     for fixture_id in ids:
         r = details.get(fixture_id)
         if r is None:  # the book moved between the two reads: the row is left out of this page, never shown half
@@ -372,15 +393,20 @@ def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envel
         selections = [selection_price(spec, grp["line"], s, state=state, kickoff_at=r["kickoff_at"], moment=moment)
                       for s in grp["sels"]]
         bookmaker_ids.update(s.bookmaker_id for s in selections)
+        books = line_books(grp["sels"]) if query.houses else None
+        bookmaker_ids.update(b.bookmaker_id for b in books or ())
+        beside = exchanges.beside(traded.get(fixture_id, {}), _dec(grp["line"]), [(s.selection, s.player) for s in selections])
+        named.update(beside)
         competitions.setdefault(int(r["competition_id"]), _competition(r))
         rows.append(OddsBoardRow(
             fixture_id=fixture_id, kickoff_at=r["kickoff_at"], competition_id=int(r["competition_id"]),
             home=_team(r, "home"), away=_team(r, "away"), line=_dec(grp["line"]), lines=[Decimal(x) for x in r["lines"]],
             selections=selections, captured_at=r["captured_at"], checked_at=r["checked_at"],
-            provider_update_at=r["provider_update_at"], state=state))
+            provider_update_at=r["provider_update_at"], state=state, books=books,
+            exchanges=[OddsExchangePrices(exchange=e, odds=odds) for e, odds in beside.items()] if query.houses else None))
     body = OddsBoardPage(market=info, period=cast(Period, query.period), rows=rows, total=total, next_cursor=next_cursor,
                          competitions=sorted(competitions.values(), key=lambda c: (c.name, c.id)),
-                         bookmakers=_bookmakers(conn, bookmaker_ids), generated_at=moment)
+                         bookmakers=_bookmakers(conn, bookmaker_ids), exchanges=known_exchanges(named), generated_at=moment)
     if not rows:
         return unavailable(body, "no_rows_match", status=DataStatus.EMPTY, count=0, total=body.total)
     return ok(body, count=len(rows), total=body.total, next_cursor=next_cursor,
@@ -394,9 +420,7 @@ def _book_line(spec: BookSpec, group: Mapping[str, Any], *, state: str, kickoff_
                moment: datetime) -> OddsBookLine:
     sels = list(group["sels"])
     selections = [selection_price(spec, group["line"], s, state=state, kickoff_at=kickoff_at, moment=moment) for s in sels]
-    books = sorted({int(b) for s in sels for b in s["odds"]})
-    return OddsBookLine(line=_dec(group["line"]), selections=selections, books=[
-        OddsBookPrices(bookmaker_id=b, odds=[_dec(s["odds"].get(str(b))) for s in sels]) for b in books])
+    return OddsBookLine(line=_dec(group["line"]), selections=selections, books=line_books(sels))
 
 
 @shared(CACHE_SECONDS)

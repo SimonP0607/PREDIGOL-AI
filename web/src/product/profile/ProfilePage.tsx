@@ -17,9 +17,10 @@ import {
   LogOut,
   PauseCircle,
   Star,
+  Store,
   UserRound,
 } from "lucide-react";
-import { useAuth, useWellbeing } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices, useUxFixSwitches, useWellbeing } from "@/lib/auth/AuthProvider";
 import { live } from "@/lib/api/v1/queries";
 import type { AccountSummary } from "@/lib/api/v1/types_account";
 import type { Me } from "@/lib/api/v1/types_auth";
@@ -29,6 +30,9 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { FootballPanel } from "@/product/favorites/FootballPanel";
 import { useGuideScreen } from "@/product/guides/context";
+import { HousesPanel } from "@/product/houses/HousesPanel";
+import { t as housesText } from "@/product/houses/housesText";
+import { useMyPlaces } from "@/product/houses/useMyPlaces";
 import { MembershipCard } from "@/product/membership/MembershipCard";
 import { membershipLine, membershipQuiet, showsDaysLeft } from "@/product/membership/membership";
 import { Card, PageTitle } from "@/product/shared/States";
@@ -53,6 +57,9 @@ interface Section {
 /** What each section is called and drawn with, on the index and on its own screen. */
 function useSections(user: Me | null, data: AccountSummary | undefined): Section[] {
   const wellbeing = useWellbeing().available;
+  // in «solo fútbol» or a pause there are no odds to speak of: what the reader chose is kept, and back when it ends (PM-14-07)
+  const noPrices = useNoPrices();
+  const houses = useUxFixSwitches().myBooks && !noPrices;
   if (!user) return [];
   const all: Section[] = [
     {
@@ -73,6 +80,13 @@ function useSections(user: Me | null, data: AccountSummary | undefined): Section
       title: t("onboarding.panel.title"),
       lead: t("onboarding.panel.help"),
       body: () => <FootballPanel />,
+    },
+    {
+      key: "houses",
+      icon: <Store />,
+      title: housesText("mybooks.title"),
+      lead: housesText("mybooks.lead"),
+      body: () => <HousesPanel />,
     },
     {
       key: "notifications",
@@ -103,7 +117,9 @@ function useSections(user: Me | null, data: AccountSummary | undefined): Section
   // the membership's section exists only for an account with one (the owner's has none); «Solo fútbol», once the owner opened it
   return all.filter(
     (s) =>
-      (s.key !== "membership" || Boolean(user.membership)) && (s.key !== "wellbeing" || wellbeing),
+      (s.key !== "membership" || Boolean(user.membership)) &&
+      (s.key !== "wellbeing" || wellbeing) &&
+      (s.key !== "houses" || houses),
   );
 }
 
@@ -272,7 +288,9 @@ function ProfileIndex({
   const sections = useSections(user, data).filter(
     (s): s is Section & { key: RowKey } => s.key !== "account" && s.key !== "membership",
   );
-  const lineOf = (key: RowKey) => (data ? blockSummary(key, data, wellbeing) : null);
+  const places = useMyPlaces().mine;
+  const lineOf = (key: RowKey) =>
+    data ? blockSummary(key, data, wellbeing, places?.all.map((p) => p.name) ?? []) : null;
   const asks = (key: RowKey) =>
     data !== undefined &&
     ((key === "notifications" && data.notifications.email_status !== "ok") ||

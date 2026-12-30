@@ -36,6 +36,7 @@ from fbi.api.routers import favorites as favorites_router
 from fbi.api.security import optional_principal
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
+from fbi.api.switches import MY_BOOKS
 from fbi.auth import anonymize, service, throttle
 from fbi.auth.settings import reset as reset_session_settings
 from fbi.core.config import reset_cache
@@ -522,6 +523,18 @@ def test_the_welcome_once_for_a_reader_never_for_the_owner_nor_with_the_switch_o
     with psycopg.connect(database) as conn:
         assert conn.execute("SELECT onboarded_at FROM customer.preferences WHERE user_id = %s",
                             (uid(database, OLDER),)).fetchone() in (None, (None,)), "the switch writes nothing"
+
+
+def test_a_new_account_is_asked_for_its_houses_once_while_they_can_be_kept(fresh: Football, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-568: between the favourites and «Qué es PrediGol»; an account from before finds them in Perfil and in Cuotas."""
+    monkeypatch.setenv(MY_BOOKS, "1")
+    reader, older = client(READER), client(OLDER)
+    assert reader.get("/api/v1/auth/me").json()["welcome_steps"] == ["football", "houses", "about"]
+    assert reader.get("/api/v1/me/onboarding").json()["welcome_steps"] == ["football", "houses", "about"]
+    assert older.get("/api/v1/auth/me").json()["welcome_steps"] == ["football"]
+    # the houses are not favourites: who skipped the first step and ticks one still sees the suggested leagues as suggested
+    kept = reader.put("/api/v1/me/favorites", json={"leagues": [], "teams": [], "bookmakers": [], "exchanges": []})
+    assert kept.status_code == 200 and kept.json()["suggested"] is True
 
 
 def test_a_dismissed_hint_never_comes_back(fresh: Football) -> None:

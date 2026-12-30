@@ -22,9 +22,9 @@ import re
 from typing import Final
 
 BLOCKED: Final[frozenset[str]] = frozenset({
-    "GET /daily", "GET /picks", "GET /picks/started", "GET /picks/{pick_id}/explanation",
+    "GET /daily", "GET /picks", "GET /picks/started", "GET /picks/{pick_id}/explanation", "GET /picks/{pick_id}/houses",
     "GET /parlays/build", "GET /parlays/{kind}", "GET /parlays/{kind}/why", "POST /explain/parlay",
-    "GET /odds", "GET /odds/board", "GET /odds/families", "GET /odds/fixtures/{fixture_id}",
+    "GET /odds", "GET /odds/board", "GET /odds/families", "GET /odds/fixtures/{fixture_id}", "GET /odds/houses",
     "GET /odds/fixtures/{fixture_id}/movement", "GET /odds/status",
     "GET /matches/{fixture_id}/markets", "GET /matches/{fixture_id}/markets/catalog", "GET /matches/{fixture_id}/odds-book",
     "GET /matches/{fixture_id}/market-probs", "GET /matches/{fixture_id}/exchanges", "POST /matches/{fixture_id}/reader-odds",

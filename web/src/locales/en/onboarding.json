@@ -12,6 +12,12 @@
       "skip": "Skip",
       "skipHelp": "If you skip, the ones suggested for Colombia stay. You change them whenever you like in your profile."
     },
+    "houses": {
+      "title": "Where do you play?",
+      "intro": "Tick your bookmakers and markets and you will see their odds across the page. If you do not play, skip it.",
+      "next": "Continue",
+      "enter": "Enter PrediGol"
+    },
     "about": {
       "title": "What PrediGol is",
       "analysis": "Our forecast, how each team arrives and what is at stake.",

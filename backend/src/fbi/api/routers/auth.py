@@ -180,7 +180,7 @@ def with_consents(who: Me, principal: Principal, conn: psycopg.Connection[Any]) 
                                      reduce_motion=shown.reduce_motion, home_default=shown.home_default)
     if favorites.welcome_due(conn, principal.user_id, reader=principal.role == Role.USER):
         update["welcome_due"] = True
-        update["welcome_steps"] = list(favorites.welcome_steps(conn, principal.user_id))
+        update["welcome_steps"] = list(favorites.welcome_steps(conn, principal.user_id, houses=my_books_on()))
     return who.model_copy(update=update) if update else who
 
 

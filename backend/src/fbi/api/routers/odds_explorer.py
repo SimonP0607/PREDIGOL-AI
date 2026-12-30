@@ -5,12 +5,15 @@ the health panel is SUPER_ADMIN's."""
 
 from __future__ import annotations
 
+from datetime import UTC
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Path, Query
+from pydantic import AwareDatetime
 
+from fbi.api.contracts.houses import DayHouses
 from fbi.api.contracts.odds_explorer import (
     MatchOddsBook,
     OddsBoardPage,
@@ -23,6 +26,7 @@ from fbi.api.contracts.odds_explorer import (
 from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope
 from fbi.api.errors import ApiError
+from fbi.api.services import houses as who_has
 from fbi.api.services import odds_explorer
 from fbi.api.switches import odds_status_on
 
@@ -87,6 +91,8 @@ def get_odds_board(
     = "time",
     cursor: Annotated[str | None, Query(max_length=400, pattern=r"^[A-Za-z0-9_\-]+$")] = None,
     limit: Annotated[int, Query(ge=1, le=odds_explorer.MAX_LIMIT)] = 20,
+    houses: Annotated[bool, Query(description="Also every bookmaker's price of the line shown (``books``) and what it pays at the markets "
+                                              "(``exchanges``): «Las mías» of Cuotas.")] = False,
 ) -> Envelope[OddsBoardPage]:
     """One market's board across the window's matches: a row per match with the line asked for (or each match's main line),
     each selection's best price, its bookmaker, how many quote it and - where it means something - the fair price, with the
@@ -96,8 +102,21 @@ def get_odds_board(
     query = odds_explorer.BoardQuery(
         market=market, period=period, line=_line(line), hours=hours, day=day, country=country, competition=competition, q=q,
         bookmaker=bookmaker, min_books=min_books, odds_min=odds_min, odds_max=odds_max, fair_only=fair_only, sort=sort,
-        cursor=cursor, limit=limit)
+        cursor=cursor, limit=limit, houses=houses)
     return odds_explorer.board(conn, query)
+
+
+@router.get("/odds/houses", response_model=Envelope[DayHouses])
+def get_day_houses(
+    conn: Db,
+    kickoff_after: Annotated[AwareDatetime, Query(description="Matches that start from this instant on (and not before now).")],
+    kickoff_before: Annotated[AwareDatetime, Query(description="And up to this one: two days later at most.")],
+) -> Envelope[DayHouses]:
+    """Which bookmakers and which markets have each match still to start between two instants, by their price for who wins it («Mis casas y
+    mercados», UX-568). The same for every reader: the page marks the ones the reader chose."""
+    if not kickoff_after < kickoff_before <= kickoff_after + who_has.LONGEST:
+        raise ApiError(422, "invalid_window", "kickoff_before is after kickoff_after, two days at most")
+    return who_has.of_day(conn, kickoff_after.astimezone(UTC), kickoff_before.astimezone(UTC))  # one kept answer, whatever the offset it was asked with
 
 
 @router.get("/matches/{fixture_id}/odds-book", response_model=Envelope[MatchOddsBook])
