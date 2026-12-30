@@ -109,6 +109,26 @@ describe("a catalogue market as shown", () => {
     expect(hiddenLines(v)).toBe(2);
   });
 
+  test("the line it opens on is one a parlay takes, not «Más de 8,75», when there is one (UX-577)", () => {
+    const at = (line: string, over: string, under: string) => [
+      sel("Over", line, [["1xBet", over]]),
+      sel("Under", line, [["1xBet", under]]),
+    ];
+    const opens = (selections: MarketCatalogSelection[]) => {
+      const v = catalogView(market({ selections }), sides);
+      return v.rows[v.main]?.line;
+    };
+    // Marítimo - Braga on 28 Dec 2026: the quarter line was the closest one
+    expect(
+      opens([
+        ...at("8.75", "1.86", "1.82"),
+        ...at("8.5", "1.72", "2.00"),
+        ...at("9", "2.05", "1.70"),
+      ]),
+    ).toBe(8.5);
+    expect(opens(at("8.75", "1.86", "1.82"))).toBe(8.75);
+  });
+
   test("each price says its bookmaker and since when; every bookmaker's, the best in gold", () => {
     const v = catalogView(corners, sides);
     const row = v.rows[v.main]!;
@@ -247,6 +267,21 @@ describe("the bets on the score (IA-574)", () => {
       ["away", "0-5", "1-5", "2-5", "3-5", "4-5"],
     ]);
     expect(scoreColumns(v)[1]!.scores[0]!.at).toBe(0);
+    // with PrediGol's probability, by it; a score it does not say, behind and by its price (UX-579)
+    const said: Record<string, number> = {
+      "2:1": 9.1,
+      "1:0": 8.4,
+      "0:0": 7,
+      "1:1": 11,
+      "3:5": 0.2,
+    };
+    const by = scoreColumns(v, (s) => said[s] ?? null);
+    expect(by.map((c) => [c.side, ...c.scores.map((x) => x.column.label)])).toEqual([
+      ["home", "2-1", "1-0", "6-5", "7-5"],
+      ["draw", "1-1", "0-0", "5-5"],
+      ["away", "3-5", "0-5", "1-5", "2-5", "4-5"],
+    ]);
+    expect(v.rows[0]!.cells[by[0]!.scores[0]!.at]?.odds).toBe("8.00"); // each with its own price
     expect(hiddenScores(v)).toBe(3); // three of each column are on show
     expect(hiddenScores({ scores: true, columns: v.columns.slice(0, 5) })).toBe(0);
     expect(hiddenScores({ columns: v.columns })).toBe(0); // any other market shows them all

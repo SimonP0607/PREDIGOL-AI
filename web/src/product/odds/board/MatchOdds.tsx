@@ -9,9 +9,10 @@
  * It reads the match's book in force (GET /matches/{id}/odds-book) and its stored history; nothing is computed here but the sum of what a
  * bookmaker keeps, plain arithmetic on the prices shown.
  */
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Info, Search } from "lucide-react";
+import { lazily } from "@/lib/onDemand";
 import { live } from "@/lib/api/v1/queries";
 import { fold, holds } from "@/lib/fold";
 import { t } from "../oddsText";
@@ -49,7 +50,7 @@ import type { Cell } from "./model";
 import { notesOf } from "./notes";
 import { OddsTile, type TileEnv } from "./OddsTile";
 
-const MovementChart = lazy(() => import("./MovementChart"));
+const MovementChart = lazily(() => import("./MovementChart"));
 
 /** The match as the list or its page knows it. */
 export interface OddsMatch {

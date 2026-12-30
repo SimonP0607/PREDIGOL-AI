@@ -23,8 +23,12 @@ segundos después, 0-0 otra vez, mientras la lista decía 1-1 las dos veces. En 
 218 de ellas (3.190 partidos) el gol estaba de vuelta antes de cinco minutos, dos de media: el lector veía desaparecer un gol y volver.
 
 Con el interruptor encendido, una lectura con menos goles que los que la lista dice en ese mismo momento se descarta y se repite 20 segundos después.
-Un gol anulado de verdad se cree cuando la lista lo dice dos veces seguidas, y una lectura que contradice a la lista tres veces seguidas se cree
-también: ninguna de las dos se queda sin resolver.
+Un gol anulado de verdad se cree cuando la lista lo dice en dos respuestas seguidas, y una lectura que contradice a la lista tres veces seguidas se
+cree también: ninguna de las dos se queda sin resolver.
+
+**Dos respuestas, y no la misma dos veces (BE-157).** Con 40 partidos en juego, cuatro de cada diez miradas reciben la misma respuesta de la vez anterior,
+letra por letra. El 29-dic-2026 a las 20:30 UTC una atrasada llegó dos veces y quitó dos goles durante 20 segundos. Ahora la segunda no cuenta: hace falta
+otra respuesta, o tres miradas (en un descanso puede no cambiar nada en minutos).
 
 ## Dónde se ve
 

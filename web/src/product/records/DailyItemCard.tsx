@@ -229,7 +229,12 @@ export function DailyItemCard({
             className="pointer-events-none relative -mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
             data-testid="pick-edge"
           >
-            <EdgeWords model={model} market={market} className="pointer-events-auto z-10" />
+            <EdgeWords
+              pickId={item.pick_id}
+              model={model}
+              market={market}
+              className="pointer-events-auto z-10"
+            />
             <span className="ml-auto text-caption text-subtle-foreground">
               {t("records.card.readAt", { when: formatRelative(priceAt) })}
             </span>

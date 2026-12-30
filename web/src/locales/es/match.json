@@ -2025,6 +2025,7 @@
   "picksBand": {
     "title": "Picks de PrediGol para este partido",
     "subtitle": "Los de más valor primero. Cada uno con su cuota y su estado.",
+    "subtitleReading": "Los de mejores razones primero. Cada uno con su cuota y su estado.",
     "priceAt": "Cuota de {ago}"
   },
   "brief": {

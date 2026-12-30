@@ -3,14 +3,15 @@
  * whole. Almost no match has it - only a side's last one in its table with something open that others decide too -, so its code and its
  * words are asked for when the reading brings it.
  */
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { lazily } from "@/lib/onDemand";
 import { prefersReducedMotion } from "@/product/shared/motion";
 import { useReading } from "@/product/reading/useReading";
 import { LoadingBlock } from "@/product/shared/States";
 import { hasTab, type MatchCtx } from "../context";
 
-const Whole = lazy(() => import("./Needs").then((m) => ({ default: m.NeedsBlock })));
-const Lead = lazy(() => import("./Needs").then((m) => ({ default: m.NeedsLead })));
+const Whole = lazily(() => import("./Needs").then((m) => ({ default: m.NeedsBlock })));
+const Lead = lazily(() => import("./Needs").then((m) => ({ default: m.NeedsLead })));
 
 /** The match whose «Ver las cuentas» was pressed, until its accounts are in view. */
 let asked: string | null = null;

@@ -107,6 +107,19 @@ export function selectionLabel(
   return translateOr(key, fallback, vars);
 }
 
+/**
+ * A selection where nothing names its market - a line of a list -: what the five say on their own, and of a catalogue market what it
+ * counts too, «Más de 9,5 córners», or its name before it (UX-581).
+ */
+export function selectionAlone(q: Parameters<typeof selectionLabel>[0]): string {
+  const label = selectionLabel(q);
+  if (!isCatalogueKey(q.market_key)) return label;
+  const [code = "", period, subject] = q.market_key.split(".");
+  const counted =
+    period === "FT" && subject === "match" ? translateOr(`markets.counted.${code}`, "") : "";
+  return counted ? `${label} ${counted}` : `${marketName(q.market_key)}: ${label}`;
+}
+
 /** Why a selection did not pass the value gate. */
 export function gateReason(code: string | null | undefined): string {
   return code ? translateOr(`markets.gate.${code}`, code) : "";
