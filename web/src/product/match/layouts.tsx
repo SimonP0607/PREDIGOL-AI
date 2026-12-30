@@ -37,6 +37,7 @@ export function OrderedColumns({
   side,
   testId,
   holding = false,
+  along = false,
 }: {
   main: readonly OrderedBlock[];
   side: readonly OrderedBlock[];
@@ -46,8 +47,11 @@ export function OrderedColumns({
    * comes (UX-488). At a desk each column stands on its own.
    */
   holding?: boolean;
+  /** At a desk the side's last block goes along with a longer main column, instead of leaving it alone over nothing (UX-590). */
+  along?: boolean;
 }) {
   const first = Math.min(...[...main, ...side].map((b) => b.order));
+  const last = along ? side.at(-1)?.key : undefined;
   const cell = (b: OrderedBlock) => (
     <div
       key={b.key}
@@ -57,6 +61,9 @@ export function OrderedColumns({
         "min-w-0 scroll-mt-32 empty:hidden",
         ORDER_CLASS[b.order - 1],
         holding && b.order !== first && "max-lg:invisible",
+        // taller than the window, it scrolls inside: its end would only be seen at the end of the page
+        b.key === last &&
+          "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto short:static short:max-h-none",
       )}
     >
       {b.node}
@@ -71,7 +78,9 @@ export function OrderedColumns({
       data-testid={testId}
     >
       <div className={COLUMN}>{main.map(cell)}</div>
-      {side.length > 0 ? <aside className={COLUMN}>{side.map(cell)}</aside> : null}
+      {side.length > 0 ? (
+        <aside className={cn(COLUMN, along && "lg:self-stretch")}>{side.map(cell)}</aside>
+      ) : null}
     </div>
   );
 }

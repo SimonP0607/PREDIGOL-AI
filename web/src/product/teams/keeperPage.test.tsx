@@ -204,6 +204,32 @@ describe("a goalkeeper's page", () => {
     expect(html).not.toContain("tiros");
   });
 
+  test("Resumen at a desk: the season and the form on the left, the next match and his clubs beside them; on a phone the next match first (UX-590)", async () => {
+    const blocks = (part: string) => [...part.matchAll(/data-block="(\w+)"/g)].map((m) => m[1]);
+    const columns = (page: string) => {
+      const side = page.indexOf("<aside");
+      return [blocks(page.slice(0, side)), blocks(page.slice(side))];
+    };
+    const phone = (page: string) =>
+      [...page.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)]
+        .sort((a, b) => Number(a[2]) - Number(b[2]))
+        .map((m) => m[1]);
+    const page = await renderPage(<PlayerPage playerId="4116" />, seed);
+    expect(columns(page)).toEqual([
+      ["season", "form"],
+      ["next", "clubs"],
+    ]);
+    expect(phone(page)).toEqual(["next", "season", "form", "clubs"]);
+    // of a player whose league keeps no figures the season is one line: his next match leads the page
+    const bare = await renderPage(<PlayerPage playerId="4116" />, (c) => {
+      seed(c);
+      const none = { ...detail, seasons: { status: "empty", data: [], reason: null } };
+      c.setQueryData(["v1", "player", "4116"], { status: "ok", data: none });
+    });
+    expect(columns(bare)).toEqual([["next", "season", "form"], ["clubs"]]);
+    expect(phone(bare)).toEqual(["next", "season", "form", "clubs"]);
+  });
+
   test("Resumen: the season's four figures of his own, and the form with what came to his goal", async () => {
     const page = await renderPage(<PlayerPage playerId="4116" />, seed);
     expect(page).toContain('data-testid="player-form-keeper"');
