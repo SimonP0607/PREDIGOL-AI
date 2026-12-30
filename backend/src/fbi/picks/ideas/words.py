@@ -29,7 +29,8 @@ LAYER_NAMES: Final[dict[Layer, Pair]] = {
     "noticias": ("las noticias", "the news")}
 UNKNOWN: Final[dict[str, Pair]] = {
     "lineups": ("las alineaciones oficiales", "the official line-ups"), "absences": ("la lista de bajas", "the list of absences"),
-    "news": ("noticias de los dos equipos", "news of either side"), "h2h": ("cruces anteriores entre los dos", "earlier meetings between the two"),
+    "news": ("noticias de los dos equipos", "news of either side"), "news_one": ("noticias de uno de los dos equipos", "news of one of the two sides"),
+    "h2h": ("cruces anteriores entre los dos", "earlier meetings between the two"),
     "table": ("la tabla", "the table"), "referee": ("el árbitro", "the referee"), "stats": ("las estadísticas de sus partidos", "the statistics of their matches")}
 STATUS: Final[dict[str, Pair]] = {"CONFIRMED": ("confirmada", "confirmed"), "PROBABLE": ("probable", "probable"),
                                   "CONTRADICTORY": ("hay versiones distintas", "sources disagree"), "RUMOR": ("rumor", "rumour")}
@@ -270,12 +271,16 @@ _NOTES: Final[dict[str, Pair]] = {
                  "{team} come {rested} after their last match, and after so few they repeat {repeated_short} starters on average rather than {repeated_longer}"),
     "next_match": ("{team} vuelve a jugar {rested} después ({competition}) y puede rotar", "{team} play again {rested} later ({competition}) and may rotate"),
     "rest": ("{team} descansó {rested} y {rival}, {rival_rested}", "{team} had {rested} of rest and {rival} {rival_rested}"),
-    "busy": ("es el {nth}.º partido de {team} en {days} días", "it is the {nth_en} match of {team} in {days} days"),
+    "busy": ("es el {nth_es} partido de {team} en {days} días", "it is the {nth_en} match of {team} in {days} days"),
     "trip": ("{team} juega a {km} km de su estadio", "{team} play {km} km from their ground"),
     "ninety": ("solo cuentan los 90 minutos, sin el tiempo extra", "only the 90 minutes count, without extra time"),
     "houses_lower": ("las casas le dan menos que nosotros, un {houses_pct} %", "the houses give it less than we do, {houses_pct}%"),
     "drift": ("las casas lo daban al {opened_pct} % cuando abrieron y ahora al {houses_pct} %", "the houses had it at {opened_pct}% when they opened and at {houses_pct}% now"),
 }
+
+
+BEFORE_A_MATCH: Final = {2: "segundo", 3: "tercer", 4: "cuarto", 5: "quinto", 6: "sexto"}
+"""«es el tercer partido de Benfica en 7 días»: before its noun «3.º» is not how it is written."""
 
 
 def _days(x: Any, spanish: bool) -> str:
@@ -298,9 +303,10 @@ def note(n: Note) -> Pair:
         return ((f"{p['team']} cambió de técnico", f"{p['team']} changed their coach") if p.get("firm") else
                 (f"hay noticias de un cambio de técnico en {p['team']}", f"there is news of a change of coach at {p['team']}"))
     es, en = _NOTES[n.code]
-    ranks = {"nth_en": ordinal(p["nth"], False)} if p.get("nth") is not None else {}
+    nth = p.get("nth")
+    ranks = {} if nth is None else {"nth_es": BEFORE_A_MATCH.get(int(nth), ordinal(nth, True)), "nth_en": ordinal(nth, False)}
     rested = [{f"{who}rested": _days(p[f"{who}days"], spanish) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
-    return linked(es.format(**(_read(p, True) | rested[0]))), en.format(**(_read(p, False) | rested[1] | ranks))
+    return linked(es.format(**(_read(p, True) | rested[0] | ranks))), en.format(**(_read(p, False) | rested[1] | ranks))
 
 
 # ── the idea and its market ────────────────────────────────────────────────────────────────────────────────────────────────────────────
