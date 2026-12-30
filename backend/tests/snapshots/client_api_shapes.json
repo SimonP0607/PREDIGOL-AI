@@ -175,6 +175,10 @@
   {
    "date": "2026-12-27",
    "reason": "IA-594: reason_es beside the reason of every answer and section, additive"
+  },
+  {
+   "date": "2026-12-30",
+   "reason": "UX-602: Home's results carry eighteen matches at most, the first six as always, so that the page can fill the places of those it already shows; only its description changes"
   }
  ],
  "routes": {
@@ -2125,7 +2129,7 @@
       },
       "results": {
        "$ref": "#/components/schemas/Section_list_HomeResult__",
-       "description": "Of the matches that ended in the last 24 hours, six at most, of the competitions that come first; the most recent first (``home_board.results``)."
+       "description": "Of the matches that ended in the last 24 hours, the six of the competitions that come first, the most recent first; after them the next ones, twelve at most, for the reader who already has some of the six in «Tus partidos» (``home_board.results``)."
       },
       "source": {
        "enum": [
