@@ -51,6 +51,7 @@ NAMES_IT = {
     "ingestion/match_knowledge.py": "the worker's job: one pass of the builder as a run of the ledger",
     "ops/flow.py": "the state of the stages of the path of a pick (RP-1.2): lists the job type of Match Knowledge (match_knowledge) under the stage it belongs to, as a name, and reads only the book of runs",
     "ops/run_watchdog.py": "the watchdog: how long a run of the job may stay open before it is closed (the job's name, nothing else)",
+    "ops/made_up.py": "the daily jobs a start of the worker makes up when their hour came while none was running (BE-158): the sweep's name, nothing else",
     "api/services/knowledge.py": "the page of a match: reads the newest row of intel.match_knowledge, for users once the owner decides and for the preview",
     "api/routers/knowledge.py": "the route of the page: GET /matches/{id}/knowledge, which calls the service",
     "apps/worker/scheduler.py": "the clock: the pass every half hour and the daily sweep, switched off with FBI_MATCH_KNOWLEDGE=0",

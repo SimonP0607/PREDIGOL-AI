@@ -14,8 +14,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.ai import context as ctx
 from fbi.ai import count_form
-from fbi.api.repositories import Conn, fetch_one
+from fbi.ai.packet import SQUAD_STATS_SQL, squad_of
+from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import news as news_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
@@ -47,11 +49,30 @@ class NewsLine:
     outlet: str | None
     tier: str | None
     seen_at: datetime
+    man: int | None = None
+    """Who its player is, by the provider's id the two squads told (IA-553). None: nobody was told."""
 
     @property
     def firm(self) -> bool:
         """Whether it is told as a fact of the match: confirmed. A probable one is told with its level; a rumour is neither."""
         return self.status == "CONFIRMED"
+
+
+@dataclass(frozen=True, slots=True)
+class Told:
+    """A player of a side whom the news of the match give out or in doubt, and what he is for it, as the packet marks the ones of the provider's report."""
+
+    side: Side
+    id: int
+    player: str
+    out: bool
+    """Confirmed and out. False: probable, told both ways or in doubt - the line-up will say."""
+    kind: str | None
+    ref: str
+    mark: str | None = None
+    """keeper or starter; None: he weighs little, or nobody knows (``weighed``)."""
+    weighed: bool = False
+    """Whether his season with the side is known, and so what he weighs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +131,10 @@ class Sheet:
     expects: Mapping[str, Expected] = field(default_factory=dict)
     """What «Qué puede esperarse» of the chronicle is written from, by market: the calibrated forecast the reading's conclusion states."""
     referee: Referee | None = None
+    told: tuple[Told, ...] = ()
+    """Who is out or in doubt by the news of the match: in most leagues nobody reports it but the press."""
+    called: Mapping[tuple[str, str], int] = field(default_factory=dict)
+    """Who is each player the news of the match name, by his side and his name - also in the news that are over: the official line-up ends them, and it says he plays."""
 
     def team(self, side: Side) -> str:
         return self.home if side == "home" else self.away
@@ -225,8 +250,8 @@ def expected_of(sections: Iterable[Any]) -> dict[str, Expected]:
     return out
 
 
-def news_lines(items: Sequence[Any]) -> tuple[NewsLine, ...]:
-    """The items of a match's news, one line each, without the outdated: they were superseded, or came to nothing."""
+def news_lines(items: Sequence[Any], men: Mapping[str, int] | None = None) -> tuple[NewsLine, ...]:
+    """The items of a match's news, one line each, without the outdated: they were superseded, or came to nothing. ``men``: who the player of each is."""
     out: list[NewsLine] = []
     for i in items:
         if i.status == "OUTDATED":
@@ -237,8 +262,55 @@ def news_lines(items: Sequence[Any]) -> tuple[NewsLine, ...]:
             id=str(i.id), kind=str(i.kind), news_type=i.news_type, status=str(i.status), confirmed_by=i.confirmed_by, relevance=str(i.relevance),
             assertion=None if claim is None else str(claim.assertion), side=None if i.team is None else str(i.team.side), player=i.player, person=i.person,
             es=i.headline_es or (None if claim is None else claim.text), en=i.headline_en or (None if claim is None else claim.text_en),
-            outlet=None if source is None else source.name, tier=None if source is None else str(source.tier), seen_at=i.seen_at))
+            outlet=None if source is None else source.name, tier=None if source is None else str(source.tier), seen_at=i.seen_at, man=(men or {}).get(str(i.id))))
     return tuple(out)
+
+
+AWAY: Final = frozenset({"injury", "suspension", "doubtful"})
+SIDES_SQL: Final = """
+SELECT f.home_team_id, f.away_team_id, th.provider_team_id AS home_provider_id, ta.provider_team_id AS away_provider_id, cs.season, c.provider_league_id
+  FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE f.id = %(f)s"""
+
+
+def told_out(lines: Sequence[NewsLine], squads: Mapping[Side, Sequence[ctx.PlayerSeason]] | None = None) -> tuple[Told, ...]:
+    """Who is out or in doubt by the news of a match, each player once: out only when it is confirmed. A rumour is nothing (``CONTRADICTORY`` is a doubt: somebody says he
+    plays). What each is for his side comes from his season with it, the rule of the packet (``fbi.ai.context.importance``); and he is called as the provider calls
+    him, so that its report naming him later is not news."""
+    out: dict[tuple[Side, int], Told] = {}
+    for n in lines:
+        if n.kind not in AWAY or n.man is None or n.player is None or n.assertion not in ("out", "doubtful") or n.status not in ("CONFIRMED", "PROBABLE", "CONTRADICTORY"):
+            continue
+        side = next((s for s in SIDES if s == n.side), None)
+        if side is None:
+            continue
+        firm = n.firm and n.assertion == "out"
+        if (was := out.get((side, n.man))) is not None and (was.out or not firm):
+            continue
+        squad = (squads or {}).get(side) or ()
+        weight = ctx.importance(squad).get(n.man) or {}
+        out[side, n.man] = Told(side, n.man, _name(n.man, n.player, squad), firm, n.kind if n.kind != "doubtful" else None, f"E:{n.id.lstrip('n')}",
+                                "keeper" if weight.get("first_choice_gk") else "starter" if weight.get("key") else None, bool(weight))
+    return tuple(out.values())
+
+
+def _name(man: int, written: str, squad: Sequence[ctx.PlayerSeason]) -> str:
+    """What a player is called: as the provider calls him («J. Mateta»), or as the news wrote him where the provider has not seen him play."""
+    return reading_service.spelled(next((p.name for p in squad if p.provider_player_id == man and p.name), written))
+
+
+def _called(items: Sequence[Any], men: Mapping[str, int], squads: Mapping[Side, Sequence[ctx.PlayerSeason]]) -> dict[tuple[str, str], int]:
+    return {(side, _name(men[str(i.id)], str(i.player), squads.get(side) or ())): men[str(i.id)] for i in items for side in SIDES
+            if i.player and i.team is not None and i.team.side == side and str(i.id) in men}
+
+
+def _squads(conn: Conn, fixture_id: int, items: Sequence[Any], men: Mapping[str, int], at: datetime) -> dict[Side, Sequence[ctx.PlayerSeason]]:
+    """The season of the squads the news speak of: nothing is asked of a side nobody is named of."""
+    sides = [s for s in SIDES if any(i.team is not None and i.team.side == s and str(i.id) in men for i in items)]
+    f = fetch_one(conn, SIDES_SQL, {"f": fixture_id}) if sides else None
+    return {} if f is None else {s: squad_of(fetch_all(conn, SQUAD_STATS_SQL, {
+        "provider_team": f[f"{s}_provider_id"], "team": f[f"{s}_team_id"], "season": f["season"], "league": f["provider_league_id"], "at": at})) for s in sides}
 
 
 REFEREE_SQL: Final = "SELECT p.content->'dossier'->'referee' AS referee FROM ai.match_packets p WHERE p.id = %(p)s"
@@ -262,9 +334,12 @@ def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
                                   kickoff=fixture["kickoff_at"], data_at=basis.data_at)
     if told.thin:
         return None
-    shown = news_service.match_news(conn, fixture_id, at=at).data
+    men: dict[str, int] = {}
+    shown = news_service.match_news(conn, fixture_id, at=at, men=men).data
+    items = () if shown is None else shown.items
+    lines, squads = news_lines(items, men), _squads(conn, fixture_id, items, men, at)
     referee = fetch_one(conn, REFEREE_SQL, {"p": basis.packet_id})
     return Sheet(fixture_id=fixture_id, kickoff_at=fixture["kickoff_at"], home=str(fixture["home_name"]), away=str(fixture["away_name"]),
                  competition=str(fixture["competition"]), national=bool(fixture.get("home_is_national")), facts=told.facts, content=basis.content,
-                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections),
-                 referee=referee_of(None if referee is None else referee["referee"]))
+                 news=lines, packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections),
+                 referee=referee_of(None if referee is None else referee["referee"]), told=told_out(lines, squads), called=_called(items, men, squads))

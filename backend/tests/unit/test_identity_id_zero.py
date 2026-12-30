@@ -11,6 +11,7 @@ from fbi.ingestion.identity import apply_people
 class _Cur:
     def __init__(self) -> None:
         self.calls: list[Any] = []
+        self.rowcount = -1
 
     def __enter__(self) -> _Cur:
         return self
@@ -20,6 +21,10 @@ class _Cur:
 
     def execute(self, sql: str, params: Any = None) -> None:
         self.calls.append(params)
+
+    def executemany(self, sql: str, rows: list[Any]) -> None:
+        self.calls.extend(rows)
+        self.rowcount = len(rows)
 
     def fetchone(self) -> tuple[int]:
         return (1,)

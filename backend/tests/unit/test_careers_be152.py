@@ -62,6 +62,16 @@ def test_a_row_for_each_club_and_competition_he_played_in() -> None:
     assert league["goals_conceded"] is None and league["rating"] is not None and got[154, 2016, 529, 2][-1] is None
 
 
+def test_a_figure_that_cannot_be_is_not_recorded_and_the_others_stay() -> None:
+    """BE-157: 29 Dec 2026, three pages of a club lost for a player with -8, -13 and -5 minutes."""
+    said = {"response": [entry(1408, stat(161, 81, 2021, 1, minutes=-13)), entry(123, stat(161, 81, 2021, 0, minutes=-8)), entry(9, stat(161, 81, 2021, 30, -1, "11.2", 2700))]}
+    got = rows_of(said)
+    assert set(got) == {(1408, 2021, 161, 81), (9, 2021, 161, 81)}, "no matches and minutes that cannot be: he did not play"
+    one, nine = (dict(zip(FIGURES, got[p, 2021, 161, 81], strict=True)) for p in (1408, 9))
+    assert one["appearances"] == 1 and one["minutes"] is None and one["assists"] == 1
+    assert nine["minutes"] == 2700 and nine["goals"] is None and nine["rating"] is None and nine["appearances"] == 30
+
+
 def test_the_other_pages_of_a_club() -> None:
     assert list(pages_after({"paging": {"current": 1, "total": 3}})) == [2, 3]
     assert list(pages_after({"paging": {"current": 1, "total": 1}})) == [] and list(pages_after({"paging": {"total": True}})) == [] and list(pages_after({})) == []

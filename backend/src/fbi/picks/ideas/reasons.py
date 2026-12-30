@@ -12,7 +12,7 @@ them moved the result (17 to 23-dic-2026). And it is never told without the matc
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 from fbi.api.services import reading as reading_service
@@ -370,7 +370,8 @@ def _tie(s: Sheet) -> Iterator[Signal]:
 
 def missing(s: Sheet, side: Side) -> list[Absent]:
     """The players of a side who are out or in doubt, with what each of them is for it: the goalkeeper, the scorer or a usual starter, as the match's tab of
-    absences marks them. Once the official line-up is in, nobody who is in it."""
+    absences marks them: the ones of the provider's report and then the ones the news of the match tell («las sanciones que llegan por noticias, igual que una baja», the
+    owner's seventh axis), who are out when it is confirmed. Once the official line-up is in, nobody who is in it."""
     told = s.fact("key_absences", side)
     marks: dict[str, str] = {}
     if told is not None:
@@ -389,7 +390,26 @@ def missing(s: Sheet, side: Side) -> list[Absent]:
         if any(a.player == name for a in out):
             continue  # listed twice, with two reasons: he is one man
         out.append(Absent(name, mark, not doubtful, kinds.get(name), f"P:absences.{side}.{i}", whole(p.get("player_id"))))
+    scorer = s.scorer(side)
+    for t in s.told:
+        if t.side != side or (eleven is not None and t.id in eleven):
+            continue
+        at = next((i for i, a in enumerate(out) if a.id == t.id or a.player == t.player), None)
+        if at is not None:
+            if t.out and not out[at].out:
+                out[at] = replace(out[at], out=True, kind=t.kind or out[at].kind, ref=t.ref)  # the report has him in doubt and the news confirm it
+            continue
+        mark = "scorer" if t.mark != "keeper" and scorer is not None and scorer.id == t.id else t.mark
+        out.append(Absent(t.player, mark, t.out, t.kind, t.ref, t.id))
     return out
+
+
+def light(s: Sheet, side: Side) -> tuple[list[Absent], bool]:
+    """The players of a side who are out and give no reason: they are not usual starters, or nobody knows what they weigh. And whether it is known of all of them."""
+    out = [a for a in missing(s, side) if a.out and a.mark is None]
+    reported = (whole(obj(obj(s.content.get("absences")).get(side)).get("squad_known")) or 0) > 0
+    weighed = {t.id for t in s.told if t.side == side and t.weighed}
+    return out, all(a.id in weighed if a.ref.startswith("E:") else reported for a in out)
 
 
 def in_doubt(s: Sheet, side: Side) -> list[Absent]:
@@ -412,7 +432,7 @@ def _benched(s: Sheet, side: Side) -> Iterator[Signal]:
     if eleven is None:
         return
     told = missing(s, side)
-    if scorer is not None and scorer.id is not None and scorer.id not in eleven and not any(a.out and a.player == scorer.name for a in told):
+    if scorer is not None and scorer.id is not None and scorer.id not in eleven and not any(a.out and (a.player == scorer.name or a.id == scorer.id) for a in told):
         params = {"team": s.team(side), "player": scorer.name, "mark": "scorer", "goals": scorer.goals, "matches": scorer.matches}
         yield Signal("result", other(side), "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True, who=(scorer.id,))
         yield Signal("goals", "closed", "noticias", "not_starting", 1, f"P:lineups.{side}", side, params, confirmed=True, who=(scorer.id,))
