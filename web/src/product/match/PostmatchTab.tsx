@@ -22,7 +22,7 @@ import type { UserPick } from "@/lib/api/v1/types_records";
 import { NewsCard } from "@/product/news/NewsCard";
 import { useNews } from "@/product/news/useNews";
 import { OriginLabel, ResultBadge, Units } from "@/product/records/Badges";
-import { selectionLabel } from "@/product/shared/markets";
+import { pickHeading, selectionLabel } from "@/product/shared/markets";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { ExpectedBlock } from "./Expected";
@@ -239,13 +239,15 @@ function PickReasons({ ctx, picks }: { ctx: MatchCtx; picks: PostmatchPick[] }) 
             data-testid="postmatch-pick-reason"
           >
             <p className="break-words text-sm font-semibold">
-              {selectionLabel({
-                market_key: pick.market_key,
-                selection: pick.selection,
-                line: pick.line,
-                home: sides.home,
-                away: sides.away,
-              })}
+              {
+                pickHeading({
+                  market_key: pick.market_key,
+                  selection: pick.selection,
+                  line: pick.line,
+                  home: sides.home,
+                  away: sides.away,
+                }).choice
+              }
             </p>
             <PublishedWhy pick={pick} sides={sides} />
           </li>

@@ -22,7 +22,7 @@ import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States
 import type { MatchCtx } from "./context";
 import { isIdeaPick } from "@/product/ideas/ideaId";
 import { FullWhySection } from "@/product/picks/FullWhySection";
-import { marketName, selectionLabel } from "@/product/shared/markets";
+import { pickHeading } from "@/product/shared/markets";
 import { matchPicks, useMatchPicks } from "./picks";
 import { Block, SectionNote } from "./ui";
 import { MatchPickSlide, TakenPickSlide } from "./MatchPickSlide";
@@ -46,15 +46,14 @@ export type UpcomingPicksLoad =
 export function pickName(
   p: Pick<PickCardData | StartedPick, "market_key" | "selection" | "line" | "home" | "away">,
 ): string {
-  const label = selectionLabel({
+  const { market, choice } = pickHeading({
     market_key: p.market_key,
     selection: p.selection,
     line: p.line,
     home: p.home.name,
     away: p.away.name,
   });
-  const market = marketName(p.market_key);
-  return label.startsWith(market) ? label : `${market} · ${label}`;
+  return choice.startsWith(market) ? choice : `${market} · ${choice}`;
 }
 
 /**

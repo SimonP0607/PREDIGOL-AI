@@ -6,6 +6,10 @@
     "retirado": "Withdrawn"
   },
   "moreRisk": "More risk",
+  "listed": {
+    "market": "Bookmakers call it “{market}”.",
+    "choice": "Bookmakers call it “{market}”: {choice}."
+  },
   "probability": "Probability",
   "books_one": "{count} bookmaker prices it",
   "books_other": "{count} bookmakers price it",

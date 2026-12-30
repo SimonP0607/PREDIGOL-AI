@@ -120,6 +120,41 @@ export function selectionAlone(q: Parameters<typeof selectionLabel>[0]): string 
   return counted ? `${label} ${counted}` : `${marketName(q.market_key)}: ${label}`;
 }
 
+/** A handicap of these lines says one thing and no stake comes back: its words, by the line. */
+const HANDICAP_WORDS: Readonly<Record<string, string>> = {
+  "0.5": "notLose",
+  "-0.5": "win",
+  "-1.5": "by2",
+  "-2.5": "by3",
+  "-3.5": "by4",
+};
+
+type Chosen = Parameters<typeof selectionLabel>[0];
+
+/** «Rangers gana por dos goles o más», for «Rangers −1,5»; null when the market's own words are the best there are. */
+function handicapInWords(q: Chosen): string | null {
+  if (q.market_key !== "AH") return null;
+  const team = q.selection === "Home" ? q.home : q.selection === "Away" ? q.away : undefined;
+  const words = HANDICAP_WORDS[String(toNumber(q.line))];
+  return team && words ? t(`markets.handicap.${words}`, { team }) : null;
+}
+
+/**
+ * What heads a pick PrediGol gives: its market and what was chosen, in the words of the pick's own page (UX-597). The line of a handicap goes
+ * then beside the market, which is how a bookmaker lists it. A price of a market keeps its notation: it is what its reader looks for there.
+ */
+export function pickHeading(q: Chosen): { market: string; choice: string } {
+  const words = handicapInWords(q);
+  return words === null
+    ? { market: marketName(q.market_key), choice: selectionLabel(q) }
+    : { market: `${marketName(q.market_key)} ${lineText(q.market_key, q.line)}`, choice: words };
+}
+
+/** The same in a line of a list, where nothing names its market. */
+export function pickAlone(q: Chosen): string {
+  return handicapInWords(q) ?? selectionAlone(q);
+}
+
 /** Why a selection did not pass the value gate. */
 export function gateReason(code: string | null | undefined): string {
   return code ? translateOr(`markets.gate.${code}`, code) : "";

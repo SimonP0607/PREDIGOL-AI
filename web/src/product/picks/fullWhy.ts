@@ -13,6 +13,8 @@ export interface FullWhy {
   lead: string;
   body: string[];
   against: string[];
+  /** What it says goes against the pick is that nothing was found: no reason came against it, and a risk would name what it rests on. */
+  clear: boolean;
   dataAt: Iso | null;
 }
 
@@ -25,7 +27,9 @@ export function fullWhy(why: PickWhy | null | undefined): FullWhy | null {
   const [lead, ...body] = told("for");
   const against = told("against");
   if (!lead || body.length + against.length === 0) return null;
-  return { lead, body, against, dataAt: full.data_at ?? null };
+  const clear =
+    why.against === false && full.sentences.every((s) => s.side === "for" || s.refs?.length === 0);
+  return { lead, body, against, clear, dataAt: full.data_at ?? null };
 }
 
 /** When it was written: with data of which hour, before kick-off; that it stays as it was, after it. */

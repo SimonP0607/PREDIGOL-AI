@@ -7,6 +7,7 @@ import { setLocale } from "@/lib/i18n";
 import { formatDateTime, formatTime, setTimeZone } from "@/lib/time";
 import type { PickWhy } from "@/lib/api/v1/types_product";
 import { renderPage } from "@/product/match/phaseFixtures";
+import { FIRST_IDEA_PICK } from "@/product/ideas/ideaId";
 import { toldPickId } from "@/product/match/toldPick";
 import { FullWhySection } from "./FullWhySection";
 import { fullWhy, writtenText } from "./fullWhy";
@@ -48,6 +49,7 @@ describe("what the justification says, and in which order", () => {
       lead: "Cordillera ganó sus últimos cinco partidos en casa.",
       body: ["Es segundo contra quinto.", "Llega con 6 días de descanso."],
       against: ["El empate es posible."],
+      clear: false,
       dataAt: NOW,
     });
     setLocale("en");
@@ -125,6 +127,25 @@ describe("the section under the match's picks", () => {
     );
     expect(await section()).toContain('data-testid="prob-compare"');
     expect(await section({ market: null })).not.toContain('data-testid="prob-compare"');
+  });
+
+  test("«nothing against it» of a pick of a reading is good news and not a warning (UX-597)", async () => {
+    const sentences = [
+      { ...say("for", "Vemos a Cordillera superior.", "x"), refs: ["P:form.home"] },
+      say("against", "En contra no encontramos nada: miramos las noticias.", "x"),
+    ];
+    const read = (over: Partial<PickWhy> = {}) =>
+      fullWhy({ ...WHY, against: false, full: { data_at: NOW, sentences }, ...over })!;
+    const pickId = FIRST_IDEA_PICK + 1;
+    expect(await section({ why: read(), pickId })).toMatch(/full-why-against" data-clear="true"/);
+    // of a pick of the method before, a reason against it, or a risk that names what it rests on: a warning
+    const risk = [sentences[0]!, { ...sentences[1]!, refs: ["P:trip"] }];
+    for (const over of [
+      { why: read() },
+      { why: read({ against: true }), pickId },
+      { why: read({ full: { data_at: NOW, sentences: risk } }), pickId },
+    ])
+      expect(await section(over)).toMatch(/full-why-against" data-clear="false"/);
   });
 
   test("no box of risks when nothing weighs against it", async () => {

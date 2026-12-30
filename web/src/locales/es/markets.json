@@ -67,6 +67,13 @@
       "X2": "X2"
     }
   },
+  "handicap": {
+    "win": "Gana {team}",
+    "notLose": "{team} gana o empata",
+    "by2": "{team} gana por dos goles o más",
+    "by3": "{team} gana por tres goles o más",
+    "by4": "{team} gana por cuatro goles o más"
+  },
   "gate": {
     "not_qualified": "Su pronóstico todavía no les ha ganado a las casas en partidos pasados",
     "model_retired": "Viene de un pronóstico que ya no usamos",

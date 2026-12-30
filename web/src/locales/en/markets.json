@@ -67,6 +67,13 @@
       "X2": "X2"
     }
   },
+  "handicap": {
+    "win": "{team} to win",
+    "notLose": "{team} to win or draw",
+    "by2": "{team} to win by two goals or more",
+    "by3": "{team} to win by three goals or more",
+    "by4": "{team} to win by four goals or more"
+  },
   "gate": {
     "not_qualified": "Its forecast has not beaten the bookmakers in past matches yet",
     "model_retired": "It comes from a forecast we no longer use",
