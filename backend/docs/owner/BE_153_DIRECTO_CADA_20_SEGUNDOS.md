@@ -39,6 +39,13 @@ la respuesta de cada una: si otro trabajo del worker está ocupado, cada espera 
 Ahora las filas de un partido van juntas: 900 órdenes, y las mismas con 11 jugadores por equipo que con 23. Con otro trabajo ocupado todo el tiempo, esa
 lectura baja de 72 segundos a 17. Lo que queda guardado es igual, fila por fila.
 
+## Turnos cortos entre los trabajos (BE-160)
+
+Con eso en producción, el 30-dic-2026 y con 30 partidos en juego, guardar cada tanda de 20 seguía tardando 3,7 segundos de mediana y 11 en el peor 5 %. La
+fuente contesta en 0,3: el resto era esperar turno detrás del trabajo que calculaba en ese momento. En el worker, el que espera pide paso a las 5 milésimas,
+y el directo lo pide cientos de veces. Ahora lo pide a la milésima. En la nube, con un trabajo ocupado todo el tiempo, guardar 50 partidos tarda ocho
+veces menos, y con tres, seis veces menos. Cuatro trabajos distintos a la vez tardan en total lo mismo que antes.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.
