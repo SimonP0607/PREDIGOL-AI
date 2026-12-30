@@ -12,6 +12,7 @@ import {
   cleanQuery,
   entriesOfV2,
   leadOf,
+  mineFirst,
   groupHits,
   hitKickoff,
   hitLink,
@@ -21,6 +22,7 @@ import {
   opensSearch,
   pushRecent,
   readRecent,
+  withMine,
   RECENT_KEY,
   suggestionsOfV2,
   withSides,
@@ -169,6 +171,82 @@ describe("the search v2 (C-10, AP-B07)", () => {
     expect(said("national_team", "Noruega", "Noruega")).toBe("Noruega · ");
     expect(said("player", "E. Haaland", "Manchester City")).toBe("E. Haaland · Manchester City");
     expect(hitTitle({ type: "fixture", label: "Arsenal v Chelsea" })).toBe("Arsenal – Chelsea");
+  });
+
+  test("a competition found by a word inside its names goes first when the reader sees that word in it", () => {
+    const names = (query: string, hits: [string, string][]) => {
+      const competitions = hits.map(([label, match], i) => ({
+        kind: "competition" as const,
+        id: i + 1,
+        label,
+        sublabel: "Colombia",
+        match,
+      }));
+      const answer = { ...v2({ competitions: group(competitions) }), query, normalized: query };
+      return entriesOfV2(answer, { profiles: false })
+        .filter((e) => e.type === "competition")
+        .map(hitTitle);
+    };
+    const colombia: [string, string][] = [
+      ["Liga Femenina", "palabras"],
+      ["Primera A", "palabras"],
+      ["Copa Colombia", "palabras"],
+    ];
+    expect(names("betplay", colombia)).toEqual(["Liga BetPlay", "Liga Femenina", "Copa Colombia"]);
+    expect(names("dimayor", colombia)).toEqual(["Liga Femenina", "Liga BetPlay", "Copa Colombia"]);
+    // «Primera A» is how it is stored: its name begins so, though it is not the one the reader sees
+    expect(
+      names("primera", [
+        ["Primera A", "prefijo"],
+        ["Primera B", "prefijo"],
+      ]),
+    ).toEqual(["Liga BetPlay", "Primera B"]);
+  });
+
+  test("what the reader follows goes first in its group, and nothing else moves", () => {
+    const at = (type: SearchGroup, ...ids: number[]) => ({
+      group: type,
+      hits: ids.map((id) => ({ type, id, label: `${type} ${id}`, sublabel: "" })),
+    });
+    const groups = [at("team", 1, 2, 3), at("competition", 1, 2), at("fixture", 1, 2)];
+    const mine = {
+      teams: [{ id: 3 }, { id: 9 }],
+      leagues: [{ id: 2, name: "Primera A", country: "Colombia" }],
+      players: [],
+    };
+    expect(mineFirst(groups, mine).map((g) => [g.group, g.hits.map((h) => h.id)])).toEqual([
+      ["team", [3, 1, 2]],
+      ["competition", [2, 1]],
+      ["fixture", [1, 2]], // a match's number is no team's
+    ]);
+    expect(mineFirst(groups, undefined)).toEqual(groups);
+  });
+
+  test("a competition or a player they follow comes even if the answer had no room for it", () => {
+    const mine = {
+      teams: [{ id: 7 }],
+      leagues: [
+        { id: 3, name: "La Liga", country: "Spain" },
+        { id: 49, name: "Primera A", country: "Colombia" },
+        { id: 4, name: "Bundesliga", country: "Germany" },
+      ],
+      players: [{ id: 50, name: "Luis Díaz", team: "Bayern München" }],
+    };
+    const came = [
+      { type: "competition" as const, id: 900, label: "Liga MX", sublabel: "Mexico" },
+      { type: "competition" as const, id: 3, label: "La Liga", sublabel: "Spain" },
+    ];
+    const names = (typed: string, hits = came) =>
+      withMine(hits, mine, typed).map((h) => `${hitTitle(h)} · ${hitPlace(h)}`);
+    // the Liga BetPlay is stored as «Primera A»; «Bundesliga» does not begin like that; La Liga had come
+    expect(names("liga")).toEqual([
+      "Liga MX · México",
+      "La Liga · España",
+      "Liga BetPlay · Colombia",
+    ]);
+    expect(names("diaz", [])).toEqual(["Luis Díaz · Bayern München"]);
+    expect(names("nacional", [])).toEqual([]);
+    expect(withMine(came, undefined, "liga")).toEqual(came);
   });
 
   test("an answer of 1.0 (no matched name) keeps the maqueta's order", () => {

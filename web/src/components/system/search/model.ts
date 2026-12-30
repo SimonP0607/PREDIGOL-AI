@@ -56,6 +56,70 @@ export function groupHits<H extends { type: SearchGroup }>(
     .filter((g) => g.hits.length > 0);
 }
 
+/** What a reader follows. */
+export interface Followed {
+  teams: readonly { id: number }[];
+  leagues: readonly { id: number; name: string; country: string | null }[];
+  players: readonly { id: number; name: string; team: string | null }[];
+}
+
+/** Whether every word typed begins a word of a name, as the search itself asks. */
+function begins(name: string, typed: string): boolean {
+  const words = (text: string) =>
+    plainName(text)
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+  const [has, asked] = [words(name), words(typed)];
+  return asked.length > 0 && asked.every((w) => has.some((x) => x.startsWith(w)));
+}
+
+/**
+ * The hits with the competitions and players the reader follows that answer to it and did not come (UX-571): eight fit in a group, and
+ * «liga» begins the name of more than that, so La Liga was not among them. A team is not added: what is followed does not say whether it
+ * is a club's or a country's.
+ */
+export function withMine(
+  hits: readonly Entry[],
+  mine: Followed | undefined,
+  typed: string,
+): Entry[] {
+  if (!mine) return [...hits];
+  const own: Entry[] = [
+    ...mine.leagues.map((l): Entry => ({
+      type: "competition",
+      id: l.id,
+      label: l.name,
+      sublabel: l.country ?? "",
+    })),
+    ...mine.players.map((p): Entry => ({
+      type: "player",
+      id: p.id,
+      label: p.name,
+      sublabel: p.team ?? "",
+    })),
+  ];
+  const came = (o: Entry) => hits.some((h) => h.type === o.type && h.id === o.id);
+  return [...hits, ...own.filter((o) => !came(o) && begins(hitTitle(o), typed))];
+}
+
+/** What they follow goes first in its group (UX-571): «nacional» is five clubs, and for who follows Atlético Nacional it is that one. */
+export function mineFirst<H extends { type: SearchGroup; id: number }>(
+  groups: readonly { group: SearchGroup; hits: H[] }[],
+  mine: Followed | undefined,
+): { group: SearchGroup; hits: H[] }[] {
+  if (!mine) return [...groups];
+  const of: Partial<Record<SearchGroup, ReadonlySet<number>>> = {
+    team: new Set(mine.teams.map((x) => x.id)),
+    national_team: new Set(mine.teams.map((x) => x.id)),
+    competition: new Set(mine.leagues.map((x) => x.id)),
+    player: new Set(mine.players.map((x) => x.id)),
+  };
+  return groups.map(({ group, hits }) => {
+    const own = (h: H) => of[group]?.has(h.id) ?? false;
+    return { group, hits: [...hits.filter(own), ...hits.filter((h) => !own(h))] };
+  });
+}
+
 /** Whether the national teams lead: the first entry is the country itself (see `entriesOfV2`). */
 export function leadOf(hits: readonly { type: SearchGroup }[]): SearchGroup | undefined {
   return hits[0]?.type === "national_team" ? "national_team" : undefined;
@@ -78,6 +142,24 @@ export interface Opened {
 }
 
 /**
+ * Of the competitions found by a word inside one of their names, first the ones the reader sees it in: «betplay» is in the full names of
+ * five of Colombia's, and only one is called so here (UX-571). The ones whose name begins with what was typed stay where they came.
+ */
+function seenFirst(
+  hits: SearchV2["groups"]["competitions"]["items"],
+  typed: string,
+): SearchV2["groups"]["competitions"]["items"] {
+  const inside = hits.findIndex((h) => h.match === "palabras" || h.match === "trigramas");
+  if (inside < 0 || !typed) return hits;
+  const seen = (h: (typeof hits)[number]) =>
+    plainName(hitTitle({ type: "competition", label: h.label, sublabel: h.sublabel })).includes(
+      typed,
+    );
+  const rest = hits.slice(inside);
+  return [...hits.slice(0, inside), ...rest.filter(seen), ...rest.filter((h) => !seen(h))];
+}
+
+/**
  * The entries of a v2 answer, in the maqueta's order. A player is listed only with the profiles open (it has no other page to
  * lead to); coaches, referees, stadiums and news are not listed. A match carries its kick-off in the form the list always read.
  */
@@ -97,7 +179,7 @@ export function entriesOfV2(answer: SearchV2, opened: Opened): Entry[] {
     ...of("team", g.teams.items),
     ...of("national_team", others),
     ...(opened.profiles ? of("player", g.players.items) : []),
-    ...of("competition", g.competitions.items),
+    ...of("competition", seenFirst(g.competitions.items, typed)),
     ...g.fixtures.items.map((f): Entry => ({
       type: "fixture",
       id: f.id,

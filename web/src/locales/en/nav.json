@@ -38,7 +38,14 @@
     "tv": "The time and the channel, in Colombia",
     "serves": "Where it ends up with each result",
     "pool": "Your scores against your friends and PrediGol",
-    "challenge": "A hidden player, a new one every day"
+    "challenge": "A hidden player, a new one every day",
+    "competitions": "Tables, top scorers and matches"
+  },
+  "moreGroup": {
+    "picks": "Picks and odds",
+    "football": "Football",
+    "games": "Games",
+    "account": "Help and account"
   },
   "install": {
     "label": "Install PrediGol",
@@ -65,7 +72,7 @@
     "title": "Search",
     "open": "Search",
     "openHint": "Search ( / or Ctrl K )",
-    "placeholder": "Teams, competitions or matches",
+    "placeholder": "Teams, matches or a question",
     "recent": "Recent on this device",
     "forget": "Clear recent searches",
     "goTo": "Go to",
@@ -78,7 +85,7 @@
     "loading": "Searching…",
     "error": "We couldn't search right now.",
     "none": "No results for “{q}”",
-    "noneHint": "Try the short name of the team or the competition.",
+    "noneHint": "Try the short name of the team or the competition, or write to us from Help.",
     "groups": {
       "team": "Teams",
       "national_team": "National teams",
@@ -87,12 +94,20 @@
       "fixture": "Matches"
     },
     "didYouMean": "Did you mean…?",
-    "scope": "It finds teams, national teams, players, competitions and matches.",
-    "keys": "↑ ↓ to move · Enter to open · Esc to close"
+    "scope": "Search teams, players, competitions, matches and pages, or write your question.",
+    "keys": "↑ ↓ to move · Enter to open · Esc to close",
+    "pages": "Pages",
+    "help": "In the help",
+    "hint": {
+      "home": "Today, at a glance",
+      "matches": "Each day's, with its forecast",
+      "picks": "What we recommend, and why"
+    }
   },
   "streaks": "Streaks",
   "tv": "Where to watch",
   "serves": "What helps your team",
   "pool": "Score pool",
-  "challenge": "Daily challenge"
+  "challenge": "Daily challenge",
+  "competitions": "Competitions"
 }

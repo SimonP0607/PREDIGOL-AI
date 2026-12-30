@@ -41,8 +41,8 @@ export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
     staleTime: 60_000,
     retry: false,
   });
-  // the earlier search answers only while v2 cannot
-  const older = useSearchHits(term, enabled && res.isError);
+  // the earlier search answers only while v2 cannot; if neither can, the reader is told at once and not seven seconds later
+  const older = useSearchHits(term, enabled && res.isError, false);
   const opened = { profiles, competitionPage };
   if (res.isError) {
     return {
