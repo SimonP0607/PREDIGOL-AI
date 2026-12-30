@@ -22,7 +22,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
-from fbi.notify import service
+from fbi.notify import coherence, service
 
 log = structlog.get_logger(__name__)
 
@@ -149,7 +149,8 @@ def finish(conn: psycopg.Connection[Any], payload: Mapping[str, Any], *, at: dat
     health = " ".join([*read("health", lambda: _health(conn, at)), *read("update", lambda: _update(conn, day))])
     whole = {"needs": parts.get("needs", ()),
              "yesterday": [*parts.get("yesterday", ()), *read("picks", lambda: _picks(conn, day - timedelta(days=1)))],
-             "system": [*([health] if health else []), *parts.get("news", ()), *(read("spend", lambda: spend(conn, at)) if spend else [])]}
+             "system": [*([health] if health else []), *read("coherence", lambda: coherence.morning_line(conn, day - timedelta(days=1))),
+                        *parts.get("news", ()), *(read("spend", lambda: spend(conn, at)) if spend else [])]}
     running = version(conn)
     return compose(day, whole), {**payload, **({"version": running[0]} if running else {})}
 

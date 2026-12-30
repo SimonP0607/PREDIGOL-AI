@@ -18,12 +18,20 @@ IDEAS: Final[dict[str, Pair]] = {
     "muchos_corners": ("partido de muchos córners", "a match with many corners"), "pocos_corners": ("partido de pocos córners", "a match with few corners"),
     "muchas_tarjetas": ("partido de muchas tarjetas", "a match with many cards"), "pocas_tarjetas": ("partido de pocas tarjetas", "a match with few cards"),
     "muchos_tiros": ("partido de muchos tiros", "a match with many shots"), "pocos_tiros": ("partido de pocos tiros", "a match with few shots")}
+SOUGHT: Final[dict[str, Pair]] = {
+    "muchos_corners": ("que haya muchos córners", "many corners"), "pocos_corners": ("que haya pocos córners", "few corners"),
+    "muchas_tarjetas": ("que haya muchas tarjetas", "many cards"), "pocas_tarjetas": ("que haya pocas tarjetas", "few cards"),
+    "muchos_tiros": ("que haya muchos tiros", "many shots"), "pocos_tiros": ("que haya pocos tiros", "few shots")}
 COUNT_OF: Final[dict[str, str]] = {"CORNERS_OU": "corners", "CARDS_OU": "cards", "SHOTS_OU": "shots"}
 _FIGHT: Final[dict[str, Pair]] = {"relegation": ("por no descender", "relegation"), "title": ("por el título", "the title"), "promotion": ("por ascender", "promotion")}
 
 
 def idea(i: Idea, team: str) -> Pair:
     return (f"{team} saca más córners", f"{team} take more corners") if i.key == "mas_corners" else IDEAS[i.key]
+
+
+def sought(i: Idea, team: str) -> Pair:
+    return (f"que {team} saque más córners", f"{team} to take more corners") if i.key == "mas_corners" else SOUGHT[i.key]
 
 
 def market(p: Price, home: str, away: str, num: Callable[[Any, bool], str]) -> Pair | None:

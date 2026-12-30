@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
@@ -28,13 +28,15 @@ from fbi.picks.ideas.store import STANDING
 from fbi.statmath import formulas as fx
 
 LINEUPS_AT_LEAST: Final = 0.95
+NOTICE: Final = timedelta(minutes=15)
+"""How long before kick-off the two official line-ups have to be known for a pick to be asked whether it was looked at with them: what a pass takes to come round
+(``job.EVERY_MINUTES``). Until IA-653 only the matches with a packet built after them were asked, and the ones nobody had looked at again were not even counted."""
 
 PICKS_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.market_key, p.selection, p.line, p.p_page, p.known_at, p.content, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS national,
        (SELECT jsonb_agg(jsonb_build_object('at', x.at, 'event', x.event, 'lineups', x.detail->'lineups') ORDER BY x.at, x.id) FROM intel.idea_pick_events x
          WHERE x.pick_id = p.id) AS life,
-       EXISTS (SELECT 1 FROM ai.match_packets k WHERE k.fixture_id = p.fixture_id AND k.as_of < f.kickoff_at AND k.content->'lineups'->>'confirmed' = 'true'
-                AND jsonb_typeof(k.content->'lineups'->'home'->'starters') = 'array' AND jsonb_typeof(k.content->'lineups'->'away'->'starters') = 'array') AS lineups_came
+       (SELECT count(*) FROM core.fixture_lineups l WHERE l.fixture_id = p.fixture_id AND coalesce(l.first_seen_at, l.fetched_at) <= f.kickoff_at - %(notice)s) = 2 AS lineups_came
   FROM intel.idea_picks p JOIN core.fixtures f ON f.id = p.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE p.scope = 'pick' AND p.known_at >= %(since)s ORDER BY p.id
 """
@@ -187,7 +189,7 @@ def with_the_chronicle(conn: Conn, rows: Sequence[Mapping[str, Any]], *, at: dat
 
 def of(conn: Conn, *, since: datetime, at: datetime) -> dict[str, Any]:
     """Every criterion over the picks given since a moment."""
-    rows = fetch_all(conn, PICKS_SQL, {"since": since})
+    rows = fetch_all(conn, PICKS_SQL, {"since": since, "notice": NOTICE})
     lineups = looked_with_lineups(rows)
     asked = {"repeated": repeated(rows), "page": with_the_page(conn, rows), "answers": answered(rows), "reasons": reasoned(rows), "chronicle": with_the_chronicle(conn, rows, at=at)}
     return {"picks": len(rows), "matches": len({r["fixture_id"] for r in rows}), **{k: v.as_dict() for k, v in asked.items()}, "lineups": lineups.as_dict(),

@@ -322,6 +322,15 @@ def idea(i: Idea, home: str, away: str) -> Pair:
             "cerrado": ("partido de pocos goles", "a low-scoring match")}[i.key]
 
 
+def sought(i: Idea, home: str, away: str) -> Pair:
+    """An idea that gave no pick, called as what was looked for and not as something said of the match (IA-651): under «No hay pick en este partido», Aston Villa -
+    Liverpool of 30 Dec 2026 told «Aston Villa es superior» and, two lines down, «Liverpool es superior»."""
+    team = home if i.side == "home" else away
+    if i.apart:
+        return count_words.sought(i, team)
+    return {"superior": (f"que gane {team}", f"{team} to win"), "abierto": ("que haya goles", "goals"), "cerrado": ("que haya pocos goles", "few goals")}[i.key]
+
+
 def favoured(team: str) -> Pair:
     """What an idea of a side is called when nothing told of it makes it the better one (IA-649): «el partido favorece a Kilmarnock»."""
     return linked(f"el partido favorece a {team}"), f"the match favours {team}"
@@ -362,7 +371,7 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "amistoso": ("Es un amistoso, y de los amistosos no damos picks.", "It is a friendly, and we give no picks of friendlies."),
     "sin_estadistica": ("La liga no trae estadísticas de los partidos, y sin ellas no hay pick.", "The league comes without match statistics, and without them there is no pick."),
     "sin_buscar": ("Todavía falta información para leer el partido.", "There is not enough information yet to read the match."),
-    "sin_razones": ("No hay dos razones de capas distintas a favor.", "There are not two reasons of different layers for it."),
+    "sin_razones": ("No hay dos razones de distinto tipo a favor.", "There are not two reasons of different kinds for it."),
     "en_contra": ("Hay tanto en contra como a favor.", "There is as much against it as for it."),
     "razones_ajenas": ("Las razones no hablan de lo que mide ese mercado.", "The reasons do not speak of what that market measures."),
     "sin_cifra": ("La página no tiene una cifra calibrada para esto.", "The page has no calibrated figure for it."),
@@ -401,7 +410,7 @@ def why_not(row: Mapping[str, Any]) -> Pair:
 
 _BECAUSE: Final[dict[str, Pair]] = {
     "en_contra": ("ya hay tanto en contra como a favor", "there is now as much against it as for it"),
-    "sin_razones": ("ya no quedan dos razones de capas distintas", "two reasons of different layers are no longer there"),
+    "sin_razones": ("ya no quedan dos razones de distinto tipo", "two reasons of different kinds are no longer there"),
     "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it")}
 _BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "with the official line-ups"), "noticia": ("tras una novedad sobre quién juega", "after news of who plays"),
                                "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}

@@ -23,15 +23,15 @@
           "side": "home",
           "apart": false,
           "label": {
-            "es": "Costa Verde es superior",
-            "en": "Costa Verde are the better side"
+            "es": "que gane Costa Verde",
+            "en": "Costa Verde to win"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 1,
         "contrary": 8
@@ -43,8 +43,8 @@
           "side": "away",
           "apart": false,
           "label": {
-            "es": "Puerto Azul es superior",
-            "en": "Puerto Azul are the better side"
+            "es": "que gane Puerto Azul",
+            "en": "Puerto Azul to win"
           }
         },
         "outcome": "sin_pick",
@@ -63,8 +63,8 @@
           "side": null,
           "apart": false,
           "label": {
-            "es": "partido con goles",
-            "en": "a match with goals"
+            "es": "que haya goles",
+            "en": "goals"
           }
         },
         "outcome": "sin_pick",
@@ -83,15 +83,15 @@
           "side": null,
           "apart": false,
           "label": {
-            "es": "partido de pocos goles",
-            "en": "a low-scoring match"
+            "es": "que haya pocos goles",
+            "en": "few goals"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 3
@@ -103,15 +103,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchos córners",
-            "en": "a match with many corners"
+            "es": "que haya muchos córners",
+            "en": "many corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -123,15 +123,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocos córners",
-            "en": "a match with few corners"
+            "es": "que haya pocos córners",
+            "en": "few corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -143,15 +143,15 @@
           "side": "home",
           "apart": true,
           "label": {
-            "es": "Costa Verde saca más córners",
-            "en": "Costa Verde take more corners"
+            "es": "que Costa Verde saque más córners",
+            "en": "Costa Verde to take more corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -163,15 +163,15 @@
           "side": "away",
           "apart": true,
           "label": {
-            "es": "Puerto Azul saca más córners",
-            "en": "Puerto Azul take more corners"
+            "es": "que Puerto Azul saque más córners",
+            "en": "Puerto Azul to take more corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -183,15 +183,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchas tarjetas",
-            "en": "a match with many cards"
+            "es": "que haya muchas tarjetas",
+            "en": "many cards"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -203,15 +203,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocas tarjetas",
-            "en": "a match with few cards"
+            "es": "que haya pocas tarjetas",
+            "en": "few cards"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -223,15 +223,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchos tiros",
-            "en": "a match with many shots"
+            "es": "que haya muchos tiros",
+            "en": "many shots"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 1,
         "contrary": 0
@@ -243,15 +243,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocos tiros",
-            "en": "a match with few shots"
+            "es": "que haya pocos tiros",
+            "en": "few shots"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 1

@@ -1,0 +1,55 @@
+# IA-650 · Todo el partido cuenta lo mismo, y una revisión que lo comprueba sola
+
+**Estado (30-dic-2026): probado en local y, en solo lectura, contra los partidos de esta tarde. Sin interruptor nuevo y sin migración. Va con los picks nuevos (`FBI_PICK_IDEAS`).**
+
+## Qué pasaba
+
+El 30 de diciembre una persona encontró, leyendo, tres cosas que no cuadraban: una crónica que daba por fuera a seis jugadores que sus clubes tenían en duda, un pick que nombraba una casa donde Mercados nombraba otra, y un parlay del método anterior al lado de los picks nuevos. Cada una tiene su arreglo (IA-647, IA-648 e IA-649). Lo que faltaba era no depender de que alguien lea: hay unos 150 partidos al día.
+
+## Qué cambia
+
+### 1. La revisión
+
+Cada media hora, después de la pasada de los picks, se leen los partidos de las próximas 12 horas tal como los ve un lector, y a cada parte de la página se le hacen las mismas preguntas. Nada decide quién tiene la razón: si dos partes no dicen lo mismo, queda anotado, con desde cuándo.
+
+| Pregunta | Partes que la contestan |
+|---|---|
+| ¿Quién está fuera, en duda o convocado? | Crónica, lista de bajas, prensa, convocatoria oficial y pick |
+| ¿Qué probabilidad tiene? | Análisis, pronóstico, Mercados y pick. Y la crónica, que la dice en palabras |
+| ¿Cuál es la mejor cuota y de qué casa? | Mercados y pick |
+| ¿Qué dicen las casas? | Análisis y pick |
+| ¿En qué puesto va y con cuántos puntos? | Análisis, crónica, tabla y pick |
+| ¿Cómo llegan? ¿Y entre los dos? | Análisis, últimos partidos y pick |
+| ¿Cuántos goles se esperan de cada uno? | Análisis y pick |
+| ¿La crónica es de los datos de ahora? | Crónica y análisis |
+| ¿Falta la alineación oficial? | Pick y convocatoria oficial (IA-653) |
+| ¿Qué picks hay hoy? | Inicio y Picks, y todos de un solo método |
+
+Probada contra los 35 partidos de las próximas horas el 30 de diciembre a la 1:51 p. m., hizo 428 comparaciones y encontró sola 13 diferencias: los mismos errores que se habían encontrado a mano (Barcola, Van Dijk y Gakpo dados por fuera con la prensa en duda, la casa del pick de Kilmarnock y los dos parlays) y ninguno más. Tardó 50 segundos.
+
+**Qué recibe el dueño.** Un aviso por Telegram cuando algo no cuadra y nadie lo ha corregido: a los 25 minutos si el partido empieza en menos de dos horas, a la hora y cuarto si falta más. Uno por partido y una sola vez; si son más de tres partidos, uno para todos. Y cada mañana, en el resumen, una línea: cuántos partidos se revisaron el día anterior y en cuántos no cuadró algo.
+
+**Se puede pedir a mano:** `python -m scripts.ia_pick_ideas pages` mira ahora, y con `--days 1` cuenta lo que encontraron las revisiones del último día.
+
+### 2. La crónica no espera a la convocatoria oficial: la sigue
+
+La convocatoria oficial llega a PrediGol unos 19 minutos antes de empezar. De 167 partidos del 25 al 30 de diciembre, en 137 los datos del análisis no se volvieron a leer después, así que la crónica no sabía quién jugaba; en 35 de 171 seguía dando por fuera o en duda a alguien sobre quien la convocatoria ya había decidido.
+
+Ahora, cada diez minutos y antes de escribir crónicas, el partido que empieza en menos de tres horas vuelve a leer sus datos si entró una convocatoria o cambió su lista de bajas, y su crónica se escribe en esa misma pasada: pasa delante de las demás, no espera las dos horas que separan una crónica de otra y tiene una llamada más si ya gastó las del día. Son unas 7 crónicas más al día, a US$ 0,004 cada una.
+
+### 3. Un pick se mira siempre con la alineación oficial (IA-653)
+
+El 30 de diciembre, a cuatro minutos de empezar Crystal Palace - Bournemouth, sus dos picks decían «Falta la alineación oficial: cuando salga, lo volvemos a mirar», con la alineación ya en la pestaña de al lado. La pasada de los picks la lee de los datos del análisis, y esos datos se habían reunido 23 segundos antes de que llegara.
+
+Ahora la pasada de los picks, cada 15 minutos, empieza por volver a leer los partidos a los que les entró una convocatoria: el pick queda «Confirmado con la alineación oficial» o se retira, y dice quién cambió. La revisión avisa si alguno sigue esperando una que ya salió. Y el criterio de cierre del eje 7 (al menos 95 de cada 100 picks mirados con la alineación) cuenta ahora todos los partidos que la tuvieron 15 minutos antes de empezar: antes dejaba fuera justo los que nadie había vuelto a mirar.
+
+## Qué no cambia
+
+- El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
+- La auditoría nocturna de fugas, que comparte la tabla `intel.audit_checks`: sus dos pantallas solo leen sus propias filas.
+
+## Lo que no cubre
+
+- Que un texto esté bien contado. La revisión compara datos, no estilo.
+- La pestaña de noticias, más allá de quién juega: una noticia vieja con su fecha no es un error.
+- Un partido a más de 12 horas. Entra en la revisión cuando se acerca.

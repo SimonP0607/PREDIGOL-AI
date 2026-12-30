@@ -31,6 +31,13 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "fbi"
     ("La prórroga, la primera prórroga y el final de la prórroga.", "El tiempo extra, el primer tiempo extra y el final del tiempo extra."),
     ("Si termina empatado, habrá prórroga y, si hace falta, penaltis.", "Si termina empatado, habrá tiempo extra y, si hace falta, penaltis."),
     ("Vuelve al banquillo del Cali; el banquillo, en duda.", "Vuelve a la banca del Cali; la banca, en duda."),
+    # IA-652: a draw told as a defeat or a win, and what only looks like one
+    ("Fue técnico interino en la derrota de 0-0 ante el Brentford.", "Fue técnico interino en el empate 0-0 ante el Brentford."),
+    ("Viene de la derrota por 1-1 ante el Betis y de una victoria 2 - 2.", "Viene del empate 1-1 ante el Betis y de un empate 2 - 2."),
+    ("Su victoria 3-3 en casa; el triunfo por 1\u20131.", "Su empate 3-3 en casa; el empate 1\u20131."),
+    ("La derrota por 0-1, la victoria 11-1 y la derrota 1-11.", "La derrota por 0-1, la victoria 11-1 y la derrota 1-11."),
+    ("La derrota 1-1 (4-3 en penales) ante el Betis.", "La derrota 1-1 (4-3 en penales) ante el Betis."),
+    ("Merecía la victoria en el empate 1-1 contra Alvechurch.", "Merecía la victoria en el empate 1-1 contra Alvechurch."),
     # «encajar» goals, and nothing else
     ("Encajó 3 goles y ha encajado en 5 de sus 6 partidos.", "Recibió 3 goles y ha recibido goles en 5 de sus 6 partidos."),
     ("En ese tramo, Real ha marcado 11 y encajado 7; Betis, 9 y 8.", "En ese tramo, Real ha marcado 11 y recibido 7; Betis, 9 y 8."),

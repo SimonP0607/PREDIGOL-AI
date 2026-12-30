@@ -117,7 +117,7 @@ PUBLISHED_SQL: Final = "SELECT count(*) AS n FROM picks.picks WHERE status IN ('
 WORKER_SQL: Final = "SELECT id, at, evidence FROM ai.feature_gates WHERE gate = 'switches' ORDER BY at DESC, id DESC LIMIT 1"
 AUDIT_SQL: Final = """
 SELECT DISTINCT ON (rule) day, rule, version, n_checked, n_violations
-  FROM intel.audit_checks WHERE day = (SELECT max(day) FROM intel.audit_checks)
+  FROM intel.audit_checks WHERE version LIKE 'leak-audit-%%' AND day = (SELECT max(day) FROM intel.audit_checks WHERE version LIKE 'leak-audit-%%')
  ORDER BY rule, checked_at DESC
 """
 REVISION_SQL: Final = """
