@@ -5,13 +5,14 @@ WHY. The list files nearly everybody as «Missing Fixture», and the chronicle t
 con B. Barcola, M. Kerkez ni V. van Dijk», with the two clubs, the BBC and three more outlets, read by PrediGol for that match, giving van Dijk, Barcola,
 Gakpo, Gravenberch, Lindelof and Alysson as doubts. The page of news said so, and so did the picks (IA-642); the chronicle beside them did not.
 
-Of the 1,047 men the list had out in the last chronicle before kick-off of the matches of 14 to 30 Dec 2026 whose official squads are whole, 91 were in the squad
-(9 %). With this rule:
+Of the 1,043 men the list had out in the last chronicle before kick-off of the matches of 14 to 30 Dec 2026 whose official squads are whole, 89 were in the squad
+(9 %) - 24 of them on the official sheet PrediGol already had, K. Yildiz of Juventus among them. With this rule:
 
-    told as out                                                                 968     56 in the squad (6 %)
-    the press of the match only doubts, or says he can play                      28     13 (46 %)
-    the press names three or more absent men of his team, and not him            47     22 (47 %)
-    the list fails in his competition                                             4      0
+    told as out                                                                 944     32 in the squad (3 %)
+    in doubt: the press of the match only doubts him                             25     10 (40 %)
+    in doubt: it names three or more absent men of his team, and not him         45     20 (44 %)
+    in doubt: the list fails in his competition                                   2      0
+    not told: he is on the official sheet, or back from his ban                  27     27
 
 WHAT. In this order, for each man listed:
 
@@ -129,9 +130,11 @@ SQUAD_SQL: Final = """
 SELECT lp.team_side AS side, array_agg(DISTINCT lp.provider_player_id) AS players
   FROM core.fixture_lineup_players_sided lp
  WHERE lp.fixture_id = %(fixture)s AND lp.source = 'api-football'
-   AND EXISTS (SELECT 1 FROM core.fixture_lineups l WHERE l.fixture_id = lp.fixture_id AND l.source = lp.source AND l.fetched_at <= %(at)s)
+   AND EXISTS (SELECT 1 FROM core.fixture_lineups l
+                WHERE l.fixture_id = lp.fixture_id AND l.source = lp.source AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s)
  GROUP BY 1
 """
+"""The official squads of a match, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
 RECORD_SQL: Final = """
 WITH m AS MATERIALIZED (
   SELECT f.id, f.kickoff_at, th.provider_team_id AS home, ta.provider_team_id AS away

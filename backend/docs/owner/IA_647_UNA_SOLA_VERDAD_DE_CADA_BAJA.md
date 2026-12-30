@@ -33,12 +33,13 @@ Partidos del 14 al 30 de diciembre con convocatoria oficial completa, con la lis
 
 | Qué se dice con la regla nueva | Jugadores | Terminaron convocados |
 |---|---|---|
-| Baja | 968 | 56 (6 %) |
-| En duda: la prensa solo lo duda, o dice que puede jugar | 28 | 13 (46 %) |
-| En duda: la prensa no lo nombra entre las bajas de su equipo | 47 | 22 (47 %) |
-| En duda: la lista falla en ese torneo | 4 | 0 |
+| Baja | 944 | 32 (3 %) |
+| En duda: la prensa solo lo duda | 25 | 10 (40 %) |
+| En duda: la prensa no lo nombra entre las bajas de su equipo | 45 | 20 (44 %) |
+| En duda: la lista falla en ese torneo | 2 | 0 |
+| No es baja: ya estaba en la convocatoria oficial, o cumplió la sanción | 27 | 27 |
 
-Antes, los 1.047 se daban por seguros fuera, y 91 estuvieron convocados.
+Antes, los 1.043 se daban por seguros fuera, y 89 estuvieron convocados. A 24 de ellos la crónica los daba por baja con la convocatoria oficial ya publicada y ellos en ella: K. Yildiz, de la Juventus, entre otros. Pasó en 13 partidos de 16 días.
 
 La lista falla hoy en dos sitios: las sanciones de la League One inglesa (35 de 48 ciertas) y los «Inactivo» de la liga turca (36 de 47).
 
@@ -53,5 +54,5 @@ La crónica de Rangers - Dundee contaba cinco bajas del Dundee, con sus medios, 
 
 ## Lo que no cubre
 
-- **Cuando sale la alineación, la crónica no se vuelve a escribir.** Si un jugador que daba por baja aparece en ella, la frase sigue ahí hasta que cambie algo más del partido. Queda anotado.
-- De los que se dan por baja, 6 de cada 100 terminan convocados: nadie lo había contado antes del partido.
+- **La convocatoria corrige la crónica cuando el partido se vuelve a analizar con ella.** Pasa en los partidos con cuotas; en los demás, la crónica se queda como estaba antes.
+- De los que se dan por baja, 3 de cada 100 terminan convocados: nadie lo había contado antes del partido.
