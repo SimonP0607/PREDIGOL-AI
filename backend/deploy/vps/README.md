@@ -210,7 +210,7 @@ Temporizadores (`systemctl list-timers 'predigol*'`):
 | PITR: copia completa el domingo, diferencial el resto | 03:30 UTC |
 | copia `pg_dump` cifrada fuera | 04:15 UTC |
 | mantenimiento (particiones, retención) | 05:30 UTC |
-| prueba de restauración del volcado | lunes 06:00 UTC |
+| prueba de restauración del volcado | cada noche, al acabar esa copia (hacia las 05:30 UTC; OPS-049). El lunes a las 06:00 UTC mira que la hubo y, si no, la hace |
 | verificación del repositorio PITR | miércoles 05:00 UTC |
 | prueba real de PITR (restaurar a un punto en un servidor desechable) | primer martes del mes, 06:00 UTC |
 | RAW fuera del servidor | cada hora, minuto :20 |

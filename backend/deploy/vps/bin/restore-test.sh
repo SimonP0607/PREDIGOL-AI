@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Weekly proof that the newest dump restores: into a THROWAWAY PostgreSQL container with no network, never the
+# Proof that the newest dump restores, every night when it has just been made (bin/backup.sh, OPS-049): into a THROWAWAY PostgreSQL container with no network, never the
 # live server (a restore test on the live server once held it for five hours and stopped the capture).
 #
 #   bin/restore-test.sh [DUMP_NAME]          (default: the newest predigol-*.dump, unless it is the one that passed within the day: see below)
