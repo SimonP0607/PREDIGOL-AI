@@ -92,10 +92,10 @@ async def test_a_run_in_progress_says_the_hour_it_was_due_at(clock: AsyncIOSched
     clock.add_job(nothing, "interval", minutes=5, id="notifier")
     clock.start(paused=True)
     before = scheduler._jobs()
-    scheduler._on_begun(Events("player_history_sweep", DUE))  # type: ignore[arg-type]
-    scheduler._on_begun(Events("notifier", DUE))  # type: ignore[arg-type]
+    scheduler._on_begun(Events("player_history_sweep", DUE))
+    scheduler._on_begun(Events("notifier", DUE))
     assert scheduler._jobs() == before | {"player_history_sweep": DUE.isoformat()}, "only a daily one: the next worker would do it again"
-    scheduler._on_ended(Events("player_history_sweep"))  # type: ignore[arg-type]
+    scheduler._on_ended(Events("player_history_sweep"))
     assert scheduler._jobs() == before
 
 

@@ -62,7 +62,7 @@ class Worker:
         self.ran.append(job_id)
 
     def next_run(self, job_id: str) -> datetime:
-        return self.clock.get_job(job_id).next_run_time  # type: ignore[no-any-return]
+        return self.clock.get_job(job_id).next_run_time
 
     def stop(self) -> None:
         left = scheduler._jobs()
