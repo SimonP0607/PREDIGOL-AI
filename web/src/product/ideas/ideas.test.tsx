@@ -25,7 +25,7 @@ import { FIRST_IDEA_PICK, isIdeaPick, tablePickId } from "./ideaId";
 import { IdeasApartView } from "./IdeasApart";
 import { IdeaPickPage } from "./IdeaPickPage";
 import { IdeaAnswer, IdeaView } from "./IdeaView";
-import { ideaPick, layersOf, resultOf, sentences, standing } from "./model";
+import { ideaPick, layersOf, nothingAgainst, resultOf, sentences, standing } from "./model";
 
 setLocale("es");
 
@@ -92,9 +92,23 @@ describe("the page of a pick of a reading", () => {
     expect(at("Vemos a Puerto Azul superior")).toBeLessThan(at("Además, Puerto Azul crea"));
     expect(at("Además, Puerto Azul crea")).toBeLessThan(at("En contra: Puerto Azul ganó"));
     expect(at("En contra: Puerto Azul ganó")).toBeLessThan(at("Falta la alineación oficial"));
-    expect(html).toContain('data-testid="idea-against"');
+    expect(html).toMatch(/idea-against" data-clear="false"/);
     expect(sentences(WIN, "idea", "reason")).toHaveLength(3);
     expect(layersOf(WIN)).toEqual(["llegada", "estadistica", "noticias"]);
+  });
+
+  test("«nothing against it» is good news and not a warning; a risk is one, with no reason against it", async () => {
+    const saying = (es: string, refs: string[]) =>
+      with_({
+        against: { items: [], ...NO },
+        text: WIN.text.map((s) => (s.role === "against" ? { ...s, es, en: es, refs } : s)),
+      });
+    const clear = saying("En contra no encontramos nada: miramos cómo llegan y las noticias.", []);
+    expect(nothingAgainst(clear)).toBe(true);
+    expect(await page(clear)).toMatch(/idea-against" data-clear="true"/);
+    const risk = saying("El riesgo: Puerto Azul juega a 1.200 km de su estadio.", ["P:trip"]);
+    expect(nothingAgainst(risk)).toBe(false);
+    expect(nothingAgainst(WIN)).toBe(false);
   });
 
   test("the ten questions, in their order and in both languages, closed until they are asked", async () => {

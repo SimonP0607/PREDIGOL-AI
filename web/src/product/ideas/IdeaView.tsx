@@ -52,6 +52,7 @@ import {
   ideaOf,
   ideaPick,
   layersOf,
+  nothingAgainst,
   resultOf,
   said,
   selectionOf,
@@ -269,11 +270,13 @@ function Head({ pick, studied }: { pick: IdeaPick; studied: boolean }) {
   );
 }
 
-/** «¿Por qué este pick?», in its four to six sentences: the idea leads, the reasons follow and what goes against it stands apart. */
+/** «¿Por qué este pick?», in its four to six sentences: the idea leads, the reasons follow and what goes against it stands apart - as a warning,
+ * unless it says that nothing was found. */
 function Why({ pick }: { pick: IdeaPick }) {
   const lead = sentences(pick, "idea");
   const reasons = sentences(pick, "reason");
   const against = sentences(pick, "against");
+  const clear = nothingAgainst(pick);
   const figure = sentences(pick, "figure");
   const depends = sentences(pick, "depends");
   return (
@@ -289,10 +292,18 @@ function Why({ pick }: { pick: IdeaPick }) {
         ) : null}
         {against.length > 0 ? (
           <div
-            className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft px-3.5 py-3"
+            className={cn(
+              "flex items-start gap-3 rounded-xl border px-3.5 py-3",
+              clear ? "border-border bg-elevated/50" : "border-warning/40 bg-warning-soft",
+            )}
             data-testid="idea-against"
+            data-clear={clear}
           >
-            <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            {clear ? (
+              <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            )}
             <p className="min-w-0 break-words text-pretty text-sm leading-normal">
               {whole(against.join(" "))}
             </p>
