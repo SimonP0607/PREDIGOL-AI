@@ -233,6 +233,33 @@ describe("the key figures read from the facts", () => {
     expect(f?.table).toEqual([]);
   });
 
+  test("the place the reading does not say is the one of the table; without any said, none (UX-600)", () => {
+    const { reading, home, away } = match(4);
+    const cells = (of: MatchReading, places?: { home: number | null; away: number | null }) => {
+      const html = renderToStaticMarkup(
+        <KeyFiguresView reading={of} teams={{ home, away, places }} />,
+      );
+      const row = html.split('data-testid="key-figure-rank"')[1]?.split("</dl>")[0];
+      return row
+        ? [...row.split("data-testid=")[0]!.matchAll(/<dd [^>]*>(.*?)<\/dd>/g)].map((m) =>
+            m[1]!.split(/<[^>]*>/).join(""),
+          )
+        : null;
+    };
+    // the local side's zone says its place; of the visitor, only how far it is
+    expect(cells(reading)).toEqual(["5.º", "—"]);
+    expect(cells(reading, { home: 9, away: 3 })).toEqual(["5.º", "3.º"]);
+    expect(cells(reading, { home: 9, away: null })).toEqual(["5.º", "—"]);
+    const silent = {
+      ...reading,
+      sections: reading.sections.map((x) => ({
+        ...x,
+        facts: x.facts.filter((f) => f.code !== "stakes_zone"),
+      })),
+    };
+    expect(cells(silent, { home: 9, away: 3 })).toBeNull();
+  });
+
   test("without any of these facts there are no key figures", () => {
     const f = keyFigures(
       { ...match(1).reading, sections: [{ key: "summary", facts: [] }] },

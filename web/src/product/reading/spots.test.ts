@@ -3,7 +3,8 @@
  * Second audit, Análisis: the international spot is named from the zone the provider writes on each row, never inferred.
  */
 import { describe, expect, test } from "bun:test";
-import { NO_SPOTS, spotMapOf, spotName } from "./spots";
+import type { StandingLine } from "@/lib/api/v1/types_center";
+import { NO_SPOTS, placesOfMatch, spotMapOf, spotName } from "./spots";
 
 describe("spotName", () => {
   test("names the competition a provider's zone refers to", () => {
@@ -34,5 +35,18 @@ describe("spotMapOf", () => {
   });
   test("a table that names none has no spots", () => {
     expect(spotMapOf([{ rank: 1, description: "Promotion" }])).toBe(NO_SPOTS);
+  });
+});
+
+describe("placesOfMatch", () => {
+  const line = (side: StandingLine["side"], rank: number, before = true) =>
+    ({ side, rank, before_kickoff: before }) as StandingLine;
+  test("each side has the place of its own row, and only from a table of before the match (UX-600)", () => {
+    expect(placesOfMatch([line("home", 8), line("away", 3)])).toEqual({ home: 8, away: 3 });
+    expect(placesOfMatch([line("away", 3)])).toEqual({ home: null, away: 3 });
+    expect(placesOfMatch([line("home", 8, false), line("away", 3, false)])).toEqual({
+      home: null,
+      away: null,
+    });
   });
 });

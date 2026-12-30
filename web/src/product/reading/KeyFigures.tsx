@@ -17,7 +17,7 @@ import {
 } from "./figuresModel";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
-import { NO_SPOTS, type SpotMap } from "./spots";
+import { NO_SPOTS, type SpotMap, type TablePlaces } from "./spots";
 import { placeKey } from "./places";
 
 interface Crests {
@@ -25,6 +25,8 @@ interface Crests {
   awayLogo?: string | null | undefined;
   /** The table's international spots (second audit): «Europa League» instead of «plazas internacionales». */
   spots?: SpotMap | undefined;
+  /** Each side's place in that table, for the one the reading does not say (UX-600). */
+  places?: TablePlaces | undefined;
 }
 
 const CHIP: Record<FormLetter, string> = {
@@ -81,16 +83,25 @@ interface Row {
   away: ReactNode;
 }
 
-function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] {
+function rows(
+  h: SideFigures,
+  a: SideFigures,
+  spots: SpotMap = NO_SPOTS,
+  places?: TablePlaces | undefined,
+): Row[] {
   const out: Row[] = [];
   const dash = t("match.keyFigures.none");
   const add = (key: string, label: string, home: ReactNode | null, away: ReactNode | null) => {
     if (home === null && away === null) return;
     out.push({ key, label, home: home ?? dash, away: away ?? dash });
   };
-  const rank = (s: SideFigures) =>
-    s.rank === null ? null : t("match.keyFigures.rankValue", { rank: s.rank });
-  add("rank", t("match.keyFigures.rank"), rank(h), rank(a));
+  // the two places or none (UX-600): the one the reading does not say is in the table of this same page - Hearts, 3.º, read «—»
+  const placed = h.rank !== null || a.rank !== null;
+  const rank = (said: number | null, table: number | null | undefined) => {
+    const place = said ?? (placed ? table : null) ?? null;
+    return place === null ? null : t("match.keyFigures.rankValue", { rank: place });
+  };
+  add("rank", t("match.keyFigures.rank"), rank(h.rank, places?.home), rank(a.rank, places?.away));
   const gap = (s: SideFigures) => {
     if (!s.gap) return null;
     // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
@@ -222,7 +233,7 @@ export function KeyFiguresView({
   const titleId = useId();
   const tableId = useId();
   if (!figures) return null;
-  const list = rows(figures.home, figures.away, teams?.spots);
+  const list = rows(figures.home, figures.away, teams?.spots, teams?.places);
   return (
     <div className="space-y-3" data-testid="key-figures">
       {list.length ? (
