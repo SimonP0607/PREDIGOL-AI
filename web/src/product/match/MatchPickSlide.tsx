@@ -21,7 +21,7 @@ import { matchPhaseOf } from "@/product/matches/status";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { pickableOfCard } from "@/product/records/pickable";
-import { marketName, selectionLabel } from "@/product/shared/markets";
+import { pickHeading } from "@/product/shared/markets";
 import { serverWhy } from "@/product/shared/serverWhy";
 import { onGoldCard } from "@/product/shared/userStatus";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
@@ -120,7 +120,7 @@ function PlannedSlide({
   below?: ToldBelow | null;
 }) {
   const gold = onGoldCard(pick);
-  const label = selectionLabel({
+  const heading = pickHeading({
     market_key: pick.market_key,
     selection: pick.selection,
     line: pick.line,
@@ -146,16 +146,16 @@ function PlannedSlide({
           state drops under the market when a narrow card cannot hold both. */}
       <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
         <p className={cn("min-w-0 text-overline", gold ? "text-gold" : "text-muted-foreground")}>
-          {marketName(pick.market_key)}
+          {heading.market}
         </p>
         <UserStatusBadge state={pick} />
       </div>
       <div className="flex items-center justify-between gap-3">
         <p
-          className="min-w-0 break-words text-subheading font-semibold"
+          className="min-w-0 text-balance break-words text-subheading font-semibold"
           data-testid="pick-selection"
         >
-          {label}
+          {heading.choice}
         </p>
         <span className="relative z-10 shrink-0">
           <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
@@ -207,7 +207,7 @@ function TakenSlide({
   footer?: ReactNode;
 }) {
   const gold = !shadow && pick.user_status === "RECOMMENDED";
-  const label = selectionLabel({
+  const heading = pickHeading({
     market_key: pick.market_key,
     selection: pick.selection,
     line: pick.line,
@@ -231,7 +231,7 @@ function TakenSlide({
     >
       <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
         <p className={cn("min-w-0 text-overline", gold ? "text-gold" : "text-muted-foreground")}>
-          {marketName(pick.market_key)}
+          {heading.market}
         </p>
         {result ? (
           <ResultBadge status={result} />
@@ -241,10 +241,10 @@ function TakenSlide({
       </div>
       <div className="flex items-center justify-between gap-3">
         <p
-          className="min-w-0 break-words text-subheading font-semibold"
+          className="min-w-0 text-balance break-words text-subheading font-semibold"
           data-testid="pick-selection"
         >
-          {label}
+          {heading.choice}
         </p>
         <OddsPill odds={pick.odds_taken} best={gold} size="md" />
       </div>

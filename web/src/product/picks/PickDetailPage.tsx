@@ -38,6 +38,7 @@ import {
   conclusionText,
   contextEmptyText,
   contextLines,
+  headingOf,
   howText,
   marketLines,
   riskLines,
@@ -115,7 +116,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         </Link>
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-overline text-muted-foreground">{marketName(e.market_key)}</p>
+            <p className="text-overline text-muted-foreground">{headingOf(e).market}</p>
             <h1 className="mt-1 text-heading text-balance">{selectionOf(e)}</h1>
           </div>
           <OddsPill odds={e.market.published_odds} best={gold} size="lg" />
@@ -194,7 +195,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
           {t("picks.detail.sheet")}
         </h2>
         <dl className="card-surface mt-2 divide-y divide-border rounded-card px-4">
-          <Fact label={t("picks.detail.market")}>{marketName(e.market_key)}</Fact>
+          <Fact label={t("picks.detail.market")}>{headingOf(e).market}</Fact>
           <Fact label={t("picks.detail.publishedOdds")}>
             <span className="numeric">
               <OddsPill odds={e.market.published_odds} size="sm" />

@@ -22,7 +22,7 @@ import type { NarrativeSectionKey, NarrativeSentence } from "@/lib/api/v1/types_
 import { factText } from "@/product/reading/text";
 import { isUnknown } from "@/product/reading/unknown";
 import { failsInTen } from "@/product/match/intelligence";
-import { selectionLabel } from "@/product/shared/markets";
+import { pickHeading } from "@/product/shared/markets";
 import { factSubject, leaning, type FactSubject } from "./factSubject";
 
 export const LAYERS = ["conclusion", "market", "context", "risks", "how"] as const;
@@ -31,15 +31,20 @@ export type Layer = (typeof LAYERS)[number];
 /** «Cómo se decide»: every pick of the day passes these, in this order - the same list Transparencia shows. */
 export const HOW_STEPS = ["model", "value", "risk", "context", "one"] as const;
 
-/** «Nacional gana», «Más de 2,5 goles»: the selection in the reader's words. */
-export function selectionOf(e: PickExplanation): string {
-  return selectionLabel({
+/** What heads it, as on its card: «Más/Menos goles» and «Más de 2,5 goles». */
+export function headingOf(e: PickExplanation): ReturnType<typeof pickHeading> {
+  return pickHeading({
     market_key: e.market_key,
     selection: e.selection,
     line: e.line,
     home: e.match.home.name,
     away: e.match.away.name,
   });
+}
+
+/** «Gana Nacional», «Más de 2,5 goles»: the selection in the reader's words. */
+export function selectionOf(e: PickExplanation): string {
+  return headingOf(e).choice;
 }
 
 /** Layer 1, one sentence: PrediGol's probability, against the market's when there is one. */

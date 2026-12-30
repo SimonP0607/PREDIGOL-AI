@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 import { formatDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { fmtUnits } from "@/product/records/units";
-import { selectionLabel } from "@/product/shared/markets";
+import { pickHeading } from "@/product/shared/markets";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
 import type { PublishedPick } from "@/lib/api/v1/types_transparency";
 import { Block } from "./parts";
@@ -39,7 +39,7 @@ const UNITS = {
 export function PublishedPickRow({ pick }: { pick: PublishedPick }) {
   const score = scoreText(pick.score_home, pick.score_away);
   const tone = resultTone(pick.result);
-  const selection = selectionLabel({
+  const { choice: selection } = pickHeading({
     market_key: pick.market,
     selection: pick.selection,
     line: pick.line,

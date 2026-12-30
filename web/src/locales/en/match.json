@@ -163,7 +163,7 @@
     "notAvailable": "Not available for this match"
   },
   "picks": {
-    "noneShadow": "No shadow picks for this match.",
+    "noneShadow": "No picks in evaluation for this match.",
     "takenAt": "We chose it at {time}",
     "noneStarted": "This match had no picks before kick-off.",
     "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time of that moment. It does not change during the match."

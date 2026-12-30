@@ -5,9 +5,10 @@
  * where the pick is named because several cards are in view.
  */
 import { useId } from "react";
-import { ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { isIdeaPick } from "@/product/ideas/ideaId";
+import { AgainstNote } from "@/product/shared/AgainstNote";
 import { ProbCompare } from "@/product/shared/Bits";
 import { whole } from "@/product/shared/whole";
 import { writtenText, type FullWhy } from "./fullWhy";
@@ -70,19 +71,13 @@ export function FullWhySection({
         </div>
         <div className="contents @[40rem]:block @[40rem]:space-y-4">
           {why.against.length > 0 ? (
-            <div
-              className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft px-3.5 py-3"
-              data-testid="full-why-against"
-            >
-              <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-              <p className="min-w-0 break-words text-pretty text-sm leading-normal">
-                {/* the sentence of a pick of a reading starts with its own «En contra:» (UX-581) */}
-                {isIdeaPick(pickId) ? null : (
-                  <b className="font-semibold">{t("match.intelligence.risksLead")} </b>
-                )}
-                {whole(why.against.join(" "))}
-              </p>
-            </div>
+            <AgainstNote clear={isIdeaPick(pickId) && why.clear} testId="full-why-against">
+              {/* the sentence of a pick of a reading starts with its own «En contra:» (UX-581) */}
+              {isIdeaPick(pickId) ? null : (
+                <b className="font-semibold">{t("match.intelligence.risksLead")} </b>
+              )}
+              {whole(why.against.join(" "))}
+            </AgainstNote>
           ) : null}
           {market !== null ? <ProbCompare model={model} market={market} /> : null}
           <WhyPickButton

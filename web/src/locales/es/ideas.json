@@ -6,6 +6,10 @@
     "retirado": "Retirado"
   },
   "moreRisk": "Más riesgo",
+  "listed": {
+    "market": "En las casas se llama «{market}».",
+    "choice": "En las casas se llama «{market}»: {choice}."
+  },
   "probability": "Probabilidad",
   "books_one": "{count} casa la cotiza",
   "books_other": "{count} casas la cotizan",

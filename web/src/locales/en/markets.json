@@ -67,6 +67,13 @@
       "X2": "X2"
     }
   },
+  "handicap": {
+    "win": "{team} to win",
+    "notLose": "{team} to win or draw",
+    "by2": "{team} to win by two goals or more",
+    "by3": "{team} to win by three goals or more",
+    "by4": "{team} to win by four goals or more"
+  },
   "gate": {
     "not_qualified": "Its forecast has not beaten the bookmakers in past matches yet",
     "model_retired": "It comes from a forecast we no longer use",
@@ -86,7 +93,7 @@
   },
   "reason": {
     "no_qualified_picks": "Today there are not enough selections that pass the rule.",
-    "no_shadow_picks": "There are no shadow picks in this window.",
+    "no_shadow_picks": "There are no picks in evaluation in the next hours.",
     "no_value_now": "At the current odds, no pick has value.",
     "none_recommended": "We recommend none now.",
     "no_picks_match_filters": "No pick with these filters.",
