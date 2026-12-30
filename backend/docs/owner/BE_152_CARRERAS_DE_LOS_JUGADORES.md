@@ -30,6 +30,10 @@ jugó. Partidos, titularidades, minutos, goles, asistencias, tarjetas, penaltis,
 menos de 1 GB de respuestas en el almacén de siempre. Va aparte de `core.player_season_stats` a propósito: esa es la lectura semanal de las temporadas en juego,
 y un protocolo ya firmado de Intelligence (E2) lee su última fila de cada jugador y club sin mirar la temporada.
 
+**Una cifra que no puede ser se queda sin dato (BE-157).** La fuente dio -8, -13 y -5 minutos a tres jugadores entre 47.710 respuestas. La tabla los rechaza, y con
+cada uno se perdía la página entera, hasta 20 jugadores. Ahora esa cifra va sin dato y las demás se guardan. Lo que falló tres veces se pide otra vez un día después,
+cuando ya no espera nada más.
+
 ## Dónde se lee
 
 `GET /players/{id}/career` (con `FBI_PROFILES`, como la página del jugador): una fila por temporada, club y competición, con `friendly` y `national` para

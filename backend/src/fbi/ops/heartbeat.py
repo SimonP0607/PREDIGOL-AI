@@ -128,10 +128,11 @@ class HeartbeatWriter:
             )
         self._conn.commit()
 
-    def stopped(self) -> None:
+    def stopped(self, *, jobs: dict[str, Any] | None = None) -> None:
+        """``jobs``: when each one was to run next, for the worker that starts after this one (``fbi.ops.made_up``)."""
         with self._conn.cursor() as cur:
-            cur.execute("UPDATE raw.worker_heartbeats SET stopped_at = %s WHERE worker_id = %s",
-                        (now(), self._worker_id))
+            cur.execute("UPDATE raw.worker_heartbeats SET stopped_at = %s, jobs = COALESCE(%s::jsonb, jobs) WHERE worker_id = %s",
+                        (now(), Json(jobs) if jobs else None, self._worker_id))
         self._conn.commit()
 
 
