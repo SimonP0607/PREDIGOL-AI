@@ -113,11 +113,12 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from fbi.ai import claim_text, last_minute, news_certainty, team_bank, user_budget
+from fbi.ai import absence_word, claim_text, last_minute, news_certainty, team_bank, user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
 from fbi.ai.context import PLACE_CODES
+from fbi.ai.evidence import WHOLE_LIST
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
@@ -531,6 +532,11 @@ class NewsItem:
     missed: int = 0
     """IA-569: for a carried absence, the whole official matchday lists of his team since that day that did not name him
     (``team_bank.Entry.missed``)."""
+    assertion: str | None = None
+    """IA-654: what a fact of who plays says of its man (``extract-v1``: out, doubtful, available, starts, info), the number the provider knows him by (``player``, IA-553)
+    and his name (``man``): what tells whether it goes with what the chronicle says of him (``_one_answer``). None of the three is sent to the model nor hashed."""
+    player: int | None = None
+    man: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1064,7 +1070,8 @@ def _names(value: Any) -> list[str]:
 
 
 NEWS_SQL: Final = """
-SELECT e.id, e.content_hash, e.attributes->>'result_title' AS title,
+SELECT e.id, e.content_hash, e.attributes->>'result_title' AS title, e.attributes->>'assertion' AS assertion,
+       (e.attributes->>'squad_player_id')::bigint AS player, e.attributes->>'player_name' AS player_name,
        EXISTS (SELECT 1 FROM ai.evidence_translations t
                 WHERE t.evidence_id = e.id AND t.content_hash = e.content_hash AND t.lang = 'en' AND t.version = %(v)s)
          AS translated
@@ -1092,10 +1099,10 @@ def tellable(item: Mapping[str, Any]) -> bool:
     return item.get("status") != "RUMOR" or item.get("kind") in RUMOUR_OF
 
 
-def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
+def news_of(conn: psycopg.Connection[Any], packet_id: int, *, most: int | None = MAX_NEWS) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
     """The packet's news from the web the reader may see (never the provider's reports or the owner's notes; an outdated item is
-    not in a packet; nor a rumour of anything but an absence: ``tellable``), verified ones first, at most ``MAX_NEWS``; and the context
-    factors the packet says a person validated."""
+    not in a packet; nor a rumour of anything but an absence: ``tellable``), verified ones first, at most ``most`` (None: all of them); and the
+    context factors the packet says a person validated."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PACKET_SQL, (packet_id,))
         row = cur.fetchone()
@@ -1108,7 +1115,7 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     items = [e for e in told if e.get("origin") == "web"
              and e.get("status") in NEWS_STATUSES and isinstance(e.get("id"), int) and e.get("claim") and tellable(e)]
     items.sort(key=lambda e: (NEWS_STATUSES.index(str(e["status"])), -int(e["id"])))
-    items = items[:MAX_NEWS]
+    items = items[:most]
     if not items:
         return (), validated
     with conn.cursor(row_factory=dict_row) as cur:
@@ -1122,8 +1129,21 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
         out.append(NewsItem(int(e["id"]), f"E:{int(e['id'])}", str(e.get("kind") or "other"), str(e["status"]),
                             e.get("side") if e.get("side") in ("home", "away") else None, " ".join(str(e["claim"]).split()),
                             str(e["tier"]) if e.get("tier") else None, str(k["content_hash"]), k["title"],
-                            bool(k["translated"]), " ".join(str(e["source"]).split())[:60] if e.get("source") else None))
+                            bool(k["translated"]), " ".join(str(e["source"]).split())[:60] if e.get("source") else None,
+                            assertion=k["assertion"], player=k["player"], man=k["player_name"]))
     return tuple(out), validated
+
+
+WHO_PLAYS: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
+"""The kinds of a fact about who plays (``extract-v1``)."""
+
+
+def _one_answer(news: Iterable[NewsItem], known: absence_word.Known, listed: Mapping[int, absence_word.Word]) -> tuple[NewsItem, ...]:
+    """IA-654: of who plays, only the news that go with the one answer the chronicle gives of each man (``absence_word.agrees``). «Virgil van Dijk es duda e
+    Iraola no lo descarta» was told two paragraphs below his absence, for the list had been read with the official squad and the news had not. A rumour and a
+    contradiction say nothing of him that is held as true."""
+    return tuple(n for n in news if n.kind not in WHO_PLAYS or absence_word.agrees(
+        n.assertion if n.status in ("CONFIRMED", "PROBABLE") else None, n.player, n.man, n.side, known=known, listed=listed))
 
 
 CONTEXT_SQL: Final = f"""
@@ -1179,6 +1199,14 @@ def context_news(conn: psycopg.Connection[Any], fixture_id: int, *, home_id: int
                                 hashlib.sha256(claim.encode()).hexdigest(), None, True, outlet[:60] if outlet else None, level="media",
                                 person=e.name, carried_from=day.isoformat(), missed=int(e.missed)))
     return tuple(out)
+
+
+def _answered(n: NewsItem, known: absence_word.Known) -> bool:
+    """IA-654: whether the official squad of its team has already said what a piece of news of the match tells: a statement about who
+    plays, or an absence carried from an earlier match («no hay noticia nueva sobre su estado», with today's squad on the next tab)."""
+    if n.carried_from is not None:
+        return len(known.squad.get(n.side or "", ())) >= WHOLE_LIST
+    return n.news_type == "statement" and absence_word.answered(n.claim, n.side, known=known)
 
 
 PLACED_PER_SIDE: Final = 2
@@ -1281,16 +1309,19 @@ def said_by_the_writer(item: NewsItem, written: Iterable[str], inp: NarrativeInp
 
 def _told_already(item: NewsItem, inp: NarrativeInput, side: str) -> bool:
     """A statement about who plays is not placed when the chronicle already tells of that player: an absence of the story, or a
-    piece of news of the packet, of the same side (the same thing twice - «Coulson vuelve», in the risks and in the paragraph)."""
-    if not (item.news_type == "statement" and item.level == "media"):
+    piece of news of the packet, of the same side (the same thing twice - «Coulson vuelve», in the risks and in the paragraph).
+    IA-654: nor one its level does not mark as being of who plays and whose words do, of a man the chronicle tells as out («Emery…
+    admitió que podrían estar disponibles», of Lindelof, two sentences after his absence)."""
+    if item.news_type != "statement" or (item.level != "media" and absence_word.OF_WHO_PLAYS.search(item.claim) is None):
         return False
+    whole = item.level == "media"
     teams = {w for name in (inp.home, inp.away) for w in fold(name).split()}
     mine = {fold(w) for w in _CAPITALISED.findall(item.claim)} - teams - {fold(w) for w in (item.speaker or "").split()}
     told: set[str] = set()
     for f in inp.facts:
-        if f.code == "absence" and f.params.get("side") == side:
+        if f.code == "absence" and f.params.get("side") == side and (whole or f.params.get("status") == "out"):
             told |= {fold(w) for name in _names(f.params.get("player")) for w in name.split() if len(w) > 3}
-    for n in inp.news:
+    for n in inp.news if whole else ():
         if n.side in (side, None):
             told |= {fold(w) for w in _CAPITALISED.findall(n.claim)}
     return bool(mine & (told - teams))
@@ -1492,7 +1523,13 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
     fx = _obj(basis.content.get("fixture"))
     home = str(_obj(fx.get("home")).get("name") or basis.fixture["home_name"])
     away = str(_obj(fx.get("away")).get("name") or basis.fixture["away_name"])
-    news, validated = news_of(conn, basis.packet_id)
+    every, validated = news_of(conn, basis.packet_id, most=None)
+    # IA-654: who plays as it was known when the packet was built, for its list of absences was read with that
+    known = absence_word.known_of(conn, fixture_id, at=basis.data_at)
+    held = _one_answer(every, known, absence_word.listed_of(basis.content.get("absences")))
+    news, caps = held[:MAX_NEWS], dict(told.brief if told.thin else told.caps)
+    if len(held) < len(every) and "risks" in caps and not story_service.risky(told.facts, (n.status for n in news)):
+        del caps["risks"]  # what the story had of a risk was a doubt that is over: nothing is left to tell there
     stakes = _obj(basis.content.get("stakes"))
     places = {side: {k: str(v) for k in ("place", "place_above", "place_below")
                      if (v := _obj(_obj(stakes.get(side)).get("places")).get(k)) in PLACE_CODES} for side in ("home", "away")}
@@ -1514,10 +1551,11 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
         have = {n.id for n in news}
         context = tuple(n for n in context_news(conn, fixture_id, home_id=int(basis.fixture["home_team_id"]),
                                                 away_id=int(basis.fixture["away_team_id"]),
-                                                at=min(at, basis.fixture["kickoff_at"])) if n.id not in have)
+                                                at=min(at, basis.fixture["kickoff_at"]))
+                        if n.id not in have and not _answered(n, known))
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
-                          facts=told.facts, news=news, caps=dict(told.brief if told.thin else told.caps), validated=validated,
+                          facts=told.facts, news=news, caps=caps, validated=validated,
                           insufficient=told.insufficient,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
@@ -9943,7 +9981,7 @@ def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str],
 
 
 RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
-"""The news that make a story «risky» (``fbi.api.services.story._risky``), with an absence or a winless run."""
+"""The news that make a story «risky» (``fbi.api.services.story.risky``), with an absence or a winless run."""
 
 
 def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str]) -> bool:

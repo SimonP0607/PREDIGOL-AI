@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 248,
+   "archivos": 250,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -495,6 +495,7 @@
     "backend/src/fbi/ai/unified_research.py",
     "backend/src/fbi/ai/value_sheet_readers.py",
     "backend/src/fbi/ai/web_players.py",
+    "backend/src/fbi/api/audits/one_account.py",
     "backend/src/fbi/api/contracts/ai_research.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
     "backend/src/fbi/api/contracts/intelligence/registry.py",
@@ -569,7 +570,7 @@
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
     "ai": 62,
-    "api": 19,
+    "api": 20,
     "apps": 1,
     "chronicle": 4,
     "decision": 1,
@@ -595,16 +596,16 @@
    },
    "por_clase": {
     "módulo": 104,
-    "prueba": 113,
-    "ruta": 19,
+    "prueba": 114,
+    "ruta": 20,
     "script": 7,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 135
+   "sin_pruebas": 136
   },
   "extract_v1": {
-   "archivos": 28,
+   "archivos": 29,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -620,6 +621,7 @@
     "backend/src/fbi/ai/prompts.py",
     "backend/src/fbi/ai/quarantine.py",
     "backend/src/fbi/ai/unified_research.py",
+    "backend/src/fbi/narrative/job.py",
     "backend/src/fbi/research/protocol.py"
    ],
    "destino": "consolidar",
@@ -627,15 +629,16 @@
    "etiqueta": "extractor de investigación v1",
    "paquetes": {
     "ai": 13,
+    "narrative": 1,
     "research": 1,
     "scripts": 1
    },
    "por_clase": {
-    "módulo": 14,
+    "módulo": 15,
     "prueba": 13,
     "script": 1
    },
-   "sin_pruebas": 15
+   "sin_pruebas": 16
   },
   "extract_v2": {
    "archivos": 24,

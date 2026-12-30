@@ -14,11 +14,11 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 101 | 44 | 1 | 10 | 1 | 0 | 8 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 40 | 25 | 2 | 3 | 1 | 1 | 3 |
-| almacén de evidencia: ai.evidence (`evidence`) | conservar | 248 | 135 | 2 | 19 | 4 | 1 | 7 |
+| almacén de evidencia: ai.evidence (`evidence`) | conservar | 250 | 136 | 2 | 20 | 4 | 1 | 7 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 30 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
-| extractor de investigación v1 (`extract_v1`) | consolidar | 28 | 15 | 0 | 0 | 0 | 0 | 1 |
+| extractor de investigación v1 (`extract_v1`) | consolidar | 29 | 16 | 0 | 0 | 0 | 0 | 1 |
 | investigación v2 (extract-v3) (`extract_v3`) | consolidar | 38 | 20 | 0 | 1 | 0 | 0 | 1 |
 | extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 24 | 13 | 0 | 0 | 0 | 0 | 1 |
 | investigación unificada (`unified_research`) | consolidar | 16 | 10 | 0 | 0 | 0 | 0 | 0 |
@@ -77,7 +77,7 @@ Escriben: `backend/src/fbi/news/store.py`, `backend/src/fbi/newsroom/moderation.
 
 ## almacén de evidencia: ai.evidence (`evidence`) — conservar
 
-Paquetes: `ai` (62), `api` (19), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (8), `newsdesk` (1), `observability` (1), `people` (2), `picks` (2), `players` (1), `proposals` (1), `research` (1), `scripts` (7), `shadowjobs` (2), `web` (1).
+Paquetes: `ai` (62), `api` (20), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (8), `newsdesk` (1), `observability` (1), `people` (2), `picks` (2), `players` (1), `proposals` (1), `research` (1), `scripts` (7), `shadowjobs` (2), `web` (1).
 
 Escriben: `backend/src/fbi/ai/evidence.py`, `backend/src/fbi/people/identity/store.py`.
 
@@ -101,7 +101,7 @@ Escriben: `backend/src/fbi/chronicle/v4_job.py`.
 
 ## extractor de investigación v1 (`extract_v1`) — consolidar
 
-Paquetes: `ai` (13), `research` (1), `scripts` (1).
+Paquetes: `ai` (13), `narrative` (1), `research` (1), `scripts` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 

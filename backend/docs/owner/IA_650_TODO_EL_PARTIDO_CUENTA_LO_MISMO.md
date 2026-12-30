@@ -43,6 +43,19 @@ El 30 de diciembre, a cuatro minutos de empezar Crystal Palace - Bournemouth, su
 
 Ahora la pasada de los picks, cada 15 minutos, empieza por volver a leer los partidos a los que les entró una convocatoria: el pick queda «Confirmado con la alineación oficial» o se retira, y dice quién cambió. La revisión avisa si alguno sigue esperando una que ya salió. Y el criterio de cierre del eje 7 (al menos 95 de cada 100 picks mirados con la alineación) cuenta ahora todos los partidos que la tuvieron 15 minutos antes de empezar: antes dejaba fuera justo los que nadie había vuelto a mirar.
 
+### 4. Las noticias dicen de cada jugador lo mismo que la crónica (IA-654)
+
+Aston Villa - Liverpool, 30 de diciembre, 2:57 p. m. La crónica se volvió a escribir con la convocatoria ya puesta y dijo bien que Van Dijk y Gravenberch no jugaban. Dos párrafos más abajo, con una noticia de la mañana, decía: «Virgil van Dijk es duda e Iraola no lo descarta». La lista de bajas se había leído con la convocatoria, y las noticias no.
+
+Ahora una noticia de quién juega solo entra en la crónica si dice lo mismo que la respuesta única sobre ese jugador:
+
+| Cuándo | Qué noticias quedan |
+|---|---|
+| Con la convocatoria oficial puesta | Que está fuera, de quien no está en ella; que vuelve, de quien sí está. Las dudas, los «se espera que sea titular», las bajas de otro partido y lo que dijo el técnico sobre quién podría jugar ya tienen respuesta en la pestaña de al lado |
+| Antes de ella | De un jugador que se da por fuera, solo que está fuera. De uno en duda, todo lo que se sabe |
+
+La revisión automática lo vigila también: lee las noticias que cita cada crónica y las compara con la lista de bajas y con la convocatoria.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
