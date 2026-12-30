@@ -300,7 +300,7 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
     >
       {nothing ? (
         ctx.priceStatus.length ? (
-          <PriceStatusNotes ctx={ctx} />
+          <PriceStatusNotes ctx={ctx} nothing />
         ) : (
           <SectionNote status={markets.status === "ok" ? "empty" : markets.status}>
             {t("match.prices.none")}
@@ -406,9 +406,31 @@ function statusTitle(p: MarketPriceStatus): string {
  * API sends beside it (`model_view`) is the one of the model that watches those markets, not the match's forecast: with the leagues no
  * bookmaker prices, a page said «Más de 2,5 goles 53 %» and, below, «Menos de 2,5 goles 53 %». PrediGol says one, its forecast (UX-555).
  */
-export function PriceStatusNotes({ ctx }: { ctx: MatchCtx }) {
+export function PriceStatusNotes({
+  ctx,
+  nothing = false,
+}: {
+  ctx: MatchCtx;
+  /** The match has no price at all: one reason for all of it is said once (UX-574). */
+  nothing?: boolean;
+}) {
   const rows = ctx.priceStatus.filter((p) => UNPRICED.has(p.status));
-  if (rows.length === 0) return null;
+  const [first] = rows;
+  if (!first) return null;
+  if (
+    nothing &&
+    rows.length === ctx.priceStatus.length &&
+    rows.every((p) => p.status === first.status)
+  )
+    return (
+      <SectionNote>
+        {t(
+          first.status === "PRICE_UNAVAILABLE"
+            ? "match.priceStatus.match"
+            : `match.priceStatus.${first.status}`,
+        )}
+      </SectionNote>
+    );
   return (
     <div className="space-y-2" data-testid="price-status">
       <h3 className="text-label text-subtle-foreground">{t("match.priceStatus.title")}</h3>

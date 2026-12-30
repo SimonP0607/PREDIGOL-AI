@@ -111,3 +111,39 @@ def test_who_has_been_out_for_months_is_told_by_the_providers_report_or_its_offi
     assert (written_under_the_other.how, written_under_the_other.team_id) == ("nobody", world.beta), "where he played last season moves nothing"
     winger = web_players.place("Extremo Dos", "Extremo Dos es duda.", side="away", known=known)
     assert (winger.how, winger.player_id) == ("own", WINGER), "a player of a squad is told by it, as ever"
+
+
+def test_who_our_own_history_of_clubs_has_there_today_is_told_too(world: World) -> None:
+    """IA-622: the provider gives no squad of the clubs of the seventh division of England, but it does give the transfer that took a player to one."""
+    db = world.db
+    for player, name, since, until, proof in ((9829901, "Josh Tobin", "2026-08-01", None, "2026-12-01"), (9829902, "Ya Se Fue", "2025-01-01", "2026-07-01", "2026-06-30"),
+                                              (9829903, "Hace Mucho", "2020-01-01", None, "2020-05-01")):  # fmt: skip
+        db.execute("INSERT INTO core.players (provider_player_id, name) VALUES (%s, %s)", (player, name))
+        db.execute("INSERT INTO core.player_spells (provider_player_id, ordinal, provider_team_id, valid_from, valid_to, source, last_evidence, version) "
+                   "VALUES (%s, 0, 9820011, %s, %s, 'transfer', %s, 'test')", (player, since, until, proof))
+    known = web_players.load(db, home=(world.alfa, "Alfa FC"), away=(world.beta, "Beta FC"), at=NOW)
+    assert known.seen[world.alfa] == frozenset({9829901}), "not who left, nor who was there last seen six years ago"
+    assert web_players.place("Josh Tobin", "Josh Tobin es baja.", side="home", known=known).how == "seen"
+    assert web_players.place("Josh Tobyn", "Josh Tobyn es baja.", side="home", known=known) == web_players.Placed("home", world.alfa, 9829901, "spelt")
+
+
+def test_who_scored_or_was_booked_for_it_and_the_names_its_lists_write(world: World) -> None:
+    """IA-625: of a club with no lists, the events of its matches are all there is of its players; and in the lists a player of the squad has other names."""
+    db = world.db
+    scorer, booked, assisted, unlucky = 9829911, 9829912, 9829913, 9829914
+    _listed(db, world, home=world.alfa, away=world.gama, days_ago=40, side="home", player=ONCE_THERE, name="Zaguero Antiguo")
+    row = db.execute("SELECT id FROM core.fixtures WHERE provider_fixture_id = %s", (9829000 + 40,)).fetchone()
+    assert row is not None
+    for seq, (side, who, name, helper, helper_name, kind, detail) in enumerate((
+            ("home", scorer, "Tye Barton", assisted, "Musa Ceesay", "Goal", "Normal Goal"), ("home", booked, "Jack Wood", None, None, "Card", "Yellow Card"),
+            ("home", unlucky, "Del Otro Equipo", None, None, "Goal", "Own Goal"))):  # fmt: skip
+        db.execute("INSERT INTO core.fixture_events (fixture_id, source, seq, team_side, provider_player_id, player_name, provider_assist_id, assist_name, "
+                   "event_type, detail, minute, payload_hash, fetched_at) VALUES (%s, 'api-football', %s, %s, %s, %s, %s, %s, %s, %s, 10, %s, %s)",
+                   (row[0], seq, side, who, name, helper, helper_name, kind, detail, _payload(db), NOW))
+    for days in (41, 42):
+        _listed(db, world, home=world.gama, away=world.beta, days_ago=days, side="away", player=WINGER, name="Yellu Extremo")
+    known = web_players.load(db, home=(world.alfa, "Alfa FC"), away=(world.beta, "Beta FC"), at=NOW)
+    assert known.seen[world.alfa] == frozenset({ONCE_THERE, scorer, booked, assisted}), "an own goal is of a player of the other team"
+    for name, player in (("Tye Barton", scorer), ("Jack Wood", booked), ("Musa Ceesay", assisted)):
+        assert web_players.place(name, f"{name} es baja.", side="home", known=known) == web_players.Placed("home", world.alfa, player, "seen")
+    assert web_players.place("Yellu Extremo", "Yellu Extremo es baja.", side="away", known=known) == web_players.Placed("away", world.beta, WINGER, "own")

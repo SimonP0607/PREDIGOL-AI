@@ -70,14 +70,14 @@ WITH said AS (
        AND e.source_domain IS NOT NULL AND e.retrieved_at <= f.kickoff_at
 ), whole AS (
     SELECT lp.fixture_id
-      FROM core.fixture_lineup_players lp
+      FROM core.fixture_lineup_players_sided lp
      WHERE lp.fixture_id IN (SELECT fixture_id FROM said)
      GROUP BY lp.fixture_id
     HAVING count(DISTINCT lp.provider_player_id) FILTER (WHERE lp.team_side = 'home') >= %(whole)s
        AND count(DISTINCT lp.provider_player_id) FILTER (WHERE lp.team_side = 'away') >= %(whole)s
 )
 SELECT s.domain, count(*) AS judged,
-       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM core.fixture_lineup_players lp
+       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM core.fixture_lineup_players_sided lp
                                            WHERE lp.fixture_id = s.fixture_id AND lp.team_side = s.side
                                              AND lp.provider_player_id = s.player)) AS held
   FROM said s JOIN whole w ON w.fixture_id = s.fixture_id
@@ -188,7 +188,8 @@ SELECT e.id, e.fixture_id, e.team_id, e.source_domain, e.attributes->>'player_na
  ORDER BY f.kickoff_at, e.id
 """
 LISTS_SQL: Final = """
-SELECT fixture_id, team_side, array_agg(DISTINCT provider_player_id) AS players FROM core.fixture_lineup_players
+SELECT fixture_id, team_side, array_agg(DISTINCT provider_player_id) AS players
+  FROM core.fixture_lineup_players_sided
  WHERE fixture_id = ANY(%(fixtures)s) GROUP BY 1, 2
 """
 

@@ -111,6 +111,7 @@ export const each = (items: readonly Entry[]): Entry[] =>
  */
 export function byMatch(items: readonly Entry[]): MatchGroup[] {
   const groups = new Map<number, MatchGroup>();
+  const plays = new Map<number, Entry[]>();
   for (const e of items) {
     const id = e.match.fixture_id;
     const group = groups.get(id) ?? { match: e.match, missing: [], others: [], count: 0 };
@@ -124,10 +125,13 @@ export function byMatch(items: readonly Entry[]): MatchGroup[] {
       if (VERIFIED.has(e.item.status)) side[standing].push(e);
       else side.rumours += 1;
     } else if (standingOf(e.item) === null) group.others.push(e);
+    else plays.set(id, [...(plays.get(id) ?? []), e]);
   }
   const open = (e: Entry) => Number(e.item.status !== "CONFIRMED");
   const rumour = (e: Entry) => Number(e.item.status === "RUMOR");
-  for (const g of groups.values()) {
+  for (const [id, g] of groups) {
+    // a match whose news are all of who starts or is back says them: its card had its title and «Ver las 2 noticias» (UX-579)
+    if (g.missing.length === 0 && g.others.length === 0) g.others = plays.get(id) ?? [];
     // the home side first and, on each, the confirmed first; of the rest, the newest, and the rumours after what is known
     g.missing.sort((x, y) => Number(x.team.side === "away") - Number(y.team.side === "away"));
     for (const m of g.missing)

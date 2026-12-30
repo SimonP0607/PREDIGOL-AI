@@ -42,6 +42,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from fbi.ai import news_reader
 from fbi.ai import source_policy as sp
 from fbi.ai.providers.base import JsonRequest
+from fbi.core import spoken
 from fbi.news import anticopy, health, page_dates, vocab
 from fbi.news.grouping import SECOND_LEVEL
 
@@ -483,18 +484,13 @@ _OPENS: Final = frozenset({"no", "sí", "si", "es", "hay", "el", "la", "los", "l
                            "no,", "tengo", "vamos", "aquí", "nada"})
 
 
-_AND: Final = re.compile(r"\by (?=[Hh]?[IiÍí](?![aeou]))")
-_OR: Final = re.compile(r"\bo (?=[Hh]?[OoÓó])")
-"""«Uribe e Independiente Medellín», «Millonarios u Once Caldas»: the names of clubs make the models forget it."""
-
-
 def unquoted(text: str | None) -> str | None:
     """A sentence of ours without quotation marks: what somebody said is told in our words, and a mark would say they are his. An apostrophe inside a name
     («N'Golo», «O'Neil») stays, and what opened a quote after a colon goes on in lower case («: No es suficiente»)."""
     if text is None:
         return None
     text = _QUOTED_AFTER_COLON.sub(lambda m: m[1] + (m[2].lower() if m[2].lower() in _OPENS else m[2]), text)
-    return _OR.sub("u ", _AND.sub("e ", " ".join(_QUOTES.sub("", text).split())))
+    return spoken.told(" ".join(_QUOTES.sub("", text).split()))  # «Uribe e Independiente Medellín»: the names of clubs make the models forget it
 
 
 def parse(data: Any, *, results: Iterable[str]) -> tuple[dict[str, Entry], Counter[str]] | None:
@@ -735,6 +731,18 @@ def hedged(text: str, *, english: bool = False) -> bool:
     if english:
         return _HEDGE_EN.search(low) is not None
     return _HEDGE.search(low) is not None or any(m[0] not in _NO_CONDITIONAL for m in _CONDITIONAL.finditer(low))
+
+
+_BY_WHOM: Final = re.compile(r"^[Ss]egún [^,]{2,90}, ")
+_ASIDE: Final = ("de ", "con ", "sin ", "que ", "quien ", "tras ", "cedido ", "delantero ", "defensor ", "técnico ", "extremo ", "lateral ", "volante ", "arquero ")
+
+
+def in_doubt(claim: str | None) -> bool:
+    """Whether our sentence tells the news ITSELF in the conditional of what is not confirmed («El Valencia habría presentado una oferta»), and not only what
+    may come of it («fue operado con éxito, por lo que no llegaría al debut»): its first clause that has more than a name, without who tells it (IA-626)."""
+    clauses = [c.strip() for c in re.split(r"[,;:]", _BY_WHOM.sub("", (claim or "").strip())) if c.strip()]
+    main = next((c for c in clauses if len(c.split()) > 4 and not c.startswith(_ASIDE)), clauses[0] if clauses else "")
+    return any(m[0] not in _NO_CONDITIONAL for m in _CONDITIONAL.finditer(main))
 
 
 _NAME: Final = r"[A-ZÁÉÍÓÚÑ0-9][\w.&'\u2019-]*(?: (?:(?:de|del|la|las|los|y|e) )?[A-ZÁÉÍÓÚÑ0-9][\w.&'\u2019-]*){0,4}"
@@ -1088,14 +1096,18 @@ def certainty(pages: Sequence[Told]) -> vocab.Level:
     * dos_origenes: two or more independent origins tell it, one of them as a fact;
     * declaracion: what somebody said, whoever carries it;
     * rumor: no page tells it as more than interest, talks or gossip;
-    * un_medio: everything else - one origin tells it."""
+    * un_medio: everything else - one origin tells it.
+
+    A page our own sentence tells in the conditional (``in_doubt``) tells it as a rumour, whatever the reader called it (IA-626): «James Rodríguez usaría la
+    camiseta 10», of one page, and that Nacional had told him so, of another, went out as «Confirmado» over a headline that said «heredaría»."""
+    rumour = [p.entry.stated_as == "rumour" or (p.entry.stated_as != "official" and in_doubt(p.entry.claim)) for p in pages]
     if any(p.official_source and p.entry.stated_as == "official" for p in pages):
         return "oficial"
     if all(p.entry.type in ("statement", "opinion") for p in pages):
         return "declaracion"
-    if all(p.entry.stated_as == "rumour" for p in pages):
+    if all(rumour):
         return "rumor"
-    if origins([p for p in pages if p.entry.stated_as != "rumour"]) >= 2 and not disputed(pages):
+    if origins([p for p, unsure in zip(pages, rumour, strict=True) if not unsure]) >= 2 and not disputed(pages):
         return "dos_origenes"
     return "un_medio"
 

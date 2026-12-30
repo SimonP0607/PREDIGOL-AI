@@ -44,6 +44,7 @@ from psycopg.rows import dict_row
 from fbi.ai.absences import absences_as_of
 from fbi.competitions import context as phase_context
 from fbi.competitions import rivalries
+from fbi.core import sided
 from fbi.intel import national, tactics
 from fbi.intel.h2h import NOTE_HIGH, NOTE_LOW, HeadToHead
 
@@ -71,7 +72,10 @@ the pair in the season - a group-stage meeting, a first leg played earlier than 
 
 IA-531 (the version is what it was: only the matches of the list, and the ones that lost the mark, change): ``context.derby`` is a match the
 list of derbies and clásicos calls so (``fbi.competitions.rivalries``), with its name in ``context.rivalry``; before, any two clubs whose
-grounds are in the same city."""
+grounds are in the same city.
+
+IA-634 (the version is what it was: only the matches the provider gave the other way round change): the events, the sheets and the statistics of the
+men are read with the side right, from the moment it could be known (``fbi.core.sided``)."""
 N = 10
 LOAD_WINDOW = timedelta(days=14)
 REFEREE_WINDOW = timedelta(days=400)
@@ -96,30 +100,30 @@ SELECT DISTINCT ON (s.fixture_id, s.team_side) s.fixture_id, s.team_side, s.shot
  ORDER BY s.fixture_id, s.team_side, (s.source = 'api-football') DESC, s.fetched_at DESC
 """
 
-EVENTS_SQL = """
+EVENTS_SQL = f"""
 SELECT e.fixture_id, e.minute, e.extra_minute, e.team_side, e.event_type, e.detail, e.comments
-  FROM core.fixture_events e
+  FROM {sided.as_of(sided.EVENTS, "at")} e
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.fetched_at <= %(at)s
  ORDER BY e.fixture_id, e.minute, e.extra_minute NULLS FIRST, e.seq
 """
 
-LINEUPS_SQL = """
+LINEUPS_SQL = f"""
 SELECT l.fixture_id, l.team_side, l.formation, l.coach_name,
        array_agg(lp.provider_player_id ORDER BY lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters
-  FROM core.fixture_lineups l
-  LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
+  LEFT JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
        AND lp.source = l.source
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
  GROUP BY l.fixture_id, l.team_side, l.formation, l.coach_name
 """
 
-PLAYERS_SQL = """
+PLAYERS_SQL = f"""
 SELECT p.fixture_id, p.team_side, p.provider_player_id, max(p.player_name) AS name, max(p.minutes) AS minutes,
        bool_or(NOT COALESCE(p.is_substitute, false)) AS started, max(p.goals) AS goals, max(p.assists) AS assists,
        max(p.shots_total) AS shots, max(p.shots_on) AS sot, max(p.fouls_committed) AS fouls,
        max(p.yellow_cards) AS yellow, max(p.red_cards) AS red, max(p.rating)::float8 AS rating, max(p.saves) AS saves,
        max(f.kickoff_at) AS kickoff_at
-  FROM core.fixture_player_stats p JOIN core.fixtures f ON f.id = p.fixture_id
+  FROM {sided.as_of(sided.STATISTICS, "at")} p JOIN core.fixtures f ON f.id = p.fixture_id
  WHERE p.fixture_id = ANY(%(fixtures)s) AND p.fetched_at <= %(at)s
  GROUP BY 1, 2, 3
 """
@@ -253,7 +257,7 @@ def team_profile(conn: psycopg.Connection[Any], team: int, *, kickoff: datetime,
                            and e.get("comments") != "Penalty Shootout" and e["team_side"] == opp)
         subs = [int(e["minute"] or 0) for e in evs if str(e["event_type"]).lower() == "subst" and e["team_side"] == side]
         lu = lineups.get((fid, side)) or {}
-        if fid in crossed:  # the provider gave each team the other's eleven: the coach beside it is right, the rest is not read
+        if fid in crossed:  # the provider gave each team the other's eleven, and nobody had put it right by then: only the coach beside it is read
             lu = {"coach_name": lu.get("coach_name")}
         per.append({"fid": fid, "kickoff": m["kickoff_at"], "side": side, "gf": gf, "ga": ga,
                     "own": own, "their": their, "pens_for": pens_for, "pens_against": pens_against,

@@ -6,6 +6,8 @@
   "all": {
     "title": "Más picks con valor",
     "subtitle": "Su cuota paga más de lo que vale, pero les falta algo de lo que pedimos a un pick del día.",
+    "readingTitle": "Más picks",
+    "readingSubtitle": "También tienen sus razones, aunque menos que los del día.",
     "wide": "Para las próximas 24 horas no hay más. Estos son de los próximos 7 días."
   },
   "count_one": "{count} pick",

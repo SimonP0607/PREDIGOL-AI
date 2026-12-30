@@ -76,4 +76,4 @@ def test_spanish_names_find_the_national_team_and_the_senior_one_comes_first(db:
     public = to_public(found, SearchV2).model_dump(mode="json")
     assert leaks(public, public_schema=SearchV2.model_json_schema(mode="serialization"),
                  private_schema=SearchV2Private.model_json_schema(mode="serialization")) == []
-    assert public["contract_version"] == "1.1.0"
+    assert public["contract_version"] == SearchV2.CONTRACT_VERSION

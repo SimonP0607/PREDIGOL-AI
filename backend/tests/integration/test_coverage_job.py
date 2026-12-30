@@ -61,12 +61,16 @@ def teams(c: psycopg.Connection) -> tuple[int, int]:
     return a, b
 
 
+SINCE_EVER = datetime(2026, 9, 1, tzinfo=UTC)
+"""When the matches of a competition followed since before the odds window were stored."""
+
+
 def match(c: psycopg.Connection, cs: int, kickoff: datetime, *, corners: tuple[int | None, int | None] = (5, 4),
-          events: bool = True, lineups: bool = True, books: int = 0, h: str) -> int:
+          events: bool = True, lineups: bool = True, books: int = 0, h: str, stored: datetime = SINCE_EVER) -> int:
     home, away = teams(c)
     fid = one(c, "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, "
-                 "status_short, status_group) VALUES (%s, %s, %s, %s, %s, 'FT', 'finished') RETURNING id",
-              (next(_ids), cs, home, away, kickoff))
+                 "status_short, status_group, created_at) VALUES (%s, %s, %s, %s, %s, 'FT', 'finished', %s) RETURNING id",
+              (next(_ids), cs, home, away, kickoff, stored))
     c.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, ht_goals_home, ht_goals_away) "
               "VALUES (%s, 1, 0, 0, 0)", (fid,))
     for side, value in zip(("home", "away"), corners, strict=True):
@@ -460,3 +464,33 @@ def test_a_house_that_only_prices_the_corners_of_the_first_half_is_not_a_house_o
             c.execute("INSERT INTO market.odds_quotes (fixture_id, bookmaker_id, definition_id, selection, line, odds_decimal, captured_at, "
                       "minutes_to_ko, extraction_id) VALUES (%s, %s, %s, 'Over', 4.5, 1.9, %s, 180, %s)", (fid, book, definitions[bet], at, read))
     assert job.measure_books(c, [fid])[fid]["corners"] == 2, "the two that price the corners of the match"
+
+
+def test_a_competition_followed_later_is_not_graded_by_the_matches_played_before(conn: psycopg.Connection) -> None:
+    """IA-623 (28-dic-2026): the 43 competitions followed since the 27th came out ``D`` in every market - «0 of 111 matches priced» - for matches of
+    before anybody looked, and a ``D`` asked the reference for the least (squad and coach). Their window opens the day they are followed."""
+    c, h = conn, payload(conn)
+    followed = datetime(2026, 11, 19, 22, 0, tzinfo=UTC)
+    late, ever = competition(c, 990_623), competition(c, 990_624)
+    new, old = season(c, late, 2026), season(c, ever, 2026)
+    for i in range(35):  # since 10-oct, unpriced, with events and line-ups and no statistics of the teams
+        match(c, new, datetime(2026, 10, 10, 15, 0, tzinfo=UTC) + timedelta(days=i), corners=(None, None), h=h, stored=followed)
+        match(c, old, datetime(2026, 10, 10, 15, 0, tzinfo=UTC) + timedelta(days=i), corners=(None, None), h=h)
+    for i in range(2):  # and two once it is followed, priced
+        match(c, new, datetime(2026, 11, 20, 15, 0, tzinfo=UTC) + timedelta(days=i), corners=(None, None), books=5, h=h, stored=followed)
+    c.commit()
+    job.run_pass(c, now=NOW, full=True)
+    level, n_window, n_priced, books, _, reason = market(c, new, "1X2")
+    assert (level, n_window, n_priced, float(str(books)), reason) == ("MI", 2, 2, 5.0, "muestra_insuficiente")
+    assert summary(c, new) == "C*" and depth.build(c, prio={990_623: "P3", 990_624: "P3"}).by_league == {990_623: "media", 990_624: "minima"}
+    assert market(c, old, "1X2")[:3] == ("D", 35, 0), "one followed since ever, and never priced, is D as before"
+    opened = c.execute("SELECT DISTINCT window_start, window_days FROM analytics.market_availability WHERE competition_season_id = %s", (new,)).fetchall()
+    assert opened == [(followed.date(), 2)]
+
+    # one graded D before the rule: the second pass that misses it lowers it, as rule 4 asks
+    c.execute("UPDATE analytics.market_availability SET level = 'D', missed = false WHERE competition_season_id = %s", (new,))
+    c.commit()
+    job.run_pass(c, now=NOW, full=True)
+    assert market(c, new, "1X2")[0] == "D"
+    job.run_pass(c, now=NOW, full=True)
+    assert market(c, new, "1X2")[0] == "MI"

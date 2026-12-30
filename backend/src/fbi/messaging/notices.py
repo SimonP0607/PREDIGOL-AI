@@ -5,8 +5,9 @@ The messenger drafts them every cycle into ``audit.notifications`` (its role may
 notifier sends every queued row to the owner's channel, as it does with its own (fbi.notify.service). A notice is
 keyed so that drafting it again is free. At once, what needs him now:
 
-    ticket_new        a privacy request, an urgent support ticket (access) or a question to the - per newest one
-                      readers' bot opened since the last notice (A14: section 32, «aviso inmediato al dueño»; UX-537)
+    ticket_new        a privacy request or an urgent support ticket (access) opened since the    - per newest one
+                      last notice (A14: section 32, «aviso inmediato al dueño»); and what was asked
+                      to the readers' bot (UX-537) that is not in the owner's chat with it (UX-564)
     outbox_failing    messages that failed in 24 h, or waiting over an hour while sending is on - once a day (UTC)
                       (also: sending switched on without a provider)
     synthetic_failed  the synthetic journey failed twice in a row or more                       - once per streak
@@ -44,13 +45,14 @@ DUE_WITHIN_BUSINESS_DAYS = 3
 MORNING_HOUR = 7
 """The morning's message waits for the morning in Bogotá: «each morning the day's count» (section 22)."""
 STUCK_AFTER = timedelta(hours=1)
+ON_ITS_WAY = timedelta(minutes=2)
+"""How long a question to the readers' bot may take to be in the owner's chat before he is told here."""
 SYNTHETIC_STREAK = 2
 KIND_WORDS: dict[str, tuple[str, str]] = {
     "privacy_query": ("consulta sobre sus datos", "consultas sobre sus datos"),
     "privacy_claim": ("reclamo sobre sus datos", "reclamos sobre sus datos"),
     "privacy_deletion": ("solicitud de borrar sus datos", "solicitudes de borrar sus datos"),
     "support": ("aviso de que no puede entrar", "avisos de que no pueden entrar"),
-    "telegram": ("pregunta por Telegram", "preguntas por Telegram"),
 }
 NEWS_WORDS: Final[dict[str, str]] = {"new": "Nuevo", "improvement": "Mejora", "fix": "Arreglo"}
 """What an entry of Novedades is, as the page calls it; a notice to the readers is not told to who wrote it."""
@@ -67,30 +69,53 @@ def ticket_new(conn: psycopg.Connection[Any]) -> list[Draft]:
         cur.execute("SELECT coalesce(max((payload->>'last_id')::bigint), 0) AS last FROM audit.notifications "
                     "WHERE kind = 'ticket_new'")
         last = int((cur.fetchone() or {"last": 0})["last"])
-        cur.execute("SELECT t.id, t.kind, t.category, coalesce(t.extended_to, t.due_on) AS deadline, "
-                    "EXISTS (SELECT 1 FROM customer.ticket_messages m WHERE m.ticket_id = t.id AND m.channel = 'telegram') AS by_bot "
-                    "FROM customer.support_tickets t WHERE t.id > %s AND t.status = 'open' ORDER BY t.id", (last,))
-        # A question to the readers' bot is told at once, whatever it is: they are waiting in a chat. In that bot, if he linked his own chat (UX-537: there
-        # he reads it and answers), and here if he did not.
-        there = telegram.owner_chat(conn) is not None
-        rows = [r for r in cur.fetchall() if (r["kind"] != "support" or r["category"] in support.URGENT or r["by_bot"]) and not (r["by_bot"] and there)]
+        cur.execute("SELECT t.id, t.kind, t.category, coalesce(t.extended_to, t.due_on) AS deadline FROM customer.support_tickets t WHERE t.id > %s AND t.status = 'open' "
+                    "AND NOT EXISTS (SELECT 1 FROM customer.ticket_messages m WHERE m.ticket_id = t.id AND m.channel = 'telegram') ORDER BY t.id", (last,))
+        rows = [r for r in cur.fetchall() if r["kind"] != "support" or r["category"] in support.URGENT]
     if not rows:
         return []
-    kinds = Counter("telegram" if r["kind"] == "support" and r["category"] not in support.URGENT else str(r["kind"]) for r in rows)
+    kinds = Counter(str(r["kind"]) for r in rows)
     parts = [_n(n, *KIND_WORDS.get(k, ("solicitud", "solicitudes"))) for k, n in sorted(kinds.items(), key=lambda k: k[0] != "support")]
     deadlines = [r["deadline"] for r in rows if r["deadline"] is not None]
     if set(kinds) == {"support"}:
         title = "Un lector no puede entrar a su cuenta" if len(rows) == 1 else f"{len(rows)} avisos de lectores que no pueden entrar"
         body = "Escribió desde la ayuda: respóndele hoy mismo." if len(rows) == 1 else "Escribieron desde la ayuda: respóndeles hoy mismo."
-    elif set(kinds) == {"telegram"}:
-        title = "Un lector te escribió por Telegram" if len(rows) == 1 else f"{len(rows)} lectores te escribieron por Telegram"
-        body = "Le prometimos respuesta en menos de 24 horas." if len(rows) == 1 else "Les prometimos respuesta en menos de 24 horas."
     else:
         title = "Un lector te escribió sobre sus datos" if len(rows) == 1 else f"{len(rows)} mensajes nuevos de lectores"
         body = f"{listed(parts)}." + (f" La ley te da plazo hasta el {_day(min(deadlines))}." if deadlines else "")
     newest = int(rows[-1]["id"])
     return [Draft("ticket_new", f"ticket_new:{newest}", title, body,
                   {"last_id": newest, "count": len(rows), "buttons": button("Responder", "/admin/support", DO)})]
+
+
+ASKED_SQL: Final = """
+SELECT t.category, max(m.id) AS newest
+  FROM customer.support_tickets t
+  JOIN customer.ticket_messages m ON m.ticket_id = t.id AND m.author = 'customer' AND m.channel = 'telegram'
+ WHERE t.kind = 'support' AND t.status = 'open' AND m.id > coalesce(t.owner_has, 0) AND m.at <= %(until)s
+   AND m.id > (SELECT coalesce(max((payload->>'last_message')::bigint), 0) FROM audit.notifications WHERE kind = 'ticket_new')
+ GROUP BY t.id, t.category ORDER BY t.id
+"""
+
+
+def asked_by_telegram(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
+    """At once, whatever it is about: what was asked to the readers' bot, where they wait in a chat, and the owner does not have there - he did not link his own, or
+    Telegram did not take it (UX-564)."""
+    there = telegram.owner_chat(conn) is not None
+    with conn.cursor(row_factory=dict_row) as cur:
+        rows = cur.execute(ASKED_SQL, {"until": at - ON_ITS_WAY if there else at}).fetchall()
+    if not rows:
+        return []
+    one = len(rows) == 1
+    title = "Un lector te escribió por Telegram" if one else f"{len(rows)} lectores te escribieron por Telegram"
+    lines = [("Su mensaje no llegó a tu chat: está en la consola." if one else "Sus mensajes no llegaron a tu chat: están en la consola.")] if there else []
+    if one and rows[0]["category"] in support.URGENT:
+        lines.append("No puede entrar a su cuenta: respóndele hoy mismo.")
+    else:
+        lines.append(f"{'Le' if one else 'Les'} prometimos respuesta en menos de 24 horas.")
+    newest = max(int(r["newest"]) for r in rows)
+    return [Draft("ticket_new", f"ticket_new:telegram:{newest}", title, " ".join(lines),
+                  {"last_message": newest, "count": len(rows), "buttons": button("Responder", "/admin/support", DO)})]
 
 
 def outbox_failing(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:
@@ -273,7 +298,7 @@ def morning(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:
-    return [*ticket_new(conn), *outbox_failing(conn, at=at, sending=sending, provider=provider), *synthetic_failed(conn), *morning(conn, at=at)]
+    return [*ticket_new(conn), *asked_by_telegram(conn, at=at), *outbox_failing(conn, at=at, sending=sending, provider=provider), *synthetic_failed(conn), *morning(conn, at=at)]
 
 
 def write(conn: psycopg.Connection[Any], drafts: list[Draft]) -> int:

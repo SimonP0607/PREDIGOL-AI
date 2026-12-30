@@ -3,9 +3,8 @@ verified outside the numbers (``ai.evidence``, read only), as cards - PrediGol's
 the time, the relevance for the match, the status the server decided and the link to the original.
 
 Reading only: no search is made for a reader, no model is called, nothing is written and no status is raised here - the status of
-every item is the one ``fbi.ai.evidence`` decided (that module is neither imported nor touched). The one exception is Home's summary
-(``digest``, plan de Inicio 3.3): a «confirmed» there needs an official source or two distinct outlets, and shows as «probable»
-when it has neither. Only the
+every item is the one ``fbi.ai.evidence`` decided (that module is neither imported nor touched), and it is the same on the page of
+the match, on the front page of the news and on Home (IA-631). Only the
 match's own items reach a reader: ``fixture_id`` is the match, never another one of the same teams, and never generic news to
 fill the space. (IA-585: what the sweep of general news learnt of a club in the days before is stored as an item of its next match, in the
 form of the match's own reader; it leaves the match with its story, ``STANDS_SQL``.)
@@ -57,7 +56,7 @@ import structlog
 
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
-from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, why
 from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
@@ -86,10 +85,11 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
-from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.switches import news_carried_on, user_switch
+from fbi.core import one_language
 from fbi.core.clock import now
 from fbi.core.said_here import said_here
+from fbi.core.spanish import reads_as_spanish
 from fbi.intel.day_priority import group_of
 from fbi.people.identity.names import alias_key, names_compatible
 
@@ -111,6 +111,9 @@ NEWS_TYPES: Final = frozenset(get_args(NewsType))
 """UX-496: the types of a piece of news the contract knows; one it does not know yet is sent as none, never as a word the web cannot read."""
 AVAILABILITY: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
 """What says who plays: the kinds PrediGol Intelligence compares to outdate or contradict an item."""
+OFFICIAL_OUTLETS: Final = frozenset({"official", "competition", "club"})
+OUTLETS: Final = OFFICIAL_OUTLETS | {"journalist", "media"}
+"""The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 MAX_READ: Final = 400
 """Items read per match, newest first: far above what one match gathers (the busiest had nine sources on one story)."""
 MAX_SOURCES: Final = 4
@@ -145,7 +148,9 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
 
     IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»).
 
-    IA-601: and it does not talk of its page - the day it came out, that it has none, what its table writes - (``claim_text.undated``)."""
+    IA-601: and it does not talk of its page - the day it came out, that it has none, what its table writes - (``claim_text.undated``).
+
+    IA-640: nor is it shown half in another language, or with a player told in his own alphabet and no other (``fbi.core.one_language``)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -157,7 +162,7 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
             return None
     text = claim_text.undated(claim_text.tidy(written, info=info)) if reads_as_spanish(written) else None
     text = claim_text.plainly(claim_text.undated(claim_text.naming(claim_text.unsourced(text, outlets), player)))
-    return None if text is None else said_here(named(text))
+    return None if text is None or one_language.half_told(text) else said_here(named(text))
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -186,6 +191,9 @@ class Row:
     listed: bool = False
     """IA-554: the official matchday list of the match confirms it - the player it says is out is not in a whole list
     (``fbi.ai.news_certainty.NOT_LISTED``)."""
+    official: bool = False
+    """IA-631: what confirms it is an official source with a date - the player's own club, the competition, a federation
+    (``fbi.ai.news_certainty.OFFICIAL_SOURCE``)."""
     news_type: str | None = None
     """IA-555: the reader of the news wrote it (``fbi.ai.news_reader``) and this is its type - a statement, a change on the bench, a
     signing. None for everything else. Only the match's own news carry these rows (``_read``)."""
@@ -222,7 +230,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                headline_es=said_here(named(_headline(r.get("headline_es")) or "")) or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
-               listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
+               listed=why(r.get("status_reason")) == NOT_LISTED, official=why(r.get("status_reason")).startswith(OFFICIAL_SOURCE), news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
                person=(_text(r.get("speaker")) or _text(r.get("person")) or "")[:80] or None,
                man=int(r["told"]) if r.get("told") else None, unread=player is None and _text(r.get("player")) is not None)
 
@@ -323,17 +331,23 @@ class Story:
         newest_first = sorted(self.chosen, key=self._first, reverse=True)
         # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
         outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
+        teller = newest_first[0]
         for r in newest_first:
             text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:
-                text_en = r.claim_en
+                text_en, teller = r.claim_en, r
                 break
         if text is None and self.status != "CONTRADICTORY":
             # a sentence that cannot be shown - it came in the language of its page: the item's own headline (A11), which says the same in Spanish
             lead = next((r for r in newest_first if r.headline_es), None)
             if lead is not None and lead.headline_es is not None:
-                text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
-        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en,
+                text, text_en, teller = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en), lead
+        text_en = text_en or newest_first[0].claim_en
+        if self.status == "RUMOR":
+            who = source_name(teller.source_name)
+            text = None if text is None else claim_text.as_somebody_tells(text, who)
+            text_en = None if text_en is None else claim_text.as_somebody_tells(text_en, who, english=True)
+        return NewsClaim(text=text, lang="es", text_en=text_en,
                          assertion="info" if _of_the_squad(self.newest) else cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
 
@@ -357,9 +371,14 @@ def is_news(row: Row) -> bool:
     if row.assertion != "info" or row.news_type is not None:
         return True
     written = " ".join(row.claim.split())
-    if reads_as_spanish(written):
+    if _told_in_spanish(written):
         return not claim_text.tells_nothing(written, row.kind)
     return row.headline_es is not None
+
+
+def _told_in_spanish(written: str) -> bool:
+    """Whether the sentence of a fact is one a reader is shown, by its language alone (``own_summary``)."""
+    return reads_as_spanish(written) and not one_language.half_told(one_language.in_spanish(written))
 
 
 _POINTS_AT_HIM: Final = re.compile(r"\b(?:este|ese|dicho|el citado|el mismo) (?:jugador|futbolista|portero|delantero|defensa|centrocampista|extremo)\b|^[^,;]{2,40}?\s(?:lo|la)\s", re.I)
@@ -368,15 +387,16 @@ _POINTS_AT_HIM: Final = re.compile(r"\b(?:este|ese|dicho|el citado|el mismo) (?:
 def _names_somebody(claim: str) -> bool:
     """Whether the sentence of a fact says by itself, in Spanish, whom it is about."""
     written = " ".join(claim.split())
-    return reads_as_spanish(written) and _POINTS_AT_HIM.search(written) is None
+    return _told_in_spanish(written) and _POINTS_AT_HIM.search(written) is None
 
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
     """What confirms a CONFIRMED item (pure; UX, 25-dic-2026: the web was working it out from the sources it could see): an official source
-    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree."""
+    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree. IA-631: the
+    statement of the player's own club is one («siempre va a ser oficial», the owner, 15-dic-2026), and it read «two outlets»."""
     if status != "CONFIRMED":
         return None
-    if any(r.tier == "official" for r in rows):
+    if any(r.official or r.tier == "official" for r in rows):
         return "official"
     return "list" if any(r.listed for r in rows) else "media"
 
@@ -459,12 +479,31 @@ def told_once(stories: Sequence[Story]) -> list[Story]:
     return out
 
 
+def somebody_misses(stories: Sequence[Story]) -> list[Story]:
+    """The stories without the ones that say nobody is missing and tell a reader nothing (pure; IA-627). On the front page of Noticias, 28 Dec 2026: under
+    the three absences of Arouca, «Previsión sin lesiones ni sanciones en el Arouca»; and, of two teams of the second division of Saudi Arabia, «Rumor · Al
+    Jandal tiene su nómina completa», from a site of forecasts nobody knows. What another story of the same team denies goes, and so does what no outlet
+    of the directory says, unless it is what its coach said. What the club or the league says stays."""
+    missing = {(s.newest.team_id, "suspended" if s.newest.kind == "suspension" else "injured") for s in stories
+               if s.newest.assertion in ("out", "doubtful") and s.status in ("CONFIRMED", "PROBABLE")}
+    kept: list[Story] = []
+    for story in stories:
+        lead, tiers = story.newest, {r.tier for r in story.chosen}
+        of_the_team = lead.news_type is None and lead.assertion not in ("out", "doubtful") and (not lead.player or claim_text.whole_squad(lead.claim))
+        nobody = claim_text.nobody_misses(claim_text.tidy(lead.claim, info=True) or "") if of_the_team and not tiers & OFFICIAL_OUTLETS else frozenset()
+        unknown = not tiers & OUTLETS and story.status != "CONFIRMED" and not claim_text.a_man_says(lead.claim)
+        if nobody and (unknown or any((lead.team_id, of) in missing for of in nobody)):
+            continue
+        kept.append(story)
+    return kept
+
+
 def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
     """The cards of one match's items (pure), in the order of section 27."""
     by_story: dict[str, list[Row]] = defaultdict(list)
     for r in one_man(list(rows)):
         by_story[r.story_key].append(r)
-    stories = told_once([Story(tuple(items)) for items in by_story.values()])
+    stories = somebody_misses(told_once([Story(tuple(items)) for items in by_story.values()]))
     out: list[NewsItem] = []
     against: dict[tuple[int | None, str], list[Story]] = defaultdict(list)
     for story in stories:
@@ -480,8 +519,6 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
 
 # ── Home's summary (plan de Inicio, 3.3) ─────────────────────────────────────────────────────────────────────────────
 
-OUTLETS: Final = frozenset({"official", "competition", "club", "journalist", "media"})
-"""The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 
 
 def outlet_key(source: NewsSource) -> str:
@@ -493,27 +530,15 @@ def outlet_key(source: NewsSource) -> str:
     return publisher_of(host) or host
 
 
-def corroborated(item: NewsItem) -> bool:
-    """Whether Home may say «confirmed» (pure): an official source, or two distinct outlets - never one outlet twice, an
-    aggregator or a social post. Each claim of the item is read on its own (a contradiction is never confirmed here)."""
-    if item.status != "CONFIRMED" or len(item.claims) != 1:
-        return False
-    sources = [s for s in item.claims[0].sources if s.tier in OUTLETS]
-    return any(s.tier == "official" for s in sources) or len({outlet_key(s) for s in sources}) >= 2
-
-
-def for_home(item: NewsItem) -> NewsItem:
-    """The item as Home shows it: a «confirmed» nobody corroborated reads as «probable»."""
-    if item.status == "CONFIRMED" and not corroborated(item):
-        return item.model_copy(update={"status": "PROBABLE"})
-    return item
-
-
 def digest(items: Sequence[TodayNewsItem], limit: int) -> list[TodayNewsItem]:
-    """Home's summary of the news of several matches (pure), at most ``limit``: confirmed - by the rule above - first, then
-    probable, each the most relevant and the newest first; at most two from one match; and, only if there is room left, one
-    rumour (never one of low relevance) - the web labels it «Rumor»."""
-    shaped = [TodayNewsItem(match=i.match, item=for_home(i.item)) for i in items if i.item.status in HOME_STATUSES]
+    """Home's summary of the news of several matches (pure), at most ``limit``: confirmed first, then probable, each the most
+    relevant and the newest first; at most two from one match; and, only if there is room left, one rumour (never one of low
+    relevance) - the web labels it «Rumor».
+
+    IA-631: «confirmed» is the one of the match's own page, decided once (``fbi.ai.evidence``). Home and the front page had a rule of
+    their own from before that ladder - an official source or two outlets IN SIGHT -, and of the 52 confirmed items of 28-dic-2026 it
+    called 28 «Probable»: 25 were a club's own statement."""
+    shaped = [i for i in items if i.item.status in HOME_STATUSES]
 
     def rank(i: TodayNewsItem) -> tuple[int, int, float, int, str]:
         moment = i.item.published_at or i.item.seen_at
@@ -860,8 +885,7 @@ def _feed_items(conn: Conn, *, at: datetime) -> list[tuple[Mapping[str, Any], Ne
     for f in fixtures:
         for card in cards(rows.get(int(f["id"]), []), _teams(f)):
             if card.status in FEED_STATUSES:
-                # a single outlet's «confirmed» reads as probable, as on Inicio (one rule of what «confirmed» means)
-                found.append((f, for_home(card)))
+                found.append((f, card))
     found.sort(key=lambda pair: (-(pair[1].published_at or pair[1].seen_at).timestamp(), pair[1].id))
     return found
 

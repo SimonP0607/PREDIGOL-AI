@@ -7,7 +7,7 @@
 * ``GET /today/news`` (product) - Home's «Noticias» as a summary (plan de Inicio, 3.3): the best few confirmed or probable news
   not yet over - and, with room left, one rumour - of the reader's own leagues and teams (two at most; the suggested ones,
   three, while they chose none) or, with ``scope=general``, of the suggested matches whatever they follow (three at most, the
-  same for everyone). «Confirmed» needs an official source or two distinct outlets. Kept two minutes per set of favourites.
+  same for everyone). Each with the status it has on the page of its match (IA-631). Kept two minutes per set of favourites.
 
 Both answer ``not_available`` while the owner keeps them off (``FBI_NEWS_USERS=0``). No route here searches the web, calls an
 AI, sends an article's text or changes an item.
@@ -31,7 +31,7 @@ Contract C-07 (AD-G08, IA-122): ``GET /matches/{fixture_id}/sources`` - the fact
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 import psycopg
@@ -66,11 +66,16 @@ StoryKey = Annotated[str, Path(pattern=STORY_KEY, description="A story's key (st
 EntityId = Annotated[int | None, Query(ge=1, le=2**62)]
 
 
+def _in_utc(at: datetime | None) -> datetime | None:
+    """A moment that does not say its zone is one of UTC, as the fields say. Compared as it came with one that does, it was a server error (SEG-046)."""
+    return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
+
+
 def _filters(q: str | None, country: str | None, competition: int | None, team: int | None, player: int | None,
              since: datetime | None, until: datetime | None, category: Category | None, level: ConfirmationLevel | None, mine: bool,
              sort: SortOrder, limit: int, offset: int) -> news_v2.Filters:
     return news_v2.Filters(q=(q or "").strip() or None, country=(country or "").strip() or None, competition=competition, team=team,
-                           player=player, since=since, until=until, category=category, level=level, mine=mine, sort=sort,
+                           player=player, since=_in_utc(since), until=_in_utc(until), category=category, level=level, mine=mine, sort=sort,
                            limit=limit, offset=offset)
 
 
@@ -95,8 +100,8 @@ def get_match_news(conn: Db, _: App, fixture_id: FixtureId) -> Envelope[MatchNew
 def get_today_news(
     conn: Db, principal: App, scope: Annotated[Literal["mine", "general"], Query()] = "mine"
 ) -> Envelope[TodayNews | None]:
-    """Home's NOTICIAS as a summary: confirmed - with an official source or two distinct outlets - or probable news, and at
-    most one labelled rumour, of the matches not over from three hours ago to 36 hours ahead. ``scope=mine`` (default): the
+    """Home's NOTICIAS as a summary: confirmed or probable news - each as on the page of its match -, and at most one
+    labelled rumour, of the matches not over from three hours ago to 36 hours ahead. ``scope=mine`` (default): the
     reader's leagues and teams, two at most, each match saying why it is theirs (the suggested ones, three, while they chose
     none or FBI_PERSONALIZATION=0). ``scope=general``: the suggested matches, three at most, the same for everyone."""
     follows = general_follows(conn) if scope == "general" else follows_of(conn, principal.user_id)

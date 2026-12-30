@@ -11,9 +11,10 @@ from fbi.api.contracts.common import Contract
 
 
 class TelegramGroup(Contract):
-    state: Literal["in", "open", "members_only"] = Field(description="Whether the reader is in PrediGol's group, may join it, or it is for later: only who has an "
-                                                                     "active membership joins (a trial is not one yet).")
-    url: str | None = Field(description="Where the button goes: the group for who is in it, the link that asks to join for who may; null with ``members_only``.")
+    state: Literal["in", "open", "members_only", "put_out"] = Field(
+        description="Whether the reader is in PrediGol's group, may join it, it is for later (only who has an active membership joins; a trial is not one yet) or the owner "
+                    "put them out of it (UX-564).")
+    url: str | None = Field(description="Where the button goes: the group for who is in it, the link that asks to join for who may; null for the others.")
 
 
 class TelegramState(Contract):

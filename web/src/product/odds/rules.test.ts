@@ -6,7 +6,7 @@
  *   and their English), no urgency, no model figure; «margen» is the bookmaker's cut; «justa» is the market's; what pays more than the
  *   fair price says it compares bookmakers and is not a pick; and no internal term - in both languages, which have the same keys;
  * - gold is Mi parlay's alone, and nothing sparkles;
- * - the list takes its prices from `OddsData`, recharts travels only in the lazily loaded chart, and the in-memory data is for the tests.
+ * - the list takes its prices from `OddsData`, the chart comes only when it is opened, and the in-memory data is for the tests.
  */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -96,17 +96,13 @@ describe("the code of Cuotas", () => {
     }
   });
 
-  test("recharts only in the chart, and the chart only through a dynamic import", () => {
+  test("the chart only through a dynamic import, and without a library of charts", () => {
     for (const { name, text } of sources) {
-      if (name === "MovementChart.tsx") {
-        expect(text).toMatch(/from "recharts"/);
-        continue;
-      }
       expect(text, name).not.toMatch(/recharts/);
       expect(text, name).not.toMatch(/import [^(]*from "\.\/MovementChart"/);
     }
     expect(sources.find((s) => s.name === "MatchOdds.tsx")?.text).toContain(
-      'lazy(() => import("./MovementChart"))',
+      'lazily(() => import("./MovementChart"))',
     );
   });
 

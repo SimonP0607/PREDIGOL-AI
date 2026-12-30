@@ -28,6 +28,14 @@ describe("the figures of a running text", () => {
     expect(kept("Vuelve J. J. Okocha, con 3 goles.")).toEqual(["J. J. Okocha"]);
   });
 
+  test("so is an hour with its half of the day (UX-581)", () => {
+    expect(kept("Publicado a las 10:12 a. m., con cuotas de las 9:05 a.\u00a0m.")).toEqual([
+      "10:12 a. m.",
+      "9:05 a.\u00a0m.",
+    ]);
+    expect(kept("Se juega a las 19:30 y a las 3:00 pm.")).toEqual([]);
+  });
+
   test("the text is the same, letter by letter, and one without figures stays as it was", () => {
     expect(html("Al-Khor viene de perder 0–2 y de empatar 1–1 con Al-Rayyan.")).toBe(
       '<p>Al-Khor viene de perder <span class="whitespace-nowrap">0–2</span> y de empatar <span class="whitespace-nowrap">1–1</span> con Al-Rayyan.</p>',

@@ -120,6 +120,10 @@
     "copy": "Copiar el enlace",
     "copied": "Enlace copiado",
     "copyFailed": "No pudimos copiarlo. El enlace es {link}",
+    "newLink": "Cambiar el enlace",
+    "newLinkTitle": "¿Cambiar el enlace?",
+    "newLinkText": "El de ahora deja de servir. Quienes ya están en la polla se quedan.",
+    "newLinkDone": "Listo: este es el enlace nuevo",
     "whatsapp": "Enviar por WhatsApp",
     "message": "Te invito a «{name}», la polla de {competition} en PrediGol. Entra con este enlace:",
     "people": "Quiénes están",
@@ -242,6 +246,7 @@
   "errors": {
     "invalid_name": "Ponle un nombre de 3 a 40 letras.",
     "name_goes_elsewhere": "El nombre no puede llevar enlaces, correos ni teléfonos.",
+    "name_of_the_house": "Ese nombre parece de PrediGol. Elige otro.",
     "nothing_to_play": "Esa competición no tiene partidos por jugar.",
     "too_many_made": "Puedes tener 10 pollas tuyas a la vez. Cierra una para crear otra.",
     "too_many_in": "Puedes estar en 30 pollas a la vez. Sal de una para entrar a otra.",

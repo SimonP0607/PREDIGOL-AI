@@ -52,6 +52,25 @@ Cuánto van juntos es un solo número por conteo, medido en los partidos ya juga
 
 No mueve nada más: los córners de cada equipo siguen siendo los de su modelo, y quién saca más es lo que ya dice la página.
 
+### 28-dic-2026 (IA-629): quién saca más sale de esa misma cuenta
+
+«Quién saca más córners» y «quién recibe más tarjetas» seguían restando los dos conteos como si no tuvieran que ver. En las tarjetas, el empate se decía 1,5 puntos menos de lo que ocurre: por una centésima no pasaba su prueba, y de ella cuelgan todos sus hándicaps, que salían con su cuota sola.
+
+Ahora el resultado y los hándicaps se leen de la misma diferencia, con dos números por conteo: cuánto van juntos los dos equipos y cuánto más o menos de lo que eso da acaban empatados. Cada mitad de los partidos se juzgó con lo aprendido en la otra.
+
+| | Se decía | Ocurrió | Ahora se dice |
+|---|---:|---:|---:|
+| Córners, 18.774 partidos: el local saca más | 53,9 % | 53,9 % | 53,8 % |
+| …los mismos los dos | 10,1 % | 9,0 % | 9,0 % |
+| …el visitante saca más | 36,0 % | 37,1 % | 37,2 % |
+| Tarjetas, 18.590 partidos: el local recibe más | — | 33,7 % | 34,1 % |
+| …las mismas los dos | — | 21,2 % | 21,2 % |
+| …el visitante recibe más | — | 45,1 % | 44,7 % |
+
+- La distancia media en los hándicaps de córners baja de 0,34 a 0,14 puntos; en los de tarjetas, de 0,34 a 0,22.
+- Entran quién recibe más tarjetas, su doble oportunidad y los hándicaps de tarjetas. Pasan **966 de 1.001 líneas**; ninguna sale.
+- Vale en todas partes: el pronóstico, «Mercados» y la crónica leen esa cifra. Una línea que el dueño firmó y que aquí no se puede medir conserva la suya.
+
 ## Por qué nada se contradice
 
 - **Los goles** salen de la misma distribución de marcadores que las demás cifras (IA-571). «Gana el local y ambos marcan» más «gana el local y no marcan ambos» es, exacto, lo que gana el local.

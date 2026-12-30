@@ -28,7 +28,9 @@ nothing of evaluation is shown but counts.
     the forecast     per market (1X2, total goals at 2.5, both teams to score), the last forecast before kick-off of each
                      finished match of the last CALIBRATION_DAYS days against its result (regular time): CALIBRATED or
                      «sin calibrar» as most of its recent forecasts were, and - only for a calibrated market with
-                     MIN_CALIBRATION matches - what PrediGol said against what happened, in ranges of ten points.
+                     MIN_CALIBRATION matches - what PrediGol said against what happened, in ranges of ten points. Both teams to
+                     score, as the page of a match says it while ``FBI_READER_LINES`` is on: off the goals that say its result
+                     and its total (IA-624), the history with it.
     in evaluation    how many kinds of bet and kind x model combinations PrediGol Intelligence measures against the market
                      (``edge-gate-v1``, ``intel.promotions``) and how many beat it out of sample; how many forecasts of
                      a qualified model there were - never a selection, a price or a result of evaluation.
@@ -47,6 +49,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal, get_args
+
+import numpy as np
 
 from fbi.api.cache import shared
 from fbi.api.contracts.transparency import (
@@ -69,11 +73,14 @@ from fbi.api.contracts.transparency import (
     UnitsPoint,
 )
 from fbi.api.repositories import Conn, fetch_all
+from fbi.api.services.forecast import CALIBRATED
 from fbi.api.services.forecast import VERSION as FORECAST_VERSION
-from fbi.api.switches import transparency_open
+from fbi.api.switches import reader_lines_on, transparency_open
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
+from fbi.forecasting import score_matrix
 from fbi.market import closing_value
+from fbi.market import reader_lines as lines_gate
 from fbi.picks.daily import DAY_TZ, product_day
 from fbi.userdata.records import period_bounds
 
@@ -464,10 +471,28 @@ def bins_of(points: list[tuple[Decimal, bool]]) -> tuple[list[CalibrationBin], i
     return out, omitted
 
 
+def both_as_told(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """IA-624: the forecasts of many matches with both teams to score as each one's page says it (``forecast.both_from_the_goals``): off the goals that
+    say its calibrated result and total. A match that lacks one of the two, or that no distribution of goals says, keeps its own figure."""
+    said: dict[int, dict[str, float]] = defaultdict(dict)
+    for r in rows:
+        if r["calibration"] == CALIBRATED and r["market_key"] in ("1X2", "OU"):
+            said[int(r["fixture_id"])][str(r["selection"])] = float(r["p"])
+    whole = [f for f, s in said.items() if s.keys() == {"Home", "Draw", "Away", "Over", "Under"}]
+    if not whole:
+        return rows
+    figures = np.array([[said[f][s] for s in ("Home", "Draw", "Away", "Over")] for f in whole])
+    both = {f: float(p) for f, p in zip(whole, score_matrix.both_score_many(figures, home_by=lines_gate.load().home_by), strict=True) if not math.isnan(p)}
+    return [{**r, "p": Decimal(str(round(p if r["selection"] == "Yes" else 1.0 - p, 6))), "calibration": CALIBRATED}
+            if r["market_key"] == "BTTS" and (p := both.get(int(r["fixture_id"]))) is not None else r for r in rows]
+
+
 def forecasts(conn: Conn, *, at: datetime) -> list[ForecastCalibration]:
     since = at - timedelta(days=CALIBRATION_DAYS)
     rows = fetch_all(conn, FORECASTS_SQL, {"version": FORECAST_VERSION, "since": since, "at": at,
                                            "known_from": since - timedelta(days=7)})
+    if reader_lines_on():
+        rows = both_as_told(rows)
     out: list[ForecastCalibration] = []
     for market, line, side in FORECAST_MARKETS:
         mine = [r for r in rows if r["market_key"] == market and Decimal(r["line"]) == line]

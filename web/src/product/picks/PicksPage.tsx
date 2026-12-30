@@ -11,12 +11,14 @@ import { live } from "@/lib/api/v1/queries";
 import { formatTime, todayKey } from "@/lib/time";
 import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
+import { onDemand } from "@/lib/onDemand";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { PageTitle } from "@/product/shared/States";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { DayStrip } from "@/product/records/DayNav";
 import { noPickLoad } from "@/product/records/noPick";
 import { useGuideScreen } from "@/product/guides/context";
+import { useIdeasOn } from "@/product/ideas/useIdeasOn";
 import { PicksBell } from "@/product/push/PicksBell";
 import { ShadowToggle } from "./Controls";
 import { MorePicks, useMorePicks } from "./MorePicks";
@@ -25,9 +27,15 @@ import { StartedPicks } from "./StartedPicks";
 import { keyOfItem } from "./samePick";
 
 const DAY_ZONE = "America/Bogota";
+/** What the owner's list of the readings' picks does not hold (UX-581): no reader brings its code. */
+const IdeasApart = onDemand(
+  () => import("@/product/ideas/IdeasApart").then((m) => m.IdeasApart),
+  null,
+);
 
 export function PicksPage() {
   const auth = useAuth();
+  const ideas = useIdeasOn();
   const preview = usePreviewParam();
   // The product day is Bogotá's; the previous days' sets stay one click away.
   const today = todayKey(DAY_ZONE);
@@ -98,6 +106,7 @@ export function PicksPage() {
               <MorePicks {...more} />
               {/* it comes when what goes over it is known, so that nothing the reader is looking at is pushed down */}
               {more.pending ? null : <StartedPicks ofDay={ofDay} />}
+              {ideas && !more.pending ? <IdeasApart /> : null}
             </>
           ) : null}
         </div>

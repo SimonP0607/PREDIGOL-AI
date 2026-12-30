@@ -66,6 +66,7 @@ from fbi.ai import (
     mentions,
     news_reader,
     source_policy,
+    web_players,
 )
 from fbi.ai import capability_budget as caps
 from fbi.ai import source_select as ss
@@ -76,6 +77,7 @@ from fbi.ai.pricing import search_cost
 from fbi.ai.usage import CallOutcome, UsageLedger, call_json
 from fbi.analyst import search as web
 from fbi.competitions import country_names as countries
+from fbi.core import sided
 from fbi.news import canonical, classify, general, store, vocab
 from fbi.people.identity.names import alias_key
 
@@ -245,7 +247,7 @@ SELECT m.team_id, m.provider_player_id, coalesce(m.player_id, p.id) AS player_id
  WHERE m.team_id = ANY(%(teams)s) AND m.provider_player_id IS NOT NULL
  ORDER BY m.team_id, m.provider_player_id
 """
-STARTS_SQL: Final = """
+STARTS_SQL: Final = f"""
 WITH lists AS (
     SELECT f.id, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side
       FROM core.fixtures f
@@ -254,7 +256,7 @@ WITH lists AS (
                       AND x.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END)
      ORDER BY f.kickoff_at DESC LIMIT %(lists)s)
 SELECT count(*) AS lists,
-       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM core.fixture_lineup_players x WHERE x.fixture_id = l.id AND x.team_side = l.side
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM {sided.as_of(sided.PLAYERS, "at")} x WHERE x.fixture_id = l.id AND x.team_side = l.side
                                          AND x.provider_player_id = %(player)s AND x.is_starter)) AS started
   FROM lists l
 """
@@ -360,7 +362,7 @@ def _is_he(person: str, row: Mapping[str, Any]) -> bool:
 
 
 def player_in(rows: Sequence[Mapping[str, Any]], person: str) -> Player | None:
-    """The one player of these squads a name says, or None (nobody, or two)."""
+    """The one player of these squads a name says, or None (nobody, or two; or one whose given name says he is somebody else: IA-625)."""
     rows = [r for r in rows if _is_he(person, r)]
     people: dict[int, mentions.Candidate] = {}
     own: dict[int, tuple[int | None, int, str, str | None]] = {}
@@ -371,7 +373,7 @@ def player_in(rows: Sequence[Mapping[str, Any]], person: str) -> Player | None:
         if names and pid not in people:
             people[pid] = mentions.Candidate("PLAYER", pid, int(r["team_id"]), names, "", ("squad",))
             own[pid] = (None if r.get("player_id") is None else int(r["player_id"]), int(r["team_id"]), names[0], r.get("nationality"))
-    found = {m.who.id for m in mentions.mentions_in(person, mentions.Catalogue.of(people.values()))}
+    found = {m.who.id for m in mentions.mentions_in(person, mentions.Catalogue.of(people.values())) if web_players.may_be(person, person, m.who)}
     if len(found) != 1:
         return None
     pid = next(iter(found))
@@ -432,9 +434,9 @@ def meeting(conn: psycopg.Connection[Any], teams: Sequence[int], *, at: datetime
     return None if row is None else int(tuple_of(row)[0])
 
 
-LED_SQL: Final = """
+LED_SQL: Final = f"""
 SELECT DISTINCT ON (f.id) f.kickoff_at, l.coach_name
-  FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+  FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
  WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
    AND l.coach_name IS NOT NULL AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s
  ORDER BY f.id, l.fetched_at DESC
@@ -652,10 +654,13 @@ KIND: Final[dict[str, str]] = {"coach": "coach", "transfer": "transfer", "schedu
 
 
 def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, level: news_reader.Level, at: datetime,
-                own_words: bool = True, stood: Stood | None = None, who: Named | None = None) -> evidence.EvidenceIn:
+                own_words: bool = True, stood: Stood | None = None, who: Named | None = None,
+                policy: source_policy.SourcePolicy | None = None) -> evidence.EvidenceIn:
     """What a page tells, as the evidence table keeps it: with no match and no team, marked as general news - as ``copied`` when the sentence is too near
-    the page's own words to be shown, and with what the second look said of its headline (``headline_right`` is what lets a story show it)."""
+    the page's own words to be shown, and with what the second look said of its headline (``headline_right`` is what lets a story show it). ``policy``:
+    whose rights are kept beside it, as with every other fact of the web (``source_policy.rights``)."""
     head_en, claim_en = general.english(e)
+    kind = KIND.get(str(e.type), "news")
     day = general.day_of(e)
     a: dict[str, Any] = {"news_type": e.type, "news_level": level, "level_version": news_reader.LEVEL_VERSION, "stated_as": e.stated_as,
                          "scope": "general", "extract_version": general.VERSION, "rules_version": general.RULES_VERSION, "headline": e.headline,
@@ -671,9 +676,11 @@ def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, l
     if who is not None:
         a |= {**({} if who.known else {"nobody_known": True}), **({} if who.meeting is None else {"match_id": who.meeting}),
               **({"colombian": True} if who.colombian else {})}
+    if policy is not None:
+        a["rights"] = source_policy.rights(policy.standing(page.url), kind)
     published = page.published
     return evidence.EvidenceIn(
-        fixture_id=None, team_id=None, kind=KIND.get(str(e.type), "news"), claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
+        fixture_id=None, team_id=None, kind=kind, claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
         retrieved_at=at, source_url=page.url, published_at=published if published is not None and published <= at else None, story_key=story_key,
         confidence=0.5, relevance=news_reader.RELEVANCE[level], attributes=a)
 
@@ -745,7 +752,8 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     kind = str(e.type)
     player = weight_of(conn, who.player, at=at) if kind == "absence" else "unknown"
     level = general.weight(general.type_of(pages), general.certainty(pages), player=player)
-    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who), at=at)
+    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who,
+                                                  policy=policy), at=at)
     report.counts["told_new" if created else "told_again"] += 1
     teams = [t for t, _ in who.teams]
     country = country_of(pages, teams, world)
@@ -772,9 +780,39 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
         tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report, accused=stood.accused)
 
 
+TIED_SQL: Final = """
+SELECT x.item_id, x.entity_id, x.name_seen, x.role, x.method, x.confidence, p.name, p.firstname, p.lastname,
+       (SELECT array_agg(DISTINCT m.player_name) FROM core.squad_members m WHERE m.provider_player_id = p.provider_player_id) AS squads
+  FROM (SELECT DISTINCT ON (item_id, entity_id) item_id, entity_id, name_seen, role, method, confidence, active
+          FROM news.item_entities
+         WHERE entity_type = 'player' AND item_id IN (SELECT item_id FROM news.item_story WHERE story_key = ANY(%(keys)s))
+         ORDER BY item_id, entity_id, id DESC) x
+  JOIN core.players p ON p.id = x.entity_id
+ WHERE x.active AND x.method = 'plantilla' AND x.name_seen IS NOT NULL
+ ORDER BY x.item_id, x.entity_id
+"""
+
+
+def tied_to_another(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: datetime, report: Report) -> None:
+    """The players the pages of the open stories were tied to, by the rule of today: a tie to somebody whose given name is another one is taken back
+    (IA-625). «Johan Rojas», of Monterrey, went out with the number of S. Rojas of Nacional, the only Rojas of the teams of the page. What is well writes nothing."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(TIED_SQL, {"keys": [s.key for s in stories]})
+        rows = cur.fetchall()
+    for r in rows:
+        first_last = f"{r['firstname'] or ''} {r['lastname'] or ''}".strip()
+        names = tuple(dict.fromkeys(str(n).strip() for n in (r["name"], first_last, *(r["squads"] or ())) if n and str(n).strip()))
+        who = mentions.Candidate("PLAYER", int(r["entity_id"]), 0, names)
+        if not web_players.may_be(r["name_seen"], r["name_seen"], who):
+            store.link_entity(conn, int(r["item_id"]), store.EntityLink("player", who.id, r["role"], r["method"], r["confidence"], VERSION, at, r["name_seen"],
+                                                                        active=False))
+            report.counts["player_tied_to_another"] += 1
+
+
 def said_again(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: datetime, report: Report) -> None:
-    """The open stories no page of this sweep told: their words, by the rules of today. A rule that changes - who tells a headline, which stories are
-    striking (IA-611) - reaches the ones of these days too, and not only those of the next ones. What is the same writes nothing."""
+    """The open stories no page of this sweep told: their words and how sure they are, by the rules of today. A rule that changes - who tells a headline,
+    which stories are striking (IA-611), what counts as a fact (IA-626) - reaches the ones of these days too, and not only those of the next ones. What is
+    the same writes nothing."""
     for s in stories:
         if s.status != "activa":
             continue
@@ -782,7 +820,7 @@ def said_again(conn: psycopg.Connection[Any], stories: Sequence[Story], *, at: d
         words = {"headline_es": None, "headline_en": None, "summary_es": None, "summary_en": None, "text_version": None} if lead is None else {
             "headline_es": lead.headline, "headline_en": lead.headline_en, "summary_es": lead.claim, "summary_en": lead.claim_en,
             "text_version": general.VERSION}
-        if (written := store.revise_story(conn, s.key, at=at, written_by=VERSION, **words).outcome) != "unchanged":
+        if (written := store.revise_story(conn, s.key, at=at, written_by=VERSION, level=general.certainty(s.pages), **words).outcome) != "unchanged":
             report.counts[f"said_again_{written}"] += 1
 
 
@@ -1044,6 +1082,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
             report.counts[f"failed_{type(exc).__name__}"] += 1
             log.warning("news.sweep_page_failed", host=x.page.host, error=type(exc).__name__)
     said_again(conn, [s for s in stories if before.get(s.key) == len(s.pages)], at=at, report=report)
+    tied_to_another(conn, stories, at=at, report=report)
     settle()
     return report
 
@@ -1051,4 +1090,4 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
 __all__ = ["BIG", "EVERY", "KEEP", "KNOWN_TIERS", "NEAR", "READ_PIECE", "SEARCH_PIECE", "STORY_PREFIX", "SWITCH", "VERSION", "Named", "Page", "Player",
            "Report", "Stood", "Story", "World", "already_read", "country_of", "due", "entry_of", "evidence_of", "for_match", "home_of", "keep", "lead_of",
            "may_search", "mode", "named", "next_match", "open_stories", "others_of", "page_of", "player_in", "remember", "run", "said_again", "shown", "side_of", "spent",
-           "spent_reading", "story_row", "tell_match", "told_by", "weight_of", "world_of"]
+           "spent_reading", "story_row", "tell_match", "tied_to_another", "told_by", "weight_of", "world_of"]

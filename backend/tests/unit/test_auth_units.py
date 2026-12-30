@@ -39,6 +39,16 @@ def test_a_reasonable_password_passes() -> None:
     assert passwords.password_problems("Tr4ck-the-line-2026", email="a@b.co") == []
 
 
+@pytest.mark.parametrize("pw", ["Campo de 90m\u00b2\u00b3 verde", "\u2460\u2461 Tr4ck-the-line", "Clave \u0661\u0662\u0663 del estadio"])
+def test_a_password_with_digits_that_are_no_numbers_is_a_password(pw: str) -> None:
+    """SEG-046: «²³» one after the other was a server error when somebody chose it."""
+    assert passwords.password_problems(pw, email="a@b.co") == []
+
+
+def test_a_run_of_digits_is_one_whatever_they_are_written_in() -> None:
+    assert "password_too_simple" in passwords.password_problems("\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u0660\u0661\u0662", email="a@b.co")
+
+
 def test_tokens_are_random_and_stored_only_as_their_hash() -> None:
     a, b = tokens.new_token(), tokens.new_token()
     assert a != b and tokens.looks_like_token(a)

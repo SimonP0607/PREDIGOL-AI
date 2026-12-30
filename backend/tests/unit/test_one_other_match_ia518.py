@@ -418,10 +418,14 @@ def table_of(c: dict[str, Any], lang: str = "es") -> list[str]:
 def test_a_side_with_no_table_of_the_providers_has_its_place_in_the_table_the_engine_ranks() -> None:
     assert [(f.ref, f.params["rank"], f.params["group"]) for f in story.rank_facts(content())] == [
         ("P:match_stakes.home.place", 2, False), ("P:match_stakes.away.place", 3, False)]
-    assert table_of(content()) == [f"{HOME} es 2.º en la tabla.", f"{AWAY} es 3.º en la tabla."]
-    assert table_of(content(group="Group B")) == [f"{HOME} es 2.º en su grupo.", f"{AWAY} es 3.º en su grupo."]
-    assert table_of(content(group="Group B"), "en") == [f"{HOME} is 2nd in its group.", f"{AWAY} is 3rd in its group."]
-    assert table_of(content(group="Eastern Conference")) == [f"{HOME} es 2.º en la tabla.", f"{AWAY} es 3.º en la tabla."]
+    # IA-632: two positions told alone are one sentence
+    assert table_of(content()) == [f"En la tabla, {HOME} es 2.º y {AWAY} es 3.º."]
+    assert table_of(content(group="Group B")) == [f"En su grupo, {HOME} es 2.º y {AWAY} es 3.º."]
+    assert table_of(content(group="Group B"), "en") == [f"In their group, {HOME} is 2nd and {AWAY} is 3rd."]
+    assert table_of(content(group="Eastern Conference")) == [f"En la tabla, {HOME} es 2.º y {AWAY} es 3.º."]
+    alone = content(group="Group B")
+    alone["match_stakes"]["away"]["place"] = None
+    assert table_of(alone) == [f"{HOME} es 2.º en su grupo."] and table_of(alone, "en") == [f"{HOME} is 2nd in its group."]
     # never of a side that has not played a match of it, nor without a place
     fresh = content()
     fresh["match_stakes"]["home"]["played"] = 0

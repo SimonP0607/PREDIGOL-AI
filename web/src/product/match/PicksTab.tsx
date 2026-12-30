@@ -20,6 +20,7 @@ import { Carousel } from "@/product/shared/Carousel";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { FullWhySection } from "@/product/picks/FullWhySection";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { matchPicks, useMatchPicks } from "./picks";
@@ -102,6 +103,8 @@ export function UpcomingPicksView({
     return shadow ? <SectionNote>{t("match.picks.noneShadow")}</SectionNote> : null;
   }
   const rankOf = new Map(load.top.map((p, i) => [p.pick_id, i + 1]));
+  // they came out of the match's reading (UX-581): ordered by their reasons, not by their value
+  const readings = picks.every((p) => isIdeaPick(p.pick_id));
   const cards = (
     <section
       aria-label={shadow ? t("match.intelligence.picksShadow") : t("match.intelligence.picks")}
@@ -117,7 +120,9 @@ export function UpcomingPicksView({
             </h2>
             {shadow ? <ShadowBadge compact /> : null}
           </div>
-          <p className="text-caption text-muted-foreground">{t("match.picksBand.subtitle")}</p>
+          <p className="text-caption text-muted-foreground">
+            {t(readings ? "match.picksBand.subtitleReading" : "match.picksBand.subtitle")}
+          </p>
         </div>
       ) : (
         <>
@@ -134,8 +139,8 @@ export function UpcomingPicksView({
       )}
       {/* The two probabilities (plan Partidos y Match Center, decision 4): a pick's probability comes from the decision
           layer's model and the forecast's from its own, so the same selection can carry two numbers on one page; each
-          says where it comes from instead of looking like a mistake. */}
-      {band ? null : (
+          says where it comes from instead of looking like a mistake. The picks of a reading carry the page's own (UX-581). */}
+      {band || readings ? null : (
         <p className="text-caption text-muted-foreground" data-testid="match-picks-origin">
           {t("match.intelligence.picksOrigin")}
         </p>

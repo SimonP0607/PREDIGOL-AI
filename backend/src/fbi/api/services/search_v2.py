@@ -32,6 +32,7 @@ from fbi.api.contracts.intelligence.search import (
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import search_v2 as repo
 from fbi.competitions import sheet as competition_sheet
+from fbi.core import own_country
 from fbi.core.clock import now
 
 PER_GROUP: Final = 8
@@ -109,8 +110,9 @@ def _freshness(at: datetime, built: bool, indexed_at: datetime | None) -> Freshn
     return Freshness(generated_at=at, stale=False)
 
 
-def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
-    """The private answer of C-10 for one query."""
+def build(conn: Conn, q: str, per_group: int = PER_GROUP, country: str | None = None) -> SearchV2Private:
+    """The private answer of C-10 for one query. ``country`` (IA-638): the reader's, by its code or its name; the teams of that country go first
+    (``fbi.core.own_country``), and one nobody knows changes nothing."""
     started = time.perf_counter()
     at = now()
     query = clean_query(q)
@@ -124,7 +126,7 @@ def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
         suggestions = _not_built("AD-I01")
     else:
         key = repo.search_key(conn, query)
-        rows = repo.entities(conn, key, per_group, sheet=sheet_names()) if key else []
+        rows = repo.entities(conn, key, per_group, sheet=sheet_names(), own=own_country.keys(country)) if key else []
         names = repo.names_now(conn, rows)
         by_group: dict[str, list[SearchHitV2Private]] = {g: [] for g in KIND_GROUP.values()}
         for row in one_per_club(rows, names):
@@ -140,14 +142,18 @@ def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
         rows_estimate=max(-1, int(state["rows_estimate"])) if state else -1, trigram_threshold=repo.TRIGRAM_THRESHOLD,
         popularity_weight=repo.POPULARITY_WEIGHT, elapsed_ms=int((time.perf_counter() - started) * 1000))
     return SearchV2Private.model_validate({
-        "freshness": _freshness(at, built, indexed_at), "query": query, "normalized": key or "", "per_group": per_group,
+        "freshness": _freshness(at, built, indexed_at), "query": query, "normalized": key or "", "country": own_country.code(country), "per_group": per_group,
         "groups": groups, "did_you_mean": suggestions, "index": index})
 
 
 @shared(60)
-def private_answer(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
-    return build(conn, q, per_group)
+def _answer(conn: Conn, q: str, per_group: int, country: str | None) -> SearchV2Private:
+    return build(conn, q, per_group, country)
 
 
-def public_answer(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2:
-    return to_public(private_answer(conn, q, per_group), SearchV2)
+def private_answer(conn: Conn, q: str, per_group: int = PER_GROUP, country: str | None = None) -> SearchV2Private:
+    return _answer(conn, q, per_group, own_country.code(country))  # one answer for «CO», «Colombia» and «colombia», and for every country nobody knows
+
+
+def public_answer(conn: Conn, q: str, per_group: int = PER_GROUP, country: str | None = None) -> SearchV2:
+    return to_public(private_answer(conn, q, per_group, country), SearchV2)

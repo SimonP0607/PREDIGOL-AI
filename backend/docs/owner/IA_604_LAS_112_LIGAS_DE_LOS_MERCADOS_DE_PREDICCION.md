@@ -52,6 +52,20 @@ Igual que las 200 que ya se siguen, sin nada aparte:
 
 **Lo que cuesta en investigación.** El sobre del mes de Exa y de Claude no crece. Mientras una liga no tenga su hoja va en el nivel C o D de `research-order-v1`, detrás de las ligas nacionales que ya se siguen (A y B). Al escribir su hoja, su división le dará nivel: ese día se mira que no le quite sitio a las de siempre (eje 11, prioridad de ligas).
 
+## Su nivel de datos se cuenta desde que se siguen (IA-623, 28-dic-2026)
+
+La primera noche, la matriz de disponibilidad puso «D» a las 43 ligas de la primera tanda: «0 de 111 partidos con cuotas». Eran partidos jugados desde el 5 de octubre, antes de que nadie mirara sus cuotas. La nota no la ve el lector, pero decide cuánto se pide de cada club: con «D», solo la plantilla y el técnico; ni los fichajes ni los perfiles que faltan.
+
+La ventana de cuotas de una competición se abre ahora el día en que PrediGol empieza a seguirla (el momento en que se guarda su primer partido) o el 5-oct, lo que sea más tarde. Medido en producción, solo lectura:
+
+| | Hoy | Con la regla |
+|---|---:|---:|
+| Las 43 nuevas: «D», lo mínimo | 43 | 12 (sin alineaciones que contar) |
+| Las 43 nuevas: «C*», con fichajes y perfiles | 0 | 31 |
+| Las que entraron en noviembre y suben | — | 14 (Primera B de Colombia, Primera de Uruguay, Primera B de Chile, Primera Nacional, Liga de Expansión, K League 2…) |
+
+Nada de lo que ve un lector cambia por la nota. Un nivel baja solo tras dos noches seguidas (regla 4): de «D» a «sin muestra» se llega en la segunda pasada.
+
 ## Cómo entra una tanda
 
 Con el despliegue hecho, en el servidor. N es la tanda (10 a 13) y T su nivel (14 a 17):

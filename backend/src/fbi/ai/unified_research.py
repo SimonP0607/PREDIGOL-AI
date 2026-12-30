@@ -72,6 +72,7 @@ from fbi.ai.evidence import domain_of
 from fbi.ai.providers.base import LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.analyst.search import SearchResult
+from fbi.core import sided
 
 VERSION: Final = "research-unified-v1"
 KEY_PREFIX: Final = "rk-u1:page:"
@@ -96,14 +97,14 @@ Ask = quarantine.Ask
 
 # ── the catalogue: the whole squad, its aliases, the coach ─────────────────────────────────────────────────────────
 
-ROSTER_SQL: Final = """
+ROSTER_SQL: Final = f"""
 WITH roster AS (
     SELECT m.provider_player_id, 'squad' AS src FROM core.squad_members m WHERE m.team_id = %(team)s
     UNION ALL
     SELECT s.provider_player_id, 'season' FROM core.player_season_stats s
      WHERE %(provider_team)s::int IS NOT NULL AND s.provider_team_id = %(provider_team)s AND s.season = %(season)s AND s.observed_at <= %(at)s
     UNION ALL
-    SELECT lp.provider_player_id, 'lineup' FROM core.fixture_lineup_players lp JOIN core.fixtures f ON f.id = lp.fixture_id
+    SELECT lp.provider_player_id, 'lineup' FROM {sided.as_of(sided.PLAYERS, "at")} lp JOIN core.fixtures f ON f.id = lp.fixture_id
      WHERE ((lp.team_side = 'home' AND f.home_team_id = %(team)s) OR (lp.team_side = 'away' AND f.away_team_id = %(team)s))
        AND f.kickoff_at <= %(at)s AND f.kickoff_at > %(at)s - interval '120 days'
     UNION ALL
@@ -120,8 +121,8 @@ SELECT r.provider_player_id, array_agg(DISTINCT r.src ORDER BY r.src) AS sources
   LEFT JOIN core.squad_members m ON m.provider_player_id = r.provider_player_id AND m.team_id = %(team)s
  GROUP BY r.provider_player_id
 """
-COACH_SQL: Final = """
-SELECT l.coach_name FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+COACH_SQL: Final = f"""
+SELECT l.coach_name FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
  WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
    AND l.coach_name IS NOT NULL AND l.fetched_at <= %(at)s
  ORDER BY f.kickoff_at DESC LIMIT 1

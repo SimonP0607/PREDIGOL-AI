@@ -7,12 +7,12 @@ for the owner. This module says of each price the ONE figure a reader may be giv
 
 1. what the page of the match already states of it: the forecast (``forecast.stated_rows``: the caller's, untouched). Two numbers for one bet on one
    page would be worse than none.
-2. the goals, read off the forecast itself: the score matrix closest to its seven calibrated figures, moved as little as it takes to say them
-   exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
+2. the goals, read off the forecast itself: the score matrix closest to its calibrated result and over/under 2.5, moved as little as it takes to say
+   them exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
    even, every exact score and the bets that ask something else of the goals (``fbi.market.score_events``: to win to nil, the result and both teams to
    score...) are sums over that one distribution, so over 1.5 is never less likely than over 2.5; and so are the goals of each half, half time / full
-   time and the half with more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has
-   none of these.
+   time and the half with more goals, falling in the two halves as they were measured to (``score_matrix.Split``). A match with no calibrated
+   forecast has none of these.
 3. the corners, the cards and the shots: the families with the level of the week (``family-level-v1``, ``family-own-v1``) and, for the cards,
    the yellow cards and the shots, whose level is not the same in every league, that of the match's own and, in the cards, the past meetings of the two
    teams (``family-league-v2``, IA-575 and IA-580). With ``FBI_FAMILY_MATCH`` on they are read off ``family-match-v1`` instead: the same, with what the match
@@ -99,6 +99,8 @@ EVENTS: Final[Mapping[str, BetSpec]] = {
 """The bets that are a condition of their own on the goals (IA-577): unit -> what the provider's bet asks."""
 COUNT_MARGINS: Final[Mapping[str, tuple[str, str]]] = {f"{count}_{kind}": (count, kind) for count in ("CORNERS", "CARDS") for kind in ("AH", "EH")}
 """The handicaps of corners and of cards: (count, kind of handicap)."""
+COUNT_RESULTS: Final[Mapping[str, str]] = {f"{count}_1X2": count for count in ("CORNERS", "CARDS", "YELLOW")}
+"""Who takes more of a count, read off the difference between its two sides (IA-629), and the count."""
 COUNT_MARGIN_LINES: Final = tuple(Decimal(n) + HALF for n in range(-16, 16))
 """-15.5 ... 15.5: the half lines of the difference of corners or of cards."""
 
@@ -223,8 +225,8 @@ class WholeMatch:
     """The goals of a match as its calibrated forecast says them, and how they fall in its two halves."""
 
     goals: Goals
-    share: float
-    """The part of the goals that falls in the first half (``rl.Gate.first_half``)."""
+    split: sm.Split
+    """How they fall in the two halves (``rl.Gate.first_half`` and ``halves``)."""
     at: datetime
     base: str | None = None
 
@@ -232,45 +234,49 @@ class WholeMatch:
         """The goals of the match (``FT``) or of a half."""
         if period == "FT":
             return self.goals
-        return Goals.of(sm.half(self.goals.score, self.share if period == "1H" else 1.0 - self.share))
+        return Goals.of(sm.half(self.goals.score, self.split, second=period != "1H"))
 
     def in_both_halves(self, spec: BetSpec, selection: str) -> float:
         """The chance of a bet that is a condition on the goals of each half (``score_events.ON_BOTH_HALVES``)."""
-        ways = sm.by_halves(self.goals.score, self.share)
+        ways = sm.by_halves(self.goals.score, self.split)
         hits = score_events.on_both_halves(spec.kind, spec.subject, selection, (ways.home_first, ways.away_first), (ways.home_second, ways.away_second))
         return float(ways.p[hits].sum())
 
     def half_time_full_time(self) -> dict[str, float]:
         """In the words of the price tables: "Home/Draw" is a home side ahead at half time that does not win."""
-        return {f"{first}/{last}": p for (first, last), p in sm.half_time_full_time(self.goals.score, self.share).items()}
+        return {f"{first}/{last}": p for (first, last), p in sm.half_time_full_time(self.goals.score, self.split).items()}
 
     def busier_half(self, side: str) -> dict[str, float]:
         """The half with more goals: of the match, or of one side (``HOME``, ``AWAY``)."""
-        p = self.goals.score.p
-        i, j = np.indices(p.shape)
-        counts = {"HOME": p.sum(axis=1), "AWAY": p.sum(axis=0)}.get(side)
-        first, level, second = sm.busier_half(np.bincount((i + j).ravel(), weights=p.ravel()) if counts is None else counts, self.share)
+        first, level, second = sm.busier_half(self.goals.score, self.split, side)
         return {"1st Half": first, "Draw": level, "2nd Half": second}
 
 
-STATED: Final = tuple((market, selection, line_of(line)) for market, selections, line in sm.STATED_MARKETS for selection in selections)
-"""The seven calibrated figures of a forecast: the result, over/under 2.5 and both teams to score."""
+EACH_GOAL_ALONE: Final = sm.Split(rl.FIRST_HALF)
+"""How the goals fall in the halves while no measurement says otherwise."""
+SAID: Final = sm.RESULT_AND_TOTAL
+"""What the goals of a match are read off (IA-624): who wins and over/under 2.5. Until then both teams to score was a third thing they had to say, and
+its figure is put right on its own: once its price was older than six hours it was said with none beside a result and a total that had theirs, and
+one match in twenty had no distribution of goals that said the three, so nothing else of its goals could be said. Read off the other two, it
+says what happened as well as its own figure did and nearer on the whole (``docs/owner/IA_624_UNA_SOLA_CUENTA_DE_GOLES.md``)."""
+STATED: Final = tuple((market, selection, line_of(line)) for market, selections, line in SAID for selection in selections)
+"""The five calibrated figures of a forecast they are read off."""
 
 
 def whole_match(stated: Mapping[Key, tuple[float, datetime]], *, base: str | None = None, home_by: tuple[float, float] = (0.0, 0.0),
-                share: float = rl.FIRST_HALF) -> WholeMatch | None:
-    """The goals of the match read off its seven calibrated figures; None while one is missing, or when no score distribution says them.
+                split: sm.Split = EACH_GOAL_ALONE) -> WholeMatch | None:
+    """The goals of the match read off its calibrated result and total; None while one of the figures is missing, or when no score distribution says them.
 
-    The goal models' own kind of matrix (independent goals with Dixon-Coles' correction of the low scores) at the parameters whose seven
+    The goal models' own kind of matrix (independent goals with Dixon-Coles' correction of the low scores) at the parameters whose
     figures are closest, with the home side's wins as they are told apart (``home_by``: ``rl.Gate``), moved as little as it takes to say
     them exactly (``score_matrix.stating``). Every other market of the goals, of the match and of its halves, is a sum over that one
     distribution: a reader sees again, to the digit, what the page states, and no two figures of the match contradict."""
     if any(k not in stated for k in STATED):
         return None
     said = {(m, s, Decimal(line)): stated[(m, s, line)][0] for m, s, line in STATED}
-    found = sm.nearest(said)
-    score = None if found is None else sm.stating(sm.build(found.params), said, home_by=home_by)
-    return None if score is None else WholeMatch(Goals.of(score), share, max(stated[k][1] for k in STATED), base)
+    found = sm.nearest(said, markets=SAID)
+    score = None if found is None else sm.stating(sm.build(found.params), said, home_by=home_by, markets=SAID)
+    return None if score is None else WholeMatch(Goals.of(score), split, max(stated[k][1] for k in STATED), base)
 
 
 class ReaderLines:
@@ -280,7 +286,7 @@ class ReaderLines:
                  stated_base: str | None = None) -> None:
         self.gate, self.base = gate, counts
         self.who_plays = who_plays(counts)
-        self.whole = whole_match(stated, base=stated_base, home_by=gate.home_by, share=gate.first_half)
+        self.whole = whole_match(stated, base=stated_base, home_by=gate.home_by, split=sm.Split(gate.first_half, **gate.halves))
         self.signed = {k: s for k, s in signed.items() if not self._measured(*k)}
         self._parts: dict[str, Goals] = {}
         self._both: dict[str, dict[str, float]] = {}
@@ -366,6 +372,10 @@ class ReaderLines:
             return self._double_chance_of_a_count(unit, selection)
         if unit.endswith("_OE"):
             return self._parity_of_a_count(unit, selection)
+        if unit in COUNT_RESULTS:
+            read = self._result(unit)
+            p = None if read is None else read[0].one(selection)
+            return None if read is None or p is None else Figure(p, read[1])
         found = self._set(unit)
         return None if found is None or selection not in found[0] else Figure(found[0][selection], found[1])
 
@@ -450,7 +460,13 @@ class ReaderLines:
         return self.gate.corrected(unit, ZERO, b.p), b.at
 
     def _result(self, unit: str) -> tuple[Result, datetime] | None:
+        """Who takes more of a count: off the difference between its two sides, unless a line the owner signed says it (``COUNT_RESULTS``)."""
         if unit not in self._results:
+            count = COUNT_RESULTS.get(unit)
+            if count is not None and (unit, ZERO) not in self.signed:
+                apart = self._margin(count) if self.gate.allows(unit, ZERO) else None
+                self._results[unit] = None if apart is None else (Result(*(float(p[0]) for p in count_difference.result(apart[0]))), apart[1])
+                return self._results[unit]
             found = self._set(unit)
             result = None if found is None else Result.of(found[0])
             self._results[unit] = None if found is None or result is None else (result, found[1])
@@ -465,18 +481,23 @@ class ReaderLines:
             self._counts[unit] = None if found is None else (np.array(half_corners.cells(*found)), max(times))
         return self._counts[unit]
 
+    def _margin(self, count: str) -> tuple[NDArray[np.float64], datetime] | None:
+        """The distribution of the difference between the two sides' counts: each as the family states it, with how much the two go together."""
+        home, away = self._cells(f"{count}_OU_HOME"), self._cells(f"{count}_OU_AWAY")
+        if home is None or away is None:
+            return None
+        apart, more = count_difference.apart_and_together(home[0][None, :], away[0][None, :])
+        return count_difference.told(apart, more, self.gate.together.get(count, 0.0), self.gate.level.get(count, 0.0)), max(home[1], away[1])
+
     def _difference(self, count: str) -> tuple[Ladder, datetime] | None:
-        """The difference between the corners or the cards of the two sides (``count_difference``): the count of each as the family states it, how
-        much the two go together, and who takes more as a reader sees it, so a handicap of half a corner is the same bet as the result of
-        the corners."""
+        """The ladder of the difference between the corners or the cards of the two sides (``count_difference``), saying who takes more as a reader sees it,
+        so a handicap of half a corner is the same bet as the result of the corners."""
         if count not in self._differences:
-            home, away, result = self._cells(f"{count}_OU_HOME"), self._cells(f"{count}_OU_AWAY"), self._result(f"{count}_1X2")
+            margin, result = self._margin(count), self._result(f"{count}_1X2")
             found = None
-            if home is not None and away is not None and result is not None:
-                apart, more = count_difference.apart_and_together(home[0][None, :], away[0][None, :])
-                told = [np.array([p]) for p in (result[0].home, result[0].draw, result[0].away)]
-                margin = count_difference.as_told(apart + self.gate.together.get(count, 0.0) * more, *told)[0]
-                found = _tail(margin, COUNT_MARGIN_LINES, zero=margin.size // 2), max(home[1], away[1], result[1])
+            if margin is not None and result is not None:
+                told = count_difference.as_told(margin[0], *(np.array([p]) for p in (result[0].home, result[0].draw, result[0].away)))[0]
+                found = _tail(told, COUNT_MARGIN_LINES, zero=told.size // 2), max(margin[1], result[1])
             self._differences[count] = found
         return self._differences[count]
 

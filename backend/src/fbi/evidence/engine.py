@@ -35,6 +35,7 @@ from fbi.ai.agents.common import Named, Naming
 from fbi.ai.evidence import normalize_name, outlets_of
 from fbi.ai.review import Candidate
 from fbi.ai.team_claims import team_claims
+from fbi.core import sided
 from fbi.evidence import VERSION, rules
 
 AVAILABILITY_KINDS: Final = ("injury", "suspension", "doubtful", "lineup")
@@ -122,12 +123,12 @@ TEAM_FIXTURES_SQL = """
 SELECT f.id, f.home_team_id, f.away_team_id, f.kickoff_at FROM core.fixtures f
  WHERE (f.home_team_id = ANY(%(teams)s) OR f.away_team_id = ANY(%(teams)s)) AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(until)s
 """
-SHEETS_SQL = """
+SHEETS_SQL = f"""
 SELECT l.fixture_id, CASE l.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team_id, l.fetched_at,
-       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter), '{}') AS starters,
-       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter), '{}') AS bench
-  FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
-  LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter), '{{}}') AS starters,
+       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter), '{{}}') AS bench
+  FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
+  LEFT JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
  GROUP BY l.fixture_id, l.team_side, l.source, l.fetched_at, f.home_team_id, f.away_team_id
 """

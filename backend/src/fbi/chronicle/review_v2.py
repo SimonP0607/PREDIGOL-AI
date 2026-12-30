@@ -258,10 +258,11 @@ SELECT c.id AS chronicle_id, c.fixture_id, c.version, c.packet_id, c.created_at,
 """The newest chronicle each finished match had before its kick-off (its update included), when this version has not reviewed it."""
 AFTER_SQL: Final = """
 SELECT reading FROM intel.scenario_readings
- WHERE competition_season_id = %(cs)s AND computed_at >= %(after)s AND computed_at <= %(at)s
+ WHERE competition_season_id = %(cs)s AND computed_at >= %(after)s AND computed_at <= %(at)s AND NOT reading ? 'proofs_only'
  ORDER BY computed_at, id LIMIT 1
 """
-"""The engine's first reading after the match (``intel_scenario_readings_season``)."""
+"""The engine's first reading after the match (``intel_scenario_readings_season``). IA-639: one of the
+engine's own steps, never the proofs read between two of them (``scenario_store.PROOFS_ONLY``), which have no probabilities."""
 INSERT_SQL: Final = """
 INSERT INTO ai.chronicle_reviews (fixture_id, narrative_id, chronicle_id, version, created_at, narrative_version, packet_id, trace_id, status,
                                   outcome, items, summary, picks)

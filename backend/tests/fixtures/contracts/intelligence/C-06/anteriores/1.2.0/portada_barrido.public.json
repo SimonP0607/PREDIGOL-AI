@@ -1,0 +1,247 @@
+{
+  "contract": "C-06",
+  "contract_version": "1.2.0",
+  "projection": "public",
+  "freshness": {
+    "generated_at": "2026-11-21T19:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "view": "portada",
+  "front": {
+    "lead_story": {
+      "id": "st-gen-3f1c9a5b7d2e4860ab12",
+      "headline_es": "El Club Ejemplo Sur ficha a L. Ejemplo hasta 2029",
+      "summary_es": "El Club Ejemplo Sur anunció el fichaje de L. Ejemplo, que firma por tres temporadas y llega libre.",
+      "category": "fichajes",
+      "level": "dos_origenes",
+      "warnings": [],
+      "sources_count": 3,
+      "latest_at": "2026-11-21T16:00:00Z",
+      "sources": [
+        {
+          "name": "diario.ejemplo.invalid",
+          "author": {
+            "missing_reason": "pendiente_derechos"
+          },
+          "published_at": "2026-11-21T08:00:00Z",
+          "published_day_only": false,
+          "known_at": "2026-11-21T11:00:00Z",
+          "url": "https://diario.ejemplo.invalid/fichajes/l-ejemplo"
+        },
+        {
+          "name": "radio.ejemplo.invalid",
+          "author": {
+            "missing_reason": "pendiente_derechos"
+          },
+          "published_at": "2026-11-21T10:00:00Z",
+          "published_day_only": false,
+          "known_at": "2026-11-21T11:00:00Z",
+          "url": "https://radio.ejemplo.invalid/deportes/l-ejemplo"
+        },
+        {
+          "name": "portal.ejemplo.invalid",
+          "author": {
+            "missing_reason": "pendiente_derechos"
+          },
+          "published_at": "2026-11-21T16:00:00Z",
+          "published_day_only": false,
+          "known_at": "2026-11-21T17:00:00Z",
+          "url": "https://portal.ejemplo.invalid/l-ejemplo"
+        }
+      ],
+      "entities": [
+        {
+          "type": "team",
+          "id": 770002,
+          "name": "Club Ejemplo Sur",
+          "role": "protagonista",
+          "method": "alias",
+          "confidence": 0.8,
+          "image_url": "https://escudos.ejemplo.invalid/sur.png"
+        }
+      ],
+      "image": {
+        "kind": "monograma"
+      },
+      "headline_en": "Club Ejemplo Sur sign L. Ejemplo until 2029",
+      "summary_en": "Club Ejemplo Sur announced the signing of L. Ejemplo, who joins on a free transfer on a three-season deal.",
+      "news_type": "transfer",
+      "weight": "media",
+      "first_at": "2026-11-21T08:00:00Z",
+      "highlight": true
+    },
+    "breaking": {
+      "items": [
+        {
+          "id": "st-gen-3f1c9a5b7d2e4860ab12",
+          "headline_es": "El Club Ejemplo Sur ficha a L. Ejemplo hasta 2029",
+          "summary_es": "El Club Ejemplo Sur anunció el fichaje de L. Ejemplo, que firma por tres temporadas y llega libre.",
+          "category": "fichajes",
+          "level": "dos_origenes",
+          "warnings": [],
+          "sources_count": 3,
+          "latest_at": "2026-11-21T16:00:00Z",
+          "sources": [
+            {
+              "name": "diario.ejemplo.invalid",
+              "author": {
+                "missing_reason": "pendiente_derechos"
+              },
+              "published_at": "2026-11-21T08:00:00Z",
+              "published_day_only": false,
+              "known_at": "2026-11-21T11:00:00Z",
+              "url": "https://diario.ejemplo.invalid/fichajes/l-ejemplo"
+            },
+            {
+              "name": "radio.ejemplo.invalid",
+              "author": {
+                "missing_reason": "pendiente_derechos"
+              },
+              "published_at": "2026-11-21T10:00:00Z",
+              "published_day_only": false,
+              "known_at": "2026-11-21T11:00:00Z",
+              "url": "https://radio.ejemplo.invalid/deportes/l-ejemplo"
+            },
+            {
+              "name": "portal.ejemplo.invalid",
+              "author": {
+                "missing_reason": "pendiente_derechos"
+              },
+              "published_at": "2026-11-21T16:00:00Z",
+              "published_day_only": false,
+              "known_at": "2026-11-21T17:00:00Z",
+              "url": "https://portal.ejemplo.invalid/l-ejemplo"
+            }
+          ],
+          "entities": [
+            {
+              "type": "team",
+              "id": 770002,
+              "name": "Club Ejemplo Sur",
+              "role": "protagonista",
+              "method": "alias",
+              "confidence": 0.8,
+              "image_url": "https://escudos.ejemplo.invalid/sur.png"
+            }
+          ],
+          "image": {
+            "kind": "monograma"
+          },
+          "headline_en": "Club Ejemplo Sur sign L. Ejemplo until 2029",
+          "summary_en": "Club Ejemplo Sur announced the signing of L. Ejemplo, who joins on a free transfer on a three-season deal.",
+          "news_type": "transfer",
+          "weight": "media",
+          "first_at": "2026-11-21T08:00:00Z",
+          "highlight": true
+        },
+        {
+          "id": "st-ej-rumor-fichaje",
+          "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+          "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
+          "category": "fichajes",
+          "level": "rumor",
+          "warnings": [],
+          "sources_count": 1,
+          "latest_at": "2026-11-21T09:55:00Z",
+          "sources": [
+            {
+              "name": "Portal Ejemplo",
+              "author": {
+                "missing_reason": "pendiente_derechos"
+              },
+              "published_at": "2026-11-21T09:55:00Z",
+              "published_day_only": false,
+              "known_at": "2026-11-21T10:00:00Z",
+              "url": "https://portal.ejemplo.invalid/rumor-fichaje"
+            }
+          ],
+          "entities": [
+            {
+              "type": "team",
+              "id": 770002,
+              "name": "Club Ejemplo Sur",
+              "role": "mencionado",
+              "method": "alias",
+              "confidence": 0.7
+            }
+          ],
+          "image": {
+            "kind": "monograma"
+          },
+          "headline_en": {
+            "missing_reason": "sin_datos"
+          },
+          "summary_en": {
+            "missing_reason": "sin_datos"
+          },
+          "news_type": "transfer",
+          "weight": "baja",
+          "first_at": "2026-11-21T09:55:00Z",
+          "highlight": false
+        }
+      ]
+    },
+    "mine": {
+      "items": [],
+      "missing_reason": "sin_favoritos"
+    },
+    "featured": {
+      "items": [
+        {
+          "id": "st-ej-rumor-fichaje",
+          "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+          "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
+          "category": "fichajes",
+          "level": "rumor",
+          "warnings": [],
+          "sources_count": 1,
+          "latest_at": "2026-11-21T09:55:00Z",
+          "sources": [
+            {
+              "name": "Portal Ejemplo",
+              "author": {
+                "missing_reason": "pendiente_derechos"
+              },
+              "published_at": "2026-11-21T09:55:00Z",
+              "published_day_only": false,
+              "known_at": "2026-11-21T10:00:00Z",
+              "url": "https://portal.ejemplo.invalid/rumor-fichaje"
+            }
+          ],
+          "entities": [
+            {
+              "type": "team",
+              "id": 770002,
+              "name": "Club Ejemplo Sur",
+              "role": "mencionado",
+              "method": "alias",
+              "confidence": 0.7
+            }
+          ],
+          "image": {
+            "kind": "monograma"
+          },
+          "headline_en": {
+            "missing_reason": "sin_datos"
+          },
+          "summary_en": {
+            "missing_reason": "sin_datos"
+          },
+          "news_type": "transfer",
+          "weight": "baja",
+          "first_at": "2026-11-21T09:55:00Z",
+          "highlight": false
+        }
+      ]
+    },
+    "counts": [
+      {
+        "category": "fichajes",
+        "n": 2
+      }
+    ],
+    "window_hours": 72,
+    "order_version": "front-v2"
+  }
+}

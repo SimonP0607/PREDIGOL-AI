@@ -155,6 +155,12 @@ describe("the reader's Telegram", () => {
     expect(words(later)).toContain("Es para quienes tienen la membresía activa.");
     expect(later).not.toContain("telegram-group-open"); // no button that would do nothing
     expect(row({ ...LINKED, group: { state: "members_only", url: null } })).toBe("members_only");
+    const out = draw({ ...LINKED, group: { state: "put_out", url: null } });
+    expect(words(out)).toContain(
+      "El grupo de PrediGol Ya no puedes entrar. Si crees que es un error, escríbenos. Abrir Telegram",
+    );
+    expect(out).not.toContain("telegram-group-open");
+    expect(words(draw({ ...OFF, group: { state: "put_out", url: null } }))).not.toContain("grupo");
     const off = draw({ ...OFF, group: { state: "members_only", url: null } });
     expect(words(off)).toContain("También abre la puerta del grupo de PrediGol");
     expect(off).not.toContain('data-testid="telegram-group"');

@@ -51,8 +51,12 @@ def do(out: wire.Telegram, what: Say | Do) -> None:
 
 
 def deliver(out: wire.Telegram, say: Say) -> wire.Sent:
-    """One message and what follows from it: a reader who stopped the bot is noted; an answer that did not reach them goes by e-mail, and the owner knows."""
+    """One message and what follows from it: a reader who stopped the bot is noted; an answer that did not reach them goes by e-mail, and the owner knows; a question that is
+    in the owner's chat is noted too, so that his other bot tells him of the ones that are not (UX-564)."""
     sent = out.send(say)
+    if say.question is not None and sent == "sent":
+        with write_connection() as conn:
+            support.owner_has(conn, *say.question)
     if sent == "stopped" or (say.ticket is not None and sent != "sent"):
         with write_connection() as conn:
             if sent == "stopped":

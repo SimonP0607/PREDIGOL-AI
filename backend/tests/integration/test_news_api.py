@@ -199,11 +199,11 @@ def test_home_news_are_a_summary_of_the_suggested_matches_not_yet_over(
     assert body["status"] == "ok"
     items = body["data"]["items"]
     assert {i["match"]["fixture_id"] for i in items} == {soon, official}, "only the matches not over, inside the window"
-    assert [(i["match"]["fixture_id"], i["item"]["status"]) for i in items] == [
-        (official, "CONFIRMED"), (soon, "PROBABLE"), (soon, "PROBABLE")], (
-        "three at most, two per match; the confirmed one by an official source first, the one-outlet «confirmed» as probable, "
-        "no room for the rumour")
-    match = items[1]["match"]
+    assert sorted((i["match"]["fixture_id"], i["item"]["status"]) for i in items) == sorted([
+        (official, "CONFIRMED"), (soon, "CONFIRMED"), (soon, "PROBABLE")]), (
+        "three at most, two per match; the two confirmed first - each as on the page of its match (IA-631) -, no room for the rumour")
+    assert [i["item"]["status"] for i in items] == ["CONFIRMED", "CONFIRMED", "PROBABLE"]
+    match = next(i["match"] for i in items if i["match"]["fixture_id"] == soon)
     assert (match["home"], match["away"], match["competition"], match["competition_country"], match["status_group"]) == (
         "Manchester United", "Liverpool", "Premier League", "England", "scheduled")
 

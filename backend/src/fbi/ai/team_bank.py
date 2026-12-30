@@ -68,7 +68,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import web_players
 from fbi.ai.evidence import WHOLE_LIST
-from fbi.core import match_state
+from fbi.core import match_state, sided
 
 VERSION: Final = "team-bank-v1"
 HISTORY: Final = timedelta(days=60)
@@ -345,10 +345,10 @@ SELECT f.id, f.kickoff_at, f.status_short, f.home_team_id, f.away_team_id, th.na
    AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(until)s
  ORDER BY f.kickoff_at, f.id
 """
-LISTS_SQL: Final = """
+LISTS_SQL: Final = f"""
 SELECT lp.fixture_id, lp.team_side, array_agg(DISTINCT lp.provider_player_id) AS players
-  FROM core.fixture_lineups l
-  JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
+  JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
  GROUP BY 1, 2
 """
@@ -535,10 +535,10 @@ def due(got: Read, fixtures: Iterable[Mapping[str, Any]]) -> list[tuple[int, int
     return out
 
 
-PROVENANCE: Final = ("source", "link", "published", "event", "event_day", "match", "team", "names_player", "player_told", "status", "rights",
+PROVENANCE: Final = ("source", "link", "published", "event", "event_day", "match", "team", "about", "names_player", "player_told", "status", "rights",
                      "may_be_shown", "checked_again")
 PROVENANCE_SQL: Final = """
-SELECT e.origin, (e.attributes ? 'news_type') AS news, count(*) AS facts,
+SELECT e.origin, (e.attributes ? 'news_type') AS news, COALESCE(e.attributes->>'scope' = 'general', false) AS general, count(*) AS facts,
        count(*) FILTER (WHERE COALESCE(e.source_name, '') <> '') AS source,
        count(*) FILTER (WHERE e.source_url IS NOT NULL OR e.payload_hash IS NOT NULL) AS link,
        count(*) FILTER (WHERE e.published_at IS NOT NULL) AS published,
@@ -546,6 +546,9 @@ SELECT e.origin, (e.attributes ? 'news_type') AS news, count(*) AS facts,
        count(*) FILTER (WHERE e.attributes ? 'event_day') AS event_day,
        count(*) FILTER (WHERE e.fixture_id IS NOT NULL) AS match,
        count(*) FILTER (WHERE e.team_id IS NOT NULL) AS team,
+       count(*) FILTER (WHERE e.fixture_id IS NOT NULL OR e.team_id IS NOT NULL OR e.attributes->>'person' IS NOT NULL
+                          OR e.attributes->>'competition' IS NOT NULL
+                          OR (jsonb_typeof(e.attributes->'teams') = 'array' AND e.attributes->'teams' <> '[]'::jsonb)) AS about,
        count(*) FILTER (WHERE e.attributes->>'player_name' IS NOT NULL) AS names_player,
        count(*) FILTER (WHERE e.attributes->>'player_name' IS NOT NULL
                           AND (e.attributes ? 'squad_player_id' OR e.provider_player_id IS NOT NULL)) AS player_told,
@@ -555,10 +558,11 @@ SELECT e.origin, (e.attributes ? 'news_type') AS news, count(*) AS facts,
        count(*) FILTER (WHERE e.last_seen_at > e.retrieved_at) AS checked_again
   FROM ai.evidence e
  WHERE e.subject_type IS NULL AND e.origin IN ('web', 'provider') AND e.retrieved_at > %(since)s AND e.retrieved_at <= %(at)s
- GROUP BY 1, 2 ORDER BY 1, 2
+ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
 """
 """What each fact of v1 written in a window keeps of what the owner asked every fact to keep (8.2), by who wrote it: the provider's
-report, the reader of who plays and the reader of the news. Counts only: no sentence is read."""
+report, the reader of who plays, the reader of the news of a match and the one of the general news, which is of no match: ``about`` is
+whether it says who it is about - a match, a team, a person or a competition. Counts only: no sentence is read."""
 
 
 def provenance(conn: psycopg.Connection[Any], *, at: datetime, days: int) -> list[dict[str, Any]]:

@@ -20,7 +20,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal, cast, get_args
 
-from fbi.ai import source_policy
+from fbi.ai import page_lang, source_policy
+from fbi.ai.outlet_sources import name_of
 from fbi.api.contracts.intelligence.base import Freshness, ItemList, Missing
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.contracts.intelligence.stories import (
@@ -175,11 +176,18 @@ def followed_of(conn: Conn, user_id: int | None) -> Followed | None:
 
 # ── one story ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+def outlet(name: str) -> str:
+    """What a reader is told an outlet is called (IA-631, UX): «ESPN» and not «espn.co.uk», as in the news of a match (``outlet_sources.name_of``); the
+    name an article came with, or the address of a site nobody has named, as it is."""
+    return name_of(name) or name.removeprefix("www.") or name
+
+
 def _source(i: Item, level: str) -> StorySourcePrivate:
-    return StorySourcePrivate(name=i.source_name, author=NO_RIGHTS, published_at=i.published_at or NO_DATA,
+    return StorySourcePrivate(name=outlet(i.source_name), author=NO_RIGHTS, published_at=i.published_at or NO_DATA,
                               published_day_only=i.published_at is not None and i.published_day_only, known_at=i.seen_at,
                               url=i.canonical_url, publish_level=cast(Literal["summary", "link", "none"], level),
-                              source_state=i.source_state, author_seen=i.author or NO_DATA, item_id=i.id)
+                              source_state=i.source_state, author_seen=i.author or NO_DATA, item_id=i.id,
+                              lang=page_lang.of_article(stored=i.lang, url=i.canonical_url))
 
 
 def entities(b: Bundle) -> list[EntityLink]:
@@ -316,7 +324,7 @@ def timeline(b: Bundle, versions: Sequence[reads.Version]) -> list[TimelineEntry
     out: list[TimelineEntry] = []
     for i in sorted(b.shown(), key=lambda i: (i.seen_at, i.id)):
         then = [v for v in versions if v.at <= i.seen_at]
-        out.append(TimelineEntry(known_at=i.seen_at, level=_level(then[-1].level if then else None), source=i.source_name))
+        out.append(TimelineEntry(known_at=i.seen_at, level=_level(then[-1].level if then else None), source=outlet(i.source_name)))
     return out
 
 

@@ -1,0 +1,185 @@
+{
+  "contract": "C-19",
+  "contract_version": "1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-29T19:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "catalogue": "ideas-v1",
+  "picks": {
+    "items": [],
+    "missing_reason": "sin_picks"
+  },
+  "front": [],
+  "reading": {
+    "read_at": "2026-12-29T14:40:00Z",
+    "ideas": [
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "away",
+          "apart": false,
+          "label": {
+            "es": "Real Altiplano es superior",
+            "en": "Real Altiplano are the better side"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "Lectura clara, sin pick: la mejor cuota es 1,72 y lo justo es 1,82.",
+          "en": "A clear reading, no pick: the best odds are 1.72 and a fair price is 1.82."
+        },
+        "reasons": 3,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "muchos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchos córners",
+            "en": "a match of many corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "La mejor cuota es 1,45 y lo justo es 1,54.",
+          "en": "The best odds are 1.45 and a fair price is 1.54."
+        },
+        "reasons": 2,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "muchas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de tarjetas",
+            "en": "a match of cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_buscar",
+        "why_text": {
+          "es": "El árbitro todavía no está designado.",
+          "en": "The referee has not been appointed yet."
+        },
+        "reasons": 1,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "abierto",
+          "family": "goles",
+          "side": null,
+          "apart": false,
+          "label": {
+            "es": "partido abierto",
+            "en": "an open match"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "cerrado",
+          "family": "goles",
+          "side": null,
+          "apart": false,
+          "label": {
+            "es": "partido cerrado",
+            "en": "a tight match"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "pocos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocos córners",
+            "en": "a match of few corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "pocas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocas tarjetas",
+            "en": "a match of few cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "pocos_tiros",
+          "family": "tiros",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de pocos tiros",
+            "en": "a match of few shots"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 1
+      }
+    ]
+  },
+  "studied": {
+    "items": [],
+    "missing_reason": "sin_picks"
+  }
+}

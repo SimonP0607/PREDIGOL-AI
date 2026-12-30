@@ -257,6 +257,28 @@ describe("the five layers' lines", () => {
     );
   });
 
+  test("«Escrito con IA» is said only of what an AI wrote, never of a text the code puts together (IA-635)", () => {
+    setLocale("es");
+    const narrative = {
+      version: "idea-words-v1",
+      written_at: "2031-06-16T11:55:00Z",
+      data_at: "2031-06-16T11:50:00Z",
+      es: [
+        {
+          key: "away" as const,
+          sentences: [{ text: "Vemos a Nacional superior.", refs: ["P:form.away"] }],
+        },
+      ],
+      en: [],
+      sources: [],
+    };
+    expect(view(explanation({ narrative }))).toContain("Escrito con IA");
+    const basic = view(explanation({ narrative: { ...narrative, level: "basic" } }));
+    expect(basic).toContain("Vemos a Nacional superior.");
+    expect(basic).not.toContain("Escrito con IA");
+    expect(view(explanation())).not.toContain("Escrito con IA");
+  });
+
   test("why it has value: what its odds should be for PrediGol, what it paid when it was chosen and what it pays now", () => {
     setLocale("es");
     expect(marketLines(explanation())).toEqual([

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import { fmtPct } from "@/lib/i18n/format";
+import { FIRST_IDEA_PICK } from "@/product/ideas/ideaId";
 import { EdgeWords, edgePoints } from "./EdgeWords";
 
 setLocale("es");
@@ -27,19 +28,25 @@ describe("what separates PrediGol from the bookmakers", () => {
     expect(edgePoints("0.501", "0.499")).toBeNull();
     expect(edgePoints(null, "0.5")).toBeNull();
     expect(edgePoints("0.5", null)).toBeNull();
-    expect(renderToStaticMarkup(<EdgeWords model="0.4" market="0.5" />)).toBe("");
+    expect(renderToStaticMarkup(<EdgeWords pickId={7} model="0.4" market="0.5" />)).toBe("");
   });
 
   test("in words, one point in the singular, with its definition one tap away", () => {
-    const html = renderToStaticMarkup(<EdgeWords model="0.56" market="0.47" />);
+    const html = renderToStaticMarkup(<EdgeWords pickId={7} model="0.56" market="0.47" />);
     expect(html).toContain("9 puntos más que las casas");
     expect(html).toContain('data-glossary="edge"');
-    expect(renderToStaticMarkup(<EdgeWords model="0.51" market="0.50" />)).toContain(
+    expect(renderToStaticMarkup(<EdgeWords pickId={7} model="0.51" market="0.50" />)).toContain(
       "1 punto más que las casas",
     );
     setLocale("en");
-    expect(renderToStaticMarkup(<EdgeWords model="0.56" market="0.47" />)).toContain(
+    expect(renderToStaticMarkup(<EdgeWords pickId={7} model="0.56" market="0.47" />)).toContain(
       "9 points above the bookmakers",
     );
+  });
+
+  test("a pick of its match's reading does not say it: its reasons are what it is for (UX-581)", () => {
+    expect(
+      renderToStaticMarkup(<EdgeWords pickId={FIRST_IDEA_PICK + 102} model="0.56" market="0.47" />),
+    ).toBe("");
   });
 });

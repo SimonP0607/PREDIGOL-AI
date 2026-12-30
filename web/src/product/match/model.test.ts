@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
+import { live } from "@/lib/api/v1/queries";
 import type { MarketQuote } from "@/lib/api/v1/types";
 import type {
   Absence,
@@ -16,6 +17,7 @@ import type {
 } from "@/lib/api/v1/types_center";
 import {
   absenceReason,
+  askAgainFor,
   bestPrices,
   currentQuotes,
   eventKind,
@@ -349,6 +351,17 @@ describe("best prices across bookmakers", () => {
     ]);
     const board = marketBoards(ou, "prematch").find((b) => b.market === "OU");
     expect(board?.rows[board.main]?.line).toBe(2.5);
+    // a quarter line is two bets in one: it opens the market only when there is no other (UX-577)
+    const quarter = [
+      quote({ market_key: "OU", selection: "Over", line: "2.25", odds_decimal: "1.90" }),
+      quote({ market_key: "OU", selection: "Under", line: "2.25", odds_decimal: "1.90" }),
+    ];
+    const opens = (quotes: MarketQuote[]) => {
+      const b = marketBoards(quotes, "prematch").find((x) => x.market === "OU");
+      return b?.rows[b.main]?.line;
+    };
+    expect(opens([...ou, ...quarter])).toBe(2.5);
+    expect(opens(quarter)).toBe(2.25);
     expect(visibleRows([1, 2, 3, 4, 5, 6, 7, 8], 7, false)).toEqual([4, 5, 6, 7, 8]);
     expect(visibleRows([1, 2, 3, 4, 5, 6, 7, 8], 0, false)).toEqual([1, 2, 3, 4, 5]);
     expect(visibleRows([1, 2, 3], 1, false)).toEqual([1, 2, 3]);
@@ -742,4 +755,14 @@ describe("a player's name on the pitch (lámina P07)", () => {
     expect(pitchName("A. N&apos;Diaye")).toBe("A. N'Diaye");
     expect(pitchName("Wilfred N&apos;Didi")).toBe("W. N'Didi");
   });
+});
+
+test("a match in play is asked for as often as the live board, and one that is over is not (UX-565)", () => {
+  const minute = 60_000;
+  expect(askAgainFor("live", -30 * minute)).toBe(live.liveBoard.refetchInterval);
+  expect(live.liveBoard.refetchInterval).toBeLessThan(20_000); // it is read every 20 seconds
+  expect(askAgainFor("finished", -120 * minute)).toBe(false);
+  expect(askAgainFor("scheduled", 74 * minute)).toBe(minute); // the line-ups are on their way
+  expect(askAgainFor("scheduled", 300 * minute)).toBe(2 * minute);
+  expect(askAgainFor(undefined, NaN)).toBe(2 * minute); // nothing is known yet
 });

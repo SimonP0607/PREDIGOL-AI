@@ -10,7 +10,8 @@ stored - nothing is estimated here, no model is called and nothing is written.
     5 how         the steps of «Cómo se decide» (the web's, the same as Transparencia) and whether this is a pick of the day
 
 Who sees what: a reader, a published pick (qualified or published, also once settled); a shadow pick only in the owner's preview,
-labelled EVALUATION - never a recommendation. Anything else is 404, so a reader never learns that a shadow pick exists.
+labelled EVALUATION - never a recommendation. Anything else is 404, so a reader never learns that a shadow pick exists. One born from the
+reading of its match (IA-635, its id from ``idea_board.FIRST_ID`` up) is told by ``idea_board.explanation``, also only to the owner.
 
 The state (``user_status``) is the one table's (``fbi/picks/user_status.py``): before kick-off at the best price now, re-priced with
 the same gate as the list of picks (``fbi.api.services.product``); once the match started, as the pick was taken. A pick of the day
@@ -36,10 +37,11 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_one
 from fbi.api.repositories import product as repo
-from fbi.api.services import pick_status, selection_intelligence
+from fbi.api.services import idea_board, pick_status, selection_intelligence
 from fbi.api.services import reading as reading_service
 from fbi.api.services.product import CONSENSUS_LOOKBACK, candidate_of
 from fbi.api.services.records import CLAIM_GROUPS, MATCH_COLS, MATCH_JOINS, item_state, match_of
+from fbi.api.switches import pick_ideas_on
 from fbi.core.clock import now as clock_now
 from fbi.parlays import engine
 from fbi.parlays.engine import GateConfig, Leg
@@ -141,6 +143,11 @@ def _narrative(n: ReadingNarrative | None) -> ReadingNarrative | None:
 @shared(30)
 def pick_explanation(conn: Conn, pick_id: int, *, preview: bool, at: datetime | None = None) -> Envelope[PickExplanation]:
     moment = at or clock_now()
+    if idea_board.ours(pick_id):  # IA-635: one born from the reading of its match is told with its own justification, to the owner alone
+        born = idea_board.explanation(conn, pick_id, moment=moment) if preview and pick_ideas_on() else None
+        if born is None:
+            raise ApiError(404, "not_found", "no such pick")
+        return born
     r = fetch_one(conn, PICK_SQL, {"pick": pick_id})
     if r is None or not _visible(r["pick_status"], preview=preview):
         raise ApiError(404, "not_found", "no such pick")

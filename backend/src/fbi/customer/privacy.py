@@ -348,6 +348,7 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         "match_votes": vote_rows,
         "score_pools": pool_rows,
         "telegram": telegram_rows[0] if telegram_rows else None,
+        "telegram_group_put_out_since": telegram.put_out_since(conn, user_id),
         **push_rows,
     })
     return document

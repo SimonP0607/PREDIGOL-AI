@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+"""A power cut leaves zeros in a file that was being written: it had grown, and what it was to hold had not arrived.
+
+In the log of a container they stop whoever reads it: `docker logs` ends there, says nothing of all that came after, and gives no error; whoever counts errors in it
+counts none (29 Dec 2026: the worker and the database, for five hours). Here the zeros become spaces, which a reader of JSON skips, and so does what is left of a line
+that the cut broke in two. In place, and nothing else: the file keeps its size, and Docker goes on writing at its end. post-boot.sh runs it.
+
+    logs-mend FILE [FILE ...]      a file that does not exist is skipped
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+
+def mend(path: str) -> int:
+    """How many bytes it blanked."""
+    blanked = 0
+    with open(path, "r+b") as log:
+        text = log.read()
+        zero = text.find(b"\0")
+        while zero >= 0:
+            start = text.rfind(b"\n", 0, zero) + 1
+            end = text.find(b"\n", zero)
+            line = text[start:] if end < 0 else text[start:end]
+            good = line.rpartition(b"\0")[2]  # the first line after the cut, which begins right behind the zeros
+            if end >= 0:  # (one without an end is being written now)
+                try:
+                    json.loads(good)
+                except ValueError:
+                    good = b""
+            log.seek(start)
+            log.write(b" " * (len(line) - len(good)))
+            blanked += len(line) - len(good)
+            zero = -1 if end < 0 else text.find(b"\0", end)
+    return blanked
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    failed = 0
+    for path in sys.argv[1:]:
+        try:
+            if blanked := mend(path):
+                print(f"logs-mend: {blanked} bytes in {path}")
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            print(f"logs-mend: {path}: {error.strerror}", file=sys.stderr)
+            failed = 1
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main())

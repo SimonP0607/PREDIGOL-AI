@@ -298,16 +298,21 @@ export function formatKickoffInside(
 
 const relative = new Map<string, Intl.RelativeTimeFormat>();
 
-/** One per language, like every other formatter: a list says dozens of these at once (UX-489). */
-function relativeFormat(): Intl.RelativeTimeFormat {
-  const tag = intlTag();
-  let f = relative.get(tag);
+/** One per language, like every other formatter: a list says dozens of these at once (UX-489). A day is said whole: "3 días", not "3 d". */
+function relativeFormat(style: "short" | "long" = "short"): Intl.RelativeTimeFormat {
+  const key = `${intlTag()}|${style}`;
+  let f = relative.get(key);
   if (!f)
-    relative.set(tag, (f = new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" })));
+    relative.set(key, (f = new Intl.RelativeTimeFormat(intlTag(), { numeric: "auto", style })));
   return f;
 }
 
-/** "hace 5 min" / "en 3 h" / "5 min ago" in the reader's language. */
+/** Days from one day of the calendar to another, «2026-12-26» to «2026-12-28» is 2. */
+function daysFrom(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
+/** "hace 5 min" / "en 3 h" / "5 min ago" in the reader's language; from a day on, by the reader's calendar: "ayer", "hace 3 días" (UX-574). */
 export function formatRelative(
   value: string | number | Date | null | undefined,
   now: number = Date.now(),
@@ -319,8 +324,10 @@ export function formatRelative(
   const rtf = relativeFormat();
   if (abs < 45_000) return translate("common.justNow");
   if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), "minute");
-  if (abs < 48 * 3_600_000) return rtf.format(Math.round(diff / 3_600_000), "hour");
-  return rtf.format(Math.round(diff / 86_400_000), "day");
+  // what is to come counts down in hours for two days: «empieza en 30 h»
+  if (abs < (diff < 0 ? 24 : 48) * 3_600_000)
+    return rtf.format(Math.round(diff / 3_600_000), "hour");
+  return relativeFormat("long").format(-daysFrom(dayKey(d), todayKey(zone, now)), "day");
 }
 
 export function currentLocaleTag(): string {

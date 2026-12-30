@@ -1,0 +1,869 @@
+{
+ "format": "predigol-outlets/1",
+ "version": "outlets-2",
+ "read_on": "2026-12-28",
+ "count": 46,
+ "names": {
+  "worcestercitizen.substack.com": "The Worcester Citizen"
+ },
+ "sites": [
+  {
+   "domain": "al-kas.com",
+   "name": "Al-Kas (صحيفة الكأس الرياضية)",
+   "country": "Arabia Saudí",
+   "tier": "media",
+   "kind": "prensa",
+   "note": "No es la cadena catarí Al Kass, que usa alkass.net: es un periódico deportivo digital saudí.",
+   "proofs": [
+    {
+     "url": "https://manhom.com/%D8%B4%D8%B1%D9%83%D8%A7%D8%AA/%D8%B5%D8%AD%D9%8A%D9%81%D8%A9-%D8%A7%D9%84%D9%83%D8%A3%D8%B3-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%D8%A9/",
+     "says": "Directorio árabe: periódico deportivo saudí fundado en marzo de 2012, con licencia del Ministerio de Medios y web al-kas.com."
+    },
+    {
+     "url": "https://al-kas.com/%D9%85%D9%86-%D9%86%D8%AD%D9%86/",
+     "says": "Se presenta como periódico deportivo digital nacido en marzo de 2012, con redacción propia."
+    },
+    {
+     "url": "https://www.alkass.net/",
+     "says": "Es la web de los canales deportivos Al Kass de Catar: otro dominio y otro medio (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "albawabhnews.com",
+   "name": "Al Bawaba News (البوابة نيوز)",
+   "country": "Egipto",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Abdel Rahim Ali (fundador y director)",
+   "proofs": [
+    {
+     "url": "https://egypt.mom-rsf.org/en/media/detail/outlet/al-bawaba-news/",
+     "says": "Media Ownership Monitor: medio privado egipcio fundado en 2012 por Abdel Rahim Ali, su director, con web albawabhnews.com."
+    },
+    {
+     "url": "https://www.albawabhnews.com/",
+     "says": "Se presenta como web de noticias de Egipto y el mundo árabe, con política, economía, sucesos y deporte (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "alsaudiday.com",
+   "name": "Saudi Day (السعودية داي)",
+   "country": "Arabia Saudí",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "note": "Se llama periódico saudí, pero no da empresa, director ni licencia; el contacto es un correo de Gmail y un teléfono con prefijo de Egipto.",
+   "proofs": [
+    {
+     "url": "https://newsroom-os.com/case-study/",
+     "says": "El vendedor de Newsroom OS, un gestor de webs de noticias con IA, la enseña como caso real: recibe noticias de varias fuentes y traduce a máquina la versión inglesa."
+    },
+    {
+     "url": "https://alsaudiday.com/page/about",
+     "says": "Se presenta como periódico digital saudí en árabe e inglés, sin nombrar empresa, director ni licencia."
+    }
+   ]
+  },
+  {
+   "domain": "barrowafcnews.co.uk",
+   "name": "Barrow AFC News (Bluebirds Chronicle)",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "note": "No es la web oficial del Barrow AFC. Escribe con IA a partir de otros medios y las firmas son seudónimos: no cuenta como fuente independiente.",
+   "proofs": [
+    {
+     "url": "https://barrowafcnews.co.uk/editorial-policy",
+     "says": "Declara que redacta con IA a partir de informes ya publicados (prensa local, BBC, el club) y datos automáticos, y que no hace información propia."
+    }
+   ]
+  },
+  {
+   "domain": "bullsnews.blogspot.com",
+   "name": "Bulls News",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "aficion",
+   "proofs": [
+    {
+     "url": "https://bullsnews.blogspot.com/p/about-us.html",
+     "says": "Blog independiente sobre el Hereford FC, llevado por aficionados desde 2004; aclara que no habla por el club."
+    }
+   ]
+  },
+  {
+   "domain": "chesteronline.co.uk",
+   "name": "Chester Online",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "GOB Media",
+   "publisher": "GOB Media Ltd",
+   "note": "Una de las más de 120 webs locales que GOB Media dice llevar desde una sola mesa y con ayuda de IA. Si varias cuentan lo mismo, es una sola fuente.",
+   "proofs": [
+    {
+     "url": "https://chesteronline.co.uk/chester-weekend-sport-kings-lynn-1-3-chester-fc/",
+     "says": "La crónica se apoya en el informe y la tabla del propio club y en los datos de la liga; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://gobmedia.co.uk/titles/",
+     "says": "La empresa editora, GOB Media, la incluye en su lista de cabeceras locales."
+    },
+    {
+     "url": "https://gobmedia.co.uk/ai-notice/",
+     "says": "La empresa avisa de que usa IA para leer documentos públicos y para investigar, escribir y revisar."
+    }
+   ]
+  },
+  {
+   "domain": "cornwalllive.com",
+   "name": "Cornwall Live",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "Reach plc",
+   "publisher": "Reach plc",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/List_of_Reach_plc_titles",
+     "says": "La lista de cabeceras de Reach plc incluye Cornwall Live entre sus webs «Live»."
+    },
+    {
+     "url": "https://www.cornwalllive.com/about-us/",
+     "says": "Dice ser la web de los periódicos West Briton, Cornish Guardian y Cornishman, editada por Reach plc (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "dartfordonline.co.uk",
+   "name": "Dartford Online",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "GOB Media",
+   "publisher": "GOB Media Ltd",
+   "note": "Una de las más de 120 webs locales que GOB Media dice llevar desde una sola mesa y con ayuda de IA. Si varias cuentan lo mismo, es una sola fuente.",
+   "proofs": [
+    {
+     "url": "https://dartfordonline.co.uk/dartford-weekend-sport-southend-end-trophy-run/",
+     "says": "La crónica dice que cada resultado sale de la página del propio club y enlaza sus informes; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://gobmedia.co.uk/titles/",
+     "says": "La empresa editora, GOB Media, la incluye en su lista de cabeceras locales."
+    },
+    {
+     "url": "https://gobmedia.co.uk/ai-notice/",
+     "says": "La empresa avisa de que usa IA para leer documentos públicos y para investigar, escribir y revisar."
+    }
+   ]
+  },
+  {
+   "domain": "detik.com",
+   "name": "detikcom",
+   "country": "Indonesia",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "PT Trans Digital Media (Trans Media, grupo CT Corp)",
+   "note": "Antes de los partidos publica «prediksi susunan pemain»: alineaciones probables, no confirmadas.",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Detik.com",
+     "says": "Portal indonesio de noticias desde 1998, de Trans Media (CT Corp), con web detik.com."
+    },
+    {
+     "url": "https://www.detik.com/redaksi",
+     "says": "La página de redacción nombra al director, Ardhi Suryadhi, y a la empresa, PT Trans Digital Media."
+    }
+   ]
+  },
+  {
+   "domain": "dulwichtoday.co.uk",
+   "name": "Dulwich Today",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "GOB Media",
+   "publisher": "GOB Media Ltd",
+   "note": "Una de las más de 120 webs locales que GOB Media dice llevar desde una sola mesa y con ayuda de IA. Si varias cuentan lo mismo, es una sola fuente.",
+   "proofs": [
+    {
+     "url": "https://dulwichtoday.co.uk/dulwich-weekend-sport-hamlet-ramsgate-palace-sunderland/",
+     "says": "La crónica se apoya en las fichas y tablas de las ligas y en el informe del club; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://dulwichtoday.co.uk/about/",
+     "says": "Dice que un programa vigila fuentes oficiales y le ayuda a escribir las noticias de rutina."
+    },
+    {
+     "url": "https://gobmedia.co.uk/titles/",
+     "says": "La empresa editora, GOB Media, la incluye en su lista de cabeceras locales."
+    }
+   ]
+  },
+  {
+   "domain": "ebs.publicnow.com",
+   "name": "Public (Public Technologies)",
+   "country": null,
+   "tier": "aggregator",
+   "kind": "agregador",
+   "publisher": "Public Technologies",
+   "note": "Cada texto es la nota de prensa de quien la firma: vale lo que valga ese emisor.",
+   "proofs": [
+    {
+     "url": "https://ebs.publicnow.com/news",
+     "says": "Se define como plataforma que reúne y distribuye notas de prensa de empresas y comunicados de organismos públicos (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "elmeridiano.co",
+   "name": "El Meridiano",
+   "country": "Colombia",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Grupo de Comunicaciones",
+   "proofs": [
+    {
+     "url": "https://es.wikipedia.org/wiki/El_Meridiano",
+     "says": "Diario impreso de Montería fundado en 1995, que cubre Córdoba, Sucre y parte de Bolívar y Antioquia."
+    },
+    {
+     "url": "https://elmeridiano.co/",
+     "says": "Portada del diario, con noticias de Córdoba, Sucre y la región Caribe (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "enfielddispatch.co.uk",
+   "name": "Enfield Dispatch",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Social Spider CIC (Social Spider Community News)",
+   "proofs": [
+    {
+     "url": "https://www.socialspidercommunitynews.co.uk/our-publications/",
+     "says": "Su editora lo describe como mensual gratuito de Enfield, lanzado en 2018, con James Cracknell como director."
+    },
+    {
+     "url": "https://pressgazette.co.uk/publishers/regional-newspapers/robot-local-news-reporter-confuses-enfield-connecticut-with-north-london/",
+     "says": "Press Gazette lo cita como medio local de Enfield, de Social Spider CIC."
+    },
+    {
+     "url": "https://enfielddispatch.co.uk/",
+     "says": "El pie de la web dice que lo publica Social Spider Community News."
+    }
+   ]
+  },
+  {
+   "domain": "enfieldtoday.co.uk",
+   "name": "Enfield Today",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "GOB Media",
+   "publisher": "GOB Media Ltd",
+   "note": "Una de las más de 120 webs locales que GOB Media dice llevar desde una sola mesa y con ayuda de IA. Si varias cuentan lo mismo, es una sola fuente. No es el Enfield Dispatch.",
+   "proofs": [
+    {
+     "url": "https://enfieldtoday.co.uk/enfield-town-beat-leatherhead-2-0/",
+     "says": "La crónica cuenta el partido según el informe del propio club y la tabla de la liga; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://gobmedia.co.uk/titles/",
+     "says": "La empresa editora, GOB Media, la incluye en su lista de cabeceras locales."
+    },
+    {
+     "url": "https://gobmedia.co.uk/ai-notice/",
+     "says": "La empresa avisa de que usa IA para leer documentos públicos y para investigar, escribir y revisar."
+    }
+   ]
+  },
+  {
+   "domain": "enjuegodeportes.com",
+   "name": "En Juego Deportes",
+   "country": "México",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "José Manuel Barrón (director)",
+   "proofs": [
+    {
+     "url": "https://www.enjuegodeportes.com/quienes-somos/",
+     "says": "Dice que la línea editorial la dirige el periodista José Manuel Barrón."
+    },
+    {
+     "url": "https://es.linkedin.com/posts/mediosfederales_enjuego-activity-7534236259066548224-BYVW",
+     "says": "La red Medios Federales lo presenta como medio digital mexicano especializado en deportes (texto visto en el buscador)."
+    },
+    {
+     "url": "https://www.p24.com.mx/noticias/2026/12/la-ola-naranja-revive-el-3-2-del-azteca-rumbo-al-cincuentenario/",
+     "says": "El diario Página 24 de Zacatecas cuenta la gala de premios deportivos de En Juego Deportes, conducida por Barrón."
+    }
+   ]
+  },
+  {
+   "domain": "fichajes.net",
+   "name": "Fichajes.net",
+   "country": "España",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "publisher": "SYC Proyectos e Inversiones, S.L. (Medios Deportivos)",
+   "note": "Mezcla fichajes hechos con rumores. Tiene sección de apuestas, con pronósticos y comparativa de casas, y su grupo edita también webs de apuestas.",
+   "proofs": [
+    {
+     "url": "https://sycsl.com/",
+     "says": "El grupo editor, SYC, dice que edita fichajes.net desde 2005, además de otras webs de deporte y de apuestas."
+    },
+    {
+     "url": "https://www.fichajes.net/aviso-legal",
+     "says": "Se define como medio digital de información deportiva y da la empresa, su NIF y su dirección en Valencia."
+    },
+    {
+     "url": "https://www.fichajes.net/listado-autores",
+     "says": "Lista un editor, Carlos Medina, y nueve redactores con nombre."
+    }
+   ]
+  },
+  {
+   "domain": "france24.com",
+   "name": "France 24",
+   "country": "Francia",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "France Médias Monde",
+   "publisher": "France Médias Monde",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/France_24",
+     "says": "Cadena pública francesa de noticias internacionales, de France Médias Monde, con web france24.com."
+    },
+    {
+     "url": "https://observers.france24.com/en/who-are-we",
+     "says": "Una sección de la cadena explica que es parte de France Médias Monde, pagada por el Estado y con independencia editorial (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "gloverscast.co.uk",
+   "name": "The Gloverscast",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "aficion",
+   "proofs": [
+    {
+     "url": "https://gloverscast.co.uk/",
+     "says": "Se define como pódcast y web independientes de aficionados del Yeovil Town (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "gotifo.com",
+   "name": "GOTIFO",
+   "country": null,
+   "tier": "aggregator",
+   "kind": "datos",
+   "note": "Es una aplicación para aficionados, con red social; en su portada no hay noticias.",
+   "proofs": [
+    {
+     "url": "https://gotifo.com/",
+     "says": "Busca partidos cercanos, con hora y estadio, en más de 1.500 ligas."
+    }
+   ]
+  },
+  {
+   "domain": "harboroughmail.co.uk",
+   "name": "Harborough Mail",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "National World",
+   "publisher": "National World",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Harborough_Mail",
+     "says": "Semanario de Market Harborough fundado en 1854, de National World, con web harboroughmail.co.uk."
+    },
+    {
+     "url": "https://www.abc.org.uk/product/208",
+     "says": "ABC, que audita la difusión de la prensa británica, lo registra como título de National World (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "hemeltoday.co.uk",
+   "name": "Hemel Today (Hemel Hempstead Gazette & Express)",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "National World",
+   "publisher": "National World",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Hemel_Hempstead_Gazette_%26_Express",
+     "says": "Periódico local de Hemel Hempstead, Berkhamsted y Tring, cuya web es Hemel Today, hemeltoday.co.uk."
+    },
+    {
+     "url": "https://www.thepaperboy.com/paper/-1468409580/hemel-hempstead-gazette",
+     "says": "Directorio de periódicos: cabecera local de Hertfordshire, del grupo National World (texto visto en el buscador)."
+    },
+    {
+     "url": "https://www.hemeltoday.co.uk/news/people/heres-how-you-can-submit-a-story-to-the-hemel-hempstead-gazette-and-express-3853133",
+     "says": "La web explica cómo mandar una noticia al Hemel Hempstead Gazette and Express (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "ifmnoticias.com",
+   "name": "IFM Noticias",
+   "country": "Colombia",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Información y Noticias Media SAS",
+   "proofs": [
+    {
+     "url": "https://elextramedios.com/2026/11/12/orgullo-digital-ifmnoticias-gana-el-premio-nacional-de-periodismo-economico-anif-banco-de-occidente/",
+     "says": "Otra web de noticias, elextramedios.com, lo describe como medio digital nativo dirigido por José Ignacio Penagos y premiado en el concurso nacional de periodismo económico de ANIF."
+    },
+    {
+     "url": "https://ifmnoticias.com/quienes-somos/",
+     "says": "Medio digital de Medellín; da la empresa, el director y la editora general, Adriana María Trujillo."
+    }
+   ]
+  },
+  {
+   "domain": "ligatoday.com",
+   "name": "LigaToday",
+   "country": "Malta",
+   "tier": "aggregator",
+   "kind": "datos",
+   "publisher": "Simeon Kirilov",
+   "note": "Caso dudoso: es una web de datos, pero lo que cobra es un plan Pro de pronósticos. Con un criterio estricto iría a «excluir».",
+   "proofs": [
+    {
+     "url": "https://ligatoday.com/about/",
+     "says": "Proyecto de un ingeniero con sede en Malta: marcadores y estadísticas gratis, pronósticos de un modelo y plan Pro de pago; dice no cobrar de casas de apuestas."
+    }
+   ]
+  },
+  {
+   "domain": "lincsonline.co.uk",
+   "name": "LincsOnline",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "Iliffe Media",
+   "publisher": "Iliffe Media",
+   "proofs": [
+    {
+     "url": "https://www.iliffemedia.co.uk/",
+     "says": "El grupo Iliffe Media la incluye entre sus cabeceras, con enlace a lincsonline.co.uk y datos de audiencia."
+    },
+    {
+     "url": "https://www.lincsonline.co.uk/about-us",
+     "says": "Reúne las redacciones de Stamford Mercury, Grantham Journal, Spalding Guardian y otros; nombra editores y dice estar regulada por IPSO."
+    }
+   ]
+  },
+  {
+   "domain": "matchpal.io",
+   "name": "MatchPal",
+   "country": null,
+   "tier": "aggregator",
+   "kind": "datos",
+   "publisher": "MatchPal Ltd",
+   "note": "También da pronósticos de un modelo de IA.",
+   "proofs": [
+    {
+     "url": "https://matchpal.io/",
+     "says": "Guía de partidos por televisión, con horarios, marcadores en directo y pronósticos hechos por IA."
+    }
+   ]
+  },
+  {
+   "domain": "mediaindonesia.com",
+   "name": "Media Indonesia",
+   "country": "Indonesia",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Media Group",
+   "note": "Sus previas llevan «prediksi susunan pemain»: alineaciones probables, no confirmadas.",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Media_Indonesia",
+     "says": "Diario de Yakarta, de Media Group, con web mediaindonesia.com."
+    },
+    {
+     "url": "https://mediaindonesia.com/statics/tentang-kami",
+     "says": "Cuenta su historia: en 1987 su fundador, Teuku Yousli Syah, se asoció con Surya Paloh (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "mix926.com",
+   "name": "Mix 92.6 (antes Radio Verulam)",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Verulam Community Radio Limited",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Mix_92.6",
+     "says": "Radio comunitaria sin ánimo de lucro de St Albans, en el 92.6 FM, llevada por Verulam Community Radio."
+    },
+    {
+     "url": "https://mix926.com/",
+     "says": "Se presenta como la radio local de St Albans y Hertfordshire, con noticias y entrevistas de la zona (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "netralnews.com",
+   "name": "Netralnews (NNC)",
+   "country": "Indonesia",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "PT Netral Kontinental Media",
+   "note": "Antes de los partidos publica «prediksi skor»: pronósticos de marcador sin firma, no noticias.",
+   "proofs": [
+    {
+     "url": "https://www.netralnews.com/about",
+     "says": "Dice existir desde 2016 y estar verificada por el Consejo de Prensa indonesio (certificado 184/DP-Terverifikasi/K/II/2018)."
+    },
+    {
+     "url": "https://www.dutanusantaramerdeka.com/2026/02/netralnews-workshop-kepemimpinan-2026.html",
+     "says": "Otro medio indonesio nombra a su empresa, a quien dirige la redacción (Sulha Handayani) y al consejero delegado (Haryo Kusworo)."
+    }
+   ]
+  },
+  {
+   "domain": "pitchero.com",
+   "name": "Pitchero",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "publisher": "Pitch Hero Ltd",
+   "note": "No es un medio: cada página la escribe el club al que pertenece. Vale como voz de ese club, no del dominio entero.",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pitchero",
+     "says": "Empresa de Leeds que crea y aloja webs de clubes aficionados y semiprofesionales."
+    }
+   ]
+  },
+  {
+   "domain": "playnonleague.com",
+   "name": "Play Non-League",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "note": "No nombra editor, empresa ni redacción.",
+   "proofs": [
+    {
+     "url": "https://playnonleague.com/about",
+     "says": "Dice que sus noticias salen de los anuncios de los propios clubes y que vive de publicidad y anuncios destacados."
+    }
+   ]
+  },
+  {
+   "domain": "radiogol.com.ar",
+   "name": "Radio Gol 96.7 (Santa Fe)",
+   "country": "Argentina",
+   "tier": "media",
+   "kind": "prensa",
+   "note": "La prueba de fuera es un directorio de radios; no encontré la empresa.",
+   "proofs": [
+    {
+     "url": "https://es.streema.com/radios/Radio_La_Red_96.7",
+     "says": "Directorio de radios: emisora de fútbol de Santa Fe en el 96.7 FM, con dirección, teléfono y web radiogol.com.ar."
+    },
+    {
+     "url": "https://www.radiogol.com.ar/",
+     "says": "Web de la radio, con noticias deportivas de Santa Fe, sobre todo de Colón y Unión (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "romfordrecorder.co.uk",
+   "name": "Romford Recorder",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "Newsquest",
+   "publisher": "Newsquest",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Romford_Recorder",
+     "says": "Semanario local de Romford y Havering fundado en 1899, de Newsquest, con web romfordrecorder.co.uk."
+    },
+    {
+     "url": "https://www.abc.org.uk/product/17664",
+     "says": "ABC, que audita la difusión de la prensa británica, lo registra a nombre de Newsquest (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "sloughexpress.co.uk",
+   "name": "Slough Express (Slough and Windsor Express)",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Baylis Community Media CIC",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Slough_and_Windsor_Express",
+     "says": "Semanario local de Slough y Windsor, propiedad de la fundación Louis Baylis."
+    },
+    {
+     "url": "https://www.sloughexpress.co.uk/section/1008/contact-us",
+     "says": "Su página de contacto da como empresa a Baylis Community Media CIC, en Maidenhead (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "southwestsportsnews.com",
+   "name": "South West Sports News",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Ross Reid",
+   "note": "Las pruebas de fuera son flojas: el perfil del propio editor y una web local que la usa como fuente. Publica muchos resultados, calendarios y aplazamientos.",
+   "proofs": [
+    {
+     "url": "https://southwestsportsnews.com/about/",
+     "says": "La fundó en 2008 el periodista deportivo Ross Reid para cubrir el deporte regional del suroeste inglés y el sur de Gales."
+    },
+    {
+     "url": "https://uk.linkedin.com/in/ross-reid-media-70590027",
+     "says": "El perfil de Ross Reid lo da como editor fundador de South West Sports News (texto visto en el buscador)."
+    },
+    {
+     "url": "https://www.petersfield.co/news/petersfield-rfc-27-12-winchester-first-win-since-2011-town-downton-postponed-dec20m",
+     "says": "Una web local de Petersfield la cita como fuente de los aplazamientos de la Wessex League, con autor (Mike Robins)."
+    }
+   ]
+  },
+  {
+   "domain": "sports-lounge.co.uk",
+   "name": "Sports Lounge",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "The UK Buzz Media Group",
+   "publisher": "The UK Buzz Media Group Ltd",
+   "note": "Misma empresa que thebristolbuzz.co.uk: si las dos cuentan lo mismo, es una sola fuente.",
+   "proofs": [
+    {
+     "url": "https://sports-lounge.co.uk/2026/12/26/weymouth-portland-united-boxing-day-2026-result/",
+     "says": "Crónica hecha con los datos del centro de partidos de la liga; admite que no ha comprobado por su cuenta los goleadores."
+    },
+    {
+     "url": "https://find-and-update.company-information.service.gov.uk/company/17555766",
+     "says": "Registro mercantil británico: la empresa editora se creó el 2 de noviembre de 2026."
+    }
+   ]
+  },
+  {
+   "domain": "sportscore.uk",
+   "name": "SportScore",
+   "country": null,
+   "tier": "aggregator",
+   "kind": "datos",
+   "note": "También muestra cuotas y un predictor hecho con IA.",
+   "proofs": [
+    {
+     "url": "https://sportscore.uk/football/",
+     "says": "Marcadores en directo, calendario, resultados y estadísticas de las ligas principales."
+    }
+   ]
+  },
+  {
+   "domain": "stalbansdaily.co.uk",
+   "name": "St Albans Daily",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "GOB Media",
+   "publisher": "GOB Media Ltd",
+   "note": "Una de las más de 120 webs locales que GOB Media dice llevar desde una sola mesa y con ayuda de IA. Si varias cuentan lo mismo, es una sola fuente. No es el St Albans Times.",
+   "proofs": [
+    {
+     "url": "https://stalbansdaily.co.uk/st-albans-weekend-sport-effiong-hat-trick-dartford/",
+     "says": "La crónica dice que cada resultado, tabla y calendario sale de la página del club o de la liga; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://gobmedia.co.uk/titles/",
+     "says": "La empresa editora, GOB Media, la incluye en su lista de cabeceras locales."
+    },
+    {
+     "url": "https://gobmedia.co.uk/ai-notice/",
+     "says": "La empresa avisa de que usa IA para leer documentos públicos y para investigar, escribir y revisar."
+    }
+   ]
+  },
+  {
+   "domain": "stalbanstimes.co.uk",
+   "name": "St Albans Times",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Matt Adams (fundador y director)",
+   "proofs": [
+    {
+     "url": "https://www.holdthefrontpage.co.uk/2023/news/editor-slams-corporate-world-six-months-after-launching-independent-title/",
+     "says": "HoldTheFrontPage: medio local independiente lanzado en febrero de 2023 por Matt Adams, antes director del Herts Advertiser."
+    },
+    {
+     "url": "https://stalbanstimes.co.uk/st-albans/looking-back-on-the-first-year-of-the-st-albans-times/",
+     "says": "Repasa su primer año con Matt Adams, su fundador y director."
+    }
+   ]
+  },
+  {
+   "domain": "thebristolbuzz.co.uk",
+   "name": "The Bristol Buzz",
+   "country": "Reino Unido",
+   "tier": "aggregator",
+   "kind": "agregador",
+   "group": "The UK Buzz Media Group",
+   "publisher": "The UK Buzz Media Group Ltd",
+   "note": "Misma empresa que sports-lounge.co.uk: si las dos cuentan lo mismo, es una sola fuente. No nombra editor.",
+   "proofs": [
+    {
+     "url": "https://thebristolbuzz.co.uk/2026/12/26/bristol-rovers-walsall-boxing-day-1-2-result-26-december-2026/",
+     "says": "Crónica hecha con el centro de partidos y el informe del propio club; firma la «Newsdesk»."
+    },
+    {
+     "url": "https://find-and-update.company-information.service.gov.uk/company/17555766",
+     "says": "Registro mercantil británico: la empresa editora se creó el 2 de noviembre de 2026."
+    }
+   ]
+  },
+  {
+   "domain": "thethao247.vn",
+   "name": "Thể Thao 247",
+   "country": "Vietnam",
+   "tier": "aggregator",
+   "kind": "pronosticos",
+   "publisher": "Công ty TNHH MTV GenPress",
+   "note": "De los partidos de la liga saudí publica «nhận định»: previas con pronóstico y porcentajes de un modelo (probabilidad de cada resultado, goles esperados, marcadores probables), no noticias. Su licencia es de red social, no de periódico: los usuarios también pueden publicar.",
+   "proofs": [
+    {
+     "url": "https://giayphep.abei.gov.vn/s/131919",
+     "says": "Registro oficial vietnamita: la licencia 365/GP-BTTTT, activa, es de GenPress para thethao247.vn y es de red social."
+    },
+    {
+     "url": "https://thethao247.vn/395-nhan-dinh-al-kholood-vs-al-hilal-khac-biet-o-kha-nang-kiem-soat-21h50-ngay-11-12-2026-c288-d450117.html",
+     "says": "Ejemplo de previa con pronóstico: da 20 %, 20 % y 60 % a cada resultado, los goles esperados y un 1-2 como marcador."
+    }
+   ]
+  },
+  {
+   "domain": "thisistheseal.com",
+   "name": "The Seal",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Dave Powell",
+   "note": "Boletín de pago en Substack sobre el Chester FC, independiente del club; parte del texto solo la ven los suscriptores.",
+   "proofs": [
+    {
+     "url": "https://www.ucfb.ac.uk/our-people/dave-powell/",
+     "says": "La universidad UCFB, donde da clase de periodismo, lo describe como dueño de The Seal, medio independiente y de pago sobre el Chester FC."
+    },
+    {
+     "url": "https://www.thisistheseal.com/about",
+     "says": "Lo escribe Dave Powell, periodista con 15 años de oficio que cubrió al Chester para el Chester Chronicle."
+    }
+   ]
+  },
+  {
+   "domain": "tipsterbattle.com",
+   "name": "Tipster Battle",
+   "country": null,
+   "tier": "aggregator",
+   "kind": "pronosticos",
+   "note": "Tiene un apartado de casas de apuestas, vacío en la copia leída; no vi enlaces a ninguna ni venta de pronósticos.",
+   "proofs": [
+    {
+     "url": "https://www.tipsterbattle.com/",
+     "says": "Los usuarios publican gratis pronósticos de apuestas y compiten por premios en dinero."
+    }
+   ]
+  },
+  {
+   "domain": "todomercadoweb.es",
+   "name": "TODOmercadoWEB",
+   "country": "España",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Red TMW (TUTTOmercatoWEB, Italia)",
+   "proofs": [
+    {
+     "url": "https://www.tuttomercatoweb.com/network",
+     "says": "TUTTOmercatoWEB, medio italiano registrado, la incluye en su red."
+    },
+    {
+     "url": "https://www.todomercadoweb.es/redaccion/",
+     "says": "Nombra al director, Miguel Rubio, y a la coordinadora de contenido, Laura Moreno Álvarez."
+    }
+   ]
+  },
+  {
+   "domain": "worcesternews.co.uk",
+   "name": "Worcester News",
+   "country": "Reino Unido",
+   "tier": "media",
+   "kind": "prensa",
+   "group": "Newsquest",
+   "publisher": "Newsquest",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Worcester_News",
+     "says": "Diario local de Worcester, de Newsquest, con web worcesternews.co.uk."
+    },
+    {
+     "url": "https://www.worcesternews.co.uk/contact/",
+     "says": "Su página de contacto dice que lo edita Newsquest Media Group (texto visto en el buscador)."
+    }
+   ]
+  },
+  {
+   "domain": "xemketqua.net",
+   "name": "XEMKETQUA.NET",
+   "country": "Vietnam",
+   "tier": "aggregator",
+   "kind": "pronosticos",
+   "note": "Es sobre todo una web de resultados de lotería. Al menos un pronóstico suyo es el mismo de thethao247.vn (igual título y número de artículo): no contarlos como dos fuentes.",
+   "proofs": [
+    {
+     "url": "https://xemketqua.net/bong-da",
+     "says": "Sección de fútbol con marcadores, pronósticos y «soi kèo» (cuotas), que dice reunir de varias fuentes; no nombra responsable."
+    },
+    {
+     "url": "https://thethao247.vn/441-nhan-dinh-gzira-vs-mosta-ngang-tai-ngang-suc-00h00-ngay-15-10-2026-c288-d439874.html",
+     "says": "El mismo pronóstico (Gzira - Mosta), con igual título y número, está en Thể Thao 247, firmado por Bảo Nam el 12 de octubre de 2026."
+    }
+   ]
+  },
+  {
+   "domain": "xeva.com.mx",
+   "name": "XEVA 91.7 FM",
+   "country": "México",
+   "tier": "media",
+   "kind": "prensa",
+   "publisher": "Grupo Pazos (Radio Tabasco, S.A.)",
+   "proofs": [
+    {
+     "url": "https://en.wikipedia.org/wiki/XHVA-FM",
+     "says": "Radio de noticias de Villahermosa, Tabasco, de Grupo Pazos, con web xeva.com.mx."
+    },
+    {
+     "url": "https://xeva.com.mx/tabasco/286731/xeva-tabasco-celebra-66-anos-de-historia-evolucion-y-conexion-con-su-audiencia",
+     "says": "La emisora celebra 66 años en el aire desde Villahermosa, desde 1960 (texto visto en el buscador)."
+    }
+   ]
+  }
+ ]
+}

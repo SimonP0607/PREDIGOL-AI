@@ -12,10 +12,7 @@ line-up may be. So, before a sentence is checked:
 * «un informe probable de la BBC» is «un informe de la BBC»: with its outlet beside it, the outlet is what is told.
 
 A player who is a probable starter, a probable line-up and a return that is only probable are left as they are: there the word is the news. No fact, no
-name and no number of a sentence changes, and a sentence that would end up without saying where it comes from is left as it was written.
-
-``in_spanish``: the words of another language the writer copied from a report into a Spanish sentence («el onze probable», «una preview», «entre los
-diffidati», «para esta gara»), each with the Spanish one."""
+name and no number of a sentence changes, and a sentence that would end up without saying where it comes from is left as it was written."""
 
 from __future__ import annotations
 
@@ -130,17 +127,4 @@ def level_told(text: str, lang: str, named: Named) -> str:
     return out if named(out) or not named(text) else text
 
 
-_FOREIGN: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), said) for p, said in (
-    (r"\bonze\b", "once"), (r"\bde fora\b", "fuera"), (r"\besta gara\b", "este partido"),
-    (r"\b([Uu]na|[Ll]a|[Ee]sta|[Ss]u) preview\b", r"\1 previa"), (r"\b([Ee]l|[Uu]n|[Cc]omo|[Dd]el|[Aa]l|[Ss]u) XI\b", r"\1 once"),
-    (r"\bdiffidato\b", "apercibido de sanción"), (r"\bdiffidati\b", "apercibidos de sanción")))
-
-
-def in_spanish(text: str) -> str:
-    """A Spanish sentence without the few words of another language the writer copies from a report."""
-    for rx, said in _FOREIGN:
-        text = rx.sub(said, text)
-    return text
-
-
-__all__ = ["Named", "in_spanish", "level_told"]
+__all__ = ["Named", "level_told"]

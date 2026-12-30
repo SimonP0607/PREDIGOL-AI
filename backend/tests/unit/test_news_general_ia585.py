@@ -12,7 +12,7 @@ from typing import Any, get_args
 
 import pytest
 
-from fbi.ai import capability_budget, news_reader
+from fbi.ai import capability_budget, news_reader, source_policy
 from fbi.ai import source_select as ss
 from fbi.ai.source_policy import Standing, may_link
 from fbi.api.contracts.intelligence import stories as c06
@@ -321,6 +321,32 @@ def test_how_sure_a_story_is(pages: list[g.Told], level: str) -> None:
     assert g.certainty(pages) == level and level in vocab.LEVELS
 
 
+DOUBTED = "James Rodríguez usaría la camiseta 10 de Atlético Nacional en 2027, dorsal que tuvo Edwin Cardona."
+NOTIFIED = "Atlético Nacional notificó a James Rodríguez y Edwin Cardona de cambios en sus dorsales para la temporada 2027; Cardona dejaría el número 10."
+
+
+@pytest.mark.parametrize(("claim", "doubt"), [
+    (DOUBTED, True), (NOTIFIED, False),
+    ("Según Cadena SER, el Valencia habría presentado una oferta formal a la Roma por Artem Dovbyk, que ya aceptó el traspaso.", True),
+    ("Fabián Sambueza, sin contrato para 2027, estaría cerca de fichar por Águilas Doradas.", True),
+    ("Tomás Palacios fue operado con éxito de una lesión de menisco en Estudiantes y necesitará menos de un mes, por lo que no llegaría al debut ante Boca.", False),
+    ("Kevin De Bruyne está a punto de dejar el Napoli para fichar por el PSV Eindhoven, según el periodista Nicolò Schira.", False),
+    ("La hinchada quería la salida de María Pérez y su alegría se notó en la tribuna.", False), ("", False), (None, False),
+])
+def test_a_sentence_in_the_conditional_is_in_doubt_ia626(claim: str | None, doubt: bool) -> None:
+    assert g.in_doubt(claim) is doubt
+
+
+def test_what_our_own_sentence_doubts_is_never_confirmed_ia626() -> None:
+    """The three pages of James and the number 10, 28 Dec 2026: it went out as «Confirmado» over «heredaría»."""
+    semana, primertiempo = told("semana", stated_as="reported", claim=NOTIFIED), told("primertiempo", stated_as="reported", claim=DOUBTED)
+    rcn = told("noticiasrcn", stated_as="rumour", claim=DOUBTED)
+    assert g.certainty([semana, primertiempo, rcn]) == "un_medio"
+    assert g.certainty([primertiempo, told("ole", stated_as="expected", claim=DOUBTED)]) == "rumor"
+    assert g.certainty([semana, told("ole", stated_as="reported", claim=NOTIFIED)]) == "dos_origenes"
+    assert g.certainty([told("ole", stated_as="official", claim=DOUBTED), semana]) == "dos_origenes", "who gives it as official is not in doubt"
+
+
 @pytest.mark.parametrize(("kind", "level", "player", "weight"), [
     ("coach", "un_medio", "unknown", "alta"), ("coach", "rumor", "unknown", "baja"), ("discipline", "oficial", "unknown", "alta"),
     ("absence", "dos_origenes", "regular", "alta"), ("absence", "un_medio", "squad", "baja"), ("absence", "un_medio", "unknown", "media"),
@@ -518,6 +544,9 @@ def test_a_player_is_the_one_of_the_squad_or_nobody() -> None:
         {"team_id": 5, "provider_player_id": 91, "player_id": None, "player_name": "J. Pérez", "name": None, "firstname": None, "lastname": None}]
     assert sweep.player_in(rows, "Tomás Palacios") == sweep.Player(900, 90, 5, "T. Palacios")
     assert sweep.player_in(rows, "Facundo Campazzo") is None and sweep.player_in([], "Tomás Palacios") is None
+    nacional = [{"team_id": 5, "provider_player_id": 95, "player_id": 905, "player_name": "S. Rojas", "name": "S. Rojas", "firstname": None, "lastname": None}]
+    assert sweep.player_in(nacional, "Johan Rojas") is None, "the only Rojas of the teams of the page is Simon (IA-625)"
+    assert sweep.player_in(nacional, "Simon Rojas") == sweep.Player(905, 95, 5, "S. Rojas")
     others: list[dict[str, Any]] = [
         {"team_id": 6, "provider_player_id": 92, "player_id": 902, "player_name": "P. Bennevendo", "name": "P. Bennevendo", "firstname": "Pablo Alexis", "lastname": "Bennevendo Peña"},
         {"team_id": 6, "provider_player_id": 93, "player_id": 903, "player_name": "Peke", "name": "Peke", "firstname": "Yeremay", "lastname": "Hernández Cubas"},
@@ -545,6 +574,17 @@ def test_what_the_store_keeps_of_a_page_gives_its_entry_back() -> None:
     later = sweep.evidence_of(replace(page, published_at="2026-12-27T13:40:00.000Z"), entry(), story_key="st-gen-a", item_id=7, level="media", at=at)
     assert later.published_at is None, "a date after it was seen is the search's guess"
     assert sweep.evidence_of(page, entry(type="coach"), story_key="st-gen-a", item_id=7, level="alta", at=at).kind == "coach"
+
+
+def test_a_general_fact_keeps_what_may_be_done_with_its_page_as_every_other_fact_does() -> None:
+    """IA-621; the owner's fifth axis, 8.2 «derechos y permisos de uso»."""
+    page = sweep.Page("https://ole.ejemplo.invalid/n", "k" * 64, "ole.ejemplo.invalid", TITLE, "ole.ejemplo.invalid", "2026-12-26T13:40:00.000Z", TEXT, "es_bajas")
+    at = datetime(2026, 12, 26, 15, tzinfo=UTC)
+    policy = source_policy.SourcePolicy([], [], directory_version="d1", exclusion_version="x1", origin="test")
+    ev = sweep.evidence_of(page, entry(type="coach"), story_key="st-gen-a", item_id=7, level="alta", at=at, policy=policy)
+    assert ev.attributes["rights"] == source_policy.rights(policy.standing(page.url), "coach") and ev.attributes["rights"]["registry"] == "d1+x1"
+    assert "rights" not in sweep.evidence_of(page, entry(), story_key="st-gen-a", item_id=7, level="alta", at=at).attributes, "nobody said"
+    assert sweep.entry_of(ev.claim, ev.attributes).type == "coach", "it reads back as before"
 
 
 def test_a_story_says_its_country_only_when_it_is_one() -> None:

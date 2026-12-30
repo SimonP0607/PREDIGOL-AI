@@ -78,14 +78,16 @@ _MARKETS = "%(markets)s::text[]"
 
 CROSSED_SQL: Final = f"""
 SELECT l.fixture_id, l.team_side, count(*) AS men, count(*) FILTER (WHERE s.team_side <> l.team_side) AS apart
-  FROM core.fixture_lineup_players l
-  JOIN core.fixture_player_stats s ON s.fixture_id = l.fixture_id AND s.source = l.source AND s.provider_player_id = l.provider_player_id
+  FROM core.fixture_lineup_players_sided l
+  JOIN core.fixture_player_stats_sided s ON s.fixture_id = l.fixture_id AND s.source = l.source AND s.provider_player_id = l.provider_player_id
  WHERE l.provider_player_id > 0 AND l.fixture_id = ANY({_IDS})
  GROUP BY l.fixture_id, l.team_side
 HAVING count(*) FILTER (WHERE s.team_side <> l.team_side) > 0
 """
 """``fbi.intel.tactics.CROSSED_SQL`` without the moment: the sheets that put men on the side the statistics put them against. A test holds the
-two equal. Only the matches with at least one man apart come back; ``sides.is_crossed`` says which of them are crossed."""
+two equal. Only the matches with at least one man apart come back; ``sides.is_crossed`` says which of them are crossed. Both lists are read from the
+views with the side right (``sides-v2``, IA-634): a match ``core.side_corrections`` has put right is not crossed, and what its layers tell is read
+whole. Its fingerprint moves when the correction is written, so the match is built again, once."""
 
 PICKS_SQL: Final = f"""
 SELECT p.fixture_id, p.market_key AS market, COALESCE(r.result_status, 'pending') AS result, count(*) AS n,
@@ -114,13 +116,13 @@ SELECT s.fixture_id, 'team_stats',
   FROM core.fixture_team_stats s WHERE s.fixture_id = ANY({_IDS}) GROUP BY s.fixture_id
 UNION ALL
 SELECT e.fixture_id, 'events', md5(string_agg(ROW({_cols('e', EVENT_FACTS)})::text, E'\\n' ORDER BY e.seq))
-  FROM core.fixture_events e WHERE e.fixture_id = ANY({_IDS}) GROUP BY e.fixture_id
+  FROM core.fixture_events_sided e WHERE e.fixture_id = ANY({_IDS}) GROUP BY e.fixture_id
 UNION ALL
 SELECT p.fixture_id, 'players', md5(string_agg(ROW({_cols('p', PLAYER_FACTS)})::text, E'\\n' ORDER BY p.provider_player_id))
-  FROM core.fixture_player_stats p WHERE p.fixture_id = ANY({_IDS}) GROUP BY p.fixture_id
+  FROM core.fixture_player_stats_sided p WHERE p.fixture_id = ANY({_IDS}) GROUP BY p.fixture_id
 UNION ALL
 SELECT l.fixture_id, 'lineups', md5(string_agg(ROW({_cols('l', LINEUP_FACTS)})::text, E'\\n' ORDER BY l.team_side, l.source))
-  FROM core.fixture_lineups l WHERE l.fixture_id = ANY({_IDS}) GROUP BY l.fixture_id
+  FROM core.fixture_lineups_sided l WHERE l.fixture_id = ANY({_IDS}) GROUP BY l.fixture_id
 UNION ALL
 SELECT c.fixture_id, 'crossed', md5(string_agg(ROW(c.team_side, c.men, c.apart)::text, E'\\n' ORDER BY c.team_side))
   FROM ({CROSSED_SQL}) c GROUP BY c.fixture_id
@@ -198,13 +200,13 @@ SELECT s.fixture_id, s.team_side, s.source, {_cols('s', TEAM_STAT_COLUMNS)}, s.f
   FROM core.fixture_team_stats s WHERE s.fixture_id = ANY({_IDS})
 """
 EVENTS_SQL: Final = f"""
-SELECT e.fixture_id, {_cols('e', EVENT_FACTS)}, e.fetched_at FROM core.fixture_events e WHERE e.fixture_id = ANY({_IDS}) ORDER BY e.fixture_id, e.seq
+SELECT e.fixture_id, {_cols('e', EVENT_FACTS)}, e.fetched_at FROM core.fixture_events_sided e WHERE e.fixture_id = ANY({_IDS}) ORDER BY e.fixture_id, e.seq
 """
 PLAYERS_SQL: Final = f"""
-SELECT p.fixture_id, {_cols('p', PLAYER_FACTS)}, p.fetched_at FROM core.fixture_player_stats p WHERE p.fixture_id = ANY({_IDS})
+SELECT p.fixture_id, {_cols('p', PLAYER_FACTS)}, p.fetched_at FROM core.fixture_player_stats_sided p WHERE p.fixture_id = ANY({_IDS})
 """
 LINEUPS_SQL: Final = f"""
-SELECT l.fixture_id, {_cols('l', LINEUP_FACTS)}, l.fetched_at FROM core.fixture_lineups l WHERE l.fixture_id = ANY({_IDS})
+SELECT l.fixture_id, {_cols('l', LINEUP_FACTS)}, l.fetched_at FROM core.fixture_lineups_sided l WHERE l.fixture_id = ANY({_IDS})
 """
 CLOSING_SQL: Final = f"""
 SELECT DISTINCT ON (m.fixture_id, m.market_key, m.selection, m.line)

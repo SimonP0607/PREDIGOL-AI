@@ -26,6 +26,10 @@ AN OUTLET HAS A NAME, and the reader is told it: «según La Nazione» and not �
 sites, the lots and a short list written by hand -, and ``named`` puts it in a sentence that says the address. Neither needs a yes: nothing stored
 changes, no level either, only what a page writes on its way out.
 
+AND A LANGUAGE (IA-633): ``lang_of`` gives the one language the directory says an outlet writes in («idiomas»), for the page that sends a reader
+first to an article they can read (``fbi.ai.page_lang``). An outlet with several, or one nobody listed, has none: nothing is guessed. A desk that
+writes in another language than its house, on an address of its own inside the house's, is told by hand (``EDITIONS``).
+
 WHAT CHANGES, for what is read from then on (a fact keeps the level it was stored with): the outlet reads as what it is, and the same story told by
 two outlets is confirmed - the rule there always was, which could not count a paper nobody had listed. A site whose record on who plays fails
 (``source_record``) confirms nothing, whatever its level. No pick, probability or budget reads any of it.
@@ -183,8 +187,9 @@ HOUSES: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), h
     (r"\bdmgt?\b|daily mail and general", "dmg"), (r"\bprisa\b", "prisa"), (r"\bespn\b", "espn"), (r"\brcs\b", "rcs"), (r"madsack", "madsack"),
     (r"grupo vierci", "vierci"), (r"demiroren", "demiroren"), (r"iliffe", "iliffe"), (r"grupo (?:o )?globo", "globo"), (r"mediahuis", "mediahuis")))
 """The houses the directory writes in more than one way, and what they are called here."""
-HOUSE_OF: Final[Mapping[str, str]] = {"tuttomercatoweb.com": "tc c"}
-"""An outlet PrediGol reads whose house the directory does not say: the one its own network page names (read on 27 Dec 2026)."""
+HOUSE_OF: Final[Mapping[str, str]] = {"tuttomercatoweb.com": "tc c", "todomercadoweb.es": "tc c", "leicestermercury.co.uk": "reach"}
+"""An outlet PrediGol reads whose house neither the directory nor its lot says: the one its own network page names, or its article in Wikipedia (read on 27
+and 28 Dec 2026)."""
 _LEGAL: Final = re.compile(r"\b(?:plc|ltd|limited|llc|inc|gmbh|co|kg|ag|a ?s|s ?a ?s?|s ?r ?l ?s?|s ?p ?a|b ?v|n ?v|the)\b")
 SECOND_LEVEL: Final = frozenset({"ac", "co", "com", "edu", "gob", "gov", "net", "or", "org"})
 """What stands before a country in an address and is nobody's name (``bbc.co.uk``, ``ole.com.ar``)."""
@@ -231,26 +236,31 @@ def publisher_of(host: str | None) -> str | None:
 # ── what it is called ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 NAMES: Final[Mapping[str, str]] = {
-    "163.com": "NetEase", "365scores.com": "365Scores", "90min.com": "90min", "africasoccer.com": "Africa Soccer", "agimeg.it": "Agimeg",
-    "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah", "banburyguardian.co.uk": "Banbury Guardian", "besoccer.com": "BeSoccer",
-    "bucksfreepress.co.uk": "Bucks Free Press", "cambridgeindependent.co.uk": "Cambridge Independent", "canalrcn.com": "Canal RCN",
-    "corrieredellacalabria.it": "Corriere della Calabria", "corriereromagna.it": "Corriere Romagna", "csl-china.com": "Chinese Super League",
-    "diadejogo.pt": "Dia de Jogo", "doncasterfreepress.co.uk": "Doncaster Free Press", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
+    "163.com": "NetEase", "2026campeones.com": "2026 Campeones", "365scores.com": "365Scores", "90min.com": "90min",
+    "africasoccer.com": "Africa Soccer", "agimeg.it": "Agimeg", "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah",
+    "banburyguardian.co.uk": "Banbury Guardian", "besoccer.com": "BeSoccer", "bucksfreepress.co.uk": "Bucks Free Press",
+    "cambridgeindependent.co.uk": "Cambridge Independent", "canalrcn.com": "Canal RCN", "caughtoffside.com": "CaughtOffside",
+    "colombia.com": "Colombia.com", "corrieredellacalabria.it": "Corriere della Calabria", "corriereromagna.it": "Corriere Romagna",
+    "csl-china.com": "Chinese Super League", "dailystar.co.za": "Daily Star (Sudáfrica)", "diadejogo.pt": "Dia de Jogo", "diarionotia.com": "Notia",
+    "diez.bo": "Diez (Bolivia)", "directvsports.com": "DIRECTV Sports", "doncasterfreepress.co.uk": "Doncaster Free Press",
+    "elfutbolero.com.co": "El Futbolero Colombia", "elgoldigital.com": "ElGOLdigital", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
     "eurosport.com": "Eurosport", "eurosport.es": "Eurosport", "fabrizioromano.com": "Fabrizio Romano", "facebook.com": "Facebook",
     "flashscore.com": "Flashscore", "foot01.com": "Foot01", "footystats.org": "FootyStats", "fotmob.com": "FotMob", "globo.com": "Globo",
     "globoesporte.globo.com": "ge", "goal.com": "Goal", "golcaracol.com": "Gol Caracol", "harboroughmail.co.uk": "Harborough Mail",
-    "ilgiornaledivicenza.it": "Il Giornale di Vicenza", "injuriesandsuspensions.com": "Injuries and Suspensions",
-    "instagram.com": "Instagram", "jarayid.com": "Jarayid", "leccezionale.it": "Leccezionale",
-    "ovacion.com.uy": "Ovación", "quotidiano.net": "Quotidiano Nazionale", "rcnradio.com": "RCN Radio", "readingchronicle.co.uk": "Reading Chronicle",
-    "reddit.com": "Reddit", "rotowire.com": "RotoWire", "sapo.pt": "SAPO", "sky.it": "Sky",
-    "sloughexpress.co.uk": "Slough Express", "soccerway.com": "Soccerway", "sofascore.com": "Sofascore", "southwalesargus.co.uk": "South Wales Argus",
-    "sportbild.de": "Sport Bild", "squawka.com": "Squawka", "stratford-herald.com": "Stratford Herald", "stroudtimes.com": "Stroud Times",
-    "suffolknews.co.uk": "Suffolk News", "t.me": "Telegram",
-    "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic", "thefalse9.com": "The False 9",
-    "thetimes.co.uk": "The Times", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
+    "ilgiornaledivicenza.it": "Il Giornale di Vicenza", "injuriesandsuspensions.com": "Injuries and Suspensions", "injurywire.com": "Injury Wire",
+    "instagram.com": "Instagram", "jarayid.com": "Jarayid", "jornada.com.pe": "Diario Jornada", "leccezionale.it": "Leccezionale",
+    "lentedesportiva.com": "Lente Desportiva", "minuto60.com": "Minuto60", "ovacion.com.uy": "Ovación", "quotidiano.net": "Quotidiano Nazionale",
+    "rcnradio.com": "RCN Radio", "readingchronicle.co.uk": "Reading Chronicle", "reddit.com": "Reddit", "rotowire.com": "RotoWire",
+    "sapo.pt": "SAPO", "sky.it": "Sky", "sloughexpress.co.uk": "Slough Express", "soccerway.com": "Soccerway", "sofascore.com": "Sofascore",
+    "southwalesargus.co.uk": "South Wales Argus", "sportbild.de": "Sport Bild", "sportscapemagazine.com": "Sportscape Magazine",
+    "squawka.com": "Squawka", "stratford-herald.com": "Stratford Herald", "stroudtimes.com": "Stroud Times", "suffolknews.co.uk": "Suffolk News",
+    "t.me": "Telegram", "teamtalk.com": "TEAMtalk", "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic",
+    "theeurotimes.com": "The Euro Times", "thefalse9.com": "The False 9", "thegoalstorm.com": "TheGoalStorm", "thetimes.co.uk": "The Times",
+    "theweek.in": "The Week", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
     "transfermarkt.es": "Transfermarkt", "tuttoatalanta.com": "TuttoAtalanta", "twitter.com": "X", "vavel.com": "VAVEL",
-    "vicenzareport.it": "Vicenza Report", "watfordobserver.co.uk": "Watford Observer", "wirralglobe.co.uk": "Wirral Globe",
-    "voetbalinternational.nl": "Voetbal International", "whoscored.com": "WhoScored", "x.com": "X", "youtube.com": "YouTube"}
+    "vicenzareport.it": "Vicenza Report", "voetbalinternational.nl": "Voetbal International", "watfordobserver.co.uk": "Watford Observer",
+    "whoscored.com": "WhoScored", "wirralglobe.co.uk": "Wirral Globe", "world-today-news.com": "World Today News", "x.com": "X",
+    "youtube.com": "YouTube"}
 """Outlets PrediGol reads that neither the directory nor the lots name, or that they name by one of their desks («Goal Brasil»)."""
 _FOREIGN: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
 """A letter of an alphabet that is not ours: an outlet whose name is written in one is told by its address."""
@@ -281,6 +291,34 @@ def name_of(host: str | None) -> str | None:
     pinned files."""
     name = (host or "").strip().lower().removeprefix("www.").strip(".")
     known = _names()
+    return next((known[d] for d in suffixes_of(name) if d in known), None) if name else None
+
+
+EDITIONS: Final[Mapping[str, str]] = {"espndeportes.espn.com": "es"}
+"""A desk on its house's address that writes in another language than the house's one in the directory (IA-633)."""
+_LANG: Final = re.compile(r"^[a-z]{2,3}$")
+
+
+@lru_cache(maxsize=1)
+def _langs() -> Mapping[str, str]:
+    """Domain -> the one language its outlet writes in, by the directory. A domain whose desks write in more than one has none. A file that cannot be
+    read tells nobody's, as ``_names``."""
+    told: dict[str, set[str]] = {}
+    try:
+        for s in bundled_directory().sources:
+            if s.domain:
+                told.setdefault(s.domain, set()).update(w for w in re.split(r"[,;/\s]+", str(s.record.get("idiomas") or "").lower()) if w)
+    except (OSError, ValueError, KeyError):
+        return {}
+    one = {d: next(iter(words)) for d, words in told.items() if len(words) == 1}
+    return {d: w for d, w in one.items() if _LANG.match(w)} | dict(EDITIONS)
+
+
+def lang_of(host: str | None) -> str | None:
+    """The one language an outlet writes in, by the address of its page («es» for ``colombia.as.com``); None when the directory gives it several
+    or does not know it. Pure but for the pinned files."""
+    name = (host or "").strip().lower().removeprefix("www.").strip(".")
+    known = _langs()
     return next((known[d] for d in suffixes_of(name) if d in known), None) if name else None
 
 

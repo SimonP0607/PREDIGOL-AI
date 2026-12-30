@@ -1,13 +1,14 @@
 /// <reference types="bun" />
 /**
- * UX-364: a piece of a screen comes when it is shown, once; and the charts' library is not in the download of a screen that opens
- * without a chart - it was in that of every match, club and player.
+ * UX-364: a piece of a screen comes when it is shown, once. And the charts' library is in no page of the reader (UX-573): it was in that of
+ * every match, club and player.
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
-import { bringAhead, onDemand } from "./onDemand";
+import { Suspense } from "react";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
+import { bringAhead, lazily, onDemand } from "./onDemand";
 
 const SRC = join(import.meta.dir, "..");
 
@@ -37,13 +38,44 @@ describe("a piece that comes when it is shown", () => {
     expect(asked).toBe(2);
     bringAhead(undefined);
   });
+
+  test("lost on the way once, it comes the second time and nothing is said (UX-576)", async () => {
+    let asked = 0;
+    const Piece = lazily(async () => {
+      asked += 1;
+      if (asked === 1) throw new TypeError("Failed to fetch dynamically imported module: /a.js");
+      return { default: Hello };
+    });
+    const page = await renderToReadableStream(
+      <Suspense fallback={null}>
+        <Piece name="Ana" />
+      </Suspense>,
+    );
+    await page.allReady;
+    expect(await new Response(page).text()).toContain("Ana");
+    expect(asked).toBe(2);
+  });
+
+  test("no piece is asked for once and no more: React's own `lazy` is used only here", () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const path = join(dir, f);
+        return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(f) ? [path] : [];
+      });
+    const bare = files(SRC)
+      .filter((f) => !/\.test\.tsx?$/.test(f))
+      .filter((f) => /\blazy\(/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(bare).toEqual(["lib/onDemand.tsx"]);
+  });
 });
 
-/** The files a module brings with it: its imports that are not types nor asked for later (`import()`). */
+/** The files a module brings: its imports that are not types, and the ones it asks for later (`import()`). */
 function bringsWith(path: string): string[] {
   const text = readFileSync(path, "utf8");
   const found = [
     ...text.matchAll(/^(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?"([^"]+)"/gm),
+    ...text.matchAll(/\bimport\("([^"]+)"\)/g),
   ];
   return found.map((m) => m[1] as string);
 }
@@ -62,7 +94,7 @@ function resolved(from: string, name: string): string | null {
   );
 }
 
-/** How a screen reaches a package through what it brings with it, or null. */
+/** How a screen reaches a package through what it brings, or null. */
 function reaches(start: string, pkg: string): string[] | null {
   const seen = new Map<string, string | null>([[start, null]]);
   const queue = [start];
@@ -84,37 +116,21 @@ function reaches(start: string, pkg: string): string[] | null {
   return null;
 }
 
-describe("the charts' library comes with a chart, not with the screen", () => {
-  const SCREENS = [
-    "home",
-    "live",
-    "matches.index",
-    "matches.$fixtureId",
-    "teams.index",
-    "teams.$teamId",
-    "nations.$teamId",
-    "players.$playerId",
-    "competitions.index",
-    "competitions.$competitionId",
-    "picks.index",
-    "picks.$pickId",
-    "my-picks",
-    "parlays",
-    "parlays_.history",
-    "odds.index",
-    "odds_.$fixtureId",
-    "news.index",
-    "profile.index",
-    "transparency.index",
-  ];
+describe("the charts' library is the console's (UX-573)", () => {
+  const ROUTES = readdirSync(join(SRC, "routes")).filter((f) => /\.tsx$/.test(f));
 
-  test.each(SCREENS)("%s", (screen) => {
-    expect(reaches(join(SRC, "routes", `${screen}.tsx`), "recharts")).toBeNull();
+  test("no page of the reader brings it, when it opens nor later", () => {
+    const pages = ROUTES.filter((f) => !f.startsWith("admin"));
+    expect(pages.length).toBeGreaterThan(40);
+    const found = pages.flatMap((f) => {
+      const way = reaches(join(SRC, "routes", f), "recharts");
+      return way ? [way.join(" → ")] : [];
+    });
+    expect(found).toEqual([]);
   });
 
-  test("the walk does find it where it is: the comparison of two clubs draws one from the start", () => {
-    const way = reaches(join(SRC, "routes", "compare.teams.tsx"), "recharts");
-    expect(way?.[0]).toBe("routes/compare.teams.tsx");
-    expect(way?.length).toBeGreaterThan(2);
+  test("the walk does find it where it is: a page of the console", () => {
+    const way = reaches(join(SRC, "routes", "admin.models.tsx"), "recharts");
+    expect(way?.[0]).toBe("routes/admin.models.tsx");
   });
 });

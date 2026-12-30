@@ -45,6 +45,8 @@ El modelo guarda las líneas de 4,5 a 18,5 córners y las casas piden de 1 a 22.
 
 ## Lo que sigue saliendo sin probabilidad
 
+*IA-624, el 28-dic, cierra la primera línea de esta tabla y la última, y parte de la segunda: `IA_624_UNA_SOLA_CUENTA_DE_GOLES.md`.*
+
 | Qué | Por qué | Cuándo |
 |---|---|---|
 | Más o menos de 1 gol de un equipo | Pasan la medida, pero les faltan entre 68 y 90 partidos para los 3.000 | Al volver a medir, el 30-dic |

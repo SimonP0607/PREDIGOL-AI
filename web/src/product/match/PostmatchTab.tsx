@@ -7,10 +7,11 @@
  * it judges; how what the reader saved ended, with its units; and the news published once it had started.
  * Facts only: the forecast is not re-written after the fact and a pick is never re-priced.
  */
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookmarkCheck, ChevronRight, Newspaper, Scale } from "lucide-react";
+import { lazily } from "@/lib/onDemand";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
@@ -40,7 +41,7 @@ import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen"
 import { Block } from "./ui";
 
 // only the admin sees them: a reader does not download them (UX-349)
-const Postmortems = lazy(() => import("./Postmortems").then((m) => ({ default: m.Postmortems })));
+const Postmortems = lazily(() => import("./Postmortems").then((m) => ({ default: m.Postmortems })));
 
 function sidesOf(ctx: MatchCtx): Sides {
   return { home: ctx.match.home.name, away: ctx.match.away.name };

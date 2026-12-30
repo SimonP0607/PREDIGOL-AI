@@ -20,7 +20,7 @@ import { WhyPickLink } from "@/product/picks/WhyPick";
 import { startedScore, type LinePick, type StartedMatchGroup } from "@/product/picks/started";
 import { EdgeWords } from "./EdgeWords";
 import { OddsPill, ProbCompare } from "./Bits";
-import { marketName, selectionLabel } from "./markets";
+import { marketName, selectionAlone } from "./markets";
 
 /** What it paid just before the match against what it was taken at, in words; null without that last reading. */
 export function closeText(p: Pick<LinePick, "odds_taken" | "near_close_odds">): string | null {
@@ -106,7 +106,7 @@ function StartedMatchCardBody({ group }: { group: StartedMatchGroup }) {
 function StartedLine({ pick }: { pick: LinePick }) {
   const [open, setOpen] = useState(false);
   const id = `started-${pick.pick_id}`;
-  const label = selectionLabel({
+  const label = selectionAlone({
     market_key: pick.market_key,
     selection: pick.selection,
     line: pick.line,
@@ -151,7 +151,7 @@ function StartedLine({ pick }: { pick: LinePick }) {
         <div id={id} className="space-y-3 px-4 pb-4 pt-1" data-testid="started-detail">
           <p className="text-overline text-muted-foreground">{marketName(pick.market_key)}</p>
           <ProbCompare model={pick.p_model} market={pick.p_market} />
-          <EdgeWords model={pick.p_model} market={pick.p_market} />
+          <EdgeWords pickId={pick.pick_id} model={pick.p_model} market={pick.p_market} />
           <p className="text-sm text-foreground-soft">
             {[
               t("picks.started.taken", {

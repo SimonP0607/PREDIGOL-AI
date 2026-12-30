@@ -163,7 +163,7 @@ SELECT fixture_id, min(fetched_at) AS first_at FROM core.fixture_lineups WHERE f
 
 EVENTS_SQL = """
 SELECT fixture_id, minute, extra_minute, team_side, event_type, detail, comments, player_name
-  FROM core.fixture_events WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, minute, seq
+  FROM core.fixture_events_sided WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, minute, seq
 """
 
 STATS_SQL = """

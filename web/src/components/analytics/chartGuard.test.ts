@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 /**
  * Plan PM, PM-10-06 (OP-16; FE-004): no NEW chart without its evidence level, its reading sentence and its accessibility review.
- * A file that draws a chart - it imports Recharts, the chart primitives of `components/analytics` or `components/ui/chart`, or uses
+ * A file that draws a chart - it imports Recharts, the frame of the reader's (`components/charts/Plot`), the primitives of
+ * `components/analytics` or `components/ui/chart`, or uses
  * `ChartCard`/`ChartContainer` - must draw it inside `EvidenceChart`, which requires the three. The charts that existed on
  * 20 Nov 2026 are listed below and keep working as they are; the list may only shrink (a piece moved to `EvidenceChart` leaves it).
  */
@@ -23,11 +24,12 @@ const BEFORE_PM_10_06 = [
 
 /** The building blocks themselves (they are what a chart is made of, not a chart a reader sees). */
 function isPrimitive(path: string): boolean {
-  return path.startsWith("components/analytics/") || path === "components/ui/chart.tsx";
+  return /^components\/(?:analytics|charts)\//.test(path) || path === "components/ui/chart.tsx";
 }
 
 const DRAWS_A_CHART = [
   /from\s+["']recharts["']/,
+  /from\s+["']@\/components\/charts\/Plot["']/,
   /from\s+["']@\/components\/analytics\/(?!evidence|EvidenceChart|readerReview|stats\/format|stats\/readText|stats\/howToRead)[^"']+["']/,
   /from\s+["']@\/components\/ui\/chart["']/,
   /<ChartCard\b/,

@@ -54,6 +54,7 @@ from typing import Any, Final, Literal
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.core import sided
 from fbi.people import sides
 
 VERSION: Final = "tactics-v1"
@@ -351,32 +352,33 @@ SELECT f.id, f.kickoff_at, (f.home_team_id = %(team)s) AS at_home,
 """The matches of the dossier's team blocks (``fbi.intel.dossier.MATCHES_SQL``): the same rows, so a profile and a block cite the same
 matches (a test holds them to it)."""
 
-EVENTS_SQL = """
+EVENTS_SQL = f"""
 SELECT e.fixture_id, e.minute, e.team_side, e.event_type, e.detail, e.comments
-  FROM core.fixture_events e
+  FROM {sided.as_of(sided.EVENTS, "at")} e
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.fetched_at <= %(at)s
  ORDER BY e.fixture_id, e.minute, e.extra_minute NULLS FIRST, e.seq
 """
 
-SHEETS_SQL = """
+SHEETS_SQL = f"""
 SELECT l.fixture_id, l.team_side, l.formation, l.coach_id, l.coach_name,
        array_agg(lp.provider_player_id ORDER BY lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters
-  FROM core.fixture_lineups l
-  LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
+  LEFT JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
  GROUP BY l.fixture_id, l.team_side, l.formation, l.coach_id, l.coach_name
 """
 
-CROSSED_SQL = """
+CROSSED_SQL = f"""
 SELECT l.fixture_id, l.team_side, count(*) AS men, count(*) FILTER (WHERE s.team_side <> l.team_side) AS apart
-  FROM core.fixture_lineup_players l
-  JOIN core.fixture_player_stats s ON s.fixture_id = l.fixture_id AND s.source = l.source AND s.provider_player_id = l.provider_player_id
+  FROM {sided.as_of(sided.PLAYERS, "at")} l
+  JOIN {sided.as_of(sided.STATISTICS, "at")} s ON s.fixture_id = l.fixture_id AND s.source = l.source AND s.provider_player_id = l.provider_player_id
  WHERE l.provider_player_id > 0 AND l.fixture_id = ANY(%(fixtures)s) AND s.fetched_at <= %(at)s
  GROUP BY l.fixture_id, l.team_side
 HAVING count(*) FILTER (WHERE s.team_side <> l.team_side) > 0
 """
 """The statistics of the same match that were fetched by ``at`` say which squad sheets are the other side's, by the rule of ``fbi.people.sides``
-(``sides-v1``; what ``sides-v2`` finds besides is in ``core.side_corrections``). A statistic fetched later was not known then."""
+(``sides-v1``). A statistic fetched later was not known then. The two lists are read with their sides as they could be known by ``at`` (IA-634): a sheet
+already put right by ``core.side_corrections`` is not crossed, and its formation and its eleven are read."""
 
 
 def _rows(conn: psycopg.Connection[Any], sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:

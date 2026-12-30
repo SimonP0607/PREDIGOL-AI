@@ -4,7 +4,10 @@ A handicap of corners asks how many more one side takes than the other. The fami
 go their own way: the side that dominates takes the corners the other does not, and a rough match has more cards for both. Taken as if they did,
 a difference of four corners or more was said less often than it happens (17.8 % and 20.3 %) and one of two cards more often (18.1 % and 15.7 %).
 
-How much the two go together is one number per count, measured on the matches already played (``fbi.market.reader_lines``: ``Gate.together``).
+How much the two go together is one number per count, measured on the matches already played (``fbi.market.reader_lines``: ``Gate.together``), and
+how much likelier than that both end with the same count is another (``Gate.level``). Who takes more is read off that same difference (IA-629), so it
+and the handicaps are one account: until then it was read off the two counts as if they went their own way, and of the cards it said a draw 1.5 points
+less often than it happens, which left every handicap of cards without a figure.
 The pair is Farlie, Gumbel and Morgenstern's:
 
     P(home = i, away = j) = h(i) a(j) (1 + t u(i) v(j))
@@ -49,8 +52,22 @@ def apart_and_together(home: Array, away: Array) -> tuple[Array, Array]:
     return _across(h, a), _across(h * middle(h), a * middle(a))
 
 
+def told(apart: Array, more: Array, together: float | Array = 0.0, level: float | Array = 0.0) -> Array:
+    """The difference as it is said: the two counts going together as ``together`` says and the same count of both ``exp(level)`` times as likely as
+    that makes it. One number of each for every match, or one per match."""
+    out = np.maximum(apart + np.reshape(np.asarray(together, dtype=np.float64), (-1, 1)) * more, 0.0)
+    out[:, out.shape[1] // 2] *= np.exp(np.asarray(level, dtype=np.float64))
+    return np.asarray(out / out.sum(axis=1, keepdims=True), dtype=np.float64)
+
+
+def result(margin: Array) -> tuple[Array, Array, Array]:
+    """Who takes more, one row per match: (the home side, the same, the visitors)."""
+    level = margin.shape[1] // 2
+    return margin[:, level + 1:].sum(axis=1), margin[:, level], margin[:, :level].sum(axis=1)
+
+
 def as_told(margin: Array, home: Array, draw: Array, away: Array) -> Array:
-    """The same difference saying who takes more as a reader is told it: each of the three parts - the home side's, level, the visitors' - scaled to
+    """The same difference saying who takes more as it is told elsewhere (a line the owner signed): each of the three parts - the home side's, level, the visitors' - scaled to
     its figure, one per match. A handicap of half a corner is then the very result of the corners."""
     level = margin.shape[1] // 2
     out = margin.copy()
@@ -59,4 +76,4 @@ def as_told(margin: Array, home: Array, draw: Array, away: Array) -> Array:
     return out
 
 
-__all__ = ["apart_and_together", "as_told", "middle"]
+__all__ = ["apart_and_together", "as_told", "middle", "result", "told"]

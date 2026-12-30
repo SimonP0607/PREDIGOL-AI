@@ -2,6 +2,7 @@
  * The Match Center's pure logic: phase, live state, best prices per line, in-play
  * prices, events, statistics, form and line-ups. No React here, so it can be tested.
  */
+import { LIVE_EVERY } from "@/lib/api/v1/every";
 import type { MarketQuote, MatchSummary } from "@/lib/api/v1/types";
 import type { PriceFreshness } from "@/lib/api/v1/types_product";
 import type {
@@ -22,6 +23,7 @@ import { intlTag, t } from "@/lib/i18n";
 import { fmtPct, toNumber } from "@/lib/i18n/format";
 import { MARKETS, selectionLabel } from "@/product/shared/markets";
 import { countryFromEnglish } from "@/product/matches/country";
+import { isQuarterLine } from "@/product/records/model";
 import { plainName } from "@/lib/plainName";
 
 export { matchRound, roundLabel } from "@/product/shared/rounds";
@@ -124,6 +126,16 @@ function byNewest(a: LiveState, b: LiveState): number {
 
 /** States observed before the ball is kicked: their "0-0" is no score. */
 const BEFORE_KICKOFF: ReadonlySet<string> = new Set(["NS", "TBD"]);
+
+/**
+ * When a match's detail is asked for again: in play, as often as the live board; in the last 75 minutes before kick-off,
+ * each minute, because the line-ups and the absences land then; once it is over, never.
+ */
+export function askAgainFor(group: string | undefined, toKickoff: number): number | false {
+  if (group === "live") return LIVE_EVERY;
+  if (group === "finished") return false;
+  return toKickoff < 75 * 60_000 ? 60_000 : 120_000;
+}
 
 /**
  * Minute and status from the newest observation; the score from the newest one that has it - never from a state
@@ -271,25 +283,25 @@ export interface MarketBoard {
   updatedAt: string | null;
 }
 
-function oddsOf(cell: { odds: string | null } | null): number | null {
-  return cell ? toNumber(cell.odds) : null;
+/** The row whose two prices are closest to each other, of the lines a parlay takes; of the quarter ones only when there is no other. */
+export function mostBalanced<R extends { line?: number | null }>(
+  rows: readonly R[],
+  prices: (row: R) => readonly [string | null | undefined, string | null | undefined],
+): number {
+  const gaps = rows.map((r) => {
+    const [a, b] = prices(r).map((odds) => toNumber(odds));
+    return a && b && a > 0 && b > 0 ? Math.abs(Math.log(a / b)) : Infinity;
+  });
+  const closest = (among: readonly number[]) =>
+    among.reduce((best, i) => (gaps[i]! < (gaps[best] ?? Infinity) ? i : best), -1);
+  const all = rows.map((_, i) => i);
+  const whole = closest(all.filter((i) => !isQuarterLine(rows[i]!.line)));
+  return whole >= 0 ? whole : closest(all);
 }
 
 /** The line whose two prices are closest to each other. */
 function balancedIndex<T extends { odds: string | null }>(rows: Array<PriceRow<T>>): number {
-  let best = -1;
-  let bestGap = Infinity;
-  rows.forEach((r, i) => {
-    const a = oddsOf(r.cells[0] ?? null);
-    const b = oddsOf(r.cells[1] ?? null);
-    if (a === null || b === null || a <= 0 || b <= 0) return;
-    const gap = Math.abs(Math.log(a / b));
-    if (gap < bestGap) {
-      bestGap = gap;
-      best = i;
-    }
-  });
-  return best;
+  return mostBalanced(rows, (r) => [r.cells[0]?.odds, r.cells[1]?.odds]);
 }
 
 /** Rows of a market: one row per line, the selections in their natural order. */

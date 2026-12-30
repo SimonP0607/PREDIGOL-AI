@@ -3,14 +3,17 @@
     python -m scripts.ia_scenarios read --league 239 --season 2026 [--at 2026-11-14T14:46:00Z] [--sims 2000] [--no-sim]
     python -m scripts.ia_scenarios compare --since 2026-11-14 --until 2026-11-21 [--league 71 --league 239] [--no-sim]
     python -m scripts.ia_scenarios replay --league 39 --season 2025
-    python -m scripts.ia_scenarios run                      # the worker's shadow step, by hand (only with FBI_SCENARIOS=shadow)
+    python -m scripts.ia_scenarios run [--max-memory-mib N]  # the worker's shadow step (only with FBI_SCENARIOS=shadow)
 
 ``read`` is a reading of a competition season at a moment (now by default); ``compare`` takes the packets of the matches that kicked
 off in the window (the newest one before each kick-off, the one the readers' chronicle used) and says, side by side, which of
 stakes-v5's statements the engine contradicts; ``replay`` replays a closed season day by day and holds every claim to the final table.
 These three open the database READ-ONLY. ``run`` writes, only to ``intel.scenario_readings`` (migration 0147, append-only), and only
-when ``FBI_SCENARIOS=shadow``. Nothing here calls a provider, a language model or a web page. Exit 0; 1 when a check fails (a
-contradiction inside a reading, a false claim in a replay); 2 when it cannot run.
+when ``FBI_SCENARIOS=shadow``. IA-639: the worker's scheduler starts it every hour (``apps.worker.scheduler._scenarios_shadow_now``) in this
+process of its own, with a cap of address space, a lower priority and the first place when the kernel has to end something, like the other
+processes the worker starts; each season is committed as it is read, and it says the peak of its memory (``memory_peak_mib``). Nothing here
+calls a provider, a language model or a web page. Exit 0; 1 when a check fails (a contradiction inside a reading, a false claim in a
+replay, a season that could not be read); 2 when it cannot run.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from fbi.competitions import scenario_compare as cmp
 from fbi.competitions import scenario_replay as rp
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from scripts.period_backfill import cap_memory, peak_mib
 
 OK, NO, CANNOT = 0, 1, 2
 
@@ -82,6 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="replay: read only the days before a last match of a table (IA-518: the one other match that decides)")
     ap.add_argument("--json", action="store_true", dest="as_json")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
+    ap.add_argument("--max-memory-mib", type=int, help="run: the cap of this process's address space, and a lower priority (the worker's)")
     return ap
 
 
@@ -187,10 +192,12 @@ def cmd_replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 def cmd_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if store.mode() != "shadow":
         return {"skipped": f"{store.SWITCH} is not 'shadow': nothing is written"}, OK
+    if args.max_memory_mib:
+        cap_memory(args.max_memory_mib)
     with _connect(args, write=True) as conn:
+        conn.autocommit = True  # each season is a transaction of its own (``run_shadow``): a step cut half-way keeps what it read
         report = store.run_shadow(conn, at=datetime.now(UTC), code_version=os.environ.get("FBI_CODE_VERSION"), sims=args.sims)
-        conn.commit()
-    return report, NO if report.get("errors") else OK
+    return {**report, "memory_peak_mib": peak_mib()}, NO if report.get("errors") else OK
 
 
 COMMANDS = {"read": cmd_read, "compare": cmd_compare, "replay": cmd_replay, "run": cmd_run}

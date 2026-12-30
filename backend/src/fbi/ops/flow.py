@@ -50,7 +50,7 @@ STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
     "value": ("decision_v2_shadow", "parlay_v6_shadow", "parlay_lab"),
     "intelligence": ("research_monitor", "research_v2", "eve_research", "last_news", "news_stories", "council_reduced_shadow", "source_credibility_shadow",
                      "chronicle_v4", "analysis_v1", "pick_explanations", "parlay_explanations", "chronicle_update", "chronicle_review", "chronicle_review_v2", "user_narrative", "lifecycle_shadow"),
-    "selection": ("pick_pipeline", "selection_eval_shadow"),
+    "selection": ("pick_pipeline", "pick_ideas", "selection_eval_shadow"),
     "publication": (),
     "settlement": ("pick_settlement", "selection_settle_shadow"),
     "learning": ("ai_learn", "intel_weekly", "research_v2_weekly", "stall_check"),

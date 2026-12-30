@@ -198,13 +198,7 @@ def test_0145_builds_nothing_then_the_search_finds_by_three_passes_and_goes_back
 
         # The plan reads the indexes, never the whole view (seqscan off so that a tiny table does not hide it).
         c.execute("SET enable_seqscan = off")
-        key = "atletico"
-        words_on, trigrams_on = repo.passes_for(key)
-        plan = "\n".join(r[0] for r in c.execute(
-            "EXPLAIN " + repo.ENTITIES_SQL, {"key": key, "prefix": repo.like_prefix(key), "words": words_on,
-                                             "trigrams": trigrams_on, "threshold": 0.6, "per_group": 8,
-                                             "pop_weight": repo.POPULARITY_WEIGHT, "leagues": [45], "names": ["Atlético Cup"],
-                                             "official": [True]}).fetchall())
+        plan = "\n".join(r[0] for r in c.execute("EXPLAIN " + repo.ENTITIES_SQL, repo.asked("atletico", 8, sheet=[(45, "Atlético Cup", True)])).fetchall())
         assert "search_entries_prefix" in plan and "search_entries_words" in plan and "search_entries_trgm" in plan
         assert "Seq Scan on search_entries" not in plan
         c.rollback()
@@ -275,9 +269,7 @@ def test_0198_a_refresh_writes_only_what_changed_and_a_short_query_reads_the_ind
             c.autocommit = False
             c.execute("SET LOCAL enable_seqscan = off")
             c.execute("SET LOCAL enable_bitmapscan = off")
-            plan = "\n".join(r[0] for r in c.execute("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) " + repo.ENTITIES_SQL, {
-                "key": "sa", "prefix": repo.like_prefix("sa"), "words": False, "trigrams": False, "threshold": 0.6, "per_group": 8,
-                "pop_weight": repo.POPULARITY_WEIGHT, "leagues": [], "names": [], "official": []}).fetchall())
+            plan = "\n".join(r[0] for r in c.execute("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) " + repo.ENTITIES_SQL, repo.asked("sa", 8)).fetchall())
             assert "Index Only Scan using search_entries_prefix" in plan and "Heap Fetches: 0" in plan, plan
             assert _groups(service.build(c, "sa"))["players"] == ["Saturnino Nuevo"]
             c.rollback()

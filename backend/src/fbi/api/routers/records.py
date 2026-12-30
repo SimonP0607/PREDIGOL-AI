@@ -32,7 +32,7 @@ from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import App
-from fbi.api.services import houses, mypicks, mypicks_sheet, records, xlsx
+from fbi.api.services import houses, idea_board, mypicks, mypicks_sheet, records, xlsx
 from fbi.api.services.market_probs import parlay_policy
 from fbi.api.services.pick_filter import FilterError, PickFilter
 from fbi.auth.roles import Permission
@@ -162,7 +162,8 @@ def save_my_pick(body: SavePickIn, principal: App) -> Envelope[dict[str, Any]]:
         with write_connection() as conn:
             saved = userdata.save_pick(
                 conn, user_id=principal.user_id, fixture_id=body.fixture_id, market_key=body.market_key,
-                selection=body.selection, line=body.line, at=now(), pick_id=body.pick_id, user_odds=body.user_odds,
+                selection=body.selection, line=body.line, at=now(), user_odds=body.user_odds,
+                pick_id=None if body.pick_id is None or idea_board.ours(body.pick_id) else body.pick_id,  # IA-635: kept as the selection it is
                 allow_shadow=principal.can(Permission.SHADOW_PREVIEW))
     except userdata.RecordError as exc:
         raise _refused(exc) from exc

@@ -353,7 +353,7 @@ def test_a_healthy_bucket_raises_no_alert_at_all(sb: Sandbox) -> None:
 
 
 def _errors_verdict(
-    sb: Sandbox, errors: int, deploy_ago: float | None, rollback: bool = False
+    sb: Sandbox, errors: int, deploy_ago: float | None, rollback: bool = False, torn: str = ""
 ) -> list[str]:
     text = SCRIPT.read_text(encoding="utf-8")
     block = text[text.index("# 11. What visitors got") : text.index("# 12. Disk forecast")]
@@ -365,7 +365,7 @@ def _errors_verdict(
     rows += [
         {"ts": now - 900, "status": 502, "request": {"uri": "/api/v1/old"}}
     ] * 40  # outside the window: never counted
-    access.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    access.write_text(torn + "\n".join(json.dumps(r) for r in rows) + "\n")
     sb.state.mkdir(parents=True, exist_ok=True)
     deploys = sb.state / "deploys.log"
     deploys.unlink(missing_ok=True)
@@ -389,6 +389,14 @@ def _errors_verdict(
     )
     assert result.returncode == 0, result.stdout + result.stderr
     return result.stdout.splitlines()
+
+
+@needs_tools
+@pytest.mark.parametrize("torn", ["\0" * 700, '{"ts": 1798579981.06, "sta' + "\0" * 40 + "\n"])
+def test_a_line_that_a_power_cut_broke_does_not_hide_the_errors_after_it(sb: Sandbox, torn: str) -> None:
+    """OPS-045: jq stopped at it, and the count was 0 for as long as the line was among the last 20,000."""
+    lines = _errors_verdict(sb, 26, None, torn=torn)
+    assert any("la página dio 2" in line for line in lines), lines
 
 
 ALERT_25 = "ALERT:   web.errors5xx SEV2 la página dio 25 errores en 5 minutos"

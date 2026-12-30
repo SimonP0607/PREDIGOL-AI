@@ -1,5 +1,6 @@
 {
   "selection": "Pick",
   "odds": "Cuota",
-  "ev": "Valor"
+  "ev": "Valor",
+  "probability": "Prob."
 }

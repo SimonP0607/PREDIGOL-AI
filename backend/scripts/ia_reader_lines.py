@@ -46,7 +46,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -54,7 +54,7 @@ from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import minimize, minimize_scalar
+from scipy.optimize import minimize
 
 from fbi.api.services import reader_lines as service
 from fbi.api.services.market_sheet import HALF_LADDERS
@@ -463,15 +463,16 @@ def count_rows(w: Walk, lines: Mapping[str, Sequence[float]], learnt: dict[str, 
     out: list[dict[str, Any]] = []
     for side, pmf, seen in (("", total, yh + ya), ("_HOME", home, yh), ("_AWAY", away, ya)):
         out += rows_of_lines(judge(ladder(f"{prefix}_OU{side}", ago, pmf, seen, lines["total" if not side else "side"])), seen)
-    win, draw = (home[:, 1:] * np.cumsum(away, axis=1)[:, :-1]).sum(1), (home * away).sum(1)
-    j = judge(Market(f"{prefix}_1X2", ago, *outcome({"Home": win, "Draw": draw, "Away": 1 - win - draw}, np.sign(yh - ya)), False))
-    out += rows_of_outcomes(j) + rows_of_a_result(j, double=f"{prefix}_DC", no_draw=None)
-    if f"{prefix}_AH" in service.COUNT_MARGINS:
-        difference = Difference(home, away, yh - ya, j)
+    if f"{prefix}_1X2" in service.COUNT_RESULTS:
+        difference = Difference(home, away, yh - ya, ago)
         t = difference.learn()
         out += rows_of_a_difference(prefix, difference, t)
         if learnt is not None:
             learnt[prefix] = t
+    else:
+        win, draw = (home[:, 1:] * np.cumsum(away, axis=1)[:, :-1]).sum(1), (home * away).sum(1)
+        j = judge(Market(f"{prefix}_1X2", ago, *outcome({"Home": win, "Draw": draw, "Away": 1 - win - draw}, np.sign(yh - ya)), False))
+        out += rows_of_outcomes(j) + rows_of_a_result(j, double=f"{prefix}_DC", no_draw=None)
     if prefix == "CORNERS":  # the only count our houses ask odd or even of, and price exactly
         out += rows_of_outcomes(judge(Market(f"{prefix}_OE", ago, {"Odd": total[:, 1::2].sum(1)}, {"Odd": ((yh + ya) % 2 == 1).astype(float)}, False), shape=False))
         out += _exactly(prefix, judge(ladder(f"{prefix}_OU", ago, total, yh + ya, lines["total"])), yh + ya)
@@ -482,61 +483,71 @@ DIFFERENCES: Final[Mapping[str, tuple[int, int]]] = {"CORNERS": (8, 6), "CARDS":
 """How far from nought the handicaps of corners and of cards are judged: the Asian one (its half lines) and the European one."""
 
 
+Pair = tuple[float, float]
+"""How much the counts of the two sides go together, and how much likelier than that makes it both end with the same count (``count_difference.told``)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Together:
-    """How much the counts of the two sides go together (``count_difference``), learnt from every match, and from the earlier and the later part of
-    them, which is what the other part is judged with."""
+    """The two numbers of a count, learnt from every match, and from the earlier and the later part of them, which is what the other part is judged
+    with."""
 
-    every: float
-    halves: tuple[float, float]
+    every: Pair
+    halves: tuple[Pair, Pair]
     gain: float
     error: float
 
-    def of(self, late: NDArray[np.bool_]) -> Array:
-        return np.where(late, self.halves[0], self.halves[1])
+    def of(self, late: NDArray[np.bool_]) -> tuple[Array, Array]:
+        return np.where(late, self.halves[0][0], self.halves[1][0]), np.where(late, self.halves[0][1], self.halves[1][1])
 
 
 class Difference:
-    """The difference between the counts of the two sides of many matches, who takes more being as it is said (``result``)."""
+    """The difference between the counts of the two sides of many matches."""
 
-    def __init__(self, home: Array, away: Array, margin: Array, result: Judged) -> None:
-        keep = result.keep
-        self.apart, self.more = count_difference.apart_and_together(home[keep], away[keep])
-        self.seen, self.ago, self.told = margin[keep], result.market.ago[keep], [result.q[k] for k in RESULTS]
+    def __init__(self, home: Array, away: Array, margin: Array, ago: Array) -> None:
+        self.apart, self.more = count_difference.apart_and_together(home, away)
+        self.seen, self.ago = margin, ago
         self.late = self.ago <= float(np.median(self.ago))
         self.level = self.apart.shape[1] // 2
 
-    def said(self, t: float | Array) -> Array:
+    def said(self, together: float | Array, level: float | Array) -> Array:
         """What is said of every difference, one match per row."""
-        return count_difference.as_told(self.apart + np.reshape(np.asarray(t, dtype=float), (-1, 1)) * self.more, *self.told)
+        return count_difference.told(self.apart, self.more, together, level)
 
-    def own(self, t: float | Array) -> Array:
+    def own(self, together: float | Array, level: float | Array) -> Array:
         """What is said of the difference each match ended with."""
-        return self.said(t)[np.arange(self.seen.size), self.seen.astype(int) + self.level]
+        return self.said(together, level)[np.arange(self.seen.size), self.seen.astype(int) + self.level]
 
-    def fit(self, keep: NDArray[np.bool_]) -> float:
-        """The number at which the differences of the matches of ``keep`` are the likeliest."""
-        found = minimize_scalar(lambda t: -float(np.log(clipped(self.own(float(t))[keep])).mean()), bounds=(-1.0, 1.0), method="bounded",
-                                options={"xatol": 1e-3})
-        return round(float(found.x), 3)
+    def fit(self, keep: NDArray[np.bool_]) -> Pair:
+        """The two numbers at which the differences of the matches of ``keep`` are the likeliest."""
+        def loss(x: Array) -> float:
+            return -float(np.log(clipped(self.own(float(np.clip(x[0], -1.0, 1.0)), float(x[1]))[keep])).mean())
+
+        found = minimize(loss, np.zeros(2), method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-8, "maxiter": 200})
+        return round(float(np.clip(found.x[0], -1.0, 1.0)), 3), round(float(found.x[1]), 3)
 
     def learn(self) -> Together:
         halves = (self.fit(~self.late), self.fit(self.late))
-        better = np.log(clipped(self.own(np.where(self.late, *halves)))) - np.log(clipped(self.own(0.0)))
-        return Together(self.fit(np.ones(self.seen.size, dtype=bool)), halves, float(better.mean()), float(better.std() / math.sqrt(better.size)))
+        found = Together(self.fit(np.ones(self.seen.size, dtype=bool)), halves, 0.0, 0.0)
+        better = np.log(clipped(self.own(*found.of(self.late)))) - np.log(clipped(self.own(0.0, 0.0)))
+        return replace(found, gain=float(better.mean()), error=float(better.std() / math.sqrt(better.size)))
 
 
 def rows_of_a_difference(prefix: str, difference: Difference, together: Together) -> list[dict[str, Any]]:
-    """The handicaps of a count, each part of the matches judged with what the other part taught."""
+    """Who takes more of a count and, of the corners and the cards, its handicaps: each part of the matches judged with what the other part taught."""
+    print(f"{prefix}: the two sides go together {together.every[0]:+.3f} and the same count of both {together.every[1]:+.3f}, from each part {together.halves}: "
+          f"{1000 * together.gain:+.2f} thousandths a match, error {1000 * together.error:.2f}", file=sys.stderr)
+    seen, ago, said = difference.seen, difference.ago, difference.said(*together.of(difference.late))
+    who = judge(Market(f"{prefix}_1X2", ago, *outcome(dict(zip(RESULTS, count_difference.result(said), strict=True)), np.sign(seen)), False), shape=False)
+    out = rows_of_outcomes(who) + rows_of_a_result(who, double=f"{prefix}_DC", no_draw=None)
+    if f"{prefix}_AH" not in service.COUNT_MARGINS:
+        return out
     asian, european = DIFFERENCES[prefix]
-    print(f"{prefix}: the two sides go together {together.every:+.3f}, from each part {together.halves}: {1000 * together.gain:+.2f} thousandths a "
-          f"match, error {1000 * together.error:.2f}", file=sys.stderr)
-    seen, ago = difference.seen, difference.ago
-    left = np.cumsum(difference.said(together.of(difference.late))[:, ::-1], axis=1)[:, ::-1]
+    left = np.cumsum(said[:, ::-1], axis=1)[:, ::-1]
     over = {d - difference.level - 0.5: left[:, d] for d in range(left.shape[1])}
     half = [x + 0.5 for x in range(-asian - 1, asian + 1)]
     m = Market(f"{prefix}_AH", ago, {x: over[x] for x in half}, {x: (seen > x).astype(float) for x in half}, True)
-    return (rows_of_lines(judge(m, shape=False), seen, sign=-1, name="Home")
+    return (out + rows_of_lines(judge(m, shape=False), seen, sign=-1, name="Home")
             + _european(f"{prefix}_EH", over, seen, ago, [x for x in range(-european, european + 1) if x]))
 
 
@@ -576,12 +587,13 @@ def count_half_rows(w: Walk, halves: Mapping[int, tuple[int, int, int, int]]) ->
 
 # -- the goals of the whole match ----------------------------------------------------------------------------------------------------------------
 
-STATED: Final = tuple((m, s, line) for m, selections, line in sm.STATED_MARKETS for s in selections)
+STATED: Final = tuple((m, s, line) for m, selections, line in service.SAID for s in selections)
+"""The figures of a calibrated forecast its goals are read off."""
 
 
 def _nearest(figures: Mapping[str, float]) -> tuple[float, float, float] | None:
     """The parameters of the matrix nearest to one calibrated forecast."""
-    found = sm.nearest({(m, s, line): figures[f"{m}|{s}"] for m, s, line in STATED})
+    found = sm.nearest({(m, s, line): figures[f"{m}|{s}"] for m, s, line in STATED}, markets=service.SAID)
     return None if found is None or found.params.rho is None else (found.params.lam_home, found.params.lam_away, found.params.rho)
 
 
@@ -631,19 +643,19 @@ EVERY_SCORE: Final = "every score of "
 """What the distribution over the scores of a period is kept under, beside the ones that are measured one by one."""
 
 
-def _whole(asked: tuple[Mapping[str, float], tuple[float, float], float]) -> Said | None:
+def _whole(asked: tuple[Mapping[str, float], tuple[float, float], sm.Split]) -> Said | None:
     """What is said of a match with this calibrated forecast."""
-    figures, home_by, share = asked
-    w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, share=share)
+    figures, home_by, split = asked
+    w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, split=split)
     return None if w is None else {**_read(w), **{EVERY_SCORE + period: w.part(period).score.p.ravel().tolist() for period in PERIODS}}
 
 
-def _known(home: int, away: int, share: float) -> Said:
+def _known(home: int, away: int, split: sm.Split) -> Said:
     """What is said of the halves of a match whose final score is known: only how its goals fall in them is left to say."""
     size = max(home, away, 1) + 1
     p = np.zeros((size, size))
     p[home, away] = 1.0
-    return _read(service.WholeMatch(service.Goals.of(sm.from_array(p)), share, AT))
+    return _read(service.WholeMatch(service.Goals.of(sm.from_array(p)), split, AT))
 
 
 class Scores:
@@ -661,8 +673,8 @@ class Scores:
         self.member[np.arange(size * size), self.group] = 1.0
         self.flat = matrices.reshape(self.n, -1)
         cell = np.arange(12)
-        self.parts = ((cell % 3, 3), (cell // 3 % 2, 2), (cell // 6, 2))
-        self.targets = [np.array([[f[f"{m}|{s}"] for s in selections] for f in figures]) for m, selections, _ in sm.STATED_MARKETS]
+        self.parts = [{"1X2": (cell % 3, 3), "OU": (cell // 3 % 2, 2)}[m] for m, _, _ in service.SAID]
+        self.targets = [np.array([[f[f"{m}|{s}"] for s in selections] for f in figures]) for m, selections, _ in service.SAID]
         self.targets = [t / t.sum(axis=1, keepdims=True) for t in self.targets]
         self.seen = np.minimum(home, size - 1).astype(int) * size + np.minimum(away, size - 1).astype(int)
 
@@ -711,23 +723,55 @@ def home_wins(scores: Scores, late: NDArray[np.bool_]) -> HomeWins:
     return HomeWins(scores.fit(np.ones(scores.n, dtype=bool)), halves, float(better.mean()), float(better.std() / math.sqrt(scores.n)))
 
 
-def first_half_share(first: Mapping[int, Match], second: Mapping[int, Match], *, before: datetime | None = None) -> float:
-    """The part of the goals that falls in the first half, over every match with its half-time score."""
-    pairs = [(first[f], second[f]) for f in first if f in second and (before is None or first[f].kickoff_at < before)]
-    early = sum(a.home + a.away for a, _ in pairs)
-    return early / (early + sum(b.home + b.away for _, b in pairs))
+SPLIT_RIDGE: Final = 100.0
+"""What holds the halves to «each goal on its own» when there is little to learn from: nothing beside a few thousand matches."""
+
+
+def fall(first: Mapping[int, Match], second: Mapping[int, Match], *, before: datetime | None = None) -> sm.Split:
+    """How the goals of a match fall in its halves (``score_matrix.Split``), over every match with its half-time score: the six numbers at which the
+    half times are the likeliest, given how each match ended. Each of them multiplies something that is counted (``ways``), so the likeliest are
+    the ones that say each count as often as it was seen, and there is one such set."""
+    seen: dict[tuple[int, int], Array] = {}
+    for f, one in first.items():
+        if f in second and (before is None or one.kickoff_at < before):
+            end = (int(one.home + second[f].home), int(one.away + second[f].away))
+            seen.setdefault(end, np.zeros((end[0] + 1, end[1] + 1)))[int(one.home), int(one.away)] += 1
+    names = [f.name for f in fields(sm.Split)][1:]
+    alone = math.log(rl.FIRST_HALF / (1.0 - rl.FIRST_HALF))
+    ways: list[tuple[Array, Array, Array]] = []
+    for (h, a), times in seen.items():
+        i, j = (np.asarray(x) for x in np.indices(times.shape))
+        own = np.array([[math.lgamma(h + 1) - math.lgamma(x + 1) - math.lgamma(h - x + 1) + math.lgamma(a + 1) - math.lgamma(y + 1) - math.lgamma(a - y + 1)
+                         for y in range(a + 1)] for x in range(h + 1)])
+        counted = sm.at_half_time(i, j, np.full_like(i, h), np.full_like(i, a))
+        ways.append((own.ravel(), np.stack([(i + j).astype(float), *(counted[name] for name in names)], axis=-1).reshape(-1, 1 + len(names)), times.ravel()))
+    matches = max(sum(float(t.sum()) for _, _, t in ways), 1.0)
+    start = np.array([alone, *(0.0 for _ in names)])
+
+    def loss(x: Array) -> tuple[float, Array]:
+        out, slope = 0.5 * SPLIT_RIDGE * float(((x - start) ** 2).sum()), SPLIT_RIDGE * (x - start)
+        for own, counted, times in ways:
+            told = own + counted @ x
+            total = float(np.logaddexp.reduce(told))
+            out -= float(times @ told) - float(times.sum()) * total
+            slope = slope - counted.T @ (times - times.sum() * np.exp(told - total))
+        return out / matches, slope / matches
+
+    found = minimize(loss, start, jac=True, method="BFGS", options={"gtol": 1e-8})
+    return sm.Split(round(1.0 / (1.0 + math.exp(-float(found.x[0]))), 4), **{name: round(float(x), 4) for name, x in zip(names, found.x[1:], strict=True)})
 
 
 def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapping[int, Match]], *, days: int = 31 * MONTHS,
               workers: int = 2) -> tuple[list[dict[str, Any]], HomeWins]:
     """The goals of the match and of its halves as they are read off the last calibrated forecast before kick-off: totals, each side's,
     handicaps, the result and what is made of it, both teams to score, odd or even, half time / full time and the half with more goals. The home
-    side's wins of each part of the matches are told apart with what the other part taught, and the share of the first half is the one of
-    the matches played before the window. A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
+    side's wins of each part of the matches are told apart with what the other part taught, and the goals fall in the halves as in the matches played
+    before the window (``fall``). A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
     final score known, on every match of the ``days`` of the window."""
-    kept = [d for d in read_lines(path) if len(d["p"]) == len(STATED) and all(c.endswith(":CALIBRATED") for c in d["cal"])]
+    kept = [d for d in read_lines(path) if all(f"{m}|{s}" in d["p"] for m, s, _ in STATED) and all(
+        f"{m}:CALIBRATED" in d["cal"] and f"{m}:UNCALIBRATED" not in d["cal"] for m, _, _ in service.SAID)]
     since = min(end - timedelta(days=days), min(datetime.fromisoformat(d["k"]) for d in kept))
-    share = first_half_share(*halves, before=since)
+    split = fall(*halves, before=since)
     with ProcessPoolExecutor(workers) as pool:
         near = list(pool.map(_nearest, [d["p"] for d in kept], chunksize=50))
         use = [(d, n) for d, n in zip(kept, near, strict=True) if n is not None]
@@ -735,24 +779,24 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
         yh, ya = np.array([float(d["h"]) for d, _ in use]), np.array([float(d["a"]) for d, _ in use])
         late = ago <= float(np.median(ago))
         wins = home_wins(Scores(np.array([sm.build(sm.Params(*n)).p for _, n in use]), [d["p"] for d, _ in use], yh, ya), late)
-        found = list(pool.map(_whole, [(d["p"], wins.of(bool(x)), share) for (d, _), x in zip(use, late, strict=True)], chunksize=50))
+        found = list(pool.map(_whole, [(d["p"], wins.of(bool(x)), split) for (d, _), x in zip(use, late, strict=True)], chunksize=50))
     said = [w for w in found if w is not None]
     if len(said) != len(use):
         raise SystemExit("a forecast with a matrix near it has no distribution that says it")
     ids = [int(d["f"]) for d, _ in use]
     known = [i for i, f in enumerate(ids) if f in halves[0] and f in halves[1]]
     played = [f for f in halves[0] if f in halves[1] and since <= halves[0][f].kickoff_at <= end]
-    print(f"the goals: {len(kept)} matches with the three markets calibrated, {len(use)} with a score matrix near them; the home side by two and by "
+    print(f"the goals: {len(kept)} matches with the result and the total calibrated, {len(use)} with a score matrix near them; the home side by two and by "
           f"three or more {wins.every}, from each part {wins.halves}: {1000 * wins.gain:+.2f} thousandths a match, error {1000 * wins.error:.2f}; the "
-          f"first half takes {share:.4f} of the goals, seen on its own in {len(played)} matches", file=sys.stderr)
+          f"halves as {split}, seen on their own in {len(played)} matches", file=sys.stderr)
     of_the_match = _rows_of_goals("FT", said, (yh, ya), ago)
     finals = [(halves[0][f].home + halves[1][f].home, halves[0][f].away + halves[1][f].away) for f in played]
-    by_score = {k: _known(*k, share) for k in set(finals)}
-    split = [by_score[k] for k in finals]
+    by_score = {k: _known(*k, split) for k in set(finals)}
+    once_known = [by_score[k] for k in finals]
     when = np.array([(end - halves[0][f].kickoff_at) / timedelta(days=1) for f in played])
     of_the_halves = _rows_of_halves([said[i] for i in known], _scores_of([ids[i] for i in known], halves), ago[known])
     with _nothing_at_the_ends():
-        alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(split, _scores_of(played, halves), when)}
+        alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(once_known, _scores_of(played, halves), when)}
     for r in of_the_halves:
         for s, m in r["selections"].items():
             m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b")}
@@ -766,8 +810,8 @@ def _scores_of(ids: Sequence[int], halves: tuple[Mapping[int, Match], Mapping[in
 
 
 def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ago: Array) -> list[dict[str, Any]]:
-    """Every market of the goals of the match, or of one half. The result, over 2.5 and both teams to score of the MATCH are the forecast's own
-    figures: they are measured where it is calibrated, not here."""
+    """Every market of the goals of the match, or of one half. The result and over 2.5 of the MATCH are the forecast's own figures: they are measured
+    where it is calibrated, not here."""
     (h, a), suffix = y, "" if period == "FT" else f"_{period}"
     figures = {k: np.array([w[k + suffix] for w in said]) for k in (*SIDES, "1X2", "BTTS", "OE")}
     out: list[dict[str, Any]] = []
@@ -777,10 +821,9 @@ def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ag
         out += rows_of_lines(judge(m, shape=False), seen, sign=-1 if unit == "AH" else 1, name="Home" if unit == "AH" else "Over")
     j = judge(Market("1X2" + suffix, ago, *outcome({k: figures["1X2"][:, i] for i, k in enumerate(RESULTS)}, np.sign(h - a)), False), shape=False)
     out += rows_of_a_result(j, double="DC" + suffix, no_draw="DNB" + suffix)
-    yes_or_no = [("OE", "Odd", (h + a) % 2 == 1)]
+    yes_or_no = [("OE", "Odd", (h + a) % 2 == 1), ("BTTS", "Yes", (h > 0) & (a > 0))]
     if period != "FT":
         out += rows_of_outcomes(j)
-        yes_or_no.append(("BTTS", "Yes", (h > 0) & (a > 0)))
     for unit, name, hit in yes_or_no:
         out += rows_of_outcomes(judge(Market(unit + suffix, ago, {name: figures[unit][:, 0]}, {name: hit.astype(float)}, False), shape=False))
     for side, seen in (("HOME", h), ("AWAY", a)) if period == "FT" else ():
@@ -914,11 +957,11 @@ def measure(args: argparse.Namespace) -> int:
         if path:
             rows += count_half_rows(walks[name], read_halves(Path(path)))
     window = walks["corners_ft"].window
-    wins, share = None, rl.FIRST_HALF
+    wins, split = None, service.EACH_GOAL_ALONE
     if args.forecasts:
         first, second = ({m.fixture_id: m for ms in cli.read_csv(Path(p)).values() for m in ms} for p in args.halves)
         goals, wins = goal_rows(Path(args.forecasts), window.end, (first, second))
-        rows, share = rows + goals, first_half_share(first, second)
+        rows, split = rows + goals, fall(first, second)
     rows.sort(key=lambda r: (r["unit"], r["line"]))
     if len({(r["unit"], r["line"]) for r in rows}) != len(rows):
         raise SystemExit("a line was measured twice")
@@ -926,8 +969,10 @@ def measure(args: argparse.Namespace) -> int:
     body = {"version": rl.VERSION, "measured_at": args.measured_at or datetime.now(UTC).isoformat(timespec="minutes"),
             "window": [window.start.isoformat(), window.end.isoformat()], "recent_days": RECENT_DAYS, "shape_days": SHAPE_DAYS,
             "limits": dict(rl.LIMITS), "home_by": list(wins.every) if wins is not None else [0.0, 0.0],
-            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4),
-            "together": {count: t.every for count, t in learnt.items()}, "together_parts": {count: list(t.halves) for count, t in learnt.items()},
+            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None,
+            "first_half": split.share, "halves": {name: x for name, x in asdict(split).items() if name != "share"},
+            "together": {count: t.every[0] for count, t in learnt.items()}, "level": {count: t.every[1] for count, t in learnt.items()},
+            "together_parts": {count: [list(x) for x in t.halves] for count, t in learnt.items()},
             "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])],
             "ends": ends, "lines": rows}
     gate = rl.parse(body)

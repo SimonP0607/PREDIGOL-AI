@@ -134,53 +134,55 @@ function ScoreGrid({
   };
   return (
     <div className="grid grid-cols-3 gap-x-2" data-testid="score-grid">
-      {scoreColumns(view).map(({ side, scores }) => (
-        // the heads take the height of the tallest, so the three lists start together
-        <div key={side} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1.5">
-          <h4 className="self-end break-words text-caption font-medium leading-tight text-muted-foreground">
-            {head[side]}
-          </h4>
-          <ul className="m-0 flex flex-col gap-1.5 p-0">
-            {scores.slice(0, all ? scores.length : FEW_SCORES).map(({ at, column }) => {
-              const price = row?.cells[at] ?? null;
-              const prob = probs(column.selection, null);
-              return (
-                <li
-                  key={column.selection}
-                  className="flex min-h-11 list-none flex-wrap items-center justify-between gap-x-1 rounded-lg border border-border bg-elevated/40 px-2 py-1"
-                >
-                  <span className="flex flex-col leading-tight">
-                    <span className="numeric whitespace-nowrap text-sm font-semibold">
-                      {column.label}
+      {scoreColumns(view, (selection) => probs(selection, null)?.pct ?? null).map(
+        ({ side, scores }) => (
+          // the heads take the height of the tallest, so the three lists start together
+          <div key={side} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1.5">
+            <h4 className="self-end break-words text-caption font-medium leading-tight text-muted-foreground">
+              {head[side]}
+            </h4>
+            <ul className="m-0 flex flex-col gap-1.5 p-0">
+              {scores.slice(0, all ? scores.length : FEW_SCORES).map(({ at, column }) => {
+                const price = row?.cells[at] ?? null;
+                const prob = probs(column.selection, null);
+                return (
+                  <li
+                    key={column.selection}
+                    className="flex min-h-11 list-none flex-wrap items-center justify-between gap-x-1 rounded-lg border border-border bg-elevated/40 px-2 py-1"
+                  >
+                    <span className="flex flex-col leading-tight">
+                      <span className="numeric whitespace-nowrap text-sm font-semibold">
+                        {column.label}
+                      </span>
+                      {prob ? (
+                        <span
+                          className="numeric whitespace-nowrap text-micro text-subtle-foreground"
+                          data-testid="row-prob"
+                        >
+                          <span className="sr-only">{t("match.prices.probLabel")}: </span>
+                          {probText(prob.pct)}
+                          {prob.preliminary ? "*" : ""}
+                        </span>
+                      ) : null}
                     </span>
-                    {prob ? (
-                      <span
-                        className="numeric whitespace-nowrap text-micro text-subtle-foreground"
-                        data-testid="row-prob"
-                      >
-                        <span className="sr-only">{t("match.prices.probLabel")}: </span>
-                        {probText(prob.pct)}
-                        {prob.preliminary ? "*" : ""}
-                      </span>
-                    ) : null}
-                  </span>
-                  {price ? (
-                    choose ? (
-                      <SelectablePrice sel={choose(price)} />
+                    {price ? (
+                      choose ? (
+                        <SelectablePrice sel={choose(price)} />
+                      ) : (
+                        <span className="numeric whitespace-nowrap text-sm font-bold">
+                          {formatOdds(price.odds)}
+                        </span>
+                      )
                     ) : (
-                      <span className="numeric whitespace-nowrap text-sm font-bold">
-                        {formatOdds(price.odds)}
-                      </span>
-                    )
-                  ) : (
-                    <span className="numeric text-sm text-subtle-foreground">—</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+                      <span className="numeric text-sm text-subtle-foreground">—</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ),
+      )}
     </div>
   );
 }

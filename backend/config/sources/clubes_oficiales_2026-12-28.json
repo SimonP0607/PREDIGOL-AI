@@ -1,0 +1,246 @@
+{
+ "format": "predigol-club-sites/1",
+ "list": "clubes_oficiales",
+ "lot": 2,
+ "reviewed": "2026-12-28",
+ "decision": "Si añadir todas estas fuentes y entre mas mejor (dueño, 26-dic-2026)",
+ "proofs": "two references that are not the site's own page: an encyclopedia, a news agency or a register of clubs, and the official website Wikidata gives or a second register",
+ "count": 12,
+ "sites": [
+  {
+   "domain": "brackleytownfc.com",
+   "clubs": [
+    "Brackley Town"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Brackley_Town_F.C.",
+     "says": "Club de Brackley, en la National League North; da brackleytownfc.com como web oficial."
+    },
+    {
+     "kind": "reference",
+     "url": "https://www.footballwebpages.co.uk/brackley-town/club-information",
+     "says": "La ficha del club da www.brackleytownfc.com como web oficial"
+    }
+   ]
+  },
+  {
+   "domain": "cray-wanderers.com",
+   "clubs": [
+    "Cray Wanderers"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Cray_Wanderers_F.C.",
+     "says": "Club de Chislehurst, en la Isthmian Premier Division; da cray-wanderers.com como web oficial."
+    },
+    {
+     "kind": "reference",
+     "url": "https://www.footballwebpages.co.uk/cray-wanderers/club-information",
+     "says": "La ficha del club da www.cray-wanderers.com como web oficial"
+    }
+   ]
+  },
+  {
+   "domain": "folkestoneinvictafc.co.uk",
+   "clubs": [
+    "Folkestone Invicta"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://www.footballwebpages.co.uk/folkestone-invicta/club-information",
+     "says": "La ficha del club en Football Web Pages da folkestoneinvictafc.co.uk como web oficial."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q5212680",
+     "says": "https://www.folkestoneinvictafc.co.uk/"
+    }
+   ]
+  },
+  {
+   "domain": "horshamfc.co.uk",
+   "clubs": [
+    "Horsham"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Horsham_F.C.",
+     "says": "Club de West Sussex, en la National League South; da horshamfc.co.uk como web oficial."
+    },
+    {
+     "kind": "reference",
+     "url": "https://www.footballwebpages.co.uk/horsham/club-information",
+     "says": "La ficha del club da www.horshamfc.co.uk como web oficial"
+    }
+   ]
+  },
+  {
+   "domain": "ileague.id",
+   "clubs": [
+    "I.League"
+   ],
+   "country": "ID",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://jogja.antaranews.com/berita/753661/rebranding-lib-luncurkan-ileague-wajah-baru-operator-sepak-bola",
+     "says": "La agencia ANTARA: PT Liga Indonesia Baru, que organiza la Super League y la Championship, pasa a llamarse ILeague."
+    },
+    {
+     "kind": "reference",
+     "url": "https://www.antaranews.com/berita/5320978/ileague-rilis-panduan-praktis-untuk-pemain-dan-pelatih-super-league",
+     "says": "La agencia ANTARA da https://ileague.id como web oficial de I.League"
+    }
+   ],
+   "tier": "competition"
+  },
+  {
+   "domain": "isthmian.co.uk",
+   "clubs": [
+    "Isthmian League"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Isthmian_League",
+     "says": "Liga regional inglesa de los niveles 7 y 8; da isthmian.co.uk como web oficial."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q18571",
+     "says": "https://www.isthmian.co.uk/"
+    }
+   ],
+   "tier": "competition"
+  },
+  {
+   "domain": "lewesfc.com",
+   "clubs": [
+    "Lewes"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Lewes_F.C.",
+     "says": "Club de East Sussex, en la Isthmian Premier Division; da lewesfc.com como web oficial."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q1927145",
+     "says": "https://lewesfc.com/"
+    }
+   ]
+  },
+  {
+   "domain": "maidstoneunited.co.uk",
+   "clubs": [
+    "Maidstone United",
+    "Maidstone Utd"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Maidstone_United_F.C.",
+     "says": "Club de Kent, en la National League South; da maidstoneunited.co.uk como web oficial."
+    },
+    {
+     "kind": "reference",
+     "url": "https://www.footballwebpages.co.uk/maidstone-united/club-information",
+     "says": "La ficha del club da www.maidstoneunited.co.uk como web oficial"
+    }
+   ]
+  },
+  {
+   "domain": "rayados.com",
+   "clubs": [
+    "Monterrey",
+    "Rayados"
+   ],
+   "country": "MX",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/C.F._Monterrey",
+     "says": "Club de la Liga MX; da rayados.com como web oficial."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q768253",
+     "says": "https://www.rayados.com/"
+    }
+   ]
+  },
+  {
+   "domain": "southendunited.co.uk",
+   "clubs": [
+    "Southend United",
+    "Southend"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Southend_United_F.C.",
+     "says": "Club de Essex, en la National League; da southendunited.co.uk como web oficial."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q48951",
+     "says": "https://www.southendunited.co.uk/"
+    }
+   ]
+  },
+  {
+   "domain": "southern-football-league.co.uk",
+   "clubs": [
+    "Southern Football League"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Southern_Football_League",
+     "says": "Liga inglesa de los niveles 7 y 8; cita páginas de este dominio para la historia y las noticias de la propia liga."
+    },
+    {
+     "kind": "wikidata",
+     "item": "Q18573",
+     "says": "http://www.southern-football-league.co.uk/"
+    }
+   ],
+   "tier": "competition"
+  },
+  {
+   "domain": "thenpl.co.uk",
+   "clubs": [
+    "Northern Premier League"
+   ],
+   "country": "GB",
+   "proofs": [
+    {
+     "kind": "reference",
+     "url": "https://en.wikipedia.org/wiki/Northern_Premier_League",
+     "says": "Liga inglesa de los niveles 7 y 8, fundada en 1968; da thenpl.co.uk como web oficial."
+    },
+    {
+     "kind": "reference",
+     "url": "https://capellisport.com/blogs/news/northern-premier-league",
+     "says": "El socio técnico oficial de la liga da thenpl.co.uk"
+    }
+   ],
+   "tier": "competition"
+  }
+ ]
+}

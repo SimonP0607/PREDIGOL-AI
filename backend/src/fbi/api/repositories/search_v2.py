@@ -15,6 +15,8 @@ the kind of name - official < full/short < code/nickname < transliteration/local
 the shorter label. In ``national_teams`` the senior team comes first (C-10 1.1, AP-B07): an age-group or women's team
 (« U21», « W» in the provider's name) goes after every senior hit unless the query itself asks for one (``sub 21``, ``u21``,
 ``femenina``, ``women``…).
+In ``teams``, for a reader whose country is known (``own``: C-10 1.2, IA-638), a team of its first division called so goes before the ones of other countries, by the
+rule of the bot of Telegram (``fbi.core.own_country``): in Colombia «nacional» is Atlético Nacional. The others, and every answer without a country, keep their order.
 Everything is parametrised; the query is normalised in SQL by the same function the index was built with, so the two can
 never disagree.
 """
@@ -22,9 +24,10 @@ never disagree.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Final
+from typing import Any, Final
 
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
+from fbi.core import own_country
 
 TRIGRAM_THRESHOLD: Final = 0.6
 """The initial threshold of pass 3 (plan AD-I02: 0.6, to be calibrated with the bank of labelled queries). It is also
@@ -94,7 +97,7 @@ hits AS (
      CROSS JOIN LATERAL (SELECT i.* FROM core.search_entries i WHERE i.kind = 'competition' AND i.entity_id = n.entity_id LIMIT 1) e
 ),
 scored AS (
-    SELECT h.*,
+    SELECT h.*, position(' ' || q.key || ' ' IN ' ' || h.name_key || ' ') > 0 AS whole,
            (CASE h.pass WHEN 0 THEN 1.0 WHEN 1 THEN 0.9 ELSE 0.85 * h.score END)
            + CASE WHEN h.name_key = q.key THEN 0.15
                   WHEN position(' ' || q.key || ' ' IN ' ' || h.name_key || ' ') > 0 THEN 0.1 ELSE 0 END
@@ -106,13 +109,20 @@ best AS (
       FROM scored
      ORDER BY kind, entity_id, quality DESC, matched_name
 ),
+own AS (
+    SELECT b.entity_id
+      FROM best b JOIN core.teams t ON t.id = b.entity_id
+     WHERE cardinality(%(own)s::text[]) > 0 AND b.kind = 'team' AND b.whole AND b.label !~ ' (W|U[0-9][0-9]|B|II|III)$' AND core.search_key(t.country) = ANY(%(own)s::text[])
+       AND (SELECT true FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+             WHERE f.home_team_id = t.id AND f.kickoff_at > now() - %(seen)s AND c.tier <= %(first)s LIMIT 1)
+),
 ranked AS (
     SELECT best.*,
            row_number() OVER (PARTITION BY kind ORDER BY junior, rank DESC, length(label), label, entity_id) AS rn
-      FROM (SELECT b.*, b.quality + %(pop_weight)s * least(1.0, ln(1 + b.popularity) / ln(101.0)) AS rank,
+      FROM (SELECT b.*, b.quality + %(pop_weight)s * least(1.0, ln(1 + b.popularity) / ln(101.0)) + CASE WHEN own.entity_id IS NULL THEN 0 ELSE %(near)s END AS rank,
                    CASE WHEN b.kind = 'national_team' AND NOT q.asks_junior AND b.label ~ ' (W|U[0-9][0-9])( |$)'
                         THEN 1 ELSE 0 END AS junior
-              FROM best b, q) best
+              FROM best b CROSS JOIN q LEFT JOIN own ON b.kind = 'team' AND own.entity_id = b.entity_id) best
 )
 SELECT kind, entity_id, label, sublabel, popularity, matched_name, alias_type, pass, score, rank
   FROM ranked
@@ -122,7 +132,16 @@ SELECT kind, entity_id, label, sublabel, popularity, matched_name, alias_type, p
 
 """``sheet`` (IA-512): the names of each competition's own sheet - its official one and the others it is known by -, read with the same three
 passes as the index. The provider's is a common noun for a dozen of them, and on 22-dec-2026 «copa de belgica» found the Jupiler Pro League and
-not the Belgian cup, which it calls «Cup». They are some nine hundred names, given with the query: no table, nothing to refresh."""
+not the Belgian cup, which it calls «Cup». They are some nine hundred names, given with the query: no table, nothing to refresh.
+
+``own`` (IA-638): the teams found that are of the reader's country, whose name has what was typed as a whole word and that play at home, these months, in a competition as high as
+its first division (``fbi.core.own_country``). No women's, age-group or second side. Without a country nothing of this is read. Its matches are asked one team at a time
+(a subquery with a LIMIT, never a join), by the index of a team's matches."""
+
+FIRST_TIER_SQL = """
+SELECT min(tier) AS tier FROM core.competitions WHERE is_tracked AND competition_type = 'domestic_league' AND core.search_key(country) = ANY(%(own)s::text[])
+"""
+"""The tier of a country's first division: 2 in Colombia, whose second one is 7."""
 
 NAMES_NOW_SQL = """
 SELECT CASE WHEN t.is_national THEN 'national_team' ELSE 'team' END AS kind, t.id, t.name FROM core.teams t WHERE t.id = ANY(%(teams)s)
@@ -195,12 +214,20 @@ SheetName = tuple[int, str, bool]
 """The provider's id of a competition, one of its names, and whether it is the official one."""
 
 
-def entities(conn: Conn, key: str, per_group: int, threshold: float = TRIGRAM_THRESHOLD, *, sheet: Sequence[SheetName] = ()) -> list[Row]:
+def asked(key: str, per_group: int, threshold: float = TRIGRAM_THRESHOLD, *, sheet: Sequence[SheetName] = (), own: Sequence[str] = (),
+          first: int = own_country.NO_TIER) -> dict[str, Any]:
+    """What ``ENTITIES_SQL`` is asked with. ``own``: the search keys of the reader's country (``own_country.keys``), and ``first`` the tier of its first division."""
     words, trigrams = passes_for(key)
+    return {"key": key, "prefix": like_prefix(key), "words": words, "trigrams": trigrams, "threshold": threshold, "per_group": per_group, "pop_weight": POPULARITY_WEIGHT,
+            "leagues": [n[0] for n in sheet], "names": [n[1] for n in sheet], "official": [n[2] for n in sheet], "own": list(own), "first": first,
+            "near": own_country.IN_ITS_FIRST_DIVISION, "seen": own_country.SEEN}
+
+
+def entities(conn: Conn, key: str, per_group: int, threshold: float = TRIGRAM_THRESHOLD, *, sheet: Sequence[SheetName] = (), own: Sequence[str] = ()) -> list[Row]:
     conn.execute("SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)", (str(threshold),))
-    return fetch_all(conn, ENTITIES_SQL, {"key": key, "prefix": like_prefix(key), "words": words, "trigrams": trigrams, "threshold": threshold,
-                                          "per_group": per_group, "pop_weight": POPULARITY_WEIGHT, "leagues": [n[0] for n in sheet],
-                                          "names": [n[1] for n in sheet], "official": [n[2] for n in sheet]})
+    found = fetch_one(conn, FIRST_TIER_SQL, {"own": list(own)}) if own else None
+    first = own_country.NO_TIER if found is None or found["tier"] is None else int(found["tier"])
+    return fetch_all(conn, ENTITIES_SQL, asked(key, per_group, threshold, sheet=sheet, own=own, first=first))
 
 
 def names_now(conn: Conn, rows: list[Row]) -> dict[tuple[str, int], str]:

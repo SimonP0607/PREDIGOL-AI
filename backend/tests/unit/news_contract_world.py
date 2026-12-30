@@ -49,10 +49,10 @@ def story(key: str, *, level: str | None, category: str | None, at: datetime, st
 
 
 def item(iid: int, key: str, name: str, url: str, *, seen: datetime, published: datetime | None, structured: bool = True,
-         level: str = "summary", state: str = "verificada_autorizada", author: str | None = None) -> Item:
+         level: str = "summary", state: str = "verificada_autorizada", author: str | None = None, lang: str | None = None) -> Item:
     return Item(id=iid, story_key=key, canonical_url=url, source_name=name, source_state=state, publish_level=level, author=author,
                 published_at=published, published_day_only=False, published_structured=structured and published is not None,
-                seen_at=seen)
+                seen_at=seen, lang=lang)
 
 
 def bundle(s: Story, items: list[Item], entities: list[Entity], publish: dict[int, str] | None = None) -> Bundle:
@@ -198,7 +198,8 @@ def general() -> NewsPrivate:
 
 def barrido() -> Bundle:
     """C-06 1.2 (IA-585): a story of the sweep of general news - three outlets tell it, two of them on their own, and none of them allows more than its
-    link; PrediGol's own headline is shown all the same, with what kind of news it is and how much it can weigh."""
+    link; PrediGol's own headline is shown all the same, with what kind of news it is and how much it can weigh. C-06 1.3 (IA-633): the first article
+    was stored with its language, the address of the third says its own, and nothing says the second's, which goes without one."""
     key = "st-gen-3f1c9a5b7d2e4860ab12"
     s = general_text(story(key, level="dos_origenes", category="fichajes", at=AT - timedelta(hours=2), claim_type="fichajes",
                            headline="El Club Ejemplo Sur ficha a L. Ejemplo hasta 2029",
@@ -206,10 +207,10 @@ def barrido() -> Bundle:
                            headline_en="Club Ejemplo Sur sign L. Ejemplo until 2029",
                            summary_en="Club Ejemplo Sur announced the signing of L. Ejemplo, who joins on a free transfer on a three-season deal."))
     items = [item(61, key, "diario.ejemplo.invalid", "https://diario.ejemplo.invalid/fichajes/l-ejemplo", seen=AT - timedelta(hours=8),
-                  published=AT - timedelta(hours=11), level="link", state="verificada_pendiente_derechos"),
+                  published=AT - timedelta(hours=11), level="link", state="verificada_pendiente_derechos", lang="es"),
              item(62, key, "radio.ejemplo.invalid", "https://radio.ejemplo.invalid/deportes/l-ejemplo", seen=AT - timedelta(hours=8),
                   published=AT - timedelta(hours=9), level="link", state="desconocida"),
-             item(63, key, "portal.ejemplo.invalid", "https://portal.ejemplo.invalid/l-ejemplo", seen=AT - timedelta(hours=2),
+             item(63, key, "portal.ejemplo.invalid", "https://portal.ejemplo.invalid/en/l-ejemplo", seen=AT - timedelta(hours=2),
                   published=AT - timedelta(hours=3), level="link", state="desconocida")]
     crest = replace(ent(61, "team", SUR, "Club Ejemplo Sur", method="alias", confidence="0.8"), image_url="https://escudos.ejemplo.invalid/sur.png")
     return replace(bundle(s, items, [crest]),

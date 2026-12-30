@@ -11,6 +11,7 @@ import json
 import math
 import pickle
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +20,7 @@ from typing import Any
 import numpy as np
 import pytest
 from pydantic import ValidationError
+from scripts import families as cli
 from scripts import ia_reader_lines as tool
 from scripts import ia_reader_lines_score as board
 
@@ -26,7 +28,7 @@ from fbi.api.contracts.intelligence.market_probs import MEASURED_ORIGIN, MarketP
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reader_lines as service
 from fbi.families import derive, evaluate, rows, variants
-from fbi.families.fit import Dispersion, Prediction, prediction
+from fbi.families.fit import Dispersion, Match, Prediction, prediction
 from fbi.familylevel import league, level, own, pairs
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, half_corners, half_counts
@@ -137,7 +139,7 @@ HANDICAPS = tuple(D(n) / 4 for n in range(-14, 15))  # -3.5 ... +3.5
 @pytest.mark.parametrize("params", [sm.Params(1.62, 1.08, -0.06, "dixon_coles"), sm.Params(0.9, 1.9, 0.03, "dixon_coles"),
                                     sm.Params(2.7, 0.6, -0.1, "dixon_coles")])
 def test_the_whole_match_of_a_score_matrix_is_that_matrix(params: sm.Params) -> None:
-    """The seven figures of a forecast give back every other line of the matrix they come from."""
+    """The result and over 2.5 of a forecast give back every other line of the matrix they come from."""
     r = reader(stated=forecast_of(params))
     prices = sm.derive(sm.build(params), ou_lines=GOAL_LINES, team_lines=GOAL_LINES, ah_lines=HANDICAPS, eh_lines=())
     checked = 0
@@ -175,7 +177,7 @@ def test_a_calibrated_forecast_no_matrix_says_exactly_is_kept_to_the_digit() -> 
 
 
 def test_what_was_learnt_of_the_home_sides_wins_moves_the_handicaps_and_nothing_the_page_states() -> None:
-    """A home side wins by two or more less often than a matrix of goals says; the seven figures stay to the digit."""
+    """A home side wins by two or more less often than a matrix of goals says; the figures of the page stay to the digit."""
     before, after = service.whole_match(stated_of(CALIBRATED)), service.whole_match(stated_of(CALIBRATED), home_by=(-0.2, -0.25))
     assert before is not None and after is not None
     plain, told = before.goals, after.goals
@@ -183,11 +185,13 @@ def test_what_was_learnt_of_the_home_sides_wins_moves_the_handicaps_and_nothing_
     assert told.margin.over[D("1.5")] < plain.margin.over[D("1.5")] - 0.02 and told.margin.over[D("2.5")] < plain.margin.over[D("2.5")]
     assert told.margin.over[D("0.5")] == pytest.approx(0.47) and told.margin.over[D("-1.5")] == pytest.approx(plain.margin.over[D("-1.5")], abs=0.01)
     assert sm.coherence(sm.derive(told.score), tol=1e-8) == []
-    gate = rl.parse({"version": rl.VERSION, "home_by": [-0.2, -0.25], "first_half": 0.4, "lines": []})
+    gate = rl.parse({"version": rl.VERSION, "home_by": [-0.2, -0.25], "first_half": 0.4, "halves": {"even": 0.05, "turned": 0.1}, "lines": []})
     empty = rl.parse({"version": rl.VERSION, "lines": []})
-    assert (gate.home_by, gate.first_half) == ((-0.2, -0.25), 0.4) and (empty.home_by, empty.first_half) == ((0.0, 0.0), rl.FIRST_HALF)
+    every = gate.every_line()
+    assert (gate.home_by, gate.first_half, gate.halves) == ((-0.2, -0.25), 0.4, {"even": 0.05, "turned": 0.1}) == (every.home_by, every.first_half, every.halves)
+    assert (empty.home_by, empty.first_half, empty.halves) == ((0.0, 0.0), rl.FIRST_HALF, {})
     read_with = service.ReaderLines(gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={}).whole
-    assert read_with is not None and read_with.goals.margin == told.margin and read_with.share == 0.4
+    assert read_with is not None and read_with.goals.margin == told.margin and read_with.split == sm.Split(0.4, even=0.05, turned=0.1)
 
 
 @pytest.mark.parametrize("params", [sm.Params(1.62, 1.08, -0.06, "dixon_coles"), sm.Params(2.7, 0.6, -0.1, "dixon_coles")])
@@ -231,10 +235,23 @@ def test_each_exact_score_is_let_through_on_its_own() -> None:
     assert said(r, "CS", "1:1") is not None and said(r, "CS", "0:0") is None and said(r, "CS", "2:1") is None
 
 
-def test_without_the_seven_figures_nothing_is_read_off_the_match() -> None:
-    short = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != "BTTS"}
-    assert service.whole_match(short) is None and said(reader(stated=short), "OU", "Over", "3.5") is None
-    impossible = stated_of({**CALIBRATED, ("OU", "Over", D("2.5")): 0.95, ("OU", "Under", D("2.5")): 0.05, ("BTTS", "Yes", D(0)): 0.1, ("BTTS", "No", D(0)): 0.9})
+def test_the_goals_are_read_off_the_result_and_the_total_alone() -> None:
+    """IA-624: both teams to score is a sum over the goals, not a third thing they have to say."""
+    whole = service.whole_match(stated_of(CALIBRATED))
+    assert whole is not None and {k[0] for k in service.STATED} == {"1X2", "OU"}
+    without = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != "BTTS"}
+    for both in (None, 0.1, 0.52, 0.9):
+        given = without if both is None else {**without, ("BTTS", "Yes", D("0.00")): (both, AT), ("BTTS", "No", D("0.00")): (1 - both, AT)}
+        again = service.whole_match(given)
+        assert again is not None and np.array_equal(again.goals.score.p, whole.goals.score.p), both
+    assert said(reader(stated=without), "OU", "Over", "3.5") is not None and said(reader(stated=without), "CS", "1:1") is not None
+
+
+def test_without_the_result_or_the_total_nothing_is_read_off_the_match() -> None:
+    for gone in ("1X2", "OU"):
+        short = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != gone}
+        assert service.whole_match(short) is None and said(reader(stated=short), "OU", "Over", "3.5") is None, gone
+    impossible = stated_of({**CALIBRATED, ("1X2", "Home", D(0)): 0.01, ("1X2", "Draw", D(0)): 0.98, ("OU", "Over", D("2.5")): 0.99, ("OU", "Under", D("2.5")): 0.01})
     assert service.whole_match(impossible) is None, "no score matrix is near those figures: nothing is read off one"
 
 
@@ -333,15 +350,20 @@ def test_only_a_line_that_passed_has_a_figure_and_a_quarter_line_needs_both() ->
 def test_the_shape_of_a_market_is_put_right_and_its_outcomes_still_add_up() -> None:
     shape = rl.Shape(0.1, 1.2)
     three = {"Home": (0.1, 1.2), "Draw": (0.0, 1.0), "Away": (0.05, 0.9)}
+    even = dict.fromkeys(coherence.DC_SELECTIONS, (0.0, 1.0))
     gate = gate_of(("CORNERS_OU", 9.5, True, {"Over": (0.1, 1.2)}), ("CORNERS_OU", 10.0, True, {"Over": (0, 1)}), ("CORNERS_1X2", 0, True, three),
-                   ("CORNERS_DC", 0, True, dict.fromkeys(coherence.DC_SELECTIONS, (0, 1))))
-    r = reader(gate=gate, level_sets=corners())
+                   ("CORNERS_DC", 0, True, even), ("SHOTS_1X2", 0, True, three), ("SHOTS_DC", 0, True, even))
+    shots = sets_of(rows.count_markets(CORNERS, prefix="SHOTS", total_lines=(9.5,), side_lines=(4.5,), available=KEYS_OF_THE_COUNTS))
+    r = reader(gate=gate, level_sets=corners() | shots)
     raw = float(CORNERS.pmf_total[10:].sum())
     assert said(r, "CORNERS_OU", "Over", "9.5") == pytest.approx(shape(raw), abs=1e-5) and shape(0.5) > 0.5
     assert said(r, "CORNERS_OU", "Under", "9.5") == pytest.approx(1 - shape(raw), abs=1e-5)
-    outcomes = [said(r, "CORNERS_1X2", s) for s in ("Home", "Draw", "Away")]
+    outcomes = [said(r, "SHOTS_1X2", s) for s in ("Home", "Draw", "Away")]
     assert sum(x or 0 for x in outcomes) == pytest.approx(1.0) and outcomes[0] != pytest.approx(derive.result(CORNERS)[0], abs=1e-3)
-    assert said(r, "CORNERS_DC", "1X") == pytest.approx((outcomes[0] or 0) + (outcomes[1] or 0)), "the double chance is the corrected result's"
+    assert said(r, "SHOTS_DC", "1X") == pytest.approx((outcomes[0] or 0) + (outcomes[1] or 0)), "the double chance is the corrected result's"
+    corner = [said(r, "CORNERS_1X2", s) for s in ("Home", "Draw", "Away")]
+    assert corner == pytest.approx(derive.result(CORNERS), abs=1e-3) and said(r, "CORNERS_DC", "1X") == pytest.approx((corner[0] or 0) + (corner[1] or 0))
+    assert corner != pytest.approx(outcomes, abs=1e-3), "who takes more corners is read off their difference, not off a shape of its own (IA-629)"
 
 
 def test_a_line_the_owner_signed_keeps_its_number_where_nothing_measured_says_it_and_the_others_make_room() -> None:
@@ -463,6 +485,14 @@ def test_a_market_that_is_not_evaluable_carries_a_measured_figure_and_no_other()
 RNG = np.random.default_rng(571)
 
 
+@pytest.fixture(autouse=True)
+def _the_same_draws_whoever_ran_before() -> None:
+    """Every test draws from the start: with the suite shared among several processes, the ones that ran before are never the same."""
+    global RNG
+    RNG = np.random.default_rng(571)
+
+
+
 def market(a: float, b: float, n: int = 40_000) -> tool.Market:
     """A market whose truth is a + b logit(what is said)."""
     p = RNG.uniform(0.15, 0.85, n)
@@ -512,14 +542,15 @@ def test_many_scores_at_once_are_said_as_the_product_says_each() -> None:
     for home_by in ((0.0, 0.0), (-0.2, -0.3)):
         said_of = scores.said(home_by)
         for i, x in enumerate(params):
-            one = sm.stating(sm.build(x), {(m, s, line): figures[i][f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=home_by)
+            one = sm.stating(sm.build(x), {(m, s, line): figures[i][f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=home_by, markets=service.SAID)
             assert one is not None and said_of[i] == pytest.approx(float(one.p[int(home[i]), int(away[i])]), abs=1e-7)
 
 
 def test_what_the_scores_say_of_the_home_sides_wins_is_found_and_judged_on_the_other_half() -> None:
     planted = (-0.6, -0.8)
     params, figures = forecasts(150)
-    truth = [sm.stating(sm.build(x), {(m, s, line): f[f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=planted) for x, f in zip(params, figures, strict=True)]
+    truth = [sm.stating(sm.build(x), {(m, s, line): f[f"{m}|{s}"] for m, s, line in tool.STATED}, home_by=planted, markets=service.SAID)
+             for x, f in zip(params, figures, strict=True)]
     many, home, away = 20, [], []
     for t in truth:
         assert t is not None
@@ -532,6 +563,25 @@ def test_what_the_scores_say_of_the_home_sides_wins_is_found_and_judged_on_the_o
     wins = tool.home_wins(scores, np.arange(n) % 2 == 0)
     assert wins.every == pytest.approx(planted, abs=0.25) and wins.of(True) == wins.halves[0] and wins.of(False) == wins.halves[1]
     assert all(x == pytest.approx(planted, abs=0.45) for x in wins.halves) and wins.gain > 2 * wins.error > 0
+
+
+def test_how_the_goals_fall_in_the_halves_is_learnt_from_the_matches_played() -> None:
+    """IA-628: the likeliest six numbers, given how each match ended."""
+    planted, n = sm.Split(0.44, even=0.06, level_first=0.1, level_second=-0.15, home_first=0.05, turned=0.4), 6
+    first: dict[int, Match] = {}
+    second: dict[int, Match] = {}
+    falls = sm.falls(planted, n)
+    for f in range(30000):
+        h, a = min(int(RNG.poisson(1.5)), n - 1), min(int(RNG.poisson(1.2)), n - 1)
+        at_half = int(RNG.choice(n * n, p=falls[:, :, h, a].ravel()))
+        i, j = divmod(at_half, n)
+        for of, home, away in ((first, i, j), (second, h - i, a - j)):
+            of[f] = Match(fixture_id=f, kickoff_at=AT - timedelta(days=f % 300), home_id=1, away_id=2, home=home, away=away)
+    learnt = tool.fall(first, second)
+    for name, x in asdict(planted).items():
+        assert getattr(learnt, name) == pytest.approx(x, abs=0.015 if name == "share" else 0.08), name
+    assert tool.fall({}, {}) == sm.Split(round(rl.FIRST_HALF, 4)), "with nothing to learn from, each goal on its own"
+    assert tool.fall(first, second, before=AT - timedelta(days=150)) != learnt
 
 
 def fake_walk(path: Path, measure: str, home: float, away: float, *, n: int = 9000, louder: Mapping[int, float] | None = None) -> None:
@@ -556,14 +606,14 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
         prices, early, late = sm.derive(sm.build(params)), RNG.integers(0, 2, 2), RNG.integers(0, 3, 2)
         at = (AT - timedelta(days=30, hours=i)).isoformat()
         asked.append({"f": i, "c": 1, "k": at, "h": int(early[0] + late[0]), "a": int(early[1] + late[1]), "p": {f"{m}|{s}": prices[(m, s, ln)].win for m, s, ln in tool.STATED},
-                      "cal": ["1X2:CALIBRATED", "BTTS:CALIBRATED", "OU:CALIBRATED"]})
+                      "cal": ["1X2:CALIBRATED", f"BTTS:{'UN' if i % 2 else ''}CALIBRATED", "OU:CALIBRATED"]})  # IA-624: both teams to score has no say in it
         if i:  # the first one has no half-time score
             halves["first"].append(f"1,{i},{at},7,8,{early[0]},{early[1]},0,")
             halves["second"].append(f"1,{i},{at},7,8,{late[0]},{late[1]},0,")
     old = (AT - timedelta(days=400)).isoformat()
     halves["first"].append(f"1,500,{old},7,8,30,14,0,")
     halves["second"].append(f"1,500,{old},7,8,30,26,0,")
-    asked.append({**asked[0], "f": 999, "cal": ["1X2:CALIBRATED", "BTTS:UNCALIBRATED", "OU:CALIBRATED"]})
+    asked.append({**asked[0], "f": 999, "cal": ["1X2:CALIBRATED", "BTTS:CALIBRATED", "OU:UNCALIBRATED"]})
     (tmp_path / "f.jsonl").write_text("\n".join(json.dumps(x) for x in asked), encoding="utf-8")
     for name, played in halves.items():
         (tmp_path / f"{name}.csv").write_text("\n".join(["competition_id,fixture_id,kickoff_at,home_id,away_id,home,away,neutral,referee_id", *played]), encoding="utf-8")
@@ -576,14 +626,17 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
     assert all(abs(x) < 3 for x in body["home_by"]), "forty matches teach next to nothing"
     assert rl.parse(body).home_by == tuple(body["home_by"]) and len(body["home_by_parts"]) == 2
     printed = capsys.readouterr()
-    assert "the first half takes 0.4400 of the goals, seen on its own in 39 matches" in printed.err, "judged with the share of the matches played before"
-    assert rl.parse(body).first_half == body["first_half"] != 0.44, "and the file keeps the share of them all"
+    first, second = ({m.fixture_id: m for ms in cli.read_csv(tmp_path / f"{half}.csv").values() for m in ms} for half in ("first", "second"))
+    before, every = tool.fall(first, second, before=AT - timedelta(days=390)), tool.fall(first, second)
+    assert f"halves as {before}, seen on their own in 39 matches" in printed.err, "judged with how the goals fell in the matches played before"
+    assert sm.Split(rl.parse(body).first_half, **rl.parse(body).halves) == every != before, "and the file keeps what all of them teach"
     assert by[("OU", 2.5)]["selections"]["Over"]["matches"] == 40 and not by[("OU", 2.5)]["passes"], "forty matches decide nothing"
     assert by[("AH", -1.5)]["selections"].keys() == {"Home"} and ("AH", 0.0) in by and ("DNB", 0.0) in by
     assert by[("1X2_1H", 0.0)]["selections"]["Draw"]["matches"] == by[("OU_2H", 1.5)]["selections"]["Over"]["matches"] == 39
     draw = by[("1X2_1H", 0.0)]["selections"]["Draw"]
     assert draw["split"]["matches"] == 39 and draw["split"]["said"] != draw["said"] and "split" not in by[("OU", 2.5)]["selections"]["Over"], (
         "a half is measured twice: before the match, and with its final score known (the match of a year ago is out of the window)")
+    assert by[("BTTS", 0.0)]["selections"]["Yes"]["matches"] == 40, "both teams to score is measured as it is read: off the goals"
     assert len(by[("HTFT", 0.0)]["selections"]) == 9 and {("HSH", 0.0), ("HSH_HOME", 0.0), ("BTTS_2H", 0.0), ("OE_1H", 0.0), ("AH_1H", -1.0), ("DC_2H", 0.0)} <= set(by)
     assert "OU_1H" in printed.out and "lines pass ->" in printed.err
     with pytest.raises(SystemExit):

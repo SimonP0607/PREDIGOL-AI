@@ -55,6 +55,7 @@ import { clubExtras, clubProfileApi, type ClubExtras } from "./clubProfile";
 import { matchday, matchHead } from "./matchHead";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
+import { DockedNote } from "@/product/shared/StandingsTable";
 import { TableTeam } from "@/product/shared/TableTeam";
 import { venuePlace } from "@/product/shared/venue";
 import { MissingPage } from "@/product/shared/MissingPage";
@@ -521,6 +522,7 @@ export function TableExcerpt({
         </table>
       </Card>
       <MarksLegend marks={marks} reviewed={reviewed} testId="profile-table-marks" />
+      <DockedNote rows={phase.rows} whole={phase.table?.rows ?? phase.rows} />
     </Section>
   );
 }

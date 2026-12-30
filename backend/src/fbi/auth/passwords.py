@@ -157,8 +157,9 @@ def _context_words(email: str | None, name: str | None) -> list[str]:
 
 
 def _step(a: str, b: str) -> int | None:
-    """+1 or -1 when ``b`` follows ``a`` in a run of letters or digits (``9`` then ``0`` counts as one more)."""
-    if a.isdigit() and b.isdigit():
+    """+1 or -1 when ``b`` follows ``a`` in a run of letters or digits (``9`` then ``0`` counts as one more). A «²» is a digit for ``isdigit`` and no number for
+    ``int``: a password with «²³» in it was an error of ours (SEG-046)."""
+    if a.isdecimal() and b.isdecimal():
         d = (int(b) - int(a)) % 10
         return 1 if d == 1 else -1 if d == 9 else None
     if a.isalpha() and b.isalpha() and a.isascii() and b.isascii():
