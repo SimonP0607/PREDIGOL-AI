@@ -34,6 +34,7 @@ UNKNOWN: Final[dict[str, Pair]] = {
     "table": ("la tabla", "the table"), "referee": ("el árbitro", "the referee"), "stats": ("las estadísticas de sus partidos", "the statistics of their matches")}
 STATUS: Final[dict[str, Pair]] = {"CONFIRMED": ("confirmada", "confirmed"), "PROBABLE": ("probable", "probable"),
                                   "CONTRADICTORY": ("hay versiones distintas", "sources disagree"), "RUMOR": ("rumor", "rumour")}
+DOUBT_CONFIRMED: Final[Pair] = ("duda confirmada", "a confirmed doubt")
 KINDS: Final[dict[str, Pair]] = {"injury": ("lesión", "injury"), "suspension": ("sanción", "suspended"), "illness": ("enfermedad", "illness"),
                                  "fitness": ("condición física", "fitness")}
 ROLES: Final[dict[str, Pair]] = {"keeper": ("arquero titular", "first-choice goalkeeper"), "scorer": ("goleador", "top scorer"), "starter": ("titular", "regular starter")}
@@ -283,10 +284,10 @@ BEFORE_A_MATCH: Final = {2: "segundo", 3: "tercer", 4: "cuarto", 5: "quinto", 6:
 """«es el tercer partido de Benfica en 7 días»: before its noun «3.º» is not how it is written."""
 
 
-def _days(x: Any, spanish: bool) -> str:
-    """«un día», «tres días», «12 días», as the chronicle says them."""
+def _days(x: Any, spanish: bool, *, figure: bool = False) -> str:
+    """«un día», «tres días», «12 días», as the chronicle says them; ``figure``: with its figure, beside another that has no word («4 días y Farense, 7 días»)."""
     n = int(x)
-    told = COUNT[n][0 if spanish else 1] if 0 < n < len(COUNT) else str(n)
+    told = COUNT[n][0 if spanish else 1] if 0 < n < len(COUNT) and not (figure and n > 1) else str(n)
     return f"{told} {'día' if spanish else 'day'}{'' if n == 1 else 's'}"
 
 
@@ -305,7 +306,8 @@ def note(n: Note) -> Pair:
     es, en = _NOTES[n.code]
     nth = p.get("nth")
     ranks = {} if nth is None else {"nth_es": BEFORE_A_MATCH.get(int(nth), ordinal(nth, True)), "nth_en": ordinal(nth, False)}
-    rested = [{f"{who}rested": _days(p[f"{who}days"], spanish) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
+    figure = any(int(p[f"{who}days"]) >= len(COUNT) for who in ("", "rival_") if p.get(f"{who}days") is not None)
+    rested = [{f"{who}rested": _days(p[f"{who}days"], spanish, figure=figure) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
     return linked(es.format(**(_read(p, True) | rested[0] | ranks))), en.format(**(_read(p, False) | rested[1] | ranks))
 
 

@@ -224,9 +224,9 @@ def _shots(s: Sheet) -> dict[Side, tuple[float, float, int]] | None:
     """The same in shots on target, for the matches nobody counts expected goals in."""
     out: dict[Side, tuple[float, float, int]] = {}
     for side in SIDES:
-        block = s.last_ten(side)
-        made, allowed, n = number(block.get("sot")), number(block.get("sot_against")), whole(block.get("n_stats"))
-        if made is None or allowed is None or n is None or n < cat.SHOTS_MATCHES:
+        block, n = s.last_ten(side), s.known(side, "sot")
+        made, allowed = number(block.get("sot")), number(block.get("sot_against"))
+        if made is None or allowed is None or n < cat.SHOTS_MATCHES:
             return None
         out[side] = (made, allowed, n)
     return out
@@ -398,7 +398,11 @@ def missing(s: Sheet, side: Side) -> list[Absent]:
         if at is not None:
             if t.out and not out[at].out:
                 out[at] = replace(out[at], out=True, kind=t.kind or out[at].kind, ref=t.ref)  # the report has him in doubt and the news confirm it
+            elif t.firm and not t.out and out[at].out:
+                out[at] = replace(out[at], out=False, ref=t.ref)  # the report has him out and the news confirm he may play: the two do not agree, and he is a doubt
             continue
+        if t.back:
+            continue  # nobody had said he was out
         mark = "scorer" if t.mark != "keeper" and scorer is not None and scorer.id == t.id else t.mark
         out.append(Absent(t.player, mark, t.out, t.kind, t.ref, t.id))
     return out

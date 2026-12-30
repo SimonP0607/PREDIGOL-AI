@@ -135,8 +135,8 @@ def _told(n: NewsLine, sheet: Sheet) -> dict[str, Any]:
 
 
 def _with_level(n: Mapping[str, Any], i: int) -> str:
-    """«Lucas França se pierde el partido (confirmada, CS Marítimo).»"""
-    level = words.STATUS[str(n["status"])][i]
+    """«Lucas França se pierde el partido (confirmada, CS Marítimo).» What is confirmed of a man in doubt is the doubt, and it is said so (IA-642)."""
+    level = words.DOUBT_CONFIRMED[i] if n["status"] == "CONFIRMED" and n["assertion"] == "doubtful" else words.STATUS[str(n["status"])][i]
     return f"{_clean(str(n['es' if i == 0 else 'en']))} ({level}{'' if n['outlet'] is None else ', ' + str(n['outlet'])})."
 
 
@@ -251,8 +251,9 @@ def _risk(c: Choice, dangers: Sequence[Mapping[str, Any]]) -> tuple[list[str], l
         es += f"; en contra, {words.layers(c.reading.layers_against)[0]}"
         en += f"; {words.layers(c.reading.layers_against)[1]}, against it"
     over = round((price.over_fair or 0) * 100)
-    paid = (("La cuota paga lo justo.", "The price pays what is fair.") if over < 1 else
-            (f"La cuota paga {pct(over, True)} más de lo justo.", f"The price pays {pct(over, False)} more than fair."))
+    paid = (("La cuota paga lo justo.", "The price pays what is fair.") if over == 0 else
+            (f"La cuota paga {pct(over, True)} más de lo justo.", f"The price pays {pct(over, False)} more than fair.") if over > 0 else
+            (f"La cuota paga {pct(-over, True)} menos de lo justo.", f"The price pays {pct(-over, False)} less than fair."))
     return ([fails[0], f"{es}.", paid[0], *(str(d["es"]) for d in dangers)], [fails[1], f"{en}.", paid[1], *(str(d["en"]) for d in dangers)])
 
 
@@ -268,8 +269,12 @@ def _changes(c: Choice, leans: Sequence[Mapping[str, Any]], sheet: Sheet) -> tup
         if not leans:
             es.append("Una alineación con cambios que toquen la idea.")
             en.append("A line-up with changes that touch the idea.")
-    es.append(f"Que la cuota baje de {odds(price.least, True)}: por debajo ya no paga lo justo.")
-    en.append(f"The price falling under {odds(price.least, False)}: below it, it no longer pays what is fair.")
+    if price.least is not None and price.odds < price.least:  # only one that is kept to be studied: it already pays less than fair
+        es.append(f"Que la cuota suba a {odds(price.least, True)}: hoy paga menos de lo justo.")
+        en.append(f"The price rising to {odds(price.least, False)}: today it pays less than fair.")
+    else:
+        es.append(f"Que la cuota baje de {odds(price.least, True)}: por debajo ya no paga lo justo.")
+        en.append(f"The price falling under {odds(price.least, False)}: below it, it no longer pays what is fair.")
     return es, en
 
 
@@ -481,6 +486,6 @@ def unbacked(kept: Mapping[str, Any]) -> list[str]:
         for lang in ("es", "en"):
             has.update(_canonical(t) for t in _NUMBER.findall(str(n.get(lang) or "")))
     if (price := kept.get("pick")) and price.get("page"):
-        has |= {str(round((price["odds"] * price["page"] - 1) * 100)), str(fails_in_ten(price["page"])), "10"}
+        has |= {str(abs(round((price["odds"] * price["page"] - 1) * 100))), str(fails_in_ten(price["page"])), "10"}
     told = [*(s for a in kept["answers"] for lang in ("es", "en") for s in a[lang]), *(s[lang] for s in kept["text"] for lang in ("es", "en"))]
     return sorted({t for s in told for raw in _NUMBER.findall(s) if (t := _canonical(raw)) not in has})

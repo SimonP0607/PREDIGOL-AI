@@ -144,14 +144,14 @@ def _chase(s: Sheet) -> Iterator[Signal]:
 def _corner_side(s: Sheet) -> Iterator[Signal]:
     """Which of the two takes more corners: in the last ten of each, and where each of them plays today."""
     ten = {side: s.last_ten(side) for side in SIDES}
-    if all((whole(b.get("n_stats")) or 0) >= cat.SHOTS_MATCHES for b in ten.values()):
+    if all(s.known(side, "corners") >= cat.SHOTS_MATCHES for side in SIDES):
         gap = {side: _difference(b, "corners", "corners_against") for side, b in ten.items()}
         if gap["home"] is not None and gap["away"] is not None:
             yield from _ahead(s, "estadistica", "corners_ahead", gap["home"] - gap["away"], cat.CORNERS_AHEAD,
                               {side: (ten[side].get("corners"), ten[side].get("corners_against")) for side in SIDES})
     five = {side: s.at_ground(side) for side in SIDES}
     taken = {side: number(b.get("corners")) for side, b in five.items()}
-    if not s.neutral and all((whole(b.get("n_stats")) or 0) >= cat.GROUND_WITH_STATS for b in five.values()) and taken["home"] is not None and taken["away"] is not None:
+    if not s.neutral and all(min(whole(five[side].get("n_stats")) or 0, s.known(side, "corners")) >= cat.GROUND_WITH_STATS for side in SIDES) and taken["home"] is not None and taken["away"] is not None:
         yield from _ahead(s, "llegada", "corners_ground", taken["home"] - taken["away"], cat.CORNERS_GROUND, {side: (taken[side], None) for side in SIDES})
 
 
