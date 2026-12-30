@@ -272,7 +272,12 @@ export function relativeDay(
   return null;
 }
 
-/** Hoy 18:00 · Mañana 20:30 · sáb 4 oct 18:00 */
+const WEEK = 7 * 86_400_000;
+/** Over a week ahead: a league may not have said the hour yet (UX-582). */
+export const isFar = (value: string | Date, now: number = Date.now()): boolean =>
+  toDate(value).getTime() - now > WEEK;
+
+/** Hoy 18:00 · Mañana 20:30 · sáb 4 oct 18:00 - and over a week ahead, the day alone (UX-582). */
 export function formatKickoff(
   value: string | null | undefined,
   tz: string = zone,
@@ -282,7 +287,7 @@ export function formatKickoff(
   if (!d) return DASH;
   const rel = relativeDay(d, tz, now);
   const day = rel ? translate(`common.day.${rel}`) : formatDate(d, tz);
-  return `${day} ${formatTime(d, tz)}`;
+  return isFar(d, now) ? day : `${day} ${formatTime(d, tz)}`;
 }
 
 /** The same inside a sentence: «Cuota de hoy 9:31», where «Hoy» is no name (UX-479). A date is left as its language writes it. */

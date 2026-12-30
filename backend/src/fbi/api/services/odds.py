@@ -28,6 +28,7 @@ from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok, section
 from fbi.api.repositories import Conn
 from fbi.api.repositories import fixtures as fixtures_repo
 from fbi.api.repositories import odds as repo
+from fbi.api.services import unsaid_hours
 from fbi.api.services.matches import NO_MARKET_DATA, quote, summary
 from fbi.core.clock import now
 
@@ -51,7 +52,8 @@ def list_fixtures_with_odds(conn: Conn, *, limit: int, offset: int) -> Envelope[
     rows, _ = fixtures_repo.list_fixtures(
         conn, fixtures_repo.FixtureFilter(fixture_ids=ids or [-1]), limit=limit, offset=0, order="desc")
     moment = now()
-    items = [summary(r, moment) for r in rows]
+    unsaid = unsaid_hours.among(conn, (r["kickoff_at"] for r in rows), moment)
+    items = [summary(r, moment, unsaid=unsaid) for r in rows]
     newest = max((i.odds.last_captured_at for i in items if i.odds.last_captured_at), default=None)
     return listing(items, empty_reason=NO_SNAPSHOTS, total=repo.count_fixtures_with_odds(conn),
                    limit=limit, offset=offset, data_as_of=newest)
@@ -77,7 +79,7 @@ def fixture_odds(conn: Conn, fixture_id: int, *, market_key: str | None) -> Enve
     near = [NearCloseQuote(**n) for n in repo.near_close(conn, fixture_id)]
     cons = [ConsensusQuote(**c) for c in repo.consensus(conn, fixture_id)]
     return ok(FixtureOdds(
-        match=summary(row),
+        match=summary(row, unsaid=unsaid_hours.among(conn, [row["kickoff_at"]], now())),
         board=section(board) if board else section(board, status=DataStatus.EMPTY, reason=NO_MARKET_DATA),
         series=section(series) if series else section(series, status=DataStatus.EMPTY, reason=NO_MARKET_DATA),
         near_close=section(near) if near else section(

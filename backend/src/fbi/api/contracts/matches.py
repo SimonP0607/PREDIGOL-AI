@@ -51,6 +51,10 @@ class MatchSummary(Contract):
     id: int
     provider_fixture_id: int
     kickoff_at: datetime
+    hour_unsaid: bool = Field(
+        default=False,
+        description="The league has not said the hour yet (UX-582): ``kickoff_at`` holds the day and an hour to begin with. A state without one "
+                    "(TBD), or a whole round more than a week ahead written at one hour.")
     status_short: str
     status_group: StatusGroup
     round: str | None

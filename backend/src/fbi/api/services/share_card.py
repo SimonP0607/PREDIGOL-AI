@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 
 from fbi.api.services import match_words as words
+from fbi.api.services import unsaid_hours
 from fbi.core import match_state
 from fbi.core.match_state import Phase
 from fbi.share import Card
@@ -98,7 +99,11 @@ def read(conn: psycopg.Connection[Any], fixture_id: int, *, now: datetime) -> Ca
     """The card of a match; None when there is no such match."""
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
         row = cur.execute(CARD_SQL, {"id": fixture_id}).fetchone()
-    return None if row is None else card_of(row, now=now)
+    if row is None:
+        return None
+    # an hour the league has not said yet is one to be set, as the provider's own ``TBD`` (UX-582)
+    unsaid = fixture_id in unsaid_hours.among(conn, [row["kickoff_at"]], now)
+    return card_of({**row, "status_short": "TBD"} if unsaid else row, now=now)
 
 
 __all__ = ["CARD_SQL", "STATES", "card_of", "day", "hour", "key_of", "middle", "read", "words_of"]

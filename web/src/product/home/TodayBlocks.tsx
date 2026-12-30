@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
-import { formatDate, formatTime, getTimeZone, relativeDay } from "@/lib/time";
+import { formatDate, formatTime, getTimeZone, isFar, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { NextFixture, Today } from "@/lib/api/v1/types_today";
@@ -53,7 +53,7 @@ function nextDay(at: string, now: number): string {
   const rel = relativeDay(at, undefined, now);
   if (rel === "today") return formatTime(at);
   if (rel === "tomorrow") return `${t("common.day.tomorrow")} · ${formatTime(at)}`;
-  return `${formatDate(at)} · ${formatTime(at)}`;
+  return isFar(at, now) ? formatDate(at) : `${formatDate(at)} · ${formatTime(at)}`;
 }
 
 /** A favourite's next match (beyond today's board too): when, who, where, and whose next it is. */

@@ -76,18 +76,18 @@ function TimeCell({ item }: { item: MatchItem }) {
     );
   }
   const off = group === "postponed" || group === "cancelled";
-  const tbd = match.status_short === "TBD";
+  const tbd = match.hour_unsaid;
   const hour = (
     <span
       className={cn(
         "numeric",
         // «Noche de partido» (the system's sheet 4): the hour of a match to come, 15 px in Archivo; words («Por
-        // definir») and an hour that no longer holds stay small
+        // confirmar», in two lines) and an hour that no longer holds stay small
         group === "scheduled" && !tbd
           ? "text-[0.9375rem] font-bold leading-tight text-foreground"
           : "text-xs",
         group === "scheduled" ? "text-foreground" : "text-subtle-foreground",
-        tbd && "font-medium",
+        tbd && "block font-medium leading-tight",
         off && "line-through",
       )}
     >
