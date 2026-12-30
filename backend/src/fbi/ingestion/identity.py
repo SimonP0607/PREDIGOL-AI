@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 import psycopg
 import structlog
@@ -170,6 +171,7 @@ def apply_people(
     """
     out = report if report is not None else IdentityReport()
     with conn.cursor(row_factory=tuple_row) as cur:
+        named: list[tuple[Any, ...]] = []
         for p in players:
             if p.provider_id <= 0:
                 # The provider's "we do not know who this is". Writing it made one
@@ -179,7 +181,9 @@ def apply_people(
             if not p.name:
                 out.skipped_no_name += 1
                 continue
-            cur.execute(
+            named.append((p.provider_id, p.name, p.position, payload_hash, fetched_at))
+        if named:
+            cur.executemany(
                 "INSERT INTO core.players (provider_player_id, name, position, source_payload_hash, "
                 " source_fetched_at) VALUES (%s,%s,%s,%s,%s) "
                 "ON CONFLICT (provider_player_id) DO UPDATE SET "
@@ -188,12 +192,8 @@ def apply_people(
                 "  source_payload_hash = EXCLUDED.source_payload_hash, "
                 "  source_fetched_at = EXCLUDED.source_fetched_at, updated_at = now() "
                 "WHERE core.players.source_fetched_at IS NULL "
-                "   OR core.players.source_fetched_at <= EXCLUDED.source_fetched_at "
-                "RETURNING id",
-                (p.provider_id, p.name, p.position, payload_hash, fetched_at),
-            )
-            if cur.fetchone() is not None:
-                out.players_written += 1
+                "   OR core.players.source_fetched_at <= EXCLUDED.source_fetched_at", named)
+            out.players_written += max(cur.rowcount, 0)
         for c in coaches:
             if c.provider_id <= 0:
                 out.skipped_no_id += 1

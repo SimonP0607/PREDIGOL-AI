@@ -15,6 +15,8 @@ A READING FROM BEFORE. The provider answers from several copies that are not alw
 goal was there again within five minutes, two on average: the reader saw a goal go and come back. So a reading with fewer goals than the list says at that same
 moment is declined - nothing of it is stored, the match stays what it was - and the match is asked for again at the next wake-up. A goal can also be taken away:
 fewer goals than we hold are believed when the list says so twice in a row, and a read that says fewer than the list ``BEHIND_MAX`` times in a row is believed too.
+Twice means two answers, or three wake-ups: with 40 matches in play, four in ten get the very answer of the one before, and on 29 Dec 2026 an answer from before, given twice,
+took two goals away for 20 seconds (BE-157).
 
 What it costs: one request every 20 seconds while a match we follow is in play (at most 4,320 a day) and one more for each 20 matches where something moved.
 What it keeps between two wake-ups is in memory (``LiveScore``): a restart of the worker forgets it and begins with a whole pass.
@@ -52,6 +54,9 @@ ASKS_MAX: Final = 3
 """Times one and the same change is asked for: if by then the read does not say it, the minute's pass goes on alone."""
 BEHIND_MAX: Final = 3
 """Readings from before declined in a row for one match (a minute of wake-ups)."""
+FEWER_ANSWERS: Final = 2
+FEWER_LOOKS: Final = 3
+"""Different answers of the list, or wake-ups with the same one, that say fewer goals than we hold before they are believed."""
 
 Events = tuple[str, ...]
 _ENDED: Final = "ended"
@@ -124,9 +129,10 @@ class LiveScore:
         self._listed: frozenset[int] = frozenset()
         self._events: dict[int, Events] = {}
         self._asked: dict[int, tuple[object, int]] = {}
-        self._fewer: dict[int, Score] = {}
+        self._fewer: dict[int, tuple[Score, int, int]] = {}
         self._behind: dict[int, int] = {}
         self._goals: dict[int, int] = {}
+        self._answer: str | None = None
 
     def whole_due(self, at: datetime, *, every: timedelta) -> bool:
         """Whether this wake-up reads every match, and notes that it does. Half a wake-up early is on time: the timer that arrives a moment before the
@@ -142,12 +148,15 @@ class LiveScore:
             for pid in [p for p in memory if p not in provider_ids]:
                 memory.pop(pid)
 
-    def moved(self, matches: Sequence[tuple[int, int]], said: Mapping[int, Said], held: Mapping[int, Score]) -> list[tuple[int, int]]:
-        """Of the matches we follow, the ones to read now. It also notes the goals each one has by now (``at_least``)."""
+    def moved(self, matches: Sequence[tuple[int, int]], said: Mapping[int, Said], held: Mapping[int, Score], *, answer: str | None = None) -> list[tuple[int, int]]:
+        """Of the matches we follow, the ones to read now. It also notes the goals each one has by now (``at_least``). ``answer``: the print of the list, which
+        tells one given again from another one."""
         due = []
         self._goals = {}
+        again = answer is not None and answer == self._answer
+        self._answer = answer
         for fixture_id, pid in matches:
-            wants = self._change(pid, said.get(pid), held.get(pid))
+            wants = self._change(pid, said.get(pid), held.get(pid), again=again)
             if wants is None:
                 self._asked.pop(pid, None)
                 continue
@@ -159,16 +168,18 @@ class LiveScore:
         self._listed = frozenset(said)
         return due
 
-    def _change(self, pid: int, said: Said | None, held: Score | None) -> object | None:
-        """What the list says that we do not hold yet, or None."""
+    def _change(self, pid: int, said: Said | None, held: Score | None, *, again: bool = False) -> object | None:
+        """What the list says that we do not hold yet, or None. ``again``: the list is the very answer of the wake-up before."""
         if said is None:
             # On the list before and not any more: it has ended. It is asked for until what we hold says so (a match that is over is not followed).
             return _ENDED if pid in self._listed or self._asked.get(pid, (None, 0))[0] == _ENDED else None
         score = said.score
         self._goals[pid] = said.state.goals
         if held is not None and said.state.goals < held.home + held.away:
-            if self._fewer.get(pid) != score:
-                self._fewer[pid] = score  # a goal taken away, or a list from before: the next wake-up tells
+            before, looks, answers = self._fewer.get(pid, (None, 0, 0))
+            looks, answers = (looks + 1, answers + (not again)) if before == score else (1, 1)
+            self._fewer[pid] = (score, looks, answers)
+            if answers < FEWER_ANSWERS and looks < FEWER_LOOKS:  # a goal taken away, or a list from before: another answer tells
                 self._goals[pid] = held.home + held.away
                 return None
         else:
@@ -211,12 +222,13 @@ async def follow(conn: psycopg.Connection, provider: Any, matches: list[tuple[in
     conn.commit()  # only reads so far: nothing is left open while the provider answers
     moved: list[tuple[int, int]] = []
     try:
-        said = read_list((await provider.fetch_live_fixtures()).body, {pid for _, pid in matches})
+        listed = await provider.fetch_live_fixtures()
+        said = read_list(listed.body, {pid for _, pid in matches})
     except ProviderError as exc:
         log.warning("live_score.list_failed", error=str(exc)[:200], whole=whole)
         memory.without_the_list()
     else:
-        moved = memory.moved(matches, said, held_scores(conn, [fid for fid, _ in matches]))
+        moved = memory.moved(matches, said, held_scores(conn, [fid for fid, _ in matches]), answer=listed.payload_hash)
         conn.commit()
     due = matches if whole else moved
     if not due:

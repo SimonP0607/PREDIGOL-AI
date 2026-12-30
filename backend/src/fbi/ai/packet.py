@@ -20,7 +20,7 @@ import hashlib
 import json
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -428,6 +428,13 @@ SELECT l.provider_player_id, max(p.name) AS name, max(COALESCE(l.position, p.pos
   FROM latest l LEFT JOIN core.players p ON p.provider_player_id = l.provider_player_id
  GROUP BY l.provider_player_id
 """
+
+
+def squad_of(rows: Iterable[Mapping[str, Any]]) -> list[ctx.PlayerSeason]:
+    """The players of a side with their season (``SQUAD_STATS_SQL``), for ``ctx.importance``: who is a usual starter and who keeps its goal."""
+    return [ctx.PlayerSeason(int(r["provider_player_id"]), r["name"], r["position"], int(r["minutes"] or 0), int(r["appearances"] or 0), int(r["goals"] or 0),
+                             int(r["assists"] or 0), None if r["rating"] is None else float(r["rating"])) for r in rows]
+
 
 LINEUPS_SQL = """
 SELECT l.team_side, l.formation, l.coach_name, l.fetched_at, l.payload_hash,
@@ -1242,12 +1249,8 @@ class PacketBuilder:
         out: dict[str, Any] = {"checked": checked is not None}
         for side, team, provider_team in (("home", f["home_team_id"], f["home_provider_id"]),
                                           ("away", f["away_team_id"], f["away_provider_id"])):
-            players = [ctx.PlayerSeason(int(r["provider_player_id"]), r["name"], r["position"], int(r["minutes"] or 0),
-                                        int(r["appearances"] or 0), int(r["goals"] or 0), int(r["assists"] or 0),
-                                        None if r["rating"] is None else float(r["rating"]))
-                       for r in _rows(self.conn, SQUAD_STATS_SQL, {"provider_team": provider_team, "team": team,
-                                                                   "season": f["season"], "league": f["provider_league_id"],
-                                                                   "at": at})]
+            players = squad_of(_rows(self.conn, SQUAD_STATS_SQL, {"provider_team": provider_team, "team": team, "season": f["season"],
+                                                                  "league": f["provider_league_id"], "at": at}))
             weights = ctx.importance(players)
             listed = []
             for r in rows:

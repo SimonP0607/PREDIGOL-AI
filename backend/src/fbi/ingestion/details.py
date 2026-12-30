@@ -315,13 +315,12 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                     # match's previous list is kept by audit.keep_settled_detail (migration 0061).
                     cur.execute("DELETE FROM core.fixture_events WHERE fixture_id = %s AND source = %s",
                                 (fixture_id, SOURCE))
-                    for row in wanted:
-                        cur.execute(
+                    if wanted:
+                        cur.executemany(
                             f"INSERT INTO core.fixture_events (fixture_id, source, {EVENT_COLUMNS}, payload_hash, "
                             "fetched_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                            (fixture_id, SOURCE, *row, payload_hash, fetched_at),
-                        )
-                        report.events += 1
+                            [(fixture_id, SOURCE, *row, payload_hash, fetched_at) for row in wanted])
+                        report.events += len(wanted)
             if "lineups" in d.blocks_present:
                 for lu in d.lineups:
                     side = _side(lu.provider_team_id, home, away)
@@ -360,37 +359,35 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                     if sorted(map(tuple, cur.fetchall()), key=_player_key) != sorted(squad, key=_player_key):
                         cur.execute("DELETE FROM core.fixture_lineup_players WHERE fixture_id = %s "
                                     "AND team_side = %s AND source = %s", (fixture_id, side, SOURCE))
-                        for row in squad:
-                            cur.execute(
+                        if squad:
+                            cur.executemany(
                                 "INSERT INTO core.fixture_lineup_players (fixture_id, team_side, source, "
                                 "provider_player_id, player_name, shirt_number, position, grid, is_starter) "
-                                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)", (fixture_id, side, SOURCE, *row))
-                            report.lineup_players += 1
+                                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)", [(fixture_id, side, SOURCE, *row) for row in squad])
+                            report.lineup_players += len(squad)
                     report.issues.extend(_lineup_issues(
                         lu, side=side, fixture_id=fixture_id, payload_hash=payload_hash, run_id=run_id,
                     ))
             if "players" in d.blocks_present:
                 unsaid = {side: zero_sheet_columns(ps.values for ps in d.players if _side(ps.provider_team_id, home, away) == side)
                           for side in ("home", "away")}
-                for ps in d.players:
-                    side = _side(ps.provider_team_id, home, away)
-                    if side is None:
-                        continue
-                    vals2 = [None if c in unsaid[side] else _clean(ps.values.get(c)) for c in PLAYER_STAT_COLUMNS]
+                sheets = [(fixture_id, SOURCE, ps.provider_player_id, side, ps.name,
+                           *(None if c in unsaid[side] else _clean(ps.values.get(c)) for c in PLAYER_STAT_COLUMNS),
+                           payload_hash, fetched_at)
+                          for ps in d.players if (side := _side(ps.provider_team_id, home, away)) is not None]
+                if sheets:
                     cols = ", ".join(PLAYER_STAT_COLUMNS)
                     sets = ", ".join(f"{c} = EXCLUDED.{c}" for c in PLAYER_STAT_COLUMNS)
-                    cur.execute(
+                    cur.executemany(
                         f"INSERT INTO core.fixture_player_stats (fixture_id, source, provider_player_id, team_side, "
                         f"player_name, {cols}, payload_hash, fetched_at) VALUES (%s,%s,%s,%s,%s, "
                         f"{', '.join(['%s'] * len(PLAYER_STAT_COLUMNS))}, %s, %s) "
                         f"ON CONFLICT (fixture_id, source, provider_player_id) DO UPDATE SET team_side = "
                         f"EXCLUDED.team_side, player_name = EXCLUDED.player_name, {sets}, "
                         "payload_hash = EXCLUDED.payload_hash, fetched_at = EXCLUDED.fetched_at "
-                        "WHERE core.fixture_player_stats.fetched_at <= EXCLUDED.fetched_at",
-                        (fixture_id, SOURCE, ps.provider_player_id, side, ps.name, *vals2, payload_hash, fetched_at),
-                    )
+                        "WHERE core.fixture_player_stats.fetched_at <= EXCLUDED.fetched_at", sheets)
                     report.player_rows += max(cur.rowcount, 0)
-                    delivered["player_statistics"] += 1
+                    delivered["player_statistics"] += len(sheets)
                 # on a zero sheet (``zero_sheet_columns``) the 0 of an extra says nothing either
                 extras = [ps if not unsaid.get(_side(ps.provider_team_id, home, away) or "")
                           else replace(ps, extras={k: v or None for k, v in ps.extras.items()}) for ps in d.players]
@@ -453,20 +450,10 @@ def _write_coverage(cur: psycopg.Cursor[Any], *, fixture_id: int, blocks_present
     block_present = false has been fetched and is not published, and must not be
     requested again.
     """
-    written = 0
+    rows: list[tuple[Any, ...]] = []
     for block, dataset in DATASET_OF_BLOCK.items():
         present = block in blocks_present
-        rows = delivered.get(dataset, 0) if present else 0
-        cur.execute(
-            "INSERT INTO core.fixture_detail_coverage (fixture_id, source, dataset, block_present, "
-            " rows_written, payload_hash, fetched_at) VALUES (%s,%s,%s,%s,%s,%s,%s) "
-            "ON CONFLICT (fixture_id, source, dataset) DO UPDATE SET "
-            "  block_present = EXCLUDED.block_present, rows_written = EXCLUDED.rows_written, "
-            "  payload_hash = EXCLUDED.payload_hash, fetched_at = EXCLUDED.fetched_at "
-            "WHERE core.fixture_detail_coverage.fetched_at <= EXCLUDED.fetched_at",
-            (fixture_id, SOURCE, dataset, present, rows, payload_hash, fetched_at),
-        )
-        written += max(cur.rowcount, 0)
+        rows.append((fixture_id, SOURCE, dataset, present, delivered.get(dataset, 0) if present else 0, payload_hash, fetched_at))
         if not present:
             report.issues.append(QualityIssue(
                 code=IssueCode.MISSING_DETAIL, entity_type=EntityType.FIXTURE,
@@ -475,7 +462,14 @@ def _write_coverage(cur: psycopg.Cursor[Any], *, fixture_id: int, blocks_present
                 detail=f"the payload for this fixture carried no {block} block; recorded so the "
                        f"planner does not spend quota asking for it again",
             ))
-    return written
+    cur.executemany(
+        "INSERT INTO core.fixture_detail_coverage (fixture_id, source, dataset, block_present, "
+        " rows_written, payload_hash, fetched_at) VALUES (%s,%s,%s,%s,%s,%s,%s) "
+        "ON CONFLICT (fixture_id, source, dataset) DO UPDATE SET "
+        "  block_present = EXCLUDED.block_present, rows_written = EXCLUDED.rows_written, "
+        "  payload_hash = EXCLUDED.payload_hash, fetched_at = EXCLUDED.fetched_at "
+        "WHERE core.fixture_detail_coverage.fetched_at <= EXCLUDED.fetched_at", rows)
+    return max(cur.rowcount, 0)
 
 
 def _record(conn: psycopg.Connection, report: DetailReport) -> None:
