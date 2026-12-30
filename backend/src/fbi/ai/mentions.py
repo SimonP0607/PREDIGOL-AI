@@ -265,6 +265,11 @@ def mentions_in(text: object, catalogue: Catalogue) -> list[Mention]:
     return sorted(found.values(), key=lambda m: m.position)
 
 
+def every_place(text: object, who: Candidate, catalogue: Catalogue) -> list[int]:
+    """The index of the first word of each time a passage holds a form of ``who``, in order, and not of the first one alone (IA-646)."""
+    return sorted({m.position for m in _forms(who, words(text), catalogue)})
+
+
 def validate(quote: object, who: Candidate, catalogue: Catalogue) -> str | None:
     """Why ``quote`` does not name ``who`` without doubt (``name-match-v2``), or None when it does. ``quote_without_subject``: none of his forms
     is in it (a non-distinctive surname alone is not one of them); ``ambiguous_subject``: his form is also another candidate's and nothing tells
@@ -289,5 +294,5 @@ def legacy_tokens_link(quote: object, name: str) -> bool:
     return any(w in tokens for w in claim_words(str(quote or "")))
 
 
-__all__ = ["VERSION", "Candidate", "Catalogue", "Mention", "legacy_tokens_link", "mentions_in", "non_distinctive", "surname_of",
+__all__ = ["VERSION", "Candidate", "Catalogue", "Mention", "every_place", "legacy_tokens_link", "mentions_in", "non_distinctive", "surname_of",
            "validate"]
