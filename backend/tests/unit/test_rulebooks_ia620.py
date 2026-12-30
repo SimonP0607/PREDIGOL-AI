@@ -14,9 +14,12 @@ from fbi.competitions import sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 BATCH = {int(b["batch"]): b for b in yaml.safe_load((ROOT / "config" / "expansion.yaml").read_text(encoding="utf-8"))["batches"]}[11]
-SHADOW = {199, 298, 375, 384, 385, 420, 544, 629, 659, 680, 697, 702, 703, 708, 716, 720, 732, 871, 1039, 1123, 1129, 1171, 1191, 1254}
-"""Written from the document before their matches came in: nothing changes for a reader until their rounds and their tables are compared."""
-UNREAD = {421, 811, 891, 1049}
+WRITTEN = {199, 298, 375, 384, 385, 420, 421, 544, 629, 659, 680, 697, 702, 703, 708, 716, 720, 732, 871, 1039, 1123, 1129, 1171, 1191, 1254}
+"""Written from the document before their matches came in."""
+WAITING = {421, 629}
+"""IA-644 (30-dic-2026): the others are active, their rounds the ones of the provider's calendar and, of the three with a table, the table too (31, 17 and 8 clubs).
+Aruba's play-offs are in no document of the season, and the provider does not have the Campeonato Mineiro of 2027 yet."""
+UNREAD = {811, 891, 1049}
 BY_THE_YEAR = {544, 629, 720, 1123}
 """The provider files these under 2027."""
 OF_THE_ORGANISER = {697, 702, 703, 871, 1039, 1123}
@@ -24,23 +27,37 @@ OF_THE_ORGANISER = {697, 702, 703, 871, 1039, 1123}
 
 
 def files() -> dict[int, rl.RulesFile]:
-    return {f.rules.league_id: f for f in rl.library().files if f.rules.league_id in SHADOW}
+    return {f.rules.league_id: f for f in rl.library().files if f.rules.league_id in WRITTEN}
 
 
-def test_every_competition_of_the_batch_is_in_shadow_or_says_why_it_is_not_written() -> None:
+def test_every_competition_of_the_batch_is_active_or_says_what_it_waits_for() -> None:
     lib = rl.library()
-    assert set(BATCH["leagues"]) == SHADOW | UNREAD and len(SHADOW) + len(UNREAD) == 28
-    for league in SHADOW:
+    assert set(BATCH["leagues"]) == WRITTEN | UNREAD and len(WRITTEN) + len(UNREAD) == 28
+    for league in WRITTEN:
         answer = lib.rules_for(league, 2027 if league in BY_THE_YEAR else 2026)
-        assert isinstance(answer, rl.NotCoded) and answer.reason == "pending_review", league
+        assert isinstance(answer, rl.NotCoded) == (league in WAITING) and (league not in WAITING or answer.reason == "pending_review"), league  # type: ignore[union-attr]
     for league in UNREAD:
         entry = lib.coverage.entry(league)
         assert entry is not None and entry.reason in ("no_official_source_read", "source_unreachable") and "28-dec-2026" in str(entry.detail), league
 
 
+@pytest.mark.parametrize(("league", "phase", "labels"), [
+    (199, "league_phase", ("Greek Cup - 1", "Greek Cup - 5")), (199, "qualifying_2", ("Qualifying Round",)), (384, "first_national_round", ("Round of 128",)),
+    (384, "liga_leumit_round", ("Round of 64",)), (385, "group_stage", ("Regular season - 5",)), (385, "european_ties", ("Qualification - Play Offs",)),
+    (680, "second_round", ("Round of 128",)), (702, "league", ("Regular Season", "Regular Season - 21")), (703, "league", ("Regular Season",)),
+    (716, "first_round", ("Round of 16",)), (732, "preliminary", ("Round of 64",)), (871, "group_stage", ("Group Stage", "Group Stage - 6")),
+    (1039, "group_stage", ("Group Stage",)), (1191, "qualifying_first", ("1st Qualifying Round - Semi-Finals",)),
+    (1191, "qualifying_second", ("1st Qualifying Round - Finals",)), (1254, "league", ("Regular season",))])
+def test_a_round_is_called_as_the_provider_calls_it(league: int, phase: str, labels: tuple[str, ...]) -> None:
+    """Seen on 30 Dec 2026, with their matches in. Those of the UEFA Europa Cup are told by their matches: 24, the twelve ties of its first qualifying round, and 32."""
+    rules = files()[league].rules
+    for label in labels:
+        assert [p.key for _t, p in rules.phases() if p.covers(label)] == [phase], (league, label)
+
+
 def test_each_one_was_read_in_a_document_of_its_season_and_says_what_it_does_not_tell() -> None:
     found = files()
-    assert set(found) == SHADOW
+    assert set(found) == WRITTEN
     for league, f in found.items():
         hosts = {urlsplit(s.url).hostname or "" for s in f.rules.sources}
         assert hosts and all(h.split(".")[-2:] != ["wikipedia", "org"] for h in hosts), league
@@ -48,7 +65,7 @@ def test_each_one_was_read_in_a_document_of_its_season_and_says_what_it_does_not
         assert f.rules.gaps, f"{league}: every one of these leaves something unsaid"
 
 
-@pytest.mark.parametrize("league", sorted(SHADOW))
+@pytest.mark.parametrize("league", sorted(WRITTEN))
 def test_the_sheet_and_the_rulebook_agree_on_how_many_matches_a_tie_has(league: int) -> None:
     """«mixed» in a sheet counts the matches of the groups too."""
     entry = sheet.loaded().by_id[league]

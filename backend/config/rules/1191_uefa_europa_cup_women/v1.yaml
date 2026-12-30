@@ -10,8 +10,7 @@ league_id: 1191
 competition: UEFA Europa Cup - Women
 country: World
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: Union des Associations Européennes de Football
@@ -54,7 +53,7 @@ tournaments:
       - key: qualifying_first
         name: First qualifying round
         format: knockout
-        rounds: ["1st Qualifying Round"]
+        rounds: ["1st Qualifying Round", "1st Qualifying Round - Semi-Finals"]
         teams: 24
         schedule: ties
         knockout:
@@ -63,11 +62,11 @@ tournaments:
           home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "Seeded v unseeded by club coefficient, clubs of one association kept apart (14.01, 14.02); a draw says who is at home first (14.03)"
-        note: "15.01, 18.01. 12 ties: the 13 direct clubs and the 11 third-placed clubs of the Champions League second qualifying round. 26 to 29 August and 1 and 2 September 2026. Label expected."
+        note: "15.01, 18.01. 12 ties: the 13 direct clubs and the 11 third-placed clubs of the Champions League second qualifying round. 26 to 29 August and 1 and 2 September 2026."
       - key: qualifying_second
         name: Second qualifying round
         format: knockout
-        rounds: ["2nd Qualifying Round"]
+        rounds: ["2nd Qualifying Round", "1st Qualifying Round - Finals"]
         teams: 32
         schedule: ties
         knockout:
@@ -76,7 +75,7 @@ tournaments:
           home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "Seeded v unseeded by club coefficient in three groups, clubs of one association kept apart (14.01, 14.02); the club drawn first is at home first (14.03, draw procedure)"
-        note: "15.01, 18.01. 16 ties: the 12 winners, the 11 runners-up of the Champions League second qualifying round and the 9 clubs beaten in its third. 23 and 30 September 2026. Label expected."
+        note: "15.01, 18.01. 16 ties: the 12 winners, the 11 runners-up of the Champions League second qualifying round and the 9 clubs beaten in its third. 23 and 30 September 2026."
       - key: round_of_16
         name: Round of 16
         format: knockout
@@ -89,7 +88,7 @@ tournaments:
           home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "The 8 seeds by club coefficient, placed in the bracket in pairs (1/2, 3/4, 5/6, 7/8), drawn against the 8 unseeded clubs; another draw says who is at home first (16.01)"
-        note: "17.01, 17.03, 18.01. 28 and 29 October and 10 and 11 November 2026. Labels expected."
+        note: "17.01, 17.03, 18.01. 28 and 29 October and 10 and 11 November 2026."
       - key: quarter_finals
         name: Quarter-finals
         format: knockout
@@ -102,7 +101,7 @@ tournaments:
           home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "Bracket of Annex B, which also says who is at home first (16.02): Frankfurt v Real Sociedad, Brann v Torreense, Hammarby v Ajax and Brøndby v Wolfsburg, the first named at home in the first match"
-        note: "17.01, 17.03, 18.01. 3 and 4 and 10 and 11 February 2027. Label expected."
+        note: "17.01, 17.03, 18.01. 3 and 4 and 10 and 11 February 2027."
       - key: semi_finals
         name: Semi-finals
         format: knockout
@@ -124,7 +123,6 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
-          pairing: bracket
           home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "Winner of semi-final 1 v winner of semi-final 2, one match at the ground of each; who is at home first is set by Annex B (16.02)"

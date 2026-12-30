@@ -9,8 +9,7 @@ league_id: 1039
 competition: Premier League International Cup
 country: World
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: The Football Association Premier League Limited
@@ -37,7 +36,7 @@ tournaments:
       - key: group_stage
         name: Group Stage
         format: groups
-        rounds: ["Group Stage - *", "Group ? - *"]
+        rounds: ["Group Stage - *", "Group Stage", "Group ? - *"]
         teams: 32
         groups: 4
         group_size: 8
@@ -50,7 +49,7 @@ tournaments:
         zones:
           - {kind: next_phase, from: 1, to: 2, per_group: true, target: quarter-finals}
           - {kind: eliminated, from: 3, to: 8, per_group: true}
-        note: "Four clubs of Premier League 2 and four foreign ones in each group; the English club is always at home. 64 matches, rounds of 30 September, 21 October, 25 November 2026 and 27 January 2027. Labels expected."
+        note: "Four clubs of Premier League 2 and four foreign ones in each group; the English club is always at home. 64 matches, rounds of 30 September, 21 October, 25 November 2026 and 27 January 2027."
       - key: quarter_finals
         name: Quarter-finals
         format: knockout

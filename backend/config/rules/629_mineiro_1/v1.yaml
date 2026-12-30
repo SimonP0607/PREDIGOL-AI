@@ -12,7 +12,7 @@ competition: Mineiro - 1
 country: Brazil
 version: 1
 state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+pending: "The provider does not have the season of 2027 yet (30-dec-2026): compare its rounds and its table when it does."
 seasons: [2027]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -69,7 +69,7 @@ tournaments:
       - key: quartas
         name: Quartas de final
         format: knockout
-        rounds: ["Quarter-finals"]
+        rounds: ["Quarter-finals", "Championship - Quarter-finals"]
         teams: 8
         schedule: ties
         knockout:
@@ -82,7 +82,7 @@ tournaments:
       - key: semifinal
         name: Semifinal
         format: knockout
-        rounds: ["Semi-finals"]
+        rounds: ["Semi-finals", "Championship - Semi-finals"]
         teams: 4
         schedule: ties
         knockout:
@@ -95,7 +95,7 @@ tournaments:
       - key: final
         name: Final
         format: knockout
-        rounds: ["Final"]
+        rounds: ["Final", "Championship - Final"]
         teams: 2
         schedule: ties
         knockout:
