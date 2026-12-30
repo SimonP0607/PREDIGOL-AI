@@ -110,7 +110,7 @@ export function PicksPage() {
             </>
           ) : null}
         </div>
-        <PicksSide board={daily} />
+        <PicksSide board={daily} day={day} today={today} />
       </div>
     </div>
   );

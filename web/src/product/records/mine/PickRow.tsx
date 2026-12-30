@@ -27,7 +27,8 @@ import { useRefreshMine } from "../hooks";
 import { LegMarket } from "../LegMarket";
 import { hasStarted, RESULT_TERM } from "../model";
 import { lineValueText } from "../picksText";
-import { MatchLine, MatchSides, MatchWhen, ResultMark } from "./MatchBits";
+import { MatchLine, MatchSides, MatchWhen } from "./MatchBits";
+import { ResultMark } from "./ResultMark";
 import { useReadOnly } from "./ParlayCard";
 
 /** The price the user got at their own bookmaker: added, changed or cleared before kick-off. */

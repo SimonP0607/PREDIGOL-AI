@@ -4,6 +4,9 @@
  * difference in words; its result once it is played; one reason; and one question, «¿Por qué este pick?» - the expected value,
  * «Explícame» and the pick's own page are inside it. It stays on the page after kick-off. The model, the review, the stage and the
  * time it was chosen are the owner's: in the evaluation set they are folded under «Auditoría».
+ *
+ * With a row to itself (the only pick of a day, UX-585) it lays out in two columns: the match and the reason, and what to choose with its
+ * figures.
  */
 import { Hint } from "@/components/system/Hint";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
@@ -101,7 +104,7 @@ export function DailyItemCard({
       data-status={item.status}
       data-gold={gold || undefined}
       className={cn(
-        "flex h-full flex-col rounded-[1.25rem] transition-colors",
+        "@container flex h-full flex-col rounded-[1.25rem] transition-colors",
         gold
           ? "surface-gold hairline-gold"
           : cn("card-surface", !settled && "hover:border-border-strong"),
@@ -110,7 +113,7 @@ export function DailyItemCard({
     >
       {/* The whole card opens the match, but the price in it is a button (design K01): the link lies under the content and the
           price sits above it, so no button lives inside a link. */}
-      <div className="relative flex flex-1 flex-col gap-3 p-4 sm:p-5">
+      <div className="relative flex flex-1 flex-col gap-3 p-4 sm:p-5 @[40rem]:grid @[40rem]:grid-cols-2 @[40rem]:grid-rows-[auto_auto_1fr] @[40rem]:gap-x-10">
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}
@@ -121,7 +124,7 @@ export function DailyItemCard({
           data-testid="pick-card-link"
           className="absolute inset-0 z-0 rounded-[1.25rem]"
         />
-        <div className="pointer-events-none relative flex flex-wrap items-center gap-2">
+        <div className="pointer-events-none relative col-span-full flex flex-wrap items-center gap-2">
           <span
             className={cn(
               "numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
@@ -196,60 +199,64 @@ export function DailyItemCard({
             </span>
           )}
         </Link>
-        {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
-        <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-min flex-1">
-            <div className="text-overline text-muted-foreground">{marketName(item.market_key)}</div>
+        <div className="flex flex-col gap-3 @[40rem]:col-start-2 @[40rem]:row-span-2 @[40rem]:row-start-2">
+          {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
+          <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-min flex-1">
+              <div className="text-overline text-muted-foreground">
+                {marketName(item.market_key)}
+              </div>
+              <div
+                className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
+                data-testid="pick-selection"
+              >
+                {label}
+              </div>
+            </div>
             <div
-              className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
-              data-testid="pick-selection"
+              className="pointer-events-auto relative z-10 ml-auto flex max-w-full shrink-0 flex-col items-center gap-1"
+              data-testid="pick-price"
             >
-              {label}
+              <PickPriceColumn
+                item={item}
+                settled={settled}
+                compact={compact}
+                selectable={!started ? pickableOfItem(item) : null}
+              />
             </div>
           </div>
-          <div
-            className="pointer-events-auto relative z-10 ml-auto flex max-w-full shrink-0 flex-col items-center gap-1"
-            data-testid="pick-price"
-          >
-            <PickPriceColumn
-              item={item}
-              settled={settled}
-              compact={compact}
-              selectable={!started ? pickableOfItem(item) : null}
-            />
-          </div>
+          {Number.isFinite(model) && Number.isFinite(market) ? (
+            <div className="pointer-events-none relative" data-testid="pick-probs">
+              <ProbCompare model={model} market={market} />
+            </div>
+          ) : null}
+          {!started ? (
+            <div
+              className="pointer-events-none relative -mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+              data-testid="pick-edge"
+            >
+              <EdgeWords
+                pickId={item.pick_id}
+                model={model}
+                market={market}
+                className="pointer-events-auto z-10"
+              />
+              <span className="ml-auto text-caption text-subtle-foreground">
+                {t("records.card.readAt", { when: formatRelative(priceAt) })}
+              </span>
+            </div>
+          ) : (
+            <div
+              className="pointer-events-none relative flex flex-wrap items-center gap-2"
+              data-testid="pick-result"
+            >
+              {/* lámina K08: the live state is in the card's head; here only the pick's own state */}
+              <ResultBadge status={item.status} />
+              {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
+            </div>
+          )}
+          {!started ? <PriceStory item={item} /> : null}
         </div>
-        {Number.isFinite(model) && Number.isFinite(market) ? (
-          <div className="pointer-events-none relative" data-testid="pick-probs">
-            <ProbCompare model={model} market={market} />
-          </div>
-        ) : null}
-        {!started ? (
-          <div
-            className="pointer-events-none relative -mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-            data-testid="pick-edge"
-          >
-            <EdgeWords
-              pickId={item.pick_id}
-              model={model}
-              market={market}
-              className="pointer-events-auto z-10"
-            />
-            <span className="ml-auto text-caption text-subtle-foreground">
-              {t("records.card.readAt", { when: formatRelative(priceAt) })}
-            </span>
-          </div>
-        ) : (
-          <div
-            className="pointer-events-none relative flex flex-wrap items-center gap-2"
-            data-testid="pick-result"
-          >
-            {/* lámina K08: the live state is in the card's head; here only the pick's own state */}
-            <ResultBadge status={item.status} />
-            {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
-          </div>
-        )}
-        {!started ? <PriceStory item={item} /> : null}
         {serverWhy(item.why) ? (
           // IA-295: with Intelligence's short why present, the card says it as it comes - not the reasons composed here
           <p className="text-sm leading-snug text-foreground-soft" data-testid="daily-server-why">

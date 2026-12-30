@@ -66,7 +66,7 @@ export function EvaluationNote() {
 
 function Skeleton({ count }: { count: number }) {
   return (
-    <Loading className="grid grid-cols-1 gap-3 sm:grid-cols-2 @5xl:grid-cols-3">
+    <Loading className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
       {Array.from({ length: count }, (_, i) => (
         <SkeletonBlock key={i} className="h-72" />
       ))}
@@ -218,7 +218,10 @@ function DailySetBlockBody({
   } else if (ended) {
     // each match with its score and its pick on one line; what the pick was, one tap away (UX-510)
     body = (
-      <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2" data-testid="daily-past">
+      <div
+        className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-2"
+        data-testid="daily-past"
+      >
         {groupByMatch(items.map(lineOfItem)).map((g) => (
           <StartedMatchCard key={g.fixtureId} group={g} />
         ))}
@@ -227,8 +230,9 @@ function DailySetBlockBody({
   } else {
     body = (
       <>
+        {/* one alone, or the last of an odd count, takes the whole row and lays out in two columns: never an empty half (UX-585) */}
         <div
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 @5xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2"
           data-testid="daily-list"
         >
           {items.map((item) => (
