@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections import Counter
 from datetime import timedelta
 from typing import Any
 
@@ -61,6 +62,8 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     from scripts import capture_odds
     from scripts import pick_ideas as script
 
+    from fbi.ai import last_minute
+
     class Conn:
         def __enter__(self) -> Conn:
             return self
@@ -75,6 +78,7 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     monkeypatch.setattr(job, "run_pass", lambda *_a, **_k: done)
     pages: list[dict[str, Any] | None] = [None, {"matches": 40, "differences": 0}, {"error": "OSError: x"}, None]
     monkeypatch.setattr(script, "review", lambda _conn: pages.pop(0))
+    monkeypatch.setattr(last_minute, "follow", lambda *_a, **_k: Counter({"packets_brought_up": 2}))
 
     def told() -> dict[str, Any]:
         out = capsys.readouterr().out.strip().splitlines()
@@ -88,6 +92,7 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     assert script.main(["run", "--max-memory-mib", "1536"]) == 0 and caps == [1536]
     said = told()
     assert (said["given"], said["rows"]) == (1, 2) and said["memory_peak_mib"] > 0 and said["seconds"] >= 0 and "pages" not in said, "it looked a moment ago"
+    assert said["packets_brought_up"] == 2, "IA-653: first the packets of the matches whose line-ups have just come in"
     assert script.main(["run"]) == 0 and told()["pages"] == {"matches": 40, "differences": 0}, "IA-650: every other pass, what the pages do not say alike"
     assert script.main(["run"]) == 1 and told()["pages"] == {"error": "OSError: x"}
     done.failed = 1

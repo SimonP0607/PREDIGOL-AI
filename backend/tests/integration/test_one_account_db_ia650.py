@@ -24,7 +24,7 @@ from fbi.picks.ideas import job
 from tests.integration.conftest import Seed
 from tests.integration.test_last_minute_ia650 import squads
 from tests.integration.test_match_forecast import AT, KO, World, world  # noqa: F401  (the fixture and the data)
-from tests.integration.test_pick_ideas_db_ia635 import Match, match  # noqa: F401
+from tests.integration.test_pick_ideas_db_ia635 import Match, lined_up, match  # noqa: F401
 from tests.integration.test_user_narrative import (  # noqa: F401
     RUN_AT,
     STORY,
@@ -203,6 +203,20 @@ def test_a_pick_is_asked_its_figure_its_price_and_its_reasons(picks: Match) -> N
     assert not found.unread, found.unread
     assert found.checked["pct"] >= 2 and found.checked["board"] >= 4
     assert not {"pct", "tenths", "odds", "house", "board"} & set(found.as_log()["by"]), found.differences
+
+
+def test_a_pick_that_still_waits_for_line_ups_already_out_is_found_and_the_next_pass_ends_it(picks: Match, seed: Seed) -> None:
+    """IA-653: until its match is looked at again with them, the pick says «falta la alineación oficial» beside the tab that has it."""
+    def waits(at: datetime) -> list[str]:
+        return [oa.told(d) for d in oa.look(picks.db, at=at, clock=still, fixture_ids=[picks.fid]).differences if d.what == "waits"]
+
+    assert waits(AT) == []
+    squads(picks.db, seed, picks.fid, AT + timedelta(minutes=30))
+    assert waits(AT + timedelta(minutes=29)) == [], "they are not known yet"
+    assert len(waits(AT + timedelta(minutes=31))) == 2 and all("sigue a la espera de una alineación oficial que ya salió" in w for w in waits(AT + timedelta(minutes=31)))
+    picks.packet(lined_up(), AT + timedelta(minutes=32))
+    picks.run(AT + timedelta(minutes=33))
+    assert waits(AT + timedelta(minutes=34)) == [], picks.life()
 
 
 def test_the_two_boards_show_the_same_picks_and_only_of_one_method(picks: Match, monkeypatch: pytest.MonkeyPatch) -> None:

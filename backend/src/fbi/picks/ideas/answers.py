@@ -40,6 +40,7 @@ HOUSES_APART: Final = 0.03
 """Three points: how far the houses have to be from the page, or from what they said when they opened, for it to be told."""
 TOLD_NEWS: Final = ("CONFIRMED", "PROBABLE")
 OF_THE_SIDE: Final = frozenset({"coach", "rotation", "discipline", "statement", "stakes"})
+COMES_BADLY: Final = frozenset({"form_bad", "winless"})
 
 _LEAD: Final[dict[str, tuple[Pair, ...]]] = {
     "superior": (("Vemos a {team} superior: {why}.", "We see {team} as the better side: {why}."),
@@ -58,9 +59,11 @@ _LEAD_WHO: Final[tuple[Pair, ...]] = (("Esperamos que {team} saque más córners
 
 def _better(c: Choice, apart: Sequence[Signal]) -> bool:
     """Whether the side of an idea is called the better one (IA-649). Not when every reason told is what is wrong with its rival, nor when the rival is well ahead of it in
-    the table: then it is the match that favours it, and that is what is said."""
+    the table: then it is the match that favours it, and that is what is said. Nor when the side itself comes badly (IA-652): Bournemouth had taken 1 point of 18 and gone
+    seven matches without winning, its chronicle said so, and its pick of 30 Dec 2026 began «Vemos a Bournemouth superior»."""
     side = c.idea.side
-    return side is None or c.idea.apart or (any(s.side == side for s in c.reading.ordered()[:3]) and not any(s.code == "table_gap" for s in apart))
+    return side is None or c.idea.apart or (any(s.side == side for s in c.reading.ordered()[:3]) and not any(s.code == "table_gap" for s in apart)
+                                            and not any(s.side == side and s.code in COMES_BADLY for s in c.reading.speaks_against))
 
 
 def _named(c: Choice, sheet: Sheet, apart: Sequence[Signal]) -> Pair:

@@ -10,6 +10,9 @@ it, nor the hash of a story.
     plantilla -> nómina · entrenador, manager -> técnico · banquillo -> banca · prórroga -> tiempo extra · jornada -> fecha · fuera de juego -> fuera de lugar ·
     centrocampista -> mediocampista · vestuario -> camerino
 
+And a draw is a draw (IA-652): «la derrota de 0-0 ante el Brentford», of a news item of Ipswich - Chelsea (30 Dec 2026), is «el empate 0-0», as the chronicle around it
+says. Only a word right beside its score, and not when the sentence speaks of penalties, of extra time or of the aggregate, where somebody does lose a 1-1.
+
 Three of them change their gender with their word, and the article before goes with it («en la prórroga» -> «en el tiempo extra», «del banquillo» -> «de la
 banca»). Two are said only of what they are in football: «encajar» of goals («encaja en el esquema» stays), «parada» of a goalkeeper («la parada de
 selecciones» stays); and «a puerta cerrada» is no shot. A name is never touched: a word that opens with a capital inside a sentence is somebody's or
@@ -67,6 +70,10 @@ def _receive(m: re.Match[str]) -> str:
     return _RECEIVE[m.group("verb").lower()]
 
 
+_DRAWN: Final = r"\s+(?:de\s+|por\s+|con\s+)?(?P<score>(?P<n>\d{1,2})\s?[-\u2013]\s?(?P=n))\b(?![^.]*(?:penal|penalti|tanda|global|extra|prórroga))"
+_TO_DRAW: Final = _the_other_gender("empate", plural="empates", to_masculine=True)
+
+
 _VERB: Final = rf"\b(?P<verb>{'|'.join(sorted(_RECEIVE, key=len, reverse=True))})"
 
 
@@ -96,6 +103,9 @@ _SWAPS: Final[tuple[tuple[re.Pattern[str], Swap], ...]] = tuple((re.compile(p, r
     (r"\bentrenadoras\b", "técnicas"), (r"\bentrenadora\b", "técnica"), (r"\bentrenador\b", "técnico"),
     (_MASCULINE_LEAD + r"(?P<word>banquillos?)\b", _the_other_gender("banca", plural="bancas", to_masculine=False)),
     (r"\bvestuarios\b", "camerinos"), (r"\bvestuario\b", "camerino"),
+    # a draw told as a defeat or a win
+    (_FEMININE_LEAD + r"(?P<word>derrota|victoria)" + _DRAWN, lambda m: f"{_TO_DRAW(m)} {m.group('score')}"),
+    (r"\btriunfo" + _DRAWN, lambda m: f"empate {m.group('score')}"),
     # the match and the calendar
     (_FEMININE_LEAD + r"(?P<word>prórrogas?)\b", _the_other_gender("tiempo extra", plural="tiempos extra", to_masculine=True)),
     (r"\bdel jornada\b", "de la fecha"), (r"\bjornadas\b", "fechas"), (r"\bjornada\b", "fecha"),
@@ -103,7 +113,8 @@ _SWAPS: Final[tuple[tuple[re.Pattern[str], Swap], ...]] = tuple((re.compile(p, r
     (r"\bcentrocampistas\b", "mediocampistas"), (r"\bcentrocampista\b", "mediocampista"),
 ))
 _ROUND: Final = re.compile(r"\bJornada(?=\s+\d)")
-_ANY: Final = re.compile(r"porter|a puerta|parada|encaj|plantilla|entrenador|m[aá]nager|banquillo|vestuario|prórroga|jornada|de juego|centrocampista", re.I)
+_ANY: Final = re.compile(r"porter|a puerta|parada|encaj|plantilla|entrenador|m[aá]nager|banquillo|vestuario|prórroga|jornada|de juego|centrocampista|"
+                         r"(?:derrota|victoria|triunfo)\s+(?:\w+\s+)?\d", re.I)
 """What a sentence must have to be looked at: most have none, and are given back as they came."""
 
 

@@ -73,7 +73,7 @@ def pick(**more: Any) -> dict[str, Any]:
     gap = {"code": "table_gap", "side": "away", "who": [], "params": {"rank": 5, "points": 28, "team": "Falkirk", "rival_rank": 12, "rival_points": 12, "rival": "Kilmarnock"}}
     out = {"code": "absent", "side": "away", "who": [11, 12], "params": {"team": "Falkirk", "players": [{"name": "B. Spencer"}, {"name": "R. Strain"}]}}
     form = {"code": "form_good", "side": "home", "who": [], "params": {"n": 6, "points": 13, "team": "Kilmarnock"}}
-    base = {"market_key": "1X2", "selection": "Home", "line": Decimal(0), "looked": True, "now_page": Decimal("0.47"), "now_houses": Decimal("0.44"), "now_odds": Decimal("2.17"),
+    base = {"pick_id": 1_000_000_000_000, "step": {"event": "publicado", "lineups": False}, "market_key": "1X2", "selection": "Home", "line": Decimal(0), "looked": True, "now_page": Decimal("0.47"), "now_houses": Decimal("0.44"), "now_odds": Decimal("2.17"),
             "now_bookmaker": "Dafabet", "p_page": Decimal("0.5"), "p_houses": Decimal("0.45"), "odds": Decimal("2.10"), "bookmaker": "Bet365",
             "content": {"pick": {"es": "gana Kilmarnock", "key": RESULT}, "reasons": [form, out], "against": [gap]}}
     return base | more
@@ -84,8 +84,17 @@ def test_a_pick_says_its_figure_its_price_and_every_figure_of_its_reasons() -> N
     assert said == {
         ("pct", "1X2|Home|0"): (0.47, "gana Kilmarnock"), ("pct", "result_1x2.FT.match|Home|0"): (0.47, "gana Kilmarnock"), ("houses", "1X2|Home|0"): (0.44, "gana Kilmarnock"),
         ("odds", "result_1x2.FT.match|Home|0"): (Decimal("2.17"), "gana Kilmarnock"), ("house", "result_1x2.FT.match|Home|0@2.17"): ("Dafabet", "gana Kilmarnock"),
-        ("six", "home"): (13, "Kilmarnock"), ("man", "11"): ("out", "B. Spencer"), ("man", "12"): ("out", "R. Strain"),
+        ("waits", "1000000000000"): ("to_come", "gana Kilmarnock"), ("six", "home"): (13, "Kilmarnock"), ("man", "11"): ("out", "B. Spencer"), ("man", "12"): ("out", "R. Strain"),
         ("place", "away"): (5, "Falkirk"), ("points", "away"): (28, "Falkirk"), ("place", "home"): (12, "Kilmarnock"), ("points", "home"): (12, "Kilmarnock")}
+
+
+def test_a_pick_that_waits_for_line_ups_already_out_is_a_difference() -> None:
+    """IA-653: the two picks of Crystal Palace - Bournemouth said «falta la alineación oficial» four minutes before kick-off, with it on the next tab."""
+    out = Said("waits", "1000000000000", "convocatoria", "in")
+    waits = [s for s in of_pick(pick()) if s.what == "waits"]
+    assert [told(d) for d in compared(7, [*waits, out])[1]] == ["El pick «gana Kilmarnock» sigue a la espera de una alineación oficial que ya salió."]
+    seen = [s for s in of_pick(pick(step={"event": "confirmado", "lineups": True})) if s.what == "waits"]
+    assert compared(7, [*seen, out]) == ({"waits": 1}, []) and compared(7, waits) == ({}, []), "and until they are out there is nothing to compare"
 
 
 def test_a_pick_not_looked_at_yet_says_what_it_was_given_with() -> None:

@@ -544,8 +544,19 @@ def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> N
     assert tool._rows(match.db, tool.KEPT_SQL, asked | {"since": AT + timedelta(days=1)}) == []
 
 
-def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
     match.run(AT)
+    for side in ("home", "away"):
+        match.db.execute("INSERT INTO core.fixture_lineups (fixture_id, team_side, source, payload_hash, fetched_at) VALUES (%s, %s, 'api-football', %s, %s)",
+                         (match.fid, side, seed.payload_hash, KO - criteria.NOTICE + timedelta(minutes=1)))
+    late = criteria.of(match.db, since=AT - timedelta(days=1), at=KO)
+    assert late["lineups"]["of"] == 0, "no pass comes round between them and the start"
+    match.db.execute("DELETE FROM core.fixture_lineups WHERE fixture_id = %s", (match.fid,))
+    for side in ("home", "away"):
+        match.db.execute("INSERT INTO core.fixture_lineups (fixture_id, team_side, source, payload_hash, fetched_at) VALUES (%s, %s, 'api-football', %s, %s)",
+                         (match.fid, side, seed.payload_hash, AT + LATER))
+    unread = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER)
+    assert unread["lineups"]["share"] == 0.0, "IA-653: a pick nobody looked at with them counts, whether or not a packet was built with them"
     match.packet(lined_up(), AT + LATER)
     missed = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER)
     assert missed["lineups"] == {"of": 2, "right": 0, "share": 0.0, "wrong": [str(r["id"]) for r in match.rows("idea_picks")]} and not missed["met"]
