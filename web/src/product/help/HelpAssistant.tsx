@@ -13,7 +13,6 @@ import {
   ChevronRight,
   MessageCircle,
   MessagesSquare,
-  Phone,
   SendHorizontal,
   Sparkles,
 } from "lucide-react";
@@ -29,6 +28,7 @@ import { answerAt, answerOf, ask, unansweredTerms, type AssistantAnswer } from "
 import { faqQuestion, type FaqId } from "./faq";
 import { NO_REACH, type Reach } from "./reach";
 import { AppLink } from "./AppLink";
+import { CrisisCall } from "./CrisisCall";
 import { useFaqLink } from "./useFaqLink";
 import {
   PERSON_TOPIC,
@@ -381,19 +381,7 @@ export function Assistant({
                   </p>
                 </>
               ) : turn.kind === "crisis" ? (
-                <>
-                  <p>{t("helpbook.assistant.crisis")}</p>
-                  <p className="mt-3 flex flex-col gap-2" data-testid="assistant-call">
-                    <a href="tel:106" className={buttonVariants({ variant: "primary" })}>
-                      <Phone aria-hidden className="h-4 w-4" />
-                      {t("helpbook.assistant.call106")}
-                    </a>
-                    <a href="tel:123" className={buttonVariants({ variant: "secondary" })}>
-                      <Phone aria-hidden className="h-4 w-4" />
-                      {t("helpbook.assistant.call123")}
-                    </a>
-                  </p>
-                </>
+                <CrisisCall testId="assistant-call" />
               ) : turn.kind === "none" ? (
                 <>
                   <p>{t("helpbook.assistant.none", { q: turn.asked })}</p>
