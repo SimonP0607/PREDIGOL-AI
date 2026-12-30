@@ -15,6 +15,7 @@ import {
   originOf,
   screenOf,
   validEvent,
+  withinBurst,
 } from "./track";
 import { GUIDE_KEYS } from "./api/v1/types_guides";
 
@@ -173,5 +174,13 @@ describe("the catalog of product events", () => {
       "tablet",
       "desktop",
     ]);
+  });
+
+  test("a page that goes round and round is not heard more than a hundred times in ten seconds (UX-604)", () => {
+    const at = 1_000_000;
+    const went = Array.from({ length: 140 }, (_, i) => withinBurst(at + i));
+    expect(went.filter(Boolean)).toHaveLength(100);
+    expect(withinBurst(at + 9_999)).toBe(false);
+    expect(withinBurst(at + 10_000)).toBe(true); // and what comes after is heard again
   });
 });
