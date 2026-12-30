@@ -19,8 +19,6 @@ export interface TelegramState {
   bot: string | null;
   /** Since when their chat is linked; null when it is not. */
   linked_at: Iso | null;
-  /** The notices of their devices go to the chat too. */
-  notices: boolean;
   /** They stopped the bot in Telegram: nothing arrives until they open it again. */
   stopped: boolean;
   /** Null (or absent, before the group existed) while there is none. */

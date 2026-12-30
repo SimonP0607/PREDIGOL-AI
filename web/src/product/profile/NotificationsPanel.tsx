@@ -1,6 +1,6 @@
 /**
- * «Avisos y correos» (UX-515; plan UX, A5 and B7; F12): first this device, Telegram (UX-537) and what PrediGol warns about, then the e-mails the
- * reader can choose, with the ones that always arrive in one sentence - and, when their address bounced or they marked a message as
+ * «Avisos y correos» (UX-515; plan UX, A5 and B7; F12; UX-594): first this device, how much PrediGol tells and what, then Telegram (UX-537) and
+ * the e-mails the reader can choose, with the ones that always arrive in one sentence - and, when their address bounced or they marked a message as
  * spam, why nothing arrives -; at the end, everything it warned about in the last 30 days.
  */
 import { useState } from "react";

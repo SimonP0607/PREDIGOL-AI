@@ -1,5 +1,9 @@
 {
   "items": {
+    "notices": {
+      "title": "Notices, your way",
+      "body": "Each goal of your teams as it happens, who scored it and how it ended. In Profile you choose how much we tell you, of which team and at what hours not. And if you will watch a match later, you mute it from its bell."
+    },
     "ask": {
       "title": "Ask in your own words",
       "body": "In Help and in the magnifier at the top you can now write the way you talk: “I paid and I am not active”, “what time do the picks come out”. The magnifier also finds every page of PrediGol."
@@ -14,7 +18,7 @@
     },
     "telegram": {
       "title": "PrediGol on Telegram",
-      "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. Get your notices there and, with an active membership, join the group."
+      "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. With an active membership, join the group too."
     },
     "starters": {
       "title": "Each starter's probability",
@@ -284,7 +288,8 @@
     "challenge": "Play today's",
     "pool": "Go to the score pool",
     "telegram": "Connect Telegram",
-    "houses": "Choose my bookmakers"
+    "houses": "Choose my bookmakers",
+    "notices": "Choose my notices"
   },
   "older": "See earlier updates"
 }

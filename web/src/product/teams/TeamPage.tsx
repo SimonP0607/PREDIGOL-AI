@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
+import { TeamBell } from "@/product/push/TeamNotices";
 import { TeamServes } from "@/product/serves/blocks";
 import { t as st } from "@/product/serves/text";
 import { DifficultyLine } from "./DifficultyBlock";
@@ -987,13 +988,23 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
               </div>
             </div>
             {/* from a tablet on, beside the name: across the page it was a button of 1,100 px (UX-511) */}
-            <div className="empty:hidden sm:w-44 sm:shrink-0">
+            <div className="flex gap-2 empty:hidden sm:w-56 sm:shrink-0">
               <FollowStar
                 wide
+                playsNext={detail.upcoming[0]?.kickoff_at}
                 labels={{ follow: tt("teamtable.follow"), following: tt("teamtable.following") }}
                 team={{
                   id: detail.team.id,
                   name: detail.team.name,
+                  logo_url: detail.team.logo_url ?? null,
+                }}
+              />
+              {/* what they want told of it (UX-594): there once they follow it */}
+              <TeamBell
+                wide
+                team={{
+                  id: detail.team.id,
+                  name: teamLabel(detail.team),
                   logo_url: detail.team.logo_url ?? null,
                 }}
               />

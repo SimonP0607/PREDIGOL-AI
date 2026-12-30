@@ -764,6 +764,8 @@ export const INTENTS: readonly Intent[] = [
     when: [
       /\b(que|venden|usan|guardan|comparten)\b.*\b(mis|nuestros|los) datos\b/,
       /\b(what|sell|use|keep)\b.*\bmy data\b/,
+      /\bquien(es)? (puede )?(ve|ven|ver) (mi|mis)\b/,
+      /\bwho (can see|sees) my\b/,
     ],
   },
   {

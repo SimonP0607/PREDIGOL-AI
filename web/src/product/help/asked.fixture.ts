@@ -511,7 +511,7 @@ export const ASKED: Record<"es" | "en", readonly (readonly [string, string])[]> 
     ["borrar historial", "none"],
     ["descargar mis datos", "faq:my_data"],
     ["venden mis datos?", "faq:my_data"],
-    ["quien ve mis picks", "how:markets"],
+    ["quien ve mis picks", "faq:my_data"],
     ["mis amigos ven mis picks?", "none"],
     ["es privado", "none"],
     ["modo solo futbol", "faq:football_only"],

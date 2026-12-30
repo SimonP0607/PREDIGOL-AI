@@ -82,10 +82,7 @@
     "cancel": "Cancelar",
     "saved": "Guardado.",
     "failed": "No pudimos guardar tus ligas y equipos. Inténtalo de nuevo.",
-    "bellOn": "Avisos de {name}: encendidos",
-    "bellOff": "Avisos de {name}: apagados",
-    "bellsHelp": "Sin campana no te avisamos de sus alineaciones ni entra en tu resumen del día.",
-    "bellFailed": "No pudimos cambiar el aviso. Inténtalo de nuevo."
+    "bellsHelp": "Toca la campana para elegir qué te avisamos de cada uno."
   },
   "follow": {
     "add": "Seguir a {team}",

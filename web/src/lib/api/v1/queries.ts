@@ -55,9 +55,11 @@ export const live = {
   }),
   /**
    * The reader's notices on their devices (plan UX, B7): whether they can be offered at all, the key to subscribe with,
-   * their devices and categories. Read again after any change of theirs.
+   * their devices, how much they are told and of which team. Read again after any change of theirs.
    */
   push: { queryKey: ["me", "push"], queryFn: v1.myPush, staleTime: 5 * MINUTE },
+  /** «¿No te llegan los avisos?» (UX-594): asked each time it is opened. */
+  pushCheck: { queryKey: ["me", "push-check"], queryFn: v1.pushCheck, staleTime: 0 },
   /** The reader's chat with PrediGol's bot (UX-537): read when their notices open; while a link waits, every few seconds. */
   telegram: { queryKey: ["me", "telegram"], queryFn: v1.myTelegram, staleTime: 0 },
   /** The bell of one match. */

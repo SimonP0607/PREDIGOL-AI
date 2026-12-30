@@ -1,5 +1,9 @@
 {
   "items": {
+    "notices": {
+      "title": "Los avisos, a tu manera",
+      "body": "Cada gol de tus equipos al momento, quién marcó y cómo terminó. En Perfil eliges cuánto te avisamos, de qué equipo y a qué horas no. Y si un partido lo vas a ver más tarde, lo silencias desde su campana."
+    },
     "ask": {
       "title": "Pregunta con tus palabras",
       "body": "En Ayuda y en la lupa de arriba ya puedes escribir como hablas: «ya pagué y no me activan», «a qué hora salen los picks». La lupa encuentra también cada página de PrediGol."
@@ -14,7 +18,7 @@
     },
     "telegram": {
       "title": "PrediGol en Telegram",
-      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Recibe ahí tus avisos y, con la membresía activa, entra al grupo."
+      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Con la membresía activa, entra también al grupo."
     },
     "starters": {
       "title": "La probabilidad de cada titular",
@@ -284,7 +288,8 @@
     "challenge": "Jugar el de hoy",
     "pool": "Ir a La polla",
     "telegram": "Conectar Telegram",
-    "houses": "Elegir mis casas"
+    "houses": "Elegir mis casas",
+    "notices": "Elegir mis avisos"
   },
   "older": "Ver novedades anteriores"
 }

@@ -76,8 +76,8 @@
   "notices": {
     "title": "Tus avisos",
     "noDevice": "Los avisos están apagados en todos tus dispositivos.",
-    "lineupOn": "Te avisamos cuando salen las alineaciones de tus equipos.",
-    "lineupOff": "Los avisos de alineaciones están apagados.",
+    "teamsOn": "Te avisamos de los partidos de tus equipos.",
+    "teamsOff": "Los avisos de tus equipos están apagados.",
     "enable": "Activar avisos",
     "manage": "Cambiar",
     "bell": "{minutes} · {when}",

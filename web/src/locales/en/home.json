@@ -76,8 +76,8 @@
   "notices": {
     "title": "Your notices",
     "noDevice": "Notices are off on all your devices.",
-    "lineupOn": "We notify you when your teams' line-ups come out.",
-    "lineupOff": "Line-up notices are off.",
+    "teamsOn": "We tell you about your teams' matches.",
+    "teamsOff": "Your teams' notices are off.",
     "enable": "Turn on notices",
     "manage": "Change",
     "bell": "{minutes} · {when}",

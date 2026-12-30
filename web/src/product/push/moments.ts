@@ -8,7 +8,9 @@
  */
 import { createContext, useContext } from "react";
 
-export type PushMoment = { reason: "follow"; team: string } | { reason: "save" };
+/** `next`: when the team just followed plays, if the page knows it - it is what «Listo» says. */
+export type PushMoment =
+  { reason: "follow"; team: string; next?: string | null } | { reason: "save" };
 
 export interface PushOfferValue {
   moment: (m: PushMoment) => void;
@@ -84,10 +86,11 @@ export interface OfferFacts {
   tour: boolean;
 }
 
-/** Whether a moment may bring the offer: never twice in a visit, never over another card, never to a blocked browser. */
+/** Whether a moment may bring the offer: never twice in a visit, never over another card. */
 export function mayOfferPush(f: OfferFacts): boolean {
   if (!f.reader || !f.available || f.later || f.asked || f.tour) return false;
   if (f.device === "off") return true;
-  // An iPhone in Safari: the install guide - unless the account already receives on another device.
-  return f.device === "needs_install" && !f.hasDevices;
+  // An iPhone in Safari, the install guide; a browser that blocked them, how to allow them (UX-594) - unless the account already
+  // receives on another device.
+  return (f.device === "needs_install" || f.device === "denied") && !f.hasDevices;
 }

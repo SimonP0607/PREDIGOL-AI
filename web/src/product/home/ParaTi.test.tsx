@@ -176,10 +176,11 @@ describe("Tus jugadores", () => {
 });
 
 describe("Tus avisos", () => {
-  const bell = (fixture: number, minutes: number, at: number): MatchBell => ({
+  const bell = (fixture: number, minutes: number | null, at: number, goals = false): MatchBell => ({
     fixture_id: fixture,
     kickoff_at: new Date(at).toISOString(),
     minutes_before: minutes,
+    goals,
     competition,
     home: badge(10, "Millonarios"),
     away: badge(11, "Nacional"),
@@ -187,12 +188,12 @@ describe("Tus avisos", () => {
   const notices = (over: Partial<NonNullable<MeToday["notices"]>> = {}) => ({
     available: true,
     devices: 1,
-    lineup: true,
+    teams: true,
     bells: [],
     ...over,
   });
 
-  test("their bells, soonest first, with the match and when; the line-ups reach their devices", async () => {
+  test("their bells, soonest first, with the match and when; what happens to their teams reaches their devices", async () => {
     const markup = await html(
       <NoticesBlock
         teams
@@ -207,7 +208,8 @@ describe("Tus avisos", () => {
     expect(page).toContain("Millonarios – Nacional");
     expect(page).toContain("30 minutos antes · 13:00");
     expect(page).toContain("1 hora antes");
-    expect(markup).toContain('data-status="lineupOn"');
+    expect(markup).toContain('data-status="teamsOn"');
+    expect(page).toContain("Te avisamos de los partidos de tus equipos.");
     expect(markup).not.toContain('data-testid="notices-link"');
   });
 
@@ -222,12 +224,30 @@ describe("Tus avisos", () => {
     expect(markup).toContain('href="/profile#notifications"');
   });
 
-  test("the line-up category off: said, with the way to change it", async () => {
-    const markup = await html(
-      <NoticesBlock teams now={NOW} me={me({ notices: notices({ lineup: false }) })} />,
+  test("a bell that asked only for what happens in the match says so, not how long before (UX-594)", async () => {
+    const page = text(
+      await html(
+        <NoticesBlock
+          teams
+          now={NOW}
+          me={me({
+            notices: notices({
+              bells: [bell(900, null, NOW + 3 * H, true), bell(901, null, NOW + 4 * H)],
+            }),
+          })}
+        />,
+      ),
     );
-    expect(markup).toContain('data-status="lineupOff"');
-    expect(text(markup)).toContain("Los avisos de alineaciones están apagados. Cambiar");
+    expect(page).toContain("Cada gol y el final · 13:00");
+    expect(page).toContain("Cuándo arranca y cómo van al descanso · 14:00");
+  });
+
+  test("nothing of their teams is told: said, with the way to change it", async () => {
+    const markup = await html(
+      <NoticesBlock teams now={NOW} me={me({ notices: notices({ teams: false }) })} />,
+    );
+    expect(markup).toContain('data-status="teamsOff"');
+    expect(text(markup)).toContain("Los avisos de tus equipos están apagados. Cambiar");
   });
 
   test("nothing to say stays out: no bells and no invitation (notices off, or no team followed)", async () => {

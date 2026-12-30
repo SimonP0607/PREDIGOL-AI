@@ -22,10 +22,13 @@ import { beforeOf, bodyOf, changes, choiceOf, hasTeam, limitsOf, toggleTeam } fr
 
 export function FollowStar({
   team,
+  playsNext = null,
   wide = false,
   labels,
 }: {
   team: TeamBadge;
+  /** When it plays next, if the page knows it: what «Listo: te avisamos» says to who turns the notices on. */
+  playsNext?: string | null | undefined;
   /** Lámina 11: a full-width button with its word («Seguir» / «Siguiendo») under the club's name. */
   wide?: boolean;
   labels?: { follow: string; following: string } | undefined;
@@ -61,11 +64,12 @@ export function FollowStar({
       qc.setQueryData(live.favorites.queryKey, saved);
       void qc.invalidateQueries({ queryKey: ["v1", "today"] });
       void qc.invalidateQueries({ queryKey: ["me", "personal"] });
+      void qc.invalidateQueries({ queryKey: live.push.queryKey }); // what they hear of each team
       toast(
         t(following ? "onboarding.follow.removed" : "onboarding.follow.added", { team: team.name }),
       );
-      // Plan UX, B7: following a team is a moment to offer its line-ups' notices (never on opening)
-      if (!following) pushMoment({ reason: "follow", team: team.name });
+      // Plan UX, B7: following a team is a moment to offer its notices (never on opening)
+      if (!following) pushMoment({ reason: "follow", team: team.name, next: playsNext });
     } catch {
       toast(t("onboarding.follow.failed"));
     } finally {

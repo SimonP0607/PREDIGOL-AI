@@ -20,6 +20,11 @@
  * //host, or a message that cannot be read opens Inicio. The page opened carries ?notice=<category> so that the app
  * counts the opening (notification_opened) and then takes the mark away.
  *
+ * Since UX-594 a match has one notice, that changes as the match does: the next one takes its place and sounds again, unless
+ * it only adds who scored (`silent`). Its two buttons, where the browser draws them, open the match or ask the server for
+ * silence, with the reader's own session; if that cannot be, the match opens, where the bell is. An installed app wears on
+ * its icon how many notices are unread.
+ *
  * Bump VERSION to retire every cache at the next visit (v3: the offline page clears the iPhone notch and its
  * retry button is 44 px tall - mobile UX audit, Oct 2026; v4: the notices of B7). UX-365 changed this file without
  * retiring them: what a reader already has keeps its use, and the install puts the offline page back.
@@ -165,7 +170,7 @@ function pageOf(url, category) {
   }
   if (!target || target.origin !== self.location.origin)
     target = new URL(HOME, self.location.origin);
-  if (typeof category === "string" && /^[a-z]{1,20}$/.test(category)) {
+  if (typeof category === "string" && /^[a-z_]{1,20}$/.test(category)) {
     target.searchParams.set("notice", category);
   }
   return `${target.pathname}${target.search}${target.hash}`;
@@ -173,13 +178,57 @@ function pageOf(url, category) {
 
 /** What a push carries, read defensively: whatever arrives, the reader sees a notification of PrediGol. */
 function noticeOf(data) {
-  const notice = { title: "PrediGol", body: "", tag: "predigol", url: pageOf(HOME, null) };
+  const notice = {
+    title: "PrediGol",
+    body: "",
+    tag: "predigol",
+    url: pageOf(HOME, null),
+    silent: false,
+    match: null,
+    actions: [],
+    unread: null,
+  };
   if (!data || typeof data !== "object") return notice;
   if (typeof data.title === "string" && data.title.trim()) notice.title = data.title.slice(0, 120);
   if (typeof data.body === "string") notice.body = data.body.slice(0, 300);
   if (typeof data.tag === "string" && data.tag) notice.tag = data.tag.slice(0, 120);
   notice.url = pageOf(data.url, data.category);
+  notice.silent = data.silent === true;
+  if (Number.isSafeInteger(data.match) && data.match > 0) notice.match = data.match;
+  if (Number.isSafeInteger(data.badge) && data.badge >= 0) notice.unread = data.badge;
+  if (notice.match !== null && Array.isArray(data.actions)) {
+    notice.actions = data.actions
+      .filter(
+        (a) => a && (a.action === "open" || a.action === "mute") && typeof a.title === "string",
+      )
+      .map(({ action, title }) => ({ action, title: title.slice(0, 40) }));
+  }
   return notice;
+}
+
+/** Whether this browser puts a notice in the place of the one with its tag. Safari keeps every one: the one before is taken away first. */
+function knowsTags() {
+  return typeof Notification === "undefined" || "renotify" in Notification.prototype;
+}
+
+async function show(notice) {
+  if (!knowsTags()) {
+    const there = await self.registration.getNotifications().catch(() => []);
+    for (const old of there) if (old.data?.tag === notice.tag) old.close();
+  }
+  await self.registration.showNotification(notice.title, {
+    body: notice.body,
+    tag: notice.tag,
+    // the next goal of a match sounds as the first one did; who scored it, added to it, does not
+    renotify: !notice.silent,
+    silent: notice.silent,
+    icon: NOTICE_ICON,
+    badge: NOTICE_BADGE,
+    actions: notice.actions,
+    data: { url: notice.url, tag: notice.tag, match: notice.match },
+  });
+  if (notice.unread !== null)
+    await self.navigator?.setAppBadge?.(notice.unread).catch(() => undefined);
 }
 
 self.addEventListener("push", (event) => {
@@ -189,17 +238,24 @@ self.addEventListener("push", (event) => {
   } catch {
     data = null;
   }
-  const notice = noticeOf(data);
-  event.waitUntil(
-    self.registration.showNotification(notice.title, {
-      body: notice.body,
-      tag: notice.tag,
-      icon: NOTICE_ICON,
-      badge: NOTICE_BADGE,
-      data: { url: notice.url },
-    }),
-  );
+  event.waitUntil(show(noticeOf(data)));
 });
+
+/** «Silenciar este partido»: nothing more of it. False when the server could not be told (no connection, the session over). */
+async function mute(match) {
+  try {
+    const answer = await fetch(`/api/v1/me/match-alerts/${match}`, {
+      method: "PUT",
+      credentials: "same-origin",
+      // as every write of the page (src/lib/api/v1/client.ts): without it the server answers 403
+      headers: { "Content-Type": "application/json", "X-Requested-With": "predigol" },
+      body: JSON.stringify({ minutes_before: null, goals: false, more: false, muted: true }),
+    });
+    return answer.ok;
+  } catch {
+    return false;
+  }
+}
 
 /** A window of PrediGol already open goes to the page and comes to the front; otherwise a new one opens. */
 async function openPage(url) {
@@ -222,6 +278,10 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data;
   const url = data && typeof data.url === "string" ? pageOf(data.url, null) : pageOf(HOME, null);
+  if (event.action === "mute" && Number.isSafeInteger(data?.match)) {
+    event.waitUntil(mute(data.match).then((done) => (done ? undefined : openPage(url))));
+    return;
+  }
   event.waitUntil(openPage(url));
 });
 

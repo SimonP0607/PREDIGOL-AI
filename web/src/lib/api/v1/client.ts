@@ -194,15 +194,20 @@ import type {
   UpdatesSeen,
 } from "./types_feedback";
 import type {
-  AlertMinutes,
   MatchAlert,
+  MatchAlertIn,
   PushCategories,
   PushCategoriesIn,
+  PushCheck,
   PushDevice,
+  PushLevel,
   PushOverview,
   PushState,
   PushSubscribeIn,
+  PushTeam,
   PushUnsubscribeIn,
+  TeamMode,
+  TeamTopic,
 } from "./types_push";
 import type { MatchReading } from "./types_reading";
 import type { TelegramLink, TelegramLinkIn, TelegramState } from "./types_telegram";
@@ -731,9 +736,6 @@ export const v1 = {
   myFavorites: () => getJson<FavoritesView>("/me/favorites"),
   /** They become exactly these: 422 too_many_leagues / too_many_teams / unknown_league / unknown_team otherwise. */
   saveFavorites: (body: FavoritesIn) => putJson<FavoritesView>("/me/favorites", body),
-  /** A followed team's bell (decision 8): off, no line-up notice of it and out of the day's summary. */
-  setTeamBell: (teamId: number, notify: boolean) =>
-    putJson<FavoritesView>("/me/favorites/team-bell", { team_id: teamId, notify }),
   /** PM-14-06: whether the reader's calendar link is live. 404 while FBI_CALENDAR_FEED is off. */
   calendarFeed: () => getJson<CalendarFeedStatus>("/me/calendar-feed"),
   /** A new secret link; the previous one stops working. Its secret comes in this answer and never again. */
@@ -774,27 +776,30 @@ export const v1 = {
   subscribePush: (body: PushSubscribeIn) => postJson<PushDevice>("/me/push/devices", body),
   /** This browser (its address, in the body) or another of the list (its id) stops. */
   unsubscribePush: (body: PushUnsubscribeIn) => postJson<void>("/me/push/devices/stop", body),
+  /** From then on, «Elijo yo». */
   updatePushCategories: (body: PushCategoriesIn) =>
     putJson<PushCategories>("/me/push/categories", body),
+  updatePushLevel: (level: PushLevel) => putJson<PushState>("/me/push/level", { level }),
+  /** From one o'clock to another, in the reader's zone; from one to the same: no quiet hours. */
+  updatePushQuiet: (start: number, end: number) =>
+    putJson<PushState>("/me/push/quiet", { start, end }),
+  /** 404 not_followed. `topics` is read only with `own`. */
+  updatePushTeam: (teamId: number, mode: TeamMode, topics: TeamTopic[] = []) =>
+    putJson<PushTeam>(`/me/push/teams/${teamId}`, { mode, topics }),
+  pushCheck: () => getJson<PushCheck>("/me/push/check"),
   /** «Así se verán tus avisos», now: 409 no_device, 429 too_many_tests (3 a day). */
   sendTestPush: () => postJson<{ id: number }>("/me/push/test", {}),
   /** The bell of a match. */
   myMatchAlert: (fixtureId: number) => getJson<MatchAlert>(`/me/match-alerts/${fixtureId}`),
   /** 422 match_started, too_far (more than 7 days ahead) or too_many_alerts; 404 not_found or push_off. */
-  /** Without minutes only for the goals of a match in play (UX-594). `goals` is not said to an API that does not know them. */
-  setMatchAlert: (fixtureId: number, minutes: AlertMinutes | null, goals?: boolean) =>
-    putJson<MatchAlert>(`/me/match-alerts/${fixtureId}`, {
-      minutes_before: minutes,
-      ...(goals === undefined ? {} : { goals }),
-    }),
+  setMatchAlert: (fixtureId: number, body: MatchAlertIn) =>
+    putJson<MatchAlert>(`/me/match-alerts/${fixtureId}`, body),
   clearMatchAlert: (fixtureId: number) => deleteJson<void>(`/me/match-alerts/${fixtureId}`),
 
   // ── the reader's chat with PrediGol's bot in Telegram (UX-537) ─────────────
   myTelegram: () => getJson<TelegramState>("/me/telegram"),
   /** A link that works once, for ten minutes; the previous one stops working. 404 telegram_off while there is no bot; the owner's asks who he is (`identity`). */
   linkTelegram: (who?: TelegramLinkIn) => postJson<TelegramLink>("/me/telegram/link", who ?? {}),
-  /** 409 not_linked without a chat. */
-  setTelegramNotices: (on: boolean) => putJson<TelegramState>("/me/telegram/notices", { on }),
   unlinkTelegram: () => deleteJson<void>("/me/telegram"),
 
   // ── help and support (plan UX, A14) ───────────────────────────────────────

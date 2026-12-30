@@ -52,7 +52,7 @@ class World:
             self.conn.execute("INSERT INTO customer.push_subscriptions (user_id, endpoint, p256dh, auth, family, system) VALUES (%s, %s, %s, %s, 'chrome', 'android')",
                               (user, f"https://fcm.googleapis.com/fcm/send/{name}", "B" + "A" * 86, "A" * 22))
         if left:
-            self.conn.execute("INSERT INTO customer.preferences (user_id, push_off) VALUES (%s, '{pools}') ON CONFLICT (user_id) DO UPDATE SET push_off = EXCLUDED.push_off", (user,))
+            self.conn.execute("INSERT INTO customer.preferences (user_id, notice_level, push_off) VALUES (%s, 'mine', '{pools}')", (user,))
         return user
 
     def pool(self, *readers: int, name: str = "Los primos", tournament: str | None = None) -> int:
@@ -84,7 +84,7 @@ def world(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPat
 def test_the_scores_still_to_say_once_a_round_and_once_a_day(world: World) -> None:
     lazy, done, left = world.reader("floja"), world.reader("lista"), world.reader("sin-aviso", left=True)
     pool = world.pool(lazy, done, left, tournament="Apertura")
-    first, second, third = world.match(AT + 6 * HOUR), world.match(AT + DAY), world.match(AT + 8 * DAY, FIVE)
+    first, second, third = world.match(AT + 6 * HOUR), world.match(AT + DAY), world.match(AT + 8 * DAY - HOUR, FIVE)
     world.match(AT + 2 * HOUR, "Clausura - 1")  # of another tournament
     world.says(done, first, second)
     assert tell(world.conn, at=AT - HOUR) == 0, "seven hours before is early"
@@ -92,9 +92,9 @@ def test_the_scores_still_to_say_once_a_round_and_once_a_day(world: World) -> No
     assert world.told(lazy) == [("Te faltan 2 marcadores", "El primero cierra hoy a las 19:00: Nacional\u2013Millonarios.", f"/polla/{pool}")]
     assert world.told(done) == [] == world.told(left)
     assert tell(world.conn, at=AT + HOUR) == 0 and tell(world.conn, at=AT + 18 * HOUR) == 0, "of the same round there is one"
-    # the next one starts at one in the afternoon: six hours before is still night, so it is told the evening before
+    # the next one starts at noon: six hours before is still night, so it is told the evening before
     assert tell(world.conn, at=AT + 7 * DAY + 6 * HOUR) == 0 and tell(world.conn, at=AT + 7 * DAY + 7 * HOUR) == 2
-    assert world.told(lazy)[1][:2] == ("Te falta 1 marcador", "Nacional\u2013Millonarios cierra mañana a las 13:00.") and len(world.told(done)) == 1
+    assert world.told(lazy)[1][:2] == ("Te falta 1 marcador", "Nacional\u2013Millonarios cierra mañana a las 12:00.") and len(world.told(done)) == 1
     assert third
 
 
