@@ -185,12 +185,19 @@ test("Ayuda in two taps, a ticket with its context answered in Soporte, read, cl
     const found = page.locator('[data-faq="cant_sign_in"]');
     await expect(found).toBeVisible();
     await expect(found).toHaveAttribute("open", "");
-    await expect(found).toContainText(s.faq.cant_sign_in.a.slice(0, 40));
+    await expect(found).toContainText(L.es.helpbook.faq.cant_sign_in.a.slice(0, 40));
     await page.getByTestId("help-search").fill("");
-    // every question of Ayuda, as many as its texts have (25 since the plan maestro 2026 added two); the two about the
-    // notices on the devices only where there are notices (GET /me/push)
+    // every question of Ayuda, as many as its texts have; the two about the notices on the devices only where there are
+    // notices (GET /me/push), and the one about Telegram only while there is a bot
     const push = await getJson<{ available?: boolean }>(page.request, "/api/v1/me/push");
-    const questions = Object.keys(s.faq).length - (push.body?.available === true ? 0 : 2);
+    const contact = await getJson<{ telegram_bot?: string | null }>(
+      page.request,
+      "/api/v1/support/contact",
+    );
+    const questions =
+      Object.keys(L.es.helpbook.faq).length -
+      (push.body?.available === true ? 0 : 2) -
+      (contact.body?.telegram_bot ? 0 : 1);
     await expect(page.getByTestId("help-question")).toHaveCount(questions);
     await settle(page);
     await assertClean(page, w);

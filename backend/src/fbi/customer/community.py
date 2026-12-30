@@ -506,9 +506,11 @@ def _plays(conn: psycopg.Connection[Any], q: bot_teams.Question, at: datetime) -
 
 
 def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any], person: int, thread: int, text: str, at: datetime) -> list[Say | Do | Ask]:
-    """A question in the topic of help. One person answering another is a conversation: the bot keeps out of it."""
+    """A question in the topic of help. One person answering another is a conversation: the bot keeps out of it, unless somebody may hurt themselves."""
+    asked = text[:300]
+    hurt = help_.hurt(asked, "es")
     quoted = _answered(message)
-    if quoted and _map(quoted.get("from")).get("is_bot") is not True:
+    if quoted and _map(quoted.get("from")).get("is_bot") is not True and (hurt is None or hurt.kind != "crisis"):
         return []
     bot, plain = telegram.bot(conn), help_.fold(text)
     chat = [[Key(texts.K_PRIVATE, link=f"https://t.me/{bot}")]] if bot else []
@@ -516,11 +518,13 @@ def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any
     def reply(html: str, keys: Sequence[Sequence[Key]] = ()) -> Say:
         return Say(g.chat_id, html, keys, thread=thread, reply_to=int(message["message_id"]), quiet=True)
 
-    about = bot_teams.asked(text[:300])
+    if hurt is not None and hurt.kind == "crisis":
+        return [reply(e(help_.crisis("es")), [[Key(words("es")["k_responsible"], page="/legal/responsible-gaming")], *chat])]
+    about = None if hurt else bot_teams.asked(asked)
     said = None if about is None else _plays(conn, about, at)
     if said is not None:
         return [reply(*said)]
-    found = help_.ask(text[:300], "es", reach=texts.REACH)
+    found = hurt or help_.ask(asked, "es", reach=texts.REACH)
     if found.kind in ("greeting", "menu", "thanks", "bye"):
         return []
     if found.kind == "blocked":
@@ -528,7 +532,7 @@ def _question(conn: psycopg.Connection[Any], g: Group, message: Mapping[str, Any
     general = help_.answer("es", GENERAL_ANSWER.get(found.flow or "", ""))
     if ((found.kind == "flow" and general is None) or OF_AN_ACCOUNT.search(plain)) and telegram.reader_of(conn, person) is not None:
         return [Ask(person, text), reply(e(texts.IN_PRIVATE), chat)]
-    if A_QUESTION.search(plain) is None:
+    if hurt is None and A_QUESTION.search(plain) is None:
         return []
     a = general or next(iter(found.answers), None)
     if a is not None:

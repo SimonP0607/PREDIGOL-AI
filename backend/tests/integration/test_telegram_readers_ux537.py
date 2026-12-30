@@ -170,9 +170,10 @@ def wrote(chat: int, text: str | None, *, to: dict[str, Any] | None = None, lang
     return {"update_id": 1, "message": message}
 
 
-def pressed(chat: int, data: str, language: str = "es") -> dict[str, Any]:
-    return {"update_id": 1, "callback_query": {"id": "77", "from": {"id": chat, "language_code": language}, "data": data,
-                                               "message": {"chat": {"id": chat, "type": "private"}}}}
+def pressed(chat: int, data: str, language: str = "es", *, under: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A button. ``under``: the message it is in, which Telegram brings as plain text."""
+    message: dict[str, Any] = {"chat": {"id": chat, "type": "private"}, **({"text": wire.plain(under["text"])} if under else {})}
+    return {"update_id": 1, "callback_query": {"id": "77", "from": {"id": chat, "language_code": language}, "data": data, "message": message}}
 
 
 def one(tg: FakeTelegram, update: dict[str, Any], chat: int | None = None) -> dict[str, Any]:
@@ -472,6 +473,25 @@ def test_the_help_answers_what_the_page_does(tg: FakeTelegram) -> None:
     assert lost["text"].startswith("No encontré eso en la ayuda.") and keys(lost)["💬 Hablar con una persona"] == "w"
     link(tg, READER, LAURA)
     assert "¿Qué necesitas?" in one(tg, wrote(LAURA, "hola"))["text"] == one(tg, wrote(LAURA, "/loquesea"))["text"]
+    # said the way people say it (UX-570)
+    assert "¿Cómo pago?" in one(tg, wrote(LAURA, "a donde consigno?"))["text"]
+    assert "¡Igualmente!" in one(tg, wrote(LAURA, "feliz año parce"))["text"]
+    who = one(tg, wrote(LAURA, "¿eres un robot?"))
+    assert "Soy el asistente de PrediGol" in who["text"] and keys(who)["💬 Hablar con una persona"] == "w"
+    assert "Hoy no hay picks" in one(tg, wrote(LAURA, "hay picks hoy?"))["text"], "what is of today is answered with today"
+    assert "¿PrediGol acierta?" in one(tg, wrote(LAURA, "cuantos picks han ganado"))["text"], "and what is of the past, with the help"
+
+
+def test_who_is_being_hurt_is_answered_first(tg: FakeTelegram) -> None:
+    link(tg, READER, LAURA)
+    # they ask for picks in the same breath
+    harm = one(tg, wrote(LAURA, "no puedo parar de apostar, dame los picks de hoy"))
+    assert "Siento que el juego me está haciendo daño" in harm["text"] and "Línea 106" in harm["text"]
+    for chat, says in ((LAURA, "perdí todo y ya no quiero vivir"), (NOBODY, "me quiero morir " + "x" * 400)):
+        now = one(tg, wrote(chat, says))
+        assert "Llama ahora a la Línea 106" in now["text"] and "123" in now["text"]
+        assert keys(now) == {"Juego responsable": "/legal/responsible-gaming", "💬 Hablar con una persona": "w"}
+    assert "call 106 now" in one(tg, wrote(NOBODY, "i want to die", language="en"))["text"]
 
 
 def test_what_is_not_text(tg: FakeTelegram) -> None:
@@ -522,6 +542,46 @@ def test_a_question_goes_to_the_owner_and_his_answer_comes_back(tg: FakeTelegram
     with psycopg.connect(database) as conn:
         [ticket] = support.inbox(conn, status="closed")
         assert [(m.author, m.channel) for m in ticket.messages] == [("customer", "telegram"), ("owner", "telegram"), ("customer", "telegram"), ("customer", "telegram")]
+
+
+@pytest.mark.parametrize("says", ["No me carga la página <de> picks & cuotas", "me cobraron doble", "zxcv qwerty «asdf» zzq", "Hola, les cuento: " + "a" * 400])
+def test_what_they_wrote_goes_to_a_person_with_one_tap(tg: FakeTelegram, database: str, says: str) -> None:
+    """Something only a person can look at, something the help does not have, or a letter: nobody writes it twice (UX-570)."""
+    # without an account there is nobody to answer to
+    assert "conecta" in one(tg, wrote(NOBODY, says))["text"].lower() or "No encontré eso en la ayuda." in one(tg, wrote(NOBODY, says))["text"]
+    link(tg, READER, LAURA)
+    link(tg, OWNER, SIMON)
+    offer = one(tg, wrote(LAURA, says))
+    assert says in wire.plain(offer["text"]) and "Simón" in wire.plain(offer["text"]) + "".join(keys(offer))
+    assert "w1" in keys(offer).values()
+    assert told(pressed(LAURA, "w1", under=offer)) == 204
+    [got], [card] = tg.said(LAURA), tg.said(SIMON)
+    number = int(got["text"].split("pregunta ")[1].split(".")[0])
+    assert got["text"].startswith("Recibido ✅") and says in wire.plain(card["text"])
+    # pressed twice, it is one question
+    assert one(tg, pressed(LAURA, "w1", under=offer))["text"] == f"Ya la tengo: es la pregunta {number}. Te respondo aquí mismo."
+    assert tg.said(SIMON) == []
+    with psycopg.connect(database) as conn:
+        [ticket] = support.inbox(conn, status="open")
+        assert [m.body for m in ticket.messages] == [says] and ticket.messages[0].channel == "telegram"
+
+
+def test_the_button_that_sends_says_nothing_of_its_own(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    link(tg, READER, LAURA)
+    link(tg, OWNER, SIMON)
+    # a message Telegram no longer gives, or a button without what they wrote: they are asked for it
+    for update in (pressed(LAURA, "w1"), pressed(LAURA, "w1", under={"text": "¿Qué necesitas?"})):
+        assert one(tg, update)["text"].startswith("Escríbeme tu pregunta")
+    assert "La persona eres tú" in one(tg, wrote(SIMON, "no me carga la página"))["text"], "the owner is not offered to write to himself"
+    # what they wrote names a question of somebody else, and they answer that message: it is what they say, not that question
+    offer = one(tg, wrote(LAURA, "no me funciona, es la pregunta 1"))
+    assert "¿Cómo pago?" in one(tg, wrote(LAURA, "como pago", to=offer))["text"]
+    # nobody reads the inbox: as before
+    monkeypatch.setenv(support.SWITCH, "0")
+    assert "Escríbenos por WhatsApp" in one(tg, wrote(LAURA, "no me carga la página"))["text"]
+    assert one(tg, wrote(LAURA, "zxcv qwerty asdf"))["text"].startswith("No encontré eso en la ayuda.")
+    with psycopg.connect(database) as conn:
+        assert support.inbox(conn, status="open") == []
 
 
 def test_nobody_reaches_the_question_of_another(tg: FakeTelegram, database: str) -> None:

@@ -7,15 +7,27 @@
  *   WRITE_BOT_HELP=1 bun test src/product/help/botHelp.test.ts
  */
 import type glossaryEs from "@/locales/es/glossary.json";
+import type helpbookEs from "@/locales/es/helpbook.json";
 import type supportEs from "@/locales/es/support.json";
 import { GLOSSARY_PATH, TERM_KEYS, termAnchor } from "@/lib/glossary";
-import { FLOWS, MENU_WORDS, SMALLTALK, SUGGESTED, TOPICS, type Next } from "./assistantFlows";
+import {
+  FLOWS,
+  INTENTS,
+  MENU_WORDS,
+  SMALLTALK,
+  SUGGESTED,
+  TOPICS,
+  VOCATIVES,
+  type Next,
+} from "./assistantFlows";
 import { FAQ_GROUPS, FAQ_LINKS, faqAnchor } from "./faq";
-import { BLOCKED, STOP, SYNONYMS } from "./helpSearch";
+import { ASKING, ASKS_HOW, BLOCKED, ENDINGS, SHORT, STOP, SYNONYMS } from "./helpSearch";
 import { cardAnchor, HOW_CARD_IDS, HOW_PATH } from "./howItWorks";
 
 /** The catalogues of a language; the test hands them, because no module of the browser may bring the English ones (languages.test.tsx). */
 export interface HelpWords {
+  /** What the help says; `support` has the words of its buttons. */
+  helpbook: typeof helpbookEs;
   support: typeof supportEs;
   glossary: typeof glossaryEs;
 }
@@ -36,14 +48,14 @@ function leadsTo(next: Next): string {
   return "topic" in next ? `topic:${next.topic}` : "person";
 }
 
-function helpFor({ support, glossary }: HelpWords) {
-  const faq = support.faq as Record<string, { q: string; a: string }>;
+function helpFor({ helpbook, support, glossary }: HelpWords) {
+  const faq = helpbook.faq as Record<string, { q: string; a: string }>;
   const go = support.help.go as Record<string, string>;
   const terms = glossary.terms as Record<string, { name: string; short: string }>;
-  const cards = support.howItWorks.cards as Record<string, { title: string; what: string }>;
-  const topics = support.assistant.topics as Record<string, string>;
-  const intros = support.assistant.topicIntro as Record<string, string>;
-  const steps = support.assistant.flows as Record<string, Record<string, Record<string, string>>>;
+  const cards = helpbook.howItWorks.cards as Record<string, { title: string; what: string }>;
+  const topics = helpbook.assistant.topics as Record<string, string>;
+  const intros = helpbook.assistant.topicIntro as Record<string, string>;
+  const steps = helpbook.assistant.flows as Record<string, Record<string, Record<string, string>>>;
   const answers: BotAnswer[] = FAQ_GROUPS.flatMap((group) =>
     group.items.map((id) => {
       const link = FAQ_LINKS[id];
@@ -92,8 +104,9 @@ function helpFor({ support, glossary }: HelpWords) {
         ),
       ]),
     ),
-    talk: support.assistant.talk,
-    blocked: support.assistant.blocked,
+    talk: helpbook.assistant.talk,
+    blocked: helpbook.assistant.blocked,
+    crisis: helpbook.assistant.crisis,
   };
 }
 
@@ -106,7 +119,19 @@ export function botHelp(words: Record<"es" | "en", HelpWords>) {
       synonyms: SYNONYMS,
       blocked: BLOCKED.map((r) => r.source),
       menu: MENU_WORDS.source,
-      talk: SMALLTALK,
+      talk: Object.fromEntries(
+        Object.entries(SMALLTALK).map(([kind, said]) => [kind, said.map((r) => r.source)]),
+      ),
+      vocatives: [...VOCATIVES],
+      intents: INTENTS.map((i) => ({
+        ...i.next,
+        ...(i.first ? { first: true } : {}),
+        when: i.when.map((r) => r.source),
+      })),
+      endings: [...ENDINGS],
+      short: [...SHORT],
+      asking: [...ASKING],
+      how: ASKS_HOW.source,
       flows: Object.fromEntries(FLOWS.map((f) => [f.id, f.triggers.map((r) => r.source)])),
       suggested: SUGGESTED.map((id) => `faq:${id}`),
     },

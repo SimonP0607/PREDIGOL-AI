@@ -46,6 +46,7 @@ const NAMESPACES = [
   "transparency",
   "onboarding",
   "support",
+  "helpbook",
   "push",
   "explain",
   "guides",
@@ -75,6 +76,7 @@ interface Catalogs {
   transparency: typeof import("../src/locales/es/transparency.json");
   onboarding: typeof import("../src/locales/es/onboarding.json");
   support: typeof import("../src/locales/es/support.json");
+  helpbook: typeof import("../src/locales/es/helpbook.json");
   push: typeof import("../src/locales/es/push.json");
   explain: typeof import("../src/locales/es/explain.json");
   guides: typeof import("../src/locales/es/guides.json");
@@ -100,7 +102,7 @@ const LEAKS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Infinity", /\bInfinity\b/],
   [
     "an untranslated key",
-    /\b(common|nav|home|picks|parlays|odds|oddspage|matches|live|match|markets|admin|profile|auth|errors|system|ops|research|analytics|catalog|center|truth|records|ai|glossary|legal|transparency|onboarding|support|push|explain)\.[a-z][\w.]+[a-z]\b/,
+    /\b(common|nav|home|picks|parlays|odds|oddspage|matches|live|match|markets|admin|profile|auth|errors|system|ops|research|analytics|catalog|center|truth|records|ai|glossary|legal|transparency|onboarding|support|helpbook|push|explain)\.[a-z][\w.]+[a-z]\b/,
   ],
 ];
 

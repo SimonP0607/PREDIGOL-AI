@@ -409,6 +409,15 @@ def open_ticket(user_id: int, category: str, text: str, context: Mapping[str, ob
         return ticket_of(conn, user_id, ticket_id)
 
 
+def asked_already(conn: psycopg.Connection[Any], user_id: int, text: str) -> int | None:
+    """The reader's open ticket that already says exactly this: a button pressed twice sends one question, not two."""
+    row = conn.execute("""
+        SELECT t.id FROM customer.support_tickets t JOIN customer.ticket_messages m ON m.ticket_id = t.id AND m.author = 'customer'
+         WHERE t.user_id = %s AND t.kind = 'support' AND t.status <> 'closed' AND m.body = %s ORDER BY t.id DESC LIMIT 1
+    """, (user_id, text)).fetchone()
+    return int(row[0]) if row else None
+
+
 def reply(user_id: int, ticket_id: int, text: str, *, now: datetime | None = None, channel: Channel = "web") -> Ticket:
     """The reader's message on their open ticket: it waits for PrediGol again."""
     if not support_on():

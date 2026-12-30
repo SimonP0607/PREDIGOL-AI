@@ -190,6 +190,11 @@ def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_ac
     assert (group.version, group.material) == ("2026-12-28-v2", False), "UX-538: the group, for whoever joins it"
     assert (pools.version, pools.material) == ("2026-12-28-v3", False), "UX-563: the score pools, for whoever plays"
     assert (put_out.version, put_out.material) == (legal.current("privacy").version, False), "UX-564: who is put out of the group, kept with the account"
+    line = legal.current("responsible_gaming")
+    assert line.material is False, "UX-570: the help line is the national one, 106: nobody accepts again"
+    for locale in legal.LOCALES:
+        said = str(legal.load("responsible_gaming", locale))
+        assert "Línea 106" in said and "192" not in said
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:
