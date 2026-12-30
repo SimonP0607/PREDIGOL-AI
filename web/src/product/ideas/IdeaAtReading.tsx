@@ -91,7 +91,8 @@ function NoPick({ data }: { data: IdeaPicks }) {
       {told.length > 0 ? (
         <ul className="space-y-1.5">
           {told.map((i) => (
-            <li key={i.idea.key} className="text-foreground/90">
+            // one of each side: «es superior» comes twice
+            <li key={`${i.idea.key}:${i.idea.side}`} className="text-foreground/90">
               <span className="font-semibold">{ideaOf(i)}.</span> {said(i.why_text)}
             </li>
           ))}

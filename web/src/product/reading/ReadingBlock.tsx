@@ -60,7 +60,7 @@ import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
-import { spotMapOfMatch, type SpotMap } from "./spots";
+import { placesOfMatch, spotMapOfMatch, type SpotMap, type TablePlaces } from "./spots";
 import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
 
@@ -382,6 +382,8 @@ export interface ChronicleTeams {
   awayLogo?: string | null | undefined;
   /** The table's international spots, for the key figures («Europa League» instead of «plazas internacionales»). */
   spots?: SpotMap | undefined;
+  /** Each side's place in that table, for the one the reading does not say. */
+  places?: TablePlaces | undefined;
 }
 
 /** Which side a fact speaks of: the one its `team` parameter names, or none (a fact about the match). */
@@ -803,6 +805,8 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
   useUsefulMoment("analysis_opened", reading !== null);
   const ideas = useIdeasOn();
   const fixtureId = Number(ctx.fixtureId);
+  const table = ctx.center.data?.standings;
+  const lines = table?.status === "ok" ? table.data : [];
   return (
     <div className="space-y-2">
       <ReadingView
@@ -813,10 +817,8 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
           away: ctx.match.away.name,
           homeLogo: ctx.match.home.logo_url,
           awayLogo: ctx.match.away.logo_url,
-          spots: spotMapOfMatch(
-            ctx.center.data?.standings.status === "ok" ? ctx.center.data.standings.data : [],
-            ctx.center.data?.standings_tables,
-          ),
+          spots: spotMapOfMatch(lines, ctx.center.data?.standings_tables),
+          places: placesOfMatch(lines),
         }}
         footer={
           reading ? (
