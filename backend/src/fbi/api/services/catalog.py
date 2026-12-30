@@ -22,6 +22,7 @@ from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok
 from fbi.api.repositories import Conn
 from fbi.api.repositories import catalog as repo
 from fbi.api.repositories import fixtures as fixtures_repo
+from fbi.api.services import unsaid_hours
 from fbi.api.services.matches import summary
 from fbi.core.clock import now
 from fbi.intel.day_priority import group_of
@@ -97,6 +98,7 @@ def team_detail(conn: Conn, team_id: int) -> Envelope[TeamDetail]:
         conn, fixtures_repo.FixtureFilter(team_id=team_id, kickoff_before=moment), limit=10, offset=0, order="desc")
     upcoming, _ = fixtures_repo.list_fixtures(
         conn, fixtures_repo.FixtureFilter(team_id=team_id, kickoff_after=moment), limit=10, offset=0, order="asc")
+    unsaid = unsaid_hours.among(conn, (r["kickoff_at"] for r in upcoming), moment)
     return ok(TeamDetail(
         team=TeamSummary(**{k: v for k, v in team.items() if k != "venue_id"}),
         venue=VenueRef(**venue) if venue else None,
@@ -104,7 +106,7 @@ def team_detail(conn: Conn, team_id: int) -> Envelope[TeamDetail]:
         records=records,
         lifetime=lifetime,
         recent=[summary(r, moment) for r in recent],
-        upcoming=[summary(r, moment) for r in upcoming],
+        upcoming=[summary(r, moment, unsaid=unsaid) for r in upcoming],
     ))
 
 

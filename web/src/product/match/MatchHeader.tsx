@@ -87,8 +87,15 @@ function Center({ ctx }: { ctx: MatchCtx }) {
   if (phase === "scheduled") {
     const rel = relativeDay(m.kickoff_at);
     const day = rel ? t(`common.day.${rel}`) : formatDate(m.kickoff_at);
-    const tbd = m.status_short === "TBD";
-    const time = tbd ? "—" : formatTime(m.kickoff_at);
+    // no hour said yet: the day is what is known, and nothing can ring before it (UX-582)
+    if (m.hour_unsaid)
+      return (
+        <div className="flex flex-col items-center gap-2 pt-1 text-center">
+          <span className="font-display text-lg font-bold leading-tight sm:text-2xl">{day}</span>
+          <StatePill>{t("match.header.timeTbd")}</StatePill>
+        </div>
+      );
+    const time = formatTime(m.kickoff_at);
     const ms = Date.parse(m.kickoff_at) - Date.now();
     return (
       <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
@@ -102,22 +109,18 @@ function Center({ ctx }: { ctx: MatchCtx }) {
         >
           {time}
         </span>
-        {tbd ? (
-          <StatePill>{t("match.header.timeTbd")}</StatePill>
-        ) : ms > 0 && ms < 48 * 3_600_000 ? (
+        {ms > 0 && ms < 48 * 3_600_000 ? (
           <StatePill>
             {t("match.header.startsIn", { when: formatRelative(m.kickoff_at) })}
           </StatePill>
         ) : null}
         {/* Plan UX, B7: «avísame antes de que empiece» - the bell asks for a notice; the star only follows a team. */}
-        {tbd ? null : (
-          <MatchBell
-            fixtureId={m.id}
-            kickoffAt={m.kickoff_at}
-            home={m.home.name}
-            away={m.away.name}
-          />
-        )}
+        <MatchBell
+          fixtureId={m.id}
+          kickoffAt={m.kickoff_at}
+          home={m.home.name}
+          away={m.away.name}
+        />
       </div>
     );
   }
@@ -458,7 +461,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           <CalendarDays aria-hidden className="h-3.5 w-3.5 text-subtle-foreground" />
           {capitalize(formatDateLong(m.kickoff_at))}
           {/* before the kick-off the hour is the big figure above: once is enough (UX-505) */}
-          {m.status_short === "TBD" || phase === "scheduled" ? null : (
+          {m.hour_unsaid || phase === "scheduled" ? null : (
             <span className="numeric">· {formatTime(m.kickoff_at)}</span>
           )}
         </span>

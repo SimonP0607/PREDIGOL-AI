@@ -25,7 +25,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.core import match_state, own_country
+from fbi.core import match_state, own_country, unsaid_hours
 from fbi.core.country_names import COUNTRY_NAMES, team_names
 from fbi.core.suggestions import KNOWN_LEAGUES
 from fbi.customer.bot_help import fold, nearly
@@ -335,13 +335,8 @@ SELECT f.id, f.kickoff_at, f.status_short, f.round, f.competition_season_id, f.v
   JOIN core.teams ta ON ta.id = f.away_team_id
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
 """
-ROUND_SQL: Final = """
-SELECT count(*), count(*) FILTER (WHERE kickoff_at = %(at)s) FROM core.fixtures WHERE competition_season_id = %(season)s AND round = %(round)s
-"""
 TO_PLAY: Final = sorted(match_state.SCHEDULED | (match_state.IN_PLAY - {"SUSP"}))
 PLAYED: Final = sorted(match_state.FINISHED)
-NEAR: Final = timedelta(days=7)
-"""A week before, a league has said the day and the hour of its matches."""
 
 
 def next_match(conn: psycopg.Connection[Any], team_id: int, *, at: datetime, rival: int | None = None) -> Match | None:
@@ -359,12 +354,10 @@ def last_match(conn: psycopg.Connection[Any], team_id: int, *, at: datetime, riv
 
 
 def _unsaid(conn: psycopg.Connection[Any], m: Match, at: datetime) -> bool:
-    """Whether the league has not said yet when it is played: more than a week ahead, a whole round written at the same hour is a day to begin with. On 28-dic-2026 the
-    ten matches of the first round of the Liga BetPlay were all on 23 January at four in the afternoon."""
-    if m["kickoff_at"] - at <= NEAR or m["round"] is None:
+    """Whether the league has not said yet when it is played, by the rule of every screen (``fbi.core.unsaid_hours``)."""
+    if m["status_short"] == "TBD" or m["kickoff_at"] - at <= unsaid_hours.NEAR:
         return False
-    row = conn.execute(ROUND_SQL, {"at": m["kickoff_at"], "season": m["competition_season_id"], "round": m["round"]}).fetchone()
-    return row is not None and int(row[0]) >= 4 and int(row[0]) == int(row[1])
+    return int(m["id"]) in unsaid_hours.read(conn, at, season=int(m["competition_season_id"]))
 
 
 WEEKDAYS: Final[dict[Locale, tuple[str, ...]]] = {

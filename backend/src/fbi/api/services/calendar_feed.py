@@ -4,7 +4,8 @@ WHAT IT HOLDS. The fixtures of the teams the reader follows (``customer.favorite
 ahead, at most ``MAX_EVENTS``: one ``VEVENT`` each with a stable ``UID`` (``fixture-<id>@predigol``, so a client updates a moved match
 instead of duplicating it), the kick-off in UTC, ``DURATION`` of two hours, the summary «Local vs Visitante», the competition and its
 round in Spanish (``match_words``, BE-145: it was the provider's English), and the venue when known. A postponed or cancelled match says so
-(``STATUS:CANCELLED``); a kick-off still to be defined (``TBD``) is ``TENTATIVE``, and its summary says so. ``URL`` is the match's own page
+(``STATUS:CANCELLED``); a kick-off still to be defined (``TBD``, or an hour its league has not said yet: UX-582) is ``TENTATIVE``, and its
+summary says so. ``URL`` is the match's own page
 (BE-147, asked by UX): no secret in it, and it signs nobody in. NOTHING ELSE: no price, no probability, no pick, no score prediction, no account
 data - not even the reader's name: the calendar's own name is «PrediGol · Mis equipos».
 
@@ -17,13 +18,14 @@ read of the favourites and one of the fixtures, on the API's read-only connectio
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 import psycopg
 
 from fbi.api.services import match_words as words
+from fbi.api.services import unsaid_hours
 
 PAST_DAYS: Final = 14
 AHEAD_DAYS: Final = 120
@@ -151,7 +153,9 @@ def events_for(conn: psycopg.Connection[Any], teams: Sequence[int], *, at: datet
         return []
     rows = conn.execute(EVENTS_SQL, {"teams": list(teams), "since": at - timedelta(days=PAST_DAYS),
                                      "until": at + timedelta(days=AHEAD_DAYS), "limit": MAX_EVENTS}).fetchall()
-    return [event_of(r) for r in rows]
+    events = [event_of(r) for r in rows]
+    unsaid = unsaid_hours.among(conn, (e.kickoff_at for e in events), at)
+    return [replace(e, status_short="TBD") if e.fixture_id in unsaid else e for e in events]
 
 
 def calendar_of(conn: psycopg.Connection[Any], user_id: int, *, at: datetime, site: str) -> str:

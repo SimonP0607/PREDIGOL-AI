@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
@@ -34,6 +34,7 @@ from fbi.api.contracts.matches import (
 from fbi.api.envelope import DataStatus, Envelope, listing, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import fixtures as repo
+from fbi.api.services import unsaid_hours
 from fbi.api.services.round_names import match_round
 from fbi.competitions import rivalries
 from fbi.core import match_state
@@ -86,9 +87,9 @@ def rivalry_name(home: Any, away: Any) -> RivalryName | None:
 
 
 def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forecast: ListForecast | None = None,
-            has_pick: bool = False) -> MatchSummary:
+            has_pick: bool = False, unsaid: Collection[int] = ()) -> MatchSummary:
     """``forecast`` and ``has_pick`` are the product's list's own (``fbi.api.services.match_list``): every other answer that carries a
-    match leaves them out."""
+    match leaves them out. ``unsaid``: the matches whose hour their league has not said yet (``unsaid_hours.among``)."""
     moment = at or now()
     score = None
     if row.get("goals_home") is not None:
@@ -102,6 +103,7 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forec
         )
     return MatchSummary(
         id=row["id"], provider_fixture_id=row["provider_fixture_id"], kickoff_at=row["kickoff_at"],
+        hour_unsaid=match_state.code(row["status_short"]) == "TBD" or row["id"] in unsaid,
         status_short=row["status_short"], status_group=row["status_group"], round=row["round"],
         round_name=match_round(row["provider_league_id"], row["season"], row["round"], row["competition_type"]),
         rivalry=rivalry_name(row["home_provider_id"], row["away_provider_id"]),
@@ -154,7 +156,8 @@ def page(conn: Conn, flt: repo.FixtureFilter, *, limit: int, offset: int, order:
     picked: frozenset[int] = frozenset()
     if marks is not None and rows:
         forecasts, picked = marks(conn, [int(r["id"]) for r in rows], moment)
-    items = [summary(r, moment, healthy=healthy, forecast=forecasts.get(int(r["id"])), has_pick=int(r["id"]) in picked) for r in rows]
+    unsaid = unsaid_hours.among(conn, (r["kickoff_at"] for r in rows), moment)
+    items = [summary(r, moment, healthy=healthy, forecast=forecasts.get(int(r["id"])), has_pick=int(r["id"]) in picked, unsaid=unsaid) for r in rows]
     filtered = any(v is not None for v in flt.params().values())
     reason = "No fixtures match these filters." if filtered else "No fixtures have been ingested yet."
     newest = max((r["updated_at"] for r in rows), default=None)
@@ -388,7 +391,7 @@ def match_detail(conn: Conn, fixture_id: int) -> Envelope[MatchDetail]:
     quotes = [quote(q) for q in repo.latest_quotes(conn, fixture_id)]
     predictions = [PredictionRow(**p) for p in repo.predictions_for(conn, fixture_id)]
     venue_row = repo.fixture_venue(conn, row)
-    match = summary(row, moment, healthy=jobs_healthy(conn, moment))
+    match = summary(row, moment, healthy=jobs_healthy(conn, moment), unsaid=unsaid_hours.among(conn, [row["kickoff_at"]], moment))
     detail = MatchDetail(
         match=match,
         venue=VenueRef(**venue_row) if venue_row else None,
@@ -415,7 +418,7 @@ def match_view(conn: Conn, fixture_id: int) -> Envelope[MatchView]:
     venue_row = repo.fixture_venue(conn, row)
     moment = now()
     view = MatchView(
-        match=summary(row, moment, healthy=jobs_healthy(conn, moment)),
+        match=summary(row, moment, healthy=jobs_healthy(conn, moment), unsaid=unsaid_hours.among(conn, [row["kickoff_at"]], moment)),
         venue=VenueRef(**venue_row) if venue_row else None,
         markets=section(quotes) if quotes else section(quotes, status=DataStatus.EMPTY, reason=NO_MARKET_DATA,
                                                           code="no_market_data"),

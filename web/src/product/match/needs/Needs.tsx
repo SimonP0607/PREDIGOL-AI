@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/lib/i18n";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, formatDay, isFar } from "@/lib/time";
 import type {
   CombinationObjective,
   CombinationResult,
@@ -108,7 +108,8 @@ const CELL = "min-w-0 rounded-lg border px-2.5 py-2 text-left max-[389px]:px-2";
 function RivalRow({ r }: { r: CombinationRival }) {
   const standings = standingsOf(r);
   const opponent = opponentOf(r);
-  const when = r.match?.kickoff_at ? ` · ${formatDateTime(r.match.kickoff_at)}` : "";
+  const at = r.match?.kickoff_at;
+  const when = at ? ` · ${isFar(at) ? formatDay(at) : formatDateTime(at)}` : "";
   return (
     <tr data-testid="needs-rival">
       <th scope="row" className="py-2 pr-2 text-left align-middle font-normal">

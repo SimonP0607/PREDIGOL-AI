@@ -129,13 +129,15 @@ function Section({
 }
 
 /** The day and, under it, the hour, at every width: the ones that fitted in a line and the ones that did not made a ragged list. */
-function When({ at }: { at: string }) {
+function When({ m: { kickoff_at: at, hour_unsaid } }: { m: MatchSummary }) {
   const rel = relativeDay(at);
   return (
     // under 340 px both go over the rival, whose name keeps its words whole (UX-346)
     <span className="numeric w-[4.5rem] shrink-0 text-caption text-muted-foreground max-[339px]:w-full sm:w-20">
       <span>{rel ? t(`common.day.${rel}`) : formatDate(at)}</span>{" "}
-      <span className="block whitespace-nowrap max-[339px]:inline">{formatTime(at)}</span>
+      <span className="block whitespace-nowrap max-[339px]:inline">
+        {hour_unsaid ? t("matches.clock.TBD") : formatTime(at)}
+      </span>
     </span>
   );
 }
@@ -150,7 +152,7 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
       className="flex min-h-12 items-center gap-2 py-2 hover:text-primary max-[339px]:flex-wrap max-[339px]:gap-y-0.5 sm:gap-3"
       data-testid="profile-match"
     >
-      <When at={m.kickoff_at} />
+      <When m={m} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <span className="shrink-0 text-caption font-normal text-subtle-foreground">
@@ -250,9 +252,15 @@ function NextMatch({
               two sides: beside the circle «Leeds» had 40 px */}
           <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full border border-primary/30 text-center max-[339px]:h-auto max-[339px]:w-full max-[339px]:flex-row max-[339px]:flex-wrap max-[339px]:justify-start max-[339px]:gap-x-2 max-[339px]:gap-y-1 max-[339px]:rounded-none max-[339px]:border-0 sm:h-36 sm:w-36">
             <span className="text-label text-muted-foreground">{day}</span>
-            <span className="numeric whitespace-nowrap font-display text-[1.5rem] font-extrabold leading-none sm:text-[1.75rem]">
-              {formatTime(m.kickoff_at)}
-            </span>
+            {m.hour_unsaid ? (
+              <span className="max-w-24 text-sm font-semibold leading-tight max-[339px]:max-w-none">
+                {t("match.header.timeTbd")}
+              </span>
+            ) : (
+              <span className="numeric whitespace-nowrap font-display text-[1.5rem] font-extrabold leading-none sm:text-[1.75rem]">
+                {formatTime(m.kickoff_at)}
+              </span>
+            )}
             {started ? null : (
               <span
                 className="mt-1 rounded-full bg-primary-soft px-2 py-0.5 text-micro font-semibold text-primary max-[339px]:mt-0"
