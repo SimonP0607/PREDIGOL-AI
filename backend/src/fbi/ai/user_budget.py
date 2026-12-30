@@ -33,6 +33,7 @@ from fbi.ai.providers.base import LlmUsage
 from fbi.ai.usage import HARD_FACTOR, Budget, Purpose, UsageLedger, budget, state_of
 from fbi.core.env import environment
 from fbi.notify.service import SPEND_BUTTON, Draft
+from fbi.notify.words import dollars
 
 BUDGET_VAR: Final = "FBI_AI_USER_MONTHLY_BUDGET_USD"
 PURPOSE: Final = "user_narrative"
@@ -134,10 +135,17 @@ def alert_drafts(b: Budget) -> list[Draft]:
 
 
 def month_lines(conn: psycopg.Connection[Any], at: datetime) -> list[str]:
-    """What the AI has cost this month, for the owner's morning (``fbi.notify.morning``): PrediGol's and the readers', each against its budget."""
+    """What the AI has cost this month, for the owner's messages (``fbi.notify``): PrediGol's, with where the month is heading, and the readers', each against
+    its budget."""
     own = budget(conn, at=at, settings=AiSettings.from_env())
     readers = user_budget(conn, at=at, monthly=monthly_budget())
-    return [f"{what}: US${b.spent_month:.0f} de US${b.monthly:.0f} este mes" for what, b in (("IA", own), ("IA de los lectores", readers)) if b.monthly > 0]
+    going = "" if own.projected is None else f". A este ritmo, el mes cierra en {dollars(own.projected)}"
+    return [f"{what}: {dollars(b.spent_month)} de {dollars(b.monthly)}{more}" for what, b, more in (("IA", own, going), ("IA de los lectores", readers, "")) if b.monthly > 0]
+
+
+def heading(conn: psycopg.Connection[Any], at: datetime) -> Decimal | None:
+    """What PrediGol's AI will have cost by the end of the month if it goes on like this."""
+    return budget(conn, at=at, settings=AiSettings.from_env()).projected
 
 
 def draft_alerts(conn: psycopg.Connection[Any], *, at: datetime, monthly: Decimal) -> list[int]:

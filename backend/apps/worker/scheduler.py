@@ -2482,13 +2482,13 @@ async def _chronicle_review() -> None:
 @_booked("notifier")
 def _notify_now() -> None:
     """Turn new events into messages. Without a Telegram token they are recorded as skipped."""
-    from fbi.ai.user_budget import month_lines
+    from fbi.ai.user_budget import heading, month_lines
     from fbi.notify.service import channel_from_env, run_notifier
 
     channel = channel_from_env()
     try:
         with _connect() as conn:
-            run_notifier(conn, channel, spend=month_lines)
+            run_notifier(conn, channel, spend=month_lines, heading=heading)
     except Exception as exc:  # a notification problem must never stop the worker
         log.error("notify.failed", error=type(exc).__name__)
     finally:
@@ -4121,6 +4121,12 @@ async def main() -> None:
     pulse = LivenessPulse(_connect, worker_id=default_worker_id(), loop=_main_loop,
                           healthy=lambda: _scheduler is not None and _scheduler.running)
     pulse.start()
+    # The owner's bot answers him (UX-603): on a thread of its own, which waits for Telegram most of the time.
+    from fbi.ai.user_budget import month_lines
+    from fbi.notify import listen
+
+    deaf = threading.Event()
+    listen.start(_connect, stop=deaf, spend=month_lines)
     log.info(
         "worker.started",
         tick_minutes=TICK_MINUTES,
@@ -4139,6 +4145,7 @@ async def main() -> None:
         loop.add_signal_handler(sig, stop.set)
     await stop.wait()
     left = _jobs()  # while the scheduler still has them
+    deaf.set()
     pulse.stop()  # before the stop is written: no pulse may follow it
     scheduler.shutdown(wait=True)
     try:
