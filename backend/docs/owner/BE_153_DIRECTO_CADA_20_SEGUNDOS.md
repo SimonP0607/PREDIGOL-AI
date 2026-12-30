@@ -46,6 +46,13 @@ fuente contesta en 0,3: el resto era esperar turno detrás del trabajo que calcu
 y el directo lo pide cientos de veces. Ahora lo pide a la milésima. En la nube, con un trabajo ocupado todo el tiempo, guardar 50 partidos tarda ocho
 veces menos, y con tres, seis veces menos. Cuatro trabajos distintos a la vez tardan en total lo mismo que antes.
 
+## Lo que ya estaba decidido (BE-161)
+
+Con los turnos cortos en producción se vio en qué se iba el resto. De los 2,6 segundos de una lectura con 14 partidos, uno era para decidir otra vez si el
+campo es neutral: con un solo partido de copa o continental en la tanda, contaba los estadios de todos los partidos de liga jugados, 237.000. Esa
+decisión se toma días antes y se revisa con el resultado final: de las que se escribieron en doce días, solo dos son de un partido en juego. Ahora el
+directo decide únicamente la del partido que no la tenga.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.
