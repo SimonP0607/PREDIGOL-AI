@@ -6,21 +6,27 @@ The worker's scheduler starts ``run`` every fifteen minutes (``apps.worker.sched
 room it needs. It runs here and not inside the worker: PM-13-05 asks that no new job of the plan run there, and reading a match is work of the processor - inside the
 worker it would be taken from the matches in play, as the scenarios engine took it (IA-639).
 
+Behind the pass goes «un solo relato» (IA-650, ``fbi.api.audits.one_account``), one of every two times: every part of the page of the matches about to be played is asked the
+same questions and what they do not say alike is kept (``intel.audit_checks``). It has nothing of the pass to undo, nor the pass of it.
+
 It writes only the tables of the picks (migration 0215), each match in a transaction of its own; it asks no provider and calls no language model. The process caps its
 address space (``--max-memory-mib``), asks the kernel to end it first and lowers its priority, like the others the worker starts. It prints one line: the report of the
 pass and the peak of its memory. To look without writing: ``scripts.ia_pick_ideas``.
 
-Exit 0 when the pass ran, 1 when it failed or some match did, 2 when the switch is off.
+Exit 0 when the pass ran, 1 when it failed or some match did - or the review of the pages did -, 2 when the switch is off.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import time
 from collections.abc import Sequence
 from typing import Any
+
+import psycopg
 
 from scripts.period_backfill import cap_memory, peak_mib
 
@@ -42,11 +48,25 @@ def run_once() -> int:
     try:
         with _connect() as conn:
             done = job.run_pass(conn, at=now(), code_version=code_version())
+            pages = None if done.skipped else review(conn)
     except Exception as exc:
         _print({"error": f"{type(exc).__name__}: {exc}"[:300], "memory_peak_mib": peak_mib()})
         return 1
-    _print({**done.as_log(), "rows": done.rows, "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
-    return 1 if done.failed or done.unbacked else 0
+    _print({**done.as_log(), "rows": done.rows, **({} if pages is None else {"pages": pages}), "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
+    return 1 if done.failed or done.unbacked or "error" in (pages or {}) else 0
+
+
+def review(conn: Any) -> dict[str, Any] | None:
+    """What the parts of the page do not say alike (IA-650); None when the last look is of a moment ago. A look that fails takes nothing of the pass with it, and is told."""
+    from fbi.api.audits import one_account
+    from fbi.core.clock import now
+
+    try:
+        return one_account.run(conn, at=now(), clock=time.monotonic)
+    except Exception as exc:
+        with contextlib.suppress(psycopg.Error):  # the connection is what broke: there is nothing left to undo
+            conn.rollback()
+        return {"error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

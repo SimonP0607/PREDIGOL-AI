@@ -24,4 +24,4 @@ Con el «Modo de evaluación» encendido, Picks e Inicio ya muestran los picks n
 ## Lo que no cubre
 
 - La pestaña «Avanzado», solo de administración, enseña ahora la vista de un lector donde antes ponía las tarjetas en evaluación.
-- Que la crónica, las bajas, las noticias, el porcentaje y la cuota de cada pick digan lo mismo entre sí se revisa aparte, partido por partido (IA-649).
+- Que la crónica, las bajas, las noticias, el porcentaje y la cuota de cada pick digan lo mismo entre sí se revisa aparte, partido por partido (IA-650).
