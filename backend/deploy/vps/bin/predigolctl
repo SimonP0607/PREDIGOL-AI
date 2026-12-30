@@ -18,8 +18,9 @@
 #                                  ones predigol.env has, after a recovery to before a rotation (bin/rotate-db-passwords.sh)
 #   predigolctl db-roles [--check-only]   the roles of the database a release adds after the server was born, with their passwords
 #                                  (bin/db-roles.sh); a deploy runs it by itself
-#   predigolctl secrets-export [--out DIR]   the server's secrets, encrypted with the owner's age PUBLIC key, in one file for
-#                                  the password manager and the offline copy (bin/secrets-export.sh); no value is printed
+#   predigolctl secrets-export [--out DIR] | --off-server   the server's secrets, encrypted with the owner's age PUBLIC key, in one file for
+#                                  the password manager and the offline copy (bin/secrets-export.sh); no value is printed. --off-server: to his bucket, if they
+#                                  have changed (the backup of every night does it)
 #   predigolctl alert-test         one test message to the owner's Telegram, through the function every alert uses (bin/alert-test.sh);
 #                                  it says which bot took it and never prints a token
 #   predigolctl alert-drill KEY|--list|--healthchecks NAME|--evidence   a drill of one alert: its message to the owner's phone through the real bot, without the alert

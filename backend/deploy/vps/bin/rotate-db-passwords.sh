@@ -20,7 +20,7 @@
 #   6. proves it: each new password signs in over the network and each old one is refused.
 # If anything from 2 to 6 fails, or the run is cut short, the old verifiers and the old file go back and the services are recreated again. A terminal that goes away
 # does not stop it: what it said is also in $PREDIGOL_DATA/state/rotate-db-passwords.log. It says names, never a value.
-# Afterwards: bin/secrets-export.sh (the owner's sealed copy of the secrets is of the old ones).
+# Afterwards: bin/secrets-export.sh --off-server (the owner's sealed copy of the secrets is of the old ones; the backup of the night sends the new one too).
 # Exit 0 done, 1 refused or failed (everything as it was), 2 usage.
 set -Eeuo pipefail
 # shellcheck source=bin/lib.sh
@@ -161,4 +161,4 @@ trap - ERR INT TERM HUP
 rm -f "$backup"   # besides the dead passwords it held every other secret of the file, alive
 "$KIT/bin/config-baseline.sh" || say "the configuration baseline was not taken (the rotation itself is done): predigolctl config-baseline"
 if (( KEEP_POSTGRES )); then say "PostgreSQL still has to be recreated: bin/pitr-enable.sh now, before any deploy"; fi
-say "DONE: the new passwords come in and the old ones do not. Next: bin/secrets-export.sh"
+say "DONE: the new passwords come in and the old ones do not. Next: bin/secrets-export.sh --off-server"

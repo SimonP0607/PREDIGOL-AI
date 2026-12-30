@@ -74,6 +74,25 @@ def _manifest(sb: Sandbox, stamp: str) -> dict:
     return json.loads((sb.backups / f"predigol-{stamp}.json").read_text())
 
 
+def test_the_backup_of_the_night_sends_the_sealed_secrets_and_one_of_a_deploy_does_not(sb: Sandbox) -> None:
+    """OPS-047: with the copy of the database goes what a new server needs to use it, when it has changed."""
+    (sb.root / "app.env").write_text("FBI_AUTH_SECRET_KEY=fake-one\n")
+    sent = sb.bucket / "secrets"
+    assert _backup(sb, MONDAY, "--label", "manual-x").returncode == 0 and not sent.exists()
+    first = _backup(sb, MONDAY)
+    assert first.returncode == 0 and len(list(sent.iterdir())) == 1, first.stdout + first.stderr
+    assert "fake-one" not in first.stdout + first.stderr
+    again = _backup(sb, "2026-10-27 04:19:00 UTC")
+    assert again.returncode == 0 and "nothing has changed" in again.stdout and len(list(sent.iterdir())) == 1
+
+
+def test_secrets_that_cannot_go_do_not_fail_the_backup_and_the_owner_hears_of_it(sb: Sandbox) -> None:
+    result = _backup(sb, MONDAY, RCLONE_STUB_DENY_PUT="secrets/")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "the sealed secrets did NOT go" in result.stdout
+    assert _manifest(sb, "20261026T041900Z")["offsite"]["verified_at"], "the copy of the database is where it has to be"
+
+
 def test_a_dump_with_no_remote_stays_only_here(sb: Sandbox) -> None:
     sb.set_env(BACKUP_RCLONE_REMOTE=None, BACKUP_AGE_RECIPIENT=None)
     result = _backup(sb, SUNDAY)
