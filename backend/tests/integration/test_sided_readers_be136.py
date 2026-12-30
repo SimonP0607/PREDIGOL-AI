@@ -16,7 +16,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.ai import source_record, web_players
+from fbi.ai import absence_word, source_record, web_players
 from fbi.ai.evidence import EvidenceIn, store
 from fbi.api.repositories import center, profile, profiles
 from fbi.api.routers import favorites
@@ -102,11 +102,16 @@ def pair(world: World) -> Pair:  # noqa: F811
 
 
 def said_of(pair: Pair, fixture: int, man: int) -> None:
-    """What was said of the match before it began: the press, that a starter of the home side would miss it; and what each of the home side would do."""
+    """What was said of the match before it began: the press and the provider's list, that a starter of the home side would miss it; and what each of the home side
+    would do."""
     db, kickoff = pair.world.db, T0 + timedelta(days=MATCH)
     store(db, EvidenceIn(fixture_id=fixture, team_id=pair.home, kind="injury", claim=f"Juan Prueba {man} se pierde el partido.", origin="web", source_name="Diario",
                          retrieved_at=kickoff - timedelta(hours=5), source_url="https://diario.ejemplo.invalid/nota", story_key=f"web:{fixture}:home:{man}", assertion="out",
                          attributes={"player_name": f"Juan Prueba {man}", "squad_player_id": man}), at=kickoff - timedelta(hours=5))
+    db.execute("INSERT INTO core.player_availability_obs (fixture_id, source, provider_player_id, observed_at, status, provider_fixture_id, provider_team_id, player_name, "
+               "absence_type, reason, payload_hash, origin, normalizer_version) SELECT f.id, 'api-football', %s, %s, 'LISTED', f.provider_fixture_id, t.provider_team_id, 'x', "
+               "'Missing Fixture', 'Knee Injury', (SELECT payload_hash FROM core.fixture_lineups WHERE fixture_id = f.id LIMIT 1), 'answer', 'test' "
+               "FROM core.fixtures f JOIN core.teams t ON t.id = f.home_team_id WHERE f.id = %s", (man, kickoff - timedelta(hours=5), fixture))
     version = scalar(db.execute("SELECT max(id) FROM models.model_versions"))
     for each in pair.men[pair.home]:
         db.execute("INSERT INTO intel.starter_forecasts (fixture_id, team_id, side, provider_player_id, position, stat, known_at, kickoff_at, side_mean, part, minutes, mean, p_over, "
@@ -174,6 +179,8 @@ def reads(pair: Pair) -> dict[str, Read]:
         "memory.LINEUPS_SQL": Read(memory.LINEUPS_SQL, {"fixtures": [fid]}),
         "web_players.SEEN_SQL": Read(web_players.SEEN_SQL, {"teams": [pair.home, pair.away], "lists_since": since, "reports_since": since}),
         "source_record.RECORD_SQL": Read(source_record.RECORD_SQL, {"since": since, "until": now, "whole": 5}),
+        "absence_word.RECORD_SQL": Read(absence_word.RECORD_SQL, {"season": cs, "since": since, "until": now, "whole": 5}),
+        "absence_word.SQUAD_SQL": Read(absence_word.SQUAD_SQL, {"fixture": fid, "at": now + timedelta(days=36_500)}),  # the sheets of this world are of today
         "source_record.LISTS_SQL": Read(source_record.LISTS_SQL, {"fixtures": [fid]}),
         "starters.SAID_SQL": Read(starters.SAID_SQL, {"f": fid, "version": starters.VERSION}),
         "lab.SHEET_SQL": Read(lab.SHEET_SQL, one),

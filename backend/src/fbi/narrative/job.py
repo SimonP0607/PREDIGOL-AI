@@ -3994,6 +3994,9 @@ GAP_WORDS: Final[dict[str, tuple[str, str]]] = {
     "table": ("la tabla de esta fase", "table of this stage"),
     "stats": ("estadísticas de juego de sus últimos partidos", "match statistics of their latest matches"),
 }
+PART_OF_THE_LIST: Final = ("la lista completa de bajas de cada equipo", "full list of each side's absences")
+"""IA-647: … when the press, or the bank of a side, names somebody who misses it. The chronicle of Rangers - Dundee (30 Dec 2026) told five absences of Dundee,
+with the outlets that gave them, and ended «PrediGol no tiene la lista de bajas de cada equipo»: it had one, and not the whole of it."""
 WHO_IS_OUT: Final = (": no puede saberse quién falta", ": who is missing cannot be known")
 """… and what cannot be concluded when neither the provider nor the press says who is out."""
 RISKS: Final = "risks"
@@ -4005,9 +4008,11 @@ def gaps_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     gaps = [] if f is None else [g for g in f.params.get("gaps") or [] if g in GAP_WORDS]
     if f is None or not gaps:
         return None
-    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) else ("", "")
-    es = f"De este partido PrediGol no tiene {_joined([GAP_WORDS[g][0] for g in gaps], 'ni')}{out[0]}."
-    en = f"For this match PrediGol has {_joined([f'no {GAP_WORDS[g][1]}' for g in gaps], 'and')}{out[1]}."
+    some = any(n.kind in RUMOUR_OF for n in inp.news) or any(n.carried_from for n in inp.placed)
+    words = {**GAP_WORDS, "absences": PART_OF_THE_LIST} if some else GAP_WORDS
+    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) and not some else ("", "")
+    es = f"De este partido PrediGol no tiene {_joined([words[g][0] for g in gaps], 'ni')}{out[0]}."
+    en = f"For this match PrediGol has {_joined([f'no {words[g][1]}' for g in gaps], 'and')}{out[1]}."
     return {lang: {"text": text, "refs": [f.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
 
 

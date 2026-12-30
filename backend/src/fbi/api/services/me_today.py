@@ -28,7 +28,7 @@ from fbi.api.contracts.me_today import (
 )
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 from fbi.api.repositories import Conn, fetch_all
-from fbi.api.services import records
+from fbi.api.services import absence_list, records
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.today import NEXT_DAYS, NEXT_SQL
 from fbi.core.clock import now
@@ -175,9 +175,15 @@ def watched(conn: Conn, ids: Sequence[int], *, at: datetime | None = None) -> li
         for r in fetch_all(conn, LINEUPS_SQL, {"fixtures": fixtures}):
             published.add((int(r["fixture_id"]), r["team_side"]))
             listed[(int(r["fixture_id"]), int(r["provider_player_id"]))] = bool(r["is_starter"])
-        provider = sorted({int(people[p]["provider_player_id"]) for p in chosen if people.get(p)})
-        for r in fetch_all(conn, ABSENCES_SQL, {"fixtures": fixtures, "players": provider}):
-            reports[(int(r["fixture_id"]), int(r["provider_player_id"]))] = Report(r["type"], r["reason"])
+        wanted = {(int(r["fixture_id"]), int(people[p]["provider_player_id"])):
+                  (people[p]["name"], "home" if int(r["home_team_id"]) == int(r["team_id"]) else "away") for p, r in chosen.items() if people.get(p)}
+        told: dict[int, list[dict[str, Any]]] = {}
+        for r in fetch_all(conn, ABSENCES_SQL, {"fixtures": fixtures, "players": sorted({player for _, player in wanted})}):
+            if (man := wanted.get((int(r["fixture_id"]), int(r["provider_player_id"])))) is not None:
+                told.setdefault(int(r["fixture_id"]), []).append({**r, "player": man[0], "side": man[1]})
+        for match, rows in told.items():  # IA-647: each one as what is known of him, as his match's «Bajas» tell it
+            for r in absence_list.as_known(conn, match, rows, at=moment):
+                reports[(match, int(r["provider_player_id"]))] = Report(r["type"], r["reason"])
     out: list[WatchedPlayer] = []
     for pid in ids:
         who = people.get(pid)

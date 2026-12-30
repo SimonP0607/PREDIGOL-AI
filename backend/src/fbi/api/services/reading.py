@@ -42,7 +42,7 @@ from typing import Any, Final, Literal, get_args
 import structlog
 from pydantic import ValidationError
 
-from fbi.ai import as_ended, news_certainty
+from fbi.ai import absence_word, as_ended, news_certainty
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
 from fbi.ai.outlet_sources import named
@@ -552,7 +552,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
         if top is not None:
             r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=spelled(top["name"]),
                   goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
-        listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
+        listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping) and not absence_word.not_told(p.get("type"), p.get("reason"))]
         if marks is not None:
             marked = _marked(listed, marks.get(side) or {})
             if marked:

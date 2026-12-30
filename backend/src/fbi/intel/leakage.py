@@ -36,7 +36,8 @@ Run every night over the decisions taken on a Bogotá day, and in the tests. One
                              listed was named by an answer of the provider recorded by the packet's moment
                              (``core.player_availability_obs``), that answer is the newest one about him by then - a player a later
                              answer cleared has recovered, and a packet that still lists him read a row that was no longer true - and
-                             the kind of absence is the one the answer gave. One check per listed player. Examples are packet ids.
+                             the kind of absence is the one the answer gave (``listed_as``, where the packet tells what else was known
+                             of him by then: IA-647). One check per listed player. Examples are packet ids.
     forecast_known           (v4, plan F5) the AI packets built on the day that carry PrediGol's forecast (``forecast``,
                              ``models.match_forecasts``): each market's set was written (``known_at``) by the packet's moment, is a
                              row that exists for that fixture, market, line and model, and no newer set of that market existed
@@ -352,7 +353,8 @@ RULES: dict[str, str] = {
                (array_agg(DISTINCT c.packet_id) FILTER (WHERE c.bad))[1:5] AS examples FROM c""",
     "absences_known": f"""
         WITH p AS ({PACKETS}), a AS (
-            SELECT p.id AS packet_id, p.fixture_id, p.as_of, (e.x ->> 'player_id')::bigint AS player_id, e.x ->> 'type' AS kind
+            SELECT p.id AS packet_id, p.fixture_id, p.as_of, (e.x ->> 'player_id')::bigint AS player_id,
+                   CASE WHEN e.x ? 'listed_as' THEN e.x ->> 'listed_as' ELSE e.x ->> 'type' END AS kind
               FROM p CROSS JOIN (VALUES ('home'), ('away')) AS v(side)
                    CROSS JOIN LATERAL jsonb_array_elements(
                        CASE WHEN jsonb_typeof(p.content #> ARRAY['absences', v.side, 'players']) = 'array'
