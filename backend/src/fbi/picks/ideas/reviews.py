@@ -83,6 +83,7 @@ def _since(sheet: Sheet, side: Side, name: str, was: str) -> str | None:
     listed = obj(obj(sheet.content.get("absences")).get(side)).get("players") or []
     ids = [whole(p.get("player_id")) for p in listed if isinstance(p, Mapping) and p.get("name") and reading_service.spelled(p["name"]) == name]
     ids += [scorer.id] if scorer is not None and scorer.name == name else []
+    ids += [sheet.called.get((side, name))]
     known = [i for i in ids if i is not None]
     return None if not known else "starts" if any(i in eleven for i in known) else "bench"
 
