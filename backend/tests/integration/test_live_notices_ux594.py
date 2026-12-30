@@ -421,7 +421,7 @@ def test_the_hours_a_reader_chose(readers: dict[str, Browser], fresh: str) -> No
             rules.queue(conn, user_id=me, category="picks", key=key, title="Hoy hay 3 picks", body="El primero.", url="/picks", at=at, expires_at=at + timedelta(hours=9),
                         zone="America/Bogota")
             conn.commit()
-        return next(n["not_before"] for n in notices(fresh, me) if n["dedup_key"] == key)  # type: ignore[no-any-return]
+        return next(n["not_before"] for n in notices(fresh, me) if n["dedup_key"] == key)
     assert queue("picks:1", nap) == nap + timedelta(hours=1)
     assert queue("picks:2", datetime(2026, 12, 30, 5, 0, tzinfo=UTC)) == datetime(2026, 12, 30, 5, 0, tzinfo=UTC), "midnight is theirs now"
     assert reader.put("/api/v1/me/push/quiet", json={"start": 8, "end": 8}).json()["quiet_start"] == "08:00"

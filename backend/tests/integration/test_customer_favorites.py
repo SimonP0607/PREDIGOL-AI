@@ -837,8 +837,8 @@ def test_para_ti_marks_which_of_todays_picks_are_the_readers_and_their_bells(
     db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before) VALUES (%s, %s, 30)",
                (users["team"], over))
     # only its goals, and one they silenced: the first is a bell of theirs, the second is not (UX-594)
-    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, goals) VALUES (%s, %s, true)", (users["team"], home))
-    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, muted) VALUES (%s, %s, true)", (users["market"], home))
+    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, goals) VALUES (%s, %s, NULL, true)", (users["team"], home))
+    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, muted) VALUES (%s, %s, NULL, true)", (users["market"], home))
 
     def answer(who: str) -> dict[str, Any]:
         r = reader_app(db, users[who]).get("/api/v1/me/today")

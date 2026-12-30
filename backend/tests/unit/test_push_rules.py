@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, date, datetime, time
-from typing import get_args
+from typing import Final, get_args
 
 import pytest
 
@@ -18,6 +18,7 @@ from fbi.messaging import push_texts as texts
 from fbi.messaging.clock import Locale
 from fbi.messaging.match_events import Goal, SentOff
 
+OUTCOMES: Final[tuple[texts.Outcome, ...]] = ("WIN", "LOSS", "VOID")
 URL = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """customer.push_notices.url (migration 0104)."""
 KEY = re.compile(r"^[a-z_]+:[A-Za-z0-9:_-]{1,100}$")
@@ -146,7 +147,7 @@ def every_notice(locale: Locale) -> list[texts.Words]:
         *(texts.hour_changed("Atlético Nacional", "Millonarios", KICKOFF, before, NOW, "America/Bogota", locale) for before in (NOW, None)),
         texts.put_off("Atlético Nacional", "Millonarios", locale),
         texts.story("Atlético Nacional", "Millonarios", KICKOFF, NOW, "America/Bogota", locale),
-        *(texts.several_ended(picks, parlays, ["WIN", "LOSS", "VOID"][:picks + parlays], locale) for picks, parlays in ((3, 0), (0, 2), (1, 1), (2, 1))),
+        *(texts.several_ended(picks, parlays, OUTCOMES[:picks + parlays], locale) for picks, parlays in ((3, 0), (0, 2), (1, 1), (2, 1))),
         texts.challenge(5, locale),
         *(texts.paid(until, "America/Bogota", locale) for until in (KICKOFF, None)),
         texts.answered(14, "el acceso a tu cuenta" if locale == "es" else "getting into your account", locale),
@@ -218,7 +219,8 @@ def test_the_words_say_what_happened() -> None:
 
 def test_a_match_from_beginning_to_end_as_the_owner_read_it() -> None:
     """The board he approved on 30 Dec 2026, word for word: «Un partido de tu equipo, de principio a fin»."""
-    j, n, es = "Junior", "Nacional", "es"
+    j, n = "Junior", "Nacional"
+    es: Locale = "es"
     saturday, sunday = datetime(2027, 1, 17, 1, 20, tzinfo=UTC), datetime(2027, 1, 17, 21, 0, tzinfo=UTC)
     now = datetime(2027, 1, 12, 15, 0, tzinfo=UTC)
 
@@ -249,7 +251,8 @@ def test_a_match_from_beginning_to_end_as_the_owner_read_it() -> None:
 
 def test_what_nobody_has_said_yet_is_not_said() -> None:
     """The score comes first and who scored it a moment later; an hour may be the one the league wrote until it shares the round out."""
-    a, b, es = "Junior", "Nacional", "es"
+    a, b = "Junior", "Nacional"
+    es: Locale = "es"
     alone = texts.goal(a, b, (1, 0), "home", theirs=True, at="34'", scorers=None, locale=es)
     assert (alone.title, alone.body, alone.line) == ("¡Gol de Junior! 1\u20130", "Minuto 34.", "Gol de Junior")
     assert texts.goal(a, b, (1, 0), "home", theirs=True, at=None, scorers=None, locale=es).body == "Toca para ver el partido."

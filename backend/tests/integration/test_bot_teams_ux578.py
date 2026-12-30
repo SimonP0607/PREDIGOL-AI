@@ -106,7 +106,7 @@ def football(database: str, seed: Seed) -> Iterator[Football]:  # noqa: F811
         forget(conn)
         yield Football(conn)
         forget(conn)
-        conn.execute("REFRESH MATERIALIZED VIEW core.search_entries")
+        conn.execute("REFRESH MATERIALIZED VIEW core.search_entries WITH NO DATA")  # as a database without it is: other files count on it
 
 
 @pytest.fixture()
