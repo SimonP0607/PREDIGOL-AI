@@ -201,8 +201,8 @@ test("two readers with different favourites: Partidos opens on each one's own, w
     ).length;
     const mineB = q[1].length;
     for (const [page, mine, league] of [
-      [pageA, mineA, p[1][0]!.competition.name],
-      [pageB, mineB, q[1][0]!.competition.name],
+      [pageA, mineA, p[0]],
+      [pageB, mineB, q[0]],
     ] as const) {
       await page.goto("/matches");
       await settle(page);
@@ -216,7 +216,8 @@ test("two readers with different favourites: Partidos opens on each one's own, w
       const groups = page.getByTestId("competition-group");
       await expect(groups.first()).toBeVisible();
       await expect(page.getByTestId("match-row")).toHaveCount(mine);
-      const head = groups.filter({ hasText: league }).first();
+      // by its number: the page may call it something else («Primera A» is «Liga BetPlay», UX-567)
+      const head = page.locator(`[data-testid="competition-group"][data-competition="${league}"]`);
       await expect(head.getByTestId("league-star"), "their league, lit").toHaveAttribute(
         "aria-pressed",
         "true",

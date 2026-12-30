@@ -83,7 +83,7 @@
   },
   "minutes": {
     "title": "¿Cuántos minutos juega?",
-    "axis": "Cada barra son los minutos de un partido, del más antiguo al más reciente; más oscura si fue titular.",
+    "axis": "Cada barra son los minutos de un partido, del más antiguo al más reciente; más clara si fue titular.",
     "read": "{name} ha sido titular en {starts} de {of} partidos de la temporada; en los últimos {k} sumó {sum} minutos.",
     "one": "{name} ha jugado un partido en la temporada: {sum} minutos."
   },

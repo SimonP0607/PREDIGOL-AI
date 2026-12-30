@@ -2,7 +2,17 @@
 /** The reader's charts drawn by hand (UX-573): the line, the round numbers, the names that fit and the frame. */
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { besidePoint, corner, linePath, namesUnder, niceTicks, type Point } from "./geometry";
+import {
+  besidePoint,
+  corner,
+  decimalsIn,
+  linePath,
+  namesUnder,
+  niceTicks,
+  stretches,
+  ticksAround,
+  type Point,
+} from "./geometry";
 import { Plot, scaleOf } from "./Plot";
 
 /** The points of a path and, of a curve, its two handles. */
@@ -36,6 +46,20 @@ describe("a line", () => {
   });
 });
 
+describe("a line with gaps (UX-587)", () => {
+  const a: Point = [0, 1];
+  const b: Point = [10, 2];
+  const c: Point = [30, 3];
+
+  test("it stops where there is nothing and goes on after it", () => {
+    expect(stretches([a, b, null, c])).toEqual([[a, b], [c]]);
+    expect(stretches([null, a, null, null, b, c, null])).toEqual([[a], [b, c]]);
+    expect(stretches([a, b, c])).toEqual([[a, b, c]]);
+    expect(stretches([null, null])).toEqual([]);
+    expect(stretches([])).toEqual([]);
+  });
+});
+
 describe("the numbers of an axis", () => {
   test("round, with the zero, and they hold every value", () => {
     expect(niceTicks([0.4, 1.7, 3.2])).toEqual([0, 1, 2, 3, 4]);
@@ -63,6 +87,24 @@ describe("the numbers of an axis", () => {
       // one decimal is enough to say each one, so no two are written alike
       expect(new Set(ticks.map((v) => v.toFixed(1))).size).toBe(ticks.length);
     }
+  });
+
+  test("close to what they hold, when the zero says nothing: an Elo, odds, a difference of thousandths (UX-587)", () => {
+    expect(ticksAround([1432, 1588])).toEqual([1400, 1450, 1500, 1550, 1600]);
+    expect(ticksAround([1.86, 2.04])).toEqual([1.85, 1.9, 1.95, 2, 2.05]);
+    expect(ticksAround([-0.011, -0.006])).toEqual([-0.011, -0.01, -0.009, -0.008, -0.007, -0.006]);
+    expect(ticksAround([0, 12.4, -3])).toEqual([-5, 0, 5, 10, 15]);
+    for (const values of [[5], [0], [0.0004], [-3, -3], [1e6, 1.2e6], [0.2, 0.21, 0.35]]) {
+      const ticks = ticksAround(values);
+      expect(ticks.length).toBeGreaterThan(1);
+      expect(ticks.length).toBeLessThan(9);
+      expect(ticks[0]!).toBeLessThanOrEqual(Math.min(...values));
+      expect(ticks.at(-1)!).toBeGreaterThanOrEqual(Math.max(...values));
+      expect(new Set(ticks.map((v) => v.toFixed(decimalsIn(ticks)))).size).toBe(ticks.length);
+    }
+    expect(decimalsIn([1400, 1450])).toBe(0);
+    expect(decimalsIn([1.85, 1.9])).toBe(2);
+    expect(decimalsIn([-0.011, -0.01])).toBe(3);
   });
 
   test("of a long row of days, the ones that fit without touching, and today's always", () => {

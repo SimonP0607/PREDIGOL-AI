@@ -6,6 +6,8 @@
  */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { live } from "@/lib/api/v1/queries";
+import type { StartedPick } from "@/lib/api/v1/types_product";
 import { setLocale } from "@/lib/i18n";
 import type { MatchCtx } from "./context";
 import { phaseCtx, renderPage } from "./phaseFixtures";
@@ -71,19 +73,27 @@ describe("before kick-off", () => {
   });
 });
 
+/** The blocks of each column at a desk, from top to bottom. */
+function columns(html: string) {
+  const [from, cut, to] = ['class="contents', "<aside", 'data-testid="summary-prematch"'].map((x) =>
+    html.indexOf(x),
+  );
+  const blocks = (part: string) => [...part.matchAll(/data-block="(\w+)"/g)].map((m) => m[1]);
+  return { main: blocks(html.slice(from, cut)), side: blocks(html.slice(cut, to)) };
+}
+
 describe("in play", () => {
   let html = "";
   beforeAll(async () => {
     html = await render(<SummaryTab ctx={ctxOf("live")} />);
   });
 
-  test("events on the left; figures, table, prices and picks on the right; the pre-match context below", () => {
+  test("events and the picks on the left; figures, table and prices on the right; the pre-match context below", () => {
     expect(html).toContain('data-testid="summary-live-view"');
-    const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
-    expect(main).toContain('data-block="events"');
-    const side = html.slice(html.indexOf("<aside"), html.indexOf('data-testid="summary-prematch"'));
-    for (const k of ["stats", "table", "odds", "picks"])
-      expect(side).toContain(`data-block="${k}"`);
+    expect(columns(html)).toEqual({
+      main: ["events", "vote", "picks"],
+      side: ["stats", "table", "odds"],
+    });
     expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
   });
 
@@ -109,8 +119,11 @@ describe("after the match", () => {
 
   test("the same frame, with the final figures and the reference odds", () => {
     expect(html).toContain('data-testid="summary-after"');
-    for (const k of ["events", "stats", "table", "odds", "picks"])
-      expect(html).toContain(`data-block="${k}"`);
+    // the picks with their why are the tallest of the page: beside the events they left them over nothing (UX-588)
+    expect(columns(html)).toEqual({
+      main: ["events", "vote", "picks"],
+      side: ["stats", "table", "odds"],
+    });
     expect(html).toContain("Estadísticas finales");
   });
 
@@ -129,6 +142,94 @@ describe("after the match", () => {
   test("on a phone: the picks, how it went, its figures, the table and the prices (UX-505)", () => {
     // after the events, whether the vote was right (UX-527)
     expect(phoneOrder(html)).toEqual(["picks", "events", "vote", "stats", "table", "odds"]);
+  });
+});
+
+describe("a match that had picks, at a desk (UX-588)", () => {
+  const team = (id: number) => ({ id, name: `Equipo ${id}`, logo_url: null });
+  /** The page once the panel's query answered with a pick taken before kick-off, of this match or of another. */
+  const withPick = (phase: MatchCtx["phase"], other = false) => {
+    const ctx = ctxOf(phase);
+    const fixture = Number(ctx.fixtureId);
+    const taken = {
+      pick_id: 1,
+      fixture_id: other ? fixture + 1 : fixture,
+      kickoff_at: "2026-12-28T18:00:00Z",
+      competition: { id: 1, name: "Liga", country: null, logo_url: null, flag_url: null },
+      home: team(1),
+      away: team(2),
+      market_key: "BTTS",
+      selection: "Yes",
+      line: "0",
+      status: "published",
+      model: "m",
+      created_at: "2026-12-28T12:00:00Z",
+      taken_at: "2026-12-28T12:00:00Z",
+      odds_taken: "1.80",
+      bookmaker: "Casa",
+      p_model: "0.58",
+      p_market: "0.54",
+      fair_odds: "1.72",
+      edge: "0.04",
+      ev: "0.05",
+      evaluations: 1,
+      phase: phase === "live" ? "live" : "finished",
+      status_short: null,
+      live_minute: null,
+      live_extra: null,
+      live_home: null,
+      live_away: null,
+      score_home: null,
+      score_away: null,
+      result_status: null,
+      profit_units: null,
+      settled_at: null,
+      review_reason: null,
+      near_close_odds: null,
+      line_value: null,
+    } satisfies StartedPick;
+    return render(<SummaryTab ctx={ctx} />, (client) =>
+      client.setQueryData(
+        live.productPicks({ hours: 168, fixture_id: fixture }, undefined).queryKey,
+        {
+          data: { source: "live", top: [], picks: [], started: [taken] },
+        },
+      ),
+    );
+  };
+
+  test("they go under the events, and the vote closes the other column: neither ends long before", async () => {
+    for (const phase of ["live", "finished"] as const) {
+      const html = await withPick(phase);
+      expect(html, phase).toContain('data-testid="prematch-picks"');
+      expect(columns(html), phase).toEqual({
+        main: ["events", "picks"],
+        side: ["stats", "table", "odds", "vote"],
+      });
+    }
+  });
+
+  test("on a phone the order is the one of always", async () => {
+    expect(phoneOrder(await withPick("live"))).toEqual([
+      "picks",
+      "events",
+      "stats",
+      "table",
+      "odds",
+      "vote",
+    ]);
+    expect(phoneOrder(await withPick("finished"))).toEqual([
+      "picks",
+      "events",
+      "vote",
+      "stats",
+      "table",
+      "odds",
+    ]);
+  });
+
+  test("a pick of another match changes nothing here", async () => {
+    expect(columns(await withPick("live", true)).main).toEqual(["events", "vote", "picks"]);
   });
 });
 

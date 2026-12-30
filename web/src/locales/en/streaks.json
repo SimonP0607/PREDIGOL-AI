@@ -113,8 +113,8 @@
   "homeLine": {
     "text": "{team}: {count} {kind}",
     "when": "Playing today at {time}",
-    "all_one": "See today's streak",
-    "all_other": "See today's {count} streaks"
+    "more_one": "1 more streak",
+    "more_other": "{count} more streaks"
   },
   "alsoJoin": " and ",
   "corners_one": "{count} corner",

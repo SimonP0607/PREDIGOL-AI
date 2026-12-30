@@ -14,7 +14,8 @@ import { CorrectionNote } from "../CorrectionNote";
 import { LegMarket } from "../LegMarket";
 import { RESULT_TERM, type ParlayOutcome } from "../model";
 import { legEnd, LegBars } from "../parlayHistory";
-import { MatchLine, MatchSides, MatchWhen, ResultMark } from "./MatchBits";
+import { MatchLine, MatchSides, MatchWhen } from "./MatchBits";
+import { ResultMark } from "./ResultMark";
 import { hitText } from "./parlayText";
 
 /** A selection of a parlay, the reader's or PrediGol's. */

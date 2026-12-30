@@ -116,21 +116,27 @@ function reaches(start: string, pkg: string): string[] | null {
   return null;
 }
 
-describe("the charts' library is the console's (UX-573)", () => {
+describe("the charts are ours: no library of them (UX-573, UX-587)", () => {
   const ROUTES = readdirSync(join(SRC, "routes")).filter((f) => /\.tsx$/.test(f));
+  const LIBRARY =
+    /^(?:recharts|chart\.js|d3(?:-.+)?|echarts|victory|@nivo\/.+|@visx\/.+|apexcharts|plotly\.js.*)$/;
 
-  test("no page of the reader brings it, when it opens nor later", () => {
-    const pages = ROUTES.filter((f) => !f.startsWith("admin"));
-    expect(pages.length).toBeGreaterThan(40);
-    const found = pages.flatMap((f) => {
-      const way = reaches(join(SRC, "routes", f), "recharts");
-      return way ? [way.join(" → ")] : [];
-    });
-    expect(found).toEqual([]);
+  test("the web does not depend on one: the last was 105 KB, its largest file", () => {
+    const web = JSON.parse(readFileSync(join(SRC, "..", "package.json"), "utf8")) as Record<
+      "dependencies" | "devDependencies",
+      Record<string, string>
+    >;
+    const has = Object.keys({ ...web.dependencies, ...web.devDependencies });
+    expect(has).toContain("react");
+    expect(has.filter((name) => LIBRARY.test(name))).toEqual([]);
   });
 
-  test("the walk does find it where it is: a page of the console", () => {
-    const way = reaches(join(SRC, "routes", "admin.models.tsx"), "recharts");
+  test("nor does a page bring it by another door; and the walk that looks for it does find what is there", () => {
+    const pages = ROUTES.map((f) => join(SRC, "routes", f));
+    expect(pages.length).toBeGreaterThan(80);
+    expect(pages.filter((p) => reaches(p, "recharts"))).toEqual([]);
+    const way = reaches(join(SRC, "routes", "admin.models.tsx"), "@/components/charts/Plot");
     expect(way?.[0]).toBe("routes/admin.models.tsx");
+    expect(way?.at(-1)).toBe("components/analytics/Charts.tsx");
   });
 });

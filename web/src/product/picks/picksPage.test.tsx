@@ -198,6 +198,16 @@ function page({
 }
 const rows = (html: string) => html.match(/data-testid="selections-row"/g)?.length ?? 0;
 
+test("the only pick of the day takes the whole row, and there it lays out in two columns (UX-585)", async () => {
+  const html = await page({ day: [item(1)] });
+  const list = /<div class="([^"]*)" data-testid="daily-list"/.exec(html)?.[1];
+  expect(list).toContain("last-child:nth-child(odd)");
+  expect(list).toContain("sm:grid-cols-2");
+  const card = html.slice(html.indexOf('data-testid="daily-item"'));
+  expect(card).toMatch(/^[^>]*class="@container /);
+  expect(card).toContain("@[40rem]:grid-cols-2");
+});
+
 describe("each pick is on the page once", () => {
   test("a day's pick is not a row of «Más picks con valor», nor one of those that already started", async () => {
     const html = await page({

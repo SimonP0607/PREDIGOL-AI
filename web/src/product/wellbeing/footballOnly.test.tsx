@@ -272,9 +272,12 @@ describe("the ways into a page of prices", () => {
   /** The pages that ARE prices (the frame says so instead of them), the console, and what is not drawn while the mode is on. */
   const CLOSED =
     /^(product\/(odds|picks|parlays|records|transparency|shared|wellbeing)\/|product\/match\/MarketsTab|routes?\/|routeTree|live\/|mock\/|admin\/)/;
-  /** Words that explain PrediGol, the same for everyone: a link of theirs opens the page that says the mode is on. */
+  /**
+   * Words that explain PrediGol, the same for everyone: a link of theirs opens the page that says the mode is on. The search's list of
+   * pages comes from nav.ts, already without them (search/pages.test.tsx).
+   */
   const EXPLAINS =
-    /^(product\/(help|guides|updates|welcome|membership)\/|lib\/|components\/layout\/nav\.ts$)/;
+    /^(product\/(help|guides|updates|welcome|membership)\/|lib\/|components\/layout\/nav\.ts$|components\/system\/search\/pages\.ts$)/;
   const WAY = /["'`]\/(odds|picks|my-picks|parlays|transparency)(\/[a-z]+)?["'`]/;
 
   function sources(dir: string, out: string[] = []): string[] {

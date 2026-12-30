@@ -59,6 +59,21 @@ describe("the carousel", () => {
     expect(html).toContain("@[64rem]:basis-[calc((100%-1.5rem)/3)]");
   });
 
+  test("never more places than slides, and no counter nor arrows where all of them are in view (UX-584)", () => {
+    // the row of the counter, the dots and the arrows, by the width from which nothing is left to slide
+    const controls = (n: number) =>
+      /<div class="([^"]*)"><p class="[^"]*"[^>]*data-testid="carousel-position"/.exec(
+        draw(n),
+      )?.[1];
+    expect(controls(2)).toContain("@[40rem]:hidden");
+    expect(controls(3)).toContain("@[64rem]:hidden");
+    expect(controls(3)).not.toContain("@[40rem]:hidden");
+    expect(controls(4)).not.toContain("hidden");
+    expect(draw(2)).toContain("@[40rem]:basis-");
+    expect(draw(2)).not.toContain("@[64rem]:basis-");
+    expect(draw(1)).not.toContain("rem]:basis-");
+  });
+
   test("`single`: one slide at a time whatever the width, with the arrows on a phone too (second audit)", () => {
     const html = renderToStaticMarkup(
       <Carousel label="Picks del partido" slideLabel={(p, total) => `Pick ${p} de ${total}`} single>

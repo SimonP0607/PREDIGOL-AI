@@ -11,12 +11,7 @@ import { TableShell, THead, TH, TRow, TD } from "@/components/primitives/DataTab
 import { Numeric } from "@/components/primitives/Indicators";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { InfoTip } from "@/components/system/InfoTip";
-import {
-  ChartContainer,
-  DrawdownChart,
-  EquityCurve,
-  MonthlyBars,
-} from "@/components/analytics/Charts";
+import { BarsChart, ChartContainer, TotalChart } from "@/components/analytics/Charts";
 import { queries } from "@/lib/api/resources";
 import { EMPTY, int, num } from "@/lib/format";
 import type { GlossaryKey } from "@/lib/glossary/admin";
@@ -149,21 +144,28 @@ function PerformancePage() {
           subtitle="Shape only. Values are synthetic and describe the layout, not results."
           demo
         >
-          <EquityCurve points={c?.equity ?? []} />
+          <TotalChart points={c?.equity ?? []} label="Equity curve" name="Units" />
         </ChartContainer>
         <ChartContainer
           title="Drawdown"
           subtitle="Shape only. Synthetic series used to validate the visualisation."
           demo
         >
-          <DrawdownChart points={c?.drawdown ?? []} />
+          <TotalChart points={c?.drawdown ?? []} label="Drawdown" name="Units" falls />
         </ChartContainer>
         <ChartContainer
           title="Monthly contribution"
           subtitle="Synthetic monthly buckets. No realised profit is represented."
           demo
         >
-          <MonthlyBars data={c?.monthly ?? []} />
+          <BarsChart
+            label="Monthly contribution"
+            name="Units"
+            names={(c?.monthly ?? []).map((m) => m.month)}
+            values={(c?.monthly ?? []).map((m) => m.value)}
+            color="var(--color-info)"
+            format={(v) => v.toFixed(1)}
+          />
         </ChartContainer>
         <Panel
           title="Breakdown"

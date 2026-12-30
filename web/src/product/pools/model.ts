@@ -11,7 +11,7 @@ import type {
   PoolSheet,
 } from "@/lib/api/v1/types_pools";
 import { getLocale } from "@/lib/i18n";
-import { formatDate, formatTime, getTimeZone, relativeDay } from "@/lib/time";
+import { formatDate, formatTime, getTimeZone, isFar, relativeDay } from "@/lib/time";
 import { ordinal } from "@/product/shared/ordinal";
 import { matchRound, stageLabel } from "@/product/shared/rounds";
 import { t } from "./text";
@@ -65,13 +65,20 @@ export function followed(p: Followed): string {
     .join(" · ");
 }
 
-/** «hoy a las 6:10 pm», «mañana a la 1:00 pm», «el sáb 6 feb a las 4:00 pm». */
+/** «hoy a las 6:10 pm», «mañana a la 1:00 pm», «el sáb 6 feb a las 4:00 pm»; over a week ahead, «el sáb 6 feb» (UX-582). */
 export function whenCloses(iso: string, now: number = Date.now()): string {
   const day = relativeDay(iso, getTimeZone(), now);
+  const english = getLocale() === "en";
+  const on = english
+    ? (day ?? `on ${formatDate(iso)}`)
+    : day === "today"
+      ? "hoy"
+      : day === "tomorrow"
+        ? "mañana"
+        : `el ${formatDate(iso)}`;
+  if (isFar(iso, now)) return on;
   const time = formatTime(iso);
-  if (getLocale() === "en") return `${day ?? `on ${formatDate(iso)}`} at ${time}`;
-  const on = day === "today" ? "hoy" : day === "tomorrow" ? "mañana" : `el ${formatDate(iso)}`;
-  return `${on} a ${/^0?1:|^13:/.test(time) ? "la" : "las"} ${time}`;
+  return english ? `${on} at ${time}` : `${on} a ${/^0?1:|^13:/.test(time) ? "la" : "las"} ${time}`;
 }
 
 /** «2 – 1», with the spaces a score has in a line. */

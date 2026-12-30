@@ -1,5 +1,13 @@
 {
   "items": {
+    "ask": {
+      "title": "Pregunta con tus palabras",
+      "body": "En Ayuda y en la lupa de arriba ya puedes escribir como hablas: «ya pagué y no me activan», «a qué hora salen los picks». La lupa encuentra también cada página de PrediGol."
+    },
+    "career": {
+      "title": "La carrera de cada jugador, temporada a temporada",
+      "body": "En la página de un jugador, abre Trayectoria: dónde jugó cada año, sus partidos, sus goles y sus asistencias, también en las ligas que no seguimos."
+    },
     "myPlaces": {
       "title": "Mis casas y mercados",
       "body": "Marca en Perfil las casas y los mercados donde juegas. Desde ahí ves qué partidos tienen, lo que pagan en Cuotas, si un pick vale la pena en la tuya y en cuál puedes armar tu parlay completo. Si otra casa paga más, te lo decimos."

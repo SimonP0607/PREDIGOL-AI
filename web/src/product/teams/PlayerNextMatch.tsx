@@ -110,9 +110,11 @@ export function NextMatchCard({
         </p>
       </div>
       {state || words ? (
-        <div className={cn("grid items-center gap-3", state && words && "sm:grid-cols-2")}>
-          {state ? <StateTile state={state} /> : null}
-          {words ? <p className="text-sm text-foreground-soft">{words}</p> : null}
+        <div className="@container">
+          <div className={cn("grid items-center gap-3", state && words && "@md:grid-cols-2")}>
+            {state ? <StateTile state={state} /> : null}
+            {words ? <p className="text-sm text-foreground-soft">{words}</p> : null}
+          </div>
         </div>
       ) : null}
     </Block>

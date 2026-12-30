@@ -339,22 +339,22 @@ describe("where the picks were already drawn", () => {
         { side: "against" as const, es: "En contra: ganó solo 1 de 8 fuera.", en: "x" },
       ],
     };
-    const band = (pick: PickCard) =>
+    const band = (...picks: PickCard[]) =>
       renderPage(
         <UpcomingPicksView
           band
-          load={{ status: "success", picks: [pick], shadow: true, top: [] }}
+          load={{ status: "success", picks, shadow: true, top: [] }}
           renderPick={(p, _r, _s, _f, below) => <MatchPickSlide pick={p} below={below} />}
         />,
       );
     const why = { verdict: "explicable" as const, es: "x", en: "x", has_full: true, full };
-    const html = await band(old({ why }));
+    const html = await band(old({ why }), old({ why, pick_id: CORNERS.id }));
     const text = words(html);
     expect(text).toContain("Los de mejores razones primero.");
     expect(text).toContain("En contra: ganó solo 1 de 8 fuera.");
     expect(text).not.toContain("Qué puede salir mal");
     expect(html).toContain(`href="/picks/${WIN.id}"`);
-    const usual = words(await band(old({ why, pick_id: 81 })));
+    const usual = words(await band(old({ why, pick_id: 81 }), old({ why, pick_id: 82 })));
     expect(usual).toContain("Los de más valor primero.");
     expect(usual).toContain("Qué puede salir mal");
   });

@@ -12,8 +12,11 @@ import { competitionLabel, domesticName } from "./country";
 
 const SRC = join(import.meta.dir, "../..");
 
-/** Its `country` is already the reader's word: `competitionOptions` (matches/model.ts) named it. */
-const NAMED = new Set(["product/matches/Filters.tsx"]);
+/**
+ * Filters: its `country` is already the reader's word, `competitionOptions` (matches/model.ts) named it. The search's entries keep the stored
+ * one, as its answer brings it, and `hitPlace` says it where the row is painted.
+ */
+const NAMED = new Set(["product/matches/Filters.tsx", "components/system/search/model.ts"]);
 
 /** `${c.country}`, `· {c.country}`, `sub: x.country`, `const name = group.country ?? …` */
 const PAINTED =

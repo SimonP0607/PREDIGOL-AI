@@ -23,6 +23,7 @@ import {
   Megaphone,
   Target,
   TrendingUp,
+  Trophy,
   Tv,
   UserRound,
   UserRoundSearch,
@@ -84,6 +85,8 @@ export interface NavFlags {
   news: boolean;
   /** The pages of clubs, national teams and players are open (FBI_PROFILES): «Equipos». */
   profiles: boolean;
+  /** The directory of competitions is open (FBI_COMPETITION_DIRECTORY): its place in «Más» (UX-572). */
+  competitions?: boolean;
   /** The reader chose «solo fútbol» or a pause (FBI_WELLBEING, PM-14-07): no address that is a price, a pick or a parlay. */
   noPrices?: boolean;
 }
@@ -305,6 +308,14 @@ const TEAMS_MORE: MoreItem = {
   hint: "nav.moreHint.teams",
   testId: "more-teams",
 };
+/** The bar lights Partidos on its pages, as before: a competition is of its matches (UX-445). */
+const COMPETITIONS_MORE: MoreItem = {
+  to: "/competitions",
+  label: "nav.competitions",
+  hint: "nav.moreHint.competitions",
+  icon: Trophy,
+  testId: "more-competitions",
+};
 
 /** The items of «Más» this reader sees. */
 export function moreItems(
@@ -320,11 +331,53 @@ export function moreItems(
   return withoutPrices(
     [
       MY_PICKS_MORE,
+      ...(f.competitions ? [COMPETITIONS_MORE] : []),
       ...(f.profiles && !teamsInBar(f) ? [TEAMS_MORE] : []),
       ...base.filter((item) => item.to !== "/news"),
     ],
     f,
   );
+}
+
+/**
+ * What «Más» holds, by what one goes there for (UX-572): a list of fourteen rows of one weight did not fit on a phone, and Ayuda, Perfil and
+ * Novedades were under its fold.
+ */
+const MORE_GROUPS = [
+  {
+    id: "picks",
+    label: "nav.moreGroup.picks",
+    holds: ["/my-picks", "/parlays", "/odds", "/transparency"],
+  },
+  {
+    id: "football",
+    label: "nav.moreGroup.football",
+    holds: ["/news", "/competitions", "/teams", "/streaks", "/donde-verlo", "/que-le-sirve"],
+  },
+  { id: "games", label: "nav.moreGroup.games", holds: ["/polla", "/reto"] },
+  {
+    id: "account",
+    label: "nav.moreGroup.account",
+    holds: ["/help", "/profile", "/help/glossary", "/updates"],
+  },
+] as const satisfies readonly { id: string; label: string; holds: readonly string[] }[];
+
+export type MoreGroupId = (typeof MORE_GROUPS)[number]["id"];
+
+export interface MoreGroup {
+  id: MoreGroupId;
+  /** i18n key of its heading. */
+  label: string;
+  items: MoreItem[];
+}
+
+/** The items in their groups, each group in its own order; one with nothing for this reader is not there. */
+export function moreGroups(items: readonly MoreItem[]): MoreGroup[] {
+  return MORE_GROUPS.map(({ id, label, holds }) => ({
+    id,
+    label,
+    items: holds.flatMap((to) => items.find((i) => i.to === to) ?? []),
+  })).filter((g) => g.items.length > 0);
 }
 
 /**
@@ -349,6 +402,17 @@ export function privateItems(admin: boolean, f: NavFlags = NAV_V1): MoreItem[] {
 export function moreHide(to: string, f: NavFlags = NAV_V1): string | undefined {
   const extra = deskExtras(f).find((x) => x.item.to === to);
   return extra ? MORE_HIDE[extra.from] : undefined;
+}
+
+const FROM_NARROWEST: readonly DeskFrom[] = ["lg", "xl", "wide"];
+
+/** And the class that hides a group's heading where every one of its rows is a pill of the bar. */
+export function groupHide(items: readonly MoreItem[], f: NavFlags = NAV_V1): string | undefined {
+  const extras = deskExtras(f);
+  const from = items.map((i) => extras.find((x) => x.item.to === i.to)?.from);
+  if (from.includes(undefined)) return undefined;
+  const last = Math.max(...from.map((x) => FROM_NARROWEST.indexOf(x!)));
+  return MORE_HIDE[FROM_NARROWEST[last]!];
 }
 
 export const profileNav: NavItem = { to: "/profile", label: "nav.profile", icon: UserRound };

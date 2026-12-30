@@ -140,7 +140,7 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
     const welcome = page.getByTestId("welcome");
     await expect(welcome).toHaveAttribute("data-step", "football");
     await expect(page.getByTestId("welcome-progress")).toHaveText(
-      o.welcome.step.replace("{n}", "1").replace("{total}", "2"),
+      o.welcome.step.replace("{n}", "1").replace("{total}", "3"),
     );
     const chosen = page.getByTestId("fav-chosen");
     await expect(chosen.getByTestId("fav-chip").first()).toBeVisible();
@@ -154,13 +154,19 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
     await expect(chosen.getByTestId("fav-chip")).toHaveCount(suggested + 1);
     await page.getByTestId("welcome-save").click();
 
+    // «¿Dónde juegas?» (UX-568): their houses and markets, for who has some; it asks for none to go on
+    await expect(welcome).toHaveAttribute("data-step", "houses");
+    await expect(page.getByTestId("welcome-bar")).toHaveAttribute("aria-valuenow", "2");
+    await expect(page.getByTestId("houses-panel")).toBeVisible();
+    await page.getByTestId("welcome-houses-done").click();
+
     // «Qué es PrediGol»: three sentences, then Inicio
     await expect(welcome).toHaveAttribute("data-step", "about");
     await expect(page.getByTestId("welcome-about").locator("li")).toHaveCount(3);
     // the legal notice no longer sits in a paragraph of the step (AP-B04, D12): it stays in the foot of the page
     await expect(page.getByTestId("welcome-what")).toHaveCount(0);
     await expect(page.getByTestId("disclaimer")).toBeVisible();
-    await expect(page.getByTestId("welcome-bar")).toHaveAttribute("aria-valuenow", "2");
+    await expect(page.getByTestId("welcome-bar")).toHaveAttribute("aria-valuenow", "3");
     await page.getByTestId("welcome-enter").click();
     await expect(page).toHaveURL(/\/home$/);
     const block = page.getByTestId("home-today");
@@ -332,6 +338,19 @@ test("the picker on a 320 px phone: nothing sideways, every control in a finger'
     await page.keyboard.press("Space");
     await expect(league).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
     await page.getByTestId("welcome-save").focus();
+    await page.keyboard.press("Enter");
+    // «¿Dónde juegas?» (UX-568) keeps to the same width, the same reach and the same keyboard
+    await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", "houses");
+    await expect(page.getByTestId("houses-panel")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      "nor do the houses scroll sideways",
+    ).toBeLessThanOrEqual(0);
+    expect(
+      await smallTargets(page, '[data-testid="welcome"] main'),
+      "nor a house out of a finger's reach",
+    ).toEqual([]);
+    await page.getByTestId("welcome-houses-done").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", "about");
     await page.getByTestId("welcome-enter").focus();

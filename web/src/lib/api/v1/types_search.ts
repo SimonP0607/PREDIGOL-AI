@@ -14,6 +14,8 @@ export interface SearchEntityHitV2 {
   matched?: string;
   /** C-10 1.1: where that name comes from; `localized` is the name in the reader's language. */
   alias_type?: string;
+  /** How it matched: `prefijo`, `palabras` (a word inside that name) or `trigramas` (alike). The answer comes in this order. */
+  match?: string;
 }
 
 export interface SearchFixtureHitV2 {

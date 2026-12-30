@@ -8,6 +8,7 @@ export function useNavFlags(): NavFlags {
     v2: user?.nav_v2 === true,
     news: user?.news_feed === true,
     profiles: user?.profiles === true,
+    competitions: user?.competition_directory === true,
     noPrices: user?.wellbeing?.active === true,
   };
 }

@@ -36,6 +36,7 @@ import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/inj
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { CareerSeasonsView, useCareer } from "./CareerSeasons";
 import { linesOf } from "./career";
+import { OrderedColumns, type OrderedBlock } from "@/product/match/layouts";
 import { PlayerNextMatch } from "./PlayerNextMatch";
 import { ChipGroup } from "@/product/picks/Controls";
 import { Block } from "./ProfileBlock";
@@ -673,7 +674,7 @@ function Career({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** Resumen: the season in figures and the form; beside them on a wide screen, his clubs and the comparison. */
+/** Resumen: his next match, the season in figures, the form and his clubs; on a wide screen the first and the last go beside the others. */
 function SummaryTab({
   d,
   playerId,
@@ -683,31 +684,44 @@ function SummaryTab({
   playerId: string;
   onTab: (v: PlayerTab) => void;
 }) {
+  const next: OrderedBlock[] = [
+    { key: "next", order: 1, node: <PlayerNextMatch d={d} playerId={playerId} /> },
+  ];
+  // of a player whose league keeps no figures the season is one line: his next match leads the page, and is not beside almost nothing
+  const figures = latestSeasonRows(d.seasons.data ?? []).length > 0;
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
-      <div className="flex min-w-0 flex-col gap-4">
-        <PlayerNextMatch d={d} playerId={playerId} />
-        <SeasonFigures d={d} playerId={playerId} />
-        <Form d={d} playerId={playerId} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <Block
-          title={t("profiles.player.career")}
-          aside={
-            <button
-              type="button"
-              onClick={() => onTab("career")}
-              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+    <OrderedColumns
+      testId="player-summary"
+      main={[
+        ...(figures ? [] : next),
+        { key: "season", order: 2, node: <SeasonFigures d={d} playerId={playerId} /> },
+        { key: "form", order: 3, node: <Form d={d} playerId={playerId} /> },
+      ]}
+      side={[
+        ...(figures ? next : []),
+        {
+          key: "clubs",
+          order: 4,
+          node: (
+            <Block
+              title={t("profiles.player.career")}
+              aside={
+                <button
+                  type="button"
+                  onClick={() => onTab("career")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-end gap-1 text-sm font-semibold text-primary"
+                >
+                  {t("playerprofile.careerAll")}
+                  <ChevronRight aria-hidden className="h-4 w-4" />
+                </button>
+              }
             >
-              {t("playerprofile.careerAll")}
-              <ChevronRight aria-hidden className="h-4 w-4" />
-            </button>
-          }
-        >
-          <Career d={d} />
-        </Block>
-      </div>
-    </div>
+              <Career d={d} />
+            </Block>
+          ),
+        },
+      ]}
+    />
   );
 }
 

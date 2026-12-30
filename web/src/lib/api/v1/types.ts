@@ -210,6 +210,8 @@ export interface MatchSummary {
   id: number;
   provider_fixture_id: number;
   kickoff_at: Iso;
+  /** The league has not said the hour yet: the day is good and the hour is one to begin with (UX-582). Absent from an older API. */
+  hour_unsaid?: boolean;
   status_short: string;
   status_group: StatusGroup;
   round: string | null;

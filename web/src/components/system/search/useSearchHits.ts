@@ -11,6 +11,8 @@ import { MIN_QUERY } from "./model";
 export function useSearchHits(
   term: string,
   enabled = true,
+  /** Asked once more when it fails, as any other. Not where it is itself the second try. */
+  again = true,
 ): { hits: SearchHit[] | undefined; pending: boolean; error: boolean; refetch: () => void } {
   const q = term.trim();
   const on = enabled && q.length >= MIN_QUERY;
@@ -19,6 +21,7 @@ export function useSearchHits(
     queryFn: () => v1.search(q),
     enabled: on,
     staleTime: 60_000,
+    ...(again ? {} : { retry: false }),
   });
   // AP-B02: «España» also asks for «Spain»; the national team leads the list
   const { aliases, merge } = useCountryAliases(q, on);

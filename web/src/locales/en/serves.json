@@ -64,8 +64,7 @@
   "home": {
     "text": "{team}: with a win, {range}",
     "when": "{place} today · plays at {time}",
-    "live": "{place} today · being played",
-    "all": "See what helps them"
+    "live": "{place} today · being played"
   },
   "other": "It is on every team's page too.",
   "search": "Search for a team",
