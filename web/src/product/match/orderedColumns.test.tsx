@@ -2,6 +2,7 @@
 /** Sheets P09 and P10 (UX-145): two columns at a desk, one on a phone in the sheet's order. */
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ALONGSIDE } from "@/lib/alongside";
 import { OrderedColumns } from "./SummaryTab";
 
 describe("the ordered columns", () => {
@@ -30,28 +31,19 @@ describe("the ordered columns", () => {
     expect(html).not.toContain("lg:grid");
   });
 
-  test("UX-590: asked to, the side's last block goes along with a longer page, and scrolls inside when it is taller than the window", () => {
-    const columns = (along: boolean) =>
-      renderToStaticMarkup(
-        <OrderedColumns
-          testId="x"
-          along={along}
-          main={[{ key: "list", node: <p>l</p>, order: 2 }]}
-          side={[
-            { key: "first", node: <p>f</p>, order: 1 },
-            { key: "how", node: <p>h</p>, order: 3 },
-          ]}
-        />,
-      );
-    const follows = (html: string) =>
-      [...html.matchAll(/data-block="(\w+)" class="[^"]*lg:sticky[^"]*lg:overflow-y-auto/g)].map(
-        (m) => m[1],
-      );
-    expect(follows(columns(true))).toEqual(["how"]);
-    // the column is as tall as the other one: a block has no room to move in one of its own height
-    expect(columns(true)).toMatch(/<aside class="[^"]*lg:self-stretch/);
-    expect(follows(columns(false))).toEqual([]);
-    expect(columns(false)).not.toContain("self-stretch");
+  test("UX-598: at a desk the shorter column goes along with the page; which one it is, the day says", () => {
+    const html = renderToStaticMarkup(
+      <OrderedColumns
+        testId="x"
+        main={[{ key: "list", node: <p>l</p>, order: 2 }]}
+        side={[{ key: "how", node: <p>h</p>, order: 1 }]}
+      />,
+    );
+    const columns = [...html.matchAll(/class="(contents [^"]*)"/g)].map((m) => m[1] ?? "");
+    expect(columns).toHaveLength(2);
+    for (const column of columns) expect(column).toContain(ALONGSIDE);
+    // nothing scrolls inside: what does not fit in the window is read on the way
+    expect(html).not.toContain("overflow-y-auto");
   });
 
   test("UX-488: while the block that opens a phone loads, the others are there and not painted; at a desk they are", () => {
