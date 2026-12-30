@@ -189,8 +189,8 @@
         }
       },
       {
-        "version": "2026-12-29-v1",
-        "date": "2026-12-29",
+        "version": "2026-12-30-v1",
+        "date": "2026-12-30",
         "draft": false,
         "material": false,
         "changes": {
@@ -198,8 +198,8 @@
           "en": "It says that we also keep whether we took you out of the Telegram group. Nothing changes for anyone else: there is nothing to accept again."
         },
         "sha256": {
-          "es": "b65d03ddf660791ef90a42671d9b525c34e06258da0cb44696caa9c07bdc28f8",
-          "en": "563779485428d2d963877b54d6c58cfa92b1c44c4bbbfa68fd163c5c32634311"
+          "es": "31ac3d413545111c3f81c4dab95ce9d8f18b0850ee4430689a1539f960420add",
+          "en": "7063a2141d1b1e614ffb33cbc4494ef8bd058a2ebe7b6bfc4bc3d7ea343d208f"
         }
       }
     ]
