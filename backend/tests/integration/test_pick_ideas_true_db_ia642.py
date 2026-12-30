@@ -61,3 +61,11 @@ def test_the_matches_that_have_each_statistic_are_counted_as_the_packet_counts_t
     assert now == (without[0] + 1, without[1], without[2] + 1), "its shots and its corners are known, and how many were on target is not"
     page = sheet_module.read(db, match.fid, at=AT)
     assert page is not None and set(page.counted) == {"home", "away"} and page.counted["home"] == dict(zip(("shots", "sot", "corners"), now, strict=True))
+
+
+def test_a_league_whose_sheets_come_empty_gives_no_pick_though_its_packet_counts_them(match: Match) -> None:  # noqa: F811
+    match.run(AT)
+    assert match.rows("idea_picks"), "with the sheets it has two"
+    match.db.execute("DELETE FROM core.fixture_team_stats")
+    page = sheet_module.read(match.db, match.fid, at=AT)
+    assert page is not None and page.last_ten("home")["n_stats"] == 10 and not page.has_stats

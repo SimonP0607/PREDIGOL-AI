@@ -36,7 +36,7 @@ from tests.integration.helpers import scalar
 from tests.integration.signed_in import SAME_SITE, signed_in
 from tests.integration.test_match_forecast import AT, KO, World, world  # noqa: F401  (the fixture and the data)
 from tests.integration.test_reading_api import match_with_forecast
-from tests.integration.test_user_narrative import history
+from tests.integration.test_user_narrative import _matches, _teams, history
 from tests.unit.idea_matches import league_match, met
 
 pytestmark = pytest.mark.integration
@@ -111,6 +111,21 @@ class Match:
         return out
 
 
+def sheets(db: psycopg.Connection[Any], seed: Seed, *, older: int = 7) -> None:
+    """The last ten matches of each side with their sheet of statistics, as the packet of these tests says they have: a pass counts the ones that are there (IA-642)."""
+    for team in (seed.home_team_id, seed.away_team_id):
+        rival = int(scalar(db.execute("INSERT INTO core.teams (provider_team_id, name) VALUES (%s, 'Rival de antes') RETURNING id", (next(_teams),))))
+        for i in range(older):
+            kickoff = AT - timedelta(days=60 + 7 * i)
+            fid = int(scalar(db.execute(
+                "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_short, status_group) "
+                "VALUES (%s, %s, %s, %s, %s, 'FT', 'finished') RETURNING id", (next(_matches), seed.season_id, team, rival, kickoff))))
+            db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, settled_at) VALUES (%s, 1, 1, %s)", (fid, kickoff + timedelta(hours=2)))
+        db.execute("INSERT INTO core.fixture_team_stats (fixture_id, team_side, source, fetched_at, shots, shots_on_target, corners, payload_hash) "
+                   "SELECT f.id, s.side, 'api-football', f.kickoff_at + interval '3 hours', 12, 4, 5, %s FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id "
+                   "CROSS JOIN (VALUES ('home'), ('away')) AS s(side) WHERE %s IN (f.home_team_id, f.away_team_id) ON CONFLICT DO NOTHING", (seed.payload_hash, team))
+
+
 @pytest.fixture()
 def match(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> Match:  # noqa: F811
     monkeypatch.setenv(forecast_service.USERS_SWITCH, "1")
@@ -119,6 +134,7 @@ def match(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: py
     monkeypatch.setattr(in_force, "book", houses.book)
     fid = match_with_forecast(world)
     history(db, seed)
+    sheets(db, seed)
     made = Match(db, fid, houses)
     made.packet(packet(), AT - timedelta(hours=1))
     return made
