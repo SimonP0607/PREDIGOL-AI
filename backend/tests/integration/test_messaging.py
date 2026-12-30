@@ -383,17 +383,16 @@ def test_the_next_messenger_closes_the_cycle_that_a_deploy_cut(fresh: str, conn:
     if XDIST_WORKER:  # (with the messenger's own permissions, where the roles of the server are)
         monkeypatch.setattr(runner, "close_what_was_left", as_the_messenger(runner.close_what_was_left))
     stop = threading.Event()
+    seen: list[Any] = []
 
-    def seen_at_the_start() -> None:
-        assert conn.execute("SELECT status FROM raw.ingestion_runs WHERE id = %s", (cut,)).fetchone() == ("interrupted",), "before its own first cycle"
+    def look() -> None:
+        seen.extend(conn.execute("SELECT status, finished_at IS NOT NULL, last_error FROM raw.ingestion_runs WHERE id = ANY(%s) ORDER BY id", ([cut, somebody_elses],)).fetchall())
         conn.commit()
         stop.set()
 
-    runner.run(stop, dsn=fresh, provider_factory=seen_at_the_start, tick_s=0.01, cycle_s=0.05, alive_file=tmp_path / "alive")
-    status, ended, why = conn.execute("SELECT status, finished_at, last_error FROM raw.ingestion_runs WHERE id = %s", (cut,)).fetchone() or (None, None, None)
-    assert status == "interrupted" and ended is not None and "closed by the next one" in str(why)
-    assert conn.execute("SELECT status FROM raw.ingestion_runs WHERE id = %s", (somebody_elses,)).fetchone() == ("running",), "the worker's are the worker's"
-    conn.commit()
+    runner.run(stop, dsn=fresh, provider_factory=look, tick_s=0.01, cycle_s=0.05, alive_file=tmp_path / "alive")
+    assert seen[0][:2] == ("interrupted", True) and "closed by the next one" in seen[0][2], "before its own first cycle"
+    assert seen[1] == ("running", False, None), "the worker's are the worker's"
 
 
 def test_a_messenger_that_cannot_close_them_works_all_the_same(fresh: str, conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
