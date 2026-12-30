@@ -27,12 +27,15 @@
 	# And the address a request is sent on to: one that comes without encryption (`webcal://` may) is answered «go to https», with the whole address again (OPS-037).
 	# And one header: Telegram repeats in it the secret by which the API knows that a call is Telegram's (Caddy hides by itself only the cookies and Authorization).
 	# Whoever read it in the log could write to the API as any chat, the owner's too (SEG-043).
+	# And what somebody types in a search (`q=`, `query=`): it would be kept for days next to the address they come from, and a search takes anything - a name, an e-mail,
+	# how they are (SEG-049). Which search it was, and how it was answered, stays. The same for the page a request comes from.
 	log {
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
-				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
+				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
+				request>headers>Referer regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
 				request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			}
 		}
@@ -184,12 +187,14 @@
 		}
 		# Every address is written down as it came, and two of them ARE a secret: the calendar of a reader and the «no more of these» of an e-mail (SEG-023;
 		# H-API-03). What opens them is left out of the line; the rest of the address stays, for the alerts that read this file.
+		# Nor is what somebody searches for ours to keep (SEG-049).
 		# (The same filter is in the options at the top, for the console: SEG-040.)
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
-				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
+				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
+				request>headers>Referer regexp "(/calendar/feed/|[?&]t=)[^&?#/]+|([?&](?:q|query)=)[^&#]+" "${1}${2}REDACTED"
 				request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			}
 		}

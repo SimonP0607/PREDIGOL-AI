@@ -720,7 +720,7 @@ Caddy apunta cada petición en `/srv/predigol/caddy/data/access.log`: una línea
 guarda cinco ficheros anteriores comprimidos (`access-<fecha>-size.log.gz`). Las órdenes de abajo miran los últimos 15 minutos
 dentro de las últimas 50 000 líneas y **nunca imprimen la parte «?…» de una dirección web** (puede llevar datos) ni las
 cabeceras. `client_ip` es la dirección real del visitante; **[S10]** con Cloudflare delante, Caddy la toma de la cabecera que
-pone Cloudflare.
+pone Cloudflare. Lo que alguien escribe en un buscador no está en el registro: sale `q=REDACTED` (SEG-049).
 
 Primero, dos variables (se pierden al cerrar la sesión):
 

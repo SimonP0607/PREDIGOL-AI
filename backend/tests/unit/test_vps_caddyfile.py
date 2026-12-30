@@ -29,6 +29,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -260,13 +261,15 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
     assert encoder["format"] == "filter" and encoder["wrap"] == {"format": "json"}
     # OPS-037: and where a request is sent on to. One without encryption (a calendar opened by `webcal://`) gets a 308 with the whole address in it
     # SEG-043: and the header in which Telegram repeats the secret that says a call is its own is not written at all
-    assert sorted(encoder["fields"]) == ["request>headers>X-Telegram-Bot-Api-Secret-Token", "request>uri", "resp_headers>Location"]
+    # SEG-049: and the page a request comes from
+    assert sorted(encoder["fields"]) == ["request>headers>Referer", "request>headers>X-Telegram-Bot-Api-Secret-Token", "request>uri", "resp_headers>Location"]
     assert encoder["fields"]["request>headers>X-Telegram-Bot-Api-Secret-Token"] == {"filter": "delete"}
     rule = encoder["fields"]["request>uri"]
-    assert rule["filter"] == "regexp" and encoder["fields"]["resp_headers>Location"] == rule, "the same rule for the two"
+    assert rule["filter"] == "regexp"
+    assert encoder["fields"]["resp_headers>Location"] == rule == encoder["fields"]["request>headers>Referer"], "the same rule for the three"
 
     def written(uri: str) -> str:
-        return re.sub(rule["regexp"], rule["value"].replace("${1}", r"\1"), uri)
+        return re.sub(rule["regexp"], rule["value"].replace("${1}", r"\1").replace("${2}", r"\2"), uri)
 
     secret = "Ab3_" * 10 + "xyz"
     assert written(f"/api/v1/calendar/feed/{secret}.ics") == "/api/v1/calendar/feed/REDACTED"
@@ -275,14 +278,22 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
     assert written(f"/api/v1/email/unsubscribe?a=1&t={secret}&b=2") == "/api/v1/email/unsubscribe?a=1&t=REDACTED&b=2"
     for uri in ("/api/v1/admin/users?limit=20&offset=40", "/api/v1/matches/12/odds-book", "/picks?date=2026-12-22&sort=t", "/api/v1/me/calendar-feed"):
         assert written(uri) == uri
+    # SEG-049: which search it was stays, and what was typed in it does not
+    assert written("/api/v1/search/v2?q=no%20quiero%20seguir&tz=America%2FBogota") == "/api/v1/search/v2?q=REDACTED&tz=America%2FBogota"
+    assert written("/api/v1/admin/customers?limit=20&q=ana.perez%40example.com") == "/api/v1/admin/customers?limit=20&q=REDACTED"
+    assert written("/api/v1/analyst/search?query=a/b?c&limit=5") == "/api/v1/analyst/search?query=REDACTED&limit=5", "also typed by hand in the address"
+    assert written("https://predigol.example.com/odds?h=3&q=boca") == "https://predigol.example.com/odds?h=3&q=REDACTED"
+    for uri in ("/api/v1/teams?limit=20&faq=1&seq=2", "/api/v1/search/v2?q=", "/api/v1/analyst/query"):
+        assert written(uri) == uri
 
 
 def test_the_console_of_caddy_has_the_filter_of_the_log_of_the_site() -> None:
     """The same, for the machines where there is no caddy to ask (SEG-040); and the address a request is sent on to, with the same rule (OPS-037)."""
     rules = re.findall(r"^\s*request>uri regexp .*$", _code(), flags=re.M)
     assert len(rules) == 2 and len({rule.strip() for rule in rules}) == 1
-    onward = re.findall(r"^\s*resp_headers>Location regexp .*$", _code(), flags=re.M)
-    assert [line.strip().partition(" ")[2] for line in onward] == [rule.strip().partition(" ")[2] for rule in rules]
+    for field in ("resp_headers>Location", "request>headers>Referer"):
+        same = re.findall(rf"^\s*{re.escape(field)} regexp .*$", _code(), flags=re.M)
+        assert [line.strip().partition(" ")[2] for line in same] == [rule.strip().partition(" ")[2] for rule in rules], field
     assert _code().index(rules[0]) < _code().index("(security_headers)"), "one of them in the options of the whole server"
     assert len(re.findall(r"^\s*request>headers>X-Telegram-Bot-Api-Secret-Token delete$", _code(), flags=re.M)) == 2, "and Telegram's secret, out of both (SEG-043)"
 
@@ -291,6 +302,40 @@ def test_the_console_of_caddy_has_the_filter_of_the_log_of_the_site() -> None:
 def test_a_calendar_asked_without_encryption_leaves_no_secret_in_the_log(tmp_path: Path) -> None:
     """OPS-037, with a Caddy that runs and nobody behind it. Seen in production on 26-dec-2026 with a made-up link: the 308 from http to https was written down with
     its Location, and that is the whole address, the secret of the calendar in it. And the secret that Telegram repeats in a header (SEG-043), however it is written."""
+    secret = "Ab3_" * 10 + "xyz"
+    with _running(tmp_path) as (http_port, https_port, log):
+        for address, answer in ((f"/api/v1/calendar/feed/{secret}.ics", 308), ("/matches/12", 308)):
+            assert _ask(http_port, address) == answer
+        for name in ("X-Telegram-Bot-Api-Secret-Token", "x-telegram-bot-api-secret-token"):
+            assert _ask(http_port, "/api/v1/telegram/readers", **{name: secret, "X-Kept": "yes"}) == 308
+        written = _lines(log, 4)
+    assert all(secret not in line for line in written)
+    assert all(json.loads(line)["request"]["headers"]["X-Kept"] == ["yes"] for line in written[2:]), "only that header goes"
+    onward = [json.loads(line)["resp_headers"]["Location"] for line in written[:2]]
+    site = f"https://{SITE_ENV['PREDIGOL_SITE']}"
+    assert [where[0].replace(f":{https_port}", "") for where in onward] == [f"{site}/api/v1/calendar/feed/REDACTED", f"{site}/matches/12"], "and only the secret is left out"
+
+
+@needs_caddy
+def test_what_somebody_searches_for_is_not_kept(tmp_path: Path) -> None:
+    """SEG-049, with a Caddy that runs. A search takes anything: a name, an e-mail the owner looks an account up by, how somebody is. It was written down with the address
+    it came from and kept for days. Which search it was, its other fields and the rest of the line stay."""
+    typed = "no-quiero-seguir"
+    site = f"https://{SITE_ENV['PREDIGOL_SITE']}"
+    with _running(tmp_path) as (http_port, https_port, log):
+        assert _ask(http_port, f"/api/v1/search/v2?q={typed}&tz=UTC", Referer=f"{site}/odds?h=3&q={typed}") == 308
+        assert _ask(http_port, "/api/v1/teams?limit=20", Referer=f"{site}/players?view=table") == 308
+        search, plain = (json.loads(line) for line in _lines(log, 2))
+        assert typed not in log.read_text(encoding="utf-8")
+    assert search["request"]["uri"] == "/api/v1/search/v2?q=REDACTED&tz=UTC" and search["status"] == 308
+    assert search["request"]["headers"]["Referer"] == [f"{site}/odds?h=3&q=REDACTED"]
+    assert search["resp_headers"]["Location"][0].replace(f":{https_port}", "") == f"{site}/api/v1/search/v2?q=REDACTED&tz=UTC"
+    assert plain["request"]["uri"] == "/api/v1/teams?limit=20" and plain["request"]["headers"]["Referer"] == [f"{site}/players?view=table"]
+
+
+@contextmanager
+def _running(tmp_path: Path) -> Iterator[tuple[int, int, Path]]:
+    """A Caddy with the file of the server and nobody behind it: its two ports, and the log of the site."""
     caddy, log = _caddy(), tmp_path / "access.log"
     assert caddy
     with socket.socket() as plain, socket.socket() as secure:
@@ -302,21 +347,11 @@ def test_a_calendar_asked_without_encryption_leaves_no_secret_in_the_log(tmp_pat
     config = tmp_path / "Caddyfile"
     config.write_text(re.sub(r"^\{\n", lambda _: options, text, count=1, flags=re.M), encoding="utf-8")
     env = {**os.environ, "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data"), **SITE_ENV}
-    secret = "Ab3_" * 10 + "xyz"
     with subprocess.Popen([caddy, "run", "--config", str(config), "--adapter", "caddyfile"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env) as server:
         try:
-            for address, answer in ((f"/api/v1/calendar/feed/{secret}.ics", 308), ("/matches/12", 308)):
-                assert _ask(http_port, address) == answer
-            for name in ("X-Telegram-Bot-Api-Secret-Token", "x-telegram-bot-api-secret-token"):
-                assert _ask(http_port, "/api/v1/telegram/readers", **{name: secret, "X-Kept": "yes"}) == 308
-            written = _lines(log, 4)
+            yield http_port, https_port, log
         finally:
             server.terminate()
-    assert all(secret not in line for line in written)
-    assert all(json.loads(line)["request"]["headers"]["X-Kept"] == ["yes"] for line in written[2:]), "only that header goes"
-    onward = [json.loads(line)["resp_headers"]["Location"] for line in written[:2]]
-    site = f"https://{SITE_ENV['PREDIGOL_SITE']}"
-    assert [where[0].replace(f":{https_port}", "") for where in onward] == [f"{site}/api/v1/calendar/feed/REDACTED", f"{site}/matches/12"], "and only the secret is left out"
 
 
 def _ask(port: int, path: str, **headers: str) -> int:
