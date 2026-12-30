@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
@@ -90,6 +90,8 @@ class Known:
     """The official squad of each side that has one: the eleven and the bench."""
     called: Mapping[str, frozenset[str]] = field(default_factory=dict)
     """The words of the names of each squad (``called``): for a man of the news nobody could tell which of them he is."""
+    teams: Mapping[int, str] = field(default_factory=dict)
+    """Which side each team with an official squad is, by PrediGol's own number of the team."""
     failed: frozenset[Kind] = frozenset()
     """What the record of the list fails in, in the match's competition."""
 
@@ -134,14 +136,15 @@ SELECT CASE e.team_id WHEN f.home_team_id THEN 'home' WHEN f.away_team_id THEN '
    AND e.status IN ('CONFIRMED', 'PROBABLE', 'CONTRADICTORY')
 """
 SQUAD_SQL: Final = """
-SELECT lp.team_side AS side, array_agg(DISTINCT lp.provider_player_id) AS players, array_agg(DISTINCT lp.player_name) AS names
-  FROM core.fixture_lineup_players_sided lp
- WHERE lp.fixture_id = %(fixture)s AND lp.source = 'api-football'
+SELECT lp.fixture_id, lp.team_side AS side, CASE lp.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team,
+       array_agg(DISTINCT lp.provider_player_id) AS players, array_agg(DISTINCT lp.player_name) AS names
+  FROM core.fixture_lineup_players_sided lp JOIN core.fixtures f ON f.id = lp.fixture_id
+ WHERE lp.fixture_id = ANY(%(fixtures)s) AND lp.source = 'api-football'
    AND EXISTS (SELECT 1 FROM core.fixture_lineups l
                 WHERE l.fixture_id = lp.fixture_id AND l.source = lp.source AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s)
- GROUP BY 1
+ GROUP BY 1, 2, 3
 """
-"""The official squads of a match, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
+"""The official squads of some matches, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
 RECORD_SQL: Final = """
 WITH m AS MATERIALIZED (
   SELECT f.id, f.kickoff_at, th.provider_team_id AS home, ta.provider_team_id AS away
@@ -187,15 +190,26 @@ def record(conn: psycopg.Connection[Any], season_id: int, *, at: datetime) -> fr
         return failed((r["reason"], int(r["judged"]), int(r["held"])) for r in cur.fetchall())
 
 
+def squads_of(conn: psycopg.Connection[Any], fixtures: Collection[int], *, at: datetime) -> dict[int, Known]:
+    """The matches of ``fixtures`` with an official squad by ``at``, each with what it says and nothing else."""
+    if not fixtures:
+        return {}
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(SQUAD_SQL, {"fixtures": sorted(fixtures), "at": at})
+        found: dict[int, list[Mapping[str, Any]]] = {}
+        for r in cur.fetchall():
+            found.setdefault(int(r["fixture_id"]), []).append(r)
+    return {fid: Known(squad={str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in rows},
+                       called={str(r["side"]): frozenset(w for name in r["names"] for w in called(name)) for r in rows},
+                       teams={int(r["team"]): str(r["side"]) for r in rows}) for fid, rows in found.items()}
+
+
 def known_of(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, failed: frozenset[Kind] = frozenset()) -> Known:
     """What the press and the official squads say of a match by ``at``."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PRESS_SQL, {"fixture": fixture_id, "at": at, "typed": typed_visible(conn)})
         told: list[Mapping[str, Any]] = list(cur.fetchall())
-        cur.execute(SQUAD_SQL, {"fixture": fixture_id, "at": at})
-        rows = cur.fetchall()
-    return Known(squad={str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in rows},
-                 called={str(r["side"]): frozenset(w for name in r["names"] for w in called(name)) for r in rows}, failed=failed, **press_of(told))
+    return replace(squads_of(conn, (fixture_id,), at=at).get(fixture_id, Known()), failed=failed, **press_of(told))
 
 
 def press_of(told: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
@@ -252,9 +266,10 @@ for all it decides is what is left out once the official squad has answered."""
 
 
 def answered(claim: str, side: str | None, *, known: Known) -> bool:
-    """Whether a statement is about who plays and the official squad of the team it is told under has already said it (IA-654): «es imposible saber si van Dijk
-    estará disponible», with the squad on the next tab. Pure."""
-    return len(known.squad.get(side or "", ())) >= WHOLE_LIST and OF_WHO_PLAYS.search(claim) is not None
+    """Whether a statement is about who plays and the official squad of the team it is told under - of the two, when nobody said whose it is - has already said it
+    (IA-654): «es imposible saber si van Dijk estará disponible», with the squad on the next tab. Pure."""
+    sides = (side,) if side in ("home", "away") else ("home", "away")
+    return all(len(known.squad.get(s, ())) >= WHOLE_LIST for s in sides) and OF_WHO_PLAYS.search(claim) is not None
 
 
 CITED_SQL: Final = """
@@ -313,4 +328,4 @@ def read(rows: Collection[Mapping[str, Any]], known: Known, *, over: bool = Fals
 
 
 __all__ = ["DOUBT_TYPE", "NAMED_LEAST", "OUT_TYPE", "VERSION", "WINDOW", "Kind", "Known", "Why", "Word", "agrees", "answered", "called", "cited", "failed", "is_doubt",
-           "kind_of", "known_of", "listed_of", "not_told", "press_of", "read", "record", "told_type", "word"]
+           "kind_of", "known_of", "listed_of", "not_told", "press_of", "read", "record", "squads_of", "told_type", "word"]

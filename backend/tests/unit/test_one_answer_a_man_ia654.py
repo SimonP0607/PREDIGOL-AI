@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -75,7 +76,8 @@ OF_SOMETHING_ELSE = (
 
 @pytest.mark.parametrize("claim", ABOUT_WHO_PLAYS)
 def test_a_statement_about_who_plays_ends_with_the_squad(claim: str) -> None:
-    assert aw.answered(claim, "away", known=IN) and not aw.answered(claim, "away", known=aw.Known()) and not aw.answered(claim, None, known=IN)
+    assert aw.answered(claim, "away", known=IN) and aw.answered(claim, None, known=IN) and not aw.answered(claim, "away", known=aw.Known())
+    assert not aw.answered(claim, None, known=replace(IN, squad={"away": LIVERPOOL})), "of a side nobody said, the two squads have to be in"
 
 
 @pytest.mark.parametrize("claim", OF_SOMETHING_ELSE)
@@ -139,3 +141,17 @@ def test_the_list_and_the_news_of_one_chronicle_are_asked_the_same() -> None:
     said = [Said("man", "542", "cronica", "out", "R. Gravenberch"), *oa.of_news([cited(GRAVENBERCH, "doubtful", name="Ryan Gravenberch")])]
     assert [oa.told(d) for d in compared(7903, said)[1]] == ["La crónica da a R. Gravenberch por fuera y la crónica, con una noticia, lo da en duda."]
     assert compared(7903, [replace(said[0], value="doubtful"), said[1]])[1] == []
+
+
+# ── the tab of news (IA-655) ──────────────────────────────────────────────────────
+
+def test_the_review_reads_the_tab_of_news_as_a_reader_sees_it() -> None:
+    def shown(n: str, assertion: str, status: str = "CONFIRMED", news_type: str | None = None) -> Any:
+        return SimpleNamespace(id=n, status=status, news_type=news_type, player="Virgil van Dijk", claims=[SimpleNamespace(assertion=assertion)])
+
+    items = [shown("n1", "doubtful"), shown("n2", "out", "OUTDATED"), shown("n3", "out", "RUMOR"), shown("n4", "available"), shown("n5", "doubtful"), shown("n6", "out", news_type="statement")]
+    said = list(oa.of_news_tab(items, {"n1": VAN_DIJK, "n2": VAN_DIJK, "n3": VAN_DIJK, "n4": VAN_DIJK, "n6": VAN_DIJK}))
+    assert [(s.of, s.part, s.value) for s in said] == [(str(VAN_DIJK), "noticias", "doubtful")], "nobody could tell whom n5 is about"
+    rows: list[dict[str, Any]] = [{"side": side, "who": who, "name": f"Jugador {who}"} for side, men in IN.squad.items() for who in sorted(men)]
+    assert [oa.told(d) for d in compared(7903, [*said, *oa.of_squad(rows, said)])[1]] == [
+        "La pestaña Noticias da a Virgil van Dijk en duda y la convocatoria oficial lo da por fuera."]

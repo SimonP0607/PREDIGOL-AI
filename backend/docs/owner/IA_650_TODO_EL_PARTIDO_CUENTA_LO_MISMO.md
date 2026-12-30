@@ -56,6 +56,14 @@ Ahora una noticia de quién juega solo entra en la crónica si dice lo mismo que
 
 La revisión automática lo vigila también: lee las noticias que cita cada crónica y las compara con la lista de bajas y con la convocatoria.
 
+### 5. La convocatoria oficial contesta también a las noticias (IA-655)
+
+En el mismo partido, con el balón ya rodando, la pestaña Noticias seguía diciendo «En duda: Van Dijk, Gravenberch, Gakpo» y «Wirtz probable titular». La alineación oficial, en la pestaña de al lado, dejaba fuera a los tres primeros y traía a Wirtz de titular.
+
+Con la convocatoria puesta, una noticia que ella ya contestó pasa a «Desactualizadas»: una duda, un «se espera que sea titular», una baja de alguien que sí está convocado y lo que el técnico aún no sabía. Se quedan como estaban las bajas de quien no está en ella y las vueltas de quien sí. Pasa en la pestaña Noticias del partido, en Inicio y en la página Noticias, y el pick deja de contarlas. Lo guardado no cambia: se vuelve a leer cada vez.
+
+La revisión automática mira también esa pestaña.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
@@ -64,5 +72,5 @@ La revisión automática lo vigila también: lee las noticias que cita cada cró
 ## Lo que no cubre
 
 - Que un texto esté bien contado. La revisión compara datos, no estilo.
-- La pestaña de noticias, más allá de quién juega: una noticia vieja con su fecha no es un error.
+- La pestaña de noticias, más allá de quién juega: una declaración de ayer, con su fecha, no es un error.
 - Un partido a más de 12 horas. Entra en la revisión cuando se acerca.
