@@ -16,6 +16,8 @@ from typing import Any
 import psycopg
 import pytest
 
+from fbi.ai import source_record, web_players
+from fbi.ai.evidence import EvidenceIn, store
 from fbi.api.repositories import center, profile, profiles
 from fbi.api.routers import favorites
 from fbi.api.services import (
@@ -27,9 +29,13 @@ from fbi.api.services import (
     player_highlights,
     player_matches,
     season_players,
+    starters,
 )
-from fbi.knowledge import season_leaders
+from fbi.chronicle import review as chronicle_review
+from fbi.intel import match_review, memory, postmortem
+from fbi.knowledge import layers, reader, season_leaders
 from fbi.people import current_coach_store, player_history, sides
+from fbi.playermarkets import lab
 from fbi.stats import data as stats_data
 from tests.integration.helpers import scalar
 from tests.integration.test_player_history_store import T0, World, world  # noqa: F401  (the fixture and the data)
@@ -42,6 +48,7 @@ VIEWS = {"core.fixture_player_stats_sided": {S}, "core.fixture_lineup_players_si
 SETS = [*(frozenset({block}) for block in sides.BLOCKS), frozenset({S, L}), frozenset({L, U}), frozenset({L, K}), frozenset({S, L, C}), frozenset({L, K, G, C, U}),
         frozenset(sides.BLOCKS)]
 """The lists that come the other way round together: each alone, the combinations seen in production, and all."""
+EVERY_EVENT = frozenset({G, C, U, R})
 
 
 @dataclass
@@ -88,7 +95,23 @@ def pair(world: World) -> Pair:  # noqa: F811
                ([ours[1], ours[4], theirs[2]], fid))
     db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content) VALUES (%s, 'test', now(), now(), %s, '{}')", (fid, "a" * 64))
     db.execute("UPDATE core.fixture_player_stats SET passes_total = 30, shots_on = 1, shots_total = 2 WHERE fixture_id = %s AND team_side = 'home'", (fid,))
+    for table in ("fixture_events", "fixture_lineup_players"):
+        db.execute(f"UPDATE core.{table} SET player_name = 'Juan Prueba ' || provider_player_id WHERE fixture_id = %s", (fid,))
+    said_of(pair, fid, ours[1])
     return pair
+
+
+def said_of(pair: Pair, fixture: int, man: int) -> None:
+    """What was said of the match before it began: the press, that a starter of the home side would miss it; and what each of the home side would do."""
+    db, kickoff = pair.world.db, T0 + timedelta(days=MATCH)
+    store(db, EvidenceIn(fixture_id=fixture, team_id=pair.home, kind="injury", claim=f"Juan Prueba {man} se pierde el partido.", origin="web", source_name="Diario",
+                         retrieved_at=kickoff - timedelta(hours=5), source_url="https://diario.ejemplo.invalid/nota", story_key=f"web:{fixture}:home:{man}", assertion="out",
+                         attributes={"player_name": f"Juan Prueba {man}", "squad_player_id": man}), at=kickoff - timedelta(hours=5))
+    version = scalar(db.execute("SELECT max(id) FROM models.model_versions"))
+    for each in pair.men[pair.home]:
+        db.execute("INSERT INTO intel.starter_forecasts (fixture_id, team_id, side, provider_player_id, position, stat, known_at, kickoff_at, side_mean, part, minutes, mean, p_over, "
+                   "past_matches, side_version, version, model_version_id, input_hash, code_version) VALUES (%s, %s, 'home', %s, 'M', 'goals', %s, %s, 1.4, 0.1, 80, 0.12, "
+                   """'{"0.5": 0.11}', 9, 'test', %s, %s, %s, 'test')""", (fixture, pair.home, each, kickoff - timedelta(minutes=40), kickoff, starters.VERSION, version, "b" * 64))
 
 
 def reads(pair: Pair) -> dict[str, Read]:
@@ -142,12 +165,30 @@ def reads(pair: Pair) -> dict[str, Read]:
         "player_history.STAT_ROWS_SQL": Read(player_history.STAT_ROWS_SQL, {"players": [man]}),
         "player_history.LINEUP_SQL": Read(player_history.LINEUP_SQL, {"fixtures": [fid]}),
         "player_history.STATS_SQL": Read(player_history.STATS_SQL, {"fixtures": [fid]}),
+        # IA-634: the readers of Intelligence that ask what is true of a match that is over
+        "review.LINEUP_SQL": Read(chronicle_review.LINEUP_SQL, {"fixture": fid}),
+        "review.STATS_SQL": Read(chronicle_review.STATS_SQL, {"fixture": fid}),
+        "match_review.LINEUP_SQL": Read(match_review.LINEUP_SQL, {"fixture": fid}),
+        "match_review.REGULARS_SQL": Read(match_review.REGULARS_SQL, {"team": pair.home, "kickoff": now}),
+        "postmortem.EVENTS_SQL": Read(postmortem.EVENTS_SQL, {"fixtures": [fid]}),
+        "memory.LINEUPS_SQL": Read(memory.LINEUPS_SQL, {"fixtures": [fid]}),
+        "web_players.SEEN_SQL": Read(web_players.SEEN_SQL, {"teams": [pair.home, pair.away], "lists_since": since, "reports_since": since}),
+        "source_record.RECORD_SQL": Read(source_record.RECORD_SQL, {"since": since, "until": now, "whole": 5}),
+        "source_record.LISTS_SQL": Read(source_record.LISTS_SQL, {"fixtures": [fid]}),
+        "starters.SAID_SQL": Read(starters.SAID_SQL, {"f": fid, "version": starters.VERSION}),
+        "lab.SHEET_SQL": Read(lab.SHEET_SQL, one),
+        "lab.STATS_SQL": Read(lab.STATS_SQL, one),
+        "reader.EVENTS_SQL": Read(reader.EVENTS_SQL, some),
+        "reader.PLAYERS_SQL": Read(reader.PLAYERS_SQL, some),
+        "reader.LINEUPS_SQL": Read(reader.LINEUPS_SQL, some),
+        "reader.FINGERPRINT_SQL": Read(reader.FINGERPRINT_SQL, {**some, "markets": list(layers.MARKETS), "decision_version": reader.DECISION_LAYER}),
     }
 
 
 INDIRECT = {"center.PLAYER_AGG": ("center.PLAYERS_FOUND", "center.PLAYER_BY_SHEETS")}
 """A piece of the queries named."""
-ELSEWHERE = {"player_history.LOOK_CROSSED_SQL": "test_player_history_store.py"}
+ELSEWHERE = {"player_history.LOOK_CROSSED_SQL": "test_player_history_store.py", "reader.CROSSED_SQL": "test_match_knowledge_reader.py"}
+"""The two that look for sheets the other way round: of a match as it should be they say nothing."""
 WITHOUT_STATISTICS = {"player_appearances.PLAYER_SQL", "player_appearances.SIDES_SQL"}
 """They read the sheets of a match only where it has no statistics."""
 

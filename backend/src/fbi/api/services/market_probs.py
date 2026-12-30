@@ -291,18 +291,21 @@ def _parlay_flag(v: Verdict, top: CurrentQuote, fair: tuple[Any, ...] | None) ->
 
 
 def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue: MarketCatalogue | None = None,
-          shadow: bool = False) -> MarketProbsPrivate:
+          shadow: bool = False, quotes: Sequence[CurrentQuote] | None = None, histories: bool = True) -> MarketProbsPrivate:
+    """``quotes``: the prices in force when the caller has read them already (IA-635: it needs every house's, and the answer has the best);
+    ``histories``: False for a caller that reads the figures and not in how many of the last matches a selection was settled."""
     moment = at or now()
     fx_row = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fx_row is None:
         raise ApiError(404, "not_found", "not found")
-    book = book_in_force(conn, fixture_id, shown=score_markets_on())
-    quotes = unify(book.quotes) if book is not None else []
+    if quotes is None:
+        book = book_in_force(conn, fixture_id, shown=score_markets_on())
+        quotes = unify(book.quotes) if book is not None else []
     cat = catalogue or load_catalogue()
     kickoff: datetime = fx_row["kickoff_at"]
     started = moment >= kickoff
-    home_rows = side_history(conn, "f.home_team_id", fx_row["home_team_id"], kickoff)
-    away_rows = side_history(conn, "f.away_team_id", fx_row["away_team_id"], kickoff)
+    home_rows = side_history(conn, "f.home_team_id", fx_row["home_team_id"], kickoff) if histories else []
+    away_rows = side_history(conn, "f.away_team_id", fx_row["away_team_id"], kickoff) if histories else []
     forecasts = _forecasts(conn, fixture_id, moment)
     figures = _shadow_figures(conn, fixture_id, moment) if shadow else None
     stated: dict[ForecastKey, dict[str, Any]] = {

@@ -54,6 +54,8 @@ from fbi.ai import (
     entity_research,
     exa_list,
     gates,
+    match_stakes,
+    match_stakes_store,
     research,
     research_order,
     source_record,
@@ -129,6 +131,27 @@ SELECT np.fixture_id,
 """
 """IA-371: for the matches of the cycle, the table their newest packet was built with (the ``as_of`` its ``standings`` source names:
 the snapshot ``fbi.competitions.tables.match_tables`` chose) and the newest stored table of their season by the cycle's moment."""
+
+STAKES_NEAR = timedelta(hours=3)
+"""IA-639: how close a match has to be for its packet to be built again as soon as another result of its season enters (``RESULTS_SQL``)."""
+
+RESULTS_SQL = """
+WITH np AS (
+  SELECT DISTINCT ON (fixture_id) id, fixture_id FROM ai.match_packets
+   WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, as_of DESC, id DESC
+), own AS (
+  SELECT np.fixture_id, f.competition_season_id AS season
+    FROM np JOIN ai.match_packets m ON m.id = np.id JOIN core.fixtures f ON f.id = np.fixture_id
+   WHERE least((m.content#>>'{match_stakes,home,left}')::int, (m.content#>>'{match_stakes,away,left}')::int) <= %(left)s
+)
+SELECT own.fixture_id, max(r.settled_at)
+  FROM own JOIN core.fixtures g ON g.competition_season_id = own.season AND g.id <> own.fixture_id
+  JOIN core.fixture_results r ON r.fixture_id = g.id AND r.settled_at <= %(at)s
+ GROUP BY 1
+"""
+"""IA-639: for the matches about to start whose newest packet says what they decide and one of whose sides has few matches left of its table
+(``match_stakes.RUN_IN``), when the newest result of another match of the season was recorded. What they decide is made of those results, and
+the provider's table can take longer to count one than the next match to start."""
 
 _table_seen: dict[int, datetime] = {}
 """IA-371: fixture -> the newest table of its season when this process last built its packet because of it. A packet built again
@@ -500,11 +523,13 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
             report.counts["web_priority"] += len(covered)
 
     # 4-5. packets, briefs, reviews, analyses - the paid ones first, by priority
-    builder = PacketBuilder(conn, typed_evidence=research_mode == "on")  # shadow writes claims nobody reads
+    proofs = match_stakes_store.Budget()  # IA-639: no match goes without what it decides because a result has just entered
+    builder = PacketBuilder(conn, typed_evidence=research_mode == "on", proofs=proofs)  # shadow writes claims nobody reads
     with conn.cursor(row_factory=tuple_row) as tcur:
         tcur.execute(NEWEST_PACKETS_SQL, {"fixtures": [f[0] for f in fixtures]})
         newest = {int(r[0]): r[1] for r in tcur.fetchall()}
     tables = tables_read(conn, [f[0] for f in fixtures], at=at)
+    results = results_read(conn, fixtures, at=at)
     # with the news coverage on, a match of the day with neither a candidate nor a priority competition comes after the others: what Exa's
     # envelope has left goes to the covered ones first (IA-016); without it, the order is the one it always was
     order = sorted(fixtures, key=lambda f: (f[0] not in dues,
@@ -523,7 +548,7 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
                           held=held, research_mode=research_mode, covered=fid in covered, failing=failing)
                 else:
                     _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at,
-                          table=tables.get(fid))
+                          table=tables.get(fid), settled=results.get(fid))
                 conn.commit()
             except Exception as exc:
                 conn.rollback()
@@ -531,6 +556,8 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
                 report.errors.append(f"fixture {fid}: {type(exc).__name__}: {exc}"[:200])
                 log.warning("ai.cycle.fixture_failed", fixture=fid, error=f"{type(exc).__name__}: {exc}"[:200])
     finally:
+        if proofs.made:
+            report.counts["stakes_read"] = proofs.made
         _send_batches(conn, report, queue, held, at=at)
 
 
@@ -705,9 +732,23 @@ def table_moved(fid: int, table: TableRead | None) -> bool:
     return seen is None or table.newest > seen
 
 
+def results_read(conn: psycopg.Connection[Any], fixtures: Sequence[tuple[int, datetime]], *, at: datetime) -> dict[int, datetime]:
+    """IA-639: ``RESULTS_SQL`` for the matches of the cycle about to start. Like ``tables_read``, it never stops the cycle."""
+    near = [fid for fid, kickoff in fixtures if kickoff - at <= STAKES_NEAR]
+    if not near:
+        return {}
+    try:
+        with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:
+            cur.execute(RESULTS_SQL, {"fixtures": near, "at": at, "left": match_stakes.RUN_IN})
+            return {int(fid): settled for fid, settled in cur.fetchall()}
+    except psycopg.Error as exc:
+        log.warning("ai.cycle.results_failed", error=f"{type(exc).__name__}: {exc}"[:200])
+        return {}
+
+
 def _free(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleReport, fid: int, kickoff: datetime,
           options: list[Ranked], builder: PacketBuilder, newest: dict[int, datetime], *, at: datetime,
-          table: TableRead | None = None) -> None:
+          table: TableRead | None = None, settled: datetime | None = None) -> None:
     """A match outside its passes: the packet on its cadence, the rules (and a model review still in force), the
     cards. No model call, no search.
 
@@ -718,13 +759,19 @@ def _free(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
     with a packet had a place from before the day's results). With the cycle every 15 minutes, a new table reaches the packet at
     the next cycle. It costs builds only, no model and no search: at most 326 a day against the 2,703 packets stored in that day,
     and a build whose rows for the match did not change is the stored packet. A chronicle whose story changed only in its table is
-    kept without a model at the next turn of its job, ten minutes at most (IA-353)."""
+    kept without a model at the next turn of its job, ten minutes at most (IA-353).
+
+    IA-639: … and when another result of the season enters (``settled``: ``RESULTS_SQL``) after a packet that says what a match about to
+    start decides: its table of combinations would still ask for the result of a match that has ended."""
     last_packet = last_built(fid, newest.get(fid))  # PM-13-03: a reused packet counts as built (off: the stored as_of)
     every = FAR_REFRESH if kickoff - at > timedelta(hours=24) else NEAR_REFRESH
     moved = table_moved(fid, table)
+    entered = settled is not None and last_packet is not None and settled > last_packet
     if not options and last_packet is not None and timedelta(0) <= at - last_packet < every and not moved:
-        report.counts["packets_not_due"] += 1
-        return
+        if not entered:
+            report.counts["packets_not_due"] += 1
+            return
+        report.counts["packets_result_entered"] += 1
     if moved and table is not None and table.newest is not None:
         _table_seen[fid] = table.newest
         if len(_table_seen) > 5000:

@@ -47,9 +47,18 @@ from fbi.api.contracts.records import ItemAi
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import product as repo
-from fbi.api.services import center, home_board, home_lines, pick_status, pick_why, picks_decision
+from fbi.api.services import (
+    center,
+    home_board,
+    home_lines,
+    idea_board,
+    pick_status,
+    pick_why,
+    picks_decision,
+)
 from fbi.api.services.pick_status import Applied
 from fbi.api.services.records import ai_items
+from fbi.api.switches import pick_ideas_on
 from fbi.core import match_state
 from fbi.core.clock import now as clock_now
 from fbi.core.config.picks import PicksSourceSettings
@@ -303,6 +312,9 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
                 min_odds: Decimal | None, max_odds: Decimal | None, hours: int,
                 at: datetime | None = None, fixture_id: int | None = None) -> Envelope[PicksBoard]:
     moment = at or clock_now()
+    if include_shadow and pick_ideas_on():  # IA-635: the owner's picks in evaluation are the ones born from the reading of their match
+        return idea_board.board(conn, moment=moment, started_from=started_since(moment), competition_id=competition_id, market=market, min_odds=min_odds,
+                                max_odds=max_odds, hours=hours, fixture_id=fixture_id)
     cfg = GateConfig(allow_unqualified=include_shadow)
     rows = repo.pick_candidates(conn, now=moment, until=moment + timedelta(hours=hours),
                                 since=moment - CONSENSUS_LOOKBACK, include_shadow=include_shadow,
@@ -353,6 +365,8 @@ def started_board(conn: Conn, *, include_shadow: bool, at: datetime | None = Non
     """Today's pre-match picks whose match already kicked off, unfiltered: the Picks page filters and pages them
     itself, apart from the list of the matches still to come (REVIEW 11 Oct 2026, point 14)."""
     moment = at or clock_now()
+    if include_shadow and pick_ideas_on():
+        return listing(idea_board.started(conn, moment=moment, since=started_since(moment)), empty_reason="no_shadow_picks")
     rows = repo.started_picks(conn, now=moment, since=started_since(moment), include_shadow=include_shadow)
     return listing(_started_why(conn, started_picks(conn, rows, moment, include_shadow=include_shadow), owner=include_shadow),
                    empty_reason="no_shadow_picks" if include_shadow else "no_started_picks")

@@ -3197,7 +3197,7 @@ def test_a_place_and_a_position_are_told_only_where_a_cited_stakes_zone_puts_the
     assert "a position no cited fact gives" in (why("Manchester United are sixth, 3 points below the play-off zone.", "en", refs=home) or "")
     assert "a position no cited fact gives" in (why("Liverpool es quinto, en zona de playoff.", refs=away) or "")
     assert why("Manchester United pelea por la sexta plaza y está a 3 puntos de la sexta posición.", refs=home) is None
-    assert why("Manchester United busca el ascenso desde 3 puntos... y la sexta posición a 3 puntos.", refs=home) is None
+    assert why("Manchester United busca el ascenso desde 3 puntos, y la sexta posición a 3 puntos.", refs=home) is None
     assert why("Manchester United chase promotion, and sixth place is 3 points away.", "en", refs=home) is None
     assert why("Es la segunda vez que Manchester United juega en Segunda División.", refs=home) is None
     assert why("Liverpool are third, in the promotion play-off places.", "en", refs=away) is None

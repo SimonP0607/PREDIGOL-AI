@@ -25,7 +25,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.core import match_state
+from fbi.core import match_state, own_country
 from fbi.core.country_names import COUNTRY_NAMES, team_names
 from fbi.core.suggestions import KNOWN_LEAGUES
 from fbi.customer.bot_help import fold, nearly
@@ -216,14 +216,6 @@ ASKS_AGE: Final = re.compile(r"\b(?:sub|u) ?(\d\d)\b")
 OF_A_COUNTRY: Final = re.compile(r"^(?P<name>.{3,}?) (?:de|del|of|from) (?P<country>[a-z ]{4,})$")
 COMMON: Final = frozenset({"atletico", "deportivo", "deportes", "club", "independiente", "real", "sporting", "racing", "union", "cd", "fc", "cf", "ac", "sc", "ca", "cs", "de", "del", "la", "el"})
 """The words clubs share: «el Cali» is the Deportivo Cali, and «el América» the América de Cali."""
-HOME: Final[dict[str, str]] = {
-    "America/Bogota": "Colombia", "America/Mexico_City": "Mexico", "America/Monterrey": "Mexico", "America/Tijuana": "Mexico", "America/Cancun": "Mexico",
-    "America/Argentina/Buenos_Aires": "Argentina", "America/Buenos_Aires": "Argentina", "America/Santiago": "Chile", "America/Lima": "Peru", "America/Guayaquil": "Ecuador",
-    "America/Caracas": "Venezuela", "America/Montevideo": "Uruguay", "America/Asuncion": "Paraguay", "America/La_Paz": "Bolivia", "America/Sao_Paulo": "Brazil",
-    "America/Costa_Rica": "Costa-Rica", "America/Panama": "Panama", "America/Guatemala": "Guatemala", "America/Tegucigalpa": "Honduras", "America/El_Salvador": "El-Salvador",
-    "Europe/Madrid": "Spain", "Europe/London": "England", "Europe/Rome": "Italy", "Europe/Paris": "France", "Europe/Berlin": "Germany", "Europe/Lisbon": "Portugal",
-}
-"""The country of a reader by their time zone, as the catalogue of teams writes it; the rest have none."""
 FIRST_SQL: Final = "SELECT min(tier) FROM core.competitions WHERE is_tracked AND country = %s AND competition_type = 'domestic_league'"
 """The tier of a country's first division: 2 in Colombia, whose second one is 7."""
 FAR: Final = 0.6
@@ -273,16 +265,15 @@ def find(conn: psycopg.Connection[Any], name: str, *, user_id: int | None, zone:
         rows = cur.execute(TEAMS_SQL, {"user": user_id, "ids": list(hits), "since": at - timedelta(days=200)}).fetchall()
     if country is not None and any(t["country"] == country for t in rows):
         rows = [t for t in rows if t["country"] == country]
-    home, words = HOME.get(zone or ""), set(plain.split())
+    home, words = own_country.HOME.get(zone or ""), set(plain.split())
     row = conn.execute(FIRST_SQL, (home,)).fetchone() if home is not None else None
-    first = 99 if row is None or row[0] is None else int(row[0])
+    first = own_country.NO_TIER if row is None or row[0] is None else int(row[0])
     side = " W" if women else f" U{age[1]}" if age else None
 
     def points(t: Mapping[str, Any]) -> float:
-        called_, rest, tier = str(t["name"]), [w for w in _words(str(t["name"])) if w not in words], int(t["tier"] or 99)
+        called_, rest, tier = str(t["name"]), [w for w in _words(str(t["name"])) if w not in words], int(t["tier"] or own_country.NO_TIER)
         _, fits, whole = hits[int(t["id"])]
-        # «Boca» is the one of Buenos Aires in Colombia too, and not the Boca Juniors de Cali of its second division
-        near = 0.0 if home is None or t["country"] != home else 0.3 if whole and tier <= first else 0.05
+        near = 0.0 if home is None or t["country"] != home else own_country.near(whole=whole, tier=tier, first=first)
         return (fits + (0.6 if t["followed"] else 0.0) + near + (0.1 if rest and all(w in COMMON for w in rest) else 0.0) + {1: 0.15, 2: 0.08}.get(tier, 0.0)
                 + (1.0 if side is not None and called_.endswith(side) else -1.0 if SIDE.search(called_) else 0.0))
 

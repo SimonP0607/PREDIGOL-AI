@@ -68,7 +68,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import web_players
 from fbi.ai.evidence import WHOLE_LIST
-from fbi.core import match_state
+from fbi.core import match_state, sided
 
 VERSION: Final = "team-bank-v1"
 HISTORY: Final = timedelta(days=60)
@@ -345,10 +345,10 @@ SELECT f.id, f.kickoff_at, f.status_short, f.home_team_id, f.away_team_id, th.na
    AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(until)s
  ORDER BY f.kickoff_at, f.id
 """
-LISTS_SQL: Final = """
+LISTS_SQL: Final = f"""
 SELECT lp.fixture_id, lp.team_side, array_agg(DISTINCT lp.provider_player_id) AS players
-  FROM core.fixture_lineups l
-  JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
+  JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
  GROUP BY 1, 2
 """

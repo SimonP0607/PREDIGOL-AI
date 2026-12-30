@@ -12,7 +12,8 @@ import pytest
 
 from fbi.ai import news_reader
 from fbi.api.contracts.news import NewsTeam
-from fbi.api.services import news, spanish
+from fbi.api.services import news
+from fbi.core import spanish
 
 NOW = datetime(2026, 10, 25, 18, 0, tzinfo=UTC)
 TEAMS = {1: NewsTeam(id=1, name="Tenerife", side="home"), 2: NewsTeam(id=2, name="Zaragoza", side="away")}

@@ -97,13 +97,13 @@ def test_the_last_round_of_a_group_with_no_table_of_the_providers(db: psycopg.Co
     assert block["names"] == {str(lg.team[1]): f"Side {LEAGUE}-1", str(lg.team[4]): f"Side {LEAGUE}-4"}
     home, away, one, four = (f"Side {LEAGUE}-{n}" for n in (2, 3, 1, 4))
     assert lines(got, fid) == [
-        f"{home} es 3.º en su grupo.", f"{away} es 2.º en su grupo.",
+        f"En su grupo, {home} es 3.º y {away} es 2.º.",  # IA-632: two positions told alone are one sentence
         "Es el último partido de los dos equipos en su grupo.",
         f"{home} necesita ganar y que {one} no gane a {four} para clasificarse para la final.",
         f"Si gana, {away} se clasifica para la final siempre que {one} no gane a {four}; si {one} gana a {four}, terminaría igualado a puntos "
         "y decidirían los criterios de desempate.",
         f"Si pierde, {away} ya no podrá clasificarse para la final."]
-    assert lines(got, fid, "en")[3] == f"{home} needs a win and for {one} not to beat {four} to go through to the final."
+    assert lines(got, fid, "en")[2] == f"{home} needs a win and for {one} not to beat {four} to go through to the final."
     # the references are of the block, one a sentence and a side
     refs = {f.ref for f in story_service.story_facts(got.content, [], []).facts if f.ref.startswith("P:match_stakes.")}
     assert refs == {"P:match_stakes.home.place", "P:match_stakes.away.place", "P:match_stakes.home.left", "P:match_stakes.away.left",

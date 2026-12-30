@@ -39,6 +39,7 @@ import {
   marketLines,
   riskLines,
   selectionOf,
+  writtenByAi,
 } from "./explanation";
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -146,7 +147,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         ) : (
           <p className="text-sm text-muted-foreground">{contextEmptyText(e)}</p>
         )}
-        {e.narrative ? (
+        {writtenByAi(e) ? (
           <p className="text-caption text-subtle-foreground">{t("picks.why.context.narrative")}</p>
         ) : null}
       </Block>

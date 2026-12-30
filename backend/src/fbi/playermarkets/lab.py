@@ -53,12 +53,12 @@ SELECT x.payload_hash, x.captured_at, coalesce(x.page, 1) AS page, p.file_path, 
 SHEET_SQL: Final = """
 SELECT lp.team_side, lp.provider_player_id, lp.player_name, pl.name AS profile_name,
        nullif(concat_ws(' ', pl.firstname, pl.lastname), '') AS full_name, lp.is_starter
-  FROM core.fixture_lineup_players lp LEFT JOIN core.players pl ON pl.provider_player_id = lp.provider_player_id
+  FROM core.fixture_lineup_players_sided lp LEFT JOIN core.players pl ON pl.provider_player_id = lp.provider_player_id
  WHERE lp.fixture_id = %(f)s AND lp.source = 'api-football' AND lp.provider_player_id > 0
 """
 STATS_SQL: Final = """
 SELECT s.team_side, s.provider_player_id, s.minutes, s.shots_total, s.shots_on
-  FROM core.fixture_player_stats s
+  FROM core.fixture_player_stats_sided s
  WHERE s.fixture_id = %(f)s AND s.source = 'api-football' AND s.provider_player_id > 0
 """
 

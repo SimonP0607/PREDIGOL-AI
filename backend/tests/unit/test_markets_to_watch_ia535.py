@@ -276,7 +276,7 @@ def test_two_sides_at_the_same_end_are_told_what_followed_in_competitions_like_t
         "En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así hubo menos de 2,5 goles en 68 de cada 100 "
         "partidos (2.155 desde julio de 2024), por 64 en general: la diferencia es pequeña."]
     assert said(seen("btts", 0, 3, league=(310, 155)), lang="en")[0] == (
-        "Both sides come from matches in which the two rarely score: at least one side failed to score in 10 of the last 10 games of "
+        "Both sides come from matches in which the two rarely score: at least one side failed to score in all of the last 10 games of "
         "Manchester United and in 7 of the last 10 of Liverpool, well above what is usual in their competition (50 of every 100 in the "
         "last year).")
     both = said(seen("goals", 8, 7), seen("btts", 7, 9, league=(310, 171)))

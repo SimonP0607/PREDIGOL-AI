@@ -14,6 +14,10 @@ English names of the national teams and of the main competitions (``alias_type``
 «Inglaterra» England, «Alemania Sub-21» Germany U21, «Mundial» the World Cup; ``fbi.people.identity.localized``), and in
 ``national_teams`` the senior team comes before its age-group and women's teams unless the query asks for one. No field is
 added, renamed or removed: an answer of 1.0.0 reads the same.
+
+1.2.0 (C-10 1.2; IA-638, asked by UX on 28-dic-2026) - additive: the request may say the reader's ``country`` («CO»), and then the teams of that country go
+first by the rule of the bot of Telegram (``fbi.core.own_country``): in Colombia «nacional» is Atlético Nacional, and «boca» still the one of Buenos Aires. The
+answer says which country that was; without one it is an answer of 1.1.0.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from fbi.api.contracts.intelligence.base import (
     ItemList,
     Missing,
     UtcDatetime,
+    _absent,
     private,
 )
 
@@ -140,11 +145,13 @@ class SearchV2(IntelligenceContract):
     """C-10, public projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-10"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
 
     query: str = Field(min_length=2, max_length=60, description="The query as it was read (spaces collapsed).")
     normalized: str = Field(description="The query's key: lower case, no accents, no punctuation "
                                         "(core.search_key); empty when nothing is left.")
+    country: str | None = Field(default=None, exclude_if=_absent, pattern=r"^[A-Z]{2}(-[A-Z]{3})?$", description=(
+        "1.2.0 (IA-638): the country whose teams went first, by its ISO code, as the request's `country` was understood; left out when none was sent, or none we know."))
     per_group: int = Field(ge=1, le=8)
     groups: SearchGroups
     did_you_mean: ItemList[SearchSuggestion] = Field(

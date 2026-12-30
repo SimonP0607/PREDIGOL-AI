@@ -63,10 +63,11 @@ SEASON_SQL: Final = "SELECT competition_season_id FROM core.fixtures WHERE id = 
 
 SCENARIOS_SQL: Final = """
 SELECT reading FROM intel.scenario_readings
- WHERE competition_season_id = %(cs)s AND computed_at <= %(at)s AND computed_at > %(since)s
+ WHERE competition_season_id = %(cs)s AND computed_at <= %(at)s AND computed_at > %(since)s AND NOT reading ? 'proofs_only'
  ORDER BY computed_at DESC, id DESC LIMIT 1
 """
-"""Through ``intel_scenario_readings_season`` (competition season, id DESC)."""
+"""Through ``intel_scenario_readings_season`` (competition season, id DESC). IA-639: one of the
+engine's own steps, never the proofs read between two of them (``scenario_store.PROOFS_ONLY``), which have no probabilities."""
 
 PREVIOUS_SQL: Final = "SELECT plan FROM ai.chronicles WHERE fixture_id = %(f)s AND plan_at <= %(at)s ORDER BY id DESC LIMIT 1"
 

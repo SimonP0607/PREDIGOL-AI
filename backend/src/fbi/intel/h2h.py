@@ -42,7 +42,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai.context import PastMatch, form
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
-from fbi.core import match_state
+from fbi.core import match_state, sided
 
 VERSION: Final = "h2h-v2"
 """The shape of the block (``HeadToHead.as_packet`` / ``as_api``): a change to it, or to a weight, bumps this."""
@@ -96,20 +96,20 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name
 """The meetings: played to a result (the stored states ``FT`` / ``AET`` / ``PEN``), before the match, with their result recorded
 by ``at``. The same rows for the packet and for the page. ``extra_time``: only where it is known (IA-527)."""
 
-BENCH_OF_MEETINGS_SQL: Final = """
+BENCH_OF_MEETINGS_SQL: Final = f"""
 SELECT DISTINCT ON (l.fixture_id, l.team_side) l.fixture_id, l.team_side, l.provider_coach_id, l.coach_name
-  FROM core.fixture_lineups l
+  FROM {sided.as_of(sided.LINEUPS, "at")} l
  WHERE l.fixture_id = ANY(%(fixtures)s) AND l.fetched_at <= %(at)s
    AND (l.provider_coach_id IS NOT NULL OR btrim(coalesce(l.coach_name, '')) <> '')
  ORDER BY l.fixture_id, l.team_side, l.fetched_at DESC, l.source
 """
-"""The coach on each bench in the meetings: the newest match sheet fetched by ``at`` that names one."""
+"""The coach on each bench in the meetings: the newest match sheet fetched by ``at`` that names one, on the side it could be known to be of by then."""
 
-BENCH_NOW_SQL: Final = """
+BENCH_NOW_SQL: Final = f"""
 WITH s AS (
     SELECT CASE WHEN l.team_side = 'home' THEN f.home_team_id ELSE f.away_team_id END AS team_id, f.kickoff_at,
            l.fetched_at, l.source, l.provider_coach_id, l.coach_name
-      FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+      FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
      WHERE ((l.team_side = 'home' AND f.home_team_id = ANY(%(teams)s)) OR (l.team_side = 'away' AND f.away_team_id = ANY(%(teams)s)))
        AND f.kickoff_at <= %(kickoff)s AND f.kickoff_at >= %(kickoff)s - make_interval(days => %(window)s)
        AND l.fetched_at <= %(at)s AND (l.provider_coach_id IS NOT NULL OR btrim(coalesce(l.coach_name, '')) <> '')

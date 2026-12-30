@@ -52,6 +52,7 @@ import {
   marketLines,
   riskLines,
   selectionOf,
+  writtenByAi,
   type Layer,
 } from "./explanation";
 
@@ -372,7 +373,7 @@ export function PickExplanationView({
               {contextEmptyText(e)}
             </p>
           )}
-          {e.narrative ? (
+          {writtenByAi(e) ? (
             <p className="text-caption text-subtle-foreground">
               {t("picks.why.context.narrative")}
             </p>

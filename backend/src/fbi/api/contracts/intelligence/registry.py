@@ -17,6 +17,7 @@ from fbi.api.contracts.intelligence.availability import Availability, Availabili
 from fbi.api.contracts.intelligence.base import IntelligenceContract
 from fbi.api.contracts.intelligence.console import ConsoleContract
 from fbi.api.contracts.intelligence.featured import FeaturedAnalyses, FeaturedAnalysesPrivate
+from fbi.api.contracts.intelligence.idea_picks import IdeaPicks, IdeaPicksPrivate
 from fbi.api.contracts.intelligence.market_probs import MarketProbs, MarketProbsPrivate
 from fbi.api.contracts.intelligence.match import MatchIntelligence, MatchIntelligencePrivate
 from fbi.api.contracts.intelligence.match_v2 import MatchIntelligenceV2, MatchIntelligenceV2Private
@@ -72,6 +73,8 @@ AVAILABILITY_PUBLIC_ROUTES: Final = ("/api/v1/availability/competitions", "/api/
                                      "/api/v1/matches/{fixture_id}/availability")
 """C-16 (plan PM, PM-02-05): 404 while FBI_AVAILABILITY is off. Additive: no existing route changes."""
 AVAILABILITY_PRIVATE_ROUTES: Final = ("/api/v1/admin/availability/matrix", "/api/v1/admin/availability/changes")
+IDEA_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/idea-picks", "/api/v1/admin/intelligence/matches/{fixture_id}/idea-picks")
+"""C-19 (IA-635): 404 while FBI_PICK_IDEAS is off. No public route: a reader sees none of these picks until the owner decides it."""
 PROFILE_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/teams/{team_id}/profile",
                                  "/api/v1/admin/intelligence/players/{player_id}/profile",
                                  "/api/v1/admin/intelligence/competitions/{competition_id}/profile")
@@ -107,9 +110,10 @@ CATALOGUE: Final[dict[str, Planned]] = {
     "C-16": Planned("Disponibilidad", "PM-02-05", AVAILABILITY_PUBLIC_ROUTES, AVAILABILITY_PRIVATE_ROUTES),
     "C-17": Planned("Unidades (sin ruta: FBI_STAKES apagado)", "AP-K07", (), ()),
     "C-18": Planned("Tendencias (sin ruta: FBI_TREND_BUILDER apagado)", "AP-L02", (), ()),
+    "C-19": Planned("Picks nacidos de la lectura del partido (sin ruta de lectores: novena decisión del dueño)", "IA-635", (), IDEA_PRIVATE_ROUTES),
 }
-"""The twelve contracts of the plan and the reference one, C-13 and C-14 of plan EA, C-16 of plan PM (C-15 is reserved by plan EA), and
-C-17 and C-18 of the plan of corrections UX/UI (contract and example only, no route until their switches).
+"""The twelve contracts of the plan and the reference one, C-13 and C-14 of plan EA, C-16 of plan PM (C-15 is reserved by plan EA),
+C-17 and C-18 of the plan of corrections UX/UI (contract and example only, no route until their switches), and C-19 of the owner's seventh axis.
 A private route is always under ``/api/v1/admin/``."""
 
 
@@ -188,6 +192,7 @@ CONTRACTS: Final[tuple[ContractSpec, ...]] = (
                  private_routes=AVAILABILITY_PRIVATE_ROUTES),
     ContractSpec(private=StakesPrivate, public=Stakes),
     ContractSpec(private=TrendsPrivate, public=Trends),
+    ContractSpec(private=IdeaPicksPrivate, public=IdeaPicks, private_routes=IDEA_PRIVATE_ROUTES),
 )
 """Every Intelligence contract. A new one is added here in the PR that merges its models."""
 

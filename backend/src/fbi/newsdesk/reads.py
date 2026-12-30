@@ -73,6 +73,8 @@ class Item:
     published_structured: bool
     seen_at: datetime
     written_by: str = ""
+    lang: str | None = None
+    """IA-633: the language stored with the article - a feed's entry gives it; one found by a search has none (``fbi.ai.page_lang``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,7 +202,7 @@ WITH linked AS (
      ORDER BY s.item_id, s.id DESC
 )
 SELECT DISTINCT ON (i.url_sha256) i.id, l.story_key, i.canonical_url, i.source_name, i.source_state, i.publish_level, i.author,
-       i.published_at, i.published_day_only, i.published_structured, i.seen_at, i.written_by
+       i.published_at, i.published_day_only, i.published_structured, i.seen_at, i.written_by, i.lang
   FROM linked l JOIN news.items i ON i.id = l.item_id
  WHERE l.story_key = ANY(%(keys)s) AND l.active
  ORDER BY i.url_sha256, i.version DESC

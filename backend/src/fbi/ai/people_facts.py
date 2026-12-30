@@ -35,6 +35,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import evidence, factor_schema
 from fbi.ai.stakes_facts import AHEAD, MATCHES_SQL, Match
+from fbi.core import sided
 from fbi.people import current_coach, current_coach_store, officials
 
 SWITCH: Final = "FBI_PEOPLE_FACTS"
@@ -48,10 +49,10 @@ MAX_CLAIM: Final = 420
 TABLES: Final = ("core.fixtures", "core.fixture_lineups", "core.coach_careers", "core.fixture_officials", "ai.evidence")
 RULE: Final = "Hechos de las planillas y del proveedor, no un juicio: quién está en el banquillo y desde cuándo, la formación más usada y el árbitro nombrado."
 
-FORMATIONS_SQL: Final = """
+FORMATIONS_SQL: Final = f"""
 SELECT f.kickoff_at, l.formation
   FROM core.fixtures f
-  JOIN core.fixture_lineups l ON l.fixture_id = f.id AND l.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END
+  JOIN {sided.as_of(sided.LINEUPS, "at")} l ON l.fixture_id = f.id AND l.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END
  WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
    AND f.kickoff_at < %(kickoff)s AND f.kickoff_at <= %(at)s AND f.status_group = 'finished'
  ORDER BY f.kickoff_at DESC

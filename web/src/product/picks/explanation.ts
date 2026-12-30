@@ -74,6 +74,14 @@ export function contextLines(e: PickExplanation): string[] {
   });
 }
 
+/**
+ * Whether an AI wrote what the match's layer tells: a chronicle of level «basic», and the justification of a pick born from the reading of its
+ * match (IA-635), are put together by the code from the data, and nothing says «Escrito con IA» of them.
+ */
+export function writtenByAi(e: PickExplanation): boolean {
+  return !!e.narrative && e.narrative.level !== "basic";
+}
+
 /** Why that layer is empty, when it is: the reading is hidden, or PrediGol has not gathered the match's context yet. */
 export function contextEmptyText(e: PickExplanation): string {
   if (!e.reading_shown) return t("picks.why.context.hidden");

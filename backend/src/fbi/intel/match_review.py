@@ -91,7 +91,7 @@ SELECT odds_decimal FROM market.final_prematch_odds
 
 LINEUP_SQL = """
 SELECT lp.team_side, lp.provider_player_id, lp.player_name, lp.is_starter
-  FROM core.fixture_lineup_players lp WHERE lp.fixture_id = %(fixture)s
+  FROM core.fixture_lineup_players_sided lp WHERE lp.fixture_id = %(fixture)s
 """
 
 EVIDENCE_SQL = f"""
@@ -139,7 +139,7 @@ WITH prev AS (
 )
 SELECT lp.provider_player_id, max(lp.player_name) AS name, count(DISTINCT lp.fixture_id) AS starts,
        (SELECT count(*) FROM prev) AS n
-  FROM prev JOIN core.fixture_lineup_players lp ON lp.fixture_id = prev.id AND lp.team_side = prev.side
+  FROM prev JOIN core.fixture_lineup_players_sided lp ON lp.fixture_id = prev.id AND lp.team_side = prev.side
  WHERE lp.is_starter AND lp.provider_player_id IS NOT NULL
  GROUP BY lp.provider_player_id
 """

@@ -18,6 +18,11 @@ IN SHADOW. ``FBI_SCENARIOS`` is ``off`` by default (and anything unknown means o
 it writes, every hour, one reading per live coded competition season (not computed when nothing changed since the newest one). Since
 IA-517 the readers' chronicle is told what a reading proved of a match (``fbi.ai.match_stakes_store``), and only from a reading made from
 the season as it stands (``proofs``); the private view and AD-F01 read the table behind their own switches.
+
+BETWEEN TWO STEPS (IA-639). A result that enters leaves the newest reading out of date for up to an hour. A match whose packet is built in
+that hour has its season's PROOFS read there and then, without the model nor the simulation (``proofs_now``): a second at most for nearly
+every season, against the minutes of the whole step. Such a reading says so (``PROOFS_ONLY``), and whoever wants the probabilities reads the
+newest one that has them.
 """
 
 from __future__ import annotations
@@ -55,6 +60,11 @@ its table, ``con_otro_partido``. 4 (IA-525): for that same match, ``con_los_dema
 it. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
 FOCUS_AHEAD: Final = timedelta(days=7)
 """The matches whose three results are read one by one: those that kick off in the next week."""
+PROOFS_AHEAD: Final = timedelta(days=4)
+"""IA-639: the same for a reading of the proofs alone: the matches a cycle builds packets of (72 hours) and a day more."""
+PROOFS_ONLY: Final = "proofs_only"
+"""IA-639: the key of a reading made between two steps of the engine: what is proved of the season as it stands, with no model and no
+simulation behind it. A reader of the probabilities (the owner's view, the v4 chronicle and its review, the stakes as evidence) leaves it out."""
 RESULT_AVAILABLE_AFTER: Final = timedelta(hours=3)
 MIN_TRAIN: Final = 100
 MODEL: Final = "dixon_coles"
@@ -222,6 +232,10 @@ SELECT s.season FROM core.competitions c JOIN core.competition_seasons s ON s.co
 """
 
 NEWEST_SQL: Final = f"SELECT input_hash FROM {TABLE} WHERE competition_season_id = %(cs)s ORDER BY id DESC LIMIT 1"
+NEWEST_PROOFS_SQL: Final = f"""
+SELECT reading->>'certified_from' FROM {TABLE}
+ WHERE competition_season_id = %(cs)s AND computed_at <= %(at)s AND status = 'ok' ORDER BY id DESC LIMIT 1
+"""
 
 INSERT_SQL: Final = f"""
 INSERT INTO {TABLE} (computed_at, league_id, season, competition_season_id, status, engine_version, rules_version, rules_sha256,
@@ -370,14 +384,16 @@ class Prepared:
 
 
 def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
-            seed: int = sc.DEFAULT_SEED, simulate: bool = True, focus: Sequence[int] | None = None) -> Prepared | None:
-    """What the reading of a competition season at ``at`` is made of (read-only). None when the season is not in the database."""
+            seed: int = sc.DEFAULT_SEED, simulate: bool = True, focus: Sequence[int] | None = None, ahead: timedelta = FOCUS_AHEAD
+            ) -> Prepared | None:
+    """What the reading of a competition season at ``at`` is made of (read-only). None when the season is not in the database. The matches
+    read one by one are the ones of ``focus`` or, without it, those that kick off within ``ahead``."""
     answer = rl.rules_for(league_id, season, on=at.date())
     inputs = season_inputs(conn, league_id, season, at)
     if inputs is None:
         return None
     if focus is None:
-        focus = [f.id for f in inputs.fixtures if not f.played and at < inputs.kickoffs[f.id] <= at + FOCUS_AHEAD]
+        focus = [f.id for f in inputs.fixtures if not f.played and at < inputs.kickoffs[f.id] <= at + ahead]
     wanted = frozenset(sc.to_simulate(answer, inputs.fixtures, inputs.provider) if simulate else ())
     spec = promoted_spec(conn) if wanted else None
     train: tuple[Played, ...] = ()
@@ -418,6 +434,34 @@ def read_season(conn: psycopg.Connection[Any], league_id: int, season: int, *, a
     """The reading of a competition season at ``at`` (read-only). None when the season is not in the database."""
     prepared = prepare(conn, league_id, season, at=at, sims=sims, seed=seed, simulate=simulate, focus=focus)
     return None if prepared is None else compute(prepared)
+
+
+def prepare_proofs(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime) -> Prepared | None:
+    """IA-639: a season with what its proofs are made from and nothing else (read-only). Without a simulation its ``input_hash`` is never
+    that of the engine's own step, which reads the season again when it comes."""
+    return prepare(conn, league_id, season, at=at, sims=0, simulate=False, ahead=PROOFS_AHEAD)
+
+
+def in_a_table(p: Prepared, fixture_id: int) -> bool:
+    """IA-639: whether the proofs of a season say something of a match - one of its next days, in the table of a phase of its regulation. A
+    knock-out match is in none. Pure."""
+    if fixture_id not in p.focus or not isinstance(p.answer, rl.Coded):
+        return False
+    return any(spec.kind == "phase" and any(f.id == fixture_id for f in spec.fixtures)
+               for spec in sc.tables_of(p.answer.rules, p.inputs.fixtures, provider=p.inputs.provider)[0])
+
+
+def proofs_now(conn: psycopg.Connection[Any], p: Prepared, *, code_version: str | None = None) -> int | None:
+    """IA-639: the proofs of the season ``prepare_proofs`` read, computed and appended. The caller commits."""
+    return write(conn, {**compute(p), PROOFS_ONLY: True}, code_version=code_version)
+
+
+def newest_proofs(conn: psycopg.Connection[Any], competition_season_id: int, at: datetime) -> str | None:
+    """IA-639: what the newest reading of a season taken by ``at`` was made from (``proofs``), whichever kind it is."""
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(NEWEST_PROOFS_SQL, {"cs": competition_season_id, "at": at})
+        row = cur.fetchone()
+    return None if row is None or row[0] is None else str(row[0])
 
 
 def newest_hash(conn: psycopg.Connection[Any], competition_season_id: int) -> str | None:

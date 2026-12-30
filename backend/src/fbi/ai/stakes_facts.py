@@ -240,10 +240,11 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, f.compe
 """
 READING_SQL: Final = """
 SELECT reading FROM intel.scenario_readings
- WHERE competition_season_id = %(cs)s AND computed_at <= %(at)s AND computed_at > %(since)s
+ WHERE competition_season_id = %(cs)s AND computed_at <= %(at)s AND computed_at > %(since)s AND NOT reading ? 'proofs_only'
  ORDER BY computed_at DESC, id DESC LIMIT 1
 """
-"""Through ``intel_scenario_readings_season`` (competition season, id DESC), the same access the chronicle uses."""
+"""Through ``intel_scenario_readings_season`` (competition season, id DESC), the same access the chronicle uses. IA-639: one of the
+engine's own steps, never the proofs read between two of them (``scenario_store.PROOFS_ONLY``), which have no probabilities."""
 
 
 @dataclass(frozen=True, slots=True)
