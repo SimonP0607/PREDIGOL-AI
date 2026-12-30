@@ -437,7 +437,7 @@ def tells_nothing(claim: str, kind: str) -> bool:
     return kind not in ("lineup", "injury", "suspension", "doubtful") and _WHEN_IT_IS.search(text) is not None
 
 
-_MISSING: Final = r"(?:baja|ausen|indispon|lesi|sanci|suspen|problema)"
+_MISSING: Final = r"(?:baja|ausen|indispon|lesi|sanci|suspen|problema|descartad|no disponib)"
 _OF_IT: Final = r"(?:(?:nuev\w+|m[aá]s|otr\w+|ning[uú]n\w*|importantes?|graves?|serios?|(?:problemas?|reportes?|informes?|noticias?|casos?) (?:de|por)) ){0,2}"
 _NOBODY_MISSES: Final = re.compile(
     rf"\b(?:no (?:se )?(?:han? )?(?:tienen?|hay|cuentan? con|constan?|figuran?|(?:present|report|registr|confirm|encontr|verific|inform)\w*)\b[^.;,]{{0,60}}?\b{_MISSING}"

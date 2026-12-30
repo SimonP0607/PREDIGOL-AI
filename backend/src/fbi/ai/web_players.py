@@ -38,6 +38,10 @@ words in a row; a homonym without a second signal links nobody). ``place`` says,
              one but for ONE letter - one more, one less, another one, or two swapped - with the same given name (IA-622): «Dean Bosjnak» is
              Dean Bosnjak, «Yehor Yarmoliuk» Yehor Yarmolyuk. Without it the reader saw the same absence twice, as the provider writes him
              and as the page did. It never moves a fact to the other team.
+* ``rival``  the sentence names the team it was written under, and only as the one the match is against («Reece James no jugará contra el Ipswich», written
+             under Ipswich): whoever he is, he does not play for it, so the fact goes to the other team (IA-646). When that team's squad has him he is
+             told and it is a ``moved``. Until then such a sentence counted as one that «names his team», and four absences of Chelsea were told of
+             Ipswich too on 30 Dec 2026: 13 facts of three matches in ten days.
 * ``several`` / ``nobody`` / ``no_squad`` / ``no_name``: nobody is told. Abstaining is worth more than guessing.
 
 Measured in production on 26 Dec 2026 (the 1,926 absences and doubts of the web written since the 25th): the squads alone told who the
@@ -134,8 +138,8 @@ name is somebody else's (Omar Achouitar under the number of Denis Abdullahu, Isa
 LISTS: Final = timedelta(days=730)
 REPORTS: Final = timedelta(days=365)
 
-How = Literal["own", "both", "moved", "seen", "called", "spelt", "named", "several", "nobody", "no_squad", "no_name"]
-OUTCOMES: Final[tuple[How, ...]] = ("own", "both", "moved", "seen", "called", "spelt", "named", "several", "nobody", "no_squad", "no_name")
+How = Literal["own", "both", "moved", "seen", "called", "spelt", "rival", "named", "several", "nobody", "no_squad", "no_name"]
+OUTCOMES: Final[tuple[How, ...]] = ("own", "both", "moved", "seen", "called", "spelt", "rival", "named", "several", "nobody", "no_squad", "no_name")
 TOLD: Final[frozenset[How]] = frozenset({"own", "both", "moved", "seen", "called", "spelt"})
 """The outcomes that say who the player is."""
 MIN_ALONE: Final = 4
@@ -180,7 +184,8 @@ class Placed:
 
     @property
     def moved(self) -> bool:
-        return self.how == "moved"
+        """Whether the fact goes to the other team: with its player, or without him (``rival``)."""
+        return self.how in ("moved", "rival")
 
 
 def _his_names(rows: Sequence[Mapping[str, Any]]) -> dict[int, list[str]]:
@@ -386,6 +391,57 @@ def _spelt(player: str, own: int, known: Squads) -> int | None:
     return next(iter(found)) if len(found) == 1 and found <= known.members.get(own, frozenset()) | known.seen.get(own, frozenset()) else None
 
 
+AGAINST: Final = frozenset({
+    "contra", "ante", "frente", "enfrenta", "enfrentan", "enfrentar", "enfrentara", "enfrentaran", "enfrentarse", "recibe", "recibir", "recibira", "visita", "visitan",
+    "visitar", "visitara", "viaja", "viajar", "viajara", "viaje", "desplazamiento", "against", "versus", "vs", "v", "facing", "visit", "visits", "trip", "contre", "gegen", "contro",
+    "diante", "tegen", "mot"})
+"""IA-646: the words that, right before the name of a team, make it the one a match is against."""
+BETWEEN: Final = frozenset({"el", "la", "los", "las", "al", "a", "un", "the", "to", "o", "os", "as", "ao", "il", "lo", "le", "les", "den", "dem", "der"})
+"""The words that may stand between them: «frente al», «visita a», «contra o»."""
+MATCH: Final = frozenset({"partido", "encuentro", "duelo", "choque", "juego", "match", "game", "clash", "fixture"})
+AT: Final = frozenset({"en", "at", "in"})
+"""«el partido en Ipswich»: it is played there, and nobody says so of the team that is at home. «En el Ipswich», with its article, is the club."""
+
+
+def only_as_the_rival(claim: str, team: int, catalogue: mentions.Catalogue) -> bool:
+    """IA-646: whether a sentence names a team, and each time as the one the match is against (pure). «James (Ipswich) no jugará contra el Chelsea» does so with
+    Chelsea and not with Ipswich; one that does not name the team says nothing of it."""
+    who = catalogue.by_key("TEAM", team)
+    if who is None:
+        return False
+    seq = mentions.words(claim)
+    places = [i for i in mentions.every_place(claim, who, catalogue) if i == 0 or seq[i - 1] not in who.tokens]  # «Viktoria Köln» is one mention
+    return bool(places) and all(_against(seq, i) for i in places)
+
+
+def _against(seq: Sequence[str], at: int) -> bool:
+    before = at - 1
+    if before >= 1 and seq[before] in AT and seq[before - 1] in MATCH:
+        return True
+    while before >= 0 and seq[before] in BETWEEN:
+        before -= 1
+    return before >= 0 and seq[before] in AGAINST
+
+
+def _by_his_name(player: str, claim: str, team: int, known: Squads) -> int | None:
+    """The player of a team a name is of when no sentence would tell him: ``seen``, ``called`` or ``spelt``."""
+    return next((told for told in (_seen(player, claim, team, known), _called(player, team, known), _spelt(player, team, known)) if told is not None), None)
+
+
+def _of_the_other(player: str, claim: str, found: Collection[int], own: int, known: Squads) -> Placed | None:
+    """Where a fact goes whose sentence names the team it was written under only as the rival; None when the squad of that team has him today: then it is his, and the
+    sentence speaks of something else (IA-646)."""
+    other = known.other(own)
+    side = "home" if other == known.home else "away"
+    told = next(iter(found)) if len(found) == 1 else None if found else _by_his_name(player, claim, other, known)
+    if told is not None and told in known.members.get(other, frozenset()) | known.seen.get(other, frozenset()):
+        return Placed(side, other, told, "moved")
+    mine = known.members.get(own, frozenset())
+    if not mine.isdisjoint(found) or (not found and _by_his_name(player, claim, own, known) in mine):
+        return None
+    return Placed(side, other, None, "rival")
+
+
 def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed:
     """Where the fact of an item goes and who its player is (pure): see the module's docstring. ``side`` is the item's own («home» or
     «away»); ``claim`` is its sentence."""
@@ -396,6 +452,8 @@ def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed
     if _of_several(player, (known.wider or known.catalogue).players):
         return Placed(side, own, None, "several")
     found = _found(player, claim, known.catalogue)
+    if only_as_the_rival(claim, own, known.catalogue) and (elsewhere := _of_the_other(player, claim, found, own, known)) is not None:
+        return elsewhere
     if len(found) != 1:
         told = None if found else _seen(player, claim, own, known)
         if told is not None:
@@ -421,5 +479,25 @@ def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed
     return Placed("away" if side == "home" else "home", other, pid, "moved")
 
 
-__all__ = ["ABOUT_A_PLAYER", "LAST_LISTS", "LISTS", "MIN_ALONE", "MIN_SPELT", "NAMES_SQL", "OFTEN", "OUTCOMES", "REPORTS", "SEEN_SQL", "SHARE", "SQUADS_SQL", "SUFFIXES", "TOLD", "How", "Placed", "Squads",
-           "load", "may_be", "one_letter", "place", "squads"]
+TEAMS_SQL: Final = """
+SELECT f.id, f.home_team_id, th.name AS home, f.away_team_id, ta.name AS away
+  FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id WHERE f.id = ANY(%(fixtures)s)
+"""
+
+
+def of_the_rival(conn: psycopg.Connection[Any], rows: Iterable[Mapping[str, Any]]) -> frozenset[int]:
+    """IA-646: of the facts already stored (rows of ``ai.evidence`` with ``id``, ``fixture_id``, ``team_id``, ``kind``, ``origin``, ``subject_type``, ``claim`` and
+    ``attributes``), the ones about a player nobody told that are under the team their own sentence is against. What a fact says never changes (the guard of the
+    table), so they are set aside and the ones of the other team stay. Reads the names of the two teams, and only when there is something to ask."""
+    asked = [r for r in rows if r["origin"] == "web" and r.get("subject_type") is None and r["kind"] in ABOUT_A_PLAYER and r["fixture_id"] is not None and r["team_id"] is not None
+             and r.get("claim") and (r["attributes"] or {}).get("player_name") and (r["attributes"] or {}).get("squad_player_id") is None]
+    if not asked:
+        return frozenset()
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(TEAMS_SQL, {"fixtures": sorted({int(r["fixture_id"]) for r in asked})})
+        teams = {int(f["id"]): squads((int(f["home_team_id"]), str(f["home"])), (int(f["away_team_id"]), str(f["away"])), []).catalogue for f in cur.fetchall()}
+    return frozenset(int(r["id"]) for r in asked if int(r["fixture_id"]) in teams and only_as_the_rival(str(r["claim"]), int(r["team_id"]), teams[int(r["fixture_id"])]))
+
+
+__all__ = ["ABOUT_A_PLAYER", "AGAINST", "LAST_LISTS", "LISTS", "MIN_ALONE", "MIN_SPELT", "NAMES_SQL", "OFTEN", "OUTCOMES", "REPORTS", "SEEN_SQL", "SHARE", "SQUADS_SQL", "SUFFIXES", "TOLD", "How", "Placed", "Squads",
+           "load", "may_be", "of_the_rival", "one_letter", "only_as_the_rival", "place", "squads"]
