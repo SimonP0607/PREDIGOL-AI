@@ -54,7 +54,7 @@ alert_set() {
 }
 
 # What happened once and is over: nobody "solves" that somebody came in. They are closed after their hour in the register, and that is no message.
-_A_ONCE=" ssh.login auth.newdevice auth.privileged auth.locked "
+_A_ONCE=" ssh.login auth.newdevice auth.privileged auth.locked group.admin "
 
 some() { if (( $1 == 1 )); then echo "$1 $2"; else echo "$1 $3"; fi; }   # some 3 partido partidos
 _sev_word() { case "$1" in SEV1) echo Grave ;; SEV2) echo Importante ;; *) echo Menor ;; esac; }
@@ -77,9 +77,9 @@ alert_over() {  # <text> <minutes> <key> <incident> [note]: what happened, witho
 # One message to the channel: <its severity, or nothing> <its key> <the message>. 0 = it reached Telegram (or ALERTS_DRY_RUN printed it), 1 = it did not.
 _alert_send() {
   if [[ "${ALERTS_DRY_RUN:-0}" == 1 ]]; then echo "WOULD SEND: ${3//$'\n'/ · }"; return 0; fi
-  # The page down, somebody strange in the server, the disk at the end; and somebody in the owner's account, who at three in the morning is not him: at any hour.
-  # The others wait for the morning (OPS-039).
-  local LOUD=""; [[ "$1" != SEV1 && "$1 $2" != SEV?" auth."@(newdevice|privileged) ]] || LOUD=1
+  # The page down, somebody strange in the server, the disk at the end; and somebody in the owner's account or new among those who run his group (SEG-047), who at three in the
+  # morning is not his doing: at any hour. The others wait for the morning (OPS-039).
+  local LOUD=""; [[ "$1" != SEV1 && "$1 $2" != SEV?" "@(auth.newdevice|auth.privileged|group.admin) ]] || LOUD=1
   if declare -F notify_ok > /dev/null; then notify_ok "$3"; else notify "$3"; fi
 }
 
