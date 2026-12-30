@@ -101,8 +101,11 @@ verdict "$RUNNING_PROCS" "0" "processes of a deploy, a backup, a restore test, a
 # the F14 template's lockwatch.sh, a read-only session that samples the locks every 3 seconds and writes its own log (the security plan's sec-s3 runs one for
 # 50 minutes after its deploy). Everything else named ia-*, and every other unit of the other plans (their chains, their steps), still counts.
 RUNNING_UNITS=$(systemctl list-units --no-legend --plain --state=running 's0-*' 'sec-*' 'ux*' 'ia-*' 'f11-*' 2> /dev/null |
-  awk -v ignore=" ${IGNORE_UNITS:-} " 'NF > 0 && index(ignore, " " $1 " ") == 0 && $1 !~ /^ia-p[0-9]+-(followups|lockwatch)\.service$/ && $1 !~ /^[a-z0-9]+(-[a-z0-9]+)*-lockwatch\.service$/ { n++ } END { print n + 0 }')
-verdict "$RUNNING_UNITS" "0" "detached units of the plans (s0-, sec-, ux, ia-, f11-) running"
+  awk -v ignore=" ${IGNORE_UNITS:-} " 'NF > 0 && index(ignore, " " $1 " ") == 0 && $1 !~ /^ia-p[0-9]+-(followups|lockwatch)\.service$/ && $1 !~ /^[a-z0-9]+(-[a-z0-9]+)*-lockwatch\.service$/ { print $1 }')
+# By their names, and since when. A release waits for them for hours if it must (CI-029), and how many they are does not say whom to ask: on 30-dic-2026 two of them were
+# waiting for the very release that waited for them (OPS-046). One that only waits for a release has another name.
+for unit in $RUNNING_UNITS; do echo "running: $unit, since $(systemctl show -p ActiveEnterTimestamp --value "$unit" 2> /dev/null)"; done
+verdict "$(wc -w <<< "$RUNNING_UNITS")" "0" "detached units of the plans (s0-, sec-, ux, ia-, f11-) running"
 section "is the server quiet (the checks step_deploy.sh makes and refuses on; no hour of the day is among them: the owner dropped the deployment window on 26-oct-2026)"
 if [ -f "$D/quiet.sh" ]; then
   # shellcheck source=/dev/null
