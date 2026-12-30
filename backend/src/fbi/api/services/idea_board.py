@@ -42,6 +42,7 @@ from fbi.picks.ideas import answers, words
 from fbi.picks.ideas.catalogue import BY_NAME, COUNTS_VERSION, FRONT, VERSION
 from fbi.picks.ideas.prices import least_odds
 from fbi.picks.ideas.words import Pair
+from fbi.userdata.records import GroupStats, counted
 
 Q6: Final = Decimal("0.000001")
 TOP_WINDOW: Final = timedelta(hours=24)
@@ -243,6 +244,18 @@ def day_set(conn: Conn, day: date, *, moment: datetime) -> DailySet | None:
     return DailySet(id=FIRST_ID + day.toordinal(), day=day, timezone=str(DAY_TZ), source="evaluation", rule_version=VERSION, status=status, items=items)
 
 
+def record(conn: Conn, *, since: datetime, until: datetime) -> GroupStats:
+    """How the picks of the day of a stretch of time ended (IA-648): what «Cómo vas» puts beside the owner's own."""
+    return counted(fetch_all(conn, RECORD_SQL, {"since": since, "until": until, "from": since - timedelta(days=1), "to": until + timedelta(days=1), "front": FRONT,
+                                                "version": VERSION, "zone": str(DAY_TZ)}))
+
+
+def day_open(conn: Conn, day: date, *, moment: datetime) -> bool:
+    """Whether a day still has one of its picks to finish or settle (IA-648): what Inicio asks of the day before (plan Inicio, P4)."""
+    found = day_set(conn, day, moment=moment)
+    return found is not None and any(i.status == "PENDING" for i in found.items)
+
+
 def _item(i: int, r: Row, now_: Any, match: Any) -> DailyItem:
     page = _dec(r["p_page"])
     named = {**r, "home_name": match.home.name, "away_name": match.away.name}
@@ -264,6 +277,18 @@ SELECT p.id AS pick_id, p.fixture_id, p.idea, p.market_key, p.selection, p.line,
  WHERE p.id = %(pick)s AND p.scope = 'pick' AND e.event IN ('publicado', 'confirmado')
 """
 """One pick while it stands; of a match that has started, if it stood when it did."""
+RECORD_SQL: Final = """
+SELECT x.status, x.profit FROM (
+    SELECT coalesce(upper(pr.status), 'PENDING') AS status, pr.profit_units AS profit, f.kickoff_at,
+           row_number() OVER (PARTITION BY (f.kickoff_at AT TIME ZONE %(zone)s)::date ORDER BY p.strength DESC, f.kickoff_at, p.id) AS n
+      FROM intel.idea_picks p JOIN core.fixtures f ON f.id = p.fixture_id
+      JOIN LATERAL (SELECT x.event FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.at < f.kickoff_at ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true
+      LEFT JOIN LATERAL (SELECT x.status, x.profit_units FROM intel.idea_pick_results x WHERE x.pick_id = p.id ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) pr ON true
+     WHERE p.scope = 'pick' AND p.version = %(version)s AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(from)s AND f.kickoff_at < %(to)s) x
+ WHERE x.n <= %(front)s AND x.kickoff_at >= %(since)s AND x.kickoff_at < %(until)s
+"""
+"""The picks of each day - the same five of ``DAY_SQL`` - whose match falls in a stretch of time: a day of Bogotá is ranked whole, whatever the hour the stretch cuts it at."""
+
 DAY_SQL: Final = """
 SELECT p.id AS pick_id, p.fixture_id, p.market_key, p.selection, p.line, p.known_at, p.odds, p.bookmaker, p.price_at, p.p_page, p.p_houses, p.content,
        th.is_national AS home_is_national, pr.status AS result, pr.profit_units, pr.settled_at, {cols}
