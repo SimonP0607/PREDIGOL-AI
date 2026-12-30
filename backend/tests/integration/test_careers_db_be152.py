@@ -130,6 +130,33 @@ async def test_a_run_asks_the_clubs_page_by_page_and_keeps_only_our_players(queu
     assert careers.seed(queue, at=NOW + timedelta(days=2)) == 0, "asked, and the source did not have him: not again"
 
 
+async def test_a_page_with_a_figure_that_cannot_be_is_kept(queue: psycopg.Connection, tmp_path: Path) -> None:
+    """BE-157: the table refuses a minute below 0, and the page of twenty went with it."""
+    odd = stat(CLUB, 140, 2016, 1)
+    odd["games"]["minutes"] = -13
+    careers.seed(queue, at=NOW)
+    page = answer([(OURS[0], [odd]), (OURS[1], [stat(CLUB, 140, 2016, 20)])])
+    report = await run_backfill(queue, source(tmp_path, {f"page=1&season=2016&team={CLUB}": page}, []), max_requests=20, daily_budget=60, only=careers.KIND)
+    assert report.failed == 0 and {s for *_, s in units(queue)} == {"done"}
+    assert queue.execute("SELECT provider_player_id, appearances, minutes FROM core.player_career_stats WHERE provider_team_id = %s ORDER BY 1", (CLUB,)).fetchall() == [
+        (OURS[0], 1, None), (OURS[1], 20, 1800)]
+
+
+def test_what_failed_waits_again_a_day_later_when_nothing_else_does(queue: psycopg.Connection) -> None:
+    """BE-157: what stopped it may have been ours."""
+    added = careers.seed(queue, at=NOW)
+    first = queue.execute("SELECT min(id) FROM raw.backfill_tasks WHERE kind = 'player_careers'").fetchone()
+    assert added > 1 and first is not None
+    queue.execute("UPDATE raw.backfill_tasks SET status = 'failed', attempts = 3, updated_at = %s WHERE id = %s", (NOW, first[0]))
+    queue.commit()
+    assert careers.seed(queue, at=NOW + timedelta(days=2)) == 0, "the others wait"
+    queue.execute("DELETE FROM raw.backfill_tasks WHERE kind = 'player_careers' AND id <> %s", (first[0],))
+    queue.commit()
+    assert careers.seed(queue, at=NOW + timedelta(hours=1)) == 0, "it failed an hour ago"
+    assert careers.seed(queue, at=NOW + timedelta(days=1, minutes=1)) >= 1
+    assert queue.execute("SELECT status, attempts FROM raw.backfill_tasks WHERE id = %s", (first[0],)).fetchone() == ("pending", 0)
+
+
 async def test_it_leaves_the_last_requests_of_the_day(queue: psycopg.Connection, tmp_path: Path) -> None:
     careers.seed(queue, at=NOW)
     asked: list[str] = []

@@ -14,6 +14,7 @@ in play stop at 3,000 and the prices at 6,000, so they never notice it.
 
 WHAT IT KEEPS (``core.player_career_stats``). One row per player, season, club and competition, only of the players whose career we know - a club's page brings the other
 ones too, which stay in the stored answer - and only where he played: a season on the bench says nothing. What the weekly sweep already has is not written twice.
+A figure that cannot be (13 minutes less than none, three times in 47,710 answers) is not recorded: the table refuses it, and with it went the page of the other 19 (BE-157).
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import os
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 import psycopg
@@ -44,6 +45,9 @@ FLOOR: Final = 15_000
 """Requests of the day's own budget it never touches."""
 BATCH: Final = 5_000
 FIGURES: Final[tuple[str, ...]] = ("appearances", "lineups", "minutes", "goals", "assists", "yellow_cards", "red_cards", "penalties_scored", "goals_conceded", "saves", "rating")
+RATING_MAX: Final = 10
+AGAIN_AFTER: Final = timedelta(days=1)
+"""A unit that failed three times is asked once more when nothing else waits and this long has passed: what stopped it may have been ours, and a release since then."""
 
 
 def enabled() -> bool:
@@ -122,20 +126,31 @@ def units_of(missing: Iterable[tuple[int, int, int, bool]], *, newest: int) -> l
     return sorted(found, key=lambda u: (u.priority, u.team is None, u.team or 0, u.player or 0))
 
 
+AGAIN_SQL: Final = """
+UPDATE raw.backfill_tasks SET status = 'pending', attempts = 0, started_at = NULL, updated_at = %(at)s
+ WHERE kind = %(kind)s AND status = 'failed' AND updated_at < %(before)s
+"""
+
+
 def seed(conn: psycopg.Connection[Any], *, at: datetime) -> int:
-    """Put in the queue what is missing and nobody asked for. Nothing while some of it still waits, or when a unit was already added today: reading what is missing takes
-    some four seconds. Returns the units added."""
+    """Put in the queue what is missing and nobody asked for, and what failed more than a day ago. Nothing while some of it still waits, or when a unit was already added
+    today: reading what is missing takes some four seconds. Returns the units added."""
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute("SELECT count(*) FILTER (WHERE status IN ('pending', 'running')), max(created_at) FROM raw.backfill_tasks WHERE kind = %s", (KIND,))
         waiting, newest = cur.fetchone() or (0, None)
-        if waiting or (newest is not None and newest.date() == at.date()):
+        if waiting:
             conn.commit()
             return 0
+        cur.execute(AGAIN_SQL, {"kind": KIND, "at": at, "before": at - AGAIN_AFTER})
+        again = max(cur.rowcount, 0)
+        if newest is not None and newest.date() == at.date():
+            conn.commit()
+            return again
         cur.execute("SET LOCAL statement_timeout = '120s'")
         newest_season = last_finished(at)
         cur.execute(MISSING_SQL, {"oldest": OLDEST, "last": newest_season, "kind": KIND})
         units = units_of(((int(a), int(b), int(c), bool(d)) for a, b, c, d in cur.fetchall()), newest=newest_season)
-        added = 0
+        added = again
         for start in range(0, len(units), BATCH):
             part = units[start:start + BATCH]
             cur.execute(
@@ -163,13 +178,20 @@ ON CONFLICT (provider_player_id, season, provider_team_id, provider_league_id) D
 """
 
 
+def _figure(name: str, value: Any) -> Any:
+    """What the source says, or None when it cannot be: nobody plays -13 minutes, and no mark is over 10. A mark of 0 is none given."""
+    if value is None or value < 0 or (name == "rating" and not 0 < value <= RATING_MAX):
+        return None
+    return value
+
+
 def rows_of(body: Mapping[str, Any]) -> dict[tuple[int, int, int, int], tuple[Any, ...]]:
-    """(player, season, club, competition) -> his figures, of an answer of ``/players``: where he played. A mark of 0 is none given. Pure."""
+    """(player, season, club, competition) -> his figures, of an answer of ``/players``: where he played. Pure."""
     out: dict[tuple[int, int, int, int], tuple[Any, ...]] = {}
     for keys, values in player_season_rows(body):
-        if not any(values[c] for c in ("appearances", "lineups", "minutes")):
+        figures = {c: _figure(c, values[c]) for c in FIGURES}
+        if not any(figures[c] for c in ("appearances", "lineups", "minutes")):
             continue
-        figures = {c: values[c] for c in FIGURES} | {"rating": values["rating"] or None}
         out[keys["provider_player_id"], keys["season"], keys["provider_team_id"], keys["provider_league_id"]] = tuple(figures[c] for c in FIGURES)
     return out
 
