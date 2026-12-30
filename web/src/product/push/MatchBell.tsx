@@ -224,34 +224,35 @@ export function MatchBell({
                     {t("push.bell.goalsHelp")}
                   </span>
                 </p>
-              ) : null}
-              <fieldset hidden={playing} aria-describedby={`${groupId}-night`}>
-                <legend className="sr-only">{t("push.bell.choose")}</legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {MINUTES.map((m) => (
-                    <label
-                      key={m}
-                      className={cn(
-                        "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
-                        minutes === m
-                          ? "border-primary/60 bg-primary/12 text-primary"
-                          : "border-border-strong hover:bg-elevated",
-                      )}
-                      data-testid={`match-bell-${m}`}
-                    >
-                      <input
-                        type="radio"
-                        name={groupId}
-                        value={m}
-                        checked={minutes === m}
-                        onChange={() => setMinutes(m)}
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                      />
-                      {t(`push.bell.choice.${m}`)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              ) : (
+                <fieldset aria-describedby={`${groupId}-night`}>
+                  <legend className="sr-only">{t("push.bell.choose")}</legend>
+                  <div className="grid grid-cols-3 gap-2">
+                    {MINUTES.map((m) => (
+                      <label
+                        key={m}
+                        className={cn(
+                          "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
+                          minutes === m
+                            ? "border-primary/60 bg-primary/12 text-primary"
+                            : "border-border-strong hover:bg-elevated",
+                        )}
+                        data-testid={`match-bell-${m}`}
+                      >
+                        <input
+                          type="radio"
+                          name={groupId}
+                          value={m}
+                          checked={minutes === m}
+                          onChange={() => setMinutes(m)}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                        />
+                        {t(`push.bell.choice.${m}`)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               {knowsGoals && !playing ? (
                 <div className="border-t border-border pt-1.5">
                   <SwitchRow
@@ -294,7 +295,7 @@ export function MatchBell({
                 {t("push.bell.remove")}
               </button>
             ) : null}
-            {cannot ? null : (
+            {cannot || (playing && on) ? null : (
               <button
                 type="button"
                 onClick={() => (receives ? void ring() : enableAndRing())}
