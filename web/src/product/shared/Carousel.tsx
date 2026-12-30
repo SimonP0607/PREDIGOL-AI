@@ -4,7 +4,9 @@
  * the focus; «2 de 5» and a dot for each slide say where the reader is. It never advances by itself.
  *
  * How many slides are in view follows the width of the CONTAINER, not the screen's: one under 40 rem, two from there, three
- * from 64 rem. The slides are the caller's cards; the carousel adds nothing to them.
+ * from 64 rem - and never more places than slides: two share the row and one does not leave two thirds of it empty (UX-584). With all of
+ * them in view there is nothing to slide, and the counter, the dots and the arrows are not drawn. The slides are the caller's cards; the
+ * carousel adds nothing to them.
  *
  * The strip is `relative` (UX-278): an `overflow` box clips only the descendants it is the containing block of, so without
  * it the cards' absolutely placed parts (the probability bars, `sr-only` text) of the slides still to scroll to stuck out of
@@ -17,6 +19,18 @@ import { t } from "@/lib/i18n";
 import { moveOfKey, targetSlide, visibleSlides, type CarouselMove } from "./carouselModel";
 
 const DOTS_UP_TO = 8;
+
+const HALF = "@[40rem]:basis-[calc((100%-0.75rem)/2)]";
+/** A slide's width where several fit, by how many there are. */
+const basisOf = (count: number): string =>
+  count === 1
+    ? "@[64rem]:max-w-[40rem]"
+    : count === 2
+      ? HALF
+      : cn(HALF, "@[64rem]:basis-[calc((100%-1.5rem)/3)]");
+/** Where every slide is in view. */
+const allInView = (count: number): string | null =>
+  count === 2 ? "@[40rem]:hidden" : count === 3 ? "@[64rem]:hidden" : null;
 
 export function Carousel({
   label,
@@ -97,7 +111,12 @@ export function Carousel({
   return (
     <div className={cn("@container min-w-0 space-y-2", className)} data-testid="carousel">
       {several ? (
-        <div className="flex items-center justify-between gap-3">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3",
+            single ? null : allInView(count),
+          )}
+        >
           <p
             className="numeric text-caption font-medium text-muted-foreground"
             aria-live="polite"
@@ -183,11 +202,7 @@ export function Carousel({
             aria-roledescription={t("match.carousel.slide")}
             aria-label={slideLabel(i + 1, count)}
             data-testid="carousel-slide"
-            className={cn(
-              "min-w-0 shrink-0 basis-full snap-start",
-              !single &&
-                "@[40rem]:basis-[calc((100%-0.75rem)/2)] @[64rem]:basis-[calc((100%-1.5rem)/3)]",
-            )}
+            className={cn("min-w-0 shrink-0 basis-full snap-start", single ? null : basisOf(count))}
           >
             {slide}
           </div>
