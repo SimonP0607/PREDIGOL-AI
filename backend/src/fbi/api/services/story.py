@@ -26,7 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
@@ -359,11 +359,11 @@ def _richness(side: str, facts: Sequence[Fact], news: Sequence[NewsKey]) -> int:
     return points
 
 
-def _risky(facts: Sequence[Fact], news: Sequence[NewsKey]) -> bool:
+def risky(facts: Sequence[Fact], statuses: Iterable[str]) -> bool:
     """Whether the facts give something to say about what could go wrong: an absence, a side without a win in a while, or news
-    that is a rumour, a contradiction or only probable."""
+    that is a rumour, a contradiction or only probable (``statuses``: the ones of the news)."""
     return (any(f.code in ("absence", "streak_winless") for f in facts)
-            or any(n.status in ("RUMOR", "CONTRADICTORY", "PROBABLE") for n in news))
+            or any(s in ("RUMOR", "CONTRADICTORY", "PROBABLE") for s in statuses))
 
 
 RANK_CODE: Final = "table_rank"
@@ -1438,7 +1438,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
             caps[s] = SIDE_BASE + min(SIDE_MAX - SIDE_BASE, richness[s])
         if any(f.code == "h2h_meeting" for f in facts):
             caps["h2h"] = H2H_CAP
-        if _risky(facts, news):
+        if risky(facts, (n.status for n in news)):
             caps["risks"] = RISKS_CAP
     order = {s: i for i, s in enumerate(SECTIONS)}
     ordered = {s: caps[s] for s in sorted(caps, key=lambda k: order[k])}

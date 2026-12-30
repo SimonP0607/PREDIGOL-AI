@@ -97,12 +97,15 @@ def test_a_match_that_fails_is_told_and_left_and_the_rest_waits_when_the_time_is
 
 
 def with_the_squads(ids: dict[str, int]) -> dict[str, Any]:
-    """The chronicle once Tom Heaton, in doubt until then, is on the bench."""
+    """The chronicle once Tom Heaton, in doubt until then, is on the bench - and Mohamed Salah is not: the news that had him in doubt is over (IA-654), and so is the
+    rumour of who keeps goal."""
     said = answer(ids)
     for lang, line in (("es", "Lisandro Martínez, titular habitual, es baja por una lesión en el isquiotibial."),
                        ("en", "Lisandro Martínez, a regular starter, is out with a hamstring injury.")):
         said[lang]["home"][1] = S(line, "P:absences.home.1")
-        said[lang]["risks"] = said[lang]["risks"][:1]
+        said[lang]["away"] = [s for s in said[lang]["away"] if f"E:{ids['doubt']}" not in s["refs"]]
+        said[lang]["risks"] = [S("El Manchester United no podrá contar con Lisandro Martínez." if lang == "es" else "Manchester United will be without Lisandro Martínez.",
+                                 "P:absences.home.1")]
     return said
 
 
@@ -125,6 +128,7 @@ def test_the_chronicle_is_written_again_in_the_same_run_without_waiting_two_hour
     report = run(db, model, later=2 * ten + timedelta(minutes=1))
     assert (report.counts["packets_brought_up"], report.counts["ok"], report.counts["errors"]) == (1, 1, 0), report.counts
     assert "Tom Heaton" in model.asked[0].user and "Tom Heaton" not in model.asked[1].user
+    assert f"E:{ids['doubt']}" in model.asked[0].user and f"E:{ids['doubt']}" not in model.asked[1].user and f"E:{ids['injury']}" in model.asked[1].user
     again = run(db, model, later=3 * ten + timedelta(minutes=1))
     assert (again.counts["packets_brought_up"], again.counts["due"], again.counts["ok"], len(model.asked)) == (0, 0, 0, 2), "once: the chronicle is from after them now"
 

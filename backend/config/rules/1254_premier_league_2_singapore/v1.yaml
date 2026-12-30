@@ -7,8 +7,7 @@ league_id: 1254
 competition: Premier League 2
 country: Singapore
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -31,7 +30,7 @@ tournaments:
       - key: league
         name: League
         format: league
-        rounds: ["Regular Season - *"]
+        rounds: ["Regular Season - *", "Regular season", "Regular season - *"]
         teams: 8
         schedule: other
         matches_per_team: 21
@@ -50,7 +49,7 @@ tournaments:
           note: "Rule 6.9 sends clubs level on points to rule 7, which does not set the table during the season apart from the final one, nor says whether the head-to-head is run again among clubs still level."
         zones:
           - {kind: champion, from: 1, to: 1, note: "rules 6.8 and 9.1"}
-        note: "Rule 6.5: every club plays the others three times, in SPL2 as in the SPL. Eight sides by rule 1.1, seven clubs and the Young Lions. Label expected, not yet used by the provider."
+        note: "Rule 6.5: every club plays the others three times, in SPL2 as in the SPL. Eight sides by rule 1.1, seven clubs and the Young Lions."
 gaps:
   - topic: format
     reason: "Rule 1.1 counts the sides of the League as a whole; no rule lists those of SPL2, and rules 6.5-6.6 let the FAS change the number of clubs and of matches. The FAS page with the SPL2 fixtures could not be read: check the 8 sides and the 21 matches with the provider's."

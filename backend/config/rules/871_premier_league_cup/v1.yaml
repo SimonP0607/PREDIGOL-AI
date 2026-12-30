@@ -9,8 +9,7 @@ league_id: 871
 competition: Premier League Cup
 country: England
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: The Football Association Premier League Limited
@@ -31,7 +30,7 @@ tournaments:
       - key: group_stage
         name: Group Stage
         format: groups
-        rounds: ["Group Stage - *", "Group ? - *"]
+        rounds: ["Group Stage - *", "Group Stage", "Group ? - *"]
         teams: 40
         groups: 10
         group_size: 4
@@ -45,7 +44,7 @@ tournaments:
           - {kind: next_phase, from: 1, to: 1, per_group: true, target: Round of 16}
           - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: Round of 16, note: "only the six best runners-up of the ten groups"}
           - {kind: eliminated, from: 3, to: 4, per_group: true}
-        note: "Each club plays the other three at home and away: 120 matches, 14 August to 7 December 2026. Labels expected: with the matchday or with the letter of the group."
+        note: "Each club plays the other three at home and away: 120 matches, 14 August to 7 December 2026."
       - key: round_of_16
         name: Round of 16
         format: knockout

@@ -1,9 +1,8 @@
 # Subway Players Cup, until 2025/26 the Subway Women's League Cup (provider league 697, named "WSL Cup" there), season 2026/27 (provider
 # season key 2026). Read: WSL Football's own pages on this edition (format, league-phase fixtures, final table, knock-out fixtures) and the
 # part of its 26/27 Competition Rules that the page reader gives. Parameters only; the text is not reproduced.
-# The rules of this cup are Appendix 1 of those Competition Rules («Cup Rules», handbook pp. 95-98): the reader stops both PDFs before it
-# (120,000 characters). So the order of clubs level on points after goal difference and what settles a level knock-out match are in gaps:
-# nothing is assumed.
+# The rules of this cup are Appendix 1 of those Competition Rules («Cup Rules», handbook pp. 95-98), read whole on 28-dec-2026. They leave one
+# thing unsaid, in gaps: what the «Tiebreaker Rules» of clubs level on points are.
 # One table of 23 clubs, six matches each inside a northern and a southern section; the first eight go on. A match level after 90 minutes
 # is followed by penalties: 2 points for the winner and 1 for the loser (`points.shootout`).
 schema: competition-rules/1
@@ -11,8 +10,7 @@ league_id: 697
 competition: WSL Cup
 country: England
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0, shootout: 1}
 sources:
@@ -45,8 +43,8 @@ sources:
     title: WSL Football Regulations 2026/27, Section C, Competition Rules
     url: https://images.wslfootball.com/image/private/fl_attachment/prd/ocwkubi5jt7bl1gsgzzu.pdf
     checked_at: 2026-12-28
-    applies_to: season 2026/27 (read up to rule 12.4; Appendix 1, the rules of this cup, was not reached)
-    articles: rules 1.7, 1.7.3, 8.8.1, 12.1-12.3
+    applies_to: season 2026/27, with Appendix 1, the rules of this cup
+    articles: "rules 1.7, 1.7.3, 8.8.1, 12.1-12.3; Appendix 1, Cup Rules 1.1-1.4, 2.3.1, 5.1-5.17"
 tournaments:
   - key: cup
     name: Subway Players Cup 2026/27
@@ -61,13 +59,13 @@ tournaments:
         matches_per_team: 6
         ranking:
           tiebreakers:
-            - {criterion: goal_difference, note: "the order of WSL Football's own final table, not a written rule of this cup"}
-            - {criterion: official_decision, note: "what comes after goal difference is in Appendix 1, not read"}
-          note: "In the final table (17 December 2026) six runs of clubs level on points stand by goal difference, and no two of them share both: nothing after it was needed."
+            - {criterion: goal_difference, note: "the order of WSL Football's own final table: see gaps"}
+            - {criterion: lots, note: "Cup Rule 5.8, once the Tiebreaker Rules leave them equal"}
+          note: "Cup Rules 5.7-5.8. In the final table (17 December 2026) six runs of clubs level on points stand by goal difference, and no two of them share both: nothing after it was needed."
         zones:
           - {kind: next_phase, from: 1, to: 8, target: quarter-finals}
           - {kind: eliminated, from: 9, to: 23}
-        note: "Three home and three away matches inside the club's section; one table for the two. 69 matches, September to December 2026. Labels expected: the provider may use any of the four."
+        note: "Three home and three away matches inside the club's section; one table for the two. 69 matches, September to December 2026."
       - key: quarter_finals
         name: Quarter-finals
         format: knockout
@@ -78,9 +76,9 @@ tournaments:
           legs: 1
           pairing: by_rank
           home: higher_seed
-          level: []
+          level: [penalties]
           seeding: "1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th of the league phase; in WSL Football's fixtures the four better placed clubs are at their own grounds"
-        note: "One match, 13 January 2027. What settles a level match is not on any page read: see gaps. Label expected, not seen yet."
+        note: "One match, 13 January 2027. Cup Rule 5.11: penalties straight after 90 minutes, no extra time."
       - key: semi_finals
         name: Semi-finals
         format: knockout
@@ -90,10 +88,10 @@ tournaments:
         knockout:
           legs: 1
           pairing: bracket
-          home: higher_seed
-          level: []
-          seeding: "Winner of 1st/8th v winner of 3rd/6th, and winner of 2nd/7th v winner of 4th/5th; at the club better placed in the league phase"
-        note: "One match, 10 and 11 February 2027. What settles a level match is not on any page read: see gaps. Label expected, not seen yet."
+          home: fixed
+          level: [penalties]
+          seeding: "Cup Rules 5.14-5.15: winner of 1st/8th v winner of 3rd/6th, and winner of 2nd/7th v winner of 4th/5th; the winners of 1st/8th and of 2nd/7th are at home, whatever their place"
+        note: "One match, 10 and 11 February 2027. Cup Rule 5.11: penalties straight after 90 minutes, no extra time. Label expected, not seen yet."
       - key: final
         name: Final
         format: knockout
@@ -103,14 +101,12 @@ tournaments:
         knockout:
           legs: 1
           home: neutral
-          level: []
+          level: [penalties]
           seeding: "The two semi-final winners, at the Gtech Community Stadium of Brentford, chosen by WSL Football"
-        note: "One match, 14 March 2027. What settles a level match is not on any page read: see gaps. Label expected, not seen yet."
+        note: "One match, 14 March 2027. Cup Rule 5.11: penalties straight after 90 minutes, no extra time. Label expected, not seen yet."
 gaps:
-  - topic: playoff
-    reason: "What settles a level quarter-final, semi-final or final is in Appendix 1 of the Competition Rules, not reached by the page reader, and no page of WSL Football says it. The handbook defines an extra time and penalties procedure for knock-out matches (section A, pp. 47-48) and rule 8.8.1 applies it to the play-offs of the leagues: nothing read applies it to this cup."
   - topic: tiebreak
-    reason: "The order of clubs level on points is in Appendix 1, not read. Goal difference is the order of the official final table. For the two leagues rule 12.3 gives goal difference, goals scored, wins, head-to-head and a deciding match; nothing read extends it to this cup."
+    reason: "Cup Rule 5.7 sends clubs level on points to «the Tiebreaker Rules», which the text of the Competition Rules read does not define; 5.8 ends in lots. Goal difference is the order of the official final table. For the two leagues rule 12.3 gives goal difference, goals scored, wins, head-to-head and a deciding match."
   - topic: continental
     reason: "Nothing read gives the winner a place in a UEFA competition; none is coded."
   - topic: format

@@ -1,0 +1,74 @@
+# Japan Football League (provider league 497), season 2026/27 (provider season key 2026), the 28th JFL. The league's own page of its competition system, and
+# its notice of 11 December 2026 that takes relegation away with the season under way. The way up to the J3 is of the J.League's rules. Parameters only.
+schema: competition-rules/1
+league_id: 497
+competition: Japan Football League
+country: Japan
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Japan Football League (JFL)
+    title: Competition system of the 28th Japan Football League (大会方式)
+    url: https://www.jfl.or.jp/jfl-pc/view/s.php?a=2589
+    checked_at: 2026-12-29
+    applies_to: season 2026/27 (2026-08-29 to 2027-05-23)
+    articles: format, points, final ranking, exchange with the regional leagues
+  - publisher: Japan Football League (JFL)
+    title: Change of the exchange system at the end of the 28th JFL
+    url: https://www.jfl.or.jp/jfl-pc/view/s.php?a=2678
+    published: 2026-12-11
+    checked_at: 2026-12-29
+    applies_to: season 2026/27 (no relegation; 18 clubs in 2027/28)
+  - publisher: Japan Professional Football League (J.League)
+    title: J.League Rules (Jリーグ規約)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf
+    checked_at: 2026-12-21
+    applies_to: in force for 2026/27 (exchange between the J3 and the JFL)
+    articles: art. 20-2
+    edition: last amended 2026-11-24
+    sha256: 94d81938e668cacc25b83a1174709dffa92dc83e50e0c73e6b8a05b35fe9be7a
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 J3-JFL promotion/relegation play-off match regulations
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/j3_jfl_promotion_relegation_playoff_match_regulations.pdf
+    checked_at: 2026-12-21
+    applies_to: J3-JFL play-off 2026/27
+    articles: arts. 2, 3, 7
+    sha256: ba9bb3014d907f5d0f940fdc5a7e158bc8936742c5ce2715cc23c798b668f44a
+tournaments:
+  - key: season
+    name: Japan Football League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "record between the tied clubs, points first"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - wins
+            - {criterion: disciplinary_points, note: "the club with fewer foul points"}
+            - {criterion: playoff, when: decisive, note: "a match to settle the place, only if it is needed"}
+          h2h: {mode: once}
+          note: "The page orders the final table, once every match is played. It does not say whether the record between the tied clubs is computed again for the ones still level; computed once."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: J3 League, note: "J.League Rules art. 20-2: only if its Board approves the club's entry."}
+          - {kind: playoff_place, from: 2, to: 2, conditional: true, target: two-legged J3-JFL play-off, note: "J.League Rules art. 20-2: only if its Board approves the club's entry. First leg at the JFL club."}
+        note: "Label expected. 29 August 2026 to 23 May 2027. No club goes down this season: the 15th and the 16th were to give their places to the regional leagues' top two (notice of 11 December 2026)."
+gaps:
+  - topic: promotion
+    reason: "Which JFL clubs the J.League Board approves for entry is not known yet and is not coded: the places of the 1st and the 2nd are conditional."
+  - topic: tiebreak
+    reason: "The page gives the tie-breakers of the final table only; the order during the season is not fixed there."
+notes:
+  - "In 2027/28 the league has 18 clubs and 34 rounds; how clubs go down from then on is not decided (JFL, 11 December 2026)."
+state: shadow
+pending: "Written from the document before its matches came in (29-dec-2026): compare its rounds and its table with the provider's. The league's own table of 20-dec-2026 (17 rounds) orders its level clubs by goal difference, as here."

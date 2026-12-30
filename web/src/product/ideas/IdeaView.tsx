@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { StatusChip } from "@/product/news/NewsCard";
 import { useNews } from "@/product/news/useNews";
 import { Units } from "@/product/records/Badges";
+import { AgainstNote } from "@/product/shared/AgainstNote";
 import { OddsPill, ProbCompare } from "@/product/shared/Bits";
 import { whole } from "@/product/shared/whole";
 import { Figure, IdeaRow, IdeaState } from "./IdeaParts";
@@ -52,6 +53,7 @@ import {
   ideaOf,
   ideaPick,
   layersOf,
+  listedAs,
   nothingAgainst,
   resultOf,
   said,
@@ -229,6 +231,9 @@ function Head({ pick, studied }: { pick: IdeaPick; studied: boolean }) {
           <h1 className="mt-1 text-heading text-balance" data-testid="idea-selection">
             {selectionOf(pick)}
           </h1>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground" data-testid="idea-listed">
+            {whole(listedAs(pick))}
+          </p>
         </div>
         <div className="shrink-0 text-right">
           <OddsPill odds={selection.odds} size="lg" />
@@ -276,7 +281,6 @@ function Why({ pick }: { pick: IdeaPick }) {
   const lead = sentences(pick, "idea");
   const reasons = sentences(pick, "reason");
   const against = sentences(pick, "against");
-  const clear = nothingAgainst(pick);
   const figure = sentences(pick, "figure");
   const depends = sentences(pick, "depends");
   return (
@@ -291,23 +295,9 @@ function Why({ pick }: { pick: IdeaPick }) {
           </p>
         ) : null}
         {against.length > 0 ? (
-          <div
-            className={cn(
-              "flex items-start gap-3 rounded-xl border px-3.5 py-3",
-              clear ? "border-border bg-elevated/50" : "border-warning/40 bg-warning-soft",
-            )}
-            data-testid="idea-against"
-            data-clear={clear}
-          >
-            {clear ? (
-              <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            ) : (
-              <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-            )}
-            <p className="min-w-0 break-words text-pretty text-sm leading-normal">
-              {whole(against.join(" "))}
-            </p>
-          </div>
+          <AgainstNote clear={nothingAgainst(pick)} testId="idea-against">
+            {whole(against.join(" "))}
+          </AgainstNote>
         ) : null}
         {figure.length > 0 ? (
           <p className="break-words text-pretty text-[0.9375rem] leading-relaxed text-foreground/90">

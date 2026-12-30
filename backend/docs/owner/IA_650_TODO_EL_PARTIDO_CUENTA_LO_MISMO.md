@@ -43,6 +43,34 @@ El 30 de diciembre, a cuatro minutos de empezar Crystal Palace - Bournemouth, su
 
 Ahora la pasada de los picks, cada 15 minutos, empieza por volver a leer los partidos a los que les entró una convocatoria: el pick queda «Confirmado con la alineación oficial» o se retira, y dice quién cambió. La revisión avisa si alguno sigue esperando una que ya salió. Y el criterio de cierre del eje 7 (al menos 95 de cada 100 picks mirados con la alineación) cuenta ahora todos los partidos que la tuvieron 15 minutos antes de empezar: antes dejaba fuera justo los que nadie había vuelto a mirar.
 
+### 4. Las noticias dicen de cada jugador lo mismo que la crónica (IA-654)
+
+Aston Villa - Liverpool, 30 de diciembre, 2:57 p. m. La crónica se volvió a escribir con la convocatoria ya puesta y dijo bien que Van Dijk y Gravenberch no jugaban. Dos párrafos más abajo, con una noticia de la mañana, decía: «Virgil van Dijk es duda e Iraola no lo descarta». La lista de bajas se había leído con la convocatoria, y las noticias no.
+
+Ahora una noticia de quién juega solo entra en la crónica si dice lo mismo que la respuesta única sobre ese jugador:
+
+| Cuándo | Qué noticias quedan |
+|---|---|
+| Con la convocatoria oficial puesta | Que está fuera, de quien no está en ella; que vuelve, de quien sí está. Las dudas, los «se espera que sea titular», las bajas de otro partido y lo que dijo el técnico sobre quién podría jugar ya tienen respuesta en la pestaña de al lado |
+| Antes de ella | De un jugador que se da por fuera, solo que está fuera. De uno en duda, todo lo que se sabe |
+
+La revisión automática lo vigila también: lee las noticias que cita cada crónica y las compara con la lista de bajas y con la convocatoria.
+
+### 5. La convocatoria oficial contesta también a las noticias (IA-655)
+
+En el mismo partido, con el balón ya rodando, la pestaña Noticias seguía diciendo «En duda: Van Dijk, Gravenberch, Gakpo» y «Wirtz probable titular». La alineación oficial, en la pestaña de al lado, dejaba fuera a los tres primeros y traía a Wirtz de titular.
+
+Con la convocatoria puesta, una noticia que ella ya contestó pasa a «Desactualizadas»: una duda, un «se espera que sea titular», una baja de alguien que sí está convocado y lo que el técnico aún no sabía. Se quedan como estaban las bajas de quien no está en ella y las vueltas de quien sí. Pasa en la pestaña Noticias del partido, en Inicio y en la página Noticias, y el pick deja de contarlas. Lo guardado no cambia: se vuelve a leer cada vez.
+
+La revisión automática mira también esa pestaña.
+
+### 6. Un solo nombre para cada jugador y para cada mercado (IA-656)
+
+Dos cosas pequeñas de la misma tarde, vistas en la página:
+
+- La ficha de los dos picks de córners decía «En las casas se llama «CORNERS_OU»: Over», con el nombre que usamos por dentro. La lista de picks daba el del mercado y la ficha del pick, el interno. Ahora las dos dan el mismo, y la página escribe «Más/menos córners» y «Más córners (1X2)».
+- La lista de bajas trae a casi todos con el nombre corto de las alineaciones («N. Sangui»), y a unos pocos con todos sus nombres: «Zak Norton Sturge» en las bajas y «Z. Sturge» en la alineación de al lado. En los últimos 40 días, 17 de 2.834. Ahora el que tiene nombre corto en su ficha sale con él en la crónica, en las bajas y en los picks; el que no lo tiene, como «Ali Al Hamadi», se queda igual.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
@@ -51,5 +79,5 @@ Ahora la pasada de los picks, cada 15 minutos, empieza por volver a leer los par
 ## Lo que no cubre
 
 - Que un texto esté bien contado. La revisión compara datos, no estilo.
-- La pestaña de noticias, más allá de quién juega: una noticia vieja con su fecha no es un error.
+- La pestaña de noticias, más allá de quién juega: una declaración de ayer, con su fecha, no es un error.
 - Un partido a más de 12 horas. Entra en la revisión cuando se acerca.

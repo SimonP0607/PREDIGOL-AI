@@ -26,13 +26,18 @@ WHAT. In this order, for each man listed:
    and for everything else: where it fails in this competition, its word alone is a doubt. On 30 Dec 2026, of 60 days: the bans of England's League One (35 of
    48 held) and the «Inactive» of Turkey (36 of 47). It is counted again every day: nobody keeps a list of leagues.
 
-What is stored does not change: it is read again each time, with what is known by then. Pure but for its three queries, which only read."""
+What is stored does not change: it is read again each time, with what is known by then. Pure but for its queries, which only read.
+
+AND THE NEWS SAY THE SAME (IA-654). Aston Villa - Liverpool again, its chronicle written once the official squads were in: «V. van Dijk por una lesión de rodilla;
+C. Gakpo y R. Gravenberch también están fuera» and, two paragraphs below, «Virgil van Dijk es duda e Iraola no lo descarta». The list had been read with the squad and
+the news had not. ``agrees`` is what a piece of news has to pass to be told beside the list: with the official squad of his team in, that he is out of a man
+who is not in it or that he is back of one who is; and before it, of a man told as out, that he is out."""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
@@ -83,6 +88,10 @@ class Known:
     """The words of the names it gives that nobody could tell whose they are: a man who goes by one of them may be on its list."""
     squad: Mapping[str, frozenset[int]] = field(default_factory=dict)
     """The official squad of each side that has one: the eleven and the bench."""
+    called: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    """The words of the names of each squad (``called``): for a man of the news nobody could tell which of them he is."""
+    teams: Mapping[int, str] = field(default_factory=dict)
+    """Which side each team with an official squad is, by PrediGol's own number of the team."""
     failed: frozenset[Kind] = frozenset()
     """What the record of the list fails in, in the match's competition."""
 
@@ -127,14 +136,15 @@ SELECT CASE e.team_id WHEN f.home_team_id THEN 'home' WHEN f.away_team_id THEN '
    AND e.status IN ('CONFIRMED', 'PROBABLE', 'CONTRADICTORY')
 """
 SQUAD_SQL: Final = """
-SELECT lp.team_side AS side, array_agg(DISTINCT lp.provider_player_id) AS players
-  FROM core.fixture_lineup_players_sided lp
- WHERE lp.fixture_id = %(fixture)s AND lp.source = 'api-football'
+SELECT lp.fixture_id, lp.team_side AS side, CASE lp.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team,
+       array_agg(DISTINCT lp.provider_player_id) AS players, array_agg(DISTINCT lp.player_name) AS names
+  FROM core.fixture_lineup_players_sided lp JOIN core.fixtures f ON f.id = lp.fixture_id
+ WHERE lp.fixture_id = ANY(%(fixtures)s) AND lp.source = 'api-football'
    AND EXISTS (SELECT 1 FROM core.fixture_lineups l
                 WHERE l.fixture_id = lp.fixture_id AND l.source = lp.source AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s)
- GROUP BY 1
+ GROUP BY 1, 2, 3
 """
-"""The official squads of a match, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
+"""The official squads of some matches, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
 RECORD_SQL: Final = """
 WITH m AS MATERIALIZED (
   SELECT f.id, f.kickoff_at, th.provider_team_id AS home, ta.provider_team_id AS away
@@ -180,14 +190,26 @@ def record(conn: psycopg.Connection[Any], season_id: int, *, at: datetime) -> fr
         return failed((r["reason"], int(r["judged"]), int(r["held"])) for r in cur.fetchall())
 
 
+def squads_of(conn: psycopg.Connection[Any], fixtures: Collection[int], *, at: datetime) -> dict[int, Known]:
+    """The matches of ``fixtures`` with an official squad by ``at``, each with what it says and nothing else."""
+    if not fixtures:
+        return {}
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(SQUAD_SQL, {"fixtures": sorted(fixtures), "at": at})
+        found: dict[int, list[Mapping[str, Any]]] = {}
+        for r in cur.fetchall():
+            found.setdefault(int(r["fixture_id"]), []).append(r)
+    return {fid: Known(squad={str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in rows},
+                       called={str(r["side"]): frozenset(w for name in r["names"] for w in called(name)) for r in rows},
+                       teams={int(r["team"]): str(r["side"]) for r in rows}) for fid, rows in found.items()}
+
+
 def known_of(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, failed: frozenset[Kind] = frozenset()) -> Known:
     """What the press and the official squads say of a match by ``at``."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PRESS_SQL, {"fixture": fixture_id, "at": at, "typed": typed_visible(conn)})
         told: list[Mapping[str, Any]] = list(cur.fetchall())
-        cur.execute(SQUAD_SQL, {"fixture": fixture_id, "at": at})
-        squad = {str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in cur.fetchall()}
-    return Known(squad=squad, failed=failed, **press_of(told))
+    return replace(squads_of(conn, (fixture_id,), at=at).get(fixture_id, Known()), failed=failed, **press_of(told))
 
 
 def press_of(told: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
@@ -218,6 +240,65 @@ def press_of(told: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "named": {side: len(men) for side, men in named.items()}, "unplaced": frozenset(unplaced)}
 
 
+def agrees(assertion: str | None, player: int | None, name: str | None, side: str | None, *, known: Known, listed: Mapping[int, Word]) -> bool:
+    """Whether what a piece of news says of who plays goes with the one answer that is given of that man (IA-654). ``assertion``: «out», «doubtful», «available»,
+    «starts» or «info»; None for what nobody holds as true (a rumour, a contradiction). ``listed``: what the list of absences tells of each man (``read``). Pure.
+
+    With the official squad of his team in, two things may still be told: that a man who is not in it is out, and that one who is in it is back. Before it,
+    of a man who is told as out - by the list, or by a confirmed fact when the list does not have him -, only that he is out."""
+    sides = (side,) if side in ("home", "away") else ("home", "away")
+    squads = [known.squad.get(s, frozenset()) for s in sides]
+    named = called(name) & frozenset(w for s in sides for w in known.called.get(s, ()))
+    if any(player in squad for squad in squads) if player is not None else bool(named):
+        return assertion == "available"
+    if all(len(squad) >= WHOLE_LIST for squad in squads):
+        return assertion == "out"
+    out = player is not None and (listed.get(player) == "out" or (player not in listed and player in known.confirmed))
+    return not out or assertion == "out"
+
+
+OF_WHO_PLAYS: Final = re.compile(
+    r"\b(?:(?:in)?disponib\w*|bajas?|dudas?|lesi[oó]n\w*|lesionad\w*|ausen\w*|convoca\w*|alineaci\w*|titular\w*|suplen\w*|banquillo|enferm\w*|gripe|fiebre|virus|recuper\w*|"
+    r"reaparec\w*|reincorpor\w*|sanci\w*|sancionad\w*|suspen\w*|descart\w*|molesti\w*|evaluad\w*|cont(?:ar|ar[aá]|amos) con|cuenta con|(?:poder|podr[aá]n?|podr[ií]an?) jugar|"
+    r"no jugar\w*|entrenamientos?|entren(?:a|an|ó|aron|ado|ados|ar)|forma f[ií]sica|problemas? f[ií]sicos?)\b", re.I)
+"""The words of a statement about who plays, in the Spanish the reader of the news writes: wider than the ones that decide what it may write (``news_reader``),
+for all it decides is what is left out once the official squad has answered."""
+
+
+def answered(claim: str, side: str | None, *, known: Known) -> bool:
+    """Whether a statement is about who plays and the official squad of the team it is told under - of the two, when nobody said whose it is - has already said it
+    (IA-654): «es imposible saber si van Dijk estará disponible», with the squad on the next tab. Pure."""
+    sides = (side,) if side in ("home", "away") else ("home", "away")
+    return all(len(known.squad.get(s, ())) >= WHOLE_LIST for s in sides) and OF_WHO_PLAYS.search(claim) is not None
+
+
+CITED_SQL: Final = """
+SELECT e.id, e.status, e.attributes->>'assertion' AS assertion, (e.attributes->>'squad_player_id')::bigint AS player, e.attributes->>'player_name' AS name
+  FROM ai.evidence e
+ WHERE e.id = ANY(%(ids)s) AND e.origin = 'web' AND (e.subject_type IS NULL OR %(typed)s) AND e.kind IN ('injury', 'suspension', 'doubtful', 'lineup')
+"""
+
+
+def cited(conn: psycopg.Connection[Any], ids: Collection[int]) -> list[Mapping[str, Any]]:
+    """What the facts about who plays that a chronicle cites say, and of whom."""
+    if not ids:
+        return []
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(CITED_SQL, {"ids": sorted(ids), "typed": typed_visible(conn)})
+        return list(cur.fetchall())
+
+
+def listed_of(absences: Any) -> dict[int, Word]:
+    """What a packet's list of absences tells of each man (``content.absences``), once it has been read (``read``). Pure."""
+    out: dict[int, Word] = {}
+    for side in ("home", "away"):
+        found = absences.get(side) if isinstance(absences, Mapping) else None
+        for p in (found.get("players") if isinstance(found, Mapping) else None) or ():
+            if isinstance(p, Mapping) and isinstance(p.get("player_id"), int):
+                out[int(p["player_id"])] = "doubtful" if is_doubt(p.get("type")) else "out"
+    return out
+
+
 def is_doubt(absence_type: str | None) -> bool:
     return (absence_type or "").startswith("Quest")
 
@@ -246,5 +327,5 @@ def read(rows: Collection[Mapping[str, Any]], known: Known, *, over: bool = Fals
     return out
 
 
-__all__ = ["DOUBT_TYPE", "NAMED_LEAST", "OUT_TYPE", "VERSION", "WINDOW", "Kind", "Known", "Why", "Word", "called", "failed", "is_doubt", "kind_of", "known_of",
-           "not_told", "press_of", "read", "record", "told_type", "word"]
+__all__ = ["DOUBT_TYPE", "NAMED_LEAST", "OUT_TYPE", "VERSION", "WINDOW", "Kind", "Known", "Why", "Word", "agrees", "answered", "called", "cited", "failed", "is_doubt",
+           "kind_of", "known_of", "listed_of", "not_told", "press_of", "read", "record", "squads_of", "told_type", "word"]

@@ -5313,7 +5313,7 @@ competitions:
       - {field: feeds, url: "https://en.wikipedia.org/wiki/Aruban_Division_di_Honor", official: false}
     review_by: 2027-01-20
     unconfirmed: [legs, final_phase]
-    note: "2026-27: 10 clubes. La primera fase fue del 23 de octubre al 21 de diciembre, salvo dos partidos pendientes (Dakota-Caiquetio y Estrella-Sporting). Lidera Sporting; el campeón vigente es Britannia. La federación no había publicado ni fechas ni formato de lo que sigue: los detalles de la fase final son los de 2025-26, cuando la Gold League empezó el 8 de marzo."
+    note: "2026-27: 10 clubes. La primera fase fue del 23 de octubre al 21 de diciembre, salvo dos partidos pendientes (Dakota-Caiquetio y Estrella-Sporting). Lidera Sporting; el campeón vigente es Britannia. La federación no ha publicado ni fechas ni formato de lo que sigue: los detalles de la fase final son los de 2025-26, cuando la Gold League empezó el 8 de marzo. En la tabla, los empatados se ordenan por diferencia de goles y goles a favor (reglamento de la federación, 2025)."
     research: C
   - league_id: 420
     name: "Cup"
@@ -5398,7 +5398,7 @@ competitions:
     pyramid: men
     scope: regional
     format: groups_then_knockout
-    legs: mixed
+    legs: two_legged
     reserves: none_playing
     final_phase: "Dos grupos de seis; cada club juega solo con los del otro. Los 4 primeros de cada grupo van a cuartos; cuartos, semifinales y final son a ida y vuelta y, si el global queda igualado, hay penales sin prórroga. Baja el último de cada grupo"
     feeds:
@@ -5462,9 +5462,9 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_playoffs
-    legs: mixed
+    legs: single
     reserves: allowed
-    final_phase: "17 equipos en dos zonas (9 norte y 8 sur), 24 partidos por equipo y una sola tabla, que da el campeón de liga. Los 8 primeros y los puestos 17 a 24 de la Premier League 2 juegan después octavos, cuartos, semifinales y final, con título propio. No hay ascenso"
+    final_phase: "17 equipos en dos zonas (9 norte y 8 sur), 24 partidos por equipo y una sola tabla, que da el campeón de liga. Los 8 primeros y los puestos 17 a 24 de la Premier League 2 juegan después octavos, cuartos, semifinales y final a partido único, con título propio. No hay ascenso"
     source: {publisher: "Premier League", url: "https://www.premierleague.com"}
     evidence:
       - {field: format, url: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
@@ -5486,17 +5486,17 @@ competitions:
     organiser: "WSL Football"
     format: league_phase_then_knockout
     legs: single
-    final_phase: "Una tabla de 23 clubes, con seis partidos cada uno contra rivales de su zona; el empate va a penales (2 puntos y 1). Los 8 primeros van a cuartos (1.º-8.º, 2.º-7.º...). Cuartos y semifinales son en casa del mejor clasificado y la final, en campo neutral; todo a partido único"
+    final_phase: "Una tabla de 23 clubes y seis partidos contra rivales de su zona; el empate va a penales (2 puntos y 1). Cuartos (1.º-8.º, 2.º-7.º...) en casa del mejor clasificado; semifinales, en la de los ganadores del 1.º-8.º y del 2.º-7.º; final, en campo neutral. A un partido; el empate va directo a penales"
     source: {publisher: "WSL Football", url: "https://www.wslfootball.com"}
     evidence:
       - {field: official, url: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
       - {field: format, url: "https://www.wslfootball.com/news/2026-27-subway-players-cup-league-phase-fixtures-confirmed"}
       - {field: legs, url: "https://www.tottenhamhotspur.com/news/1080315/new-look-subway-players-cup-introduced-in-202627", official: false}
-      - {field: final_phase, url: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
+      - {field: final_phase, url: "https://images.wslfootball.com/image/private/fl_attachment/prd/ocwkubi5jt7bl1gsgzzu.pdf"}
     changes:
       - {season: 2026, what: "La Women's League Cup pasa a llamarse Players Cup y cambia los grupos por una fase de liga de 23 clubes, sin los tres ingleses que juegan la Champions.", what_en: "The Women's League Cup becomes the Players Cup and swaps the groups for a 23-club league phase, without the three English clubs in the Champions League.", source: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
     review_by: 2027-01-12
-    note: "Copa de los clubes de la WSL y la WSL2; en 2026-27 no están Arsenal, Chelsea ni Manchester City. Cuartos el 13 y 14 de enero: Manchester United-Everton, Brighton-London City Lionesses, Liverpool-Aston Villa y Tottenham-West Ham; semifinales el 10 y 11 de febrero y final el 14 de marzo en el estadio del Brentford. No se encontró qué decide un empate en las eliminatorias."
+    note: "Copa de los clubes de la WSL y la WSL2; en 2026-27 no están Arsenal, Chelsea ni Manchester City. Cuartos el 13 y 14 de enero: Manchester United-Everton, Brighton-London City Lionesses, Liverpool-Aston Villa y Tottenham-West Ham; semifinales el 10 y 11 de febrero y final el 14 de marzo en el estadio del Brentford."
     research: C
   - league_id: 871
     name: "Premier League Cup"
@@ -5507,7 +5507,7 @@ competitions:
     confederation: UEFA
     organiser: "Premier League"
     format: groups_then_knockout
-    legs: mixed
+    legs: single
     reserves: allowed
     final_phase: "Diez grupos de cuatro a ida y vuelta; pasan los 10 primeros y los 6 mejores segundos. Octavos, cuartos, semifinales y final a partido único, con prórroga y penales; las semifinales y la final, en el estadio principal del equipo sorteado como local"
     source: {publisher: "Premier League", url: "https://www.premierleague.com"}

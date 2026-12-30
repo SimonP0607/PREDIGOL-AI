@@ -59,7 +59,7 @@ export function EvaluationNote() {
       className="flex flex-wrap items-start gap-2 rounded-lg border border-info/30 bg-info-soft/60 px-3 py-2 text-xs text-info"
     >
       <EvaluationBadge />
-      <span className="min-w-0 flex-1">{t("records.evaluation.body")}</span>
+      <span className="min-w-[14rem] flex-1">{t("records.evaluation.body")}</span>
     </div>
   );
 }

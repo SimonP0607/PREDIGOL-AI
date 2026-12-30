@@ -180,7 +180,7 @@ def reads(pair: Pair) -> dict[str, Read]:
         "web_players.SEEN_SQL": Read(web_players.SEEN_SQL, {"teams": [pair.home, pair.away], "lists_since": since, "reports_since": since}),
         "source_record.RECORD_SQL": Read(source_record.RECORD_SQL, {"since": since, "until": now, "whole": 5}),
         "absence_word.RECORD_SQL": Read(absence_word.RECORD_SQL, {"season": cs, "since": since, "until": now, "whole": 5}),
-        "absence_word.SQUAD_SQL": Read(absence_word.SQUAD_SQL, {"fixture": fid, "at": now + timedelta(days=36_500)}),  # the sheets of this world are of today
+        "absence_word.SQUAD_SQL": Read(absence_word.SQUAD_SQL, {"fixtures": [fid], "at": now + timedelta(days=36_500)}),  # the sheets of this world are of today
         "source_record.LISTS_SQL": Read(source_record.LISTS_SQL, {"fixtures": [fid]}),
         "starters.SAID_SQL": Read(starters.SAID_SQL, {"f": fid, "version": starters.VERSION}),
         "lab.SHEET_SQL": Read(lab.SHEET_SQL, one),

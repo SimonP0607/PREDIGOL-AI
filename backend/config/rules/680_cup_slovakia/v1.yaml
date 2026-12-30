@@ -11,8 +11,7 @@ league_id: 680
 competition: Cup
 country: Slovakia
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: Slovenský futbalový zväz (SFZ)
@@ -81,14 +80,14 @@ tournaments:
       - key: second_round
         name: 2nd round
         format: knockout
-        rounds: ["2nd Round"]
+        rounds: ["2nd Round", "Round of 128"]
         schedule: ties
         knockout:
           legs: 1
           pairing: draw
           level: [penalties]
           seeding: "Regional draw: the 102 winners and 26 seeded clubs, those of the two top divisions without the B teams of Slovan Bratislava and Žilina"
-        note: "64 ties, 128 clubs: more than the schema's limit of 80 for a phase. No extra time. 19 August 2026. Label expected."
+        note: "64 ties, 128 clubs: more than the schema's limit of 80 for a phase. No extra time. 19 August 2026."
       - key: third_round
         name: 3rd round
         format: knockout
@@ -100,11 +99,11 @@ tournaments:
           pairing: draw
           level: [penalties]
           seeding: "The last regional draw; the split into east and west does not bind the clubs of the first division"
-        note: "32 ties. No extra time. 2 September 2026. Labels expected."
+        note: "32 ties. No extra time. 2 September 2026."
       - key: fourth_round
         name: 4th round
         format: knockout
-        rounds: ["4th Round", "Round of 32"]
+        rounds: ["4th Round", "Round 4", "Round of 32"]
         teams: 32
         schedule: ties
         knockout:
@@ -113,7 +112,7 @@ tournaments:
           home: lower_division
           level: [penalties]
           seeding: "One draw for the whole country (10 September 2026): the club of the lower division is at home; between two of the same one, as drawn"
-        note: "16 ties. No extra time. 14 October 2026. Labels expected."
+        note: "16 ties. No extra time. 14 October 2026."
       - key: round_of_16
         name: Round of 16 (osemfinále, 5th round)
         format: knockout
@@ -126,7 +125,7 @@ tournaments:
           home: draw
           level: [penalties]
           seeding: "New draw (22 October 2026): at home as drawn; the club of the lower division gets the home side only when the other plays at least two divisions above"
-        note: "8 ties. No extra time. 4 November 2026; the winner of Pohronie v Slovan Bratislava (10 February 2027) still has to play Šamorín. Labels expected."
+        note: "8 ties. No extra time. 4 November 2026; the winner of Pohronie v Slovan Bratislava (10 February 2027) still has to play Šamorín."
       - key: quarter_finals
         name: Quarter-finals (štvrťfinále, 6th round)
         format: knockout
@@ -138,7 +137,7 @@ tournaments:
           pairing: draw
           level: [penalties]
           seeding: "New draw (11 December 2026): Michalovce v Košice, Banská Bystrica v Spartak Trnava, Podbrezová v Žilina, and Skalica v the winner of the last open tie"
-        note: "One match, no extra time. 10 March 2027. Label expected, not seen yet."
+        note: "One match, no extra time. 10 March 2027."
       - key: semi_finals
         name: Semi-finals
         format: knockout

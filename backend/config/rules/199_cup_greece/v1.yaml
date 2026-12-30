@@ -8,8 +8,7 @@ league_id: 199
 competition: Cup
 country: Greece
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -59,7 +58,7 @@ tournaments:
       - key: qualifying_2
         name: Second qualifying round
         format: knockout
-        rounds: ["2nd Round", "2nd Qualifying Round"]
+        rounds: ["2nd Round", "2nd Qualifying Round", "Qualifying Round"]
         teams: 22
         schedule: ties
         knockout:
@@ -68,11 +67,11 @@ tournaments:
           home: draw
           level: [penalties]
           seeding: "Art. 14: draw among the 13 clubs left of the first round and the 9 of Super League 1 without a UEFA competition; the club drawn first is at home."
-        note: "11 ties from 17 August 2026, the winners to the league phase; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+        note: "11 ties from 17 August 2026, the winners to the league phase; penalties after 90 minutes, no extra time."
       - key: league_phase
         name: League Phase
         format: league_phase
-        rounds: ["League Stage - *", "League Phase - *"]
+        rounds: ["League Stage - *", "League Phase - *", "Greek Cup - *"]
         teams: 16
         schedule: swiss
         matches_per_team: 4
@@ -89,7 +88,7 @@ tournaments:
           - {kind: next_phase, from: 1, to: 4, target: quarter-finals}
           - {kind: playoff_place, from: 5, to: 12, target: play-offs}
           - {kind: eliminated, from: 13, to: 16, note: "said by the EPO on 19-08-2026"}
-        note: "Four pots of four by the 2025/26 table; a club plays one of each pot, two at home and two away: 32 matches on five dates, 1 September to 2 December 2026. Label expected, not yet used by the provider."
+        note: "Four pots of four by the 2025/26 table; a club plays one of each pot, two at home and two away: 32 matches on five dates, 1 September to 2 December 2026."
       - key: play_offs
         name: Play-offs
         format: knockout
@@ -102,7 +101,7 @@ tournaments:
           home: higher_seed
           level: [penalties]
           seeding: "5th v 12th, 6th v 11th, 7th v 10th and 8th v 9th of the league phase, at the better placed club (art. 14)."
-        note: "4 ties, 22-23 December 2026; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+        note: "4 ties, 22-23 December 2026; penalties after 90 minutes, no extra time."
       - key: quarter_finals
         name: Quarter-finals
         format: knockout
@@ -115,7 +114,7 @@ tournaments:
           home: higher_seed
           level: [penalties]
           seeding: "1st v winner of 8th-9th, 2nd v winner of 7th-10th, 3rd v winner of 6th-11th, 4th v winner of 5th-12th, at the better placed club (art. 14)."
-        note: "12-14 January 2027; penalties after 90 minutes, no extra time. Label expected, not yet used by the provider."
+        note: "12-14 January 2027; penalties after 90 minutes, no extra time."
       - key: semi_finals
         name: Semi-finals
         format: knockout

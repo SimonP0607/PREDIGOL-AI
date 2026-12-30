@@ -12,7 +12,7 @@ when they do not say the same, it is a difference. To add a part is to write wha
     place, points   a side's place in the table and its points          the analysis · the table · the pick
     form            its last six results, and the points they gave      the analysis · the results tab · the pick
     met             the meetings of the two                             the analysis · the results tab
-    man             whether a player is out, in doubt or plays          the chronicle · the absences tab · the press · the official squad · the pick
+    man             whether a player is out, in doubt or plays          the chronicle · the news it cites · the absences tab · the press · the tab of news · the official squad · the pick
     pct             PrediGol's figure of a selection                    the analysis · the forecast · the market sheet · the pick
     tenths          the same as «Qué puede esperarse» puts it in words  the chronicle · the forecast
     houses          what the houses give a selection                    the analysis · the pick
@@ -44,8 +44,10 @@ import structlog
 from psycopg.types.json import Jsonb
 
 from fbi.ai import absence_word
+from fbi.ai.evidence import WHOLE_LIST
 from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.contracts.market_catalog import CatalogCategory
+from fbi.api.contracts.news import NewsItem
 from fbi.api.contracts.reading import MatchReading
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all
@@ -56,6 +58,7 @@ from fbi.api.services import (
     idea_board,
     market_catalog,
     market_probs,
+    news,
     product,
     reading,
     records,
@@ -79,8 +82,8 @@ SECONDS: Final = 200.0
 KEPT: Final = 60
 SIDES: Final = ("home", "away")
 PARTS: Final[Mapping[str, str]] = {
-    "analisis": "el análisis", "cronica": "la crónica", "tabla": "la tabla", "partidos": "los últimos partidos", "bajas": "la lista de bajas", "convocatoria": "la convocatoria oficial",
-    "prensa": "la prensa",
+    "analisis": "el análisis", "cronica": "la crónica", "noticia": "la crónica, con una noticia,", "tabla": "la tabla", "partidos": "los últimos partidos", "bajas": "la lista de bajas", "convocatoria": "la convocatoria oficial",
+    "prensa": "la prensa", "noticias": "la pestaña Noticias",
     "pronostico": "el pronóstico", "mercados": "la pestaña Mercados", "pick": "el pick", "inicio": "Inicio", "picks": "Picks"}
 """Each part of the page, as the owner calls it."""
 UNREADABLE: Final = (ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError)
@@ -290,6 +293,35 @@ def of_press(known: absence_word.Known) -> Iterator[Said]:
         yield Said("man", str(who), "prensa", "doubtful")
 
 
+def of_news(cited: Iterable[Mapping[str, Any]]) -> Iterator[Said]:
+    """What the news the chronicle cites say of who plays (IA-654): in doubt, or out when it is confirmed. A probable absence is told in its outlet's mouth, and the list may
+    have him in doubt all the same."""
+    for c in cited:
+        if c["player"] is not None and (c["assertion"] == "doubtful" or (c["assertion"] == "out" and c["status"] == "CONFIRMED")):
+            yield Said("man", str(c["player"]), "noticia", str(c["assertion"]), str(c["name"] or ""))
+
+
+def of_news_tab(items: Iterable[NewsItem], men: Mapping[str, int]) -> Iterator[Said]:
+    """What the match's tab of news says of who plays, as a reader sees it (IA-655): in doubt or out, of the ones it holds as true. Asked once the official squads are in:
+    until then each outlet says its own there, and ``of_press`` tells what they add up to."""
+    for item in items:
+        who, said = men.get(item.id), item.claims[0].assertion if item.claims else "info"
+        if who is not None and item.news_type is None and item.status in ("CONFIRMED", "PROBABLE") and said in ("out", "doubtful"):
+            yield Said("man", str(who), "noticias", said, str(item.player or ""))
+
+
+def of_squad(rows: Iterable[Row], said: Iterable[Said]) -> Iterator[Said]:
+    """The official squad: who is in it plays; and with the two squads in and whole, of a man the news have in doubt and neither names, that he is out."""
+    squads: dict[str, set[str]] = defaultdict(set)
+    for r in rows:
+        squads[str(r["side"])].add(str(r["who"]))
+        yield Said("man", str(r["who"]), "convocatoria", "plays", str(r["name"] or ""))
+    if len(squads) == len(SIDES) and all(len(men) >= WHOLE_LIST for men in squads.values()):
+        for s in said:
+            if s.what == "man" and s.part in ("noticia", "noticias") and not any(s.of in men for men in squads.values()):
+                yield Said("man", s.of, "convocatoria", "out", s.name)
+
+
 def _winner(m: Any) -> str:
     """Which side of today's match won an earlier meeting, in its ninety minutes."""
     home, away = (m.regulation_goals_home, m.regulation_goals_away) if m.home_side_was != "away" else (m.regulation_goals_away, m.regulation_goals_home)
@@ -373,8 +405,8 @@ def _off_the_list(said: Sequence[Said]) -> Iterator[Said]:
 
 
 SQUAD_SQL: Final = """
-SELECT l.provider_player_id AS who, max(l.player_name) AS name FROM core.fixture_lineup_players l
- WHERE l.fixture_id = %(f)s AND l.provider_player_id IS NOT NULL GROUP BY 1
+SELECT l.team_side AS side, l.provider_player_id AS who, max(l.player_name) AS name FROM core.fixture_lineup_players l
+ WHERE l.fixture_id = %(f)s AND l.provider_player_id IS NOT NULL GROUP BY 1, 2
 """
 SIDES_SQL: Final = "SELECT count(*) AS n FROM core.fixture_lineups l WHERE l.fixture_id = %(f)s AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s"
 """How many of the two sides have their official line-up."""
@@ -400,7 +432,9 @@ def of_match(conn: Conn, fixture_id: int, *, at: datetime, unread: Counter[str])
         basis = reading.reading_basis(conn, fixture_id, at=at)
         told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]), away_id=int(basis.fixture["away_team_id"]),
                               kickoff=basis.fixture["kickoff_at"], data_at=basis.data_at or at)
-        return list(of_reading(r, told.facts, basis.content))
+        words = () if r.narrative is None or r.narrative.refreshing else r.narrative.es
+        cited = {int(ref[2:]) for sec in words for s in sec.sentences for ref in s.refs if re.fullmatch(r"E:\d+", ref)}
+        return [*of_reading(r, told.facts, basis.content), *of_news(absence_word.cited(conn, cited))]
 
     def tabs() -> Iterable[Said]:
         c = center.match_center(conn, fixture_id).data
@@ -408,8 +442,11 @@ def of_match(conn: Conn, fixture_id: int, *, at: datetime, unread: Counter[str])
             return ()
         ids = [int(a.player_id) for a in c.absences.data or () if a.player_id is not None]
         numbers = {int(r["id"]): int(r["who"]) for r in (fetch_all(conn, NUMBERS_SQL, {"ids": ids}) if ids else ())}
-        squad = [Said("man", str(r["who"]), "convocatoria", "plays", str(r["name"] or "")) for r in fetch_all(conn, SQUAD_SQL, {"f": fixture_id})]
-        return [*of_tabs(c, numbers), *of_press(absence_word.known_of(conn, fixture_id, at=at)), *squad]
+        known = absence_word.known_of(conn, fixture_id, at=at)
+        men: dict[str, int] = {}
+        shown = news.match_news(conn, fixture_id, at=at, men=men).data if known.squad else None
+        told = [] if shown is None else list(of_news_tab(shown.items, men))
+        return [*of_tabs(c, numbers), *of_press(known), *told, *of_squad(fetch_all(conn, SQUAD_SQL, {"f": fixture_id}), [*out, *told])]
 
     def expected() -> Iterable[Said]:
         f = forecast.match_forecast(conn, fixture_id, preview=False, at=at, counts=False).data
