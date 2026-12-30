@@ -74,6 +74,7 @@ from fbi.api.repositories import center as repo
 from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
 from fbi.api.services import (
+    absence_list,
     center_tie,
     computed_standings,
     idle_spells,
@@ -182,9 +183,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     lineup_rows = fetch_all(conn, repo.LINEUPS, f)
     lineup_players = fetch_all(conn, repo.LINEUP_PLAYERS, f)
     events = match_events.told(fetch_all(conn, repo.EVENTS, f), {r["provider_player_id"] for r in lineup_players if r["starter"]})
-    absence_rows = fetch_all(conn, repo.ABSENCES, {
-        "f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
-        "current_only": fx["status_group"] in ("scheduled", "live")})
+    absence_rows = _absent(conn, fixture_id, fx)
     provider = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
     counted = _counted_seasons(conn, fx)
     seasons = provider | counted
@@ -259,6 +258,13 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     return ok(body)
 
 
+def _absent(conn: Conn, fixture_id: int, fx: Row) -> list[Row]:
+    """The absences of a match (``repo.ABSENCES``), each man as what is known of him by now (``absence_list``, IA-647)."""
+    open_ = fx["status_group"] in ("scheduled", "live")
+    rows = fetch_all(conn, repo.ABSENCES, {"f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"], "current_only": open_})
+    return absence_list.as_known(conn, fixture_id, rows, over=not open_)
+
+
 def _idle(conn: Conn, fx: Row, rows: Sequence[Row]) -> dict[tuple[int, str], IdleSpell]:
     """BE-141 (PM-05-06): how long each man of the list of absences (``rows``) had not played for his team, by his number and his side."""
     out: dict[tuple[int, str], IdleSpell] = {}
@@ -302,8 +308,7 @@ def absence_marks(conn: Conn, fixture_id: int) -> dict[str, dict[int, list[str]]
     fx = fetch_one(conn, repo.FIXTURE, {"f": fixture_id})
     if fx is None:
         return {}
-    rows = fetch_all(conn, repo.ABSENCES, {"f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
-                                           "current_only": fx["status_group"] in ("scheduled", "live")})
+    rows = _absent(conn, fixture_id, fx)
     known = [r for r in rows if r["provider_player_id"] is not None]
     seasons = _weighed(_player_seasons(conn, fx, [r["provider_player_id"] for r in known]),
                        _counted_seasons(conn, fx, [s for s in ("home", "away") if any(r["side"] == s for r in known)]))

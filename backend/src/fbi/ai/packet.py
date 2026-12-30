@@ -22,7 +22,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
@@ -33,6 +33,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.ai import (
     absence_cause,
+    absence_word,
     as_ended,
     count_form,
     market_form,
@@ -737,6 +738,8 @@ class PacketBuilder:
         self._elo_run: dict[datetime, tuple[str, int] | None] = {}
         self._grounds: dict[int, trips.Ground] | None = None
         """IA-524: every stadium with coordinates, read once a run (``_trip``)."""
+        self._list_fails: dict[tuple[int, date], frozenset[absence_word.Kind]] = {}
+        """IA-647: what the provider's list of absences fails in, by season of a competition and day (``absence_word.record``)."""
 
     def _elo_version(self, at: datetime) -> tuple[str, int] | None:
         key = at.replace(minute=0, second=0, microsecond=0)
@@ -1244,25 +1247,35 @@ class PacketBuilder:
 
     def _absences(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
                   ) -> dict[str, Any]:
+        """Who the provider's list has out or in doubt, each as what is known of him by now (IA-647, ``fbi.ai.absence_word``): the ones of the official squad are
+        nobody's absence, and who is told as certain by the list alone, against the press of the match or against its own record, is a doubt. An entry whose
+        word is not the list's says so: ``listed_as``, the provider's, and ``word``, why."""
         rows = absences_as_of(self.conn, int(f["id"]), at)  # the latest answer as of `at`, not every row ever written
         checked = checked_at_as_of(self.conn, int(f["season_id"]), at)
+        known = self._who_plays(f, at) if rows else absence_word.Known()
         out: dict[str, Any] = {"checked": checked is not None}
         for side, team, provider_team in (("home", f["home_team_id"], f["home_provider_id"]),
                                           ("away", f["away_team_id"], f["away_provider_id"])):
             players = squad_of(_rows(self.conn, SQUAD_STATS_SQL, {"provider_team": provider_team, "team": team, "season": f["season"],
                                                                   "league": f["provider_league_id"], "at": at}))
             weights = ctx.importance(players)
-            listed = []
+            listed: list[dict[str, Any]] = []
             for r in rows:
                 if r["provider_team_id"] != provider_team:
                     continue
+                said, why = absence_word.word(int(r["provider_player_id"]), r["player_name"], side, r["reason"],
+                                              doubtful=absence_word.is_doubt(r["absence_type"]), known=known)
+                if said == "plays":
+                    continue
+                told = absence_word.told_type(r["absence_type"], said)
                 info = weights.get(int(r["provider_player_id"]))
-                listed.append({"player_id": r["provider_player_id"], "name": r["player_name"], "type": r["absence_type"],
+                listed.append({"player_id": r["provider_player_id"], "name": r["player_name"], "type": told,
                                "reason": r["reason"],
                                "key": bool(info and info["key"]), "first_choice_gk": bool(info and info["first_choice_gk"]),
                                "minutes_share": info["minutes_share"] if info else None,
                                "ga_share": info["ga_share"] if info else None,
-                               "weight": ctx.absence_weight(info, r["absence_type"])})
+                               "weight": ctx.absence_weight(info, told)}
+                              | ({} if told == r["absence_type"] else {"listed_as": r["absence_type"], "word": why}))
             listed.sort(key=lambda x: -x["weight"])
             out[side] = {"players": listed, "weight": round(sum(x["weight"] for x in listed), 3),
                          "key_out": sum(1 for x in listed if x["key"] and not str(x["type"] or "").startswith("Quest")),
@@ -1270,11 +1283,24 @@ class PacketBuilder:
         if rows or checked:
             sources.append({"block": "absences", "table": "core.player_availability_obs",
                             "as_of": _ts(max(r["fetched_at"] for r in rows)) if rows else None,
-                            "checked_at": _ts(checked),
+                            "checked_at": _ts(checked), "version": absence_word.VERSION,
                             "payload_hashes": sorted({r["payload_hash"] for r in rows})[:5]})
         if not checked and not rows:
             missing.append("absences")
         return out
+
+    def _who_plays(self, f: dict[str, Any], at: datetime) -> absence_word.Known:
+        """What the press, the official squads and the record of the provider's list say of who plays a match (IA-647). In a savepoint: what cannot be read
+        leaves the list as it is."""
+        season = (int(f["season_id"]), at.date())
+        try:
+            with self.conn.transaction():
+                if season not in self._list_fails:
+                    self._list_fails[season] = absence_word.record(self.conn, season[0], at=at)
+                return absence_word.known_of(self.conn, int(f["id"]), at=at, failed=self._list_fails[season])
+        except psycopg.Error as exc:
+            log.warning("packet.absence_word_failed", fixture_id=f["id"], error=type(exc).__name__)
+            return absence_word.Known()
 
     def _lineups(self, fixture_id: int, at: datetime, sources: list[dict[str, Any]], missing: list[str]
                  ) -> dict[str, Any]:
