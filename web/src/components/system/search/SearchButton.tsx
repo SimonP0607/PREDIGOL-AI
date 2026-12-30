@@ -5,12 +5,13 @@
  * The maqueta shows a field at 1280 px and up; with the unified bar (D-02) the pills fill that row up to the bell, so the
  * field stays a button at every width - the same door, never a second one.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { lazily } from "@/lib/onDemand";
 import { t } from "@/lib/i18n";
 import { isTyping, opensSearch } from "./model";
 
-const ReaderSearch = lazy(() => import("./ReaderSearch"));
+const ReaderSearch = lazily(() => import("./ReaderSearch"));
 
 export function SearchButton({ news = false }: { news?: boolean }) {
   const [open, setOpen] = useState(false);
