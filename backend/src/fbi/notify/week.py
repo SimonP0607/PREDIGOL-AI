@@ -96,13 +96,15 @@ def parlays_of(conn: psycopg.Connection[Any], first: date, last: date, at: datet
     return [] if owner is None else parlay_lines(owner_parlays.load(conn, owner, until=at), first, last)
 
 
-def server_lines(kept: Mapping[str, Any]) -> list[str]:
-    """«2 fallas, la más larga de 14 minutos. Ninguna sigue abierta», «Disco al 61 %: alcanza hasta marzo»: from what the server leaves."""
+def server_lines(kept: Mapping[str, Any], *, when: str = "") -> list[str]:
+    """«2 fallas, la más larga de 14 minutos. Ninguna sigue abierta», «Disco al 61 %: alcanza hasta marzo»: from what the server leaves. ``when``: of what days the
+    failures are, where the message does not say it."""
     lines = []
     if (faults := kept.get("faults")) is not None:
         still = int(kept.get("open") or 0)
         longest = f", la más larga de {words.lasted(timedelta(minutes=int(kept['longest_min'])))}" if faults and kept.get("longest_min") else ""
-        lines.append("Ninguna falla" if not faults else f"{words.n(int(faults), 'falla', 'fallas')}{longest}. {'Ninguna sigue abierta' if not still else f'{still} sin resolver'}")
+        said = "ninguna falla" if not faults else f"{words.n(int(faults), 'falla', 'fallas')}{longest}. {'Ninguna sigue abierta' if not still else f'{still} sin resolver'}"
+        lines.append(f"{when} {said}" if when else said[:1].upper() + said[1:])
     if (disk := kept.get("disk_pct")) is not None:
         until = kept.get("disk_until")
         lines.append(f"Disco al {int(disk)} %" + (f": alcanza hasta {_until(date.fromisoformat(str(until)))}" if until else ""))

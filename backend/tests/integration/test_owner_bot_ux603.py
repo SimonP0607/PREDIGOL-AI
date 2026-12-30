@@ -194,7 +194,7 @@ def test_the_system_says_what_fails_and_what_the_server_left(world: Any) -> None
                       (AT - timedelta(minutes=minutes), AT - timedelta(minutes=minutes - 1)))
     said = menu.answer(world, "system", at=AT)
     assert said.body.startswith("Falla ahora\n• Cuotas antes del partido, desde las 8:30") and "PM" in said.body
-    assert "Copia de seguridad de anoche, lista." in said.body and "2 fallas, la más larga de 14 minutos. Ninguna sigue abierta." in said.body and "Disco al 61 %" in said.body
+    assert "Copia de seguridad de anoche, lista." in said.body and "En los últimos 7 días: 2 fallas, la más larga de 14 minutos. Ninguna sigue abierta." in said.body and "Disco al 61 %" in said.body
     later = menu.answer(world, "system", at=AT + timedelta(hours=31))
     assert "Disco" not in later.body and "Copia" not in later.body, "what the server left a day ago is not how it is now"
 

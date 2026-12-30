@@ -267,7 +267,7 @@ def test_the_searches_of_a_day_are_said_without_the_names_of_the_system() -> Non
     report = DayReport(DAY, 49, 48, (line,), 0, 0, Decimal("1.20"), refreshed=23, no_refresh=(line,) * 6, today=DAY + timedelta(days=1), general=GeneralNews(4, 0, Decimal("0.1")))
     text = said(reports.searches(report))
     assert text.startswith("Ayer, PrediGol buscó noticias de 48 de los 49 partidos con cuotas.\n23 se volvieron a mirar antes de empezar y 6 no, porque se acababa el dinero del día.\n"
-                           "Uno se quedó sin buscar, porque se acabó el dinero.\nCostó US$ 1. Con US$ 0,03 más habrían entrado todos.\nAdemás miró las noticias generales 4 veces.")
+                           "Uno se quedó sin buscar, porque se acabó el dinero.\nCostó US$ 1,20. Con US$ 0,03 más habrían entrado todos.\nAdemás miró las noticias generales 4 veces.")
     assert f"Sin buscar\n• Junior {words.DASH} Nacional, Liga BetPlay, 8:20 p. m." in text and not [w for w in OURS if w in text]
     title, body = reports.cut(CutNotice(at(15), "day_cap", Decimal(2), Decimal(2), Decimal(35), Decimal(20), (line,) * 18))
     assert (title, body) == ("Se acabó el cupo de búsquedas de hoy", "18 partidos se analizan sin noticias nuevas. Mañana vuelve solo.")

@@ -46,7 +46,7 @@ def searches(r: DayReport) -> str:
     if r.no_pass or r.other:
         rest = r.no_pass + r.other
         lines.append(f"{'Otro no se buscó' if rest == 1 else f'Otros {rest} no se buscaron'}: no hacía falta o se aplazaron.")
-    cost = f"Costó {words.dollars(r.spent_usd) if r.spent_usd >= 1 else f'US$ {words.number(r.spent_usd)}'}."
+    cost = f"Costó {words.dollars(r.spent_usd) if r.spent_usd >= 10 else f'US$ {words.number(r.spent_usd)}'}."
     if r.cut and r.extra_usd:
         cost += f" Con US$ {words.number(r.extra_usd)} más habrían entrado todos."
     lines.append(cost)

@@ -112,7 +112,7 @@ def _system(conn: psycopg.Connection[Any], at: datetime) -> Answer:
         last = cur.execute(UPDATED_SQL).fetchone()
     kept = side.read(conn, "server", at=at)
     lines = ["Todo funciona."] if not failing else [FAILING_NOW, *(f"• {service.task_name(str(r['job_type']))}, desde {words.when(r['since'], at)}" for r in failing)]
-    rest = [*morning.server(conn, at), *([] if kept is None else [f"{x}." for x in week.server_lines(kept.payload)]),
+    rest = [*morning.server(conn, at), *([] if kept is None else [f"{x}." for x in week.server_lines(kept.payload, when="En los últimos 7 días:")]),
             *([f"PrediGol se actualizó por última vez {_ago(last['started_at'], at)}"] if last else [])]
     body = "\n".join(lines) + (f"\n\n{words.TELL_PM}" if failing else "") + ("\n\n" + "\n".join(words.sentence(x) for x in rest) if rest else "")
     return Answer("⚙️ Sistema", body, [[*service.STATE_BUTTON[0], ask("Competiciones por revisar", "competitions")], BACK], (FAILING_NOW, words.DO_HEAD))
