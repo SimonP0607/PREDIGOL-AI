@@ -17,7 +17,7 @@
  * banner never comes up on opening.
  */
 import { reportServiceWorkerError, reportStaleModule } from "@/lib/observability";
-import { hasSecondChance, STALE_EVENT } from "@/lib/staleModule";
+import { hasSecondChance, noteReloading, STALE_EVENT } from "@/lib/staleModule";
 export const SERVICE_WORKER_URL = "/sw.js";
 /** Fired on window when a new version is installed and waiting; detail: the waiting worker. */
 export const UPDATE_EVENT = "predigol:update-ready";
@@ -249,6 +249,7 @@ export function reloadOnStaleChunks(): void {
       /* storage unavailable */
     }
     event.preventDefault();
+    noteReloading();
     window.location.reload();
   });
 }

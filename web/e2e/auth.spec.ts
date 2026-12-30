@@ -71,6 +71,31 @@ test("a signed-out reader is sent to sign in and comes back where they were goin
   await expect(page).toHaveURL(/\/login\?next=%2Fhome/);
 });
 
+test("a notice opened with the session over brings its page after signing in, once (UX-604)", async ({
+  page,
+}) => {
+  const w = watch(page, { expect401: true });
+  const said: string[] = [];
+  await page.route("**/api/v1/events", async (route) => {
+    const { events } = route.request().postDataJSON() as { events: Array<{ name: string }> };
+    said.push(...events.map((e) => e.name));
+    await route.fulfill({ json: { status: "ok", data: { accepted: events.length } } });
+  });
+  await page.goto("/my-picks?notice=result#my-parlays");
+  await expect(page).toHaveURL(/\/login\?next=%2Fmy-picks%3Fnotice%3Dresult%23my-parlays/);
+  const { email, password } = credentials("user");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByTestId("my-picks-page")).toBeVisible();
+  await expect(page).toHaveURL(/\/my-picks#my-parlays$/); // the place it named is there; the notice's mark is not
+  await settle(page);
+  await assertClean(page, w);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide"))); // what is queued goes now
+  await expect.poll(() => said.filter((n) => n === "notification_opened").length).toBe(1);
+  expect(said.filter((n) => n === "screen_viewed").length).toBeLessThanOrEqual(2);
+});
+
 test.describe("served in the reader's language", () => {
   test.use({ locale: "en-GB" });
 
