@@ -45,7 +45,7 @@ def test_it_follows_0212_and_keeps_the_limits_of_the_code() -> None:
     assert (m.revision, m.down_revision) == ("0213", "0212") and m.MOST_GOALS == MOST_GOALS
     sql = " ".join(render("upgrade"))
     assert f"char_length(name) BETWEEN {pools.SHORTEST} AND {pools.LONGEST}" in sql and "code ~ '^[a-z0-9]{12}$'" in sql
-    assert set(m.LEFT_BEFORE) | {"pools"} == set(push.CATEGORIES)
+    assert set(m.LEFT_BEFORE) | {"pools"} == set(push.CATEGORIES) - {"goals"}, "0216 adds the goals"
 
 
 def test_upgrade_adds_four_tables_and_a_category_and_touches_no_row() -> None:
