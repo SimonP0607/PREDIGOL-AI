@@ -113,8 +113,8 @@
   "homeLine": {
     "text": "{team} lleva {count} {kind}",
     "when": "Juega hoy a las {time}",
-    "all_one": "Ver la racha de hoy",
-    "all_other": "Ver las {count} rachas de hoy"
+    "more_one": "1 racha más",
+    "more_other": "{count} rachas más"
   },
   "alsoJoin": " y ",
   "corners_one": "{count} córner",

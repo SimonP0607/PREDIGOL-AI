@@ -37,14 +37,11 @@ import { ParlayOfDayCompact } from "@/product/picks/ParlayOfDayCompact";
 import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { useGuideScreen } from "@/product/guides/context";
 import { useNow } from "@/product/live/useNow";
-import { HomeChallenge } from "@/product/challenge/HomeChallenge";
-import { HomePool } from "@/product/pools/HomePool";
-import { HomeServes } from "@/product/serves/HomeServes";
-import { HomeStreak } from "@/product/streaks/HomeStreak";
 import { HomeHeader } from "./HomeHeader";
 import { heroFacts, HomeHero } from "./HomeHero";
 import { linesOf } from "./HomeStakes";
 import { inPlayNow, LiveBlock } from "./LiveBlock";
+import { MoreToday } from "./MoreToday";
 import { OfflineNote } from "./offline";
 import { NewsBlock } from "./NewsBlock";
 import { TodayBlock } from "./TodayBlocks";
@@ -249,22 +246,13 @@ export function HomePage() {
               {reader ? <MineFailed query={me} /> : null}
               {layers.forYou ? <IdleTeamsNote reader={reader} /> : null}
             </div>
+            <MoreToday className="order-2 min-w-0" />
             <div className="order-5 min-w-0 empty:hidden">
               <LiveBlock query={home} hide={shown} />
             </div>
             <div className="order-6 min-w-0 space-y-3 empty:hidden">
               <UpcomingBlock rows={next} now={now} query={showMine ? null : today} />
               {noteIn === "next" ? <ForecastNote /> : null}
-            </div>
-            <div className="order-6 min-w-0 empty:hidden">
-              <HomeServes />
-            </div>
-            <div className="order-6 min-w-0 empty:hidden">
-              <HomeStreak />
-            </div>
-            <div className="order-6 min-w-0 space-y-3 empty:hidden">
-              <HomePool />
-              <HomeChallenge />
             </div>
           </div>
           <aside className={COLUMN} data-testid="home-side" aria-label={t("home.sideLabel")}>
