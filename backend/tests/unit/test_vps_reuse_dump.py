@@ -73,7 +73,7 @@ def test_a_dump_that_is_not_good_is_no_better_with_a_migration(tmp_path: Path, s
     assert out.returncode == 1 and why in out.stdout
     late = tmp_path / "late"
     late.mkdir()
-    assert _ask(*_world(late), head="0135_next", minutes_later=121).returncode == 1
+    assert _ask(*_world(late), head="0135_next", minutes_later=1561).returncode == 1
 
 
 def test_the_first_release_after_a_migration_has_a_proven_dump_too(tmp_path: Path) -> None:
@@ -84,7 +84,7 @@ def test_the_first_release_after_a_migration_has_a_proven_dump_too(tmp_path: Pat
     assert _ask(backups, state, current="0135", head="0135").returncode == 3, "the database keeps the number alone"
     both = _ask(backups, state, current="0135_next", head="0136_other")
     assert both.returncode == 3 and "a migration is pending (0135_next -> 0136_other)" in both.stdout and "before the last change" in both.stdout
-    assert _ask(backups, state, current="0135_next", head="0135_next", minutes_later=121).returncode == 1, "too old is too old"
+    assert _ask(backups, state, current="0135_next", head="0135_next", minutes_later=1561).returncode == 1, "too old is too old"
 
 
 @pytest.mark.parametrize("current", ["0133_before", "0134_the_same_number", "latest", "135", "01350_x"])
@@ -99,12 +99,22 @@ def test_a_revision_that_could_not_be_read_is_never_a_yes(tmp_path: Path, curren
     assert out.returncode == 1 and "could not be read" in out.stdout
 
 
-def test_an_old_dump_is_not_reused_and_the_limit_is_the_callers(tmp_path: Path) -> None:
+def test_past_the_callers_limit_the_dump_of_the_last_night_needs_the_continuous_copy(tmp_path: Path) -> None:
     backups, state = _world(tmp_path)
     assert _ask(backups, state, minutes_later=120).returncode == 0
     late = _ask(backups, state, minutes_later=121)
-    assert late.returncode == 1 and "more than 120" in late.stdout
-    assert _ask(backups, state, max_min="60", minutes_later=66).returncode == 1
+    assert late.returncode == 3 and f"{NAME} is proven, and 121 minutes old; more than the 120 that are enough by themselves" in late.stdout
+    assert _ask(backups, state, max_min="60", minutes_later=66).returncode == 3
+    assert _ask(backups, state, minutes_later=1560).returncode == 3, "26 hours: the one of the last night, with room"
+    both = _ask(backups, state, minutes_later=900, current="0135_next", head="0135_next")
+    assert both.returncode == 3 and "enough by themselves; it is of before the last change of the schema" in both.stdout
+
+
+def test_a_dump_of_before_the_last_night_is_not_reused(tmp_path: Path) -> None:
+    backups, state = _world(tmp_path)
+    old = _ask(backups, state, minutes_later=1561)
+    assert old.returncode == 1 and "1561 minutes old (more than 1560)" in old.stdout
+    assert _ask(backups, state, max_min="2000", minutes_later=1561).returncode == 0, "unless whoever asks says so"
     assert _ask(backups, state, minutes_later=-5).returncode == 1, "a dump dated in the future is not trusted"
 
 

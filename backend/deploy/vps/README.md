@@ -256,8 +256,8 @@ Desde el portátil, una orden: `deploy/release.sh --host predigol` (un host de `
 
 `predigolctl deploy`:
 
-* se asegura de poder volver: con la última copia probada; si trae una migración, o es el primero detrás de una, apunta además un momento de la copia continua
-  (`pre-deploy-<commit>-<fecha>`, OPS-044 y OPS-048), que tiene lo escrito desde entonces. Con cualquier duda, un volcado propio, `pre-deploy`;
+* se asegura de poder volver: con la última copia probada; si trae una migración, es el primero detrás de una o esa copia tiene más de 12 horas, apunta además un momento
+  de la copia continua (`pre-deploy-<commit>-<fecha>`, OPS-044 y OPS-048), que tiene lo escrito desde entonces. Con cualquier duda, un volcado propio, `pre-deploy`;
 * migra con 5 intentos. Si falla, no toca lo que está en marcha;
 * recrea solo lo que cambió. La base solo se reinicia si cambió su imagen;
 * espera a que todo esté sano y pasa el monitor.

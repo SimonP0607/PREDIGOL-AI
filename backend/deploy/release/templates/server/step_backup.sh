@@ -10,9 +10,10 @@
 # or a datum that cannot be read, is a copy of its own with its test, as always. PREDEPLOY_REUSE_MAX_MIN in the server's env file wins over the
 # limit: 0 switches this off without a release.
 #
-# OPS-048: the first release after a migration goes with it too. The proven copy is of before that migration, and all it lacks is what was written since: the continuous copy
-# has it, and predigolctl deploy marks in it the moment to come back to before it touches anything (OPS-044). Until then that release made a copy of its own, and on 30 Dec 2026
-# it took an hour and a half of a release that changed only words. The continuous copy is asked here whether it is whole (bin/pitr.sh whole); any other answer, a copy as always.
+# OPS-048: the copy of the night, proven that same night (OPS-049), does for the whole day, also for the first release after a migration. All it lacks is what was written
+# since: the continuous copy has it, and predigolctl deploy marks in it the moment to come back to before it touches anything (OPS-044). Until then a release of the
+# afternoon, or the first after a migration, made a copy of its own: on 30 Dec 2026 it took an hour and a half of one that changed only words. The continuous copy is asked
+# here whether it is whole (bin/pitr.sh whole); any other answer, a copy as always.
 set -Eeuo pipefail
 D=/root/releases/__STAMP__
 DATA=/srv/predigol
@@ -24,7 +25,7 @@ cd "$D"
 rm -f backup.reused backup.reuse_max_min
 date -u +%FT%TZ > backup.started
 
-# The name of the proven copy on stdout and status 0; what it lacks and status 3 when it is of before the last migration; or the reason there is none and status 1.
+# The name of the proven copy on stdout and status 0; what it lacks and status 3 when it is good with the continuous copy; or the reason there is none and status 1.
 proven() {
   local changed limit current
   changed="$(jq -er '.own_backup | if type == "array" then join(" ") else error("no list") end' RELEASE.json 2> /dev/null)" \

@@ -115,20 +115,21 @@ def test_a_release_of_only_code_goes_with_the_proven_copy(tmp_path: Path) -> Non
     ({"own_backup": ("deploy/vps/docker-compose.yml",)}, "changes more than code: deploy/vps/docker-compose.yml"),
     ({"release": {"revision_before": "0196", "latest_migration": "0196"}}, "does not say what the release changes"),  # a package of before
     ({"own_backup": "nothing"}, "does not say what the release changes"),
-    ({"hours_old": 12.1}, "minutes old (more than 720)"),
+    ({"hours_old": 26.1}, "minutes old (more than 1560)"),
     ({"tested": {"passed": False, "failures": ["picks: 3 rows fewer"]}}, "did not pass"),
     ({"tested": {"dump": "predigol-20261201T000000Z-auto-aaaaaaa"}}, "no longer on the disk"),
     ({"body": b"other!"}, "sha256 is not its manifest's"),
     ({"revision": None}, "revision could not be read"),
     ({"revision": "0195"}, "moved to revision 0195"),
     ({"env_file": "PREDEPLOY_REUSE_MAX_MIN=0\n"}, "switched off"),
-    ({"env_file": 'PREDEPLOY_REUSE_MAX_MIN="60"\n'}, "more than 60"),
+    ({"env_file": 'PREDEPLOY_REUSE_MAX_MIN="60"\n', "whole": 1}, "more than the 60"),
+    ({"hours_old": 12.1, "whole": 4}, "more than the 720"),
 ])
 def test_anything_else_makes_a_copy_of_its_own_and_tests_it(tmp_path: Path, case: dict[str, object], why: str) -> None:
     w = world(tmp_path, **case)  # type: ignore[arg-type]
     out = backup(w)
     assert out.returncode == 0 and "a copy of its own" in out.stdout and why in out.stdout, out.stdout + out.stderr
-    assert [c.split(" limit")[0] for c in w.calls()] == [f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
+    assert [c.split(" limit")[0] for c in w.calls() if c != "pitr whole"] == [f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
     checked = chain_check(w)
     assert "GOES ON" in checked.stdout and "backup and restore test OK" in checked.stdout, checked.stdout + checked.stderr
     assert deploy(w) == ["deploy limit=none"], "the limit of always: the copy the chain has just made"
@@ -156,6 +157,13 @@ def test_without_a_whole_continuous_copy_that_release_makes_its_own(tmp_path: Pa
     assert out.returncode == 0 and "a copy of its own, with its restore test" in out.stdout, out.stdout + out.stderr
     assert [c.split(" limit")[0] for c in w.calls()] == ["pitr whole", f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
     assert deploy(w) == ["deploy limit=none"]
+
+
+def test_past_twelve_hours_the_copy_of_the_night_still_does_with_the_continuous_one(tmp_path: Path) -> None:
+    w = world(tmp_path, hours_old=20)
+    out = backup(w)
+    assert out.returncode == 0 and "more than the 720 that are enough by themselves, and what was written since is in the continuous copy" in out.stdout, out.stdout + out.stderr
+    assert w.calls() == ["pitr whole"] and (w.kit / "backup.reused").read_text().strip() == w.dump and "GOES ON" in chain_check(w).stdout
 
 
 def test_a_release_with_a_migration_never_goes_with_the_copy_of_before_the_last_one(tmp_path: Path) -> None:
