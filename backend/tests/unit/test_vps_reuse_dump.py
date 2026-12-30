@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -59,9 +60,19 @@ def test_a_restore_test_that_does_not_prove_this_dump_means_a_dump_of_its_own(
     assert out.returncode == 1 and why in out.stdout
 
 
-def test_a_pending_migration_always_gets_its_own_dump(tmp_path: Path) -> None:
+def test_with_a_migration_the_proven_dump_is_good_and_not_enough(tmp_path: Path) -> None:
+    """OPS-044: 3 and not 1. The deploy adds to it what was written since, from the continuous copy; whoever only asks for a yes takes it as a no."""
     out = _ask(*_world(tmp_path), head="0135_next")
-    assert out.returncode == 1 and "a migration is pending" in out.stdout
+    assert out.returncode == 3 and f"a migration is pending ({REV} -> 0135_next); {NAME} is proven, and 66 minutes old" in out.stdout
+
+
+@pytest.mark.parametrize(("spoil", "why"), [({"body": b"A dump"}, "sha256"), ({"body": b"a du"}, "size"), ({"result": {"passed": False}}, "did not pass")])
+def test_a_dump_that_is_not_good_is_no_better_with_a_migration(tmp_path: Path, spoil: dict, why: str) -> None:
+    out = _ask(*_world(tmp_path, **spoil), head="0135_next")
+    assert out.returncode == 1 and why in out.stdout
+    late = tmp_path / "late"
+    late.mkdir()
+    assert _ask(*_world(late), head="0135_next", minutes_later=121).returncode == 1
 
 
 def test_a_database_that_moved_since_the_dump_gets_its_own(tmp_path: Path) -> None:
@@ -103,6 +114,47 @@ def test_without_a_restore_test_on_record_the_deploy_makes_its_dump(tmp_path: Pa
     state.unlink()
     out = _ask(backups, state)
     assert out.returncode == 1 and "no restore test" in out.stdout
+
+
+CTL = (BIN / "predigolctl").read_text(encoding="utf-8")
+STEP = CTL[CTL.index("    local current head reused moment"):CTL.index("  compose up -d postgres\n  wait_healthy postgres 300")]
+
+
+def _deploys(tmp_path: Path, judge: int, mark: int) -> tuple[list[str], str]:
+    """The very lines of predigolctl that take the pre-deploy copy, with a judge and a continuous copy that answer what the test says: what was called, and the log."""
+    kit = tmp_path / "bin"
+    kit.mkdir()
+    calls = tmp_path / "calls"
+    calls.write_text("")
+    for name, said, status in (("reuse-dump.sh", "said by the judge", judge), ("pitr.sh", "", mark), ("backup.sh", "", 0)):
+        (kit / name).write_text(f'#!/usr/bin/env bash\necho "{name} $*" >> {calls}\necho "{said}"\nexit {status}\n')
+        (kit / name).chmod(0o755)
+    harness = (f"set -Eeuo pipefail\nBIN={kit}; DB_BACKUPS=/db; STATE=/state; new_be=abc123abc123\n"
+               "log() { echo \"$*\"; }; psql_q() { echo 0213; }; ops() { echo '0214 (head)'; }\n"
+               "step() {\n" + STEP.rsplit("  fi\n", 1)[0] + "}\nstep; echo went on\n")
+    out = subprocess.run(["bash", "-c", harness], capture_output=True, text=True, timeout=30, check=False)
+    assert out.returncode == 0 and out.stdout.endswith("went on\n"), out.stdout + out.stderr
+    return [line.split()[0] for line in calls.read_text().splitlines()], out.stdout + calls.read_text()
+
+
+@pytest.mark.parametrize(("judge", "mark", "asked", "says"), [
+    (0, 0, ["reuse-dump.sh"], "pre-deploy backup: reusing said by the judge"),
+    (3, 0, ["reuse-dump.sh", "pitr.sh"], "what was written since is in the continuous copy, up to the moment pre-deploy-abc123abc123-"),
+    (3, 1, ["reuse-dump.sh", "pitr.sh", "backup.sh"], "pre-deploy backup: a dump of its own"),
+    (3, 3, ["reuse-dump.sh", "pitr.sh", "backup.sh"], "pre-deploy backup: a dump of its own"),  # (no continuous copy on this server)
+    (1, 0, ["reuse-dump.sh", "backup.sh"], "pre-deploy backup: a dump of its own"),
+    (127, 0, ["reuse-dump.sh", "backup.sh"], "pre-deploy backup: a dump of its own"),
+])
+def test_a_second_dump_is_made_unless_the_continuous_copy_has_the_rest(tmp_path: Path, judge: int, mark: int, asked: list[str], says: str) -> None:
+    calls, log = _deploys(tmp_path, judge, mark)
+    assert calls == asked and says in log, log
+
+
+def test_each_try_marks_a_moment_of_its_own(tmp_path: Path) -> None:
+    """A recovery by a name stops at the first moment that has it: tried twice with the same name, what was written between the two would be lost."""
+    _, log = _deploys(tmp_path, 3, 0)
+    assert re.search(r"pitr\.sh mark pre-deploy-abc123abc123-\d{8}T\d{6}Z$", log, flags=re.M), log
+    assert len("pre-deploy-abc123abc123-20261228T070000Z") <= 60, "pitr.sh mark takes no more"
 
 
 def test_the_deploy_asks_before_its_dump_and_still_makes_one_on_any_no() -> None:
