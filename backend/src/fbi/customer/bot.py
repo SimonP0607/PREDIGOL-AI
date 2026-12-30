@@ -210,6 +210,8 @@ def _pressed(turn: Turn, data: str) -> None:
         turn.say(e(turn.t["served"]), [turn.key("k_menu", "m")])
     elif what in ("t1", "t2") and rest.isdigit():
         _ticket_key(turn, int(rest), solved=what == "t1")
+    elif what == "u2" and rest.isdigit():
+        _let_back(turn, int(rest))
     else:
         _menu(turn)
 
@@ -254,7 +256,12 @@ def _start(turn: Turn, code: str) -> None:
 def _door(turn: Turn, r: telegram.Reader) -> None:
     """Whoever asked to join the group before linking their account goes in now, if they may."""
     g = community.open_group(turn.conn)
-    if g is not None and community.state_of(turn.conn, turn.chat) == "asked" and community.may_be_in(_membership_of(turn, r)):
+    if g is None or community.state_of(turn.conn, turn.chat) != "asked":
+        return
+    if community.is_put_out(turn.conn, r.user_id):  # the owner put this account out, with another Telegram (UX-564)
+        community.mark(turn.conn, turn.chat, None, at=turn.at)
+        turn.out += [community.stays_out(g, turn.chat), community.no_way_in(turn.chat, turn.t)]
+    elif community.may_be_in(_membership_of(turn, r)):
         turn.out.append(community.lets_in(g, turn.chat, turn.t))
 
 
@@ -267,7 +274,7 @@ def _group_key(turn: Turn, r: telegram.Reader) -> list[Key]:
     if r.super_admin:
         return [turn.key("k_group" if community.group(turn.conn) is not None else "k_g_make", "u")]
     place = community.place_of(turn.conn, r.user_id, email=r.email, super_admin=False, at=turn.at)
-    return [turn.key("k_group", "u")] if place is not None and place.state != "members_only" else []
+    return [turn.key("k_group", "u")] if place is not None and place.state in ("in", "open") else []
 
 
 def _menu(turn: Turn, *, linked: bool = False) -> None:
@@ -507,6 +514,8 @@ def _group(turn: Turn) -> None:
         waiting = g is not None and community.state_of(turn.conn, turn.chat) == "asked"
         # whoever had asked is let in without asking again
         turn.out.append(community.lets_in(g, turn.chat, t, otherwise=offer) if g is not None and waiting else offer)
+    elif place.state == "put_out":
+        turn.out.append(community.no_way_in(turn.chat, t))
     else:
         turn.say(f"{e(_membership_words(turn))} {e(t['g_need'])}", [turn.key("k_renew", page="/profile#membership", main=True)], [turn.key("k_menu", "m")])
 
@@ -541,6 +550,29 @@ def _look_again(turn: Turn) -> None:
         return
     community.look_again(turn.conn)
     turn.say(e(turn.t["g_looking"]))
+
+
+def _let_back(turn: Turn, user_id: int) -> None:
+    """The owner lets an account back into the group (UX-564): here and in Telegram, which keeps out the chat he put out. Then they are told, and so is he. Pressed again,
+    when Telegram did not answer, it is tried again with the chat they have now."""
+    r = _who(turn)
+    if r is None or not r.super_admin:
+        _menu(turn)
+        return
+    g, chat = community.open_group(turn.conn), telegram.chat_of(turn.conn, user_id)
+    out = community.let_back(turn.conn, user_id, at=turn.at) or chat
+    done = Say(turn.chat, e(turn.t["g_let_back"]), [[turn.key("k_menu", "m")]])
+    if g is None or out is None:
+        turn.out.append(done)
+        return
+    reader = None if chat is None else telegram.reader_of(turn.conn, chat)
+    told = done
+    if chat is not None and reader is not None:
+        t = words(push_texts.locale_of(reader.language))
+        way = [[Key(t["k_g_back"], link=g.invite_link, main=True)]] if community.may_be_in(_membership_of(turn, reader)) else []
+        told = Say(chat, e(t["g_forgiven"]), way, then=done, otherwise=done)
+    turn.out.append(Do("unbanChatMember", {"chat_id": g.chat_id, "user_id": out, "only_if_banned": True}, then=told,
+                       otherwise=Say(turn.chat, e(turn.t["g_not_now"]), [[turn.key("k_g_let_back", f"u2:{user_id}")]])))
 
 
 # ── the help ──────────────────────────────────────────────────────────────────────────
@@ -752,22 +784,31 @@ def _card(turn: Turn, ticket: support.Ticket, locale: Locale) -> tuple[str, list
     row = turn.conn.execute("SELECT email, timezone, language FROM auth.users WHERE id = %s", (ticket.user_id,)).fetchone()
     about = Turn(turn.conn, turn.chat, turn.at, telegram.Reader(ticket.user_id, str(row[0]) if row else "", name, False, locale, str(row[1]) if row else "America/Bogota", True), locale)
     paid = turn.conn.execute("SELECT 1 FROM customer.payment_requests WHERE user_id = %s AND status = 'submitted' LIMIT 1", (ticket.user_id,)).fetchone()
-    what = [e(t["question"].format(n=ticket.id)), e(_membership_words(about, theirs=True)), *([e(t["o_paid"])] if paid else [])]
+    out = community.is_put_out(turn.conn, ticket.user_id)
+    what = [e(t["question"].format(n=ticket.id)), e(_membership_words(about, theirs=True)), *([e(t["o_paid"])] if paid else []), *([e(t["o_put_out"])] if out else [])]
     html = "\n\n".join([b(t["o_card"].format(name=name)), f"«{e(mine[-1].body if mine else '')}»", "\n".join(what), e(t["o_reply"])])
     return html, [[Key(t["k_o_user"], page=f"/admin/customers/{ticket.user_id}"),
-                   Key(t["k_o_paid"], page="/admin/payments") if paid else Key(t["k_o_console"], page="/admin/support")]]
+                   Key(t["k_o_paid"], page="/admin/payments") if paid else Key(t["k_o_console"], page="/admin/support")],
+                  *([[Key(t["k_g_let_back"], data=f"u2:{ticket.user_id}")]] if out else [])]
+
+
+def _up_to(ticket: support.Ticket) -> tuple[int, int]:
+    """The question a message brings to the owner, and the last thing asked in it: once it is in his chat, his other bot has nothing to tell him (UX-564)."""
+    return ticket.id, max((m.id for m in ticket.messages if m.author == "customer"), default=0)
 
 
 def _tell_owner(turn: Turn, ticket_id: int) -> None:
-    """The question in the owner's chat with this bot, if he linked his. Without it his own bot tells him there is one (fbi.messaging.notices)."""
+    """The question in the owner's chat with this bot, if he linked his. Without it, or if it does not arrive, his own bot tells him there is one
+    (fbi.messaging.notices)."""
     chat = telegram.owner_chat(turn.conn)
     if chat is None:
         return
     owner = telegram.reader_of(turn.conn, chat)
     locale: Locale = "en" if owner is not None and owner.language == "en" else "es"
     with write_connection() as conn:  # what the ticket holds now: this turn's connection began before it was written
-        html, keys = _card(Turn(conn, chat, turn.at, owner, locale), support.owner_ticket(conn, ticket_id), locale)
-    turn.say(html, *keys, chat=chat)
+        ticket = support.owner_ticket(conn, ticket_id)
+        html, keys = _card(Turn(conn, chat, turn.at, owner, locale), ticket, locale)
+    turn.out.append(Say(chat, html, keys, question=_up_to(ticket)))
 
 
 def _from_telegram(turn: Turn) -> list[support.Ticket]:
@@ -793,7 +834,7 @@ def _waiting(turn: Turn) -> None:
         return
     for ticket in waiting[:5]:
         html, keys = _card(turn, ticket, turn.locale)
-        turn.say(html, *keys)
+        turn.out.append(Say(turn.chat, html, keys, question=_up_to(ticket)))
 
 
 def asked_here(conn: psycopg.Connection[Any], ticket_id: int) -> bool:

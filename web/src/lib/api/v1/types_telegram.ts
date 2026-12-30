@@ -4,9 +4,12 @@
  */
 import type { Iso } from "./types";
 
-/** PrediGol's group in Telegram (UX-538): whether the reader is in it, may join it, or it is for later (`members_only`: no active membership yet). */
+/**
+ * PrediGol's group in Telegram (UX-538): whether the reader is in it, may join it, it is for later (`members_only`: no active membership yet) or the
+ * owner put them out of it (`put_out`, UX-564).
+ */
 export interface TelegramGroup {
-  state: "in" | "open" | "members_only";
+  state: "in" | "open" | "members_only" | "put_out";
   /** Where the button goes: the group for who is in it, the link that asks to join for who may. */
   url: string | null;
 }

@@ -85,6 +85,7 @@ ES: Final[dict[str, str]] = {
     "g_back": "Tu membresía está activa otra vez: ya puedes volver al grupo.",
     "g_taken_out": "Quité tu mensaje del grupo: ahí no van enlaces, teléfonos ni promociones. Los enlaces de PrediGol sí.",
     "g_banned": "Ya no puedes entrar al grupo. Si crees que es un error, escríbenos.",
+    "g_forgiven": "Ya puedes volver al grupo.",
     "g_told": "Gracias por avisar. Ya lo sabe {owner}.", "g_how_to_tell": "Para avisar de un mensaje del grupo, respóndele con /reportar.",
     # the group, to the owner
     "k_g_make": "👥 Crear el grupo", "k_g_choose": "Crear el grupo", "k_g_done": "Ya está", "k_g_see": "Ver el mensaje",
@@ -100,6 +101,8 @@ ES: Final[dict[str, str]] = {
     "g_report": "⚠️ {who} avisó de un mensaje de {author} en el grupo.",
     "g_gone": "Me sacaste del grupo, así que ya no cuido la entrada ni publico nada. Si fue sin querer, agrégame otra vez como administrador.",
     "g_only_one": "Ya tienes un grupo de PrediGol, así que me salí del otro. Para cambiarlo, sácame primero del que tienes.",
+    "o_put_out": "Está fuera del grupo.", "k_g_let_back": "Dejarle volver al grupo", "g_let_back": "Listo ✅ Ya puede volver al grupo.",
+    "g_not_now": "Telegram no me contestó. Toca el botón otra vez en un momento.",
     "r_can_manage_topics": "gestionar los temas", "r_can_delete_messages": "eliminar mensajes", "r_can_restrict_members": "suspender usuarios",
     "r_can_invite_users": "añadir miembros", "r_can_pin_messages": "anclar mensajes", "r_can_change_info": "cambiar la información del grupo",
     # the bot's own page in Telegram
@@ -178,6 +181,7 @@ EN: Final[dict[str, str]] = {
     "g_back": "Your membership is active again: you can come back to the group.",
     "g_taken_out": "I took your message out of the group: no links, phone numbers or promotions there. PrediGol's own links are fine.",
     "g_banned": "You can no longer join the group. If you think it is a mistake, write to us.",
+    "g_forgiven": "You can come back to the group now.",
     "g_told": "Thanks for telling us. {owner} knows now.", "g_how_to_tell": "To tell us about a message in the group, reply to it with /reportar.",
     "k_g_make": "👥 Create the group", "k_g_choose": "Create the group", "k_g_done": "Done", "k_g_see": "See the message",
     "g_make": "Tap «Create the group» below, where you type. Telegram lets you make a new one and adds me as an administrator. Name it «PrediGol · Comunidad» and give it the badge.\n\n"
@@ -192,6 +196,8 @@ EN: Final[dict[str, str]] = {
     "g_report": "⚠️ {who} told us about a message by {author} in the group.",
     "g_gone": "You took me out of the group, so I no longer look after the door or post anything. If it was by mistake, add me again as an administrator.",
     "g_only_one": "You already have a PrediGol group, so I left the other one. To change it, take me out of the one you have first.",
+    "o_put_out": "They are out of the group.", "k_g_let_back": "Let them back into the group", "g_let_back": "Done ✅ They can come back to the group.",
+    "g_not_now": "Telegram did not answer. Tap the button again in a moment.",
     "r_can_manage_topics": "manage topics", "r_can_delete_messages": "delete messages", "r_can_restrict_members": "ban users",
     "r_can_invite_users": "add members", "r_can_pin_messages": "pin messages", "r_can_change_info": "change group info",
     "about": "Your picks, your matches and your PrediGol membership, and help at once.",

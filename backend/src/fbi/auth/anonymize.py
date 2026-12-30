@@ -84,7 +84,7 @@ def anonymise(actor: Principal, user_id: int, *, confirm: str, ip: str | None) -
         challenge.forget(conn, user_id)  # the games of «El reto del día» (UX-526)
         votes.forget(conn, user_id)  # who they said wins each match (UX-527)
         pools.forget(conn, user_id)  # their scores and their groups of «La polla» (UX-563)
-        telegram.forget(conn, user_id)  # their Telegram chat (UX-537)
+        telegram.erase(conn, user_id)  # their Telegram chat (UX-537), and that they were put out of the group (UX-564)
         # Their support tickets still open (plan UX, A14): nobody is left to answer. The thread stays, as a privacy
         # request's does.
         tickets = conn.execute("UPDATE customer.support_tickets SET status = 'closed', closed_at = now() "
