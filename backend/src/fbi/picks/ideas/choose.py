@@ -201,7 +201,7 @@ def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Cho
         return Choice(reading, "sin_pick", "sin_estadistica")
     if reading.why_not is not None:
         return Choice(reading, "sin_pick", reading.why_not)
-    if idea.apart and not counts.of_the_count(reading):
+    if not (counts.of_the_count(reading) if idea.apart else reading.of_its_own):
         return Choice(reading, "sin_pick", "razones_ajenas")
     found: tuple[Price, SaidAs] | None = counts.said_with(idea, sheet, board) if idea.apart else said_with(reading, sheet, board)
     if found is None:

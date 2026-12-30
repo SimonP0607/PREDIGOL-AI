@@ -90,7 +90,7 @@ def test_only_what_is_confirmed_is_a_reason_and_the_rest_is_a_doubt(more: dict[s
     assert [n.params["player"] for n in reasons.notes(sheet, AWAY_BETTER) if n.code == "doubt"] == ([] if how else ["Tiago Sá"])
 
 
-@pytest.mark.parametrize("more", [{"status": "RUMOR"}, {"man": None}, {"assertion": "available"}, {"kind": "lineup"}, {"side": None}])
+@pytest.mark.parametrize("more", [{"status": "RUMOR"}, {"man": None}, {"assertion": "available", "status": "PROBABLE"}, {"kind": "lineup"}, {"side": None}])
 def test_a_rumour_a_name_nobody_told_and_who_is_back_are_nothing(more: dict[str, Any]) -> None:
     item = replace(out("n1", "Tiago Sá", 8), **more)
     assert told_out([item], {"away": AWAY_SQUAD}) == ()

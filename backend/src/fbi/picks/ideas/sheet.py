@@ -73,6 +73,10 @@ class Told:
     """keeper or starter; None: he weighs little, or nobody knows (``weighed``)."""
     weighed: bool = False
     """Whether his season with the side is known, and so what he weighs."""
+    firm: bool = False
+    """Whether the news is confirmed: a confirmed doubt is enough to put in doubt who the report has out (IA-642)."""
+    back: bool = False
+    """The news say he can play. He is nobody's absence; and where the report still has him out, the two do not agree and he is a doubt (IA-642)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +139,9 @@ class Sheet:
     """Who is out or in doubt by the news of the match: in most leagues nobody reports it but the press."""
     called: Mapping[tuple[str, str], int] = field(default_factory=dict)
     """Who is each player the news of the match name, by his side and his name - also in the news that are over: the official line-up ends them, and it says he plays."""
+    counted: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
+    """In how many of the last ten matches of each side each statistic is known (``KNOWN_SQL``). The packet counts the matches with a sheet of statistics, and in the
+    small leagues that sheet comes with one figure and the rest empty: eight matches «with statistics» gave a mean of the shots of ONE of them (IA-642)."""
 
     def team(self, side: Side) -> str:
         return self.home if side == "home" else self.away
@@ -168,7 +175,13 @@ class Sheet:
         return obj(obj(self.content.get("standings")).get(side))
 
     def with_stats(self, side: Side) -> int:
-        return whole(self.last_ten(side).get("n_stats")) or 0
+        """The matches of its last ten whose shots are known: a sheet of statistics that has none is not one."""
+        return self.known(side, "shots")
+
+    def known(self, side: Side, statistic: str) -> int:
+        """In how many of its last ten matches a statistic is known: ``shots``, ``sot`` (of the two sides) or ``corners`` (of the two sides)."""
+        listed, counted = whole(self.last_ten(side).get("n_stats")) or 0, self.counted.get(side)
+        return listed if counted is None else min(listed, counted.get(statistic, 0))
 
     def matches(self, side: Side) -> int:
         """The matches there are to read of a side: the ones of its table, or the last ten where it has none."""
@@ -266,6 +279,27 @@ def news_lines(items: Sequence[Any], men: Mapping[str, int] | None = None) -> tu
     return tuple(out)
 
 
+KNOWN_SQL: Final = """
+WITH m AS (
+    SELECT s.side, x.id, CASE WHEN x.home_team_id = s.team THEN 'home' ELSE 'away' END AS own
+      FROM (VALUES ('home', %(home)s::bigint), ('away', %(away)s::bigint)) AS s(side, team)
+      CROSS JOIN LATERAL (
+        SELECT f.id, f.home_team_id FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id
+         WHERE (f.home_team_id = s.team OR f.away_team_id = s.team) AND f.kickoff_at < %(kickoff)s AND f.kickoff_at >= %(kickoff)s - interval '400 days' AND r.settled_at <= %(at)s
+         ORDER BY f.kickoff_at DESC LIMIT %(n)s) x
+), known AS (
+    SELECT DISTINCT ON (t.fixture_id, t.team_side) t.fixture_id, t.team_side, t.shots, t.shots_on_target, t.corners
+      FROM core.fixture_team_stats t WHERE t.fixture_id IN (SELECT id FROM m) AND t.fetched_at <= %(at)s
+     ORDER BY t.fixture_id, t.team_side, (t.source = 'api-football') DESC, t.fetched_at DESC
+)
+SELECT m.side, count(*) FILTER (WHERE a.shots IS NOT NULL OR a.shots_on_target IS NOT NULL) AS shots,
+       count(*) FILTER (WHERE a.shots_on_target IS NOT NULL AND b.shots_on_target IS NOT NULL) AS sot,
+       count(*) FILTER (WHERE a.corners IS NOT NULL AND b.corners IS NOT NULL) AS corners
+  FROM m LEFT JOIN known a ON a.fixture_id = m.id AND a.team_side = m.own LEFT JOIN known b ON b.fixture_id = m.id AND b.team_side <> m.own
+ GROUP BY m.side"""
+"""The same matches the packet counts of each side (``fbi.intel.dossier``: its last ten with a result, of any competition), by the statistic that is asked."""
+LAST: Final = 10
+
 AWAY: Final = frozenset({"injury", "suspension", "doubtful"})
 SIDES_SQL: Final = """
 SELECT f.home_team_id, f.away_team_id, th.provider_team_id AS home_provider_id, ta.provider_team_id AS away_provider_id, cs.season, c.provider_league_id
@@ -279,11 +313,18 @@ def told_out(lines: Sequence[NewsLine], squads: Mapping[Side, Sequence[ctx.Playe
     plays). What each is for his side comes from his season with it, the rule of the packet (``fbi.ai.context.importance``); and he is called as the provider calls
     him, so that its report naming him later is not news."""
     out: dict[tuple[Side, int], Told] = {}
-    for n in lines:
-        if n.kind not in AWAY or n.man is None or n.player is None or n.assertion not in ("out", "doubtful") or n.status not in ("CONFIRMED", "PROBABLE", "CONTRADICTORY"):
+    for n in sorted(lines, key=lambda n: n.assertion not in ("out", "doubtful")):  # who misses it first: who is back is read only where nobody says he is out
+        if n.kind not in (*AWAY, "lineup") or n.man is None or n.player is None or n.status not in ("CONFIRMED", "PROBABLE", "CONTRADICTORY"):
             continue
         side = next((s for s in SIDES if s == n.side), None)
         if side is None:
+            continue
+        if n.assertion in ("available", "starts"):
+            if n.firm and (side, n.man) not in out:
+                squad = (squads or {}).get(side) or ()
+                out[side, n.man] = Told(side, n.man, _name(n.man, n.player, squad), False, None, f"E:{n.id.lstrip('n')}", firm=True, back=True)
+            continue
+        if n.assertion not in ("out", "doubtful") or n.kind not in AWAY:
             continue
         firm = n.firm and n.assertion == "out"
         if (was := out.get((side, n.man))) is not None and (was.out or not firm):
@@ -291,7 +332,7 @@ def told_out(lines: Sequence[NewsLine], squads: Mapping[Side, Sequence[ctx.Playe
         squad = (squads or {}).get(side) or ()
         weight = ctx.importance(squad).get(n.man) or {}
         out[side, n.man] = Told(side, n.man, _name(n.man, n.player, squad), firm, n.kind if n.kind != "doubtful" else None, f"E:{n.id.lstrip('n')}",
-                                "keeper" if weight.get("first_choice_gk") else "starter" if weight.get("key") else None, bool(weight))
+                                "keeper" if weight.get("first_choice_gk") else "starter" if weight.get("key") else None, bool(weight), firm=n.firm)
     return tuple(out.values())
 
 
@@ -339,7 +380,10 @@ def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
     items = () if shown is None else shown.items
     lines, squads = news_lines(items, men), _squads(conn, fixture_id, items, men, at)
     referee = fetch_one(conn, REFEREE_SQL, {"p": basis.packet_id})
+    counted = {str(r["side"]): {k: int(r[k]) for k in ("shots", "sot", "corners")} for r in fetch_all(conn, KNOWN_SQL, {
+        "home": int(fixture["home_team_id"]), "away": int(fixture["away_team_id"]), "kickoff": fixture["kickoff_at"], "at": at, "n": LAST})}
     return Sheet(fixture_id=fixture_id, kickoff_at=fixture["kickoff_at"], home=str(fixture["home_name"]), away=str(fixture["away_name"]),
                  competition=str(fixture["competition"]), national=bool(fixture.get("home_is_national")), facts=told.facts, content=basis.content,
                  news=lines, packet_id=basis.packet_id, data_at=basis.data_at, at=at, expects=expected_of(basis.sections),
-                 referee=referee_of(None if referee is None else referee["referee"]), told=told_out(lines, squads), called=_called(items, men, squads))
+                 referee=referee_of(None if referee is None else referee["referee"]), told=told_out(lines, squads), called=_called(items, men, squads),
+                 counted=counted)

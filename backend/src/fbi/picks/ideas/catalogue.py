@@ -223,7 +223,7 @@ equal): no pick says the contrary of what that paragraph leans to."""
 WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota",
                  "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gives no pick, a closed list, in the order it is asked: a friendly; a league without match statistics; fewer than three layers to look at; one
-layer or none for it; as much against it as for it; reasons that do not speak of what the market counts (a corner asks for corners); no figure of the page, or one that does not agree; a chronicle that leans the other way; no price in force,
+layer or none for it; as much against it as for it; reasons that do not speak of what the market counts (a corner asks for corners) or, of a side that is the better one, only of what is wrong with the other; no figure of the page, or one that does not agree; a chronicle that leans the other way; no price in force,
 too few houses, an old one, one house's mistake, one under 1,30, one that pays less than fair («lectura clara, sin pick»); the five conditions of 2,20 to 3,00;
 over 3,00; a goalkeeper or a scorer in doubt that the idea hangs on, until the official line-ups are in; and another idea of the same family with more behind it."""
 

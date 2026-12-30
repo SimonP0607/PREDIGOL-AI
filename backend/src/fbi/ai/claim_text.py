@@ -662,7 +662,8 @@ _WORDS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), s
     (r"\b[Dd]e la XI\b", "del once"), (r"\bla XI\b", "el once"), (r"\bLa XI\b", "El once"), (r"\buna XI\b", "un once"),
     (r"(?<=[a-záéíóúñ] )(?:XI|11) (?=probable|titular|previst|esperad|predich|posible|conocid|inicial)", "once "), (r"\b((?:[Uu]n|[Ee]l|[Ss]u|[Úú]ltimo|mejor|del|al|posible)) XI\b", r"\1 once"),
     (r"\b(previa [^.;,]{3,60}?) publicado\b", r"\1 publicada"), (r"\bliveticker\b", "minuto a minuto"), (r"\b(el|su) squad\b", r"\1 grupo"), (r"\bline-?up\b", "alineación"),
-    (r"\bdiffidat[oi]\b", "a una amarilla de la suspensión"), (r"\bestá forfait\b", "es baja"), (r"\bun forfait\b", "una baja"), (r"\bforfait\b", "baja"),
+    (r"\bdiffidat[oi]\b", "a una amarilla de la suspensión"), (r"\bestá forfait\b", "es baja"), (r"\bestá baja(?=\s+(?:por|para|desde|hasta|con)\b|\s*[.,;]|$)", "es baja"),
+    (r"\btienen? una duda para (?=el |este |la )", "es duda para "), (r"\bun forfait\b", "una baja"), (r"\bforfait\b", "baja"),
     (r"['«\"]?\b(?:Einsatz )?fraglich\b['»\"]?", "duda")))
 
 
@@ -701,6 +702,27 @@ def unsourced(text: str | None, outlets: Iterable[str]) -> str | None:
     return _capital(rest) if len(_WORD.findall(rest)) >= MIN_WORDS else text
 
 
+_ENDS_WITH_OUTLET: Final[tuple[re.Pattern[str], re.Pattern[str]]] = (
+    re.compile(r"(?:\s*,)?\s+seg[uú]n\s+(?:(?:la|el|una|un)\s+(?:noticia|nota|art[ií]culo|informe|parte|p[aá]gina|web|sitio|medio|lista|alineaci[oó]n publicada)\s+(?:de|del|por|en)\s+|el\s+medio\s+)?"
+               r"(?P<by>[^,;()]{3,40}?)\s*(?P<stop>\.?)$", re.I),
+    re.compile(r"(?:\s*,)?\s+(?:according to|per)\s+(?P<by>[^,;()]{3,40}?)\s*(?P<stop>\.?)$", re.I))
+
+
+def without_teller(text: str, outlet: str | None, *, english: bool = False) -> str:
+    """IA-643: a sentence that is told with its outlet beside it, without naming that outlet once more: «seguirá de baja, según la noticia de BBC Sport (confirmada, BBC Sport)».
+    One that names somebody else - another outlet, the coach - keeps him. Pure."""
+    if not outlet:
+        return text
+    out = text if english else unsourced(text, [outlet]) or text
+    m = _ENDS_WITH_OUTLET[1 if english else 0].search(out)
+    if m is None:
+        return out
+    name = _letters(m.group("by"))
+    if len(name) < 3 or not _letters(outlet).startswith(name) or len(_WORD.findall(out[:m.start()])) < 3:
+        return out
+    return f"{out[:m.start()]}{m.group('stop')}"
+
+
 def tidy_en(text: str | None) -> str | None:
     """An English summary already stored, without the numbers of the search results: the number that opens it goes (it is the item's own
     source, which the card names), a later clause that names one goes whole, and a summary that names one inside the fact itself is not
@@ -730,4 +752,4 @@ def tidy_en(text: str | None) -> str | None:
 
 
 __all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "a_man_says", "as_somebody_tells", "names_result", "naming", "nobody_misses", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced",
-           "whole_squad"]
+           "whole_squad", "without_teller"]

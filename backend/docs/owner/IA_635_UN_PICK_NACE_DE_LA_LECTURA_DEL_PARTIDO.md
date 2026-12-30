@@ -37,6 +37,7 @@ Los goles se nombran igual que en la crónica. Para ella «un partido abierto» 
 | Regla | Cómo se comprueba |
 |---|---|
 | Dos razones de capas distintas | Capas: formato, qué se juega, cómo llegan, estadísticas, noticias. Dos datos de la misma capa cuentan como uno |
+| «Es superior», con algo suyo | Al menos una razón es de ese equipo, o de los dos comparados: que el rival esté mal no lo hace mejor (IA-643, 30-dic, antes del primer pick) |
 | Más a favor que en contra | Los mismos hechos se leen para todas las ideas: lo que respalda una va en contra de la contraria |
 | Haber buscado | Tres capas o más con algo que mirar |
 | Hechos comprobados | Un rumor o una duda nunca son razón; son condición o riesgo |

@@ -56,7 +56,7 @@ import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import club_sources, factor_schema, news_reader, outlet_sources
+from fbi.ai import club_sources, factor_schema, news_reader, news_wording, outlet_sources
 from fbi.ai.contracts.mcp import source_class
 from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, ON_THE_BENCH, marked
 from fbi.ai.one_man import men_of
@@ -414,6 +414,9 @@ class Row:
     foreign: bool = False
     """IA-397: a club's official site speaking of ANOTHER team (``fbi.ai.club_sources.foreign_ids``). It has the standing of a media outlet:
     it informs, it does not confirm. A club's site confirms only what it says of its own team («solo lo propio»)."""
+    expected: bool = False
+    """IA-642: a fact of the web on who plays whose own sentence tells it as what somebody expects («se espera que se pierda el partido», «once probable»:
+    ``fbi.ai.news_wording``). Whoever publishes it, it does not confirm it."""
 
     @property
     def flagged(self) -> bool:
@@ -498,6 +501,10 @@ def _base_status(rows: list[Row], failing: Collection[str] | None = None) -> tup
     publishes it, and what an outlet only expects is not confirmed. The firmest wording of the story's sources is the one that counts
     (``news_reader.wording``): one outlet that tells it as a fact is enough for it not to be a rumour."""
     status, reason = _by_sources(rows, failing)
+    if failing is not None and status == "CONFIRMED" and any(r.expected for r in rows):  # IA-642: who only expects it does not confirm it
+        firm = [r for r in rows if not r.expected]
+        if not firm or _by_sources(firm, failing)[0] != "CONFIRMED":
+            return "PROBABLE", WORDED_AS_EXPECTED
     if rows and all(r.news for r in rows):
         told = news_reader.wording([r.attributes.get("stated_as") for r in rows])
         if told is not None and news_reader.ceiling(told, status) != status:
@@ -695,7 +702,7 @@ def stored(conn: psycopg.Connection[Any], story_key: str, content_hash: str) -> 
 
 LOAD_SQL = """
 SELECT e.id, e.fixture_id, e.team_id, e.provider_player_id, e.kind, e.origin, e.source_tier, e.source_domain,
-       e.published_at, e.retrieved_at, e.story_key, e.status, e.status_reason, e.attributes, e.subject_type
+       e.published_at, e.retrieved_at, e.story_key, e.status, e.status_reason, e.attributes, e.subject_type, e.claim
   FROM ai.evidence e WHERE e.fixture_id = %(fixture)s AND e.subject_type IS NULL AND e.retrieved_at <= %(at)s
 """
 """What v1 decides: the items of a match that nobody typed - the provider's reports and what the web collector of v1 wrote. The claims of
@@ -747,7 +754,9 @@ def rows_of(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]], *, 
                 typed=r.get("subject_type") is not None,
                 outlet=outlets.get(r["source_domain"]) if r.get("subject_type") is not None and r["source_domain"] else None,
                 publisher=outlet_sources.publisher_of(r["source_domain"]) if r["origin"] == "web" else None,
-                foreign=int(r["id"]) in foreign) for r in raw]
+                foreign=int(r["id"]) in foreign,
+                expected=r["origin"] == "web" and r.get("subject_type") is None and r["kind"] in AVAILABILITY
+                and news_wording.expected(r.get("claim"), str((r["attributes"] or {}).get("assertion") or "info"))) for r in raw]
 
 
 def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: datetime, kickoff: datetime | None,

@@ -34,6 +34,8 @@ reviews:
     read: "Si la TFF publicó un estatuto nuevo para la Süper Kupa (4, 5 y 9 de enero) y si la QFA publicó el reglamento de la Copa del Emir 2026-27 o el sorteo de sus octavos, para escribir las rondas que faltan."
     known: "Süper Kupa: rige el estatuto de diciembre de 2025, con prórroga y penales (avisos de la TFF hasta el 7-dic-2026). Copa del Emir: ronda previa el 1 y el 2 de enero, penales tras el empate a los 90 minutos (QFA, 16-dic-2026); de octavos en adelante no hay nada publicado y el año pasado la regla del empate cambió de una ronda a otra."
     where: ["https://www.tff.org/default.aspx?pageID=133", "https://www.qfa.qa/rules-and-regulations"]
+    done: 2026-12-30
+    result: "Süper Kupa: la TFF sigue sin estatuto nuevo; rige el del 17-dic-2025, con prórroga y penales, que ya estaba escrito. Semifinales el 4 y el 5 de enero y final el 9, a las 20:30 de Turquía (TFF, 14 y 25-dic-2026). Copa del Emir: la QFA no ha publicado reglamento; anunció el 30-dic el sorteo de octavos para el lunes 4 de enero y no dice qué decide un empate. Lectura nueva para ese día."
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
@@ -63,6 +65,14 @@ reviews:
     title: "Las 29 de la tercera tanda"
     read: "Con sus datos ya en el sistema: ver que la edición que se muestra es la de su ficha y poner al día las zonas de las tablas de 2027 que ya estén. El reglamento de 2027 de la Primera B Metropolitana (qué puestos juegan las dos promociones y cuántos equipos son) y las primeras rondas de la Suomen Cup."
     known: "Fichas leídas el 27-dic-2026 (IA-607). La Primera B 2027 ya está en el sistema con 23 equipos y tres descensos, uno por promoción; sin reglamento que lo diga, sus zonas no se cuentan."
+  - id: copa-emir-2027-octavos
+    since: 2027-01-04
+    before: 2027-01-15
+    leagues: [824]
+    title: "Copa del Emir de Catar: octavos en adelante"
+    read: "Lo que diga la QFA con el sorteo de octavos (lunes 4 de enero, 11:00 de Doha): los cruces, las fechas, si es a partido único y qué decide un empate en cada ronda; y si ya está el reglamento de 2026-27. Escribir las rondas en una versión nueva de sus reglas."
+    known: "Edición 55, 20 clubes: 12 de la primera división y 8 de la segunda, de los que pasan 4 en la ronda previa (1 y 2 de enero, penales tras el empate a los 90 minutos). En el bombo 1, los puestos 1 a 8 de la liga 2025-26; en el 2, los puestos 9 a 12 y los cuatro que pasan (QFA, 16 y 30-dic-2026). El año pasado la regla del empate cambió de una ronda a otra."
+    where: ["https://www.qfa.qa/rules-and-regulations", "https://www.qfa.qa/news"]
   - id: supercopas-enero-2027
     since: 2027-01-05
     before: 2027-01-19
