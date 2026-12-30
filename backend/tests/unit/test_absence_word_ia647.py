@@ -104,7 +104,7 @@ def test_what_the_facts_of_a_match_say_of_its_players() -> None:
     got = aw.Known(**aw.press_of([
         fact(1, "out"), fact(2, "out", "PROBABLE"), fact(3, "doubtful", "PROBABLE"), fact(4, "available"), fact(5, "starts", "PROBABLE"), fact(6, "out", "CONTRADICTORY"),
         fact(1, "doubtful"), fact(7, "doubtful", side="home"), fact(None, "out", name="Zak Norton Sturge"), fact(None, "starts", name="Virgil van Dijk")]))
-    assert (got.confirmed, got.out, got.back) == ({1}, {1, 2}, {4}), "an expected line-up confirms nobody"
+    assert got.confirmed == {1} and got.out == {1, 2} and got.back == {4}, "an expected line-up confirms nobody"
     assert got.doubt == {1, 3, 6, 7} and got.named == {"away": 4, "home": 1} and got.unplaced == {"norton", "sturge"}
 
 
@@ -137,4 +137,4 @@ def test_nobody_is_told_in_doubt_for_a_ban() -> None:
     r = reading.Reading()
     reading.data(r, content)
     (key,) = [f for f in r.sections["data"] if f.code == "key_absences"]
-    assert "Coote" not in key.params["players"] and key.params["count"] == 4
+    assert "Coote" not in str(key.params["players"]) and key.params["count"] == 4
