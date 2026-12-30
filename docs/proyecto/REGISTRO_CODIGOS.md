@@ -1493,6 +1493,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`. Cad
 | BE-158 | Lo de cada día no se pierde en un reinicio (lo pidió UX el 28-dic-2026: el repaso diario de los jugadores no se hizo). El worker guarda en memoria cuándo toca cada trabajo, y cada despliegue lo para de dos a cuatro minutos, hasta diez veces al día: un trabajo con hora fija que caía ahí no se hacía hasta el día siguiente. El que arranca lee ahora el plan que dejó el anterior (`raw.worker_heartbeats.jobs`, que se escribe cada cinco minutos y desde ahora también al parar) y hace lo que se quedó a deber: a los 20 minutos, de uno en uno, y solo dentro de las horas que el reloj de cada uno permite. Uno cortado a la mitad también se repite; un informe al dueño que ya salió, no. La lista es cerrada, catorce trabajos (`fbi/ops/made_up.py`). De paso, el candado del worker se devuelve antes de cerrar su conexión: con la máquina cargada, la prueba que lo toma otra vez fallaba (lo vio Intelligence). Guía: `backend/docs/owner/BE_158_LO_DE_CADA_DIA.md`. Sin migración ni interruptores | en curso | este PR | OPS-006, BE-157 |
 | BE-159 | El directo guarda las filas de un partido juntas (sigue a BE-153). El 29-dic-2026, con 50 partidos de ligas grandes en juego, la lectura del minuto tardó 10 segundos de mediana y hasta 157: mandaba a la base 5.693 órdenes, una por jugador y tabla, y con otro trabajo del worker ocupado cada espera cuesta un turno. Ahora la hoja de cada jugador, sus extras, los nombres, los eventos, la alineación y lo que trajo cada bloque van en una sola orden por partido: 900. Repetidas en la nube las tres respuestas reales de las 20:21 a las 20:23, la base queda igual fila por fila; sola, la lectura baja de 0,9 a 0,5 segundos, y con otro trabajo ocupado todo el tiempo, de 72 a 17 | en curso | este PR | BE-153 |
 | BE-160 | Los trabajos del worker se turnan más a menudo (sigue a BE-153 y BE-159). El 30-dic-2026, con 30 partidos en juego, la fuente contestaba en 0,3 segundos y guardar cada tanda de 20 tardaba 3,7 de mediana y 11 en el peor 5 %: el directo espera a la base cientos de veces y, con otro trabajo calculando en el mismo proceso, cada espera cuesta un turno de 5 milésimas. El worker pone el turno en una (`sys.setswitchinterval`). En la nube, con un trabajo ocupado todo el tiempo, guardar 50 partidos tarda ocho veces menos, y con tres, seis veces menos; cuatro trabajos distintos a la vez tardan en total lo mismo que antes. Antes del 2 de enero, con 123 partidos a la vez | en curso | este PR | BE-159 |
+| BE-161 | El directo no decide otra vez si el campo es neutral (sigue a BE-153 y BE-160). El 30-dic-2026, con los turnos cortos ya en producción, uno de los 2,6 segundos de cada lectura se iba en eso: con un solo partido de copa o continental en la tanda, contaba los estadios de los 237.000 partidos de liga jugados. Se decide días antes, al cargar el calendario, y se revisa con el resultado final: de las decisiones escritas en doce días, solo dos son de un partido en juego. Ahora el directo decide únicamente la del partido que no la tenga | en curso | este PR | BE-160 |
 
 ## Otras áreas
 
@@ -1555,7 +1556,7 @@ SEG-050
 
 UX-601
 
-BE-161
+BE-162
 
 FE-015
 
