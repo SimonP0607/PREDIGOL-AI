@@ -32,6 +32,7 @@ const CATEGORIES: readonly PushCategory[] = [
   "result",
   "picks",
   "pools",
+  "goals",
   "lineup",
   "digest",
   "account",
@@ -142,7 +143,7 @@ export function PushSectionView({
       <Group title={t("push.profile.categories")} className="space-y-0 py-1.5">
         <ul className="divide-y divide-border">
           {CATEGORIES.filter((c) =>
-            c === "picks" ? !noPicks : c !== "pools" || state.categories.pools !== undefined,
+            c === "picks" ? !noPicks : state.categories[c] !== undefined,
           ).map((category) => (
             <li key={category} data-testid={`push-category-${category}`}>
               <SwitchRow

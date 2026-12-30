@@ -34,7 +34,7 @@
   "bell": {
     "add": "Avísame antes de que empiece",
     "on": "Aviso puesto: {minutes}",
-    "title": "Avísame antes de que empiece",
+    "title": "Avísame de este partido",
     "description": "{home} – {away}, {when}.",
     "minutes": {
       "15": "15 minutos antes",
@@ -55,7 +55,13 @@
       "15": "15 minutos",
       "30": "30 minutos",
       "60": "1 hora"
-    }
+    },
+    "goals": "Y también cada gol y el final",
+    "goalsOnly": "Cada gol y el final",
+    "goalsHelp": "En cuanto pasa, hasta que termine el partido.",
+    "playing": "{home} – {away}, en juego.",
+    "goalsSaved": "Te avisamos de cada gol.",
+    "goalsOn": "Te avisamos de cada gol"
   },
   "picks": {
     "add": "Avisarme",
@@ -83,6 +89,7 @@
       "result": "Cómo terminó lo que guardas",
       "picks": "Hoy hay picks",
       "pools": "La polla",
+      "goals": "Goles de tus equipos",
       "lineup": "Alineaciones de tus equipos",
       "digest": "Resumen del día",
       "account": "Tu cuenta"
@@ -91,6 +98,7 @@
       "result": "Si tu pick o tu parlay ganó o perdió, en cuanto el resultado sea oficial.",
       "picks": "Un aviso al día, cuando PrediGol publica los picks. Los días sin picks no llega nada.",
       "pools": "Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto.",
+      "goals": "Cada gol y el final, al momento.",
       "lineup": "En cuanto se confirman las de un partido de tus equipos.",
       "digest": "Por la mañana: los partidos de hoy de tus equipos y tus ligas.",
       "account": "Un día antes de que termine tu membresía y cuando entras desde un dispositivo nuevo."
@@ -122,7 +130,7 @@
       "linux": "Linux",
       "other": "otro sistema"
     },
-    "rules": "De {from} a {to} no te avisamos, salvo los recordatorios que pongas en la campana de un partido. Resultados, picks, alineaciones y resumen: {cap} al día como mucho."
+    "rules": "De {from} a {to} no te avisamos, salvo lo que pongas en la campana de un partido y los goles de uno que empezó antes. Resultados, picks, alineaciones y resumen: {cap} al día como mucho."
   },
   "inbox": {
     "title": "Avisos",

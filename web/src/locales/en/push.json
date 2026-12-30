@@ -34,7 +34,7 @@
   "bell": {
     "add": "Notify me before kick-off",
     "on": "Reminder set: {minutes}",
-    "title": "Notify me before kick-off",
+    "title": "Tell me about this match",
     "description": "{home} – {away}, {when}.",
     "minutes": {
       "15": "15 minutes before",
@@ -55,7 +55,13 @@
       "15": "15 minutes",
       "30": "30 minutes",
       "60": "1 hour"
-    }
+    },
+    "goals": "And each goal and the final score",
+    "goalsOnly": "Each goal and the final score",
+    "goalsHelp": "As it happens, until the match ends.",
+    "playing": "{home} – {away}, in play.",
+    "goalsSaved": "We will tell you about each goal.",
+    "goalsOn": "We tell you about each goal"
   },
   "picks": {
     "add": "Notify me",
@@ -83,6 +89,7 @@
       "result": "How what you save ended",
       "picks": "Picks today",
       "pools": "Score pool",
+      "goals": "Goals of your teams",
       "lineup": "Your teams' line-ups",
       "digest": "Summary of the day",
       "account": "Your account"
@@ -91,6 +98,7 @@
       "result": "Whether your pick or your parlay won or lost, as soon as the result is official.",
       "picks": "One notice a day, when PrediGol publishes the picks. On days without picks nothing arrives.",
       "pools": "One per round if a score of yours is missing, and one at the end with your place.",
+      "goals": "Each goal and the final score, as it happens.",
       "lineup": "As soon as the ones of your teams' match are confirmed.",
       "digest": "In the morning: today's matches of your teams and leagues.",
       "account": "A day before your membership ends and when you sign in from a new device."
@@ -122,7 +130,7 @@
       "linux": "Linux",
       "other": "another system"
     },
-    "rules": "From {from} to {to} we do not notify you, except for the reminders you set on the bell of a match. Results, picks, line-ups and summary: {cap} a day at most."
+    "rules": "From {from} to {to} we send you nothing, except what you ask for with the bell of a match and the goals of one that began earlier. Results, picks, line-ups and summary: {cap} a day at most."
   },
   "inbox": {
     "title": "Notices",

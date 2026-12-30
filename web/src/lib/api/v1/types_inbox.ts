@@ -4,7 +4,7 @@ import type { ResultStatus } from "./types_records";
 
 export type InboxFilter = "all" | "picks" | "matches" | "account";
 export type InboxCategory =
-  "result" | "lineup" | "digest" | "picks" | "pools" | "reminder" | "account";
+  "result" | "goals" | "lineup" | "digest" | "picks" | "pools" | "reminder" | "account";
 
 export interface InboxItem {
   id: number;

@@ -151,6 +151,16 @@ function Center({ ctx }: { ctx: MatchCtx }) {
             className="text-[0.8rem]"
           />
         )}
+        {/* the same bell, for what is left to tell: its goals and its end (UX-594) */}
+        {FINISHED_CODES.has(status) ? null : (
+          <MatchBell
+            fixtureId={m.id}
+            kickoffAt={m.kickoff_at}
+            home={m.home.name}
+            away={m.away.name}
+            playing
+          />
+        )}
       </div>
     );
   }

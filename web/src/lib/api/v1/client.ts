@@ -781,8 +781,12 @@ export const v1 = {
   /** The bell of a match. */
   myMatchAlert: (fixtureId: number) => getJson<MatchAlert>(`/me/match-alerts/${fixtureId}`),
   /** 422 match_started, too_far (more than 7 days ahead) or too_many_alerts; 404 not_found or push_off. */
-  setMatchAlert: (fixtureId: number, minutes: AlertMinutes) =>
-    putJson<MatchAlert>(`/me/match-alerts/${fixtureId}`, { minutes_before: minutes }),
+  /** Without minutes only for the goals of a match in play (UX-594). `goals` is not said to an API that does not know them. */
+  setMatchAlert: (fixtureId: number, minutes: AlertMinutes | null, goals?: boolean) =>
+    putJson<MatchAlert>(`/me/match-alerts/${fixtureId}`, {
+      minutes_before: minutes,
+      ...(goals === undefined ? {} : { goals }),
+    }),
   clearMatchAlert: (fixtureId: number) => deleteJson<void>(`/me/match-alerts/${fixtureId}`),
 
   // ── the reader's chat with PrediGol's bot in Telegram (UX-537) ─────────────

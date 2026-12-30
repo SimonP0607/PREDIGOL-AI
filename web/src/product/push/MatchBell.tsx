@@ -8,6 +8,9 @@
  * here first (the browser's question comes from that tap). An iPhone in Safari is shown how to install PrediGol and a
  * blocked browser how to allow it, with nothing to choose or save until then (UX-517). The reminder arrives at its minute
  * even in the quiet hours: the reader asked for it.
+ *
+ * The same bell also rings for each goal of the match and its end (UX-594), and in a match in play only for that: a tap turns it
+ * on and another off.
  */
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +33,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { errorMessage } from "@/product/shared/States";
+import { SwitchRow } from "@/product/profile/SwitchRow";
 import { InstallGuide } from "./InstallGuide";
 import { bellOffered } from "./moments";
 import { usePush } from "./usePush";
@@ -41,36 +45,48 @@ export function MatchBell({
   kickoffAt,
   home,
   away,
+  playing = false,
 }: {
   fixtureId: number;
   kickoffAt: string;
   home: string;
   away: string;
+  /** In play: nothing is left to be told before it starts, only its goals and its end. */
+  playing?: boolean;
 }) {
   const auth = useAuth();
   const signedIn = auth.status === "signed-in" && (auth.user?.consents_due ?? []).length === 0;
   const push = usePush(signedIn);
-  const soon = bellOffered(kickoffAt);
+  const soon = playing || bellOffered(kickoffAt);
   const qc = useQueryClient();
   const alert = useQuery({ ...live.matchAlert(fixtureId), enabled: push.available && soon });
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState<AlertMinutes>(30);
+  const [goals, setGoals] = useState(true);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const groupId = useId();
   if (!signedIn || !push.available || !soon) return null;
+  // an API from before UX-594 says nothing of the goals: the bell is then the one it was
+  const knowsGoals = alert.data?.goals !== undefined;
+  if (playing && !knowsGoals) return null;
 
-  const on = alert.data?.on === true;
+  // once the match starts, what is left of the bell is its goals
+  const on = alert.data?.on === true && (!playing || alert.data.goals === true);
   const receives = push.receives;
   const here = push.device?.status ?? null;
-  const label = on
-    ? t("push.bell.on", { minutes: t(`push.bell.minutes.${alert.data?.minutes_before ?? 30}`) })
-    : t("push.bell.add");
+  const label = playing
+    ? t(on ? "push.bell.goalsOn" : "push.bell.goalsOnly")
+    : on
+      ? t("push.bell.on", { minutes: t(`push.bell.minutes.${alert.data?.minutes_before ?? 30}`) })
+      : t("push.bell.add");
 
   function opened(next: boolean) {
     setOpen(next);
     setNote(null);
-    if (next) setMinutes(alert.data?.minutes_before ?? 30);
+    if (!next) return;
+    setMinutes(alert.data?.minutes_before ?? 30);
+    setGoals(alert.data?.on === true ? alert.data.goals === true : true);
   }
 
   function saved(value: MatchAlert) {
@@ -78,7 +94,11 @@ export function MatchBell({
     void qc.invalidateQueries({ queryKey: live.meToday.queryKey }); // Home's «Tus avisos» lists the bells
     track("notification_enabled", { channel: "push", category: "reminder" });
     toast(
-      t("push.bell.saved", { minutes: t(`push.bell.minutes.${value.minutes_before ?? minutes}`) }),
+      playing
+        ? t("push.bell.goalsSaved")
+        : t("push.bell.saved", {
+            minutes: t(`push.bell.minutes.${value.minutes_before ?? minutes}`),
+          }),
     );
     setOpen(false);
   }
@@ -87,7 +107,13 @@ export function MatchBell({
     setBusy(true);
     setNote(null);
     try {
-      saved(await v1.setMatchAlert(fixtureId, minutes));
+      saved(
+        await v1.setMatchAlert(
+          fixtureId,
+          playing ? null : minutes,
+          knowsGoals ? playing || goals : undefined,
+        ),
+      );
     } catch (err) {
       setNote(errorMessage(err));
     } finally {
@@ -124,6 +150,7 @@ export function MatchBell({
         fixture_id: fixtureId,
         on: false,
         minutes_before: null,
+        ...(knowsGoals ? { goals: false } : {}),
         kickoff_at: alert.data?.kickoff_at ?? null,
       } satisfies MatchAlert);
       void qc.invalidateQueries({ queryKey: live.meToday.queryKey });
@@ -173,11 +200,13 @@ export function MatchBell({
         <SheetHeader className="px-4 pb-1 pr-14 pt-4 text-left">
           <SheetTitle className="font-display text-base">{t("push.bell.title")}</SheetTitle>
           <SheetDescription className="text-caption">
-            {t("push.bell.description", {
-              home,
-              away,
-              when: `${formatDateLong(kickoffAt)} · ${formatTime(kickoffAt)}`,
-            })}
+            {playing
+              ? t("push.bell.playing", { home, away })
+              : t("push.bell.description", {
+                  home,
+                  away,
+                  when: `${formatDateLong(kickoffAt)} · ${formatTime(kickoffAt)}`,
+                })}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
@@ -188,7 +217,15 @@ export function MatchBell({
             </div>
           ) : (
             <>
-              <fieldset aria-describedby={`${groupId}-night`}>
+              {playing ? (
+                <p className="text-sm">
+                  <span className="block font-medium">{t("push.bell.goalsOnly")}</span>
+                  <span className="block text-caption text-muted-foreground">
+                    {t("push.bell.goalsHelp")}
+                  </span>
+                </p>
+              ) : null}
+              <fieldset hidden={playing} aria-describedby={`${groupId}-night`}>
                 <legend className="sr-only">{t("push.bell.choose")}</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {MINUTES.map((m) => (
@@ -215,6 +252,17 @@ export function MatchBell({
                   ))}
                 </div>
               </fieldset>
+              {knowsGoals && !playing ? (
+                <div className="border-t border-border pt-1.5">
+                  <SwitchRow
+                    on={goals}
+                    onToggle={() => setGoals((x) => !x)}
+                    title={t("push.bell.goals")}
+                    help={t("push.bell.goalsHelp")}
+                    testId="match-bell-goals"
+                  />
+                </div>
+              ) : null}
               {!receives ? (
                 <p className="text-sm">{t("push.bell.needsDevice")}</p>
               ) : here === "on" ? null : (

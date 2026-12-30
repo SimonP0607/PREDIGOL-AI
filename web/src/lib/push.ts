@@ -281,6 +281,7 @@ export async function followMovedSubscription(
 export function eventCategory(category: string | null): Exclude<NoticeCategory, "test"> | null {
   switch (category) {
     case "result":
+    case "goals":
     case "lineup":
     case "digest":
     case "picks":

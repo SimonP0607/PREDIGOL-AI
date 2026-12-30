@@ -10,6 +10,7 @@ import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/r
 import { Link } from "@tanstack/react-router";
 import {
   Bell,
+  Goal,
   ListChecks,
   Medal,
   Settings2,
@@ -55,6 +56,7 @@ const ICON: Record<InboxCategory, typeof Bell> = {
   digest: ListChecks,
   picks: Target,
   pools: Medal,
+  goals: Goal,
   lineup: Shirt,
   reminder: Bell,
   account: ShieldCheck,

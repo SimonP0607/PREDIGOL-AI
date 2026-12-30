@@ -9,7 +9,7 @@ export type PushFamily = "chrome" | "firefox" | "safari" | "edge" | "other";
 export type PushSystem = "android" | "ios" | "windows" | "macos" | "linux" | "other";
 /** What a reader switches on and off: all on until they leave one. The bell's
  *  reminders exist only when they ring it. */
-export type PushCategory = "result" | "picks" | "pools" | "lineup" | "digest" | "account";
+export type PushCategory = "result" | "picks" | "pools" | "goals" | "lineup" | "digest" | "account";
 export type NoticeCategory = PushCategory | "reminder" | "test";
 
 export interface PushDevice {
@@ -23,10 +23,11 @@ export interface PushDevice {
   last_ok_at: Iso | null;
 }
 
-/** `picks` (UX-521) and `pools` (UX-563) come from an API that has them: without them, the web does not offer them. */
-export type PushCategories = Record<Exclude<PushCategory, "picks" | "pools">, boolean> & {
+/** `picks` (UX-521), `pools` (UX-563) and `goals` (UX-594) come from an API that has them: without them, the web does not offer them. */
+export type PushCategories = Record<Exclude<PushCategory, "picks" | "pools" | "goals">, boolean> & {
   picks?: boolean;
   pools?: boolean;
+  goals?: boolean;
 };
 
 export interface PushState {
@@ -70,6 +71,8 @@ export interface MatchAlert {
   on: boolean;
   minutes_before: AlertMinutes | null;
   kickoff_at: Iso | null;
+  /** Also each of its goals and its end (UX-594); absent from an API without them. */
+  goals?: boolean;
 }
 
 export interface PushFamilyCount {
