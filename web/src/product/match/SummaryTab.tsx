@@ -186,23 +186,25 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
 }
 
 /**
- * The reader's vote at a desk: under the events or, when the match had picks, which go there, closing the narrow column (UX-588): each with
- * the shorter one, so neither column ends long before the other. On a phone it is where `order` says, either way.
+ * What goes under the events at a desk, for neither column to end long before the other (UX-588, UX-599): the picks of the match, with their
+ * why the tallest of the page, or, without any - almost every match -, these blocks: the events alone were a card over nothing beside the
+ * figures, the table and the prices. On a phone each is where `order` says, either way.
  */
-function useVoteColumn(ctx: MatchCtx, order: number) {
-  const block: OrderedBlock[] = [{ key: "vote", node: <VoteBlock ctx={ctx} />, order }];
-  return useHadPicks(ctx) ? { main: [], side: block } : { main: block, side: [] };
+function useUnderEvents(ctx: MatchCtx, blocks: readonly OrderedBlock[]) {
+  return useHadPicks(ctx) ? { main: [], side: blocks } : { main: blocks, side: [] };
 }
 
 /**
- * In play: the events on the left and, under them, the pre-match picks: with their why they are the tallest of the page, and on the right they
- * left the events alone over nothing (UX-588); key figures, the table and in-play prices on the right. On a phone the picks come first - as
- * they were taken, with what the match is doing -, then the events (what happened, before how much of it there was; UX-505), the figures, the
- * table, the prices and, for who voted, their vote (UX-527).
+ * In play: the events on the left and, under them, the pre-match picks or the in-play prices (`useUnderEvents`); key figures and the table on
+ * the right. On a phone the picks come first - as they were taken, with what the match is doing -, then the events (what happened, before how
+ * much of it there was; UX-505), the figures, the table, the prices and, for who voted, their vote (UX-527).
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
-  const vote = useVoteColumn(ctx, 6);
+  const under = useUnderEvents(ctx, [
+    { key: "odds", node: <LiveOddsBlock ctx={ctx} />, order: 5 },
+    { key: "vote", node: <VoteBlock ctx={ctx} />, order: 6 },
+  ]);
   return (
     <div className="space-y-6" data-testid="summary-live-view">
       <OrderedColumns
@@ -210,14 +212,13 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
         holding={holding}
         main={[
           { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
-          ...vote.main,
+          ...under.main,
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 3 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
-          { key: "odds", node: <LiveOddsBlock ctx={ctx} />, order: 5 },
-          ...vote.side,
+          ...under.side,
         ]}
       />
       <PreMatchContext ctx={ctx} />
@@ -228,7 +229,9 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
 /** After the match: the same frame as in play, with what was final; after the events, whether the reader's vote was right (UX-527). */
 function AfterMatch({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
-  const vote = useVoteColumn(ctx, 3);
+  const under = useUnderEvents(ctx, [
+    { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 6 },
+  ]);
   return (
     <div className="space-y-6" data-testid="summary-after">
       <OrderedColumns
@@ -236,14 +239,14 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
         holding={holding}
         main={[
           { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
-          ...vote.main,
+          ...under.main,
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 4 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 5 },
-          { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 6 },
-          ...vote.side,
+          ...under.side,
+          { key: "vote", node: <VoteBlock ctx={ctx} />, order: 3 },
         ]}
       />
       <PreMatchContext ctx={ctx} />
