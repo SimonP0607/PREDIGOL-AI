@@ -19,6 +19,7 @@ when they do not say the same, it is a difference. To add a part is to write wha
     odds, house     the best price of a selection, and whose it is      the market sheet · the pick
     chances         the expected goals a side makes and allows          the analysis · the pick
     words           whether the chronicle is of the data of now         the chronicle · the analysis
+    waits           whether the official line-ups are still to come     the pick · the official squad
     board           the picks of Inicio, of Picks and of the match      they are the same ones, and of one method
 
 A DIFFERENCE IS NOT YET A FAULT. The analysis is written from the data of a moment (its packet), and a tab reads the ones of now: when a result comes in, they part until
@@ -318,6 +319,7 @@ def of_pick(r: Row) -> Iterator[Said]:
     if odds is not None:
         yield Said("odds", _of(str(chosen["key"]), str(r["selection"]), r["line"]), "pick", Decimal(str(odds)), name)
         yield Said("house", f"{_of(str(chosen['key']), str(r['selection']), r['line'])}@{Decimal(str(odds)).normalize()}", "pick", str(house), name)
+    yield Said("waits", str(r["pick_id"]), "pick", "in" if r["step"]["lineups"] else "to_come", name)
     for x in (*kept["reasons"], *kept["against"]):
         p, side = x["params"], x["side"]
         if x["code"] == "table_gap" and side in SIDES:
@@ -374,6 +376,8 @@ SQUAD_SQL: Final = """
 SELECT l.provider_player_id AS who, max(l.player_name) AS name FROM core.fixture_lineup_players l
  WHERE l.fixture_id = %(f)s AND l.provider_player_id IS NOT NULL GROUP BY 1
 """
+SIDES_SQL: Final = "SELECT count(*) AS n FROM core.fixture_lineups l WHERE l.fixture_id = %(f)s AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s"
+"""How many of the two sides have their official line-up."""
 NUMBERS_SQL: Final = "SELECT p.id, p.provider_player_id AS who FROM core.players p WHERE p.id = ANY(%(ids)s) AND p.provider_player_id IS NOT NULL"
 
 
@@ -414,6 +418,8 @@ def of_match(conn: Conn, fixture_id: int, *, at: datetime, unread: Counter[str])
     def picks() -> Iterable[Said]:
         rows = repo.idea_picks(conn, now=at, until=at + timedelta(days=3), fixture_id=fixture_id) if pick_ideas_on() else []
         said = [s for r in rows for s in of_pick(r)]
+        if rows and fetch_all(conn, SIDES_SQL, {"f": fixture_id, "at": at})[0]["n"] == len(SIDES):
+            said += [Said("waits", str(r["pick_id"]), "convocatoria", "in") for r in rows]
         return [*said, *of_prices(conn, fixture_id, {s.of.split("|", 1)[0] for s in said if s.what == "odds"}, at=at)]
 
     for part, what in (("analisis", analysis), ("partido", tabs), ("pronostico", expected), ("pick", picks)):
@@ -525,6 +531,8 @@ def told(d: Difference) -> str:
         text = f"la mejor cuota de «{name}» es de {x} en {a} y de {y} en {b}"
     elif d.what == "chances":
         text = f"{a} y {b} no dan los mismos goles esperados de {name}"
+    elif d.what == "waits":
+        text = f"el pick «{name}» sigue a la espera de una alineación oficial que ya salió"
     elif d.what == "words":
         text = "la crónica es de antes de los últimos datos, que el análisis ya tiene"
     else:

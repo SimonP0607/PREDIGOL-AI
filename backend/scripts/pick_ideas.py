@@ -6,6 +6,9 @@ The worker's scheduler starts ``run`` every fifteen minutes (``apps.worker.sched
 room it needs. It runs here and not inside the worker: PM-13-05 asks that no new job of the plan run there, and reading a match is work of the processor - inside the
 worker it would be taken from the matches in play, as the scenarios engine took it (IA-639).
 
+Ahead of the pass, the packets of the matches about to start are brought up to who plays them (IA-653, ``fbi.ai.last_minute``): the pass reads the official line-ups from
+there, and until 30 Dec 2026 a packet built 23 seconds before them left the two picks of Crystal Palace - Bournemouth «a la espera de la alineación» until the match began.
+
 Behind the pass goes «un solo relato» (IA-650, ``fbi.api.audits.one_account``), one of every two times: every part of the page of the matches about to be played is asked the
 same questions and what they do not say alike is kept (``intel.audit_checks``). It has nothing of the pass to undo, nor the pass of it.
 
@@ -36,6 +39,8 @@ def _print(payload: dict[str, Any]) -> None:
 
 
 def run_once() -> int:
+    from fbi.ai import last_minute
+    from fbi.ai.config import AiSettings
     from fbi.core.clock import now
     from fbi.core.version import code_version
     from fbi.picks.ideas import job
@@ -47,12 +52,13 @@ def run_once() -> int:
     started = time.monotonic()
     try:
         with _connect() as conn:
+            packets = last_minute.follow(conn, AiSettings.from_env(), at=now())  # it never raises: what it leaves behind is told, and read as it was
             done = job.run_pass(conn, at=now(), code_version=code_version())
             pages = None if done.skipped else review(conn)
     except Exception as exc:
         _print({"error": f"{type(exc).__name__}: {exc}"[:300], "memory_peak_mib": peak_mib()})
         return 1
-    _print({**done.as_log(), "rows": done.rows, **({} if pages is None else {"pages": pages}), "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
+    _print({**done.as_log(), "rows": done.rows, **dict(packets), **({} if pages is None else {"pages": pages}), "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
     return 1 if done.failed or done.unbacked or "error" in (pages or {}) else 0
 
 

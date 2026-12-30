@@ -101,6 +101,20 @@ def test_a_side_is_the_better_one_only_with_something_of_its_own_and_not_under_i
     assert better["idea"]["es"] == "Kilmarnock es superior" and better["answers"][1]["es"][0] == "La idea es que Kilmarnock es superior, y se dice con «gana Kilmarnock»."
 
 
+def test_a_side_that_comes_badly_is_not_called_the_better_one() -> None:
+    """IA-652: the pick of Crystal Palace - Bournemouth (30 Dec 2026) said «Vemos a Bournemouth superior» of a side with 1 point of the last 18, in the same page as its chronicle."""
+    def comes(sequence: str, ppg: float) -> Callable[[dict[str, Any]], None]:
+        def put(c: dict[str, Any]) -> None:
+            c["form"]["home"] |= {"sequence": sequence, "ppg": ppg}
+        return put
+
+    choice, badly = of(rival_down, comes("LDLLLL", 0.17))
+    assert choice.outcome == "pick" and "form_bad" in {s.code for s in choice.reading.speaks_against}, (choice.why_not, choice.reading)
+    assert badly["idea"]["es"] == "el partido favorece a Kilmarnock" and told(badly, "idea")[0].startswith("La lectura del partido favorece a Kilmarnock: ")
+    _, well = of(rival_down, comes("WWDWWW", 2.67))
+    assert well["idea"]["es"] == "Kilmarnock es superior"
+
+
 @pytest.mark.parametrize("fixture_id", [4242, 4243])
 def test_nor_do_its_ways_of_saying_it_call_it_so(fixture_id: int) -> None:
     """The first sentence has two ways of being said, by the number of the match: one of them is «Vemos a Kilmarnock superior»."""
