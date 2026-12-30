@@ -24,6 +24,7 @@
  */
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { ALONGSIDE, tellsItsHeight } from "@/lib/alongside";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { getTimeZone, shiftDay, todayKey } from "@/lib/time";
@@ -109,9 +110,9 @@ const MINUTE_MS = 60_000;
 
 /**
  * A column of Inicio at a desk; on a phone and a tablet its blocks are the page's own (`contents`), in the order each one
- * says. A container, so that a block lays its rows out by the column's room and not by the screen's.
+ * says. A container, so that a block lays its rows out by the column's room and not by the screen's. The shorter of the two goes along.
  */
-const COLUMN = "contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-8 lg:*:order-none";
+const COLUMN = `contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-8 lg:*:order-none ${ALONGSIDE}`;
 
 export function HomePage() {
   const preview = usePreviewParam();
@@ -210,7 +211,7 @@ export function HomePage() {
       {/* on a phone and a tablet the blocks lay their rows out by the page's room (`@container`), at a desk by their column's */}
       <div className="@container" data-testid="home-columns">
         <div className="flex flex-col gap-8 sm:gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-8">
-          <div className={COLUMN} data-testid="home-main">
+          <div ref={tellsItsHeight} className={COLUMN} data-testid="home-main">
             <div className="order-1 min-w-0 space-y-4 empty:hidden">
               {noPrices ? null : heroWaits ? (
                 <LoadingBlock className="h-40 rounded-feature" />
@@ -255,7 +256,12 @@ export function HomePage() {
               {noteIn === "next" ? <ForecastNote /> : null}
             </div>
           </div>
-          <aside className={COLUMN} data-testid="home-side" aria-label={t("home.sideLabel")}>
+          <aside
+            ref={tellsItsHeight}
+            className={COLUMN}
+            data-testid="home-side"
+            aria-label={t("home.sideLabel")}
+          >
             <div className="order-4 min-w-0 empty:hidden">
               <HomeParlay board={board} />
             </div>

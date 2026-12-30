@@ -412,7 +412,12 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
 
   return (
     <OfSide side={match.home.name}>
-      <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
+      <div
+        // the tabs stay under the header: a column that goes along stops under both
+        className="settles space-y-4 [--column-top:8rem]"
+        data-testid="match-center"
+        data-phase={phase}
+      >
         {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
         <div className="flex items-center justify-between gap-3">
           <BackLink />
