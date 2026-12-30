@@ -37,6 +37,18 @@ def test_a_code_is_accepted_one_step_either_side_and_never_twice() -> None:
     assert totp.matching_step(RFC_SECRET, f"{spaced[:3]} {spaced[3:]}", last_step=None, at=now) == step
 
 
+def test_a_code_typed_with_the_digits_of_another_alphabet_is_the_same_code() -> None:
+    """SEG-046: with an Arabic keyboard the six digits arrive as U+0660 to U+0669, and comparing them was a server error. What is no number is no part of it."""
+    now = 1_800_000_000.0
+    step = totp.step_at(now)
+    code = totp.code_at(RFC_SECRET, step)
+    arabic = "".join(chr(0x0660 + int(c)) for c in code)
+    assert totp.matching_step(RFC_SECRET, arabic, last_step=None, at=now) == step
+    assert totp.matching_step(RFC_SECRET, arabic, last_step=step, at=now) is None, "nor is it good twice"
+    assert totp.matching_step(RFC_SECRET, "\u00b2" * 6, last_step=None, at=now) is None
+    assert totp.matching_step(RFC_SECRET, code[:5] + "\u00b2", last_step=None, at=now) is None
+
+
 def test_the_provisioning_uri_and_qr_carry_the_secret_for_any_authenticator() -> None:
     secret = totp.new_secret()
     uri = totp.provisioning_uri(secret, account="owner@predigol.test", issuer="PrediGol")
