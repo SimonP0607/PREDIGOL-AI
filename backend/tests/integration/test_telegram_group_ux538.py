@@ -126,13 +126,13 @@ def group(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch) -> I
     monkeypatch.setattr(telegram_bot, "TRANSPORT", httpx.MockTransport(fake))
     monkeypatch.setattr(announcements_api, "TELEGRAM_TRANSPORT", httpx.MockTransport(fake))
     with psycopg.connect(database, autocommit=True) as conn:
-        for table in ("telegram_group_posts", "telegram_group_members", "telegram_group"):
+        for table in ("telegram_group_posts", "telegram_group_members", "telegram_group_put_out", "telegram_group"):
             conn.execute(f"DELETE FROM customer.{table}")
         forget_memberships(conn)
     link(fake, OWNER, SIMON)
     yield fake
     with psycopg.connect(database, autocommit=True) as conn:
-        for table in ("telegram_group_posts", "telegram_group_members", "telegram_group"):
+        for table in ("telegram_group_posts", "telegram_group_members", "telegram_group_put_out", "telegram_group"):
             conn.execute(f"DELETE FROM customer.{table}")
         forget_memberships(conn)
 
@@ -429,7 +429,7 @@ def test_the_owners_guests_and_whom_he_puts_out_are_his(ready: FakeGroup, databa
     ready.calls.clear()
     told(asks(LAURA))
     assert ready.did("declineChatJoinRequest") == [{"chat_id": GROUP, "user_id": LAURA}] and "Ya no puedes entrar al grupo" in ready.said(LAURA)[0]["text"]
-    assert client(READER).get("/api/v1/me/telegram").json()["group"]["state"] == "members_only"
+    assert client(READER).get("/api/v1/me/telegram").json()["group"]["state"] == "put_out"
     told(moves(LAURA, "kicked", "left", by=SIMON))
     told(asks(LAURA))
     assert len(ready.did("approveChatJoinRequest")) == 1, "he forgave them"

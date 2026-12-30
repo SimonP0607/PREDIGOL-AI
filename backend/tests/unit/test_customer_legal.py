@@ -185,10 +185,11 @@ def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_ac
         finals = [v for v in legal.register()[name] if not v.draft]
         assert not legal.current(name).draft and finals[0].material
         assert legal.valid_versions(name) == frozenset(v.version for v in finals), "and what was accepted of a final text still holds"
-    bot, group, pools = legal.register()["privacy"][-3:]
+    bot, group, pools, put_out = legal.register()["privacy"][-4:]
     assert (bot.version, bot.material) == ("2026-12-28-v1", False), "UX-537: one more way to write to us, for whoever uses it: nobody accepts again"
     assert (group.version, group.material) == ("2026-12-28-v2", False), "UX-538: the group, for whoever joins it"
-    assert (pools.version, pools.material) == (legal.current("privacy").version, False), "UX-563: the score pools, for whoever plays"
+    assert (pools.version, pools.material) == ("2026-12-28-v3", False), "UX-563: the score pools, for whoever plays"
+    assert (put_out.version, put_out.material) == (legal.current("privacy").version, False), "UX-564: who is put out of the group, kept with the account"
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:

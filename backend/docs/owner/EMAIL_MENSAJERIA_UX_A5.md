@@ -25,7 +25,7 @@ imágenes, sin píxel de apertura y sin enlaces rastreados.
 
 | Aviso | Cuándo |
 | --- | --- |
-| `ticket_new` | Al momento: un lector no puede entrar, o pidió algo sobre sus datos, con el plazo legal más cercano |
+| `ticket_new` | Al momento: un lector no puede entrar, o pidió algo sobre sus datos, con el plazo legal más cercano; o preguntó por Telegram y no está en tu chat con el bot (UX-564) |
 | `outbox_failing` | Una vez al día si fallaron correos en 24 h, si hay correos esperando más de 1 h con el envío encendido, o si el envío está encendido sin clave de Resend |
 | `synthetic_failed` | El recorrido sintético falló 2 veces seguidas (una vez por racha), y otra cuando vuelve a pasar |
 | `ai_user_budget` | La IA de los lectores llegó al 90 % o al 100 % de su presupuesto del mes |

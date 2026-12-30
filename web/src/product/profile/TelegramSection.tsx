@@ -8,7 +8,8 @@
  *
  * The owner's account says who it is first, with its password and its code (SEG-043): the readers' questions arrive in that chat.
  *
- * Linked, it also says what PrediGol's group is for them (UX-538): in it, free to join, or for who has an active membership.
+ * Linked, it also says what PrediGol's group is for them (UX-538): in it, free to join, for who has an active membership, or closed to whom the
+ * owner put out of it (UX-564).
  *
  * TelegramView draws it from what it is given (a test renders it without a browser); TelegramSection acts.
  */
@@ -54,7 +55,15 @@ function OpenTelegram({ href, primary = false }: { href: string; primary?: boole
   );
 }
 
-/** PrediGol's group: one line and where to go. Who cannot join yet reads whom it is for, and has no button that would do nothing. */
+/** What the line under «El grupo de PrediGol» says. */
+const GROUP_SAYS: Record<TelegramGroup["state"], string> = {
+  in: "telegram.groupIn",
+  open: "telegram.groupOpen",
+  members_only: "telegram.groupLater",
+  put_out: "telegram.groupClosed",
+};
+
+/** PrediGol's group: one line and where to go. Who cannot join reads why, and has no button that would do nothing. */
 function GroupRow({ group }: { group: TelegramGroup }) {
   const inside = group.state === "in";
   return (
@@ -65,15 +74,7 @@ function GroupRow({ group }: { group: TelegramGroup }) {
     >
       <div className="min-w-0 flex-1 basis-52">
         <p className="text-sm font-medium">{t("telegram.group")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            inside
-              ? "telegram.groupIn"
-              : group.state === "open"
-                ? "telegram.groupOpen"
-                : "telegram.groupLater",
-          )}
-        </p>
+        <p className="text-xs text-muted-foreground">{t(GROUP_SAYS[group.state])}</p>
       </div>
       {group.url ? (
         <a
@@ -203,7 +204,7 @@ export function TelegramView({
               </p>
               {phase === "waiting" ? (
                 <p className="text-xs text-muted-foreground">{t("telegram.waitingHelp")}</p>
-              ) : phase === "off" && state.group ? (
+              ) : phase === "off" && state.group && state.group.state !== "put_out" ? (
                 <p className="text-xs text-muted-foreground">{t("telegram.groupOffer")}</p>
               ) : null}
             </div>

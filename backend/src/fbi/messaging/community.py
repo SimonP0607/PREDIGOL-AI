@@ -356,15 +356,17 @@ def close(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Group,
 # ── the door ──────────────────────────────────────────────────────────────────────────
 
 MEMBERS_SQL: Final = """
-SELECT m.chat_id, m.state, m.since, u.id, u.email, u.role, u.language, l.blocked_at IS NOT NULL AS stopped
+SELECT m.chat_id, m.state, m.since, u.id, u.email, u.role, u.language, l.blocked_at IS NOT NULL AS stopped, x.user_id IS NOT NULL AS put_out
   FROM customer.telegram_group_members m
   LEFT JOIN (customer.telegram_links l JOIN auth.users u ON u.id = l.user_id AND u.status = 'active') ON l.chat_id = m.chat_id
+  LEFT JOIN customer.telegram_group_put_out x ON x.user_id = u.id
  WHERE m.state <> 'banned' ORDER BY m.since
 """
 
 
 def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Group, *, at: datetime) -> Report:
-    """Everybody the bot let in or keeps waiting, against their membership of now. An account that is gone leaves at any hour; the others, by day and told."""
+    """Everybody the bot let in or keeps waiting, against their membership of now. An account that is gone leaves at any hour; the others, by day and told. One the owner put
+    out stays out, also with the other Telegram it links afterwards (UX-564)."""
     report = Report()
     with conn.cursor(row_factory=dict_row) as cur:
         everybody = cur.execute(MEMBERS_SQL).fetchall()
@@ -377,7 +379,7 @@ def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.G
         account = p["id"] is not None
         if account and not by_day:
             continue
-        may = account and community.may_be_in(known[int(p["id"])])
+        may = account and not p["put_out"] and community.may_be_in(known[int(p["id"])])
         person, state = int(p["chat_id"]), str(p["state"])
         t = words("en" if p["language"] == "en" else "es")
         if state == "in" and not may:
@@ -385,10 +387,16 @@ def look_after(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.G
             if wire.became(done) == "later":
                 continue
             # refused: the owner made them an administrator, and it is his to decide
-            community.mark(conn, person, "out" if account and done.ok else None, at=at)
+            community.mark(conn, person, "out" if account and done.ok and not p["put_out"] else None, at=at)
             report.went += int(done.ok)
             if account and done.ok:
-                _tell(bot, p, Say(person, e(t["g_out"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]]))
+                _tell(bot, p, community.no_way_in(person, t) if p["put_out"] else Say(person, e(t["g_out"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]]))
+        elif state == "asked" and p["put_out"]:
+            done = bot.call("declineChatJoinRequest", chat_id=g.chat_id, user_id=person)
+            if wire.became(done) == "later":
+                continue
+            community.mark(conn, person, None, at=at)
+            _tell(bot, p, community.no_way_in(person, t))
         elif state == "asked" and may:
             done = bot.call("approveChatJoinRequest", chat_id=g.chat_id, user_id=person)
             if wire.became(done) == "later":

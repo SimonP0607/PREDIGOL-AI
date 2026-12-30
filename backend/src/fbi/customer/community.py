@@ -6,8 +6,11 @@ yet. Whoever he adds or lets in by hand is his guest, and the bot leaves them al
 HOW. The group's link asks to join. The bot looks at the membership and opens the door, or says in private what is missing and keeps the request. The messenger
 (fbi.messaging.community) opens it later if the membership comes, and takes out in silence whoever no longer has one.
 
-WHAT IT KEEPS. The group, its topics and its link; and, of each person who asked, the number of their chat and whether they are in (``customer.telegram_group_members``).
-Never their name nor what anybody writes there.
+WHOM HE PUTS OUT. The account is out (``customer.telegram_group_put_out``), whatever Telegram it links next, until he lets them back: in Telegram, from the list of who was
+taken out; by adding them himself; or with the button their question to him brings (UX-564).
+
+WHAT IT KEEPS. The group, its topics and its link; of each person who asked, the number of their chat and whether they are in (``customer.telegram_group_members``); and the
+accounts he put out. Never their name nor what anybody writes there.
 
 WHAT IT TAKES OUT. Links that are not PrediGol's, also behind a button, phone numbers, e-mails, contacts and what is brought from a channel: whoever wrote it is told in private. And
 Telegram's own lines «X joined» and «X was removed»: who comes and who goes is not told to the others.
@@ -137,7 +140,31 @@ def may_be_in(m: membership.Membership) -> bool:
 
 
 def _allowed(conn: psycopg.Connection[Any], r: telegram.Reader, at: datetime) -> bool:
-    return may_be_in(membership.of(conn, r.user_id, email=r.email, super_admin=r.super_admin, at=at))
+    return not is_put_out(conn, r.user_id) and may_be_in(membership.of(conn, r.user_id, email=r.email, super_admin=r.super_admin, at=at))
+
+
+def is_put_out(conn: psycopg.Connection[Any], user_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM customer.telegram_group_put_out WHERE user_id = %s", (user_id,)).fetchone() is not None
+
+
+def put_out(conn: psycopg.Connection[Any], user_id: int, chat_id: int, *, at: datetime) -> None:
+    """The owner put this chat out: its account stays out with any other."""
+    conn.execute("INSERT INTO customer.telegram_group_put_out (user_id, chat_id, since) VALUES (%s, %s, %s) ON CONFLICT (user_id) DO UPDATE SET chat_id = EXCLUDED.chat_id",
+                 (user_id, chat_id, at))
+
+
+def _let_back(conn: psycopg.Connection[Any], chat_id: int, r: telegram.Reader | None) -> None:
+    """The owner let this chat back, or added it himself: whose account it was when he put it out, and whose it is now."""
+    conn.execute("DELETE FROM customer.telegram_group_put_out WHERE chat_id = %s OR user_id = %s", (chat_id, None if r is None else r.user_id))
+
+
+def let_back(conn: psycopg.Connection[Any], user_id: int, *, at: datetime) -> int | None:
+    """The owner lets an account back: the chat Telegram still keeps out, for whoever holds the key to lift it there too. None: it was not out."""
+    row = conn.execute("DELETE FROM customer.telegram_group_put_out WHERE user_id = %s RETURNING chat_id", (user_id,)).fetchone()
+    if row is None:
+        return None
+    mark(conn, int(row[0]), None, at=at)
+    return int(row[0])
 
 
 def state_of(conn: psycopg.Connection[Any], chat_id: int) -> State | None:
@@ -156,9 +183,9 @@ def mark(conn: psycopg.Connection[Any], chat_id: int, state: State | None, *, at
 
 @dataclass(frozen=True, slots=True)
 class Place:
-    """What the group is for a reader: already in it (``in``), free to enter (``open``) or for later (``members_only``)."""
+    """What the group is for a reader: already in it (``in``), free to enter (``open``), for later (``members_only``) or closed: the owner put them out (``put_out``)."""
 
-    state: Literal["in", "open", "members_only"]
+    state: Literal["in", "open", "members_only", "put_out"]
     url: str | None
 
 
@@ -173,7 +200,9 @@ def place_of(conn: psycopg.Connection[Any], user_id: int, *, email: str, super_a
                        (user_id,)).fetchone()
     if row is not None and row[0] == "in":
         return Place("in", g.url)
-    if (row is not None and row[0] == "banned") or not may_be_in(membership.of(conn, user_id, email=email, super_admin=super_admin, at=at)):
+    if (row is not None and row[0] == "banned") or is_put_out(conn, user_id):
+        return Place("put_out", None)
+    if not may_be_in(membership.of(conn, user_id, email=email, super_admin=super_admin, at=at)):
         return Place("members_only", None)
     return Place("open", g.invite_link)
 
@@ -263,8 +292,11 @@ def _wants_in(conn: psycopg.Connection[Any], g: Group, request: Mapping[str, Any
         return []
     r = telegram.reader_of(conn, person)
     t = words(_locale(conn, person, who.get("language_code")))
-    if state_of(conn, person) == "banned":
-        return [Do("declineChatJoinRequest", {"chat_id": g.chat_id, "user_id": person}), Say(private, e(t["g_banned"]), [[Key(t["k_person"], data="w")]])]
+    banned = state_of(conn, person) == "banned"
+    if banned and r is not None:
+        put_out(conn, r.user_id, person, at=at)  # he put out a chat that was nobody's then
+    if banned or (r is not None and is_put_out(conn, r.user_id)):
+        return [stays_out(g, person), no_way_in(private, t)]
     mark(conn, person, "asked", at=at)
     if r is None:
         name = str(who.get("first_name") or "").split(" ")[0]
@@ -273,6 +305,15 @@ def _wants_in(conn: psycopg.Connection[Any], g: Group, request: Mapping[str, Any
     if not _allowed(conn, r, at):
         return [Say(private, e(t["g_need"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]])]
     return [lets_in(g, person, words("en" if r.language == "en" else "es"))]
+
+
+def stays_out(g: Group, person: int) -> Do:
+    return Do("declineChatJoinRequest", {"chat_id": g.chat_id, "user_id": person})
+
+
+def no_way_in(chat_id: int, t: Mapping[str, str]) -> Say:
+    """What whoever the owner put out is told, with the way to write to him."""
+    return Say(chat_id, e(t["g_banned"]), [[Key(t["k_person"], data="w")]])
 
 
 def lets_in(g: Group, person: int, t: Mapping[str, str], *, otherwise: Say | None = None) -> Do:
@@ -295,24 +336,30 @@ def _somebody(conn: psycopg.Connection[Any], g: Group, change: Mapping[str, Any]
     person, by = _id(who), _id(change.get("from"))
     if person is None or who.get("is_bot") is True or person == telegram.owner_chat(conn):
         return []
-    was = state_of(conn, person)
+    was, r = state_of(conn, person), telegram.reader_of(conn, person)
     if is_in(after) and not is_in(before):
         by_hand = by is not None and by != person and by != telegram.bot_id()
         if by_hand:  # the owner added them, or let them in himself: his guest
             mark(conn, person, None, at=at)
+            _let_back(conn, person, r)
             return []
-        r = telegram.reader_of(conn, person)
-        if was == "asked" or (r is not None and _allowed(conn, r, at)):
+        out = r is not None and is_put_out(conn, r.user_id)
+        if not out and (was == "asked" or (r is not None and _allowed(conn, r, at))):
             mark(conn, person, "in", at=at)
             return []
         # by a link that does not ask: the rule is the same for everybody
         t = words("en" if r is not None and r.language == "en" else "es")
-        need = None if r is None else Say(person, e(t["g_need"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]])
+        need = None if r is None else no_way_in(person, t) if out else Say(person, e(t["g_need"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]])
         return [Do("unbanChatMember", {"chat_id": g.chat_id, "user_id": person}, then=need)]
     if not is_in(after):
         if after.get("status") == "kicked":
             mark(conn, person, "banned", at=at)
-        elif before.get("status") == "kicked" or was == "in":
+            if r is not None:
+                put_out(conn, r.user_id, person, at=at)
+        elif before.get("status") == "kicked":
+            mark(conn, person, None, at=at)
+            _let_back(conn, person, None)
+        elif was == "in":
             mark(conn, person, None, at=at)
     return []
 
