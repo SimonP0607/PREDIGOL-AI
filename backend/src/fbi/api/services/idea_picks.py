@@ -78,9 +78,11 @@ def _odds(x: Any) -> float | Missing:
     return NOTHING if x is None else round(float(x), 3)
 
 
-def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks) -> c19.Idea:
+def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks, *, gave: bool = True) -> c19.Idea:
+    """An idea by its name; ``gave``: False for one that gave no pick, which is told as what was looked for (IA-651)."""
     i = BY_NAME[name]
-    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(*words.idea(i, str(r["home_name"]), str(r["away_name"])), of))
+    label = (words.idea if gave else words.sought)(i, str(r["home_name"]), str(r["away_name"]))
+    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(*label, of))
 
 
 def _list[T](kind: type[T], items: list[T]) -> ItemList[T]:
@@ -166,7 +168,7 @@ def reading_of(r: Mapping[str, Any]) -> c19.MatchReading:
     of, out = _marks(r), []
     for i in r["ideas"]:
         gave = i["outcome"] == "pick"
-        out.append(c19.IdeaRead(idea=_idea(str(i["idea"]), r, of), outcome="pick" if gave else "sin_pick", why_not=None if gave else i["why_not"],
+        out.append(c19.IdeaRead(idea=_idea(str(i["idea"]), r, of, gave=gave), outcome="pick" if gave else "sin_pick", why_not=None if gave else i["why_not"],
                                 why_text=None if gave else _words(*words.why_not(i), of), reasons=len(i["for"]), contrary=len(i["against"])))
     return c19.MatchReading(read_at=r["known_at"], ideas=out)
 
