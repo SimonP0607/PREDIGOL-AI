@@ -2,7 +2,8 @@
 /**
  * The Resumen in its three moments (UX-275; UX-505): before kick-off (the picks band under the header, lámina P13, then two columns: the
  * forecast and the chronicle, and beside them the best prices, «Antes del partido» and the news), in play and after the match (events on
- * the left; figures, table, prices and picks on the right, how the two arrived below, closed). The result is not told again in it.
+ * the left and, under them, the picks or, in almost every match, the prices; figures and table on the right; how the two arrived below,
+ * closed). The result is not told again in it.
  */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -88,11 +89,12 @@ describe("in play", () => {
     html = await render(<SummaryTab ctx={ctxOf("live")} />);
   });
 
-  test("events and the picks on the left; figures, table and prices on the right; the pre-match context below", () => {
+  test("events and, without picks, the prices under them; figures and table on the right; the pre-match context below", () => {
     expect(html).toContain('data-testid="summary-live-view"');
+    // the events alone were a card over nothing beside the other three (UX-599)
     expect(columns(html)).toEqual({
-      main: ["events", "vote", "picks"],
-      side: ["stats", "table", "odds"],
+      main: ["events", "odds", "vote", "picks"],
+      side: ["stats", "table"],
     });
     expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
   });
@@ -119,10 +121,10 @@ describe("after the match", () => {
 
   test("the same frame, with the final figures and the reference odds", () => {
     expect(html).toContain('data-testid="summary-after"');
-    // the picks with their why are the tallest of the page: beside the events they left them over nothing (UX-588)
+    // the vote is shorter now, and goes with the shorter column
     expect(columns(html)).toEqual({
-      main: ["events", "vote", "picks"],
-      side: ["stats", "table", "odds"],
+      main: ["events", "odds", "picks"],
+      side: ["stats", "table", "vote"],
     });
     expect(html).toContain("Estadísticas finales");
   });
@@ -198,7 +200,7 @@ describe("a match that had picks, at a desk (UX-588)", () => {
     );
   };
 
-  test("they go under the events, and the vote closes the other column: neither ends long before", async () => {
+  test("they go under the events, and the prices and the vote close the other column: neither ends long before", async () => {
     for (const phase of ["live", "finished"] as const) {
       const html = await withPick(phase);
       expect(html, phase).toContain('data-testid="prematch-picks"');
@@ -229,7 +231,7 @@ describe("a match that had picks, at a desk (UX-588)", () => {
   });
 
   test("a pick of another match changes nothing here", async () => {
-    expect(columns(await withPick("live", true)).main).toEqual(["events", "vote", "picks"]);
+    expect(columns(await withPick("live", true)).main).toEqual(["events", "odds", "vote", "picks"]);
   });
 });
 
