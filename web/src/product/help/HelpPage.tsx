@@ -5,7 +5,7 @@
  * the glossary, how it is doing, the short tours. The other channels (WhatsApp, an address, Telegram) only once the owner has
  * published one. «Juego responsable» is one of the groups, and is in every page's foot. Reachable from the menu (two taps from any screen), from every error and with the membership
  * ended or suspended (A8's limited paths). The two questions about the notices on the devices (B7) only while the owner made them
- * available.
+ * available. Somebody who writes in the search that they may hurt themselves is told where to call (UX-596).
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,7 +46,9 @@ import { ticketsInOrder, useReportProblem } from "@/product/support/report";
 import { GuidesPanel } from "@/product/guides/GuidesPanel";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { AppLink } from "./AppLink";
+import { CrisisCall } from "./CrisisCall";
 import { AssistantSheet } from "./HelpAssistant";
+import { inCrisis } from "./harm";
 import { faqSearch } from "./helpSearch";
 import { useFaqLink } from "./useFaqLink";
 import { reachOf, reachPhrase, type Reach } from "./reach";
@@ -97,15 +99,17 @@ const GROUP_ICON: Record<FaqGroup, LucideIcon> = {
   responsible: HeartHandshake,
 };
 
-export function HelpPage() {
+/** `typed`: what its search begins with (a test writes it). */
+export function HelpPage({ typed = "" }: { typed?: string } = {}) {
   const state = useQuery(live.support);
   // the channels that are published: an answer names only these (AP-H01)
   const reach = useMemo(() => reachOf(state.data?.contact), [state.data?.contact]);
   const push = usePush();
   const hash = useRouterState({ select: (s) => s.location.hash.replace(/^#/, "") });
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(typed);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const searching = query.trim().length > 0;
+  const crisis = searching && inCrisis(query);
   const pushOn = push.available;
   const bot = Boolean(state.data?.contact?.telegram_bot);
   const visible = useMemo(() => faqAvailable({ push: pushOn, telegram: bot }), [pushOn, bot]);
@@ -139,13 +143,14 @@ export function HelpPage() {
           />
         </label>
         <p className="mt-1.5 text-caption text-subtle-foreground" aria-live="polite">
-          {searching
+          {searching && !crisis
             ? shown.size === 0
               ? t("support.help.noResults", { q: query.trim() })
               : t("support.help.results", { count: shown.size })
             : null}
         </p>
       </div>
+      {crisis ? <InCrisis /> : null}
       {!searching ? (
         <div className="-mt-3 flex flex-wrap gap-2" data-testid="help-quick">
           {QUICK_QUERIES.filter((k) => k !== "nopicks" || !noPrices).map((k) => (
@@ -183,7 +188,7 @@ export function HelpPage() {
       {tickets.length > 0 && !searching ? (
         <MyTickets tickets={tickets} readOnly={!enabled} />
       ) : null}
-      {groups.length > 0 ? (
+      {groups.length > 0 && !crisis ? (
         <section aria-labelledby="help-faq" className="flex flex-col gap-2" data-testid="help-faq">
           <h2 id="help-faq" className="text-title">
             {t("support.help.faqTitle")}
@@ -239,6 +244,19 @@ export function HelpPage() {
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+/** Somebody who writes in the search that they may hurt themselves (UX-596): where to call, and never «nada coincide». */
+export function InCrisis() {
+  return (
+    <div
+      role="alert"
+      data-testid="help-crisis"
+      className="card-surface -mt-2 rounded-card p-4 text-sm leading-relaxed"
+    >
+      <CrisisCall testId="help-crisis-call" className="sm:flex-row" />
     </div>
   );
 }
