@@ -15,6 +15,7 @@ and there is no lock file to clean up.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import socket
 from dataclasses import dataclass
@@ -77,6 +78,9 @@ class WorkerLock:
         return True
 
     def release(self) -> None:
+        """Given back before the connection goes: PostgreSQL ends a session in its own time, and on a busy machine the next worker came first (IA-635)."""
+        with contextlib.suppress(psycopg.Error):
+            self._conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
         self._conn.close()
 
 

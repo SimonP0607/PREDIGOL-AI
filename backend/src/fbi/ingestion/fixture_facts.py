@@ -111,14 +111,10 @@ def apply_fixture_facts(conn: psycopg.Connection[Any], refs: Iterable[FixtureFac
 def apply_player_extras(cur: psycopg.Cursor[Any], fixture_id: int, sides: Mapping[int, str],
                         refs: Iterable[PlayerStatsRef], *, payload_hash: str, observed_at: datetime) -> int:
     """Rows added for one fixture's players. ``sides`` maps a provider team id to 'home' / 'away'."""
-    added = 0
-    for ps in refs:
-        v = extras_values(ps, sides)
-        if v is None:
-            continue
-        cur.execute(EXTRAS_SQL, {
-            "f": fixture_id, "p": ps.provider_player_id, "at": observed_at, "side": v[0], "pos": v[1], "off": v[2],
-            "past": v[3], "won": v[4], "com": v[5], "saved": v[6], "hash": payload_hash,
-            "version": NORMALIZER_VERSION})
-        added += max(cur.rowcount, 0)
-    return added
+    rows = [{"f": fixture_id, "p": ps.provider_player_id, "at": observed_at, "side": v[0], "pos": v[1], "off": v[2],
+             "past": v[3], "won": v[4], "com": v[5], "saved": v[6], "hash": payload_hash,
+             "version": NORMALIZER_VERSION} for ps in refs if (v := extras_values(ps, sides)) is not None]
+    if not rows:
+        return 0
+    cur.executemany(EXTRAS_SQL, rows)
+    return max(cur.rowcount, 0)
