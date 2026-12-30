@@ -59,8 +59,9 @@ def test_without_the_owners_key_nothing_is_offered(monkeypatch: pytest.MonkeyPat
 
 
 def test_the_plans_categories_and_limits() -> None:
-    assert push.CATEGORIES == ("result", "lineup", "digest", "picks", "pools", "account")
+    assert push.CATEGORIES == ("result", "goals", "lineup", "digest", "picks", "pools", "account")
     assert push.CAPPED == ("result", "lineup", "digest", "picks", "pools") and push.DAILY_CAP == 3
+    assert push.ANY_HOUR == ("reminder", "goals", "test")
     assert (push.QUIET_START.hour, push.QUIET_END.hour) == (22, 8)
     assert push.ALERT_MINUTES == (15, 30, 60) and push.ALERT_AHEAD.days == 7
     assert push.RETENTION.days == 90
@@ -89,6 +90,9 @@ def every_notice(locale: Locale) -> list[texts.Words]:
         *(texts.parlay_result(s, "El del sábado" if locale == "es" else "Saturday's", legs, locale) for s, legs in PARLAYS),
         texts.parlay_result("WON", None, ["WIN", "WIN"], locale),
         texts.lineups("Atlético Nacional", "Millonarios", KICKOFF, "America/Bogota", locale),
+        *(texts.goal("Atlético Nacional", "Millonarios", (1, 0), "Atlético Nacional", theirs=theirs, elapsed=45, extra=2, locale=locale) for theirs in (True, False)),
+        texts.goal_taken_back("Atlético Nacional", "Millonarios", (0, 0), elapsed=71, extra=None, locale=locale),
+        *(texts.match_over("Atlético Nacional", "Millonarios", (2, 2), pens, locale) for pens in (None, (4, 3), (3, 4))),
         *(texts.reminder(m, "Atlético Nacional", "Millonarios", locale) for m in push.ALERT_MINUTES),
         *(texts.digest(teams, "Atlético Nacional", "Millonarios", others, KICKOFF, "America/Bogota", locale)
           for teams, others in (([], 0), (["Millonarios"], 1), (["Atlético Nacional", "Millonarios"], 5), (["A", "B", "C"], 9))),
