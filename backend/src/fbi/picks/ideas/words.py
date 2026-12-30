@@ -322,6 +322,11 @@ def idea(i: Idea, home: str, away: str) -> Pair:
             "cerrado": ("partido de pocos goles", "a low-scoring match")}[i.key]
 
 
+def favoured(team: str) -> Pair:
+    """What an idea of a side is called when nothing told of it makes it the better one (IA-649): «el partido favorece a Kilmarnock»."""
+    return linked(f"el partido favorece a {team}"), f"the match favours {team}"
+
+
 def market(p: Price, home: str, away: str) -> Pair:
     """A selection as a reader says it: «gana Braga», «Braga gana por dos goles o más», «más de 2,5 goles»."""
     team = {"Home": home, "Away": away, "1X": home, "X2": away}.get(p.selection, "")
