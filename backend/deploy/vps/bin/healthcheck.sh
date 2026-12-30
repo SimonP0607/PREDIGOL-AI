@@ -230,6 +230,22 @@ else
   elif [[ "$arch_age" =~ ^-?[0-9]+$ ]] && (( arch_age < 0 || arch_age > 3600 )); then problem "no WAL archived for over an hour"; alert_set pitr.wal SEV1 "la copia continua lleva más de una hora parada"
   elif [[ "$arch_age" =~ ^[0-9]+$ ]] && (( arch_age > 900 )); then warning "last WAL archived ${arch_age}s ago"; alert_set pitr.wal SEV1 "la copia continua lleva $(( arch_age / 60 )) minutos parada"
   else say "ok   WAL archived ${arch_age}s ago"; fi
+  # OPS-043: that "archived" may not be true. With its queue full pgBackRest drops what it holds and says that it went out: nothing fails any more, and the copy has a hole.
+  # If something failed since the newest copy, the repository is asked for each segment. A hole is closed by a new copy, which starts here: one for each copy that has a hole.
+  read -r copy copy_at < <(jq -r '.[0].backup[-1] | "\(.label) \(.timestamp.start)"' "$STATE/pitr-info.json" 2> /dev/null) || true
+  if [[ "$arch_failing" == false && "${copy_at:-}" =~ ^[0-9]+$ ]] && (( ! DEPLOYING )) \
+      && [[ "$(psql_q "SELECT last_failed_time >= to_timestamp($copy_at) FROM pg_stat_archiver" 2> /dev/null)" == t ]]; then
+    whole=0; "$KIT/bin/pitr.sh" whole > /dev/null 2>&1 || whole=$?
+    if (( whole == 1 )); then
+      problem "the continuous copy has a HOLE since $copy (pitr.sh whole)"
+      alert_set pitr.wal SEV1 "la copia continua falló tanto rato que le falta un trozo; ya empezó una nueva, que lo arregla"
+      if [[ "$(cat "$STATE/pitr-hole.last" 2> /dev/null)" != "$copy" ]]; then
+        echo "$copy" > "$STATE/pitr-hole.last"
+        systemctl start --no-block predigol-pitr.service || true
+      fi
+    elif (( whole == 0 )); then say "ok   the continuous copy has everything since $copy"
+    else warning "the continuous copy: no way to see now whether it has everything since $copy"; fi
+  fi
   if [[ -r "$STATE/pitr-backup.json" ]]; then
     pitr_at="$(date -d "$(jq -r .backed_up_at "$STATE/pitr-backup.json")" +%s 2> /dev/null || echo 0)"
     if (( $(date +%s) - pitr_at > 26 * 3600 )); then problem "PITR base backup older than 26 h"; alert_set pitr.backup SEV2 "la copia continua lleva más de un día sin renovarse"; else say "ok   PITR backup $(( ($(date +%s) - pitr_at) / 3600 )) h old"; fi

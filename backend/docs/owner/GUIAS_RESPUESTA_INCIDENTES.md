@@ -192,11 +192,12 @@ o cambió datos por error.
 
 **B. El WAL no sale hacia R2 (`pitr.wal`, SEV1)**
 
-La base sigue funcionando y el WAL espera en cola en el disco (como máximo 4 GiB): **no la reinicies por eso**, pero un
-aviso largo acaba llenando el disco. Mira `predigolctl pitr status`, el final de `predigolctl logs postgres` y
-`du -sh /srv/predigol/pgbackrest-spool /srv/predigol/pgdata/pg_wal`. Causa habitual: el token de R2 del PITR se revocó o
-caducó, o R2 tiene una incidencia. Con un token nuevo (SECRETS_AND_ROTATION.md, «Tokens de R2») el WAL en cola sale solo.
-No borres `pg_wal` jamás.
+La base sigue funcionando y el WAL espera en una cola de 4 GiB, de 6 a 13 horas: **no la reinicies por eso**. Mira
+`predigolctl pitr status`, el final de `predigolctl logs postgres` y `du -sh /srv/predigol/pgbackrest-spool`. Causa
+habitual: el token de R2 del PITR se revocó o caducó, o R2 tiene una incidencia. Con un token nuevo
+(SECRETS_AND_ROTATION.md, «Tokens de R2») el WAL en cola sale solo. No borres `pg_wal` jamás.
+Si la cola se llena, se tira, y el aviso dice que a la copia **le falta un trozo**: no se vuelve a un momento posterior
+hasta la copia siguiente, que empieza sola. `predigolctl pitr whole` dice si ya está entera; si falló, `… pitr backup`.
 
 **C. Demasiadas conexiones (`db.connections`, SEV2)**
 

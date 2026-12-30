@@ -180,6 +180,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl logs worker` | logs en vivo de un servicio |
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora; si la última copia ya pasó hoy no la repite: con su nombre, sí |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
+| `predigolctl pitr whole` · `predigolctl pitr mark NOMBRE` | si la copia continua está entera; un momento al que volver por su nombre (§7) |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
 | `predigolctl db-roles [--check-only]` | crea los usuarios de la base que un despliegue añade (hoy, el del mensajero) y les da la contraseña del fichero; no reinicia nada. El despliegue lo hace solo |
@@ -282,6 +283,16 @@ la copia `pre-deploy`).
 
 Pruebas automáticas: el volcado se restaura cada lunes en un PostgreSQL sin red; el PITR se verifica cada miércoles y
 se restaura de verdad a un punto cada mes.
+
+**Un hueco en la copia continua (OPS-043).** Si R2 no contesta durante horas, el WAL espera en una cola de 4 GiB, que con el uso de diciembre de 2026 se llena entre 6 y 13
+horas. Llena, pgBackRest **tira lo que tiene y le dice a PostgreSQL que salió**: deja de fallar, `pgbackrest check` pasa y, sin embargo, no se puede volver a ningún momento
+posterior al hueco hasta que haya otra copia. `predigolctl pitr whole` lo mira en R2, segmento a segmento, desde la última copia (0 entera, 1 hueco, 4 no contesta). El monitor
+lo pregunta solo cuando algo falló desde esa copia; si hay un hueco, el aviso `pitr.wal` sigue abierto y empieza él la copia nueva, una vez por hueco.
+
+**Un momento con nombre (OPS-043).** `predigolctl pitr mark NOMBRE` apunta un momento, antes de algo que pueda salir mal, y no dice que sí hasta haber visto fuera del servidor
+la última copia y todos los segmentos hasta ese momento; con cualquier duda dice que no. Se vuelve con `pitr restore --name NOMBRE` (en una base aparte) o con
+`pitr recover --confirm --name NOMBRE`, también después de otras copias: `state/pitr-moments.jsonl` guarda de cuál sale cada uno. A un nombre puesto a mano con
+`pg_create_restore_point` solo se llega hasta la copia siguiente; después, por su hora, con `--time`.
 
 ### Copias fuera del servidor (R2)
 
@@ -418,8 +429,9 @@ sigue limpio; solo falta la constancia).
 
 1. Servidor nuevo y §3, pasos 1–6, con los **mismos** `PITR_*` y `PITR_CIPHER_PASS` (del gestor de contraseñas).
 2. `predigolctl pitr recover --confirm` restaura desde R2 hasta el último WAL archivado, o hasta un momento:
-   `--time "2026-10-08 12:00:00+00"`.
-   * Si hay una carpeta de datos, la aparta (`pgdata.before-recover-<fecha>`); nunca la borra.
+   `--time "2026-10-08 12:00:00+00"` o `--name NOMBRE`.
+   * Si hay una carpeta de datos, la aparta (`pgdata.before-recover-<fecha>`); nunca la borra. Por eso hace falta sitio para otra
+     base: si no lo hay, lo dice antes de parar nada.
    * Arranca la base en una línea temporal nueva, levanta el resto y hace una copia completa.
 3. RAW: `rclone copy r2:CUBO/raw /srv/predigol/raw --exclude '_lockcheck/**'` y `chown -R 1000:1000 /srv/predigol/raw`.
 4. `predigolctl health`.

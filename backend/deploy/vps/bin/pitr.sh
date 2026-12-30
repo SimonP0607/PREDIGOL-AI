@@ -9,6 +9,8 @@
 #   bin/pitr.sh test                 (monthly) a REAL restore to a restore point, in a throwaway container: the
 #                                    revision and the key tables' rows must land where the database was
 #   bin/pitr.sh status               what the repository holds (JSON)
+#   bin/pitr.sh whole                whether the repository has everything from the newest copy on (healthcheck.sh, when something failed since)
+#   bin/pitr.sh mark NAME            a moment to come back to by its name, SEEN to be off this server (before something that may go wrong)
 #   bin/pitr.sh restore --time "2026-10-08 12:00:00+00" | --name NAME
 #                                    restore into a NEW throwaway server (port 127.0.0.1:55432) to inspect or copy
 #                                    data from; the live database is never touched (README: "Recuperación")
@@ -89,6 +91,69 @@ cmd_verify() {
     return 1
   fi
   log "pitr verify passed"
+}
+
+# OPS-043. With its queue full (archive-push-queue-max, 4 GiB: from 6 to 13 hours of a store that does not answer) pgBackRest DROPS what is in it and tells PostgreSQL that it is
+# archived. Nothing fails from then on - not `pgbackrest check` either - and no moment after the hole can be reached until there is a new copy. So the repository is asked,
+# segment by segment.
+
+# The newest copy: its name, the folder of its journal in the repository and the first segment it needs. Nothing when there is none, or it has errors.
+newest_copy() {
+  pgbr info --output=json | jq -r '.[0] | select(.status.code == 0) | .archive as $a | .backup[-1] | select(. != null and .error != true) | . as $b
+    | [$b.label, ($a[] | select(.database.id == $b.database.id) | .id), $b.archive.start] | join(" ")'
+}
+is_wal() { [[ "$1" =~ ^[0-9A-F]{24}$ ]]; }
+# How many segments go from one to the other, both counted: 16 MB each, 256 to a "log" (the middle eight digits).
+wal_from_to() { echo $(( (16#${2:8:8} - 16#${1:8:8}) * 256 + 16#${2:16:8} - 16#${1:16:8} + 1 )); }
+# How many of them the repository has; a failure when it does not answer. (A name of digits alone would be compared as a number, and 24 digits do not fit in one: hence the "".)
+wal_kept() {  # wal_kept FOLDER FROM TO
+  local log
+  for (( log = 16#${2:8:8}; log <= 16#${3:8:8}; log++ )); do
+    pgbr repo-ls "archive/predigol/$1/${2:0:8}$(printf '%08X' "$log")" || exit 1
+  done | cut -c1-24 | sort -u | awk -v a="$2" -v b="$3" '($0 "") >= (a "") && ($0 "") <= (b "") { n++ } END { print n + 0 }'
+}
+
+# Whether the repository has them all, from the newest copy to the last one that PostgreSQL calls archived. 0 it does, 1 there is a hole, 4 nobody answers now.
+cmd_whole() {
+  local set id from last have want
+  read -r set id from < <(newest_copy 2> /dev/null) || true
+  last="$(sql "SELECT substr(last_archived_wal, 1, 24) FROM pg_stat_archiver" 2> /dev/null)" || last=""
+  is_wal "${from:-}" && is_wal "$last" && [[ "${last:0:8}" == "${from:0:8}" ]] || { log "pitr whole: the repository or the database does not say (${set:-no copy}, ${last:-no segment})"; return 4; }
+  if [[ "$last" < "$from" ]]; then last="$from"; fi
+  want="$(wal_from_to "$from" "$last")"
+  have="$(wal_kept "$id" "$from" "$last")" || { log "pitr whole: the repository does not answer"; return 4; }
+  (( have == want )) || { log "pitr whole: a HOLE - $have of the $want segments from the copy $set to $last"; return 1; }
+  log "pitr whole: everything from the copy $set to $last is there ($want segments)"
+}
+
+# A moment to come back to by its name (restore --name, recover --confirm --name), and SEEN to be off this server before this says so: the newest copy and every segment from
+# it to that moment. Any doubt is a failure. Neither does it answer for a copy that nobody has restored for real in 45 days (cmd_test, once a month).
+cmd_mark() {  # NAME
+  local name="${1:-}" tested set id from wal said have want deadline
+  [[ "$name" =~ ^[A-Za-z0-9._-]{1,60}$ ]] || { echo "usage: pitr.sh mark NAME (letters, digits, points and dashes; 60 at most)" >&2; exit 2; }
+  tested="$(jq -r 'select(.passed == true) | .tested_at // empty' "$STATE/pitr-test.json" 2> /dev/null || true)"
+  [[ -n "$tested" ]] && (( $(date +%s) - $(date -u -d "$tested" +%s 2> /dev/null || echo 0) <= 45 * 86400 )) \
+    || { log "pitr mark: no restore of the continuous copy has passed in 45 days"; return 1; }
+  read -r set id from < <(newest_copy 2> /dev/null) || true
+  is_wal "${from:-}" || { log "pitr mark: the repository does not say which copy to start from"; return 1; }
+  wal="$(sql "SELECT pg_walfile_name(pg_create_restore_point('$name'))")" || { log "pitr mark: the database did not write the moment down"; return 1; }
+  is_wal "$wal" && [[ "${wal:0:8}" == "${from:0:8}" ]] || { log "pitr mark: that moment (${wal:-?}) does not follow from the copy $set ($from)"; return 1; }
+  # It closes the segment in use, and waits until that one is in the repository.
+  said="$(pgbr check 2>&1)" || { log "pitr mark: the journal does not reach the repository: ${said##*$'\n'}"; return 1; }
+  want="$(wal_from_to "$from" "$wal")"
+  deadline=$(( SECONDS + ${PITR_MARK_SECS:-60} ))
+  until have="$(wal_kept "$id" "$from" "$wal")" && [[ "$have" == "$want" ]]; do
+    (( SECONDS < deadline )) || { log "pitr mark: the repository has ${have:-none} of the $want segments from the copy $set to that moment"; return 1; }
+    sleep 2
+  done
+  # (Which copy it follows from: a later one never goes through that moment, and by its name alone pgBackRest starts from the latest.)
+  jq -nc --arg at "$(date -u +%FT%TZ)" --arg name "$name" --arg set "$set" --arg wal "$wal" '{at: $at, name: $name, set: $set, wal: $wal}' >> "$STATE/pitr-moments.jsonl"
+  log "pitr mark: $name is off this server: the copy $set and everything up to $wal ($want segments)"
+}
+# The options to go to a moment by its name, one per line: from the copy it follows from, when cmd_mark wrote it down.
+by_name() {
+  printf '%s\n' --type=name "--target=$1"
+  jq -r --arg n "$1" 'select(.name == $n) | "--set=" + .set' "$STATE/pitr-moments.jsonl" 2> /dev/null | tail -n 1
 }
 
 wait_promoted() {
@@ -198,7 +263,7 @@ cmd_restore() {
   local target=()
   case "${1:-}" in
     --time) target=(--type=time "--target=${2:?time}") ;;
-    --name) target=(--type=name "--target=${2:?name}") ;;
+    --name) mapfile -t target < <(by_name "${2:?name}") ;;
     *) echo "usage: pitr.sh restore --time 'YYYY-MM-DD HH:MM:SS+00' | --name NAME" >&2; exit 2 ;;
   esac
   # Plain assignments, not a prefix of the call: a prefix is undone when `throwaway` returns, and wait_promoted (and the lines below)
@@ -224,7 +289,7 @@ cmd_recover() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --time) target=(--type=time "--target=${2:?time}" --target-action=promote); shift 2 ;;
-      --name) target=(--type=name "--target=${2:?name}" --target-action=promote); shift 2 ;;
+      --name) mapfile -t target < <(by_name "${2:?name}"); target+=(--target-action=promote); shift 2 ;;
       --confirm) confirm=1; shift ;;
       *) echo "usage: pitr.sh recover --confirm [--time 'YYYY-MM-DD HH:MM:SS+00' | --name NAME]" >&2; exit 2 ;;
     esac
@@ -232,6 +297,9 @@ cmd_recover() {
   (( confirm )) || { log "recover REPLACES this server's database with the repository's copy: add --confirm"; exit 2; }
   exclusive deploy 8
   exclusive pitr
+  # The folder of the database that is here stays (moved aside), so the one that comes needs its room besides: seen before the site stops, not half way.
+  local need free
+  fits || { log "recover: $(( free / 1024 / 1024 )) GB free, $(( need / 1024 / 1024 )) GB needed: nothing was touched. Make room, or move $PREDIGOL_DATA/pgdata to another disk with the stack stopped"; exit 1; }
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   aside=""
   # A recovery is what one does at the worst moment: if it stops half way, ONE message says where everything is.
@@ -288,7 +356,9 @@ case "${1:-}" in
   verify) cmd_verify ;;
   test) cmd_test ;;
   status) pgbr info --output=json | jq . ;;
+  whole) cmd_whole ;;
+  mark) shift; cmd_mark "$@" ;;
   restore) shift; cmd_restore "$@" ;;
   recover) shift; cmd_recover "$@" ;;
-  *) sed -n '2,20p' "$0"; exit 2 ;;
+  *) sed -n '2,22p' "$0"; exit 2 ;;
 esac
