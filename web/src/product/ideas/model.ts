@@ -49,6 +49,14 @@ export function sentences(pick: IdeaPick, ...roles: IdeaSentenceRole[]): string[
     .filter((s): s is string => s !== null);
 }
 
+/** Its sentence of what goes against it says that nothing was found: no reason came against it, and a risk would name what it rests on. */
+export function nothingAgainst(pick: IdeaPick): boolean {
+  return (
+    pick.against.items.length === 0 &&
+    pick.text.every((s) => s.role !== "against" || s.refs.length === 0)
+  );
+}
+
 /** The order a reading is made in. */
 const LAYERS: readonly IdeaLayer[] = ["formato", "en_juego", "llegada", "estadistica", "noticias"];
 

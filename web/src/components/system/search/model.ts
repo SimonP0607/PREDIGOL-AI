@@ -73,6 +73,11 @@ function begins(name: string, typed: string): boolean {
   return asked.length > 0 && asked.every((w) => has.some((x) => x.startsWith(w)));
 }
 
+/** Whether a row still answers what is typed now: every word of it begins a word of its name. */
+export function saysTyped(hit: Entry, typed: string): boolean {
+  return begins(hitTitle(hit), typed);
+}
+
 /**
  * The hits with the competitions and players the reader follows that answer to it and did not come (UX-571): eight fit in a group, and
  * «liga» begins the name of more than that, so La Liga was not among them. A team is not added: what is followed does not say whether it

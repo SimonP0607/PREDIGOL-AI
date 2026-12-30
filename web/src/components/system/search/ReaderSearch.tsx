@@ -205,7 +205,7 @@ export default function ReaderSearch({
   const [recent, setRecent] = useState<RecentHit[]>(() => readRecent(deviceStore()));
   const term = cleanQuery(raw);
   const typing = term.length >= MIN_QUERY;
-  const { hits, suggestions, pending, error, refetch } = useReaderSearch(term, open);
+  const { hits, suggestions, pending, error, here, refetch } = useReaderSearch(term, open);
   const { status } = useAuth();
   const { data: mine } = useQuery({ ...live.favorites, enabled: open && status === "signed-in" });
   const groups = useMemo(() => {
@@ -217,7 +217,7 @@ export default function ReaderSearch({
   // the help answers a question, and whatever there is no team, player or match to show for
   const help = useSearchHelp(
     term,
-    typing && (asksSomething(term) || (!pending && groups.length === 0)),
+    typing && (here || asksSomething(term) || (!pending && groups.length === 0)),
   );
   const view = viewOf({
     typing,
@@ -386,7 +386,11 @@ export default function ReaderSearch({
                   </CommandPrimitive.Group>
                 </>
               ) : view === "waiting" ? (
-                waiting
+                <>
+                  {/* a page is known at once: it goes first, and stays there when the rest comes */}
+                  {sure ? pageRows : null}
+                  {waiting}
+                </>
               ) : view === "results" ? (
                 <>
                   {sure ? pageRows : null}

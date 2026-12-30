@@ -4,14 +4,24 @@
  * reading `useSearchHits` alone. The Spanish names of countries and competitions come from C-10 1.1 itself (the table of
  * AP-B02 is no longer asked here; the earlier `GET /search`, which has no aliases, still uses it).
  */
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { v1 } from "@/lib/api/v1/client";
 import { useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { storedSide } from "@/lib/sideMarks";
 import { getTimeZone } from "@/lib/time";
+import { useDebounced } from "@/lib/useDebounced";
 import { staysHere } from "@/product/help/harm";
-import { entriesOfV2, MIN_QUERY, suggestionsOfV2, withSides, type Entry } from "./model";
+import { entriesOfV2, MIN_QUERY, saysTyped, suggestionsOfV2, withSides, type Entry } from "./model";
 import { useSearchHits } from "./useSearchHits";
+
+const NOTHING: ReaderAnswer = {
+  hits: [],
+  suggestions: [],
+  pending: false,
+  error: false,
+  here: false,
+  refetch: () => {},
+};
 
 export interface ReaderAnswer {
   hits: Entry[] | undefined;
@@ -19,6 +29,8 @@ export interface ReaderAnswer {
   suggestions: string[];
   pending: boolean;
   error: boolean;
+  /** Somebody the game is hurting (UX-591): only the help answers it, and nobody else is asked. */
+  here: boolean;
   refetch: () => void;
 }
 
@@ -37,27 +49,23 @@ export function searchQuery(q: string) {
 }
 
 export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
-  const q = term.trim();
-  // what somebody the game is hurting writes is answered by the help and never leaves their phone (UX-591)
-  const on = enabled && q.length >= MIN_QUERY && !staysHere(q);
+  const typed = term.trim();
+  const here = enabled && typed.length >= MIN_QUERY && staysHere(typed);
+  const on = enabled && typed.length >= MIN_QUERY && !here;
+  // asked once the hand stops for a moment, as every other box of the page, and not once per letter (UX-592). What stays here has
+  // nobody to wait for: a longer moment, so that «nothing found» is not said to somebody halfway through a sentence
+  const q = useDebounced(typed, here ? 600 : 200);
+  const asks = on && q.length >= MIN_QUERY && !staysHere(q);
   const profiles = useProfilesOpen();
   const { competitionPage } = usePmReaderSwitches();
-  const res = useQuery({ ...searchQuery(q), enabled: on });
+  const res = useQuery({ ...searchQuery(q), enabled: asks, placeholderData: keepPreviousData });
   // «arsenal femenino» is stored as «Arsenal W»: both are asked, and one list comes out (UX-549)
-  const side = on ? storedSide(q) : null;
+  const side = asks ? storedSide(q) : null;
   const marked = useQuery({ ...searchQuery(side ?? ""), enabled: side !== null });
   // the earlier search answers only while v2 cannot; if neither can, the reader is told at once and not seven seconds later
-  const older = useSearchHits(term, enabled && res.isError, false);
+  const older = useSearchHits(q, asks && res.isError, false);
+  if (!on) return here ? { ...NOTHING, here, pending: q !== typed } : NOTHING;
   const opened = { profiles, competitionPage };
-  if (res.isError) {
-    return {
-      hits: older.hits,
-      suggestions: [],
-      pending: older.pending,
-      error: older.error,
-      refetch: older.refetch,
-    };
-  }
   const waiting = side !== null && marked.isPending;
   const own =
     res.data && !waiting
@@ -66,12 +74,17 @@ export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
           opened,
         )
       : undefined;
-  const hits = !on ? [] : own;
+  const found = res.isError ? older.hits : own;
+  // until the answer to what is typed comes, the rows of the last one that still say it stay: the list narrows, and does not blink
+  const late = q !== typed || res.isPlaceholderData;
+  const hits = late ? found?.filter((hit) => saysTyped(hit, typed)) : found;
+  const error = res.isError && older.error;
   return {
     hits,
-    suggestions: own && own.length === 0 ? suggestionsOfV2(res.data?.data) : [],
-    pending: on && (res.isPending || waiting),
-    error: false,
-    refetch: () => void res.refetch(),
+    suggestions: !late && own?.length === 0 ? suggestionsOfV2(res.data?.data) : [],
+    pending: !error && (hits === undefined || (late && hits.length === 0)),
+    error,
+    here,
+    refetch: res.isError ? older.refetch : () => void res.refetch(),
   };
 }

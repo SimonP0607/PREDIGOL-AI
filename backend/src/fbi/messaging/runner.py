@@ -66,6 +66,15 @@ def try_lock(dsn: str) -> psycopg.Connection[Any] | None:
     return None
 
 
+def close_what_was_left(lock: psycopg.Connection[Any]) -> int:
+    """The cycles an earlier messenger left open, closed (OPS-050): this one holds the lock, so nobody is in them. Told to stop in the middle of a long start of a cycle, a
+    messenger can be cut before it writes its end; the row stayed open until the watchdog's deadline, a quarter of an hour later, and on 30 Dec 2026 the owner read
+    that something was wrong inside when all there had been was a deploy."""
+    return lock.execute("UPDATE raw.ingestion_runs SET status = 'interrupted', finished_at = %s, last_error = concat_ws(' | ', last_error, %s::text) "
+                        "WHERE job_type = %s AND status = 'running'",
+                        (now(), "interrupted: its messenger is gone; closed by the next one, which holds the lock", JOB_TYPE)).rowcount
+
+
 def touch_alive(path: Path = ALIVE_FILE) -> None:
     with contextlib.suppress(OSError):
         path.touch()
@@ -343,6 +352,11 @@ def run(stop: threading.Event, *, dsn: str, provider_factory: Callable[[], Provi
             stop.wait(60)
     if lock is None:
         return
+    try:
+        if left := close_what_was_left(lock):
+            log.warning("messenger.cycles_left_open", closed=left)
+    except psycopg.Error as exc:  # the watchdog closes them at their deadline, as always
+        log.error("messenger.cycles_not_closed", error=type(exc).__name__)
     provider = provider_factory()
     log.info("messenger.started", sending=sending_enabled(), provider=provider is not None)
     try:
