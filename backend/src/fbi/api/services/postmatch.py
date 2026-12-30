@@ -33,8 +33,10 @@ from fbi.api.envelope import Envelope, ok, unavailable
 from fbi.api.errors import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.repositories import product as repo
+from fbi.api.services import idea_board
 from fbi.api.services.knowledge import users_may_see
 from fbi.api.services.records import user_picks_of_fixture
+from fbi.api.switches import pick_ideas_on
 from fbi.core.clock import now
 
 VERSION: Final = "postmatch-v1"
@@ -103,10 +105,19 @@ def published_pick(r: Row, pm: Mapping[str, Any] | None) -> PostmatchPick:
         causes=causes_of(pm["causes"]) if analysed and pm is not None else [])
 
 
+def born_pick(r: Row) -> PostmatchPick:
+    """A pick born from the reading of its match (IA-635) that stood when it began, and how it ended. What was behind the result is asked of its reasons (C-19). Pure."""
+    return PostmatchPick(
+        pick_id=int(r["pick_id"]), market_key=idea_board.market_key(r), selection=str(r["selection"]), line=Decimal(r["line"]), status="shadow",
+        result=r["result_status"] if r["result_status"] in RESULTS else None, p_model=Decimal(r["p_model"]), p_close=None, analysed=False)
+
+
 @shared(60)
 def published(conn: Conn, fixture_id: int, *, preview: bool, at: datetime) -> list[PostmatchPick]:
     """The picks published for the match (the owner's preview adds the shadow ones), as they were taken, with result and why. The same
     for every reader: kept a minute."""
+    if preview and pick_ideas_on():  # IA-648: the picks his page showed before the match, and not the ones of the method of before
+        return [born_pick(r) for r in repo.idea_started(conn, now=at, since=at, fixture_id=fixture_id)]
     rows = repo.started_picks(conn, now=at, since=at, include_shadow=preview, fixture_id=fixture_id)
     pms = {_key(p["market_key"], p["selection"], p["line"]): p for p in fetch_all(conn, PM_SQL, {"f": fixture_id})}
     return [published_pick(r, pms.get(_key(r["market_key"], r["selection"], r["line"]))) for r in rows]

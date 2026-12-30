@@ -23,7 +23,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -538,28 +538,32 @@ def history(conn: psycopg.Connection[Any], *, user_id: int, period: Period, tz: 
     sources = ["evaluation"] if include_evaluation else ["qualified"]
     out: dict[str, GroupStats] = {}
     for group, sql in GROUP_SQL.items():
-        stats = GroupStats()
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(sql, {"user": user_id, "since": since, "until": until, "sources": sources})
-            rows = cur.fetchall()
-        for r in rows:
-            stats.total += 1
-            status = str(r["status"])
-            if status == "PENDING":
-                stats.pending += 1
-                continue
-            if status in ("WIN", "HALF_WIN"):
-                stats.won += 1
-            elif status in ("LOSS", "HALF_LOSS"):
-                stats.lost += 1
-            elif status == "PUSH":
-                stats.push += 1
-            else:
-                stats.void += 1
-            if r["profit"] is not None:
-                stats.priced += 1
-                stats.profit += Decimal(r["profit"])
-                if status != "VOID":
-                    stats.staked += Decimal(1)
-        out[group] = stats
+            out[group] = counted(cur.fetchall())
     return out
+
+
+def counted(rows: Iterable[Mapping[str, Any]]) -> GroupStats:
+    """Records (``status``, ``profit``) counted: how each ended and what one unit on each made."""
+    stats = GroupStats()
+    for r in rows:
+        stats.total += 1
+        status = str(r["status"])
+        if status == "PENDING":
+            stats.pending += 1
+            continue
+        if status in ("WIN", "HALF_WIN"):
+            stats.won += 1
+        elif status in ("LOSS", "HALF_LOSS"):
+            stats.lost += 1
+        elif status == "PUSH":
+            stats.push += 1
+        else:
+            stats.void += 1
+        if r["profit"] is not None:
+            stats.priced += 1
+            stats.profit += Decimal(r["profit"])
+            if status != "VOID":
+                stats.staked += Decimal(1)
+    return stats
