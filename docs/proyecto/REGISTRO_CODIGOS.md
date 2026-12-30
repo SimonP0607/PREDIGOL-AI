@@ -1549,6 +1549,6 @@ OPS-051
 
 DOC-020
 
-IA-648
+IA-649
 
 (Cada área va en su propia línea desde el 22-dic-2026, como IA desde el 10-nov: así dos PR de áreas distintas no chocan aquí ni vuelven a pasar el CI por eso.)
