@@ -28,13 +28,17 @@ class Feed(FakeProvider):
     def __init__(self, conn: psycopg.Connection, listed: list[Any], bodies: list[dict[str, Any]]) -> None:
         super().__init__(conn, bodies)
         self.listed = listed
+        self.lists = 0
+        self.same = False
+        """Whether the list is the same answer every time, to the letter."""
 
     async def fetch_live_fixtures(self) -> RawResponse:
         body = self.listed.pop(0)
         if isinstance(body, Exception):
             raise body
-        return RawResponse(endpoint="/fixtures", params={"live": "all"}, fetched_at=datetime.now(UTC), http_status=200, results_count=1, payload_hash="list-never-stored",
-                           file_path=None, bytes_written=0, body=body)  # type: ignore[arg-type]
+        self.lists += 1
+        return RawResponse(endpoint="/fixtures", params={"live": "all"}, fetched_at=datetime.now(UTC), http_status=200, results_count=1,
+                           payload_hash="list-never-stored" if self.same else f"list-never-stored-{self.lists}", file_path=None, bytes_written=0, body=body)  # type: ignore[arg-type]
 
 
 @pytest.fixture
@@ -100,7 +104,7 @@ async def test_between_two_minutes_only_what_moved_is_read(conn: psycopg.Connect
     after = runs(conn)
     assert after.get("live_match_capture", 0) - before.get("live_match_capture", 0) == 1, "a read of some matches is not said to be a read of all"
     assert after.get("live_score", 0) - before.get("live_score", 0) == 3
-    assert conn.execute("SELECT count(*) FROM raw.ingestion_payloads WHERE hash = 'list-never-stored'").fetchone() == (0,)
+    assert conn.execute("SELECT count(*) FROM raw.ingestion_payloads WHERE hash LIKE 'list-never-stored%'").fetchone() == (0,)
 
 
 async def test_a_reading_from_before_does_not_take_a_goal_away(conn: psycopg.Connection, fixture_in_play: Match) -> None:
@@ -131,6 +135,21 @@ async def test_a_goal_that_was_taken_away_goes_when_the_list_says_it_twice(conn:
     assert first.run_id is None and score(conn, fid) == ("2H", 1, 0)
     await follow(conn, feed, matches, whole=False, memory=memory)
     assert score(conn, fid) == ("2H", 0, 0)
+
+
+async def test_an_answer_from_before_given_twice_does_not_take_a_goal_away(conn: psycopg.Connection, fixture_in_play: Match) -> None:
+    """BE-157: the minute's pass falls on the second time the same old answer comes; its own read is from before too, and it is declined."""
+    fid, pid, _ = fixture_in_play
+    matches, memory = [(fid, pid)], LiveScore()
+    one, zero = say(fixture_in_play, "2H", 1, 0), say(fixture_in_play, "2H", 0, 0, elapsed=79)
+    feed = Feed(conn, [one, zero, zero, one], [one, zero, one])
+    await follow(conn, feed, matches, whole=True, memory=memory)
+    feed.same = True
+    await follow(conn, feed, matches, whole=False, memory=memory)
+    minute = await follow(conn, feed, matches, whole=True, memory=memory)
+    assert minute.behind == [pid] and minute.states_written == 0 and score(conn, fid) == ("2H", 1, 0)
+    feed.same = False
+    assert (await follow(conn, feed, matches, whole=False, memory=memory)).behind == [] and score(conn, fid) == ("2H", 1, 0), "asked for again, and there it is"
 
 
 async def test_a_read_that_never_agrees_with_the_list_is_believed_in_the_end(conn: psycopg.Connection, fixture_in_play: Match) -> None:

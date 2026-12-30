@@ -7,7 +7,7 @@ name: Deploy automático
 #            servidor (copia de seguridad + prueba de restauración, despliegue, humo, verificación) y la espera. Si algo falla, se detiene y el
 #            servidor no se toca más: nada se revierte solo (ver chain.log).
 # Tiempos (CI-019): GitHub corta un trabajo a las 6 horas. El trabajo `release` dura como mucho 355 minutos y reparte ese tiempo con un solo
-#   reloj: espera hasta unos 100 minutos a que el servidor quede libre (otra cadena, una copia) y sigue su propia cadena hasta agotar el reloj.
+#   reloj: espera hasta 168 minutos a que el servidor quede libre (otra cadena, las copias de la noche) y sigue su propia cadena hasta agotar el reloj.
 #   Si el reloj se acaba con la cadena en marcha, el trabajo termina EN ROJO y lo dice: nunca da por desplegado lo que no vio terminar. La
 #   cadena sigue en el servidor (chain.log es la verdad) y el siguiente despliegue en cola espera a que termine.
 # Interruptor: la variable del repositorio AUTO_DEPLOY (true/false). Apagado, este flujo no hace nada; el botón manual (`Deploy`) sigue con sus dos
@@ -105,9 +105,10 @@ jobs:
         shell: bash   # bash explícito = -eo pipefail: un precheck que falla debe fallar el paso aunque pase por tee
         env:
           KIT_NAME: ${{ steps.build.outputs.kit }}
-        # 45 intentos con 60 s de pausa: unos 100 minutos de espera como mucho (cada precheck tarda algo más de un minuto). Solo espera por
+        # 115 intentos con 60 s de pausa: 168 minutos como mucho (mirar tarda 28 s). Es la noche entera sin cadenas, de 02:52 a 05:35 UTC (CI-029):
+        # lo que se fusiona antes de dormir sale solo al acabar las copias, sin que nadie lo relance. Solo espera por
         # «el servidor está ocupado»; cualquier otra línea NOT OK falla al momento, como antes.
-        run: bash backend/deploy/release/ci_precheck.sh predigol-gh "$KIT_NAME" 45 60 2>&1 | tee "$RUNNER_TEMP/precheck.txt"
+        run: bash backend/deploy/release/ci_precheck.sh predigol-gh "$KIT_NAME" 115 60 2>&1 | tee "$RUNNER_TEMP/precheck.txt"
       - name: Arrancar la cadena y seguirla
         if: steps.build.outputs.kit != ''
         env:

@@ -235,6 +235,7 @@ from apscheduler.events import (
     EVENT_JOB_MISSED,
     EVENT_JOB_SUBMITTED,
     JobEvent,
+    JobSubmissionEvent,
 )
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -252,13 +253,14 @@ from fbi.odds.live_cadence import (
 )
 from fbi.odds.partitions import ensure_partitions
 from fbi.odds.schedule import NEAR_CLOSE_TOLERANCE_MINUTES
-from fbi.ops import job_book, memwatch
+from fbi.ops import job_book, made_up, memwatch
 from fbi.ops.heartbeat import (
     HeartbeatWriter,
     LivenessPulse,
     TickOutcome,
     default_worker_id,
     last_success,
+    latest_heartbeat,
     next_run_after,
 )
 from fbi.ops.reaper import boot_time
@@ -3354,12 +3356,35 @@ def _writer(conn: psycopg.Connection) -> HeartbeatWriter:
     )
 
 
+_owed: dict[str, datetime] = {}
+"""The hour the run in progress of a job of ``made_up.JOBS`` was due at, or the one that waits to be made up (BE-158)."""
+
+
 def _jobs() -> dict[str, Any]:
+    """When each job runs next. A daily one that is running, or owed, says the hour it was due at, for the next worker in case this one never ends it."""
     if _scheduler is None:
         return {}
-    return {
-        j.id: (j.next_run_time.isoformat() if j.next_run_time else None) for j in _scheduler.get_jobs()
-    }
+    plan = {j.id: _owed.get(j.id, j.next_run_time) for j in _scheduler.get_jobs()}
+    return {job_id: (at.isoformat() if at else None) for job_id, at in plan.items()}
+
+
+def _make_up(*, at: datetime) -> None:
+    """BE-158: the daily jobs whose hour came while no worker was running (``fbi.ops.made_up``). Before ``HeartbeatWriter.started``, which writes this
+    worker's own plan over the last one's. Never a reason not to start."""
+    if _scheduler is None:
+        return
+    try:
+        clocked = {j.id: timedelta(seconds=j.misfire_grace_time or 0) for j in _scheduler.get_jobs()}
+        with _connect() as conn:
+            last = latest_heartbeat(conn)
+            waiting = [w for w in made_up.owed(last.jobs if last else {}, clocked, at=at) if not made_up.ran(conn, w)]
+        for turn, what in enumerate(waiting):
+            run_at = made_up.when(turn, at=at)
+            _scheduler.modify_job(what.job_id, next_run_time=run_at)
+            _owed[what.job_id] = what.due
+            log.warning("worker.made_up", job=what.job_id, due=what.due.isoformat(), runs_at=run_at.isoformat())
+    except Exception as exc:
+        log.error("worker.make_up_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 def _lag_ms() -> int | None:
@@ -3414,6 +3439,16 @@ def _on_missed(event: JobEvent) -> None:
 
 def _on_error(event: JobEvent) -> None:
     log.error("job.failed", job=event.job_id)
+
+
+def _on_begun(event: JobSubmissionEvent) -> None:
+    """BE-158: a daily job's run starts; until it ends, the plan says the hour it was due at."""
+    if event.job_id in made_up.JOBS and event.scheduled_run_times:
+        _owed.setdefault(event.job_id, event.scheduled_run_times[0])
+
+
+def _on_ended(event: JobEvent) -> None:
+    _owed.pop(event.job_id, None)
 
 
 def _on_submitted(event: JobEvent) -> None:
@@ -4064,6 +4099,8 @@ async def main() -> None:
                       max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
+    scheduler.add_listener(_on_begun, EVENT_JOB_SUBMITTED)
+    scheduler.add_listener(_on_ended, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).
     if memwatch.start():
         scheduler.add_listener(_on_submitted, EVENT_JOB_SUBMITTED)
@@ -4071,6 +4108,7 @@ async def main() -> None:
     _main_loop = asyncio.get_running_loop()
     scheduler.start()
 
+    _make_up(at=now())  # not ``moment``: an hour that struck in between was planned for tomorrow by the scheduler
     with _connect() as conn:
         _writer(conn).started(jobs=_jobs())
     # The heartbeat on a thread of its own (OPS-006): a job that holds the loop for a while no longer reads as a dead
@@ -4095,11 +4133,12 @@ async def main() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
     await stop.wait()
+    left = _jobs()  # while the scheduler still has them
     pulse.stop()  # before the stop is written: no pulse may follow it
     scheduler.shutdown(wait=True)
     try:
         with _connect() as conn:
-            _writer(conn).stopped()
+            _writer(conn).stopped(jobs=left)
     except psycopg.Error:
         pass
     _lock.release()
