@@ -385,7 +385,7 @@ function LineMovement({ fixtureId }: { fixtureId: string }) {
         demo
         height={260}
       >
-        <LineMovementChart series={series} />
+        <LineMovementChart series={series} label="Line movement" />
       </ChartContainer>
       <Panel title="Snapshot deltas" bodyClassName="">
         <TableShell>

@@ -6,17 +6,7 @@
  */
 import { t } from "./texts/research";
 import { useMemo, useState } from "react";
-import {
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CalibrationChart, LinesChart } from "@/components/analytics/Charts";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel, WarningBanner } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";
@@ -536,68 +526,17 @@ function CalibrationView({ model }: { model: ModelVersionSummary }) {
   const bt = model.latest_backtest!;
   const points = bt.calibration
     .filter((b) => b.n > 0 && b.mean_predicted !== null && b.observed_rate !== null)
-    .map((b) => ({ predicted: b.mean_predicted!, observed: b.observed_rate!, n: b.n }));
+    .map((b) => ({ predicted: b.mean_predicted!, observed: b.observed_rate!, sample: b.n }));
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div>
-        <div
-          role="img"
-          className="h-64 w-full"
-          aria-label={t("research.models.calibration.chartLabel")}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-              <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-              <XAxis
-                type="number"
-                dataKey="predicted"
-                domain={[0, 1]}
-                tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
-                stroke="var(--subtle-foreground)"
-                fontSize={12}
-                label={{
-                  value: t("research.models.calibration.axis"),
-                  position: "insideBottom",
-                  offset: -12,
-                  fill: "var(--subtle-foreground)",
-                  fontSize: 12,
-                }}
-              />
-              <YAxis
-                type="number"
-                dataKey="observed"
-                domain={[0, 1]}
-                tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
-                stroke="var(--subtle-foreground)"
-                fontSize={12}
-              />
-              <Tooltip
-                cursor={{ stroke: "var(--border-strong)" }}
-                contentStyle={{
-                  background: "var(--popover)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-                formatter={(v, name) => (name === "n" ? int(Number(v)) : localPct(Number(v), 1))}
-              />
-              <Line
-                type="linear"
-                dataKey="observed"
-                data={[
-                  { predicted: 0, observed: 0 },
-                  { predicted: 1, observed: 1 },
-                ]}
-                stroke="var(--border-strong)"
-                strokeDasharray="4 4"
-                dot={false}
-                isAnimationActive={false}
-                legendType="none"
-                tooltipType="none"
-              />
-              <Scatter data={points} fill="var(--primary)" isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+        <div className="h-64 w-full">
+          <CalibrationChart
+            bins={points}
+            label={t("research.models.calibration.chartLabel")}
+            sample={t("research.common.sample")}
+            axis={t("research.models.calibration.axis")}
+          />
         </div>
         <p className="mt-2 text-caption text-muted-foreground">
           {t("research.models.calibration.note", { ece: dec(bt.ece, 4) ?? "" })}
@@ -659,7 +598,7 @@ function SplitTable({ rows, keyLabel }: { rows: SplitRow[]; keyLabel: string }) 
       <tbody>
         {rows.map((r) => (
           <TRow key={r.key}>
-            <TD className="text-sm">{r.label}</TD>
+            <TD className="whitespace-nowrap text-sm">{r.label}</TD>
             <TD align="right">
               <Numeric>{int(r.n)}</Numeric>
             </TD>
@@ -685,39 +624,22 @@ function SplitTable({ rows, keyLabel }: { rows: SplitRow[]; keyLabel: string }) 
 
 function MonthlyView({ model }: { model: ModelVersionSummary }) {
   const rows = model.latest_backtest!.by_month;
-  const data = rows.map((r) => ({ month: r.key, diff: r.logloss_diff, n: r.n }));
   return (
     <div className="space-y-3">
-      <div role="img" className="h-52 w-full" aria-label={t("research.models.monthly.chartLabel")}>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-            <XAxis dataKey="month" stroke="var(--subtle-foreground)" fontSize={12} />
-            <YAxis
-              stroke="var(--subtle-foreground)"
-              fontSize={12}
-              tickFormatter={(v: number) => localFixed(v, 2)}
-            />
-            <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
-            <Tooltip
-              contentStyle={{
-                background: "var(--popover)",
-                border: "1px solid var(--border)",
-                borderRadius: 8,
-                fontSize: 12,
-              }}
-              formatter={(v, name) => (name === "n" ? int(Number(v)) : (signed(Number(v)) ?? ""))}
-            />
-            <Line
-              type="monotone"
-              dataKey="diff"
-              name={t("research.models.monthly.series")}
-              stroke="var(--primary)"
-              dot={{ r: 2 }}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
+      <div className="h-52 w-full">
+        <LinesChart
+          label={t("research.models.monthly.chartLabel")}
+          zero
+          names={rows.map((r) => r.key)}
+          lines={[
+            {
+              name: t("research.models.monthly.series"),
+              values: rows.map((r) => r.logloss_diff),
+              dots: true,
+            },
+          ]}
+          format={(v) => signed(v) ?? ""}
+        />
       </div>
       <p className="text-caption text-muted-foreground">{t("research.models.monthly.note")}</p>
       <SplitTable rows={rows} keyLabel={t("research.models.monthly.month")} />

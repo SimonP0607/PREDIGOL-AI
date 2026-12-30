@@ -12,12 +12,7 @@ import { Numeric } from "@/components/primitives/Indicators";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { MetricLabel } from "@/components/system/InfoTip";
 import { SelectFilter, NumberFilter } from "@/components/system/Filters";
-import {
-  CalibrationChart,
-  ChartContainer,
-  MonthlyBars,
-  ProbabilityBuckets,
-} from "@/components/analytics/Charts";
+import { BarsChart, CalibrationChart, ChartContainer } from "@/components/analytics/Charts";
 import { backtestQuery } from "@/lib/api/resources";
 import { defaultBacktestConfig } from "@/mock/research";
 import { competitions, models } from "@/mock/data";
@@ -203,14 +198,20 @@ function BacktestingPage() {
                   subtitle="Predicted probability versus observed frequency against the ideal diagonal."
                   demo
                 >
-                  <CalibrationChart bins={r.buckets} />
+                  <CalibrationChart bins={r.buckets} label="Calibration" sample="Sample" />
                 </ChartContainer>
                 <ChartContainer
                   title="Sample per probability bucket"
                   subtitle="Bucket occupancy behind the calibration curve."
                   demo
                 >
-                  <ProbabilityBuckets bins={r.buckets} />
+                  <BarsChart
+                    label="Sample per probability bucket"
+                    name="Sample"
+                    names={r.buckets.map((b) => `${Math.round(b.predicted * 100)}%`)}
+                    values={r.buckets.map((b) => b.sample)}
+                    format={int}
+                  />
                 </ChartContainer>
                 <ChartContainer
                   title="Monthly Brier"
@@ -218,7 +219,14 @@ function BacktestingPage() {
                   demo
                   className="xl:col-span-2"
                 >
-                  <MonthlyBars data={r.monthly} dataKey="brier" />
+                  <BarsChart
+                    label="Monthly Brier"
+                    name="Brier"
+                    names={r.monthly.map((m) => m.month)}
+                    values={r.monthly.map((m) => m.brier)}
+                    color="var(--color-info)"
+                    format={(v) => v.toFixed(3)}
+                  />
                 </ChartContainer>
               </div>
 

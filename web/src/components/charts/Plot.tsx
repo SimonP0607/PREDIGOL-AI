@@ -1,6 +1,6 @@
 /**
- * The frame of the reader's charts, drawn by hand (UX-573): its axes, its grid, and what it says of the point under the finger, the mouse or
- * the arrows. The library that drew them was 98 KB, the largest piece a reader downloaded, for a few lines and bars; the console keeps it.
+ * The frame of the charts, the reader's (UX-573) and the console's (UX-587), drawn by hand: its axes, its grid, and what it says of the point
+ * under the finger, the mouse or the arrows. The library that drew them was 98 KB, the largest file of the web, for a few lines and bars.
  *
  * It fills the box it is in and is measured there, so a letter is always 12 px. What it draws is said again in a table for a screen reader by
  * whoever uses it: the drawing itself is hidden from one.

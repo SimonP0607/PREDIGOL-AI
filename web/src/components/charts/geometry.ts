@@ -1,5 +1,5 @@
 /**
- * The arithmetic of the reader's charts (UX-573): where a line passes, where an axis puts its numbers and which day of a long row says its
+ * The arithmetic of the charts (UX-573): where a line passes, where an axis puts its numbers and which day of a long row says its
  * name. Pure, so each piece is tested with numbers and not with a browser.
  */
 
@@ -58,6 +58,16 @@ export function linePath(points: readonly Point[], smooth = false): string {
   );
 }
 
+/** The stretches of a line with no gap in them: it stops where there is nothing, and does not cross it as if there were. */
+export function stretches(points: readonly (Point | null)[]): Point[][] {
+  const out: Point[][] = [[]];
+  for (const p of points) {
+    if (p) out.at(-1)!.push(p);
+    else if (out.at(-1)!.length) out.push([]);
+  }
+  return out.filter((s) => s.length > 0);
+}
+
 /** The round numbers that hold every value and the zero, about `about` of them: 1, 2 or 5 of its power of ten apart, never under a tenth. */
 export function niceTicks(values: readonly number[], about = 5): number[] {
   const [low, high] = [Math.min(0, ...values), Math.max(0, ...values)];
@@ -69,6 +79,23 @@ export function niceTicks(values: readonly number[], about = 5): number[] {
   return Array.from({ length: Math.max(1, to - from) + 1 }, (_, i) =>
     Number(((from + i) * step).toFixed(6)),
   );
+}
+
+/** The round numbers that hold these values, as close to them as they are: an axis of Elo goes from 1,400 to 1,600, and not from zero. */
+export function ticksAround(values: readonly number[], about = 5): number[] {
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const rough = (0.8 * (high - low || Math.abs(high) / 10 || 1)) / (about - 1);
+  const power = 10 ** Math.floor(Math.log10(rough) + 1e-9);
+  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough * (1 - 1e-9))!;
+  const from = Math.floor(low / step + 1e-9);
+  const to = Math.max(from + 1, Math.ceil(high / step - 1e-9));
+  return Array.from({ length: to - from + 1 }, (_, i) => Number(((from + i) * step).toFixed(9)));
+}
+
+/** The decimals that tell the numbers of an axis apart: none for whole ones. */
+export function decimalsIn(ticks: readonly number[]): number {
+  const longest = (v: number) => (/\.(\d+)/.exec(String(Number(v.toFixed(6))))?.[1] ?? "").length;
+  return Math.max(0, ...ticks.map(longest));
 }
 
 /** What a letter of 12 px takes on the page, near enough to know whether two words touch. */
