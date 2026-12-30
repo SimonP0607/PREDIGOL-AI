@@ -62,6 +62,7 @@ from fbi.api.services import (
     match_memory,
 )
 from fbi.api.services.match_memory import MatchMemory, MemoryFilters
+from fbi.api.switches import pick_ideas_on
 from fbi.auth.roles import Permission
 from fbi.auth.service import Principal
 
@@ -100,8 +101,11 @@ def get_match_analysis(conn: Db, principal: App, fixture_id: FixtureId,
                        preview: Preview = None) -> Envelope[MatchAnalysis | None]:
     """ANÁLISIS PREDIGOL: up to three cards (market, selection, price, best bookmaker, model and market
     probabilities, fair and minimum odds, edge, the review's verdict, confidence, main reason and risks). Without
-    an observed price the card says so and never calls it value."""
-    return ai_layer.match_analysis(conn, fixture_id, evaluation=_evaluation(preview, principal))
+    an observed price the card says so and never calls it value.
+
+    IA-648: while the owner's preview shows the picks born from the reading of the match, it is given here what a reader is: the cards in
+    evaluation are of the method of before, and one of them may say the contrary of the pick his page shows."""
+    return ai_layer.match_analysis(conn, fixture_id, evaluation=_evaluation(preview, principal) and not pick_ideas_on())
 
 
 @router.get("/matches/{fixture_id}/intelligence", response_model=Envelope[MatchIntelligence])

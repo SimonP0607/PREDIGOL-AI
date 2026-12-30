@@ -65,7 +65,7 @@ from fbi.api.envelope import DataStatus, Envelope, Section, ok, section, unavail
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.family_rules import FAMILIES, rule_of
-from fbi.api.switches import reader_lines_on, user_switch
+from fbi.api.switches import pick_ideas_on, reader_lines_on, user_switch
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
 from fbi.forecasting.figure_base import CALIBRATED_NO_MARKET
@@ -653,8 +653,9 @@ def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, 
 
 
 def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None, counts: bool = True) -> Envelope[MatchForecast | None]:
-    """The forecast of a match; with ``preview`` (the Admin Console), beside its value and its picks. ``counts`` false: without the block of the corners
-    and the cards, for who reads the forecast alone (a chronicle)."""
+    """The forecast of a match; with ``preview`` (the Admin Console), beside its value and its picks - of the method of before: while the preview shows the
+    picks born from the reading of the match instead of those, neither is here (IA-648). ``counts`` false: without the block of the corners and the
+    cards, for who reads the forecast alone (a chronicle)."""
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
         raise ApiError(404, "not_found", "no such fixture")
@@ -671,9 +672,10 @@ def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime |
     else:
         code, reason = _why_none(fixture)
         forecast = section([], status=DataStatus.NOT_AVAILABLE, code=code, reason=reason)
+    before = preview and not pick_ideas_on()
     data = MatchForecast(
         fixture_id=int(fixture["id"]), kickoff_at=fixture["kickoff_at"], status_group=str(fixture["status_group"]),
-        forecast=forecast, value=_value(conn, fixture_id) if preview else None,
-        picks=_picks(conn, fixture_id) if preview else None,
+        forecast=forecast, value=_value(conn, fixture_id) if before else None,
+        picks=_picks(conn, fixture_id) if before else None,
         families=_families(conn, fixture_id, moment, preview=preview) if counts and (preview or families_for_readers()) else None)
     return ok(data, data_as_of=max((m.known_at for m in markets), default=None))

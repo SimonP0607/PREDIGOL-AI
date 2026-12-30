@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
+import { restingTop } from "@/lib/alongside";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -108,7 +109,7 @@ export function GuideLayer() {
         const need = r.height + 12 + c.height;
         const avail = window.innerHeight - head - 24;
         const want = need <= avail ? head + 8 + (avail - need) / 2 : head + 8;
-        window.scrollBy({ top: r.top - want, behavior });
+        window.scrollBy({ top: restingTop(el) - want, behavior });
         return;
       }
       // Below 1024 px the card is docked at the bottom: the element goes into the free band between the header and the

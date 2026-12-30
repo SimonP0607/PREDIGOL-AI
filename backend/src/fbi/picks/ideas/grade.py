@@ -142,10 +142,12 @@ class Grade:
 
 
 def grades(content: Mapping[str, Any], m: Played) -> list[Grade]:
-    """Every reason a pick was given with, for it and against it, in the order it keeps them."""
+    """Every reason a pick was given with, for it and against it, in the order it keeps them. What was told and not weighed (weight 0, IA-649) is no reason: it has none."""
     out, central = [], content["pick"].get("central")
     for speaks, key in (("for", "reasons"), ("against", "against")):
         for i, r in enumerate(content[key]):
+            if not int(r["weight"]):
+                continue
             was, found = seen(r, m)
             out.append(Grade(speaks, i, str(r["code"]), str(r["layer"]), r["side"], str(r["points"]), int(r["weight"]), went(r, m, central), was, found))
     return out

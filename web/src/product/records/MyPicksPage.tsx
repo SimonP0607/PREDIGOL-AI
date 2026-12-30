@@ -90,7 +90,6 @@ export function MyPicksPage() {
       ) : (
         <OrderedColumns
           testId="my-picks-blocks"
-          along
           main={[
             { key: "open", order: 1, node: <OpenRecords /> },
             { key: "done", order: 3, node: <Finished /> },
