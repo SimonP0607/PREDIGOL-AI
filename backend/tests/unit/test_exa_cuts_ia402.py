@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -105,17 +105,6 @@ def test_yesterday_is_the_bogota_day_before() -> None:
     assert ec.yesterday(datetime(2026, 12, 20, 4, 59, tzinfo=UTC)) == date(2026, 12, 18), "23:59 of the 19th in Bogotá"
 
 
-class Channel:
-    def __init__(self, sent: list[tuple[str, str]]) -> None:
-        self.sent = sent
-
-    def send(self, title: str, body: str) -> None:
-        self.sent.append((title, body))
-
-    def close(self) -> None:
-        return None
-
-
 class Conn:
     def __enter__(self) -> Conn:
         return self
@@ -128,18 +117,19 @@ class Conn:
 def worker(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     from apps.worker import scheduler
 
-    seen: dict[str, list[Any]] = {"sent": [], "counted": [], "skipped": []}
+    seen: dict[str, list[Any]] = {"left": [], "counted": [], "skipped": []}
     monkeypatch.setattr(scheduler, "_connect", lambda: Conn())
-    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: Channel(seen["sent"]))
+    monkeypatch.setattr("fbi.notify.service.record", lambda conn, drafts, report: seen["left"].extend(drafts))
     monkeypatch.setattr("fbi.ops.job_book.count", seen["counted"].append)
     monkeypatch.setattr("fbi.ops.job_book.skip", seen["skipped"].append)
-    # what the same job says of the competitions reads a database of its own: with one at hand (a session's), its message came between (IA-601)
-    monkeypatch.setattr(scheduler, "_competition_watch_now", lambda: None)
     return seen
 
 
 def test_the_cut_is_told_once_a_day_and_only_when_the_envelope_closed(worker: dict[str, list[Any]], monkeypatch: pytest.MonkeyPatch) -> None:
+    """In two lines, and the matches behind a button (UX-603): the notifier takes it to him."""
     from apps.worker import scheduler
+
+    from fbi.notify import menu, words
 
     state: dict[str, Any] = {"told": False, "notice": None}
     monkeypatch.setattr(scheduler, "now", lambda: AT)
@@ -147,41 +137,34 @@ def test_the_cut_is_told_once_a_day_and_only_when_the_envelope_closed(worker: di
     monkeypatch.setattr(ec, "cut_notice", lambda conn, at, settings: state["notice"])
     run = scheduler._exa_cut_check_now.__wrapped__  # type: ignore[attr-defined]
     run()
-    assert worker["sent"] == [] and worker["skipped"] == ["sobre abierto"] and worker["counted"] == []
+    assert worker["left"] == [] and worker["skipped"] == ["sobre abierto"] and worker["counted"] == []
     state["notice"] = notice(waiting=(line(1, 23),))
     run()
-    assert [t for t, _ in worker["sent"]] == ["Exa: búsquedas cortadas"] and worker["counted"] == [1]
-    assert "Local 1 - Visita 1" in worker["sent"][0][1]
+    [draft] = worker["left"]
+    assert (draft.kind, draft.dedup_key) == ("exa_cut", "exa_cut:2026-12-19") and worker["counted"] == [1]
+    assert draft.title == "Se acabó el cupo de búsquedas de hoy" and draft.body.startswith("1 partido se analiza sin noticias nuevas")
+    assert draft.payload["buttons"] == [[["Ver cuáles", "ask:cut"]]]
+    assert f"Local 1 {words.DASH} Visita 1" in menu._cut(cast(Any, None), AT).body, "what the button opens"
     state["told"] = True
     run()
-    assert len(worker["sent"]) == 1 and worker["skipped"][-1] == "ya avisado hoy", "once a day"
+    assert len(worker["left"]) == 1 and worker["skipped"][-1] == "ya avisado hoy", "once a day"
 
 
-def test_the_day_report_goes_out_the_morning_after_for_the_bogota_day_before(worker: dict[str, list[Any]],
-                                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_searches_of_the_day_before_are_opened_with_a_button_and_no_job_sends_them(monkeypatch: pytest.MonkeyPatch) -> None:
     from apps.worker import scheduler
+
+    from fbi.notify import menu
 
     asked: list[date] = []
 
     def report(conn: Any, day: date, at: datetime) -> ec.DayReport:
         asked.append(day)
-        return ec.DayReport(day, 3, 3, (), 0, 0, Decimal("0.09"))
+        return ec.DayReport(day, 3, 3, (), 0, 0, Decimal("0.09"), today=date(2026, 12, 20))
 
-    monkeypatch.setattr(scheduler, "now", lambda: MORNING)
     monkeypatch.setattr(ec, "day_report", report)
-    scheduler._exa_day_report_now.__wrapped__()  # type: ignore[attr-defined]
-    assert asked == [date(2026, 12, 19)]
-    assert [t for t, _ in worker["sent"]] == ["Investigación web de ayer"] and worker["counted"] == [1], "IA-565: the title says the day"
-
-
-def test_without_a_channel_nothing_is_counted_and_nothing_raises(worker: dict[str, list[Any]], monkeypatch: pytest.MonkeyPatch) -> None:
-    from apps.worker import scheduler
-
-    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: None)
-    monkeypatch.setattr(scheduler, "now", lambda: MORNING)
-    monkeypatch.setattr(ec, "day_report", lambda conn, day, at: ec.DayReport(day, 0, 0, (), 0, 0, Decimal(0)))
-    scheduler._exa_day_report_now.__wrapped__()  # type: ignore[attr-defined]
-    assert worker["counted"] == [] and worker["sent"] == []
+    said = menu._searches(cast(Any, None), MORNING)
+    assert asked == [date(2026, 12, 19)] and said.body.startswith("Ayer, PrediGol buscó noticias de 3 de los 3 partidos con cuotas.")
+    assert not hasattr(scheduler, "_exa_day_report_now")
 
 
 def test_a_light_day_gets_the_owners_daily_figure_while_the_month_has_room_ia480() -> None:

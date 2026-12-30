@@ -1326,7 +1326,11 @@
         "synthetic_failed": "Failed test visit",
         "ai_user_budget": "Spending of the readers' AI",
         "lifecycle_daily": "Morning summary",
-        "payment_request_new": "Payment to review"
+        "payment_request_new": "Payment to review",
+        "picks_day": "Today's picks",
+        "week": "Your week",
+        "release": "PrediGol was updated",
+        "exa_cut": "Search allowance used up"
       }
     },
     "leagues": {

@@ -2,7 +2,7 @@
 
 The scheduler keeps in memory when each job runs next. A release takes the worker away for two to four minutes, up to ten times a day, and a job whose hour falls in them is
 planned by the worker that starts for the day after. A job that runs every so many minutes begins again with each start; one with an hour of its own - the reviews of
-everything, the reports to the owner - lost its day.
+everything, the check of the day before - lost its day.
 
 Every tick writes down when each job runs next (``raw.worker_heartbeats.jobs``), and a worker that stops does it once more. The one that starts reads what the last one left: a
 job of ``JOBS`` that was due before now, and that has just been planned for later, is owed. It runs after the first passes of a start, one at a time, if the hour it was due at is
@@ -26,7 +26,7 @@ from fbi.ops.job_book import job_type_of
 JOBS: Final = frozenset({
     "competition_structure_sweep", "referee_identity_sweep", "player_history_sweep", "match_knowledge_sweep",  # everything, once a day; again is harmless
     "outcome_cal_fit", "ai_day_start", "ai_learn", "research_monitor", "intel_nightly", "intel_weekly",
-    "coverage_check", "exa_day_report", "owner_parlays_weekly", "owner_stakes_weekly",  # of the day or the week before, to the owner
+    "coverage_check",  # of the day before
 })
 FIRST: Final = timedelta(minutes=20)
 """After the first passes of a start, which are the heaviest minutes of the worker."""

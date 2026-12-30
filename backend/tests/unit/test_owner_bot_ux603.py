@@ -7,7 +7,7 @@ import threading
 import time
 from collections import Counter
 from contextlib import nullcontext
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -125,7 +125,7 @@ Los otros 55: 41 no pagaban lo suficiente, 5 quedaron en duda y 9 no tenían dat
 
 
 def test_it_fills_up_as_they_end_and_then_it_is_closed() -> None:
-    a, b, c = THREE
+    a, b, _ = THREE
     genk = pick(3, "Genk", "Westerlo", 12, "Marcan los dos", "1.80", "Bwin", .60, "WIN", (2, 1))
     half = picks_day.message(DAY, picks_day.Picks((a, b, genk), evaluation=True), SEEN)
     assert half.title == "Picks de hoy: 3" and f"✅ Genk 2{words.DASH}1 Westerlo. Marcan los dos" in half.body and "2. Milan" in half.body, "each keeps its number"

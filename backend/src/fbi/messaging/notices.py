@@ -255,7 +255,7 @@ def _needs(conn: psycopg.Connection[Any], *, at: datetime, today: date) -> tuple
         need(f"{_n(len(soon), 'solicitud de datos', 'solicitudes de datos')} por responder: el plazo legal termina el {_day(soon[0])}",
              "Responder la solicitud" if len(soon) == 1 else "Responder las solicitudes", "/admin/support")
     if asked:
-        more = (f": {'ya pasó' if late_answers == 1 else 'ya pasaron'} la hora prometida" if late_answers == asked else f", {late_answers} fuera de la hora prometida") if late_answers else (
+        more = (": ya pasó la hora prometida" if late_answers == asked else f", {late_answers} fuera de la hora prometida") if late_answers else (
             f": {'le' if asked == 1 else 'a la primera le'} prometimos respuesta {_by(promised, at)}" if promised is not None else "")
         need(f"{_n(asked, 'pregunta de un lector', 'preguntas de lectores')}{more}", "Responder la pregunta" if asked == 1 else "Responder las preguntas", "/admin/support")
     if states["at_risk"]:

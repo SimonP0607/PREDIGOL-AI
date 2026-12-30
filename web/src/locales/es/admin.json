@@ -1326,7 +1326,11 @@
         "synthetic_failed": "Visita de prueba fallida",
         "ai_user_budget": "Gasto de la IA de los lectores",
         "lifecycle_daily": "Resumen de la mañana",
-        "payment_request_new": "Pago por revisar"
+        "payment_request_new": "Pago por revisar",
+        "picks_day": "Picks de hoy",
+        "week": "Tu semana",
+        "release": "PrediGol se actualizó",
+        "exa_cut": "Cupo de búsquedas gastado"
       }
     },
     "leagues": {

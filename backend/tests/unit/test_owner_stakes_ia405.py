@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -62,30 +62,13 @@ def test_the_week_before_is_the_bogota_monday_to_sunday() -> None:
     assert os_.week_before(AT) == (date(2026, 12, 14), date(2026, 12, 20))
 
 
-def test_the_worker_job_sends_to_the_owners_chat_only(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_owner_opens_it_with_a_button_and_no_job_sends_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-603: what is counted is this module's; how it is told him, ``fbi.notify.reports``."""
     from apps.worker import scheduler
 
-    sent: list[tuple[str, str]] = []
-    counted: list[int] = []
+    from fbi.notify import menu
 
-    class Channel:
-        def send(self, title: str, body: str) -> None:
-            sent.append((title, body))
-
-        def close(self) -> None:
-            return None
-
-    class Conn:
-        def __enter__(self) -> Conn:
-            return self
-
-        def __exit__(self, *a: object) -> None:
-            return None
-
-    monkeypatch.setattr(scheduler, "_connect", lambda: Conn())
-    monkeypatch.setattr(scheduler, "now", lambda: AT)
     monkeypatch.setattr(os_, "load", lambda conn, until: os_.lines_of([row(1, date(2026, 12, 15), "pick", "1", [("1.60", "win")])]))
-    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: Channel())
-    monkeypatch.setattr("fbi.ops.job_book.count", counted.append)
-    scheduler._owner_stakes_now.__wrapped__()  # type: ignore[attr-defined]
-    assert [t for t, _ in sent] == ["Unidades en sombra"] and counted == [1]
+    said = menu._stakes(cast(Any, None), AT)
+    assert said.title == "Unidades de prueba" and "• 1 terminado\n• Siempre una unidad: +0,6" in said.body
+    assert not hasattr(scheduler, "_owner_stakes_now")
