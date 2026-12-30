@@ -21,12 +21,12 @@ SUITES = Path(__file__).resolve().parents[1] / "vps_shell"
 EXPECTED = {
     "test_alerts_lib.sh": (
         "alerts_lib.sh: one message per change, reminders, retries, the register",
-        83,
+        122,
     ),
     "test_alerts_checks.sh": (
         "alerts_checks.sh: restart loops, /auth/me, drift, unsettled picks, a deploy a moment ago, "
         "the API-Football subscription (PM-01-01)",
-        100,
+        104,
     ),
     "test_config_baseline.sh": (
         "config-baseline.sh: the baseline of the alert 'the configuration changed', who takes it",
@@ -44,7 +44,7 @@ EXPECTED = {
     "test_alert_test.sh": ("alert-test.sh: the owner's test message, which bot took it", 27),
     "test_alert_drill.sh": (
         "alert-drill.sh: an alert's message, or the whole record's, through the real bot, on a scratch register",
-        199,
+        202,
     ),
     "test_incident_pen.sh": ("incident.sh: the owner's pen", 64),
     "test_pgstat.sh": (

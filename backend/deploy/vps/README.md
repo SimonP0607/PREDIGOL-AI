@@ -238,7 +238,8 @@ lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunc
 no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan). Y le
 pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045). Y quién
 administra el grupo de los lectores: el dueño y el bot, y el bot sin poder nombrar a otros (SEG-047).
-Lo que escriben los demás guiones (una copia que falla, un interruptor, un reinicio) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
+Si el servidor arrancó de nuevo, lo dice (`host.restarted`), y lo intenta cada cinco minutos hasta que llega: la red puede tardar más que él (OPS-045).
+Lo que escriben los demás guiones (una copia que falla, un interruptor) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
 técnico, si hace falta, en la línea de abajo (OPS-039; `tests/unit/test_owner_messages.py` lo mantiene).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer
 ante cada uno: `docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`.
@@ -652,7 +653,11 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
 ## 9. Reinicios y caídas
 
 * Al arrancar la máquina, Docker devuelve los contenedores y `predigol.service` deja el conjunto en las versiones del
-  último despliegue (también la de la imagen de la base). `predigol-post-boot.service` espera a que esté sano y avisa.
+  último despliegue (también la de la imagen de la base). `predigol-post-boot.service` espera a que esté sano y pasa el monitor, que
+  se lo dice al dueño.
+* Tras un corte de golpe, el registro de un contenedor queda con un trozo de ceros, y `docker logs` se para ahí sin decirlo: parece que no pasó nada
+  más. `post-boot.sh` los cambia por espacios al arrancar (`bin/logs-mend`, OPS-045).
+* PostgreSQL, tras un corte de golpe, empieza a contar de cero (`pg_stat_*`): una medida que venga de ahí empieza a esa hora.
 * PostgreSQL corre bajo `tini`. Si el repositorio PITR no responde, el WAL espera en cola (máx. 4 GiB) y el monitor
   avisa: la base no se reinicia por eso.
 * El worker no pierde trabajo programado: el catch-up anclado al ledger rehace lo vencido. Lo que no se recupera son
@@ -733,7 +738,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/db-roles.sh`, `bin/db_roles_lib.sh` | los usuarios de la base que llegaron después de nacer el servidor, y lo que comparten con la rotación |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
-| `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |
+| `bin/healthcheck.sh`, `post-boot.sh`, `logs-mend` | monitor, comprobación tras arrancar y arreglo de los registros que un corte dejó ilegibles |
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
 | `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `diag-measure`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base, sus mediciones (SEG-033) y su usuario en la base |

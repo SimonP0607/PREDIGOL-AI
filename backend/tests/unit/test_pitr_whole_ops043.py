@@ -314,7 +314,7 @@ def _monitor(
     tmp_path: Path,
     whole: int,
     *,
-    failed_since: str = "t",
+    failed_since: str = "failed",
     stats: str = "100 false",
     deploying: int = 0,
     copy: str = COPY,
@@ -346,7 +346,7 @@ def _monitor(
         f"set -Euo pipefail\nKIT={tmp_path}/kit; STATE={state}; DEPLOYING={deploying}\n"
         f'say() {{ echo "$*" >> {said}; }}; problem() {{ echo "PROBLEM $*" >> {said}; }}; warning() {{ echo "warning $*" >> {said}; }}\n'
         f'alert_set() {{ echo "ALERT $1 $2 $3" >> {said}; }}; systemctl() {{ echo "systemctl $*" >> {said}; }}\n'
-        f'psql_q() {{ case "$1" in *"last_failed_time >= to_timestamp(1766892702)"*) echo "{failed_since}" ;; *) echo "{stats}" ;; esac; }}\n'
+        f'psql_q() {{ case "$1" in *"last_failed_time >= to_timestamp(1766892702)"*"stats_reset >= to_timestamp(1766892702)"*) echo "{failed_since}" ;; *) echo "{stats}" ;; esac; }}\n'
     )
     done = subprocess.run(
         ["bash", "-c", harness + BLOCK], capture_output=True, text=True, timeout=30, check=False
@@ -383,12 +383,23 @@ def test_whole_again_or_no_answer_raise_nothing(tmp_path: Path) -> None:
     assert not any(line.startswith(("ALERT", "PROBLEM", "systemctl")) for line in blind)
 
 
-@pytest.mark.parametrize("quiet", [{"failed_since": "f"}, {"failed_since": ""}, {"deploying": 1}])
+@pytest.mark.parametrize("quiet", [{"failed_since": ""}, {"deploying": 1}])
 def test_the_repository_is_not_asked_when_nothing_failed_since_the_newest_copy(
     tmp_path: Path, quiet: dict
 ) -> None:
     said = _monitor(tmp_path, 1, **quiet)
     assert not any(line.startswith("asked") or "HOLE" in line for line in said)
+
+
+def test_after_a_power_cut_postgresql_forgets_what_failed_and_the_repository_is_asked_until_it_answers(tmp_path: Path) -> None:
+    """OPS-045: its counters start again from nothing. A hole of before the cut would be there and nobody would look for it."""
+    cut = {"failed_since": "reset 1766979379"}
+    assert any("HOLE" in line for line in _monitor(tmp_path, 1, **cut))
+    assert "asked whole" in _monitor(tmp_path, 4, **cut), "no answer: it is asked again"
+    assert f"ok   the continuous copy has everything since {COPY}" in _monitor(tmp_path, 0, **cut)
+    assert not any(line.startswith("asked") for line in _monitor(tmp_path, 1, **cut)), "all was there: once is enough"
+    assert "asked whole" in _monitor(tmp_path, 0, failed_since="reset 1766990000"), "until the next cut"
+    assert "asked whole" in _monitor(tmp_path, 0), "or until something fails"
 
 
 def test_while_it_is_still_failing_the_alert_is_the_one_that_says_so(tmp_path: Path) -> None:

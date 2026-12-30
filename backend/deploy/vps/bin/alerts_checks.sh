@@ -13,6 +13,7 @@
 #   check_db_hold         -                the database did not answer: the alerts that come from it stay as they are (alerts_hold), they do not close
 #   check_provider_subscription provider.subscription SEV2  the API-Football subscription ends in less than PROVIDER_SUB_WARN_DAYS (10) days (PM-01-01)
 #                         provider.subscription SEV1  ... it is not active, it is the free plan, or its end has passed (the ingestion falls to 100 requests a day)
+#   check_restarted N     host.restarted   SEV2  the server started again and all came back; SEV1 with N problems in this pass. Told once, tried until it arrives (OPS-045)
 #   svc_state_es          -                (helper) the state of a container in Spanish for the svc.<name> alert text: "missing" -> "no existe"
 #   after_deploy [secs]   -                (helper) true while the newest line of state/deploys.log (a deploy or a rollback) is younger than that (360 s by default)
 #
@@ -92,6 +93,24 @@ check_picks_unsettled() {
   fi
 }
 
+
+# --- the server started again (OPS-045) -------------------------------------------------------------------------------------------------------
+# Its provider moves it to another machine, or it is cut short. The start used to tell it by itself: on 29 Dec 2026 it tried three times in two minutes, with the network still down, and nobody
+# tried again, so the owner never knew. Now it is one more alert: tried every five minutes until it reaches him, and over right after (alerts_lib.sh, _A_ONCE). While the start waits for what
+# has to come back (post-boot.sh, which runs a pass of its own at the end) the other passes say nothing about it. state/boot is the last start he was told of.
+check_restarted() {  # <how many problems this pass has seen>
+  local file="$STATE/boot" id at seen
+  id="$(cat "${BOOT_ID:-/proc/sys/kernel/random/boot_id}" 2> /dev/null)"; at="$(awk '$1 == "btime" { print $2 }' "${BOOT_STAT:-/proc/stat}" 2> /dev/null)"
+  [[ "$id" =~ ^[0-9a-f-]{36}$ && "$at" =~ ^[0-9]+$ ]] || return 0
+  seen="$(cat "$file" 2> /dev/null || true)"
+  [[ "$seen" != "$id" ]] || return 0
+  if [[ -z "$seen" ]] || jq -e --argjson at "$at" '(.["host.restarted"].last_sent // 0) >= $at' "$STATE/alerts.json" > /dev/null 2>&1; then
+    echo "$id" > "$file"   # he knows; or this is the first pass ever, and there is no start before to compare it with
+  elif [[ -n "${POST_BOOT:-}" || "$(systemctl is-active predigol-post-boot.service 2> /dev/null || true)" != activating ]]; then
+    if (( $1 )); then alert_set host.restarted SEV1 "el servidor se reinició $(day_co "@$at") y algo no volvió bien" tell
+    else alert_set host.restarted SEV2 "el servidor se reinició $(day_co "@$at") y todo volvió bien. Si no estaba previsto, díselo a Seguridad." tell; fi
+  fi
+}
 # --- a database that does not answer ----------------------------------------------------------------------------------------------------------
 # A check that could not run is not a check that passed. The alerts whose source is the database stay exactly as they are when it does not answer
 # (the container and front-door alerts tell that news): no false "recuperado" now and no new incident when it is back.
@@ -181,22 +200,31 @@ check_config_drift() {
 # state/provider-subscription.json. Every pass judges that line against the clock, so the days left go down between two reads without asking again.
 #   less than PROVIDER_SUB_WARN_DAYS (10) days left  SEV2: ONE message (alerts_lib.sh sends a SEV2 once; the days in the text change without a new message)
 #   not active, the free plan, or the end has passed SEV1: the ingestion is down to 100 requests a day (reminded every hour while it lasts)
-# The renewal moves the end: the next read (at most 6 h later; at once with `rm state/provider-subscription.json`) closes it with one "recuperado".
+# The renewal moves the end: the next read closes it with one "recuperado". Once the plan has ended it is read every PROVIDER_SUB_OVER_SECS (15 min) and not every six hours: the owner has just
+# renewed it and is waiting to be told that it worked (OPS-045; on 29 Dec 2026 «venció» stayed open for three hours after he did).
 # No answer from the worker (a deploy, the provider down): the line of the last read keeps being judged; with no line, or one older than PROVIDER_SUB_STALE_SECS
 # (2 days), nothing can be judged and an open alert stays as it is (alerts_hold) - it does not close by itself.
 # The switch: PREDIGOL_PROVIDER_SUB_ALERT=0 in predigol.env turns the check off (an alert that was open closes on that pass with its "recuperado" message).
 PROVIDER_SUB_WARN_DAYS=${PROVIDER_SUB_WARN_DAYS:-10}
 PROVIDER_SUB_REFRESH_SECS=${PROVIDER_SUB_REFRESH_SECS:-21600}
+PROVIDER_SUB_OVER_SECS=${PROVIDER_SUB_OVER_SECS:-900}
 PROVIDER_SUB_STALE_SECS=${PROVIDER_SUB_STALE_SECS:-172800}
 _provider_sub_valid() {  # the line has the shape the alarm reads: a JSON object with active (true/false) and plan
   jq -e 'type == "object" and (.active | type) == "boolean" and (.plan | type) == "string"' > /dev/null 2>&1 <<< "$1"
 }
+_provider_sub_end() { local end; end="$(jq -r '.end // empty' <<< "$1")"; [[ -z "$end" ]] || date -u -d "$end" +%s 2> /dev/null || true; }   # `date -d ""` is today at midnight, not "no date"
+_provider_sub_over() {  # <line> <now>: it is not active, it is the free plan, or its end has passed
+  local end; end="$(_provider_sub_end "$1")"
+  jq -e '.active != true or .plan == "free"' > /dev/null <<< "$1" || { [[ -n "$end" ]] && (( end <= $2 )); }
+}
 _provider_sub_refresh() {  # asks the worker when the cached line is missing or older than the refresh period; never during a deploy
-  local file="$STATE/provider-subscription.json" now=$1 at out
+  local file="$STATE/provider-subscription.json" now=$1 at out line every=$PROVIDER_SUB_REFRESH_SECS
   if [[ -r "$file" ]]; then
-    at="$(jq -r '.checked_at // empty' "$file" 2> /dev/null)"
+    line="$(cat "$file")"
+    at="$(jq -r '.checked_at // empty' <<< "$line" 2> /dev/null)"
     if [[ -n "$at" ]]; then at="$(date -u -d "$at" +%s 2> /dev/null || echo 0)"; else at=0; fi
-    (( now - at < PROVIDER_SUB_REFRESH_SECS )) && return 0
+    if _provider_sub_valid "$line" && _provider_sub_over "$line" "$now"; then every=$PROVIDER_SUB_OVER_SECS; fi
+    (( now - at < every )) && return 0
   fi
   (( ${DEPLOYING:-0} )) && return 0
   out="$(compose exec -T worker python -m scripts.provider_subscription < /dev/null 2> /dev/null | tail -n 1)" || out=""
@@ -208,8 +236,8 @@ _provider_sub_refresh() {  # asks the worker when the cached line is missing or 
 }
 check_provider_subscription() {
   [[ "${PREDIGOL_PROVIDER_SUB_ALERT:-1}" != 0 ]] || return 0
-  [[ "$PROVIDER_SUB_WARN_DAYS" =~ ^[0-9]+$ && "$PROVIDER_SUB_REFRESH_SECS" =~ ^[0-9]+$ && "$PROVIDER_SUB_STALE_SECS" =~ ^[0-9]+$ ]] || return 0
-  local file="$STATE/provider-subscription.json" now=${CHECKS_NOW:-$(date +%s)} line at active plan end end_t left end_txt day
+  [[ "$PROVIDER_SUB_WARN_DAYS" =~ ^[0-9]+$ && "$PROVIDER_SUB_REFRESH_SECS" =~ ^[0-9]+$ && "$PROVIDER_SUB_OVER_SECS" =~ ^[0-9]+$ && "$PROVIDER_SUB_STALE_SECS" =~ ^[0-9]+$ ]] || return 0
+  local file="$STATE/provider-subscription.json" now=${CHECKS_NOW:-$(date +%s)} line at end_t left end_txt day
   _provider_sub_refresh "$now"
   line="$(cat "$file" 2> /dev/null)" || line=""
   if ! _provider_sub_valid "$line"; then alerts_hold provider.subscription; return 0; fi
@@ -220,11 +248,10 @@ check_provider_subscription() {
     if declare -F warning > /dev/null; then warning "the API-Football subscription was last read $(( (now - at) / 3600 )) h ago (/status does not answer)"; fi
     return 0
   fi
-  active="$(jq -r '.active' <<< "$line")"; plan="$(jq -r '.plan' <<< "$line")"; end="$(jq -r '.end // empty' <<< "$line")"
-  end_t=""; if [[ -n "$end" ]]; then end_t="$(date -u -d "$end" +%s 2> /dev/null || echo "")"; fi   # `date -d ""` is today at midnight, not "no date"
+  end_t="$(_provider_sub_end "$line")"
   end_txt="$( [[ -n "$end_t" ]] && date -u -d "@$end_t" '+%Y-%m-%d %H:%M' || echo "?")"
   day="$( [[ -z "$end_t" ]] || day_co "@$end_t")"
-  if [[ "$active" != true || "$plan" == free ]] || { [[ -n "$end_t" ]] && (( end_t <= now )); }; then
+  if _provider_sub_over "$line" "$now"; then
     alert_set provider.subscription SEV1 "tu plan de API-Football venció o no está activo${day:+ (terminaba $day)}: la página casi no recibe datos nuevos. Renuévalo en su panel."
     return 0
   fi

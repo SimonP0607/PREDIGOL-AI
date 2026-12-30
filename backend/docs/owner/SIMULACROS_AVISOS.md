@@ -18,7 +18,7 @@ Casi todo lo hace la sesión. En total son unos 30 minutos, y tú sobre todo mir
 * **Ten el móvil en la mano**, con Telegram abierto en el chat del bot de avisos y el sonido puesto.
 * **No escribas nada en el servidor.** La sesión te dice en el chat qué va a enviar antes de cada paso.
 * **Haz capturas del chat, en orden**, cuando la sesión te lo pida: que se vean el texto y la hora de cada mensaje. No hace
-  falta una por mensaje: los 43 de golpe caben en unas pocas capturas desplazando el chat.
+  falta una por mensaje: los 44 de golpe caben en unas pocas capturas desplazando el chat.
 * **Dos cosas con tus manos:** crear antes, y borrar al final, el monitor temporal de la Tabla C; y mirar tu correo, donde
   llegan los tres avisos que no vienen por el bot de Telegram (el del monitor externo, el de Sentry y el de GitHub).
 
@@ -49,7 +49,7 @@ confirmas lo que solo tú ves:
 1. **El canal.** `predigolctl alert-test` envía un mensaje de prueba y dice con qué bot salió: debe decir
    `the server's alert bot`, el de `PREDIGOL_ALERT_*`. Tú confirmas que llegó.
 2. **El ensayo en seco.** La sesión corre el registro entero y cada check de Healthchecks con `--dry-run`, que no envía ni
-   escribe nada: el registro muestra sus 43 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
+   escribe nada: el registro muestra sus 44 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
    (sin imprimirla) o qué variable falta.
 
    ```bash
@@ -105,6 +105,8 @@ nombre.
 | — | `group.admin` | SEV2 | el grupo de Telegram tiene 1 administrador nuevo. Si no fue cosa tuya, quita a quien no conozcas y díselo a Seguridad ahora. | ● |
 | — | `group.bot` | SEV3 | el bot de los lectores puede nombrar administradores en el grupo, y no lo necesita. Quítaselo en el grupo: toca su nombre, Editar, Administradores, el bot, y apaga «Añadir administradores». | ● |
 | 9 | `host.resources` | SEV2 | el servidor va lento: su proveedor le quita el 22 % del procesador desde hace 15 minutos | ● |
+| — | `host.restarted` | SEV1 | el servidor se reinició hoy a las 4:36 p. m. y algo no volvió bien |  |
+| — | `host.restarted` | SEV2 | el servidor se reinició hoy a las 4:36 p. m. y todo volvió bien. Si no estaba previsto, díselo a Seguridad. | ● |
 | — | `incidents.dump` | SEV3 | 3 anotaciones del registro de avisos no se pudieron guardar en la base; siguen escritas en el servidor | ● |
 | 17 | `ingest.live` | SEV2 | hay 3 partidos en juego y los marcadores llevan 14 minutos sin actualizarse | ● |
 | 17 | `ingest.runs` | SEV2 | fallaron 25 descargas de datos en la última hora | ● |
@@ -141,7 +143,7 @@ predigolctl alert-drill --all --pause 5                # el registro entero, un 
 
 Sin `--hold`, el «Resuelto» llega a los 20 segundos y dice que duró «menos de un minuto»: es normal, el simulacro dura 20
 segundos. Lo que pasa una sola vez (`ssh.login`, `auth.newdevice`, `auth.privileged`, `auth.locked`,
-`group.admin`) no tiene «Resuelto»: que
+`group.admin`, `host.restarted`) no tiene «Resuelto»: que
 alguien entró no se arregla. Una gravedad que el aviso nunca tiene (`disk.usage SEV3`) se rechaza antes de enviar nada.
 
 ## Tabla B · Los siete checks de Healthchecks
@@ -198,7 +200,7 @@ predigolctl alert-test
 predigolctl alert-drill --all --dry-run
 ```
 
-**3. La sesión: el registro entero.** Los 43 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
+**3. La sesión: el registro entero.** Los 44 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
 rechaza tres seguidos, se detiene y dice cuáles faltan. Tú haces las capturas.
 
 ```bash
