@@ -82,7 +82,7 @@ def match(w: IntelWorld, hours: int) -> int:
 
 def read(db: Any, fid: int, kickoff: datetime, why: str | None, odds: float | None = None) -> int:
     """A match read before it began, with one idea: what it lacked to give a pick, or nothing if it gave one."""
-    said = {"idea": "abierto", "outcome": "pick" if why is None else "sin_pick", "why_not": why, "for": [], "against": [],
+    said: dict[str, Any] = {"idea": "abierto", "outcome": "pick" if why is None else "sin_pick", "why_not": why, "for": [], "against": [],
             "price": None if odds is None else {"market": "OU", "selection": "Over", "line": 2.5, "odds": odds, "page": 0.5376}}
     row = db.execute("INSERT INTO intel.pick_readings (fixture_id, version, known_at, kickoff_at, packet_id, data_at, outcome, ideas, digest, code_version) "
                      "VALUES (%s, 'ideas-v1', %s, %s, 1, %s, %s, %s, %s, 'test') RETURNING id",
@@ -240,4 +240,4 @@ def test_in_a_group_it_does_not_listen(monkeypatch: pytest.MonkeyPatch) -> None:
     import threading
 
     monkeypatch.setattr(listen, "Ears", lambda *a, **kw: pytest.fail("it was going to listen"))
-    listen.listen(lambda: contextlib.nullcontext(None), token="not-a-key", chat_id="-100123", stop=threading.Event())  # type: ignore[arg-type,return-value]
+    listen.listen(lambda: contextlib.nullcontext(None), token="not-a-key", chat_id="-100123", stop=threading.Event())  # type: ignore[arg-type]

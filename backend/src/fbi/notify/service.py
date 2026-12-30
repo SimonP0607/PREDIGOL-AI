@@ -174,7 +174,8 @@ class TelegramChannel:
         once more as plain text with its addresses written, because a notice is never lost for how it looks."""
         text, keys = f"{title}\n\n{body}"[:4000], keyboard(buttons)
         flat = [k for row in keys for k in row]
-        code, said = 400, {}
+        code: int = 400
+        said: dict[str, Any] = {}
         if all(k.get("url", "https://").startswith("https://") for k in flat):  # a button opens nothing else: on a computer of development the address is written
             code, said = self._call(method, {"text": _hidden(text.split("\n"), bold), "parse_mode": "HTML", **extra,
                                              **({"reply_markup": {"inline_keyboard": keys}} if keys else {})})

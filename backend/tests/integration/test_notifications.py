@@ -285,11 +285,15 @@ class Flaky:
         self.answers = list(answers)
         self.tried: list[str] = []
 
-    def send(self, title: str, body: str, **how: Any) -> None:
+    def edit(self, message: int, title: str, body: str, **how: Any) -> None:
+        raise AssertionError("nothing here is written over")
+
+    def send(self, title: str, body: str, **how: Any) -> int | None:
         self.tried.append(title)
         answer = self.answers.pop(0) if self.answers else None
         if answer is not None:
             raise answer
+        return None
 
 
 SILENT = service.ChannelError("telegram unreachable (ConnectError)", again=True)

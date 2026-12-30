@@ -224,7 +224,7 @@ def _update(**over: Any) -> dict[str, Any]:
 def test_only_his_own_chat_is_heard() -> None:
     now = time.time()
     assert listen.asked(_update(), "42", at=now) == ("picks", None)
-    touched = {"update_id": 9, "callback_query": {"id": "7", "from": {"id": 42}, "data": "seen:2027-01-16", "message": {"chat": {"id": 42, "type": "private"}, "date": 0}}}
+    touched: dict[str, Any] = {"update_id": 9, "callback_query": {"id": "7", "from": {"id": 42}, "data": "seen:2027-01-16", "message": {"chat": {"id": 42, "type": "private"}, "date": 0}}}
     assert listen.asked(touched, "42", at=now) == ("seen:2027-01-16", "7"), "a button of an old message still answers"
     for stranger in (_update(chat={"id": 43, "type": "private"}), _update(**{"from": {"id": 43}}), _update(chat={"id": 42, "type": "group"}), {"update_id": 9}, _update(date=int(now) - 3600),
                      {"update_id": 9, "callback_query": {**touched["callback_query"], "from": {"id": 43}}}):
@@ -248,11 +248,11 @@ def test_a_turn_answers_him_passes_over_the_rest_and_sends_what_waits(monkeypatc
 
 
 def test_a_group_is_never_listened_to_and_without_a_key_there_is_no_bot(monkeypatch: pytest.MonkeyPatch) -> None:
-    listen.listen(lambda: nullcontext(None), token="123:x", chat_id="-100123", stop=threading.Event())  # type: ignore[arg-type, return-value]
+    listen.listen(lambda: nullcontext(None), token="123:x", chat_id="-100123", stop=threading.Event())  # type: ignore[arg-type]
     for token in ("", "not-here"):
         monkeypatch.setenv("FBI_TELEGRAM_BOT_TOKEN", token)
         monkeypatch.setenv("FBI_TELEGRAM_CHAT_ID", "42")
-        assert listen.start(lambda: nullcontext(None), stop=threading.Event()) is None  # type: ignore[arg-type, return-value]
+        assert listen.start(lambda: nullcontext(None), stop=threading.Event()) is None  # type: ignore[arg-type]
 
 
 # ── the long reports, in his words ───────────────────────────────────────────────────────────────────────────────────────

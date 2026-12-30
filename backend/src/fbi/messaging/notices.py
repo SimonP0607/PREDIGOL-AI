@@ -101,9 +101,9 @@ def ticket_new(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
         title = f"{len(rows)} lectores escribieron"
         said = [ABOUT_DATA.get(str(r["kind"])) or f"{ABOUT.get(str(r['category']), 'Escribió desde la ayuda')}" for r in rows]
         body = "\n".join(f"• {x}" for x in said[:6]) + (f"\n• Y {len(said) - 6} más" if len(said) > 6 else "")
-        due = min((support.respond_by(str(r["category"]), r["opened_at"]) for r in rows if r["kind"] == "support"), default=None)
-        if due is not None:
-            body += "\n\n" + words.sentence(f"Al primero le prometimos respuesta {_by(due, at)}")
+        promised = [support.respond_by(str(r["category"]), r["opened_at"]) for r in rows if r["kind"] == "support"]
+        if promised:
+            body += "\n\n" + words.sentence(f"Al primero le prometimos respuesta {_by(min(promised), at)}")
     return [Draft("ticket_new", f"ticket_new:{newest}", title, body, {"last_id": newest, "count": len(rows), "buttons": button("Responder", "/admin/support", DO)})]
 
 
