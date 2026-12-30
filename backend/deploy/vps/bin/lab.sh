@@ -34,7 +34,7 @@ spent() { psql_q "SELECT count(*) || CASE count(*) WHEN 1 THEN ' llamada, ' ELSE
 gates() { docker ps --quiet --filter "name=^$GATE"; }
 
 cmd_open() {
-  local usd="" hours=24 why="" until
+  local usd="" hours=24 why="" at until
   while (( $# )); do
     (( $# > 1 )) || usage
     case "$1" in --usd) usd="$2" ;; --hours) hours="$2" ;; --why) why="$2" ;; *) usage ;; esac
@@ -45,8 +45,8 @@ cmd_open() {
   [[ "$why" =~ ^[^[:cntrl:]]{8,300}$ ]] || die "Falta el motivo: --why y una frase de 8 a 300 letras (qué se prueba y para qué)"
   [[ -n "${FBI_AI_KEY_ANTHROPIC_LAB:-}" ]] || die "El laboratorio no tiene clave en este servidor"
   ! is_open || die "Ya está abierto (lab status). Para cambiarlo, antes: lab close"
-  until="$(date -u -d "+$hours hours" +%FT%TZ)"
-  jq -nc --arg at "$(date -u +%FT%TZ)" --arg until "$until" --arg usd "$usd" --arg why "$why" '{order: "open", at: $at, until: $until, usd: ($usd | tonumber), why: $why}' >> "$BOOK"
+  at="$(date -u +%FT%TZ)"; until="$(date -u -d "$at +$hours hours" +%FT%TZ)"   # the clock is read once (SEG-048)
+  jq -nc --arg at "$at" --arg until "$until" --arg usd "$usd" --arg why "$why" '{order: "open", at: $at, until: $until, usd: ($usd | tonumber), why: $why}' >> "$BOOK"
   notify "Se abrió una prueba con IA, hasta $(when_co "$until") y $usd $( (( usd == 1 )) && echo dólar || echo dólares) como mucho."$'\n'"${why%.}."
   say "Abierto hasta el $(colombia "$until") (hora de Colombia) y hasta $usd USD. Se usa con: ssh predigol-diag measure run --lab ..."
 }

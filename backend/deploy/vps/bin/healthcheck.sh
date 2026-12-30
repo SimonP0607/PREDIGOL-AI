@@ -224,12 +224,34 @@ if [[ -z "${PITR_S3_BUCKET:-}" ]]; then
   warning "PITR is NOT configured: WAL is recycled, a recovery only reaches the last dump (bin/pitr-enable.sh)"
   alert_set pitr.wal SEV3 "la copia continua no está puesta: solo se puede volver a la última copia diaria"
 else
-  arch="$(psql_q "SELECT coalesce(extract(epoch FROM now() - last_archived_time)::int, -1) || ' ' || (coalesce(last_failed_time, 'epoch') > coalesce(last_archived_time, 'epoch'))::text FROM pg_stat_archiver" 2> /dev/null || echo "? ?")"
+  # After a power cut PostgreSQL counts again from nothing: «none archived yet» is then as old as its counters, and not «over an hour» (OPS-045: a false alarm, on 29 Dec 2026).
+  arch="$(psql_q "SELECT coalesce(extract(epoch FROM now() - coalesce(last_archived_time, stats_reset))::int, -1) || ' ' || (coalesce(last_failed_time, 'epoch') > coalesce(last_archived_time, 'epoch'))::text FROM pg_stat_archiver" 2> /dev/null || echo "? ?")"
   arch_age="${arch%% *}"; arch_failing="${arch##* }"
   if [[ "$arch_failing" == true ]]; then problem "WAL archiving to the PITR repository is FAILING"; alert_set pitr.wal SEV1 "la copia continua está fallando: si algo se rompe ahora, se pierde lo que pase desde este momento"
   elif [[ "$arch_age" =~ ^-?[0-9]+$ ]] && (( arch_age < 0 || arch_age > 3600 )); then problem "no WAL archived for over an hour"; alert_set pitr.wal SEV1 "la copia continua lleva más de una hora parada"
   elif [[ "$arch_age" =~ ^[0-9]+$ ]] && (( arch_age > 900 )); then warning "last WAL archived ${arch_age}s ago"; alert_set pitr.wal SEV1 "la copia continua lleva $(( arch_age / 60 )) minutos parada"
   else say "ok   WAL archived ${arch_age}s ago"; fi
+  # OPS-043: that "archived" may not be true. With its queue full pgBackRest drops what it holds and says that it went out: nothing fails any more, and the copy has a hole.
+  # If something failed since the newest copy, the repository is asked for each segment; and if PostgreSQL counts again from nothing since then, which forgets what failed, until it answers
+  # that all is there (OPS-045). A hole is closed by a new copy, which starts here: one for each copy that has a hole.
+  read -r copy copy_at < <(jq -r '.[0].backup[-1] | "\(.label) \(.timestamp.start)"' "$STATE/pitr-info.json" 2> /dev/null) || true
+  why=""
+  if [[ "$arch_failing" == false && "${copy_at:-}" =~ ^[0-9]+$ ]] && (( ! DEPLOYING )); then
+    why="$(psql_q "SELECT CASE WHEN last_failed_time >= to_timestamp($copy_at) THEN 'failed' WHEN stats_reset >= to_timestamp($copy_at) THEN 'reset ' || extract(epoch FROM stats_reset)::bigint END FROM pg_stat_archiver" 2> /dev/null || true)"
+    [[ "$why" != "$(cat "$STATE/pitr-reset.seen" 2> /dev/null)" ]] || why=""
+  fi
+  if [[ -n "$why" ]]; then
+    whole=0; "$KIT/bin/pitr.sh" whole > /dev/null 2>&1 || whole=$?
+    if (( whole == 1 )); then
+      problem "the continuous copy has a HOLE since $copy (pitr.sh whole)"
+      alert_set pitr.wal SEV1 "la copia continua falló tanto rato que le falta un trozo; ya empezó una nueva, que lo arregla"
+      if [[ "$(cat "$STATE/pitr-hole.last" 2> /dev/null)" != "$copy" ]]; then
+        echo "$copy" > "$STATE/pitr-hole.last"
+        systemctl start --no-block predigol-pitr.service || true
+      fi
+    elif (( whole == 0 )); then say "ok   the continuous copy has everything since $copy"; [[ "$why" == failed ]] || echo "$why" > "$STATE/pitr-reset.seen"
+    else warning "the continuous copy: no way to see now whether it has everything since $copy"; fi
+  fi
   if [[ -r "$STATE/pitr-backup.json" ]]; then
     pitr_at="$(date -d "$(jq -r .backed_up_at "$STATE/pitr-backup.json")" +%s 2> /dev/null || echo 0)"
     if (( $(date +%s) - pitr_at > 26 * 3600 )); then problem "PITR base backup older than 26 h"; alert_set pitr.backup SEV2 "la copia continua lleva más de un día sin renovarse"; else say "ok   PITR backup $(( ($(date +%s) - pitr_at) / 3600 )) h old"; fi
@@ -259,7 +281,7 @@ fi
 ACCESS="$PREDIGOL_DATA/caddy/data/access.log"
 if [[ -r "$ACCESS" ]]; then
   since=$(( $(date +%s) - 300 ))
-  errors="$(tail -n 20000 "$ACCESS" | jq -r --argjson since "$since" 'select((.ts // 0) >= $since and (.status // 0) >= 500) | .status' 2> /dev/null | wc -l)"
+  errors="$(tail -n 20000 "$ACCESS" | jq -rR --argjson since "$since" 'fromjson? | select((.ts // 0) >= $since and (.status // 0) >= 500) | .status' 2> /dev/null | wc -l)"   # a line that a power cut broke does not hide those after it
   if after_deploy; then
     # The seconds of 502 while a deploy or a rollback recreates the API are in this count for the next five minutes: no problem for the verdict (which pings the
     # outside monitor) and no alert. One that is already open stays as it is; the first pass after the change judges it. A release that really breaks the site is
@@ -305,7 +327,8 @@ check_auth_me
 check_config_drift
 check_picks_unsettled
 check_provider_subscription   # PM-01-01: the API-Football subscription ends in less than 10 days (it does not renew by itself)
-check_db_hold   # last: a database that did not answer keeps the alerts that come from it as they are
+check_db_hold   # a database that did not answer keeps the alerts that come from it as they are
+check_restarted "${#problems[@]}"   # last: it says how the server came back
 
 verdict="ok"
 (( ${#warnings[@]} )) && verdict="warning"

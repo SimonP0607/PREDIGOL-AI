@@ -30,10 +30,10 @@ Los avisos llegan por Telegram en dos líneas: qué pasa y qué hacer, y debajo,
 | **Ahora es grave…** o **Baja a importante…** | El mismo incidente cambió de gravedad |
 | **Resuelto: «la página no responde». Duró 12 minutos.** | El problema terminó, lo arreglaras tú o no. Lo que pasa una sola vez (alguien entró, alguien cambió una contraseña) no tiene «Resuelto» |
 
-**De 10 p. m. a 7 a. m. solo suenan un SEV1 y lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`). Lo demás llega sin
-sonido y lo lees por la mañana.
+**De 10 p. m. a 7 a. m. solo suenan un SEV1, lo que pase en tu cuenta de administrador** (`auth.newdevice`, `auth.privileged`) **y un administrador nuevo
+en tu grupo** (`group.admin`). Lo demás llega sin sonido y lo lees por la mañana.
 
-Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores, un reinicio) son frases, sin clave ni
+Los otros mensajes del servidor (una copia que falla, algo que se enciende para los lectores) son frases, sin clave ni
 número: dicen qué pasó y a quién decírselo.
 
 | Gravedad | Qué es | Cuándo actuar |
@@ -65,9 +65,12 @@ hora hasta que se arregle.
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
 | `bot.readers`, `bot.owner` (SEV1) | Alguien más tiene la clave de un bot de Telegram: el de los lectores, y puede leer lo que le escriben; o el de tus avisos, y puede escribirte como si fuera PrediGol. Sigue abierto hasta que la clave sea otra, aunque todo parezca en su sitio | **6**, ya |
 | `bot.deaf` (SEV2) | Lo que los lectores escriben al bot no llega a la página, o su clave ya no vale | 1; si acabas de cambiar la clave: 6, paso 3 |
+| `group.admin` (SEV2) | Alguien nuevo administra el grupo de Telegram: puede echar a la gente, borrar lo que escribe y hablarle como si fuera PrediGol. Llega una vez por persona | Nada si lo pusiste tú. Si no: en el grupo, su nombre → Editar → Administradores, quítalo y mira ahí quién lo nombró. El bot: **6** (su clave). Tú: cierra las demás sesiones de tu Telegram (Ajustes → Dispositivos) y cambia su contraseña |
+| `group.bot` (SEV3) | El bot puede nombrar administradores y no lo necesita: quien tuviera su clave dejaría a alguien dentro del grupo aunque la cambies | El aviso dice cómo quitárselo |
 | `config.drift` (SEV2) | Cambió la configuración sin un despliegue | 5 (si fue un cambio tuyo, ver la guía) |
 | `ssh.login` (SEV1) | Alguien entró al servidor (a la máquina, no a la web) desde una red que nunca se había usado, sin llave o con un usuario que no es root; o cambió la lista de llaves que pueden entrar | **5** si no fuiste tú ni una sesión que trabaja para ti (con una VPN nueva o desde otra ciudad es normal que llegue una vez) |
 | `host.resources` (SEV2) | CPU «robada» por el proveedor, o memoria agotada | 1; si es sostenido y no lo explica nada: 5 |
+| `host.restarted` (SEV2; SEV1 si algo no volvió) | El servidor se apagó y arrancó de nuevo. Contabo lo hace a veces, para mover la máquina o ponerla al día | SEV2: nada, si nadie avisa de otra cosa; una sesión mira por qué. SEV1: 1 |
 | `ingest.live`, `ingest.runs`, `provider.quota` (SEV2) | Captura en vivo parada, ejecuciones fallidas, cuota del proveedor | 8 |
 | `provider.subscription` (SEV2; **SEV1** si ya venció o no está activa) | La suscripción de API-Football vence en menos de 10 días (prepago sin renovación automática): renuévala en su panel (`OPS_008_VENCIMIENTO_API_FOOTBALL.md`) | 8 |
 | `picks.unsettled` (SEV2), `picks.review` (SEV3) | Picks de partidos terminados que no se liquidan | 8 |
@@ -139,7 +142,7 @@ consecuencias). Ve a la Guía 2, no a la 1.
 
 **Si el servidor no contesta ni por SSH:** reinicia la máquina desde el panel de Contabo; si en 10 minutos no vuelve,
 abre su consola. Al arrancar, `predigol.service` levanta el conjunto con las versiones del último despliegue y
-`predigol-post-boot.service` avisa cuando está sano.
+el monitor te avisa de cómo volvió (`host.restarted`).
 
 **Terminó cuando** `predigolctl health` no muestra ningún problema, llegan los «Resuelto» y desde el móvil cargan
 la web y el login.
@@ -192,11 +195,12 @@ o cambió datos por error.
 
 **B. El WAL no sale hacia R2 (`pitr.wal`, SEV1)**
 
-La base sigue funcionando y el WAL espera en cola en el disco (como máximo 4 GiB): **no la reinicies por eso**, pero un
-aviso largo acaba llenando el disco. Mira `predigolctl pitr status`, el final de `predigolctl logs postgres` y
-`du -sh /srv/predigol/pgbackrest-spool /srv/predigol/pgdata/pg_wal`. Causa habitual: el token de R2 del PITR se revocó o
-caducó, o R2 tiene una incidencia. Con un token nuevo (SECRETS_AND_ROTATION.md, «Tokens de R2») el WAL en cola sale solo.
-No borres `pg_wal` jamás.
+La base sigue funcionando y el WAL espera en una cola de 4 GiB, de 6 a 13 horas: **no la reinicies por eso**. Mira
+`predigolctl pitr status`, el final de `predigolctl logs postgres` y `du -sh /srv/predigol/pgbackrest-spool`. Causa
+habitual: el token de R2 del PITR se revocó o caducó, o R2 tiene una incidencia. Con un token nuevo
+(SECRETS_AND_ROTATION.md, «Tokens de R2») el WAL en cola sale solo. No borres `pg_wal` jamás.
+Si la cola se llena, se tira, y el aviso dice que a la copia **le falta un trozo**: no se vuelve a un momento posterior
+hasta la copia siguiente, que empieza sola. `predigolctl pitr whole` dice si ya está entera; si falló, `… pitr backup`.
 
 **C. Demasiadas conexiones (`db.connections`, SEV2)**
 

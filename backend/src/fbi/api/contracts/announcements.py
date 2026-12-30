@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from fbi.api.contracts.common import Contract
 
@@ -20,8 +20,8 @@ class AnnouncementIn(Contract):
     title_en: str = Field(min_length=3, max_length=80)
     body_es: str = Field(min_length=3, max_length=600)
     body_en: str = Field(min_length=3, max_length=600)
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
     to_banner: bool = True
     to_updates: bool = Field(default=False, description="Novedades: only an update.")
     to_telegram: bool = Field(default=False, description="The channel, when one is configured.")

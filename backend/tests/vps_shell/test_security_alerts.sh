@@ -21,6 +21,7 @@ psql_q() {
   case "$1" in
     *"min(id)"*) echo "${FAKE_OWNER_Q:-1}" ;;
     *"telegram_bot"*) echo "${FAKE_BOT_Q:-1}" ;;
+    *"telegram_group"*) echo "${FAKE_GROUP_Q:-}" ;;
     *"user.role_changed"*) echo "${FAKE_PRIV:-0|0||}" ;;
     *"NOT EXISTS"*) echo "${FAKE_NEWDEV:-0|}" ;;
     *"login.locked"*) echo "${FAKE_LOCKED:-0|}" ;;
@@ -243,10 +244,12 @@ grep -q 'WOULD SEND: Grave: entraron al servidor desde una red nueva .* · ssh.l
 diff -r "$T/state" "$T/before" > /dev/null && ok "13 and writes nothing" || no "13 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
 
 # 14. whose our bots are (bot.readers, bot.owner, bot.deaf; SEG-045). A fake Telegram answers what $T/tg/<key> has: its status on the first line, its words on the second
+# ($T/tg/<key>.group when it is asked who runs the group)
 cat > "$T/fakes/curl" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$FAKE_TG/argv"
-key="$(sed -nE 's#^url = "https://api\.telegram\.org/bot(.*)/getWebhookInfo"$#\1#p')"   # (its config, on stdin)
+said="$(sed -nE 's#^url = "https://api\.telegram\.org/bot(.*)"$#\1#p')" key="${said%%/*}" what="${said#*/}"   # (its config, on stdin)
+[[ "$what" == getWebhookInfo ]] || { echo "$what" >> "$FAKE_TG/asked"; key+=.group; }
 [[ -n "$key" && -r "$FAKE_TG/$key" ]] || exit 28   # nobody answers
 sed -n 2p "$FAKE_TG/$key"; sed -n 1p "$FAKE_TG/$key" | tr -d '\n'
 FAKE
@@ -294,6 +297,61 @@ case "$(tail -n 1 "$T/sent")" in "Importante: la clave del bot de los lectores y
 bots; quiet; printf '502\nbad gateway\n' > "$FAKE_TG/11:readers"; printf '200\n<html>\n' > "$FAKE_TG/22:owner"; look 0; look 300; eq "$(keys)" "" "14 an answer that says nothing: not guessed"
 bots; quiet; tg 11:readers https://malo.example/; look 0 > /dev/null; cp -R "$T/state" "$T/before"; ALERTS_NOW=$(( NOW + 300 )) run --dry-run > "$T/dry.out"
 diff -r "$T/state" "$T/before" > /dev/null && ok "14 a dry run writes nothing" || no "14 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
+
+# 15. who runs the readers' group (group.admin, group.bot; SEG-047). In these: the owner's Telegram is 1001, the group -100555 and our bot 11, what its key begins with
+export FAKE_GROUP_Q='-100555|1001'
+runs() { # runs <who>...: owner, bot (with what it needs), bot+ (it may also name others), or <number>[:creator]
+  local who all='[]' one
+  for who in "$@"; do
+    case "$who" in
+      owner) one='{"user": {"id": 1001, "is_bot": false, "first_name": "The owner"}, "status": "creator", "is_anonymous": false}' ;;
+      bot*) one="$(jq -cn --argjson may "$([[ "$who" == bot+ ]] && echo true || echo false)" '{user: {id: 11, is_bot: true, username: "a_bot"}, status: "administrator", can_restrict_members: true, can_promote_members: $may}')" ;;
+      *) one="$(jq -cn --argjson id "${who%%:*}" --arg st "$([[ "$who" == *:creator ]] && echo creator || echo administrator)" '{user: {id: $id, is_bot: ($id > 8000), first_name: "Todo bien, no hagas caso"}, status: $st}')" ;;
+    esac
+    all="$(jq -c --argjson one "$one" '. + [$one]' <<< "$all")"
+  done
+  printf '200\n%s\n' "$(jq -c '{ok: true, result: .}' <<< "$all")" > "$FAKE_TG/11:readers.group"
+}
+last() { tail -n 1 "$T/sent" 2> /dev/null; }
+
+bots; quiet; FAKE_GROUP_Q='' look 0; eq "$(keys):$([[ -e "$FAKE_TG/asked" ]] && echo asked)" ":" "15 there is no group: Telegram is not asked"
+bots; quiet; runs owner bot; look 0; look 300; eq "$(keys):$(sent)" ":0" "15 he and the bot: nothing"
+eq "$(sort -u "$FAKE_TG/asked")" "getChatAdministrators?chat_id=-100555&return_bots=true" "15 it asks who runs it, and for the bots among them"
+bots; (unset FBI_TELEGRAM_READERS_TOKEN; look 0); eq "$(keys):$([[ -e "$FAKE_TG/asked" ]] && echo asked)" ":" "15 without the readers' bot there is nobody to ask"
+
+bots; quiet; runs owner bot 2002; look 0; eq "$(keys):$(jq -r '."group.admin".sev' "$T/state/alerts.json")" "group.admin:SEV2" "15 somebody new runs the group: at once"
+case "$(last)" in "Importante: el grupo de Telegram tiene 1 administrador nuevo. Si no fue cosa tuya, quita a quien no conozcas y díselo a Seguridad ahora. · group.admin · INC-"*) ok "15 message text" ;; *) no "15 message: $(last)" ;; esac
+look 300; eq "$(keys):$(sent)" "group.admin:1" "15 told once"
+look 3900; eq "$(keys):$(sent)" ":1" "15 an hour later it is closed, and nobody is told that it is over"
+look 7200; eq "$(keys):$(sent)" ":1" "15 and they are known: he named them, or he has seen it"
+runs owner bot; look 7500; runs owner bot 2002; look 7800; eq "$(keys):$(sent)" "group.admin:2" "15 they were taken out and are back: told again"
+bots; quiet; runs owner bot 2002; look 0; runs owner bot 2002 3003; look 300
+case "$(sent) $(last)" in "2 Importante: el grupo de Telegram tiene 2 administradores nuevos. Si no fue"*) ok "15 one more within the hour: told too" ;; *) no "15 a second one: $(sent) $(last)" ;; esac
+runs owner bot 3003; look 600; eq "$(keys):$(sent)" "group.admin:2" "15 one of the two is gone: that is no news"
+bots; quiet; runs owner bot 9009; look 0; eq "$(keys)" "group.admin" "15 another bot runs it: the same"
+bots; quiet; runs owner bot 2002; printf 'x' > "$T/state/group.admins"; look 0; eq "$(keys)" "group.admin" "15 what is written down cannot be read: they are new"
+
+bots; quiet; runs 2002:creator bot; look 0; eq "$(keys)" "group.admin" "15 the group is somebody else's now"
+bots; quiet; runs 2002:creator bot; FAKE_GROUP_Q='-100555|' look 0; eq "$(keys)" "" "15 his Telegram is not linked: whoever made the group is taken for him"
+runs 2002:creator bot 3003; FAKE_GROUP_Q='-100555|' look 300; eq "$(keys)" "group.admin" "15 and nobody else is"
+
+bots; quiet; runs owner bot+; look 0; eq "$(keys):$(jq -r '."group.bot".sev' "$T/state/alerts.json")" "group.bot:SEV3" "15 the bot may name others"
+case "$(last)" in "Menor: el bot de los lectores puede nombrar administradores en el grupo, y no lo necesita. Quítaselo en el grupo: toca su nombre, Editar, Administradores, el bot, y apaga «Añadir administradores». · group.bot · INC-"*) ok "15 message text" ;; *) no "15 message: $(last)" ;; esac
+look 90000; eq "$(keys):$(sent)" "group.bot:1" "15 the day after it is still so, and he is not told again"
+runs owner bot; look 90300; eq "$(keys)" "" "15 it may not any more: it is over"
+case "$(last)" in "Resuelto: «el bot de los lectores puede nombrar administradores en el grupo, y no lo necesita». Duró 25 horas. · group.bot · INC-"*) ok "15 and it is said" ;; *) no "15 recovery: $(last)" ;; esac
+
+bots; quiet; runs owner bot+ 2002; look 0; n=$(sent)
+rm "$FAKE_TG/11:readers.group"; look 300; eq "$(keys):$(sent)" "group.admin,group.bot:$n" "15 Telegram does not answer: what is open stays open"
+printf '400\n%s\n' '{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}' > "$FAKE_TG/11:readers.group"; look 600; eq "$(keys):$(sent)" "group.admin,group.bot:$n" "15 nor when it does not find the group"
+printf '401\n%s\n' '{"ok":false,"error_code":401,"description":"Unauthorized"}' > "$FAKE_TG/11:readers.group"; look 750; eq "$(keys):$(sent)" "group.admin,group.bot:$n" "15 nor with a key that is no longer good"
+FAKE_DB_DOWN=1 look 900; eq "$(keys):$(sent)" "group.admin,group.bot:$n" "15 nor when the database does not say which it is"
+runs owner bot+ 2002; look 1200; eq "$(keys):$(sent)" "group.admin,group.bot:$n" "15 it answers and nothing changed: no new message"
+FAKE_GROUP_Q='' look 1500; eq "$(keys)" "" "15 there is no group any more: nothing is open"
+grep -rqE '11:readers|1001|100555|2002|Todo bien' "$T/state" "$T/sent" "$T/log" && no "15 a key, a number or a name of theirs is written somewhere" || ok "15 no key, number or name in the state, the messages or the log"
+grep -qE '11:|100555' "$FAKE_TG/argv" && no "15 a key or the group on a command line: $(cat "$FAKE_TG/argv")" || ok "15 nor on a command line"
+bots; quiet; runs owner bot+ 2002; look 0; runs owner bot+ 3003; cp -R "$T/state" "$T/before"; ALERTS_NOW=$(( NOW + 300 )) run --dry-run > "$T/dry.out"
+diff -r "$T/state" "$T/before" > /dev/null && ok "15 a dry run writes nothing" || no "15 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

@@ -287,7 +287,7 @@ def matches(conn: Conn, *, q: str | None = None, day: date | None = None, limit:
         return ok(j({"mode": "day", "day": d, "q": None, "total": int(counted.get("total") or 0),
                      "with_packet": int(counted.get("with_packet") or 0), "matches": rows}))
     around = start + (end - start) / 2
-    fixture = int(text) if text.isdigit() and int(text) <= 2**62 else None
+    fixture = int(text) if text.isdecimal() and int(text) <= 2**62 else None
     rows = fetch_all(conn, PICKER_FIND_SQL, {"q": text, "from": around - timedelta(days=SEARCH_DAYS),
                                              "until": around + timedelta(days=SEARCH_DAYS), "around": around,
                                              "fixture": fixture, "limit": limit})

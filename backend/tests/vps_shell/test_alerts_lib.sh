@@ -244,25 +244,27 @@ sounds() {  # key severity -> 1 or 0
 eq "$(sounds web.health SEV1)" 1 "19 a SEV1 sounds"
 eq "$(sounds auth.newdevice SEV2)" 1 "19 somebody in the owner's account sounds"
 eq "$(sounds auth.privileged SEV2)" 1 "19 and what was done from it"
+eq "$(sounds group.admin SEV2)" 1 "19 and somebody new among those who run his group"
+eq "$(sounds group.bot SEV3)" 0 "19 what the bot may do there waits"
 eq "$(sounds disk.usage SEV2)" 0 "19 the disk at 83 % waits"
 eq "$(sounds auth.locked SEV3)" 0 "19 a SEV3 waits"
 eq "${LOUD:-none}" none "19 and nothing is left set"
 
 # 20. what happened once (somebody came in) is not "solved": it is closed in the register, and nobody is told that it is over (OPS-040)
 rm -f "$T/sent" "$STATE/incidents.jsonl" "$STATE/alerts.json" "$STATE/incident.seq"
-for key in ssh.login auth.newdevice auth.privileged auth.locked; do
+for key in ssh.login auth.newdevice auth.privileged auth.locked group.admin host.restarted; do
   run $((t0 + 9100000)) "$key" SEV2 "entraron desde un navegador nuevo (id 5). Si no fuiste tú, díselo a Seguridad ahora."; n=$(sent)
   run $((t0 + 9103600))
   eq "$(sent):$(jq -c . "$STATE/alerts.json")" "$n:{}" "20 $key: closed, and no message of its end"
 done
-eq "$(jq -r 'select(.event == "close") | .key' "$STATE/incidents.jsonl" | wc -l | tr -d ' ')" 4 "20 the register has the four closings"
+eq "$(jq -r 'select(.event == "close") | .key' "$STATE/incidents.jsonl" | wc -l | tr -d ' ')" 6 "20 the register has the six closings"
 
 # 21. a text that says by itself what to do ends in a stop: nothing is added to it, and at the end only what happened is quoted
 eq "$(head -n 1 "$T/sent")" "Importante: entraron desde un navegador nuevo (id 5). Si no fuiste tú, díselo a Seguridad ahora. · ssh.login · INC-2027-001" "21 as it was written"
 plan="tu plan vence el 29 de diciembre a las 4:45 p. m. Renuévalo en su panel."
-run $((t0 + 9200000)) provider.subscription SEV2 "$plan"
+run $((t0 + 200000)) provider.subscription SEV2 "$plan"
 eq "$(lastmsg | sed 's/ · INC.*//')" "Importante: $plan · provider.subscription" "21 the plan, with its own advice"
-run $((t0 + 9200000 + 8 * 86400))
+run $((t0 + 200000 + 8 * 86400))
 eq "$(lastmsg | sed 's/ · INC.*//')" "Resuelto: «tu plan vence el 29 de diciembre a las 4:45 p. m.». Duró 8 días. · provider.subscription" "21 and at the end, without it"
 run $((t0 + 9999000)) a.b SEV3 "falta algo"
 eq "$(lastmsg | sed 's/ · INC.*//')" "Menor: falta algo. Puede esperar. · a.b" "21 a SEV3 can wait, and says so"
@@ -270,6 +272,46 @@ eq "$(lastmsg | sed 's/ · INC.*//')" "Menor: falta algo. Puede esperar. · a.b"
 # 22. how long, and how many
 for pair in "0:menos de un minuto" "1:1 minuto" "59:59 minutos" "119:119 minutos" "120:2 horas" "2879:47 horas" "2880:2 días"; do eq "$(_lasted "${pair%%:*}")" "${pair#*:}" "22 ${pair%%:*} minutes"; done
 eq "$(some 1 partido partidos), $(some 3 partido partidos)" "1 partido, 3 partidos" "22 one and many"
+
+# 23. a severity that changes before the first message arrived: nothing "goes down" for who was never told (OPS-045)
+rm -f "$T/sent" "$STATE/incidents.jsonl" "$STATE/alerts.json" "$STATE/incident.seq"
+touch "$T/fail"; run $((t0 + 200000)) web.health SEV1 "no responde"; run $((t0 + 200300)) web.health SEV2 "responde lento"
+eq "$(sent)" 0 "23 the channel is down, twice"
+rm -f "$T/fail"; run $((t0 + 200600)) web.health SEV3 "responde casi bien"
+eq "$(lastmsg)" "Menor: responde casi bien. Puede esperar. · web.health · INC-$Y-001" "23 and what arrives is told as new"
+run $((t0 + 200900)) web.health SEV1 "no responde"
+eq "$(lastmsg)" "Ahora es grave: no responde. Díselo a Seguridad ahora. · web.health · INC-$Y-001" "23 from then on, he hears that it changes"
+
+# 24. the server started again (OPS-045), with the check and the library as they run: the network comes back later than the server, and he is told all the same, once
+psql_q() { return 1; }   # (alerts_checks.sh names it)
+# shellcheck source=../../deploy/vps/bin/alerts_checks.sh
+. "$SRC/alerts_checks.sh"
+systemctl() { echo "${POST:-inactive}"; }
+BOOT_ID="$T/boot_id"; BOOT_STAT="$T/stat"
+b0=$(date -u -d '2026-12-29 21:36:12' +%s)
+boot() { echo "$1" > "$BOOT_ID"; printf 'cpu 1 2 3\nbtime %s\nprocesses 9\n' "$2" > "$BOOT_STAT"; }   # <id> <epoch>
+day_co() { echo "hoy a las $(TZ=America/Bogota date -d "$1" '+%-I:%M') p. m."; }   # as on that day
+pass() { export ALERTS_NOW=$1; alerts_begin; check_restarted "$2"; alerts_end; }   # <epoch> <problems>
+A=00000000-0000-4000-8000-00000000000a; B=00000000-0000-4000-8000-00000000000b; C=00000000-0000-4000-8000-00000000000c
+rm -f "$T/sent" "$T/loud" "$STATE"/{incidents.jsonl,alerts.json,incident.seq,boot}
+boot $A $((b0 - 900000)); pass $((b0 - 600)) 0
+eq "$(sent):$(cat "$STATE/boot")" "0:$A" "24 the first pass ever has no start to compare with"
+boot $B "$b0"
+POST=activating pass $((b0 + 20)) 3
+eq "$(sent):$(jq -c . "$STATE/alerts.json")" "0:{}" "24 while the start waits for what has to come back, the other passes say nothing"
+touch "$T/fail"
+POST=activating POST_BOOT=1 pass $((b0 + 60)) 1
+eq "$(jq -r '."host.restarted" | "\(.sev) \(.last_sent)"' "$STATE/alerts.json"):$(cat "$STATE/boot")" "SEV1 0:$A" "24 the pass of the start itself sees it, with a problem, and it does not arrive"
+pass $((b0 + 360)) 0; rm -f "$T/fail"; pass $((b0 + 660)) 0
+eq "$(lastmsg)" "Importante: el servidor se reinició hoy a las 4:36 p. m. y todo volvió bien. Si no estaba previsto, díselo a Seguridad. · host.restarted · INC-$Y-001" "24 the network is back: he is told, as it stands now"
+pass $((b0 + 960)) 0; pass $((b0 + 1260)) 0
+eq "$(sent):$(cat "$STATE/boot"):$(jq -c . "$STATE/alerts.json")" "1:$B:{}" "24 once, and it is over"
+eq "$(jq -r .event "$STATE/incidents.jsonl" | paste -sd' ')" "open update close" "24 the register has it whole"
+boot $C $((b0 + 5000)); pass $((b0 + 5060)) 2
+eq "$(lastmsg)" "Grave: el servidor se reinició hoy a las 5:59 p. m. y algo no volvió bien. Díselo a Seguridad ahora. · host.restarted · INC-$Y-002" "24 another start, and something did not come back"
+boot $A $((b0 + 5120)); pass $((b0 + 5180)) 1
+eq "$(sent):$(lastmsg)" "3:Grave: el servidor se reinició hoy a las 6:01 p. m. y algo no volvió bien. Díselo a Seguridad ahora. · host.restarted · INC-$Y-002" "24 and one more before the next pass is told too"
+rm -f "$BOOT_ID"; pass $((b0 + 5480)) 0; eq "$?:$(sent)" "0:3" "24 a machine that does not say: nothing"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))
