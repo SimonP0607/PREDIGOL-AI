@@ -3,7 +3,7 @@
  * A page that cannot be drawn is told in its own place (UX-472): the header and the menu stay around it. Only what breaks the
  * frame itself takes the whole window.
  */
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   createMemoryHistory,
@@ -14,10 +14,16 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { setLocale } from "@/lib/i18n";
+import { noteReloading } from "@/lib/staleModule";
 import { Route as Root } from "@/routes/__root";
 import { PageError, RootError } from "./PageError";
 
-afterEach(() => setLocale("es"));
+// another file's test may have left the page being loaded again
+beforeEach(() => noteReloading(false));
+afterEach(() => {
+  setLocale("es");
+  noteReloading(false);
+});
 
 /** The app's frame with one page whose loader fails, as the reader would find it. */
 async function broken(): Promise<string> {
@@ -70,6 +76,14 @@ describe("a page that fails", () => {
   test("speaks English too", async () => {
     setLocale("en");
     expect(await broken()).toContain("We could not show this page");
+  });
+
+  test("while the page is being loaded again after a deploy, nothing has failed (UX-604)", async () => {
+    noteReloading();
+    const html = await broken();
+    expect(html).toContain("<nav>Partidos</nav>");
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain("No pudimos mostrar esta página");
   });
 
   test("the app gives it to every page, and the whole window only to the frame", async () => {

@@ -20,6 +20,7 @@ import type {
   PushSystem,
   PushUnsubscribeIn,
 } from "@/lib/api/v1/types_push";
+import type { RouterHistory } from "@tanstack/react-router";
 import { installPlatform, isStandalone } from "@/lib/pwa";
 
 export type PushSupport = "supported" | "needs_install" | "unsupported";
@@ -310,4 +311,14 @@ export function withoutNoticeMark(search: string): string {
   params.delete("notice");
   const rest = params.toString();
   return rest ? `?${rest}` : "";
+}
+
+/**
+ * Takes the notice's mark out of the address, in place. Of the router's address, never of the browser's (UX-604): the browser shows the
+ * new one an instant after the page is drawn, and on the way from the sign-in what it still showed was the sign-in. Written back, it sent
+ * the reader there and from there to the page again, and again.
+ */
+export function dropNoticeMark(history: Pick<RouterHistory, "location" | "replace">): void {
+  const { pathname, search, hash, state } = history.location;
+  history.replace(`${pathname}${withoutNoticeMark(search)}${hash}`, state);
 }
