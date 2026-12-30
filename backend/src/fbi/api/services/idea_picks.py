@@ -16,7 +16,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, step, text, told
+from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, market_key, step, text, told
 from fbi.api.switches import pick_ideas_kept
 from fbi.core import side_names
 from fbi.core.clock import now
@@ -132,7 +132,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
     chosen, started = kept["pick"], r["kickoff_at"] <= moment
     clv = (r["closing"] or {}).get("clv")
     selection = c19.SelectionPrivate(
-        market_key=r["market_key"], selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
+        market_key=market_key(r), selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
         figure=Probability.of(float(r["p_page"]), calibration="calibrada", as_of=r["p_page_at"], origin=str(chosen["origin"]), evaluation=NOTHING,
                               evaluation_version=NOTHING, interval=NOTHING),
         houses=NOTHING if chosen["houses_pct"] is None else c19.Houses(pct=chosen["houses_pct"], books=max(1, int(chosen["houses_in"]))), odds=float(r["odds"]),

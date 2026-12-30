@@ -44,7 +44,7 @@
         "band": "prioridad",
         "evidence": "media",
         "selection": {
-          "market_key": "CORNERS_OU",
+          "market_key": "corners_over_under.FT.match",
           "selection": "Over",
           "line": 9.5,
           "label": {
