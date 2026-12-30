@@ -62,7 +62,7 @@
     "reason": {
       "no_qualified_picks": "No picks today",
       "no_qualified_picks_past": "There were no picks that day",
-      "no_shadow_picks": "No evaluation records for this day"
+      "no_shadow_picks": "No picks in evaluation on this day"
     },
     "previous": "Previous day",
     "next": "Next",

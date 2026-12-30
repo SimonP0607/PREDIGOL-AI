@@ -159,7 +159,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).toContain("MODO EVALUACIÓN");
     expect(html).toContain('data-shadow="true">pick 21');
     const empty = render({ status: "success", picks: [], shadow: true, top: [] });
-    expect(empty).toContain("No hay picks shadow para este partido.");
+    expect(empty).toContain("No hay picks en evaluación para este partido.");
     expect(empty).not.toContain('data-testid="match-picks"');
   });
 

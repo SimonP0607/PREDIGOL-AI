@@ -93,7 +93,7 @@
   },
   "reason": {
     "no_qualified_picks": "Hoy no hay suficientes selecciones que cumplan la regla.",
-    "no_shadow_picks": "No hay picks shadow en esta ventana.",
+    "no_shadow_picks": "No hay picks en evaluación en las próximas horas.",
     "no_value_now": "Con las cuotas de ahora, ningún pick tiene valor.",
     "none_recommended": "Ahora no recomendamos ninguno.",
     "no_picks_match_filters": "Ningún pick con estos filtros.",

@@ -78,7 +78,7 @@
     "shadowPreview": "Modo de evaluación: lo que todavía estamos midiendo. No es una recomendación.",
     "shadowPreviewShort": "MODO EVALUACIÓN",
     "shadowToggle": "Modo de evaluación (solo admin)",
-    "shadowToggleHelp": "Muestra los registros de evaluación, armados con picks de modelos que no han superado al mercado. Nunca es lo que ve un USER."
+    "shadowToggleHelp": "Muestra los picks que todavía estamos midiendo. Un lector nunca los ve."
   },
   "minute": "{minute}'",
   "minutesShort": "{count} min",

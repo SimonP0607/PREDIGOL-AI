@@ -104,7 +104,7 @@
       "all": "All of them right",
       "allHelp": "Being cautious with our forecast, and allowing for results of the same competition and day that tend to go together.",
       "pricesAt": "Odds read {when}.",
-      "shadow": "Preview with shadow picks (administration only): not a recommendation.",
+      "shadow": "With picks we are still measuring. Only you see it, and it is not a recommendation.",
       "why": {
         "title": "How we chose them",
         "funnel": "Of {passing} with value in those hours, {combinable} can be combined, in {matches} matches.",
