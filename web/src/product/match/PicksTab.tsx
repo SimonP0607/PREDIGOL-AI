@@ -299,7 +299,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
     </Block>
   );
   return (
-    <>
+    <div className="space-y-5">
       {cards}
       {told ? (
         <FullWhySection
@@ -311,7 +311,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
           started
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
