@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from fbi.api.contracts import push as contract
 from fbi.customer import push
 from fbi.messaging import push_texts as texts
 from fbi.messaging.clock import Locale
@@ -63,6 +64,13 @@ def test_the_plans_categories_and_limits() -> None:
     assert (push.QUIET_START.hour, push.QUIET_END.hour) == (22, 8)
     assert push.ALERT_MINUTES == (15, 30, 60) and push.ALERT_AHEAD.days == 7
     assert push.RETENTION.days == 90
+
+
+def test_every_category_reaches_the_page_with_its_switch() -> None:
+    """A category the API does not say has no switch in Perfil: from 28 to 30 Dec 2026 nobody could leave the notices of «La polla» (UX-593)."""
+    assert set(contract.PushCategories.model_fields) == set(push.CATEGORIES) == set(contract.PushCategoriesIn.model_fields)
+    every = {c: c != "pools" for c in push.CATEGORIES}
+    assert contract.PushCategories(**every).model_dump() == every
 
 
 KICKOFF = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)
