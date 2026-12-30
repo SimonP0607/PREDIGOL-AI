@@ -223,7 +223,7 @@ def test_without_the_owners_key_or_with_the_switch_off_nothing_is_offered_nor_su
     state = reader.get("/api/v1/me/push").json()
     assert state["available"] is True and len(push.b64url_decode(state["public_key"])) == 65
     assert (state["quiet_start"], state["quiet_end"], state["daily_cap"]) == ("22:00", "08:00", 3)
-    assert state["categories"] == {"result": True, "lineup": True, "digest": True, "picks": True, "pools": True, "account": True}, "all of them, until the reader leaves one"
+    assert state["categories"] == {"result": True, "goals": True, "lineup": True, "digest": True, "picks": True, "pools": True, "account": True}, "all of them, until the reader leaves one"
     monkeypatch.delenv(push.KEY_ENV)
     state = reader.get("/api/v1/me/push").json()
     assert (state["available"], state["public_key"]) == (False, None), "no key (P12): nothing offered"
@@ -282,9 +282,9 @@ def test_at_most_ten_live_browsers_the_oldest_gives_way(fresh: str) -> None:
 def test_categories_the_test_and_the_bell(fresh: str, world: World) -> None:
     reader = client(READER)
     r = reader.put("/api/v1/me/push/categories", json={"digest": False, "lineup": False})
-    assert r.json() == {"result": True, "lineup": False, "digest": False, "picks": True, "pools": True, "account": True}
+    assert r.json() == {"result": True, "goals": True, "lineup": False, "digest": False, "picks": True, "pools": True, "account": True}
     assert reader.put("/api/v1/me/push/categories", json={"lineup": True}).json()["lineup"] is True
-    left = {"result": True, "lineup": True, "digest": False, "picks": False, "pools": True, "account": True}
+    left = {"result": True, "goals": True, "lineup": True, "digest": False, "picks": False, "pools": True, "account": True}
     assert reader.put("/api/v1/me/push/categories", json={"picks": False}).json() == left == reader.get("/api/v1/me/push").json()["categories"]
     assert reader.put("/api/v1/me/push/categories", json={"result": False}).json()["picks"] is False, "leaving one says nothing of another"
     assert reader.put("/api/v1/me/push/categories", json={"picks": True}).json()["picks"] is True
