@@ -121,7 +121,8 @@ def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at:
     for m in marks.markets.items:
         for s in m.selections:
             line = Decimal(str(s.line))
-            mine = sorted(held.get((m.key, s.selection, line), ()), key=lambda q: (-q.odds, q.bookmaker_id))
+            # of the houses that pay the same, the one the match's own Mercados names (IA-649: «2,17 en Pinnacle» in the pick and «Dafabet · 2,17» beside it)
+            mine = sorted(held.get((m.key, s.selection, line), ()), key=lambda q: (-q.odds, q.bookmaker, q.bookmaker_id))
             if not mine:
                 continue
             top = mine[0]
