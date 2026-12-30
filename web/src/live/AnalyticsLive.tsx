@@ -4,7 +4,7 @@
  * migration. Every figure is a count or a mean over stored rows, computed by
  * the API at request time; a small sample is shown with its n and flagged.
  */
-import { t } from "./texts/analytics";
+import { t, translateOr } from "./texts/analytics";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel } from "@/components/primitives/Panel";
@@ -141,7 +141,7 @@ function CompetitionsTab() {
                   <TH align="right">{t("analytics.common.away")}</TH>
                   <TH align="right">{t("analytics.competitions.goals")}</TH>
                   <TH align="right">{t("analytics.competitions.homeEdge")}</TH>
-                  <TH align="right">BTTS</TH>
+                  <TH align="right">{t("admin.metric.btts")}</TH>
                   <TH align="right">{t("analytics.competitions.over25")}</TH>
                   <TH align="right">{t("analytics.competitions.stats")}</TH>
                   <TH align="right">{t("analytics.competitions.odds")}</TH>
@@ -506,7 +506,7 @@ function ModelsTab() {
                 <THead>
                   <TH>{t("analytics.models.experiment")}</TH>
                   <TH>{t("analytics.common.status")}</TH>
-                  <TH align="right">Log loss</TH>
+                  <TH align="right">{t("admin.metric.logLoss")}</TH>
                   <TH align="right">{t("analytics.models.vsMarket")}</TH>
                   <TH>{t("analytics.models.verdict")}</TH>
                   <TH>{t("analytics.models.gate")}</TH>
@@ -527,7 +527,7 @@ function ModelsTab() {
                       </TD>
                       <TD>
                         <StatusBadge tone={STATUS_TONE[e.research_status]}>
-                          {e.research_status}
+                          {t(`analytics.models.status.${e.research_status}`)}
                         </StatusBadge>
                         {e.reproduced_by !== null ? (
                           <div className="mt-1 text-caption text-positive">
@@ -563,7 +563,11 @@ function ModelsTab() {
                                   : "text-caption text-negative"
                               }
                             >
-                              {g.passed ? "✓" : "✗"} {g.name.replaceAll("_", " ")}
+                              {g.passed ? "✓" : "✗"}{" "}
+                              {translateOr(
+                                `analytics.models.gates.${g.name}`,
+                                g.name.replaceAll("_", " "),
+                              )}
                             </li>
                           ))}
                         </ul>

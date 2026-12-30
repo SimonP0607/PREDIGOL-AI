@@ -387,7 +387,7 @@ describe("what to look at", () => {
       "Partes de esta página que no se pudieron calcular: 1",
       "Pases en los que la investigación v2 falló: 2",
       "Pases en los que la investigación v2 se cortó (presupuesto o caída de la búsqueda): 1",
-      "Se pidió «on», pero la puerta no ha pasado: v2 sigue corriendo en shadow, junto a v1",
+      "Se pidió ponerla en uso, pero no ha pasado la prueba: v2 sigue en prueba, junto a v1",
       "Afirmaciones leídas de páginas que sonaban a una orden para un modelo: 3",
       "Páginas marcadas porque parecían una instrucción: 2",
       "Filas de la caché de entidades que este código no sabe leer: 4",
@@ -433,7 +433,7 @@ describe("the switch", () => {
     expect(html).toContain("En vigor shadow");
     expect(html).toContain("Ocultas: solo se miden");
     expect(html).toContain("Nunca se registró");
-    expect(html).toContain("Shadow: v2 corre junto a v1 y nadie lee lo suyo");
+    expect(html).toContain("En prueba: v2 corre junto a v1 y nadie lee lo suyo");
   });
 
   test("the reason the server gives is shown as it wrote it", () => {
@@ -469,7 +469,7 @@ describe("the switch", () => {
         switch: switchOf({ asked: "on", mode: "shadow", gate_passed: false, gate_at: GATE_AT }),
       }),
     );
-    expect(html).toContain("Pedida «on» y retenida como shadow: la puerta no ha pasado");
+    expect(html).toContain("Se pidió ponerla en uso y sigue en prueba: no ha pasado");
     expect(html).toContain(`No pasó el ${bogotaDateTime(GATE_AT)}`);
   });
 
@@ -485,19 +485,19 @@ describe("the switch", () => {
         }),
       }),
     );
-    expect(html).toContain("Veredictos registrados de la puerta");
+    expect(html).toContain("Veredictos registrados de la prueba");
     expect(html).toContain("Pasó");
     expect(html).toContain("No pasó");
     expect(html).toContain("ia_research_gate");
     expect(html).toContain("ia-p02");
     expect(html).toContain("0123456789ab");
     expect(html).not.toContain("0123456789abc");
-    expect(html).not.toContain("La puerta nunca se registró");
+    expect(html).not.toContain("La prueba nunca se registró");
   });
 
   test("with no verdict recorded it says who gives one", () => {
     const html = render(quiet());
-    expect(html).toContain("La puerta nunca se registró");
+    expect(html).toContain("La prueba nunca se registró");
     expect(html).toContain("La evalúa Intelligence");
     expect(html).not.toContain("python -m");
   });
@@ -508,8 +508,8 @@ describe("the switch", () => {
 describe("the gate", () => {
   test("while it cannot be judged it says so in its own words, with the days it has and the ones it lacks", () => {
     const html = render(quiet());
-    expect(html).toContain("Puerta de la investigación v2");
-    expect(html).toContain("PENDIENTE POR TIEMPO REAL");
+    expect(html).toContain("La prueba de la investigación v2");
+    expect(html).toContain("Faltan días");
     expect(html).toContain("1 de 7");
     expect(html).toContain("Lo que falta");
     expect(html).toContain("1 de 7 días completos con research v2 en sombra");
@@ -526,7 +526,7 @@ describe("the gate", () => {
   test("what the days gone show is told as no evidence, and the percentages are written in Spanish", () => {
     const html = render(quiet());
     expect(html).toContain("Lo que muestran los días transcurridos");
-    expect(html).toContain("No es evidencia de la puerta");
+    expect(html).toContain("Todavía no decide nada");
     expect(html).toContain("Búsquedas ahorradas 40,0 %");
     expect(html).toContain("Cobertura de v1 96,7 %");
     expect(html).toContain("Cobertura de quién puede jugar 90,0 %");
@@ -536,19 +536,19 @@ describe("the gate", () => {
   test("it says the page only reads and who records the gate", () => {
     const html = render(quiet());
     expect(html).toContain("Esta página solo lee");
-    expect(html).toContain("solo queda registrado un veredicto, PASA o NO PASA");
+    expect(html).toContain("solo queda registrado un veredicto, pasa o no pasa");
   });
 
   test("judged and passed: seven checks in the order the gate judges them, each in the reader's words with the gate's own title beneath", () => {
     const html = render(overview({ gate: { status: "ok", data: judged(), reason: null } }));
-    expect(html).toContain("PASA");
+    expect(html).toContain("Pasa");
     expect(html).not.toContain("Lo que falta");
     const order = [
-      "Siete días completos con v2 en shadow",
+      "Siete días completos con v2 en prueba",
       "Menos búsquedas que v1",
       "Cobertura de las evidencias de v1 (≥ 95 %)",
       "Cobertura de quién puede jugar (≥ 95 %)",
-      "En shadow nada cita a v2",
+      "Mientras está en prueba, nada cita a v2",
       "Auditoría nocturna «evidence_known» sin violaciones",
       "Muestra suficiente de partidos y hechos",
     ].map((line) => html.indexOf(line));
@@ -571,7 +571,7 @@ describe("the gate", () => {
       gate: { status: "ok", data: judged({}, ["coverage"]), reason: null },
     });
     const html = render(o);
-    expect(html).toContain("NO PASA");
+    expect(html).toContain("No pasa");
     expect(html).toContain("Consecuencia");
     expect(html).toContain("se revierte el interruptor que falle: FBI_AI_RESEARCH_V2 vuelve a off");
     expect(raw(o)).toContain('data-testid="topics-gate-consequence"');
@@ -626,7 +626,7 @@ describe("the gate", () => {
 
   test("a gate section with no data at all says there is no evaluation to show", () => {
     const html = render(overview({ gate: { status: "ok", data: null, reason: null } }));
-    expect(html).toContain("Esta página no tiene una evaluación de la puerta que mostrar");
+    expect(html).toContain("Todavía no hay una evaluación que mostrar");
   });
 });
 
@@ -637,7 +637,7 @@ describe("research v1 against v2", () => {
     const html = render(quiet());
     expect(html).toContain("Investigación v1 frente a v2");
     expect(html).toContain("Pases comparados 8");
-    expect(html).toContain("9 en shadow · 1 con fallo de v2 · 0 cortados");
+    expect(html).toContain("9 en prueba · 1 con fallo de v2 · 0 cortados");
     expect(html).toContain("Del ");
   });
 
@@ -736,7 +736,7 @@ describe("research v1 against v2", () => {
     );
     expect(html).toContain("No se pudo calcular la comparación entre v1 y v2");
     expect(html).not.toContain("ValueError");
-    expect(html).toContain("Puerta de la investigación v2");
+    expect(html).toContain("La prueba de la investigación v2");
     expect(html).toContain("Día a día del ciclo");
   });
 });

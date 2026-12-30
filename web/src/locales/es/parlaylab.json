@@ -1,7 +1,7 @@
 {
   "title": "Parlays",
   "description": "El laboratorio de combinaciones de Inteligencia: cuántas se registran cada día, cómo se liquidan y qué tan bien calibrada está su probabilidad conjunta.",
-  "internal": "Laboratorio interno y en sombra: no se publica ni se aconseja nada, no hay dinero de por medio y el retorno es hipotético por unidad nominal.",
+  "internal": "Laboratorio interno y en prueba: no se publica ni se aconseja nada, no hay dinero de por medio y el retorno es hipotético por unidad nominal.",
   "forbidden": "Solo el dueño puede ver el laboratorio.",
   "tabs": {
     "label": "Vistas del laboratorio",
@@ -20,7 +20,7 @@
   },
   "mode": {
     "off": "Apagado",
-    "shadow": "En sombra",
+    "shadow": "En prueba",
     "on": "Encendido",
     "unknown": "Sin estado"
   },
@@ -166,7 +166,7 @@
     "id": "Combinación",
     "legs": "Sel.",
     "odds": "Cuota",
-    "ev": "EV",
+    "ev": "Valor esperado",
     "result": "Resultado",
     "known": "Registrada",
     "kind": "Tipo",

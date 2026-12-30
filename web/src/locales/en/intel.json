@@ -469,6 +469,11 @@
         "replace_gain": "Minimum gain to replace the champion (log loss)",
         "refit_every_days": "Refit every (days)"
       }
+    },
+    "roles": {
+      "CHAMPION": "Champion",
+      "CHALLENGER": "Challenger",
+      "RETIRED": "Retired"
     }
   },
   "memory": {

@@ -4,7 +4,7 @@
     "no": "no"
   },
   "picks": {
-    "banner": "La publicación está desactivada mediante una restricción de la base de datos. Todo pick de esta página es un resultado de investigación en shadow, no un consejo, y ningún modelo ha calificado todavía: para calificar, la versión exacta del modelo debe haber batido al mercado sin el margen de las casas en su propio backtest.",
+    "banner": "La publicación está desactivada desde la base de datos. Todo pick de esta página está en evaluación, no es un consejo, y ningún modelo ha calificado todavía: para calificar, esa misma versión del modelo tiene que haber superado al mercado, sin el margen de las casas, en su propia prueba con partidos pasados.",
     "lifecycle": {
       "candidates": {
         "label": "Candidatos",
@@ -15,19 +15,19 @@
         "hint": "no cumplieron la regla, con el motivo"
       },
       "shadow": {
-        "label": "Shadow",
+        "label": "En evaluación",
         "hint": "seleccionados, no calificados"
       },
       "qualified": {
         "label": "Calificados",
-        "hint": "el modelo batió al mercado en su backtest"
+        "hint": "el modelo superó al mercado en su prueba con partidos pasados"
       },
       "published": {
         "label": "Publicados",
-        "hint": "desactivado en el esquema"
+        "hint": "desactivado en la base de datos"
       },
       "settled": {
-        "label": "Liquidados",
+        "label": "Con resultado",
         "hint": "según el marcador a los 90 minutos"
       }
     },
@@ -37,7 +37,7 @@
       "version": "Versión",
       "markets": "Mercados",
       "oddsRange": "Rango de cuotas",
-      "minEv": "VE mínimo",
+      "minEv": "Valor esperado mínimo",
       "minEdge": "Ventaja mínima de probabilidad",
       "stakeValue": "fijo, 1 unidad (Kelly solo informativo)",
       "rejections": "Por qué se rechazaron los precios"
@@ -55,15 +55,15 @@
       "modelP": "p modelo",
       "marketP": "p mercado",
       "edge": "Ventaja",
-      "ev": "VE",
+      "ev": "Valor esperado",
       "status": "Estado",
       "result": "Resultado",
       "evaluated": "Evaluado",
       "decision": "Decisión"
     },
     "shadow": {
-      "title": "Picks shadow",
-      "subtitle": "Un clic en un pick muestra su linaje"
+      "title": "Picks en evaluación",
+      "subtitle": "Toca un pick para ver de dónde salió"
     },
     "candidates": {
       "title": "Candidatos recientes",
@@ -76,7 +76,7 @@
       "modelVersion": "Versión del modelo",
       "prediction": "Predicción",
       "dataCutoff": "Corte de datos",
-      "inputHash": "Hash de entrada",
+      "inputHash": "Huella de la entrada",
       "calibrated": "Calibrado",
       "uncalibrated": "no (probabilidad propia del modelo)",
       "interval": "Intervalo (90%)",
@@ -88,17 +88,17 @@
       "consensus": "Consenso",
       "fairOdds": "Cuota justa del modelo",
       "priceEdge": "Ventaja de precio",
-      "evLowerBound": "VE en el límite inferior",
-      "decision": "Decisión y liquidación",
+      "evLowerBound": "Valor esperado en el límite inferior",
+      "decision": "Decisión y resultado",
       "rule": "Regla",
       "code": "Código",
       "kelly": "Kelly (solo informativo)",
       "qualified": "Calificado",
       "result": "Resultado",
-      "basis": "Base de liquidación",
+      "basis": "Con qué se decidió el resultado",
       "needsReview": "Requiere revisión: {reason}",
       "history": "Historial",
-      "resettled": "Liquidado de nuevo ({reason})"
+      "resettled": "Resultado corregido ({reason})"
     },
     "rejection": {
       "oddsOutside": "cuota fuera de [{a}, {b}]",
@@ -106,47 +106,47 @@
       "edgeBelow": "ventaja de probabilidad por debajo de {a}"
     },
     "settlement": {
-      "title": "Liquidación: cuánto esperó cada partido",
-      "subtitle": "Desde que vimos el final hasta que sus picks quedaron liquidados (primera liquidación de cada partido, últimos 7 días). La hora exacta del final no se publica: está entre el último estado en juego y el primero terminado.",
-      "matches": "Partidos liquidados",
+      "title": "Cuánto esperó cada partido para tener resultado",
+      "subtitle": "Desde que vimos el final hasta que sus picks tuvieron resultado (la primera vez de cada partido, últimos 7 días). La hora exacta del final no se publica: está entre el último estado en juego y el primero terminado.",
+      "matches": "Partidos con resultado",
       "median": "Espera mediana",
       "mean": "Espera media",
-      "p90": "Espera p90",
+      "p90": "Espera de 9 de cada 10",
       "waiting": "Terminados con apuestas abiertas",
       "match": "Partido",
       "status": "Estado",
       "ended": "Terminó",
       "open": "Abiertas",
       "reason": "Por qué espera",
-      "noReason": "Debería liquidarse en el próximo minuto",
+      "noReason": "Debería tener resultado en el próximo minuto",
       "lastInPlay": "Último en juego",
       "observed": "Visto terminado",
-      "settled": "Liquidado",
+      "settled": "Con resultado",
       "delay": "Espera",
       "path": "Quién",
       "records": "Picks / registros",
-      "empty": "Todavía no hay liquidaciones registradas.",
+      "empty": "Todavía no hay ninguno.",
       "paths": {
         "live_follow": "Seguimiento en vivo",
         "results_repair": "Reparación de resultados",
-        "pipeline": "Pasada del pipeline"
+        "pipeline": "Pasada completa"
       }
     },
     "funnel": {
       "title": "Embudo de selección (próximas 24 h)",
       "subtitle": "La regla de los picks del día paso a paso: dónde se queda cada candidato y por qué. Nunca se rellena.",
       "source": "Origen",
-      "evaluation": "Evaluación (sombra)",
+      "evaluation": "En evaluación",
       "qualified": "Calificados",
       "rule": "Regla {rule} · riesgo {risk} (cuota ≤ {max}) · contexto {context} · IA {mode}{enforced}",
       "enforced": ", aplicada",
       "counts": "{candidates} picks leídos · {selections} selecciones distintas",
-      "inSet": "Ya en el set del día",
+      "inSet": "Ya entre los picks del día",
       "entered": "Entran",
       "passed": "Pasan",
       "stopped": "Se quedan",
       "chosen": "Entraría ahora",
-      "chosenNone": "Nada nuevo entraría ahora: o el set del día está completo o nada más pasa todos los pasos.",
+      "chosenNone": "Nada nuevo entraría ahora: o los picks del día están completos o nada más pasa todos los pasos.",
       "near": "Lo que casi entra, y por qué no",
       "nearNone": "Ninguna selección con valor se quedó en los últimos pasos.",
       "evidence": "Evidencia",
@@ -202,7 +202,7 @@
       "web": "noticias buscadas",
       "noWeb": "sin búsqueda de noticias",
       "dayReady": "Día leído por PrediGol Intelligence: {days}",
-      "dayNotReady": "PrediGol Intelligence aún no termina la primera pasada del día (desde las 00:05 de Bogotá, a más tardar a las 06:00): el set de hoy espera."
+      "dayNotReady": "PrediGol Intelligence aún no termina la primera pasada del día (desde las 00:05 de Bogotá, a más tardar a las 06:00): los picks de hoy esperan."
     },
     "decisionState": {
       "selected": "seleccionado",

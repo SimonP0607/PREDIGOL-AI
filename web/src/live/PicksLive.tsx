@@ -149,7 +149,7 @@ export function PicksLive() {
               label={t("ops.picks.rule.minEdge")}
               value={`${localFixed(Number(d.rule["min_probability_edge"]) * 100, 0)} pp`}
             />
-            <KeyValue label="Stake" value={t("ops.picks.rule.stakeValue")} />
+            <KeyValue label={t("admin.metric.stake")} value={t("ops.picks.rule.stakeValue")} />
           </div>
           {Object.keys(d.rejection_reasons).length ? (
             <div className="mt-3">
@@ -388,7 +388,7 @@ function PickLineage({ p }: { p: PickRow }) {
         <KeyValue label={t("ops.picks.lineage.bookmaker")} value={p.bookmaker} />
         <KeyValue label={t("ops.picks.lineage.odds")} value={dec(p.market_odds)} />
         <KeyValue label={t("ops.picks.lineage.captured")} value={utcDateTime(p.odds_captured_at)} />
-        <KeyValue label="Payload" value={shortHash(p.odds_payload_hash)} />
+        <KeyValue label={t("admin.metric.payload")} value={shortHash(p.odds_payload_hash)} />
         <KeyValue
           label={t("ops.picks.lineage.consensus")}
           value={`${p.consensus_method ?? "—"} · ${utcDateTime(p.consensus_as_of)}`}
@@ -406,7 +406,10 @@ function PickLineage({ p }: { p: PickRow }) {
         </div>
         <KeyValue label={t("ops.picks.lineage.rule")} value={p.decision_rule_version} />
         <KeyValue label={t("ops.picks.lineage.code")} value={shortHash(p.code_version)} />
-        <KeyValue label="Stake" value={`${dec(p.stake_units)} u · ${p.stake_policy}`} />
+        <KeyValue
+          label={t("admin.metric.stake")}
+          value={`${dec(p.stake_units)} u · ${p.stake_policy}`}
+        />
         <KeyValue label={t("ops.picks.lineage.kelly")} value={decPct(p.kelly_fraction)} />
         <KeyValue
           label={t("ops.picks.lineage.qualified")}

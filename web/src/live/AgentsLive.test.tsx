@@ -268,8 +268,8 @@ describe("what to look at", () => {
       "Violaciones de la auditoría de fugas: 2",
       "Agentes cuyo código no es el registrado: 1",
       "Hallazgos del registro frente al código: 1",
-      "Slices que no caben en su tope en algún estado: 1",
-      "El último ciclo del job de estados terminó a medias",
+      "Partes que no caben en su tope en algún estado: 1",
+      "La última vuelta de la tarea de estados terminó a medias",
       "La tarea de estados está apagada",
     ].map((line) => html.indexOf(line));
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -460,7 +460,7 @@ describe("the states of the matches", () => {
   test("the figures of the window: states, matches, what blocks, how long it took, how the job fared", () => {
     const html = h();
     expect(html).toContain("Estados de partido");
-    expect(html).toContain("Lo que escribió el job de estados en los últimos 7 días");
+    expect(html).toContain("Lo que escribió la tarea de estados en los últimos 7 días");
     expect(html).toContain("Estados escritos 40");
     expect(html).toContain("Partidos 20");
     expect(html).toContain("Con algo que bloquea a un agente 3");
@@ -477,7 +477,7 @@ describe("the states of the matches", () => {
 
   test("the last run of the job: when, how it ended and what it counted", () => {
     const html = h();
-    expect(html).toContain("Último ciclo del job");
+    expect(html).toContain("Última vuelta de la tarea");
     expect(html).toContain("parcial");
     expect(html).toContain("Pases por armar 5");
     expect(html).toContain("Armados 3");
@@ -485,7 +485,7 @@ describe("the states of the matches", () => {
   });
 
   test("a job that has not run says so", () => {
-    expect(render(quiet())).toContain("El job todavía no ha corrido en esta ventana.");
+    expect(render(quiet())).toContain("La tarea todavía no ha corrido en estos días.");
   });
 
   test("the states by pass come in the order of the day, whatever order the server sent", () => {
@@ -522,7 +522,7 @@ describe("the states of the matches", () => {
       build_ms: { p50: null, p95: null, max: null },
     };
     const html = render(o);
-    expect(html).toContain("Todavía no hay estados en la ventana");
+    expect(html).toContain("Todavía no hay estados en estos días");
     expect(html).toContain("Sin estados en la ventana.");
     expect(html).not.toContain("Estados por pase");
   });
@@ -623,7 +623,7 @@ describe("the audit", () => {
     expect(html).toContain("Sin auditar");
     expect(html).toContain("Limpia");
     expect(html).toContain("Con violaciones");
-    expect(html).toContain("Cada slice sabía solo lo de su momento");
+    expect(html).toContain("Cada parte sabía solo lo de su momento");
   });
 
   test("the days with violations show what was found", () => {
@@ -843,7 +843,7 @@ describe("the state of a match for the agents", () => {
       tasks: [],
       runs: [],
     });
-    expect(html).toContain("Este partido todavía no tiene estado vivo");
+    expect(html).toContain("Este partido todavía no tiene estado:");
     expect(html).not.toContain("Estado vivo");
     expect(html).not.toContain("Estados por los que pasó el partido");
   });

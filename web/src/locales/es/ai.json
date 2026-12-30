@@ -14,7 +14,7 @@
       "RUNNING": "En curso",
       "DONE": "Hecha",
       "INVESTIGATING": "Investigando",
-      "SHADOW": "En shadow",
+      "SHADOW": "En prueba",
       "PROMOTED": "Promovida",
       "ARCHIVED": "Archivada"
     },
@@ -51,20 +51,20 @@
     "counts": "{proposed} por decidir · {decided} decididas",
     "today": {
       "title": "Qué es esto hoy",
-      "body": "Cada 30 minutos la capa de decisión arma el paquete de contexto de cada partido próximo (con la fuente de cada dato), revisa las selecciones que pasan el filtro de valor y guarda un análisis por partido. Cada día, tras los resultados, escribe post-mortems y memoria, y propone hipótesis solo con evidencia suficiente.",
-      "never": "Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo. Mientras la puerta shadow de la IA no se supere (y tú no actives el modo enforce), sus revisiones no filtran nada de lo que ven los usuarios."
+      "body": "Cada 30 minutos PrediGol reúne lo que sabe de cada partido próximo (con la fuente de cada dato), revisa las selecciones que pasan el filtro de valor y guarda un análisis por partido. Cada día, con los resultados, escribe los repasos y la memoria, y solo propone una hipótesis si tiene pruebas suficientes.",
+      "never": "Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo. Mientras la IA no pase su prueba (y tú no le des el paso), sus revisiones no filtran nada de lo que ven los lectores."
     },
     "frozen": "Investigación congelada: {reason}. Ninguna ejecución guarda un modelo hasta que la descongeles tú.",
     "dueWhenUnfrozen": "Al descongelarla, la investigación semanal correría porque {reason}.",
     "noneRecorded": "ninguna registrada",
     "dueReasons": {
       "no_run": "no hay ninguna ejecución de investigación V2 guardada",
-      "new_dataset": "hay una versión de datos MODEL_READY nueva ({before} → {after})",
+      "new_dataset": "hay una versión de los datos nueva y lista para los modelos ({before} → {after})",
       "unknown_model_code": "la última ejecución ({commit}) es anterior a la huella del código de modelos: no se sabe qué código de modelos usó (ahora {now})",
       "model_code_changed": "cambió el código de los modelos ({before} → {after})",
       "four_weeks": "la última ejecución tiene cuatro semanas"
     },
-    "noAuto": "Nada cambia un modelo ni una regla automáticamente: cada propuesta necesita un experimento, backtesting, shadow y tu aprobación.",
+    "noAuto": "Nada cambia un modelo ni una regla por sí solo: cada propuesta necesita un experimento, la prueba con partidos pasados, un tiempo en prueba y tu aprobación.",
     "dashboard": {
       "title": "El día en PrediGol AI",
       "subtitle": "Lo que la capa de decisión hizo este día (hora de Bogotá), también sobre partidos de los días siguientes. «Con mercado» son los partidos del día con cuotas cuando se abrió el día.",
@@ -82,7 +82,7 @@
         "rejected": "Rechazados",
         "abstained": "Sin juicio",
         "llm_reviews": "Revisiones con modelo",
-        "postmortems": "Post-mortems",
+        "postmortems": "Repasos",
         "hypotheses": "Hipótesis nuevas",
         "with_market": "Con mercado",
         "searches": "Búsquedas",
@@ -92,7 +92,7 @@
         "deep_reviews": "Revisiones profundas"
       },
       "cost": "Costo IA del día",
-      "gate": "Puerta shadow de la IA:",
+      "gate": "La prueba de la IA:",
       "gateHelp": "mientras no pase, las revisiones se registran pero no filtran nada para los usuarios.",
       "more": "Además"
     },
@@ -110,7 +110,7 @@
         "loss": "perdió"
       }
     },
-    "hypothesesHelp": "Una hipótesis nunca cambia producción: se investiga, se prueba en backtest y shadow, y solo tú la promueves.",
+    "hypothesesHelp": "Una hipótesis nunca cambia lo que ve un lector: se investiga, se prueba con partidos pasados y después con los nuevos, y solo tú la apruebas.",
     "groups": {
       "pending": "Por decidir",
       "promotable": "Lista para promover",
@@ -123,7 +123,7 @@
       "approve_experiment": "Aprobar experimento"
     },
     "promote": {
-      "help": "La puerta del experimento se superó. Promover registra tu decisión; el cambio sale después como su propia versión. Escribe {word} para confirmar.",
+      "help": "El experimento pasó su prueba. Aprobarlo registra tu decisión; el cambio sale después como su propia versión. Escribe {word} para confirmar.",
       "type": "Escribe {word}",
       "button": "Promover"
     },
@@ -131,10 +131,10 @@
     "outcome": "Resultado del experimento: {verdict}",
     "target": {
       "models": "Modelos",
-      "backtesting": "Backtesting",
+      "backtesting": "Pruebas con partidos pasados",
       "analytics": "Analítica",
-      "features": "Features",
-      "rankings": "Rankings",
+      "features": "Variables",
+      "rankings": "Fuerza de los equipos",
       "pick_engine": "Motor de picks",
       "decision_rules": "Reglas de decisión",
       "data": "Datos",
@@ -142,14 +142,14 @@
       "other": "Otro"
     },
     "loop": {
-      "s1": "OBSERVAR: un resultado (investigación V2, auditoría diaria, evaluación prospectiva, post-mortem de un partido).",
+      "s1": "OBSERVAR: un resultado (la investigación, la auditoría diaria, la evaluación de lo que viene o el repaso de un partido).",
       "s2": "MEMORIA: se guarda con su evidencia, sus fuentes y la versión que lo produjo.",
       "s3": "HIPÓTESIS: si la evidencia apunta a algo, el sistema, la IA o tú proponen una hipótesis.",
-      "s4": "ADMIN: solo tú la rechazas, pides investigarla o apruebas un experimento. Nada de eso cambia una regla.",
-      "s5": "EXPERIMENTO y BACKTEST: corre en investigación y se juzga con la misma puerta que cualquier modelo.",
-      "s6": "SHADOW y MERCADO: lo que supera su backtest se sigue en sombra frente al mercado antes de mostrarse.",
-      "s7": "EVALUACIÓN: el resultado se juzga contra su puerta y queda con la hipótesis.",
-      "s8": "PROMOCIÓN: nada llega a usuarios sin puerta superada Y tu promoción explícita. La IA nunca promueve."
+      "s4": "TÚ: solo tú la rechazas, pides investigarla o apruebas un experimento. Nada de eso cambia una regla.",
+      "s5": "EXPERIMENTO: corre en investigación, con partidos pasados, y se juzga con la misma vara que cualquier modelo.",
+      "s6": "EN PRUEBA: lo que la supera se sigue con partidos nuevos, al lado del mercado, antes de mostrarse.",
+      "s7": "EVALUACIÓN: el resultado se juzga contra su prueba y queda con la hipótesis.",
+      "s8": "PROMOCIÓN: nada llega a los lectores sin pasar la prueba Y sin tu aprobación. La IA nunca promueve."
     },
     "learned": {
       "title": "Qué aprendió PrediGol hoy",
@@ -196,8 +196,8 @@
         "title": "Anteriores al registro · {count}",
         "help": "Existían antes de que empezara el registro: se listan y no cuentan, porque el pasado no se puede decidir después."
       },
-      "legacy": "Versiones por commit (antes del 5 de octubre de 2026)",
-      "legacyHelp": "Hasta esa fecha una versión se identificaba por el commit del repositorio y no por el código de los modelos.",
+      "legacy": "Versiones de antes del 5 de octubre de 2026",
+      "legacyHelp": "Hasta esa fecha una versión era cada cambio de código, y no el código de los modelos.",
       "running": "Corre ahora",
       "recent": "Usado en los últimos 2 días",
       "appeared": "Apareció {when}",
@@ -252,8 +252,8 @@
   "layer": {
     "mode": {
       "off": "apagada",
-      "shadow": "evaluación (shadow)",
-      "enforce": "aplicación (enforce)"
+      "shadow": "en prueba",
+      "enforce": "en uso"
     },
     "modeLabel": "Modo",
     "enforcement": "Filtra lo que ven los usuarios",
@@ -262,9 +262,9 @@
     "enforcementReason": {
       "mode_off": "La capa está apagada.",
       "mode_shadow": "Modo evaluación: registra y no filtra.",
-      "no_shadow_report": "Modo enforce pedido, pero aún no hay evaluación shadow.",
-      "shadow_gate_not_passed": "Modo enforce pedido, pero la puerta shadow no se ha superado.",
-      "enforced": "Modo enforce con la puerta superada."
+      "no_shadow_report": "Se pidió ponerla en uso, pero todavía no hay evaluación.",
+      "shadow_gate_not_passed": "Se pidió ponerla en uso, pero no ha pasado la prueba.",
+      "enforced": "En uso, con la prueba superada."
     },
     "noModel": "Ningún modelo de lenguaje configurado: trabaja solo el revisor de reglas (sin costo). Falta: {missing}.",
     "notConfigured": "sin configurar",
@@ -283,7 +283,7 @@
     "cycle": {
       "analysis": "Último análisis",
       "learning": "Último aprendizaje",
-      "postmortem": "Último post-mortem",
+      "postmortem": "Último repaso",
       "evaluation": "Última evaluación",
       "package": "Últimos estados de partido"
     },
@@ -317,9 +317,9 @@
       "combined": "Combinada",
       "rules": "Reglas",
       "llm": "Modelo de lenguaje",
-      "ma-v1": "Multiagente (sombra)",
-      "ma-v1-h": "Multiagente + Council rápido (sombra)",
-      "cs-v1": "Council solo (sombra)"
+      "ma-v1": "Varios agentes (en prueba)",
+      "ma-v1-h": "Varios agentes y segunda opinión rápida (en prueba)",
+      "cs-v1": "Solo la segunda opinión (en prueba)"
     },
     "decision": {
       "APPROVE": "Aprobar",
@@ -344,7 +344,7 @@
       "decision": "Decisión",
       "reason": "Razón",
       "detail": "Revisión #{id}",
-      "shadowNote": "Motor en sombra: sus revisiones se guardan para evaluarlo y nunca llegan a la capa de decisión ni a los usuarios."
+      "shadowNote": "Motor en prueba: sus revisiones se guardan para evaluarlo y nunca llegan a la decisión ni a los lectores."
     },
     "claimType": {
       "DATA": "Dato",
@@ -363,7 +363,7 @@
     "audit": {
       "engines": "Motores combinados",
       "packet": "Paquete leído",
-      "hash": "Hash",
+      "hash": "Huella",
       "asOf": "Datos hasta",
       "tokens": "Tokens aprox.",
       "missing": "Bloques faltantes",
@@ -376,7 +376,7 @@
       "cached": "Caché",
       "cost": "Costo",
       "evidence": "Evidencias citadas",
-      "inputHash": "Hash de entrada"
+      "inputHash": "Huella de la entrada"
     },
     "evidence": {
       "empty": "Sin evidencias en los últimos días.",
@@ -456,12 +456,12 @@
       "alta_calidad": "Alta calidad"
     },
     "shadow": {
-      "empty": "Aún no hay evaluación shadow: se calcula cada día con los partidos terminados.",
+      "empty": "Aún no hay evaluación: se calcula cada día con los partidos terminados.",
       "help": "Modelo solo frente a modelo + IA (sin lo rechazado) y frente al mercado. La IA solo podrá filtrar si lo que rechaza rinde peor de forma significativa, sin perder valor al cierre ni calibración.",
       "window": "Ventana {from} → {to}",
       "armLabel": "Grupo",
       "hit": "Acierto",
-      "logloss": "Log loss modelo / mercado",
+      "logloss": "Error del pronóstico, modelo / mercado",
       "drawdown": "Drawdown",
       "arm": {
         "model": "Modelo solo",
@@ -476,7 +476,7 @@
         "days": "Días",
         "rejected": "Rechazos",
         "rejection_quality": "Calidad del rechazo",
-        "clv": "CLV",
+        "clv": "Frente al cierre",
         "calibration": "Calibración"
       }
     },
@@ -502,7 +502,7 @@
       "team_pattern": "Patrón de equipo",
       "player_pattern": "Patrón de jugador",
       "review_quality": "Calidad de revisión",
-      "pick_postmortem": "Post-mortem de selección"
+      "pick_postmortem": "Repaso de una selección"
     },
     "budgetCard": {
       "title": "Presupuesto de IA",
@@ -562,7 +562,7 @@
     },
     "compare": {
       "title": "Comparación experimental",
-      "subtitle": "Las mismas selecciones liquidadas, cuatro formas de decidir.",
+      "subtitle": "Las mismas selecciones terminadas, cuatro formas de decidir.",
       "arm": {
         "model": "Modelo solo",
         "model_rules": "Modelo + reglas",
@@ -571,27 +571,27 @@
       },
       "cols": {
         "n": "n",
-        "logloss": "Log loss",
+        "logloss": "Error",
         "brier": "Brier",
-        "ece": "Calibración (ECE)",
-        "roi": "ROI",
-        "clv": "CLV",
-        "ev": "VE observado"
+        "ece": "Calibración",
+        "roi": "Rentabilidad",
+        "clv": "Frente al cierre",
+        "ev": "Valor esperado"
       },
       "units": "{n} u",
-      "gate": "Puerta",
+      "gate": "Prueba",
       "sample": "Muestra: {selections} selecciones · {days} días · {rejected} rechazadas",
-      "marketNote": "El mercado no apuesta: no tiene ROI, CLV ni VE; es la referencia de log loss, Brier y calibración.",
-      "evNote": "VE observado: el valor esperado de las cuotas tomadas con la probabilidad del mercado.",
-      "clvNote": "CLV: la cuota tomada frente a la probabilidad justa del cierre, sin margen (la misma medida de Inteligencia).",
-      "empty": "Aún no hay evaluación shadow con la que comparar."
+      "marketNote": "El mercado no apuesta: no tiene rentabilidad, cierre ni valor esperado; es la referencia para el error y la calibración.",
+      "evNote": "Valor esperado: el de las cuotas tomadas, con la probabilidad del mercado.",
+      "clvNote": "Frente al cierre: la cuota tomada, comparada con la probabilidad justa del cierre, sin margen (la misma medida de Inteligencia).",
+      "empty": "Aún no hay evaluación con la que comparar."
     },
     "userAi": {
       "title": "IA de lectores (narrativa)",
       "subtitle": "Presupuesto propio, aparte del de PrediGol Intelligence",
       "mode": {
         "off": "Apagada",
-        "shadow": "En sombra",
+        "shadow": "En prueba",
         "on": "Encendida"
       },
       "modeHelp": {
@@ -614,10 +614,10 @@
     },
     "envelopes": {
       "title": "Las tres bolsas de gasto",
-      "subtitle": "La IA de producción, la IA del LAB y las búsquedas web se miden por separado, cada una contra la suya; la IA en total no pasa del tope conjunto.",
+      "subtitle": "La IA de producción, la del laboratorio y las búsquedas web se miden por separado, cada una contra la suya; la IA en total no pasa del tope conjunto.",
       "empty": "El servidor aún no envía las bolsas (versión anterior, o no pudo calcularlas).",
       "production": "IA · producción",
-      "lab": "IA · LAB (experimentos)",
+      "lab": "IA · laboratorio (experimentos)",
       "exa": "Búsquedas web",
       "joint": "IA en total",
       "workspace": "Espacio de trabajo {name}",
@@ -630,7 +630,7 @@
       "reserveHint": "{locked} bloqueados hasta los últimos 5 días",
       "reserved": "Reservado en lotes abiertos",
       "reservedHint": "Cuenta como gasto hasta que llegue el resultado",
-      "allocation": "Asignación del LAB",
+      "allocation": "Lo que le toca al laboratorio",
       "allocationHint": "Su bolsa o lo que deja el tope conjunto tras producción",
       "ceiling": "Tope conjunto",
       "searches": "Búsquedas",
@@ -638,7 +638,7 @@
       "limit": "El servicio dijo que el límite está agotado: sin llamadas hasta {time}.",
       "labReason": {
         "ok": "Corre hoy",
-        "no_envelope": "Sin bolsa: el LAB no llama",
+        "no_envelope": "Sin bolsa: el laboratorio no llama",
         "api_limit": "Límite del servicio agotado",
         "yields_to_production": "Cede ante producción",
         "allocation_spent": "Su asignación del mes está gastada"
@@ -657,7 +657,7 @@
       "title": "Lo que ahorran la caché y los lotes",
       "subtitle": "Medido sobre los tokens del libro de gasto con la misma tabla de precios. El de la caché puede salir negativo mientras una escritura de caché todavía no se ha leído.",
       "total": "Ahorro del mes",
-      "cache": "Caché de prompts",
+      "cache": "Instrucciones ya leídas (caché)",
       "cacheHint": "{share} de los tokens de entrada se leyeron de la caché",
       "batch": "Lotes (mitad de precio)",
       "batchHint": "{share} de las llamadas con tokens fueron en lote",
@@ -679,7 +679,7 @@
       "on": "Activa",
       "off": "Apagada",
       "names": {
-        "cache": "Caché de prompts",
+        "cache": "Instrucciones ya leídas (caché)",
         "brief_material": "Resumen solo si cambia lo material",
         "budget_v3": "Presupuesto adaptativo v3",
         "batch": "Lotes (Batch)",
@@ -701,11 +701,11 @@
     }
   },
   "v2": {
-    "shadowBadge": "Shadow",
-    "shadowLine": "Todo está en SHADOW (evaluación): nada de lo que decide la IA llega todavía a los usuarios.",
+    "shadowBadge": "En evaluación",
+    "shadowLine": "Todo está en evaluación: nada de lo que decide la IA llega todavía a los lectores.",
     "enforcedLine": "Modo aplicación activo: las revisiones de la IA ya filtran lo que ven los usuarios.",
     "engine": {
-      "llm": "LLM",
+      "llm": "IA",
       "rules": "Reglas"
     },
     "sample": "n = {n}",
@@ -773,7 +773,7 @@
       "push": "Devuelta",
       "void": "Anulada",
       "pending": "Pendiente",
-      "unknown": "Sin liquidar"
+      "unknown": "Sin resultado"
     },
     "uncertainty": {
       "low": "Incertidumbre baja",
@@ -794,7 +794,7 @@
     "role": {
       "daily_pick": "Pick del día",
       "parlay_leg": "Pata de parlay",
-      "llm": "Revisada por LLM",
+      "llm": "Revisada por la IA",
       "reviewed": "Revisada",
       "rejected": "Rechazada"
     },
@@ -831,21 +831,21 @@
       "wrong": "Desmentidas",
       "right": "Confirmadas",
       "signal": "Señal",
-      "roi_with": "ROI con la señal",
-      "roi_without": "ROI sin la señal",
+      "roi_with": "Rentabilidad con la señal",
+      "roi_without": "Rentabilidad sin la señal",
       "n_with": "Con la señal",
       "n_without": "Sin la señal",
       "competition_id": "Competición",
-      "mean_logloss_diff": "Log loss frente al cierre",
+      "mean_logloss_diff": "Error del pronóstico frente al cierre",
       "class": "Clase",
       "memory_ids": "Memoria",
       "memory_refs": "Memoria citada",
-      "postmortems": "Post-mortems",
+      "postmortems": "Repasos",
       "verdicts": "Veredictos",
       "classes": "Clases",
       "would_have_won": "Habrían ganado",
       "rejected_correctly": "Rechazadas con acierto",
-      "mean_clv_approved": "CLV medio de las aprobadas",
+      "mean_clv_approved": "Frente al cierre, media de las aprobadas",
       "mean_gap": "Diferencia media con el cierre",
       "domains": "Dominios",
       "note_refs": "Notas citadas",
@@ -950,13 +950,13 @@
       "verdict": "Veredicto",
       "class": "Clase",
       "all": "Todos",
-      "empty": "Aún no hay post-mortems de ese día.",
-      "emptyFiltered": "Ningún post-mortem de ese día con estos filtros.",
+      "empty": "Aún no hay repasos de ese día.",
+      "emptyFiltered": "Ningún repaso de ese día con estos filtros.",
       "odds": "Cuota",
       "close": "Cierre (casa)",
       "priceMove": "Cuota vs cierre",
-      "clv": "CLV",
-      "priceNote": "Cuota vs cierre: la cuota tomada frente al cierre de la misma casa, con su margen; dice si ese precio se movió. CLV: la cuota tomada frente a la probabilidad justa del cierre, sin margen; es la misma medida de Inteligencia y suele quedar unos puntos por debajo.",
+      "clv": "Frente al cierre, sin margen",
+      "priceNote": "Cuota vs cierre: la cuota tomada frente al cierre de la misma casa, con su margen; dice si ese precio se movió. Frente al cierre, sin margen: la misma cuota frente a la probabilidad justa del cierre; es la medida de Inteligencia y suele quedar unos puntos por debajo.",
       "model": "PrediGol",
       "market": "Mercado",
       "questions": "Las diez preguntas",
@@ -993,7 +993,7 @@
   },
   "dailyReview": {
     "title": "Cierre del día",
-    "subtitle": "Lo que fue un día de Bogotá, escrito a las 23:59 y revisado mientras un partido tardío se liquidaba o llegaban sus post-mortems. Solo lectura: no cambia picks, modelos ni reglas.",
+    "subtitle": "Lo que fue un día de Colombia, escrito a las 23:59 y revisado mientras un partido tardío se cerraba o llegaban sus repasos. Solo lectura: no cambia picks, modelos ni reglas.",
     "yesterday": "AYER · Cierre del día",
     "day": "Día",
     "notClosed": "Ese día todavía no se ha cerrado (el cierre es a las 23:59 Bogotá).",
@@ -1017,14 +1017,14 @@
     "won": "Ganados",
     "lost": "Perdidos",
     "pending": "Pendientes",
-    "pnl": "P&L",
+    "pnl": "Saldo",
     "lineValue": "Valor de línea",
     "aiSaid": "IA: {decision}",
-    "shadow": "Selecciones en sombra frente al mercado",
+    "shadow": "Selecciones en evaluación frente al mercado",
     "selections": "Selecciones",
-    "settled": "Liquidadas",
-    "roi": "ROI",
-    "marketLine": "{n} liquidadas · ROI {roi} · valor vs. cierre sin margen {lv} · modelo {model} / mercado {market}",
+    "settled": "Terminadas",
+    "roi": "Rentabilidad",
+    "marketLine": "{n} terminadas · rentabilidad {roi} · frente al cierre, sin margen {lv} · modelo {model} / mercado {market}",
     "ai": "La IA antes del saque y cómo salió",
     "reviewed": "Revisadas",
     "noReviews": "La IA no revisó selecciones de ese día.",
@@ -1035,9 +1035,9 @@
       "reject": "Rechazado",
       "abstain": "Sin juicio"
     },
-    "postmortems": "Post-mortems",
+    "postmortems": "Repasos",
     "postmortemsTotal": "{count} selecciones estudiadas",
-    "noPostmortems": "Aún no hay post-mortems de ese día (se escriben a las 07:35 del día siguiente).",
+    "noPostmortems": "Aún no hay repasos de ese día (se escriben a las 07:35 del día siguiente).",
     "class": {
       "MODEL_ERROR": "Error del modelo",
       "CONTEXT_ERROR": "Error de contexto",
@@ -1071,9 +1071,9 @@
     "costsAndOps": "Costos y operación",
     "aiCost": "IA (US$)",
     "apiRequests": "Peticiones de datos",
-    "settlementMedian": "Liquidación (mediana)",
+    "settlementMedian": "En saberse el resultado (mediana)",
     "settlementMax": "máximo {max}",
-    "settledMatches": "Partidos liquidados",
+    "settledMatches": "Partidos con resultado",
     "revisions": "Revisiones",
     "kind": {
       "close": "Cierre",
@@ -1090,7 +1090,7 @@
   },
   "memory": {
     "title": "Memoria por partido",
-    "subtitle": "Cada partido que PrediGol miró: lo que se sabía ANTES (resumen de la IA, sus decisiones, los picks en sombra) y lo que pasó DESPUÉS (marcador, liquidación, post-mortems, calidad de los aciertos). Solo hechos: los patrones y las hipótesis están en Evolución.",
+    "subtitle": "Cada partido que PrediGol miró: lo que se sabía ANTES (el resumen de la IA, sus decisiones, los picks en evaluación) y lo que pasó DESPUÉS (el marcador, cómo salió cada uno, los repasos, la calidad de los aciertos). Solo hechos: los patrones y las hipótesis están en Evolución.",
     "filters": {
       "team": "Equipo",
       "competition": "Liga",
@@ -1113,16 +1113,16 @@
     "events_other": "{count} eventos de memoria"
   },
   "agents": {
-    "intro": "Los agentes de la IA: qué existe, qué motor lee cada familia de mercados, qué escribió el job de estados y cómo va la cola. Solo lectura: nada aquí llama a un modelo, crea una tarea ni cambia un pick.",
+    "intro": "Los agentes de la IA: qué existe, qué motor lee cada familia de mercados, qué escribió la tarea de estados y cómo va la cola. Solo lectura: nada aquí llama a un modelo, crea una tarea ni cambia un pick.",
     "attention": {
       "title": "Qué mirar",
-      "none": "Nada que atender: el registro coincide con el código, la auditoría no halló fugas y el job de estados no falló.",
+      "none": "Nada que atender: el registro coincide con el código, la auditoría no halló fugas y la tarea de estados no falló.",
       "audit_violations": "Violaciones de la auditoría de fugas: {n}. Un estado supo más de lo que su momento permitía.",
       "drift": "Agentes cuyo código no es el registrado: {n}",
       "registry_problems": "Hallazgos del registro frente al código: {n}",
-      "slices_over_cap": "Slices que no caben en su tope en algún estado: {n}",
-      "job_failed": "El último ciclo del job de estados falló",
-      "job_partial": "El último ciclo del job de estados terminó a medias",
+      "slices_over_cap": "Partes que no caben en su tope en algún estado: {n}",
+      "job_failed": "La última vuelta de la tarea de estados falló",
+      "job_partial": "La última vuelta de la tarea de estados terminó a medias",
       "job_off": "La tarea de estados está apagada"
     },
     "registry": {
@@ -1183,7 +1183,7 @@
         "promotion": "Promoción",
         "change": "Cambio",
         "by": "Firmó",
-        "gate": "Puerta",
+        "gate": "Prueba",
         "reason": "Razón"
       },
       "by": {
@@ -1193,7 +1193,7 @@
     },
     "package": {
       "title": "Estados de partido",
-      "subtitle": "Lo que escribió el job de estados en los últimos {days} días: un estado por pase y partido, armado sin llamar a ningún modelo.",
+      "subtitle": "Lo que escribió la tarea de estados en los últimos {days} días: un estado por pase y partido, armado sin llamar a ningún modelo.",
       "stat": {
         "states": "Estados escritos",
         "matches": "Partidos",
@@ -1202,8 +1202,8 @@
         "flagged": "Con texto externo marcado",
         "flaggedHint": "Texto que parecía una instrucción",
         "build": "Tiempo de armado",
-        "cycles": "Ciclos del job",
-        "job": "Job de estados"
+        "cycles": "Vueltas de la tarea",
+        "job": "Tarea de estados"
       },
       "cyclesText": "{ok} correctos · {partial} parciales · {failed} fallidos · {running} en curso",
       "job": {
@@ -1211,10 +1211,10 @@
         "off": "Apagado",
         "mode": "Modo de la IA: {mode}"
       },
-      "last": "Último ciclo del job",
+      "last": "Última vuelta de la tarea",
       "lastStarted": "Empezó",
       "lastError": "Error",
-      "never": "El job todavía no ha corrido en esta ventana.",
+      "never": "La tarea todavía no ha corrido en estos días.",
       "count": {
         "pending": "Pases por armar",
         "built": "Armados",
@@ -1223,7 +1223,7 @@
         "failed": "Fallidos",
         "deferred": "Aplazados",
         "build_ms": "Tiempo de armado (ms)",
-        "tokens_max": "Slice mayor (tokens)"
+        "tokens_max": "Parte más grande (tokens)"
       },
       "byPass": "Estados por pase",
       "pass": {
@@ -1233,11 +1233,11 @@
         "request": "A petición"
       },
       "slices": {
-        "title": "Tamaño de cada slice (tokens reales)",
-        "hint": "Un slice que no cabe en su tope es uno que un agente rechazaría. Uno recortado perdió contenido para caber: si es lo habitual, el tope está mordiendo.",
-        "empty": "Todavía no hay estados en la ventana: el job no ha escrito ninguno.",
+        "title": "Tamaño de cada parte (tokens reales)",
+        "hint": "Una parte que no cabe en su tope es una que un agente rechazaría. Una recortada perdió contenido para caber: si es lo habitual, el tope se queda corto.",
+        "empty": "Todavía no hay estados en estos días: la tarea no ha escrito ninguno.",
         "col": {
-          "slice": "Slice",
+          "slice": "Parte",
           "states": "Estados",
           "max": "Máx.",
           "cap": "Tope",
@@ -1265,7 +1265,7 @@
         }
       },
       "rule": {
-        "title": "Reglas del job",
+        "title": "Reglas de la tarea",
         "stateVersion": "Versión del estado",
         "packageVersion": "Versión del paquete",
         "window": "Ventana de pases",
@@ -1321,18 +1321,18 @@
         "violations": "Con violaciones"
       },
       "rule": {
-        "slice_known": "Cada slice sabía solo lo de su momento",
+        "slice_known": "Cada parte sabía solo lo de su momento",
         "agent_known": "Cada agente sabía solo lo de su momento",
         "review_known": "Cada revisión sabía solo lo de su momento",
-        "shadow_review_known": "Cada revisión en shadow sabía solo lo de su momento",
+        "shadow_review_known": "Cada revisión en prueba sabía solo lo de su momento",
         "memory_known": "Cada nota de memoria sabía solo lo de su momento"
       },
       "examples": "Días con violaciones"
     },
     "match": {
       "title": "Estado del partido para los agentes",
-      "subtitle": "Lo que el job de estados escribió de este partido, sin ningún modelo: las medidas de cada slice, nunca su contenido.",
-      "empty": "Este partido todavía no tiene estado vivo: el job lo escribe cuando hay un pase hecho dentro de su ventana.",
+      "subtitle": "Lo que la tarea de estados escribió de este partido, sin ningún modelo: las medidas de cada parte, nunca su contenido.",
+      "empty": "Este partido todavía no tiene estado: la tarea lo escribe cuando hay un pase hecho dentro de su horario.",
       "current": "Estado vivo",
       "none": "ninguno",
       "field": {
@@ -1358,7 +1358,7 @@
       },
       "slice": {
         "col": {
-          "slice": "Slice",
+          "slice": "Parte",
           "tokens": "Tokens",
           "cap": "Tope",
           "fits": "Cabe",
@@ -1432,7 +1432,7 @@
     }
   },
   "topics": {
-    "intro": "Cómo investiga la IA por entidad y tema (plan IA, fase 2): la respuesta que la caché guarda para cada equipo o partido en cada tema, lo fresca que está, las veces que se reutilizó en vez de buscar otra vez y la clase de fuente de cada afirmación. Junto a eso, la comparación con la investigación v1 y la puerta que decide si v2 puede sustituirla. Solo lectura: nada aquí busca, llama a un modelo, escribe una afirmación ni cambia el interruptor.",
+    "intro": "Cómo investiga la IA por equipo, partido y tema: la respuesta que guarda de cada uno, lo fresca que está, las veces que se reutilizó en vez de buscar otra vez y la clase de fuente de cada afirmación. Al lado, la comparación con la investigación v1 y la prueba que decide si v2 puede sustituirla. Solo lectura: nada aquí busca, llama a un modelo, escribe una afirmación ni cambia el interruptor.",
     "attention": {
       "title": "Qué mirar",
       "none": "Nada que atender: ninguna parte de la página falló, la investigación v2 no falló ni se cortó y no hay páginas marcadas.",
@@ -1440,20 +1440,20 @@
       "v2_failed": "Pases en los que la investigación v2 falló: {n}",
       "v2_cut": "Pases en los que la investigación v2 se cortó (presupuesto o caída de la búsqueda): {n}",
       "not_running": "El interruptor no está apagado, pero ningún pase de la ventana ejecutó la investigación v2",
-      "held_as_shadow": "Se pidió «on», pero la puerta no ha pasado: v2 sigue corriendo en shadow, junto a v1",
+      "held_as_shadow": "Se pidió ponerla en uso, pero no ha pasado la prueba: v2 sigue en prueba, junto a v1",
       "claims_flagged": "Afirmaciones leídas de páginas que sonaban a una orden para un modelo: {n}",
       "pages_flagged": "Páginas marcadas porque parecían una instrucción: {n}",
       "unreadable": "Filas de la caché de entidades que este código no sabe leer: {n}"
     },
     "switch": {
       "title": "Interruptor de la investigación v2",
-      "subtitle": "Lo que pediste y lo que el ciclo hace con ello. «on» solo vale si la última evaluación de la puerta pasó; mientras no, v2 corre en shadow junto a v1 y solo v1 decide.",
+      "subtitle": "Lo que pediste y lo que PrediGol hace con ello. Solo se pone en uso si la última evaluación pasó la prueba; mientras no, v2 sigue en prueba junto a v1 y solo v1 decide.",
       "asked": "Pedido",
       "mode": "En vigor",
       "typed": "Afirmaciones tipificadas",
       "typedVisible": "Las lee el sistema",
       "typedHidden": "Ocultas: solo se miden",
-      "gate": "Puerta de v2",
+      "gate": "Prueba de v2",
       "gateState": {
         "never": "Nunca se registró",
         "passed": "Pasó el {date}",
@@ -1461,14 +1461,14 @@
       },
       "state": {
         "off": "Apagada: v1 investiga sola",
-        "shadow": "Shadow: v2 corre junto a v1 y nadie lee lo suyo",
+        "shadow": "En prueba: v2 corre junto a v1 y nadie lee lo suyo",
         "on": "En vigor: v2 sustituye a v1",
-        "held": "Pedida «on» y retenida como shadow: la puerta no ha pasado"
+        "held": "Se pidió ponerla en uso y sigue en prueba: no ha pasado"
       },
       "history": {
-        "title": "Veredictos registrados de la puerta",
-        "hint": "Cada evaluación registrada de la puerta «research_v2». Solo se añaden filas: decide la más reciente.",
-        "empty": "La puerta nunca se registró. La evalúa Intelligence y solo queda un veredicto: PASA o NO PASA.",
+        "title": "Veredictos registrados de la prueba",
+        "hint": "Cada evaluación registrada de la investigación v2. Solo se añaden filas: decide la más reciente.",
+        "empty": "La prueba nunca se registró. La evalúa Intelligence y solo queda un veredicto: pasa o no pasa.",
         "passed": "Pasó",
         "failed": "No pasó",
         "col": {
@@ -1481,17 +1481,17 @@
       }
     },
     "gate": {
-      "title": "Puerta de la investigación v2",
-      "subtitle": "Lo que decide si v2 puede sustituir a v1: siete días completos de Bogotá con v2 en shadow en todos los pases y siete comprobaciones. Evaluarla no escribe nada y nunca sustituye a la evidencia real.",
-      "none": "Esta página no tiene una evaluación de la puerta que mostrar.",
+      "title": "La prueba de la investigación v2",
+      "subtitle": "Lo que decide si v2 puede sustituir a v1: siete días completos de Colombia con v2 en prueba en todos los pases y siete comprobaciones. Evaluarla no escribe nada y nunca sustituye a los días de verdad.",
+      "none": "Todavía no hay una evaluación que mostrar.",
       "evaluatedAt": "Evaluada el {at}",
       "verdict": {
-        "pass": "PASA",
-        "fail": "NO PASA",
-        "pending": "PENDIENTE POR TIEMPO REAL"
+        "pass": "Pasa",
+        "fail": "No pasa",
+        "pending": "Faltan días"
       },
       "window": {
-        "days": "Días completos con v2 en shadow",
+        "days": "Días completos con v2 en prueba",
         "daysOf": "{n} de {total}",
         "range": "Ventana evaluada",
         "since": "Primer día de la racha",
@@ -1506,11 +1506,11 @@
         "revert": "Si falla, se revierte"
       },
       "check": {
-        "window": "Siete días completos con v2 en shadow",
+        "window": "Siete días completos con v2 en prueba",
         "fewer_searches": "Menos búsquedas que v1",
         "coverage": "Cobertura de las evidencias de v1 (≥ 95 %)",
         "coverage_players": "Cobertura de quién puede jugar (≥ 95 %)",
-        "shadow_invisible": "En shadow nada cita a v2",
+        "shadow_invisible": "Mientras está en prueba, nada cita a v2",
         "evidence_known": "Auditoría nocturna «evidence_known» sin violaciones",
         "sample": "Muestra suficiente de partidos y hechos"
       },
@@ -1522,7 +1522,7 @@
       "consequenceTitle": "Consecuencia",
       "preview": {
         "title": "Lo que muestran los días transcurridos",
-        "hint": "No es evidencia de la puerta: solo las cifras de los días completos que lleva con v2 en shadow.",
+        "hint": "Todavía no decide nada: son solo las cifras de los días completos que v2 lleva en prueba.",
         "figure": {
           "passes_compared": "Pases comparados",
           "searches_v1": "Búsquedas de v1",
@@ -1536,16 +1536,16 @@
           "coverage_players_pct": "Cobertura de quién puede jugar"
         }
       },
-      "recordNote": "Esta página solo lee. La puerta la evalúa Intelligence y solo queda registrado un veredicto, PASA o NO PASA; las cifras que preceden a un PENDIENTE no cuentan."
+      "recordNote": "Esta página solo lee. La prueba la evalúa Intelligence y solo queda registrado un veredicto, pasa o no pasa; mientras falten días, las cifras no cuentan."
     },
     "comparison": {
       "title": "Investigación v1 frente a v2",
-      "subtitle": "La misma aritmética de la puerta sobre la ventana de esta página, pase a pase: v1 decide y v2 corre detrás sin que nadie lea lo suyo. Una lectura de los días transcurridos, no una evidencia.",
+      "subtitle": "Las mismas cuentas de la prueba con los días de esta página, pase a pase: v1 decide y v2 corre detrás sin que nadie lea lo suyo. Es una lectura de los días que van, no el veredicto.",
       "range": "Del {first} al {last}.",
       "none": "Ningún pase de la ventana ejecutó la investigación v2 junto a v1: todavía no hay nada que comparar.",
       "stat": {
         "passes": "Pases comparados",
-        "passesHint": "{n} en shadow · {failed} con fallo de v2 · {cut} cortados",
+        "passesHint": "{n} en prueba · {failed} con fallo de v2 · {cut} cortados",
         "searchesV1": "Búsquedas de v1",
         "searchesV2": "Búsquedas de v2 por sí sola",
         "searchesV2Hint": "Las pagadas más las que respondió la caché de búsquedas: lo que habría pagado sin v1 al lado",
@@ -1735,18 +1735,18 @@
     }
   },
   "shadowOff": {
-    "title": "La sombra está apagada",
-    "titleOn": "La sombra aún no ha escrito nada",
+    "title": "La evaluación está apagada",
+    "titleOn": "La evaluación aún no ha escrito nada",
     "body": "El Orquestador no corre mientras las tres palabras del dueño no estén puestas en app.env. Estas son, con lo que valen ahora.",
     "bodyOn": "Las tres palabras están puestas, pero todavía no hay ciclos con resultados en esta ventana. Aquí aparecerán cuando los haya.",
-    "modeOff": "El modo de la capa de IA está apagado: tampoco corre nada de la sombra.",
+    "modeOff": "La capa de IA está apagada: tampoco corre nada de lo que está en prueba.",
     "on": "Puesta",
     "missing": "Falta"
   },
   "attribution": {
     "title": "Atribución",
-    "subtitle": "Qué agente, en qué versión, acertó o falló en cada selección liquidada de la sombra. Solo lectura.",
-    "intro": "La atribución la calcula el servidor desde códigos, sin modelo: no cambia ninguna selección, regla ni modelo. Las cifras son conteos; estar por encima de la barra solo dice que hay datos, la Puerta B la decide el dueño. La narrativa y las hipótesis las escribió la IA: se muestran, nunca se miden.",
+    "subtitle": "Qué agente, en qué versión, acertó o falló en cada selección terminada de las que están en evaluación. Solo lectura.",
+    "intro": "La atribución la calcula el servidor desde códigos, sin modelo: no cambia ninguna selección, regla ni modelo. Las cifras son conteos; pasar la barra solo dice que hay datos: la decisión es tuya. La narrativa y las hipótesis las escribió la IA: se muestran, nunca se miden.",
     "switches": {
       "title": "Interruptores",
       "hint": "Apagados salvo que el dueño los encienda en app.env.",
@@ -1757,7 +1757,7 @@
     },
     "coverage": {
       "title": "Cobertura de la atribución, últimos {days} días",
-      "hint": "De los partidos terminados que un motor de la sombra revisó, los que tienen atribuciones. Barra del plan para la Puerta B: {bar}.",
+      "hint": "De los partidos terminados que revisó un motor en prueba, los que tienen atribuciones. Lo que pide el plan: {bar}.",
       "matches": "Partidos con atribución",
       "selections": "Selecciones con atribución",
       "of": "{n} de {total}",
@@ -1765,17 +1765,17 @@
       "state": {
         "none": "No hay partidos que juzgar en esta ventana.",
         "below": "Por debajo de la barra del plan.",
-        "reached": "En o por encima de la barra del plan; la puerta no la decide esta página."
+        "reached": "En la barra del plan o por encima; la decisión no la toma esta página."
       }
     },
     "score": {
       "title": "Aciertos y fallos por agente y versión",
-      "hint": "Un acierto es una postura (a favor o en contra) que coincidió con el resultado liquidado; el anulado no cuenta.",
+      "hint": "Un acierto es una postura (a favor o en contra) que coincidió con el resultado; el anulado no cuenta.",
       "empty": "Aún no hay atribuciones en esta ventana."
     },
     "classes": {
       "title": "Clases de los fallos del veredicto",
-      "hint": "La clase la fija el código desde el post-mortem; «refinados» son los UNKNOWN a los que el revisor añadió una clase en una segunda fila."
+      "hint": "La clase la fija el código desde el repaso; «refinados» son los que no tenían clase y a los que el revisor les añadió una en una segunda fila."
     },
     "col": {
       "agent": "Agente",
@@ -1837,13 +1837,13 @@
       "away": "No"
     },
     "refined": "Refinada por el revisor: {klass}",
-    "clv": "CLV",
+    "clv": "Frente al cierre",
     "calibration": "Calibración",
     "narrative": "Narrativa del revisor (escrita por la IA, solo se muestra)",
     "postmortems": {
-      "title": "Post-mortems con atribución",
+      "title": "Repasos con atribución",
       "hint": "Primero los que tienen fallos del veredicto. Cada fila es lo que hizo un agente ante esa selección.",
-      "empty": "Ningún post-mortem tiene atribución en esta ventana."
+      "empty": "Ningún repaso tiene atribución en estos días."
     },
     "hypotheses": {
       "title": "Hipótesis por versión",
@@ -1856,7 +1856,7 @@
       "ACCEPTED": "Aceptada",
       "REJECTED": "Rechazada",
       "RUNNING": "En experimento",
-      "SHADOW": "En sombra",
+      "SHADOW": "En prueba",
       "DONE": "Terminada",
       "PROMOTED": "Promovida"
     },
@@ -1874,9 +1874,9 @@
       "rules": "Reglas",
       "gap": "Filtro de brecha 0,20",
       "llm": "IA actual",
-      "council_solo": "Council solo",
-      "ma-v1": "Multiagente ma-v1",
-      "ma-v1-h": "Multiagente + modelo rápido ma-v1-h"
+      "council_solo": "Solo la segunda opinión",
+      "ma-v1": "Varios agentes",
+      "ma-v1-h": "Varios agentes y modelo rápido"
     },
     "kind": {
       "derived": "Derivado",
@@ -1911,7 +1911,7 @@
     },
     "table": {
       "title": "Los siete brazos, últimos {days} días",
-      "hint": "Los porcentajes son sobre las selecciones que la sombra también revisó (la misma base para todos). La tasa de inválidas y el costo son de cada brazo; el costo es del LAB, del libro de gasto."
+      "hint": "Los porcentajes son sobre las selecciones que también revisó el motor en prueba (la misma base para todos). La tasa de inválidas y el costo son de cada brazo; el costo es el del laboratorio, del libro de gasto."
     },
     "col": {
       "arm": "Brazo",
@@ -1922,7 +1922,7 @@
       "rejected": "Rechazadas",
       "abstained": "Abstenciones",
       "invalid": "Inválidas",
-      "cost": "Costo LAB",
+      "cost": "Costo del laboratorio",
       "p95": "Latencia p95",
       "selectionsN": "{n} selecciones",
       "ledger": "{v} en {n} llamadas"
@@ -1934,13 +1934,13 @@
       "silent": "Sin respuesta ({n})",
       "none": "Ninguna",
       "settled": "Última evaluación ({date})",
-      "settledValue": "{n} selecciones · conservadas {kept} · rechazadas {rejected} · CLV conservadas {clvKept} · CLV rechazadas {clvRejected}",
-      "settledNone": "Aún sin evaluación liquidada"
+      "settledValue": "{n} selecciones · conservadas {kept} · rechazadas {rejected} · frente al cierre, conservadas {clvKept} · rechazadas {clvRejected}",
+      "settledNone": "Todavía no hay ninguna con resultado"
     },
     "enough": {
       "title": "Datos suficientes para mirar",
       "hint": "Solo cuentas contra los umbrales del plan: 30 días y 300 selecciones revisadas por los dos motores. No es un veredicto.",
-      "days": "Días de sombra",
+      "days": "Días en prueba",
       "daysHint": "{bar} % del umbral; ventana de {n} días",
       "selections": "Selecciones revisadas por ambos",
       "selectionsHint": "{bar} % del umbral",
@@ -1957,7 +1957,7 @@
       "assigned": "Asignados",
       "sampled": "En la muestra",
       "unsampled": "Fuera de la muestra",
-      "solo": "Council solo",
+      "solo": "Solo la segunda opinión",
       "soloHint": "{share} de la muestra",
       "observed": "Muestra observada",
       "asked": "Pedida: {share}",
@@ -1965,14 +1965,14 @@
         "share": "Fracción",
         "assigned": "Asignados",
         "sampled": "En la muestra",
-        "solo": "Council solo"
+        "solo": "Solo la segunda opinión"
       }
     },
     "lab": {
-      "title": "Gasto del LAB",
-      "hint": "Del libro de gasto, alcance lab. No toca el presupuesto de producción.",
+      "title": "Gasto del laboratorio",
+      "hint": "Del libro de gasto, solo lo del laboratorio. No toca el presupuesto de producción.",
       "window": "Últimos {days} días",
-      "shadow": "De ellos, la sombra",
+      "shadow": "De ellos, los motores en prueba",
       "calls": "Llamadas",
       "cycle": "Último ciclo"
     },
@@ -1987,7 +1987,7 @@
   "contra": {
     "title": "Contradicciones",
     "subtitle": "Lo que contra-v1 encontró entre los números de un partido y lo que el estado dice de él.",
-    "intro": "Ocho códigos, C01 a C08. Se muestran códigos y cifras del servidor, nunca texto del modelo. Qué hizo el Council con cada candidato afectado: lo mantuvo, lo rebajó, se abstuvo, o no tiene veredicto.",
+    "intro": "Ocho códigos, C01 a C08. Se muestran códigos y cifras, nunca el texto del modelo. Qué hizo la segunda opinión con cada candidato afectado: lo mantuvo, lo rebajó, se abstuvo o no dio veredicto.",
     "code": {
       "C01": "Jugador clave ausente",
       "C02": "Arquero titular ausente",
@@ -2017,7 +2017,7 @@
       "passes": "Pases",
       "matches": "Partidos",
       "confirmed": "Confirmadas",
-      "council": "Qué hizo el Council",
+      "council": "Qué hizo la segunda opinión",
       "match": "Partido",
       "candidates": "Candidatos",
       "state": "Estado",
@@ -2045,12 +2045,12 @@
     "subtitle": "Las llamadas recientes del Orquestador, con lo que costaron y la regla que las mandó al modelo de alta calidad.",
     "agent": {
       "match": "Agente de partido",
-      "council": "Council"
+      "council": "Segunda opinión"
     },
     "task": {
       "context": "Contexto",
       "evaluation": "Evaluación",
-      "council": "Council",
+      "council": "Segunda opinión",
       "escalation": "Escalada"
     },
     "status": {
@@ -2101,14 +2101,14 @@
     }
   },
   "shadowFile": {
-    "title": "Expediente de la sombra",
+    "title": "Expediente de la evaluación",
     "subtitle": "Lo que vio el Orquestador de este partido: candidatos, evaluación, contradicciones y el veredicto de cada motor junto al de hoy.",
     "none": "El Orquestador no ha escrito nada de este partido.",
     "passPick": "Pase",
     "newest": "El más reciente",
     "yes": "Sí",
     "no": "No",
-    "quality": "Calidad de datos: {q}",
+    "quality": "Calidad de los datos: {q}",
     "differs": "Distinto de Combinada",
     "replaced": "reemplazó",
     "answered": "{n} con veredicto",
@@ -2139,7 +2139,7 @@
     "assignment": {
       "title": "Asignación",
       "sampled": "En la muestra",
-      "solo": "Solo Council",
+      "solo": "Solo la segunda opinión",
       "share": "Fracción",
       "bucket": "Cubo",
       "engines": "Motores",
@@ -2166,7 +2166,7 @@
       "pModel": "P modelo",
       "pMarket": "P mercado",
       "edge": "Ventaja",
-      "ev": "EV",
+      "ev": "Valor esperado",
       "leftOut": "Quedó fuera",
       "candidate": "Candidato"
     },
@@ -2180,7 +2180,7 @@
     },
     "verdicts": {
       "title": "Veredictos lado a lado",
-      "hint": "Cada motor de la sombra junto a los revisores de hoy. Un guion es que el motor no dio veredicto para ese candidato."
+      "hint": "Cada motor en prueba junto a los revisores de hoy. Un guion es que el motor no dio veredicto para ese candidato."
     },
     "arms": {
       "title": "Estado de cada brazo en este pase"

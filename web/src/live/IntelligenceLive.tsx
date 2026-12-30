@@ -348,7 +348,7 @@ function CalibrationTable({ rows }: { rows: IntelCalibrationRow[] }) {
                 }
                 dot={false}
               >
-                {r.role}
+                {translateOr(`intel.calibration.roles.${r.role}`, r.role)}
               </StatusBadge>
             </TD>
             <TD align="right">{fixed(r.logloss_cal, 4)}</TD>

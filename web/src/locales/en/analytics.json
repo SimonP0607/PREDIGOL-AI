@@ -106,7 +106,21 @@
     "reproducedBy": "reproduced by #{id}",
     "evidence": "evidence {value}",
     "reruns_one": "{count} reproduction run not listed: each is linked from the experiment it re-ran.",
-    "reruns_other": "{count} reproduction runs not listed: each is linked from the experiment it re-ran."
+    "reruns_other": "{count} reproduction runs not listed: each is linked from the experiment it re-ran.",
+    "gates": {
+      "out_of_sample": "Out of sample",
+      "temporal_validation": "Temporal validation",
+      "calibrated": "Calibrated",
+      "reproducible": "Reproducible",
+      "stable": "Stable",
+      "beats_market": "Beats the market"
+    },
+    "status": {
+      "RESEARCH": "Research",
+      "CANDIDATE": "Candidate",
+      "PRODUCTION": "Production",
+      "RETIRED": "Retired"
+    }
   },
   "market": {
     "calibration": {

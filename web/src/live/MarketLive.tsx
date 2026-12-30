@@ -307,7 +307,7 @@ function FixtureOddsPanel({ id }: { id: number }) {
                   <TH>{t("analytics.common.selection")}</TH>
                   <TH>{t("analytics.odds.consensus.method")}</TH>
                   <TH align="right">{t("analytics.odds.consensus.fairProbability")}</TH>
-                  <TH align="right">Overround</TH>
+                  <TH align="right">{t("admin.metric.overround")}</TH>
                   <TH align="right">{t("analytics.odds.consensus.books")}</TH>
                 </THead>
                 <tbody>
@@ -662,7 +662,7 @@ function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
                   <TH align="right">{t("analytics.performance.slices.matches")}</TH>
                   <TH align="right">{t("analytics.performance.slices.hit")}</TH>
                   <TH align="right">{t("analytics.performance.slices.pnl")}</TH>
-                  <TH align="right">ROI</TH>
+                  <TH align="right">{t("admin.metric.roi")}</TH>
                   <TH align="right">{t("analytics.performance.slices.modelExpected")}</TH>
                 </THead>
                 <tbody>
@@ -681,11 +681,11 @@ function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
                           {r.key}
                         </TD>
                         <TD align="right">
-                          <Numeric className="text-xs">{r.settled}</Numeric>
+                          <Numeric className="text-xs">{int(r.settled)}</Numeric>
                         </TD>
                         <TD align="right">
                           <Numeric muted className="text-xs">
-                            {r.fixtures != null ? r.fixtures : "—"}
+                            {r.fixtures != null ? int(r.fixtures) : "—"}
                           </Numeric>
                         </TD>
                         <TD align="right">

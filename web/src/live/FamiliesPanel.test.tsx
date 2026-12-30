@@ -376,7 +376,7 @@ describe("a database where the families have never run", () => {
     }
     for (const family of ["GOALS_HALF", "CORNERS", "CARDS", "YELLOW"]) {
       const card = norm(text(block(html, `families-card-${family}`)));
-      expect(card).toContain("Sin decisiones en la ventana.");
+      expect(card).toContain("Sin decisiones en estos días.");
       expect(card).toContain("Aún no recuerda nada");
     }
     expect(text(block(html, "families-mode"))).toContain("Sin pasadas");
@@ -394,7 +394,7 @@ describe("a database where the families have never run", () => {
   test("names the versions of the cycle", () => {
     const page = norm(text(render(data())));
     expect(page).toContain(
-      "Versiones: pronóstico family-v1 · decisión decision-fam-v1 · liquidación outcome-fam-v1 · post-mortem pm-fam-v1 · memoria memory-fam-v1",
+      "Versiones: pronóstico family-v1 · decisión decision-fam-v1 · resultado outcome-fam-v1 · repaso pm-fam-v1 · memoria memory-fam-v1",
     );
   });
 
@@ -407,7 +407,7 @@ describe("a database where the families have never run", () => {
 
   test("in shadow there is no warning about the switch", () => {
     const html = render(data({ mode: "shadow" }));
-    expect(text(block(html, "families-mode"))).toContain("En shadow");
+    expect(text(block(html, "families-mode"))).toContain("En prueba");
     expect(html).not.toContain("families-mode-help");
   });
 });
@@ -425,11 +425,11 @@ describe("a family that completed the cycle", () => {
     expect(decide).toContain("Candidatas 8");
     expect(decide).toContain("Escritas 3");
     const settle = norm(text(block(html, "families-step-family_outcomes")));
-    expect(settle).toContain("Liquidar");
+    expect(settle).toContain("Cerrar resultados");
     expect(settle).toContain("Abiertas 2");
-    expect(settle).toContain("Liquidadas 5");
+    expect(settle).toContain("Con resultado 5");
     expect(norm(text(block(html, "families-step-family_memory")))).toContain("Entidades 4");
-    expect(text(block(html, "families-mode"))).toContain("En shadow");
+    expect(text(block(html, "families-mode"))).toContain("En prueba");
   });
 
   test("the card of the family adds up what it did and names the rule that grades it", () => {
@@ -438,7 +438,7 @@ describe("a family that completed the cycle", () => {
     const page = norm(text(corners));
     expect(page).toContain("Selecciones 5");
     expect(page).toContain("Rechazadas 2");
-    expect(page).toContain("Liquidadas 3");
+    expect(page).toContain("Con resultado 3");
     expect(page).toContain("Abiertas 2");
     expect(text(block(corners, "families-card-results"))).toContain("Ganada 2");
     expect(text(block(corners, "families-card-results"))).toContain("Perdida 1");
@@ -449,10 +449,10 @@ describe("a family that completed the cycle", () => {
     const rules = norm(text(block(corners, "families-card-rules")));
     expect(rules).toContain("corners_ft@v1");
     expect(rules).toContain("Córners del partido");
-    expect(page).not.toContain("Sin decisiones en la ventana.");
+    expect(page).not.toContain("Sin decisiones en estos días.");
     // the families that did nothing say so
     expect(norm(text(block(html, "families-card-CARDS")))).toContain(
-      "Sin decisiones en la ventana.",
+      "Sin decisiones en estos días.",
     );
     // the warning about the convention of the cards is kept
     expect(norm(text(block(html, "families-card-CARDS")))).toContain("convención");
@@ -461,7 +461,7 @@ describe("a family that completed the cycle", () => {
   test("the card holds what the family remembers", () => {
     const html = render(cycle());
     const mem = norm(text(block(block(html, "families-card-CORNERS"), "families-card-memory")));
-    expect(mem).toContain("Post-mortems 12");
+    expect(mem).toContain("Repasos 12");
     expect(mem).toContain(norm(`${fmtPct(0.5833)} / ${fmtPct(0.54)}`));
     expect(mem).toContain(norm(fmtSignedPct(0.0123, 2)));
     expect(mem).toContain(norm(fmtSignedPct(0.1583)));
@@ -491,7 +491,7 @@ describe("a family that completed the cycle", () => {
     expect(first).toContain("corners_ft@v1");
     expect(first).toContain("Ganada");
     expect(first).toContain("+0,95 u");
-    expect(first).toContain(norm(`CLV ${fmtSignedPct(0.0234)}`));
+    expect(first).toContain(norm(`frente al cierre ${fmtSignedPct(0.0234)}`));
     expect(first).not.toContain("CORNERS_OU Over");
   });
 
@@ -520,7 +520,7 @@ describe("a family that completed the cycle", () => {
     expect(t).toContain("3 revisiones");
     expect(t).toContain("Perdida");
     expect(t).toContain("−1 u");
-    expect(t).toContain("Aún sin post-mortem");
+    expect(t).toContain("Aún sin repaso");
   });
 
   test("a bet that waits for its match is open and says it has no post-mortem yet", () => {
@@ -529,7 +529,7 @@ describe("a family that completed the cycle", () => {
     );
     const t = norm(open?.text ?? "");
     expect(t).toContain("Abierta");
-    expect(t).toContain("Aún sin post-mortem");
+    expect(t).toContain("Aún sin repaso");
   });
 
   test("says how many of the last words it shows, out of how many there are", () => {
@@ -581,11 +581,11 @@ describe("what a decision did not know", () => {
 
   test("what finding it out would cost, that nothing serves it, and the factors that could explain the family", () => {
     const r = said(research());
-    expect(r).toContain("3 búsquedas si se sirviera");
-    expect(r).toContain("No se sirve: las familias están en sombra");
+    expect(r).toContain("3 búsquedas, si se hicieran");
+    expect(r).toContain("No se busca: las familias están en prueba");
     expect(r).toContain("Podrían explicarla: Táctica observable");
     expect(r).not.toContain("validado");
-    expect(r).not.toContain("Servida");
+    expect(r).not.toContain("Buscada");
     expect(cell(research())).toContain("ninguno está validado hasta que una persona lo valide");
   });
 
@@ -609,7 +609,7 @@ describe("what a decision did not know", () => {
     const [known, partial] = [...html.matchAll(/<li\b[^>]*>.*?<\/li>/gs)].map((m) => m[0]);
     expect(known).toContain("text-positive");
     expect(partial).toContain("text-info");
-    expect(t).toContain("3 búsquedas si se sirviera");
+    expect(t).toContain("3 búsquedas, si se hicieran");
   });
 
   test("a decision that lacked nothing says so, and has no cost and nothing to serve", () => {
@@ -653,7 +653,7 @@ describe("what a decision did not know", () => {
   });
 
   test("one search is said in the singular", () => {
-    expect(said(research({ searches: 1 }))).toContain("1 búsqueda si se sirviera");
+    expect(said(research({ searches: 1 }))).toContain("1 búsqueda, si se hiciera");
   });
 
   test("a factor somebody validated says so; the registry that could not be read says so too", () => {
@@ -675,7 +675,7 @@ describe("what a decision did not know", () => {
 
   test("the day a request is served it says so, and no longer says that it is not", () => {
     const r = said(research({ served: true, unserved: null }));
-    expect(r).toContain("Servida");
+    expect(r).toContain("Buscada");
     expect(r).not.toContain("No se sirve");
   });
 

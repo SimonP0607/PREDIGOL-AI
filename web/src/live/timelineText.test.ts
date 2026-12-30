@@ -34,7 +34,7 @@ describe("Cronología", () => {
     };
     expect(timelineLabel(e)).toBe("Cuotas T-24h");
     expect(timelineDetail(e)).toBe(
-      "Consultado a T-1438 min: todavía no había cuotas de este partido",
+      "Consultado 1438 min antes: todavía no había cuotas de este partido",
     );
   });
 

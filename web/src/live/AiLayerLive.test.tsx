@@ -128,9 +128,9 @@ describe("the engine filter of the reviews", () => {
       ["combined", "Combinada", true],
       ["rules", "Reglas", false],
       ["llm", "Modelo de lenguaje", false],
-      ["ma-v1", "Multiagente (sombra)", false],
-      ["ma-v1-h", "Multiagente + Council rápido (sombra)", false],
-      ["cs-v1", "Council solo (sombra)", false],
+      ["ma-v1", "Varios agentes (en prueba)", false],
+      ["ma-v1-h", "Varios agentes y segunda opinión rápida (en prueba)", false],
+      ["cs-v1", "Solo la segunda opinión (en prueba)", false],
     ]);
     expect(html).toContain('aria-label="Motor"');
     setLocale("en");
@@ -157,8 +157,8 @@ describe("the note under the filter", () => {
   test("a shadow engine says its reviews are for the evaluation and never reach the decision layer", () => {
     for (const engine of SHADOW) {
       const out = text(renderToStaticMarkup(<ShadowEngineNote engine={engine} />));
-      expect(out).toContain("Motor en sombra");
-      expect(out).toContain("nunca llegan a la capa de decisión ni a los usuarios");
+      expect(out).toContain("Motor en prueba");
+      expect(out).toContain("nunca llegan a la decisión ni a los lectores");
     }
     setLocale("en");
     const en = text(renderToStaticMarkup(<ShadowEngineNote engine="ma-v1-h" />));
@@ -177,7 +177,7 @@ describe("the engine of a review", () => {
   test("a shadow engine is named and carries a Shadow badge", () => {
     const out = renderToStaticMarkup(<EngineTag engine="ma-v1" />);
     expect(out).toContain('data-engine="ma-v1"');
-    expect(text(out)).toBe(" Shadow Multiagente (sombra) ");
+    expect(text(out)).toBe(" En evaluación Varios agentes (en prueba) ");
     setLocale("en");
     expect(text(renderToStaticMarkup(<EngineTag engine="cs-v1" />))).toBe(
       " Shadow Council only (shadow) ",
@@ -199,13 +199,13 @@ describe("the page of a review", () => {
         />,
       );
       expect(html).toContain(`data-engine="${engine}"`);
-      expect(text(html)).toContain("Shadow");
+      expect(text(html)).toContain("En evaluación");
     }
     const html = renderToStaticMarkup(
       <ReviewDetailView d={detail({ review: review({ engine: "ma-v1" }) })} />,
     );
     expect(text(html)).toContain("Alpha - Beta");
-    expect(text(html)).toContain("Multiagente (sombra)");
+    expect(text(html)).toContain("Varios agentes (en prueba)");
   });
 
   test("the review of a production engine opens as before: no engine tag, its components by their engine", () => {
@@ -234,7 +234,7 @@ describe("the page of a review", () => {
       <ReviewDetailView d={detail({ components: [review({ id: 12, engine: "cs-v1" })] })} />,
     );
     expect(html).toContain('data-engine="cs-v1"');
-    expect(text(html)).toContain("Council solo (sombra)");
+    expect(text(html)).toContain("Solo la segunda opinión (en prueba)");
   });
 
   test("an output that is not shaped like a review's (a shadow engine's) shows nothing for what it cannot read, and opens", () => {
@@ -271,7 +271,7 @@ describe("the reviews tab", () => {
     const engines = options(engineFilter(html));
     expect(engines).toHaveLength(6);
     expect(engines.filter(([, , selected]) => selected)).toEqual([["combined", "Combinada", true]]);
-    expect(text(html)).not.toContain("Motor en sombra");
+    expect(text(html)).not.toContain("Motor en prueba");
   });
 
   test("on a shadow engine it lists that engine's reviews and says what they are", () => {
@@ -286,7 +286,7 @@ describe("the reviews tab", () => {
           .filter(([, , selected]) => selected)
           .map(([v]) => v),
       ).toEqual([engine]);
-      expect(text(html)).toContain("Motor en sombra");
+      expect(text(html)).toContain("Motor en prueba");
     }
   });
 });
@@ -314,9 +314,9 @@ describe("the shadow report", () => {
       "Reglas",
       "Modelo de lenguaje",
       "Combinada",
-      "Multiagente (sombra)",
-      "Multiagente + Council rápido (sombra)",
-      "Council solo (sombra)",
+      "Varios agentes (en prueba)",
+      "Varios agentes y segunda opinión rápida (en prueba)",
+      "Solo la segunda opinión (en prueba)",
     ]);
     setLocale("en");
     const en = inClient(seed([report("combined"), report("ma-v1-h")]), <ShadowTab />);

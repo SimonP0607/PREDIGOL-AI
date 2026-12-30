@@ -1526,5 +1526,15 @@
     "window_probe": "Test of hours",
     "half_probe": "Test of data by half",
     "odds_flag_probe": "Test of leagues with odds"
+  },
+  "metric": {
+    "logLoss": "Log loss",
+    "brier": "Brier",
+    "ece": "ECE",
+    "overround": "Overround",
+    "roi": "ROI",
+    "btts": "BTTS",
+    "stake": "Stake",
+    "payload": "Payload"
   }
 }

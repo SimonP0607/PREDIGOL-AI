@@ -280,7 +280,7 @@ describe("the model code against its promotions", () => {
     for (const code of ["mc034f19d4a9", "mcec6b780838", "mc1f28a88360", "mc118f6f26d7"]) {
       expect(before).toContain(`code-fingerprint-${code}`);
     }
-    expect(beforeText).toContain("Versiones por commit (antes del 5 de octubre de 2026)");
+    expect(beforeText).toContain("Versiones de antes del 5 de octubre de 2026");
     expect(beforeText).toContain("195 versiones de dixon_coles, elo_ologit, poisson");
     // none of them is in the counted section, and none is called "sin promoción": they are not changes the plan counts
     const counted = between(html(d), "code-counted", "code-before");

@@ -138,7 +138,7 @@ describe("the three envelopes", () => {
     const page = render(envelopes());
     expect(page).toContain("Las tres bolsas de gasto");
     expect(page).toContain("IA · producción");
-    expect(page).toContain("IA · LAB (experimentos)");
+    expect(page).toContain("IA · laboratorio (experimentos)");
     expect(page).toContain("Búsquedas web");
     expect(page).toContain("IA en total");
     expect(page).toContain("Espacio de trabajo PREDIGOL");
@@ -253,7 +253,7 @@ describe("the optimisations and the evidence they rest on", () => {
   test("which ones are in force and why, in plain words", () => {
     const page = render(envelopes());
     expect(page).toContain("Optimizaciones de la Fase 0");
-    expect(page).toContain("Caché de prompts");
+    expect(page).toContain("Instrucciones ya leídas (caché)");
     expect(page).toContain(
       "Activa por defecto: cambia lo que se factura o se reutiliza, nunca un veredicto.",
     );

@@ -31,7 +31,7 @@
     "times_other": "{count} veces, la última el {date}"
   },
   "quality": {
-    "title": "Calidad de datos",
+    "title": "Calidad de los datos",
     "empty": "No hay nada por revisar.",
     "labels": {
       "open_critical_one": "{n} crítico",
@@ -131,7 +131,7 @@
       "jobs": "Tareas",
       "runs": "Ejecuciones de ingesta",
       "notes": "Notas",
-      "states": "Estado por dataset"
+      "states": "Estado de cada dato"
     },
     "cards": {
       "fixturesExpected": {
@@ -232,10 +232,10 @@
       "empty": "La captura no incluye ninguna nota."
     },
     "states": {
-      "title": "Estado de los datos por dataset",
-      "subtitle": "Seis respuestas por dataset: qué es válido, qué está atrasado, qué no pedimos, qué no tiene la fuente, qué pedimos y falló y qué tenemos pero no se pudo normalizar.",
-      "dataset": "Dataset",
-      "empty": "No hay registro de datasets todavía.",
+      "title": "Cómo está cada dato",
+      "subtitle": "Seis respuestas por dato: qué es válido, qué está atrasado, qué no pedimos, qué no tiene la fuente, qué pedimos y falló y qué tenemos pero no se pudo ordenar.",
+      "dataset": "Dato",
+      "empty": "Todavía no hay registro de los datos.",
       "headers": {
         "VALID": "Válido",
         "STALE": "Atrasado",
