@@ -447,11 +447,23 @@ function listen(): void {
   });
 }
 
+/** A page that goes round and round says the same thing for as long as it turns: 6,960 events in seven seconds (UX-604). */
+const BURST = 100;
+const BURST_MS = 10_000;
+let burst = { since: Number.NEGATIVE_INFINITY, events: 0 };
+
+/** Whether an event of now still goes: at most 100 every ten seconds, which nobody reaches by hand. */
+export function withinBurst(now: number): boolean {
+  if (now - burst.since >= BURST_MS) burst = { since: now, events: 0 };
+  burst.events += 1;
+  return burst.events <= BURST;
+}
+
 /** Queue a product event. Never throws, never waits. */
 export function track<K extends WebEvent>(name: K, props?: PropsOf<K>): void {
   if (typeof window === "undefined" || DATA_MODE === "mock") return;
   const clean = validEvent(name, (props ?? {}) as Record<string, unknown>);
-  if (clean === null) return;
+  if (clean === null || !withinBurst(Date.now())) return;
   listen();
   queue.push({ name, props: clean });
   if (queue.length >= BATCH) flushEvents();

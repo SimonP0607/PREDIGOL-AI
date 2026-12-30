@@ -52,7 +52,7 @@ import {
   type Reader,
 } from "@/components/layout/gate";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
-import { eventCategory, withoutNoticeMark } from "@/lib/push";
+import { dropNoticeMark, eventCategory } from "@/lib/push";
 import { GuideProvider } from "@/product/guides/GuideProvider";
 import { ReportProblemProvider } from "@/product/support/ReportProblem";
 
@@ -341,10 +341,13 @@ function Gate() {
   // the language drawn, which is the reader's once its words are in (UX-360)
   const { locale } = useI18n();
   const navigate = useNavigate();
+  const { history } = useRouter();
   const location = useRouterState({ select: (s) => s.location });
   // Where the reader is going: what sends them elsewhere. What frames a page is the page on screen (`shown`), which is still the one
   // before it while the page asked for is on its way (UX-396).
   const path = location.pathname;
+  // whole, with the place it names (a match's tab): it is where they come back to after signing in or after the welcome (UX-604)
+  const asked = `${path}${location.searchStr ?? ""}${location.hash ? `#${location.hash}` : ""}`;
   const shown = usePageOnScreen();
   const onLogin = path === "/login";
   // The legal texts are public (plan UX, A4): anyone reads the terms before having an account.
@@ -398,19 +401,14 @@ function Gate() {
       track("notification_opened", { category });
       noteNoticeLanding();
     }
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${window.location.pathname}${withoutNoticeMark(window.location.search)}${window.location.hash}`,
-    );
-  }, [measured, location.searchStr]);
+    dropNoticeMark(history);
+  }, [measured, location.searchStr, history]);
 
   useEffect(() => {
     if (auth.status === "anonymous" && !onLogin && !onLegal && !onAccount && !onInvite) {
-      const next = `${location.pathname}${location.searchStr ?? ""}`;
       void navigate({
         to: "/login",
-        search: { next, expired: auth.sessionExpired ? "1" : undefined } as never,
+        search: { next: asked, expired: auth.sessionExpired ? "1" : undefined } as never,
         replace: true,
       });
     } else if (auth.status === "signed-in" && onLogin) {
@@ -429,7 +427,7 @@ function Gate() {
     onLegal,
     onAccount,
     onInvite,
-    location.pathname,
+    asked,
     location.searchStr,
     navigate,
   ]);
@@ -437,13 +435,12 @@ function Gate() {
   // The welcome is owed: to /welcome, keeping where the reader was going (a link they opened) for after it.
   useEffect(() => {
     if (!owed) return;
-    const asked = `${location.pathname}${location.searchStr ?? ""}`;
     void navigate({
       to: "/welcome",
       search: (path === "/home" || path === "/" ? {} : { next: asked }) as never,
       replace: true,
     });
-  }, [owed, location.pathname, location.searchStr, path, navigate]);
+  }, [owed, asked, path, navigate]);
 
   const frame = frameOf(reader, shown);
   if (frame === "splash") return <Opening />;
