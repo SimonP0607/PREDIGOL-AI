@@ -234,10 +234,17 @@ finals:
   1132: {season: 2026, es: la fase de grupos de la próxima AFC Champions League Two, en: the group stage of the next AFC Champions League Two, source: "https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-%28Edition-2026%29-.pdf"}  # AFC Challenge League: art. 3.6.3
   12: {season: 2026, es: la próxima Champions League de la CAF, en: the next CAF Champions League, source: "https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf"}  # CAF Champions League: ch. IV, art. 17
   20: {season: 2026, es: la próxima Copa Confederación de la CAF, en: the next CAF Confederation Cup, source: "https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf"}  # CAF Confederation Cup: ch. IV, art. 13
+  680: {season: 2026, es: la próxima Europa League, en: next season's Europa League, source: "https://futbalsfz.sk/slovnaft-cup-zreb-urcil-zlozenie-osemfinale-vitaz-move-trophy-vyzve-ucastnika-najvyssej-sutaze/"}  # Slovnaft Cup
+  420: {season: 2026, es: la próxima Europa League, en: next season's Europa League, source: "https://pfl.az/storage/seasons/files/6a59efbb8c851_1784278971.pdf"}  # Azerbaijan Cup: art. 3.5
+  298: {season: 2026, es: la próxima AFC Champions League, en: next season's AFC Champions League, source: "https://fathailand.org/news-detail/ndBOo"}  # Thai FA Cup
+  544: {season: 2027, es: los torneos de clubes de la AFC de la próxima temporada, en: next season's AFC club competitions, source: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}  # Hong Kong FA Cup
+  1191: {season: 2026, es: las rondas previas de la próxima Champions League femenina, en: the qualifying rounds of next season's Women's Champions League, source: "https://www.uefa.com/womenseuropacup/fixtures-results/format/"}  # Women's Europa Cup
 # … and the cups whose title gives no place, or none that is only the title's to give: the winner of the Korea Cup (294) enters one competition or
-# another by its place in the league, and nobody has published the ones of the King's Cup (504) and the President's Cup (560) for 2027/28. Every final
+# another by its place in the league, and nobody has published the ones of the King's Cup (504) and the President's Cup (560) for 2027/28. The regulations
+# read of the cups of Greece (199), Slovenia (375), Israel (384) and Serbia (732) do not say which competition of UEFA the winner enters (IA-644). Every final
 # of a cup in config/rules is in one of the two lists, or has its own words below (a test).
-title_alone: [46, 47, 97, 101, 182, 185, 294, 302, 504, 547, 551, 556, 560, 677, 826, 895, 5, 7, 38]
+title_alone: [46, 47, 97, 101, 182, 185, 294, 302, 504, 547, 551, 556, 560, 677, 826, 895, 5, 7, 38,
+              199, 375, 384, 385, 659, 697, 708, 716, 720, 732, 871, 1039, 1129, 1171]
 
 # What a league or group stage is called where the provider's label says another thing: the words of ``Phase.stage_called`` of its rulebook (the
 # women's league of Colombia files its cuadrangulares as «Promotion Group», and they give no promotion).
@@ -722,6 +729,38 @@ competitions:
   1132:  # AFC Challenge League
     rounds:
       preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+  # ── the second batch of new leagues (IA-644) ──
+  629:  # Campeonato Mineiro
+    title: [quartas, semifinal, final]
+  702:  # Premier League 2: its play-offs give the title
+    title: [round_of_16, quarter_finals, semi_finals, final]
+  703:  # Professional Development League: the same
+    title: [round_of_16, quarter_finals, semi_finals, final]
+  199:  # Greek Cup: eight clubs of the league phase play for the four places left in the quarter-finals; the provider files the two qualifying rounds under one label
+    rounds:
+      qualifying_2/Qualifying Round: {es: la ronda clasificatoria, en: the qualifying round, title: true, decides: place, decides_es: una plaza en la fase de liga, decides_en: a place in the league phase}
+      play_offs: {es: el playoff de acceso a cuartos de final, en: the play-offs for the quarter-finals, said: [quarter], title: true}
+  384:  # State Cup of Israel: the provider's «Round of 128» has 32 clubs and its «Round of 64», 28 (IA-644)
+    rounds:
+      first_national_round/Round of 128: {es: la primera ronda nacional, en: the first national round, title: true}
+      liga_leumit_round/Round of 64: {es: la segunda ronda nacional, en: the second national round, title: true}
+  716:  # Senior Shield: the provider's «Round of 16» has three ties
+    rounds:
+      first_round/Round of 16: {es: la primera ronda, en: the first round, title: true}
+  732:  # Serbian Cup: the preliminary round is the provider's «Round of 64»
+    rounds:
+      preliminary/Round of 64: {es: la ronda preliminar, en: the preliminary round, title: true}
+  1191:  # Women's Europa Cup: the provider files the two qualifying rounds as the «Semi-Finals» and the «Finals» of the first
+    rounds:
+      qualifying_first/1st Qualifying Round - Semi-Finals: {es: la primera ronda clasificatoria, en: the first qualifying round, title: true}
+      qualifying_second/1st Qualifying Round - Finals: {es: la segunda ronda clasificatoria, en: the second qualifying round, title: true, decides: place, decides_es: una plaza en octavos de final, decides_en: a place in the round of 16}
+  385:  # Toto Cup: the four clubs in UEFA competitions come in here, for two places in the semi-finals
+    rounds:
+      european_ties: {es: la eliminatoria de acceso a semifinales, en: the play-off for the semi-finals, said: [semi], title: true}
+      placement: {es: el partido por el puesto final, en: the placement match, decides: position, title: true, last: true}
+  1123:  # UAE-Qatar Super Cup: four trophies, each in one match
+    rounds:
+      finals: {es: la final por uno de los cuatro trofeos, en: the final for one of the four trophies, said: [final], title: true, last: true}
   # ── Europe's cups and the national teams ──
   2: &uefa  # Champions League
     rounds:

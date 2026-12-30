@@ -1,0 +1,53 @@
+# Division di Honor of Aruba (provider league 421), season 2026/27. AVB Reglement Competitiewedstrijden (September 2025), art. 5: the
+# federation's standing regulation for every competition it runs, the one its page of rules links. Ten clubs, one table, one round so far.
+# What comes after the first phase is in no document of this season that could be read: it is left out (gaps), and the file stays in shadow.
+# Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 421
+competition: Division di Honor
+country: Aruba
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's. Not to be activated while the phases after the first are not coded: with one phase alone its first place would be read as the champion."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Arubaanse Voetbal Bond (AVB)
+    title: Reglement Competitiewedstrijden van de Arubaanse Voetbal Bond 2025
+    url: https://avbaruba.com/wp-content/uploads/2025/10/Match-Competition-Regulations-NL.pdf
+    checked_at: 2026-12-28
+    applies_to: "every competition of the AVB; standing regulation of September 2025, linked on its page of rules"
+    articles: arts. 5.1-5.6, 6.2, 6.7
+  - publisher: Arubaanse Voetbal Bond (AVB)
+    title: Division Honor 2026-2027
+    url: https://avbaruba.com/division-honor-2026-2027/
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: "the federation's own table of the season: ten clubs, one table, nine matches each"
+tournaments:
+  - key: season
+    name: Division di Honor 2026/27
+    phases:
+      - key: regular
+        name: First phase, one round
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: single_round_robin
+        matches_per_team: 9
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 5.4"}
+            - {criterion: goals_for, note: "art. 5.4"}
+            - {criterion: playoff, note: "art. 5.4: one or more deciding matches; extra time of 2 x 15 minutes and penalties (art. 5.6)"}
+          note: "Arts. 5.1-5.4, for each phase of a competition: points, then goal difference, then goals scored. No head-to-head."
+        note: "Ten clubs and one table on the federation's page of the season; every club meets every other once. Label expected, not seen yet."
+gaps:
+  - topic: format
+    reason: "No document of 2026/27 says what follows the first phase. In 2025/26 the first six played a second phase, four of them a third and two a final, and the last four played to stay with clubs of the second division: read only in sources that are not the federation's, so not coded. The standing regulation leaves the programme to the board (art. 3.1)."
+  - topic: tiebreak
+    reason: "Art. 5.5: when a title, a promotion or a relegation depends on two clubs level on points, a deciding match is played whatever their goals, and a series of matches when they are more than two. Not coded: the first phase gives none of the three."
+  - topic: relegation
+    reason: "Who goes down to the Division Uno, and how, is not in the standing regulation."
+  - topic: table
+    reason: "Art. 6.2 gives a match not played by a club's fault as lost 2-0, and art. 6.7 lets the score stand when a match is stopped by force majeure from the 70th minute: such results come as the provider files them."

@@ -34,7 +34,8 @@ def test_every_competition_of_the_batch_has_its_sheet_its_rulebook_entry_and_its
         e = entry(i)
         assert (e.name, e.country) == (CANDIDATES[i]["name"], CANDIDATES[i]["country"]) and e.format is not None and e.confederation, i
         assert e.note and e.final_phase and e.source is not None, i
-        assert coverage[i].status == "not_coded" and coverage[i].type == ("league" if e.kind == "league" else "cup") and i in dated, i
+        assert coverage[i].status == ("not_coded" if i in (421, 629, 811, 891, 1049) else "coded") and coverage[i].type == ("league" if e.kind == "league" else "cup"), i  # IA-644
+        assert i in dated, i
     assert {i for i in SECOND if entry(i).kind == "league"} == {629, 421, 702, 703, 1254}
     assert (entry(629).scope, entry(702).pyramid, entry(1191).kind, entry(659).kind) == ("regional", "men", "continental_clubs", "supercup")
 
