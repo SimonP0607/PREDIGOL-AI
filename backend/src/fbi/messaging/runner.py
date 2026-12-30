@@ -13,7 +13,7 @@ days, deleted only with FBI_LINKS_PURGE=on) and the addresses of a change of add
 the run. A cycle that dies is closed as stale by the worker's run watchdog (``fbi.ops.run_watchdog``: the
 messenger's job is registered there) and three failed cycles in a row are a ``job_failing`` notice. The container's
 health check reads ``ALIVE_FILE``, touched on every tick. The notices on the readers' devices (plan UX, B7) have their own
-jobs at the start of a cycle and their own dispatch on every tick (``fbi.messaging.push_jobs``; the goals of the matches in play are
+jobs at the start of a cycle and their own dispatch on every tick (``fbi.messaging.push_jobs``; what happens in the matches in play is
 looked for on every tick too, UX-594), whatever the e-mail's switch says - while FBI_PUSH is on and PrediGol's VAPID key is set. With the readers' bot's key it also tells Telegram where the bot answers (UX-537)
 and looks after PrediGol's group there: its door at the start of a cycle, what it writes on a tick (UX-538, ``fbi.messaging.community``).
 """
@@ -291,7 +291,7 @@ def tick(conn: psycopg.Connection[Any], provider: Provider | None, totals: Cycle
             log.error("messenger.dispatch_failed", error=error_summary(exc))
     # a goal is news for a minute, so it does not wait for the next cycle (UX-594)
     try:
-        totals.push_queued += push_jobs.goals_now(conn, at=now())
+        totals.push_queued += push_jobs.live_now(conn, at=now())
         conn.commit()
     except Exception as exc:
         conn.rollback()

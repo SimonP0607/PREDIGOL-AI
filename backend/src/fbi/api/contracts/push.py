@@ -22,25 +22,83 @@ class PushDevice(BaseModel):
     last_ok_at: datetime | None = Field(description="The last notice its push service took.")
 
 
+Level = Literal["important", "all", "mine"]
+TeamMode = Literal["profile", "own", "none"]
+TeamTopic = Literal["lineup", "start", "goals", "reds", "half", "end", "story"]
+
+
 class PushCategories(BaseModel):
-    result: bool = Field(description="The result of what the reader saved.")
-    goals: bool = Field(description="Each goal of the teams the reader follows, while they play, and how the match ended (UX-594).")
-    lineup: bool = Field(description="The line-ups of the teams the reader follows.")
-    digest: bool = Field(description="The day's summary of their teams and leagues, once a day at most.")
+    """What the reader is told, whichever level says it (UX-594)."""
+
+    lineup: bool = Field(description="Of the teams they follow: the line-ups, and a match that changes its hour or is put off.")
+    start: bool = Field(description="That their match begins.")
+    goals: bool = Field(description="Each goal, and the one taken back.")
+    reds: bool = Field(description="A man sent off.")
+    half: bool = Field(description="The half-time.")
+    end: bool = Field(description="How it ended.")
+    story: bool = Field(description="The chronicle of a match still to be played.")
+    saved_goals: bool = Field(description="The goals of the matches in which they saved something, whoever plays.")
+    result: bool = Field(description="The result of what they saved.")
     picks: bool = Field(description="The day's picks, once a day and only on a day with picks (UX-521).")
     pools: bool = Field(description="«La polla» (UX-563): the scores still to say, once a round, and where they ended.")
-    account: bool = Field(description="Their account: the membership's end, a new sign-in.")
+    challenge: bool = Field(description="The day's challenge (UX-526).")
+    digest: bool = Field(description="The day's summary of their teams and leagues, once a day at most.")
+    account: bool = Field(description="Their membership, their payment and the answers to what they asked. Their security is always told.")
+
+
+class PushTeam(BaseModel):
+    """What the reader hears of one team they follow: as in their profile, what they chose for it, or nothing."""
+
+    team_id: int
+    mode: TeamMode
+    topics: list[TeamTopic] = Field(description="What they get of it, whichever way it was decided.")
 
 
 class PushState(BaseModel):
     available: bool = Field(description="FBI_PUSH on and PrediGol's VAPID key set (P12): false hides every invitation.")
     public_key: str | None = Field(description="The application server key the browser subscribes with (base64url).")
     devices: list[PushDevice]
+    level: Level = Field(description="How much: what matters, everything, or what the reader chose.")
     categories: PushCategories
-    quiet_start: str = Field(description="The quiet hours, in the reader's zone: what falls inside waits.")
+    teams: list[PushTeam]
+    quiet_start: str = Field(description="The reader's quiet hours, in their zone: what falls inside waits. From an hour to the same one: none.")
     quiet_end: str
-    daily_cap: int = Field(description="At most this many results, line-ups, summaries, days of picks and notices of «La polla» a day.")
-    telegram: bool = Field(default=False, description="They go to the reader's Telegram chat too (UX-537): one more device, with the same rules.")
+
+
+class PushLevelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    level: Level
+
+
+class PushQuietIn(BaseModel):
+    """From one o'clock to another, in the reader's zone; from one to the same: no quiet hours."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: int = Field(ge=0, le=23)
+    end: int = Field(ge=0, le=23)
+
+
+class PushTeamIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: TeamMode
+    topics: list[TeamTopic] = Field(default_factory=list, max_length=7, description="Read only with `own`.")
+
+
+class PushCheck(BaseModel):
+    """What «¿No te llegan los avisos?» looks at on the server's side; the device's permission, the page sees itself."""
+
+    devices: int
+    last_title: str | None = Field(description="The last notice that left for a device, or that could not reach any.")
+    last_at: datetime | None
+    last_arrived: bool | None
+    teams: int = Field(description="The teams the reader follows.")
+    teams_muted: int = Field(description="The ones they asked to hear nothing of.")
+    quiet_now: bool = Field(description="It is one of the reader's quiet hours.")
+    quiet_start: str
+    quiet_end: str
 
 
 class PushKeys(BaseModel):
@@ -72,14 +130,23 @@ class PushUnsubscribeIn(BaseModel):
 
 
 class PushCategoriesIn(BaseModel):
+    """Only the ones that change: from then on, «Elijo yo»."""
+
     model_config = ConfigDict(extra="forbid")
 
-    result: bool | None = None
-    goals: bool | None = None
     lineup: bool | None = None
-    digest: bool | None = None
+    start: bool | None = None
+    goals: bool | None = None
+    reds: bool | None = None
+    half: bool | None = None
+    end: bool | None = None
+    story: bool | None = None
+    saved_goals: bool | None = None
+    result: bool | None = None
     picks: bool | None = None
     pools: bool | None = None
+    challenge: bool | None = None
+    digest: bool | None = None
     account: bool | None = None
 
 
@@ -95,13 +162,17 @@ class MatchAlert(BaseModel):
     minutes_before: int | None
     kickoff_at: datetime | None
     goals: bool = Field(default=False, description="Also each goal of the match and its end (UX-594).")
+    more: bool = Field(default=False, description="Also when it starts and its half-time.")
+    muted: bool = Field(default=False, description="Nothing of this match, even if the reader follows its teams or saved something in it.")
 
 
 class MatchAlertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    minutes_before: Literal[15, 30, 60] | None = Field(default=30, description="Empty only with `goals`, in a match already in play.")
+    minutes_before: Literal[15, 30, 60] | None = Field(default=30, description="Empty only with something else: the goals, the start and half-time, or silence.")
     goals: bool = False
+    more: bool = False
+    muted: bool = Field(default=False, description="Silence: the other three are not read.")
 
 
 class PushFamilyCount(BaseModel):
@@ -111,7 +182,7 @@ class PushFamilyCount(BaseModel):
 
 
 class PushCategoryCount(BaseModel):
-    category: Literal["result", "goals", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
+    category: str
     sent: int
     dropped: int
 
@@ -131,9 +202,30 @@ class PushOverview(BaseModel):
 InboxFilter = Literal["all", "picks", "matches", "account"]
 
 
+class InboxSide(BaseModel):
+    id: int
+    name: str
+    logo_url: str | None
+    is_national: bool
+
+
+class InboxMatch(BaseModel):
+    """The match a notice is about, as it stands now: what is written above everything that was told of it."""
+
+    fixture_id: int
+    home: InboxSide
+    away: InboxSide
+    status_group: str
+    status_short: str
+    kickoff_at: datetime
+    goals_home: int | None
+    goals_away: int | None
+
+
 class InboxItem(BaseModel):
     id: int
-    category: Literal["result", "goals", "lineup", "digest", "picks", "pools", "reminder", "account"]
+    category: Literal["lineup", "start", "goals", "reds", "half", "end", "story", "saved_goals", "result", "picks", "pools", "challenge", "digest", "account",
+                      "change", "security", "reminder"]
     title: str
     body: str
     outcome: Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"] | None = Field(
@@ -141,12 +233,16 @@ class InboxItem(BaseModel):
     url: str = Field(description="The page of PrediGol it opens: a path, never another site.")
     at: datetime = Field(description="When it was due to reach the reader.")
     read: bool
+    match_id: int | None = Field(default=None, description="The match it is about, in `matches`: the page shows together what was told of one (UX-594).")
+    moment: str | None = Field(default=None, description="The minute it tells, «78'»; null for what has only its hour.")
+    line: str | None = Field(default=None, description="What it adds under its match, whose name and score are already there.")
 
 
 class Inbox(BaseModel):
     items: list[InboxItem] = Field(description="A page, newest first: the last 30 days.")
+    matches: list[InboxMatch] = Field(default_factory=list, description="The matches of this page's notices.")
     total: int = Field(description="How many the filter leaves.")
-    unread: int = Field(description="Unread ones in all, whatever the filter: the bell's figure.")
+    unread: int = Field(description="Unread cards in all, whatever the filter, a match being one: the bell's figure.")
     next_offset: int | None
 
 

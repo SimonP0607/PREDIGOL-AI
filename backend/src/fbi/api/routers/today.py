@@ -93,5 +93,5 @@ def get_me_today(conn: Db, principal: App) -> MeToday:
         personalization=on, chosen=True, players=watching,
         markets=list(more.markets),  # type: ignore[arg-type]
         picks=picks,
-        notices=Notices(available=state.available, devices=len(state.devices), lineup=state.categories["lineup"],
+        notices=Notices(available=state.available, devices=len(state.devices), lineup=state.choices.wants("lineup"),
                         bells=me_today.bells(conn, rung)))

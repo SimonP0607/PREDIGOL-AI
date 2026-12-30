@@ -45,9 +45,10 @@ from psycopg.types.json import Jsonb
 
 from fbi.core import clock
 from fbi.core.env import environment
-from fbi.customer import events
+from fbi.customer import events, push
 from fbi.customer.db import CustomerError, write_connection
-from fbi.messaging import outbox
+from fbi.messaging import outbox, push_texts
+from fbi.messaging.templates import SUPPORT_TOPICS
 
 Category = Literal["access", "account", "technical", "wrong_data", "suggestion", "complaint"]
 Priority = Literal["urgent", "high", "medium", "low"]
@@ -545,7 +546,7 @@ def tell_by_mail(conn: psycopg.Connection[Any], ticket: Ticket) -> None:
 
 def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web",
            now: datetime | None = None, mail: bool = True) -> Ticket:
-    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail, unless ``mail`` says it
+    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail and on their devices, unless ``mail`` says it
     goes to their Telegram, UX-537) or noted from a talk on WhatsApp or an e-mail (no e-mail then: they talked already) -
     with its new status. A privacy request is
     answered with its own rules (``fbi.customer.privacy.answer``: the one extension the law allows)."""
@@ -575,6 +576,8 @@ def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web
         answered = owner_ticket(conn, ticket_id)
         if channel == "web" and mail:
             tell_by_mail(conn, answered)
+            push.account_notice(conn, answered.user_id, key=f"account:answer:{answered.messages[-1].id}", url=f"/help/messages/{ticket_id}", at=at,
+                                says=lambda locale, _zone: push_texts.answered(ticket_id, SUPPORT_TOPICS[answered.category][locale], locale))
         return answered
 
 

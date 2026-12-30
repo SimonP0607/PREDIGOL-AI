@@ -18,7 +18,7 @@ import psycopg
 import pytest
 
 from fbi.core.clock import FrozenClock, set_clock
-from fbi.customer import bot_teams, community, consents, telegram
+from fbi.customer import bot_teams, community, consents
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
 from tests.integration.test_telegram_readers_ux537 import (  # noqa: F401  (the bot's fixtures and its Telegram)
@@ -226,14 +226,12 @@ def test_nobody_of_that_name(laura: FakeTelegram) -> None:
 def test_a_team_is_followed_with_one_tap(laura: FakeTelegram, football: Football, database: str) -> None:  # noqa: F811
     nacional, reader = football.ids["nacional"], uid(database, READER)
     done = one(laura, pressed(LAURA, f"ef:{nacional}"))
-    assert done["text"] == "Listo: ya sigues a Atlético Nacional. Sus partidos salen en «Mis partidos» y te aviso cuando haya alineaciones."
+    assert done["text"] == "Listo: ya sigues a Atlético Nacional. Sus partidos salen en «Mis partidos»."
     assert "⭐ Seguir a este equipo" not in keys(one(laura, wrote(LAURA, "cuando juega nacional")))
     assert "Atlético Nacional \u2013 Junior" in one(laura, pressed(LAURA, "g"))["text"]
     mine = football.conn.execute("SELECT count(*) FILTER (WHERE kind = 'team' AND team_id = %s), count(*) FROM customer.favorites WHERE user_id = %s", (nacional, reader)).fetchone()
     assert mine is not None and mine[0] == 1 and mine[1] > 1, "with what was suggested to whoever had not chosen"
     assert one(laura, pressed(LAURA, f"ef:{nacional}"))["text"] == done["text"], "twice is once"
-    telegram.set_notices(reader, False)
-    assert one(laura, pressed(LAURA, f"ef:{nacional}"))["text"] == "Listo: ya sigues a Atlético Nacional. Sus partidos salen en «Mis partidos»."
     football.conn.execute("DELETE FROM customer.favorites WHERE user_id = %s", (reader,))
     others = [int(r[0]) for r in football.conn.execute("INSERT INTO core.teams (provider_team_id, name) SELECT %s + n, 'Otro ' || n FROM generate_series(50, 69) n RETURNING id",
                                                        (ID,)).fetchall()]

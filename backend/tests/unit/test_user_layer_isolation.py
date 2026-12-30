@@ -236,6 +236,8 @@ MAY_NAME_USER_AI = {
                               "imports it",
     "fbi.api.services.reading": "shows a reader the narrative of the reading beside it",
     "fbi.api.services.news": "shows a reader an item's headline and English summary",
+    "fbi.messaging.push_jobs": "UX-594: tells whoever asked for it that the chronicle of a match of their team is there - the match, its state and "
+                               "its version, never what it says (the messenger's grants give it no other column)",
     "fbi.api.services.ai_layer": "the Admin Console's view of the readers' AI beside Intelligence's",
     "fbi.chronicle.review": "after the match, judges the chronicle a reader was shown against who played (IA-022); nothing of Intelligence reads it",
     "fbi.chronicle.retire": "the preregistered comparison of the single chronicle with the readers' chronicle (IA-119, AD-F05): read-only, "

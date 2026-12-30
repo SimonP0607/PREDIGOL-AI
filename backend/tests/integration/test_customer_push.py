@@ -7,10 +7,10 @@
   started; within seven days).
 * The jobs write each notice once, only for readers with a live device and the category on: a saved pick and a parlay
   settled, the line-ups of a followed team's match, the bell's reminder at its minute, the day's summary from 09:00, the
-  membership's end within a day, a new sign-in.
+  membership's end within a day, a new sign-in. What happens while a match is played: ``test_live_notices_ux594.py``.
 * The dispatch: to every live device, encrypted for each; the quiet hours postpone, the expiry and a category switched off
-  drop; the daily ceiling drops results, line-ups and summaries, never the reader's own reminder; 404 or 410 revoke the
-  device; 5xx tries again later; a device failing again and again is revoked.
+  drop; none is lost for being the fourth of its day; 404 or 410 revoke the device; 5xx tries again later; a device failing
+  again and again is revoked.
 * What the account keeps: the export (never the push service's address nor the keys), anonymisation, retention.
 """
 
@@ -144,7 +144,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     with psycopg.connect(database, autocommit=True) as conn:
         for table in ("customer.push_notices", "customer.match_alerts", "customer.push_subscriptions"):
             conn.execute(f"DELETE FROM {table}")
-        conn.execute("UPDATE customer.preferences SET push_off = '{}'")
+        conn.execute("UPDATE customer.preferences SET push_off = '{}', notice_level = 'important', quiet_from = NULL, quiet_to = NULL")
         conn.execute("DELETE FROM picks.user_parlays")
         conn.execute("DELETE FROM picks.user_picks")
         conn.execute("DELETE FROM customer.favorites")
@@ -159,6 +159,11 @@ def client(email: str) -> TestClient:
     r = c.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
     assert r.status_code == 200, r.text
     return c
+
+
+EVERYTHING = dict.fromkeys(rules.CATEGORIES, True)
+IMPORTANT = {**EVERYTHING, "start": False, "half": False, "story": False, "challenge": False, "digest": False}
+"""«Lo importante», what a reader who has touched nothing gets."""
 
 
 def uid(dsn: str, email: str) -> int:
@@ -222,8 +227,8 @@ def test_without_the_owners_key_or_with_the_switch_off_nothing_is_offered_nor_su
     reader = client(READER)
     state = reader.get("/api/v1/me/push").json()
     assert state["available"] is True and len(push.b64url_decode(state["public_key"])) == 65
-    assert (state["quiet_start"], state["quiet_end"], state["daily_cap"]) == ("22:00", "08:00", 3)
-    assert state["categories"] == {"result": True, "goals": True, "lineup": True, "digest": True, "picks": True, "pools": True, "account": True}, "all of them, until the reader leaves one"
+    assert (state["quiet_start"], state["quiet_end"], state["level"], state["teams"]) == ("22:00", "07:00", "important", [])
+    assert state["categories"] == IMPORTANT, "what matters, until the reader says otherwise"
     monkeypatch.delenv(push.KEY_ENV)
     state = reader.get("/api/v1/me/push").json()
     assert (state["available"], state["public_key"]) == (False, None), "no key (P12): nothing offered"
@@ -281,10 +286,11 @@ def test_at_most_ten_live_browsers_the_oldest_gives_way(fresh: str) -> None:
 
 def test_categories_the_test_and_the_bell(fresh: str, world: World) -> None:
     reader = client(READER)
-    r = reader.put("/api/v1/me/push/categories", json={"digest": False, "lineup": False})
-    assert r.json() == {"result": True, "goals": True, "lineup": False, "digest": False, "picks": True, "pools": True, "account": True}
+    r = reader.put("/api/v1/me/push/categories", json={"digest": True, "lineup": False})
+    assert r.json() == {**IMPORTANT, "digest": True, "lineup": False}, "from what they had, and nothing else changes"
+    assert reader.get("/api/v1/me/push").json()["level"] == "mine"
     assert reader.put("/api/v1/me/push/categories", json={"lineup": True}).json()["lineup"] is True
-    left = {"result": True, "goals": True, "lineup": True, "digest": False, "picks": False, "pools": True, "account": True}
+    left = {**IMPORTANT, "digest": True, "picks": False}
     assert reader.put("/api/v1/me/push/categories", json={"picks": False}).json() == left == reader.get("/api/v1/me/push").json()["categories"]
     assert reader.put("/api/v1/me/push/categories", json={"result": False}).json()["picks"] is False, "leaving one says nothing of another"
     assert reader.put("/api/v1/me/push/categories", json={"picks": True}).json()["picks"] is True
@@ -332,7 +338,7 @@ def test_a_settled_pick_and_parlay_are_told_once_to_a_reader_with_a_device_and_t
                                                                                               world: World) -> None:
     reader = client(READER)
     me, them = uid(fresh, READER), uid(fresh, OTHER)
-    # yesterday at noon in Bogotá: inside the inbox's 30 days whenever this runs, and outside the quiet hours (22:00-08:00),
+    # yesterday at noon in Bogotá: inside the inbox's 30 days whenever this runs, and outside the quiet hours (22:00-07:00),
     # in which a notice waits for the morning instead of being closed - with «now» this test failed every night in Colombia
     at = (datetime.now(UTC) - timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
     played = world.match("nacional", "millonarios", at - timedelta(hours=3), "finished")
@@ -372,6 +378,7 @@ def test_line_ups_of_a_followed_teams_match_the_bells_reminder_and_the_days_summ
     reader = client(READER)
     me = uid(fresh, READER)
     reader.post("/api/v1/me/push/devices", json=Browser().body())
+    reader.put("/api/v1/me/push/categories", json={"digest": True})
     with psycopg.connect(fresh, autocommit=True) as conn:
         conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)",
                      (me, world.ids["nacional"], world.ids["nacional"]))
@@ -408,6 +415,8 @@ def test_the_days_summary_opens_with_the_readers_teams_and_then_their_leagues(fr
     reader = client(READER)
     me = uid(fresh, READER)
     reader.post("/api/v1/me/push/devices", json=Browser().body())
+    assert run_jobs(fresh, datetime(2026, 11, 5, 14, 20, tzinfo=UTC)).digests == 0, "only to who asks for it (UX-594)"
+    reader.put("/api/v1/me/push/categories", json={"digest": True})
     at = datetime(2026, 11, 5, 14, 30, tzinfo=UTC)
     with psycopg.connect(fresh, autocommit=True) as conn:
         conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, league_id) VALUES (%s, 'league', %s, %s)",
@@ -455,6 +464,7 @@ def test_a_followed_team_with_its_bell_off_gets_no_line_up_notice_and_stays_out_
     reader = client(READER)
     me = uid(fresh, READER)
     reader.post("/api/v1/me/push/devices", json=Browser().body())
+    reader.put("/api/v1/me/push/categories", json={"digest": True})
     with psycopg.connect(fresh, autocommit=True) as conn:
         conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id, notify) "
                      "VALUES (%s, 'team', %s, %s, false)", (me, world.ids["nacional"], world.ids["nacional"]))
@@ -479,6 +489,7 @@ def test_the_summary_waits_for_09_00_and_the_membership_and_a_new_sign_in_are_th
     reader = client(READER)
     me = uid(fresh, READER)
     reader.post("/api/v1/me/push/devices", json=Browser().body())
+    reader.put("/api/v1/me/push/categories", json={"digest": True})
     with psycopg.connect(fresh, autocommit=True) as conn:
         conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, league_id) VALUES (%s, 'league', %s, %s)",
                      (me, world.league, world.league))
@@ -531,7 +542,7 @@ def test_the_inbox_is_off_until_its_switch_and_then_keeps_what_was_decided_even_
         fresh: str, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     reader, other = client(READER), client(OTHER)
     me, them = uid(fresh, READER), uid(fresh, OTHER)
-    # yesterday at noon in Bogotá: inside the inbox's 30 days whenever this runs, and outside the quiet hours (22:00-08:00),
+    # yesterday at noon in Bogotá: inside the inbox's 30 days whenever this runs, and outside the quiet hours (22:00-07:00),
     # in which a notice waits for the morning instead of being closed - with «now» this test failed every night in Colombia
     at = (datetime.now(UTC) - timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
     played = world.match("nacional", "millonarios", at - timedelta(hours=3), "finished")
@@ -563,7 +574,8 @@ def test_the_inbox_is_off_until_its_switch_and_then_keeps_what_was_decided_even_
     assert (item["title"], item["url"], item["read"]) == (
         "Ganado · Gana Atlético Nacional", f"/matches/{played}#postmatch", False)
     assert item["outcome"] == "WIN", "read from its own title (UX-517)"
-    assert set(item) == {"id", "category", "title", "body", "outcome", "url", "at", "read"}, "nothing else is kept of a notice"
+    assert set(item) == {"id", "category", "title", "body", "outcome", "url", "at", "read", "match_id", "moment", "line"}, "nothing else is kept of a notice"
+    assert (item["match_id"], box["matches"]) == (None, []), "how a pick ended is a row of its own, not a line of the match"
     assert reader.get("/api/v1/me/inbox/unread").json() == {"unread": len(mine)}
     assert reader.get("/api/v1/me/inbox", params={"filter": "matches"}).json()["total"] == 0
     assert reader.get("/api/v1/me/inbox", params={"filter": "picks"}).json()["total"] >= 1
@@ -601,23 +613,23 @@ def test_a_notice_reaches_every_live_device_encrypted_for_each(fresh: str) -> No
     for browser in (phone, laptop):
         request = by_endpoint[browser.endpoint]
         assert browser.read(request.content) == {"title": "Título result:pick:1", "body": "Una línea.", "url": "/my-picks",
-                                                 "tag": "result:pick:1", "category": "result"}
+                                                 "tag": "result:2026-11-05", "category": "result", "silent": False}
         assert request.headers["authorization"].startswith("vapid t=")
     [n] = notices(fresh, me)
     assert (n["status"], n["devices"]) == ("sent", 2)
     assert dispatch(fresh, noon + timedelta(minutes=1))[1] == [], "sent once"
 
 
-def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spares_the_readers_reminder(fresh: str) -> None:
+def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_and_none_is_lost_for_being_the_fourth(fresh: str) -> None:
     reader = client(READER)
     me = uid(fresh, READER)
     reader.post("/api/v1/me/push/devices", json=Browser().body())
     night = datetime(2026, 11, 6, 4, 0, tzinfo=UTC)  # 23:00 in Bogotá
-    # written in the quiet hours, it waits for 08:00 - and is dropped if it is no use by then
+    # written in the quiet hours, it waits for 07:00 - and is dropped if it is no use by then
     queue(fresh, me, "lineup", "lineup:1", night, expires=timedelta(hours=12))
-    assert queue(fresh, me, "lineup", "lineup:2", night, expires=timedelta(hours=2)) is None, "useless by 08:00: not written"
+    assert queue(fresh, me, "lineup", "lineup:2", night, expires=timedelta(hours=2)) is None, "useless by 07:00: not written"
     [waiting] = notices(fresh, me)
-    assert waiting["not_before"] == datetime(2026, 11, 6, 13, 0, tzinfo=UTC)
+    assert waiting["not_before"] == datetime(2026, 11, 6, 12, 0, tzinfo=UTC)
     # the reader's own reminder goes at its minute, quiet hours or not
     queue(fresh, me, "reminder", "reminder:7:30", night)
     report, seen = dispatch(fresh, night)
@@ -634,11 +646,9 @@ def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spa
     by_key = {n["dedup_key"]: n for n in notices(fresh, me)}
     assert by_key["digest:2026-11-06"]["dropped"] == "category_off"
     assert by_key["picks:2026-11-06"]["dropped"] == "category_off", "left before it went (UX-535)"
-    # three a day of results, line-ups and summaries - the line-ups waiting since the night first
-    assert [by_key[k]["status"] for k in ("lineup:1", "result:pick:100", "result:pick:101", "result:pick:102")] == [
-        "sent", "sent", "sent", "dropped"]
-    assert by_key["result:pick:102"]["dropped"] == "daily_cap"
-    assert by_key["account:membership:9"]["status"] == by_key["reminder:8:15"]["status"] == "sent", "not counted"
+    # until UX-594 the fourth of a day was lost: how a pick ended, without a word to its reader
+    kept = ("lineup:1", "result:pick:100", "result:pick:101", "result:pick:102", "account:membership:9", "reminder:8:15")
+    assert {by_key[k]["status"] for k in kept} == {"sent"}
     expired_at = morning + timedelta(hours=7)
     queue(fresh, me, "result", "result:pick:200", expired_at - timedelta(hours=7), expires=timedelta(hours=1))
     dispatch(fresh, expired_at)
