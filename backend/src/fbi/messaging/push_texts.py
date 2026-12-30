@@ -414,6 +414,20 @@ def _ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
+def pool_round(of: Sequence[tuple[str, int, int]], *, numbered: bool, locale: Locale) -> Words:
+    """Where a reader stands in their groups of «La polla» once a round was played (UX-594). ``of``: the name, their place and the players of each group;
+    ``numbered``: «la fecha», not a round of a cup."""
+    name, place, players = of[0]
+    if locale == "es":
+        over = "Terminó la fecha" if numbered else "Terminó la ronda"
+        if len(of) == 1:
+            return Words(f"{over}: vas {place}.º de {players}", f"En «{name}».")
+        return Words(f"{over} en tus {len(of)} pollas", "Vas " + _joined([f"{p}.º de {n} en «{g}»" for g, p, n in of[:3]], locale) + ".")
+    if len(of) == 1:
+        return Words(f"Round over: you are {_ordinal(place)} of {players}", f"In “{name}”.")
+    return Words(f"Round over in your {len(of)} pools", "You are " + _joined([f"{_ordinal(p)} of {n} in “{g}”" for g, p, n in of[:3]], locale) + ".")
+
+
 def pool_ended(name: str, place: int, players: int, locale: Locale) -> Words:
     """Where a reader ended in a group of «La polla», once its last match was played."""
     if locale == "es":

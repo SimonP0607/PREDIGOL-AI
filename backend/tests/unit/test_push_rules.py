@@ -155,6 +155,8 @@ def every_notice(locale: Locale) -> list[texts.Words]:
         *(texts.digest(teams, "Atlético Nacional", "Millonarios", others, KICKOFF, "America/Bogota", locale)
           for teams, others in (([], 0), (["Millonarios"], 1), (["Atlético Nacional", "Millonarios"], 5), (["A", "B", "C"], 9))),
         *(texts.picks_today(n, "Atlético Nacional", "Millonarios", KICKOFF, "America/Bogota", locale) for n in (1, 3)),
+        *(texts.pool_round([("La polla de la oficina", 2, 8), ("Los primos", 1, 5), ("La polla de PrediGol", 114, 1230), ("Otra", 3, 4)][:n], numbered=day, locale=locale)
+          for n in (1, 2, 3, 4) for day in (True, False)),
         *(texts.membership_ends(trial=trial, today=today, locale=locale) for trial in (False, True) for today in (False, True)),
         texts.new_sign_in("Chrome en Android" if locale == "es" else "Chrome on Android", locale),
         texts.test_notice(locale),
@@ -211,6 +213,8 @@ def test_the_words_say_what_happened() -> None:
     assert (today.title, today.body) == ("Hoy juega B", "A\u2013B, a las 18:30. Y 2 partidos más de lo que sigues.")
     assert texts.digest([], "A", "B", 0, KICKOFF, "America/Bogota", "es") == texts.Words(
         "Hoy hay partidos de tus ligas", "A\u2013B, a las 18:30.")
+    assert texts.pool_round([("La polla de la oficina", 2, 8)], numbered=True, locale="es") == texts.Words("Terminó la fecha: vas 2.º de 8", "En «La polla de la oficina».")
+    assert texts.pool_round([("A", 3, 9)], numbered=False, locale="en") == texts.Words("Round over: you are 3rd of 9", "In “A”.")
     assert texts.picks_today(1, "A", "B", KICKOFF, "America/Bogota", "es") == texts.Words("Hoy hay un pick", "A\u2013B, a las 18:30.")
     assert texts.picks_today(3, "A", "B", KICKOFF, "America/Bogota", "es") == texts.Words("Hoy hay 3 picks", "El primero: A\u2013B, a las 18:30.")
     assert texts.membership_ends(trial=False, today=True, locale="es").title == "Tu membresía termina hoy"

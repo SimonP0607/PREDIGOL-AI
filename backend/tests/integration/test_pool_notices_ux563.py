@@ -126,6 +126,25 @@ def test_who_cannot_open_it_or_asked_for_a_pause_is_not_told(world: World, monke
     assert [len(world.told(u)) for u in (limited, pause, football, silent)] == [0, 0, 1, 0], "it is football: «Solo fútbol» has it"
 
 
+def test_where_they_stand_when_a_round_ends(world: World) -> None:
+    """The board the owner approved on 30 Dec 2026: «Terminó la fecha: vas 2.º de 8», «En «La polla de la oficina»»."""
+    ana, bea, dani, eva = world.reader("ana"), world.reader("bea"), world.reader("dani"), world.reader("eva", left=True)
+    office, cousins = world.pool(ana, bea, dani, eva, name="La polla de la oficina"), world.pool(bea, ana, name="Los primos")
+    world.conn.execute("UPDATE customer.pools SET last_round = %s, last_round_at = %s, predigol = (id = %s) WHERE id = ANY(%s)", (FOUR, AT - HOUR, office, [office, cousins]))
+    for pool, user, place in ((office, ana, 2), (office, bea, 1), (cousins, bea, 1), (office, eva, 4)):
+        world.conn.execute("UPDATE customer.pool_members SET last_place = %s WHERE pool_id = %s AND user_id = %s", (place, pool, user))
+    assert tell(world.conn, at=AT) == 2 and tell(world.conn, at=AT + HOUR) == 0, "once, whatever the groups they are in"
+    assert world.told(ana) == [("Terminó la fecha: vas 2.º de 5", "En «La polla de la oficina».", f"/polla/{office}#tab=tabla")]
+    assert world.told(bea) == [("Terminó la fecha en tus 2 pollas", "Vas 1.º de 5 en «La polla de la oficina» y 1.º de 2 en «Los primos».", "/polla")]
+    assert world.told(dani) == [] == world.told(eva), "he said no score of that round, and she left them"
+    world.conn.execute("UPDATE customer.pools SET last_round = 'Round of 16', last_round_at = %s WHERE id = %s", (AT + DAY, office))
+    assert tell(world.conn, at=AT + DAY) == 2 and world.told(ana)[1][0] == "Terminó la ronda: vas 2.º de 5"
+    late = world.pool(dani, eva, name="Los de siempre")
+    world.conn.execute("UPDATE customer.pools SET last_round = %s, last_round_at = %s WHERE id = %s", (FIVE, AT - 2 * DAY, late))
+    world.conn.execute("UPDATE customer.pool_members SET last_place = 1 WHERE pool_id = %s", (late,))
+    assert tell(world.conn, at=AT + DAY) == 0, "a round of the day before yesterday is no news"
+
+
 def test_where_each_one_ended(world: World) -> None:
     winner, second, alone = world.reader("primera"), world.reader("segundo"), world.reader("sola")
     pool, small = world.pool(winner, second, name="Los primos"), world.pool(alone, name="Yo sola")

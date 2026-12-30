@@ -948,9 +948,10 @@ DECLARE
     'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_put_out: SELECT (user_id)',
     'customer.daily_challenges: SELECT (day)',
-    -- «La polla» (UX-563): of which matches a reader has said no score, and where they ended. Never a score, nor whose group it is nor its link
-    'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at)',
-    'customer.pool_members: SELECT (pool_id, user_id, out_at, place)',
+    -- «La polla» (UX-563): of which matches a reader has said no score, where they stood when a round ended (UX-594) and where they ended. Never a score, nor
+    -- whose group it is nor its link
+    'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at, last_round, last_round_at)',
+    'customer.pool_members: SELECT (pool_id, user_id, out_at, place, last_place)',
     'customer.score_guesses: SELECT (user_id, fixture_id)',
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',

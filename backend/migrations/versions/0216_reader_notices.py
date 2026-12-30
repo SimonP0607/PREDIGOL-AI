@@ -17,13 +17,16 @@ WHAT CHANGES
   to hear nothing of it (``muted``); ``minutes_before`` may then be empty.
 - ``customer.push_notices``: the new categories; which match it is about (``fixture_id``), its minute and its line in «Avisos»
   (``moment``, ``line``); whether it arrives without a sound (``silent``); and whether a goal waits for its scorer (``unnamed``).
+- ``customer.pools``: the last round of a group that was played whole and since when (``last_round``, ``last_round_at``), and in
+  ``customer.pool_members`` where each one who played it stood then (``last_place``): the API writes it, the messenger tells it, and neither a
+  score nor whose it is leaves the API.
 
 WHAT IS WRITTEN
 ---------------
 A reader who had switched a category off keeps exactly what they had: «Elijo yo», without the kinds that did not exist and that nobody
 gets unless they ask («Empieza el partido», «Descanso», «La crónica», «El reto del día»). Everybody else starts with «Lo importante».
 No other row changes: the columns have constant defaults. The checks are replaced under ``lock_timeout = '10s'``, as in 0201: a wait
-longer than that for the lock fails the revision whole. The four tables are small.
+longer than that for the lock fails the revision whole. The six tables are small.
 
 Downgrade: only while no reader has chosen anything of this and no notice of the new kinds is kept.
 """
@@ -98,6 +101,15 @@ def upgrade() -> None:
         COMMENT ON COLUMN customer.push_notices.fixture_id IS
             'The match it is about (core.fixtures.id, not declared: it would lock a table that is written all day): on a device one takes the place of the '
             'last one, and «Avisos» shows them together.';
+
+        ALTER TABLE customer.pools
+            ADD COLUMN last_round TEXT,
+            ADD COLUMN last_round_at TIMESTAMPTZ,
+            ADD CONSTRAINT pools_last_round_check CHECK ((last_round IS NULL) = (last_round_at IS NULL));
+        ALTER TABLE customer.pool_members
+            ADD COLUMN last_place INTEGER CONSTRAINT pool_members_last_place_check CHECK (last_place > 0);
+        COMMENT ON COLUMN customer.pools.last_round IS 'The last round of its matches that was played whole (UX-594).';
+        COMMENT ON COLUMN customer.pool_members.last_place IS 'Where who played that round stood when it ended; null for who said no score of it.';
     """)
 
 
@@ -112,6 +124,8 @@ def downgrade() -> None:
                 RAISE EXCEPTION 'readers have notices or choices of the new kinds: the code goes back, the tables stay';
             END IF;
         END $$;
+        ALTER TABLE customer.pool_members DROP COLUMN last_place;
+        ALTER TABLE customer.pools DROP CONSTRAINT pools_last_round_check, DROP COLUMN last_round, DROP COLUMN last_round_at;
         DROP INDEX customer.push_notices_of_a_match;
         ALTER TABLE customer.push_notices
             DROP COLUMN fixture_id, DROP COLUMN moment, DROP COLUMN line, DROP COLUMN silent, DROP COLUMN unnamed;

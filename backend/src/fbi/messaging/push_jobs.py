@@ -25,9 +25,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
+from itertools import groupby
 from typing import Any, Final, Literal
 
 import httpx
@@ -737,7 +739,7 @@ POOL_LEAD: Final = timedelta(hours=6)
 POOL_EVENING: Final = timedelta(hours=2)
 """How long before the quiet hours they are told instead of one whose hour falls in them: at eight, of the ones that begin at ten."""
 POOL_LOOK: Final = timedelta(hours=18)
-"""How far to look for that match: from the evening before to one that starts just before two in the afternoon."""
+"""How far to look for that match: from the evening before to one that starts just before one in the afternoon."""
 POOL_READERS_SQL = f"""
 SELECT a.id, a.email, a.role, a.language, a.timezone, p.time_format, {rules.CHOICES}
   FROM auth.users a LEFT JOIN customer.preferences p ON p.user_id = a.id
@@ -753,6 +755,8 @@ POOL_TOLD_SQL = """
 SELECT 1 FROM customer.push_notices WHERE user_id = %(u)s AND category = 'pools'
    AND (dedup_key = %(key)s OR (dedup_key LIKE 'pools:missing:%%' AND created_at >= %(start)s AND created_at < %(end)s)) LIMIT 1
 """
+POOL_ROUND_KEY: Final = "'pools:round:' || p.competition_season_id || ':' || left(encode(sha256(convert_to(p.last_round, 'UTF8')), 'hex'), 12)"
+"""Once per reader and round of a competition, whatever the groups they are in."""
 POOL_ENDS_SQL = f"""
 SELECT p.id, p.name, m.user_id, m.place, a.email, a.role, a.language, a.timezone, p.ended_at,
        (SELECT count(*) FROM customer.pool_members o WHERE o.pool_id = p.id AND o.out_at IS NULL) + p.predigol::int AS players
@@ -762,6 +766,22 @@ SELECT p.id, p.name, m.user_id, m.place, a.email, a.role, a.language, a.timezone
  WHERE p.ended_at > %(since)s AND p.ended_at <= %(at)s AND {_for('m.user_id')}
    AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = m.user_id AND n.dedup_key = 'pools:end:' || p.id)
 """
+
+
+POOL_ROUNDS_SQL = f"""
+SELECT p.id, p.name, p.last_round, p.last_round_at, m.user_id, m.last_place, a.email, a.role, a.language, a.timezone, {POOL_ROUND_KEY} AS key,
+       (SELECT count(*) FROM customer.pool_members o WHERE o.pool_id = p.id AND o.out_at IS NULL) + p.predigol::int AS players
+  FROM customer.pools p
+  JOIN customer.pool_members m ON m.pool_id = p.id AND m.out_at IS NULL AND m.last_place IS NOT NULL
+  JOIN auth.users a ON a.id = m.user_id AND a.status = 'active'
+ WHERE p.last_round_at > %(since)s AND p.last_round_at <= %(at)s AND p.ended_at IS NULL AND p.closed_at IS NULL AND {_for('m.user_id')}
+   AND NOT EXISTS (SELECT 1 FROM customer.wellbeing w WHERE w.user_id = m.user_id AND w.paused_until > %(at)s)
+   AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = m.user_id AND n.dedup_key = {POOL_ROUND_KEY})
+ ORDER BY m.user_id, key, p.official, p.id
+"""
+"""Where each one who played the last round of a group stands (UX-594), as the API's keeper left it (``fbi.api.services.pool_keeper``)."""
+NUMBERED: Final = re.compile(r" - \d+$")
+"""«Apertura - 4», «Regular Season - 12»: a match day, and not a round of a cup."""
 
 
 def pool_hour(first: datetime, zone: str | None, quiet: rules.Quiet = rules.NIGHT) -> datetime:
@@ -776,14 +796,16 @@ def pool_hour(first: datetime, zone: str | None, quiet: rules.Quiet = rules.NIGH
 
 
 def pool_notices(conn: psycopg.Connection[Any], *, at: datetime) -> int:
-    """«La polla» (UX-563): the scores a reader has still to say of the next seven days, once for each round and at most once a day; and, once a group
-    ends, where they ended. Not to an account that cannot open it, nor in a pause."""
+    """«La polla» (UX-563): the scores a reader has still to say of the next seven days, once for each round and at most once a day; where they stand when a
+    round ends (UX-594); and, once a group ends, where they ended. Not to an account that cannot open it, nor in a pause."""
     params = _asks("pools", at=at)
     with conn.cursor(row_factory=dict_row) as cur:
         soon = {int(r["user_id"]) for r in cur.execute(pools.MISSING_SQL, {"user": None, "at": at, "until": at + POOL_LOOK}).fetchall()}
         readers = cur.execute(POOL_READERS_SQL, {**params, "users": sorted(soon)}).fetchall() if soon else []
+        rounds = [r for r in cur.execute(POOL_ROUNDS_SQL, {**params, "since": at - RESULT_WINDOW}).fetchall() if int(r["players"]) > 1]
         ends = cur.execute(POOL_ENDS_SQL, {**params, "since": at - RESULT_WINDOW}).fetchall()
-    limited = {u for u, m in membership.of_many(conn, [*readers, *({**r, "id": r["user_id"]} for r in ends)], at).items() if m.limited} if readers or ends else set()
+    accounts = [*readers, *({**r, "id": r["user_id"]} for r in (*rounds, *ends))]
+    limited = {u for u, m in membership.of_many(conn, accounts, at).items() if m.limited} if accounts else set()
     done = 0
     for r in readers:
         user_id, zone = int(r["id"]), r["timezone"]
@@ -807,6 +829,16 @@ def pool_notices(conn: psycopg.Connection[Any], *, at: datetime) -> int:
                                today=rules.local_day(first["kickoff_at"], zone) == rules.local_day(arrives, zone))
         if rules.queue(conn, user_id=user_id, category="pools", key=key, title=w.title, body=w.body, url=f"/polla/{first['pool_id']}", at=at,
                        expires_at=first["kickoff_at"], zone=zone, quiet=quiet):
+            done += 1
+    for (user_id, key), found in groupby(rounds, key=lambda r: (int(r["user_id"]), str(r["key"]))):
+        if user_id in limited:
+            continue
+        mine = list(found)
+        one = mine[0]
+        w = texts.pool_round([(str(r["name"]), int(r["last_place"]), int(r["players"])) for r in mine], numbered=NUMBERED.search(one["last_round"]) is not None,
+                             locale=texts.locale_of(one["language"]))
+        if rules.queue(conn, user_id=user_id, category="pools", key=key, title=w.title, body=w.body, url=f"/polla/{one['id']}#tab=tabla" if len(mine) == 1 else "/polla",
+                       at=at, expires_at=one["last_round_at"] + timedelta(days=1), zone=one["timezone"]):
             done += 1
     for r in ends:
         if int(r["user_id"]) in limited or int(r["players"]) < 2:
