@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fbi.ai.absences import one_name
 from fbi.core import match_state
 from fbi.people.spells import POSSIBLE_DATE_SQL
 
@@ -127,13 +128,13 @@ SELECT ps.provider_player_id, p.id AS player_id, ps.team_side AS side, ps.player
  ORDER BY ps.team_side DESC, ps.minutes DESC NULLS LAST, NULLIF(ps.rating, 0) DESC NULLS LAST
 """
 
-ABSENCES = """
+ABSENCES = f"""
 WITH latest AS (
     SELECT k.payload_hash FROM core.context_checks k JOIN core.fixtures f ON f.competition_season_id = k.competition_season_id
      WHERE f.id = %(f)s AND k.dataset = 'injuries'
 )
 SELECT CASE a.provider_team_id WHEN %(home_pid)s THEN 'home' WHEN %(away_pid)s THEN 'away' END AS side,
-       a.player_name AS player, p.id AS player_id, a.absence_type AS type, a.reason, p.photo_url,
+       {one_name("a.player_name", "p.name")} AS player, p.id AS player_id, a.absence_type AS type, a.reason, p.photo_url,
        p.position, a.fetched_at, a.provider_player_id
   FROM core.player_absences a
   LEFT JOIN core.players p ON p.provider_player_id = a.provider_player_id

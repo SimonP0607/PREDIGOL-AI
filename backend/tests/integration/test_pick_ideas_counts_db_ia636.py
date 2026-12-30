@@ -100,6 +100,7 @@ def test_the_owner_sees_it_in_his_list_and_never_on_the_front(corners: Match, mo
     assert asked(corners, monkeypatch, "/daily", day=KO.date().isoformat()).get("set") is None
     sheet = private(corners, monkeypatch, f"/matches/{corners.fid}/idea-picks", at=AT + timedelta(minutes=5)).json()["data"]
     assert sheet["front"] == [] and [p["idea"]["apart"] for p in sheet["picks"]["items"]] == [True] and len(sheet["reading"]["ideas"]) == len(cat.EVERY)
+    assert [p["selection"]["market_key"] for p in sheet["picks"]["items"]] == [card["market_key"]], "one key for a market, in the list and in the pick's own page (IA-656)"
     assert [i["idea"]["key"] for i in sheet["reading"]["ideas"]][:4] == ["superior", "superior", "abierto", "cerrado"], "the result and the goals first"
 
 

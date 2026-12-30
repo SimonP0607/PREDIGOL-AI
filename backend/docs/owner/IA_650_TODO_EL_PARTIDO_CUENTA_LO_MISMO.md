@@ -64,6 +64,13 @@ Con la convocatoria puesta, una noticia que ella ya contestó pasa a «Desactual
 
 La revisión automática mira también esa pestaña.
 
+### 6. Un solo nombre para cada jugador y para cada mercado (IA-656)
+
+Dos cosas pequeñas de la misma tarde, vistas en la página:
+
+- La ficha de los dos picks de córners decía «En las casas se llama «CORNERS_OU»: Over», con el nombre que usamos por dentro. La lista de picks daba el del mercado y la ficha del pick, el interno. Ahora las dos dan el mismo, y la página escribe «Más/menos córners» y «Más córners (1X2)».
+- La lista de bajas trae a casi todos con el nombre corto de las alineaciones («N. Sangui»), y a unos pocos con todos sus nombres: «Zak Norton Sturge» en las bajas y «Z. Sturge» en la alineación de al lado. En los últimos 40 días, 17 de 2.834. Ahora el que tiene nombre corto en su ficha sale con él en la crónica, en las bajas y en los picks; el que no lo tiene, como «Ali Al Hamadi», se queda igual.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
