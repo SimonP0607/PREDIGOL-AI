@@ -110,7 +110,7 @@ fi
 if (( used >= 92 )); then problem "disk ${used}% used$aside"; elif (( steady >= 85 )); then warning "disk ${used}% used$aside"; else say "ok   disk ${used}%$aside"; fi
 if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco del servidor está casi lleno: queda el $(( 100 - used )) %"; elif (( steady >= 80 )); then alert_set disk.usage SEV2 "el disco del servidor va por el ${steady} %"; fi
 
-# 6. Backups: a dump younger than 26 h, and a restore test that passed within 8 days.
+# 6. Backups: a dump younger than 26 h, and a restore test that passed within 3 days (there is one every night, OPS-049).
 newest="$(find "$DB_BACKUPS" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' | sort -nr | head -n 1)"
 if [[ -z "$newest" ]]; then problem "no backup yet"; alert_set backup.local SEV2 "todavía no hay ninguna copia de seguridad en el servidor"
 elif (( $(date +%s) - ${newest%.*} > 26 * 3600 )); then problem "newest backup older than 26 h"; alert_set backup.local SEV2 "la última copia de seguridad del servidor tiene más de un día"
@@ -120,7 +120,7 @@ if [[ -r "$STATE/restore-test.json" ]]; then
   tested="$(date -d "$(jq -r .tested_at "$STATE/restore-test.json")" +%s 2> /dev/null || echo 0)"
   if [[ "$passed" == null ]]; then warning "the last restore test was skipped: $(jq -r '.skipped // "?"' "$STATE/restore-test.json")"
   elif [[ "$passed" != true ]]; then problem "the last restore test failed"; alert_set restore.test SEV2 "la última copia de seguridad no pasó su prueba"
-  elif (( $(date +%s) - tested > 8 * 86400 )); then warning "no restore test in 8 days"; alert_set restore.test SEV2 "hace más de 8 días que no se prueba ninguna copia de seguridad"
+  elif (( $(date +%s) - tested > 3 * 86400 )); then warning "no restore test in 3 days"; alert_set restore.test SEV2 "hace más de 3 días que no se prueba ninguna copia de seguridad"
   else say "ok   restore test passed"; fi
 else
   warning "no restore test yet"

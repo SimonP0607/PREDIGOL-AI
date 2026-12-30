@@ -12,6 +12,7 @@
 #     in the very snapshot the dump is taken from (a restore must give those counts back: bin/restore-test.sh),
 #     and every schema and append-only trigger of the database (AD-A07: the restore test proves each came back);
 #   - only then is the file renamed from .partial to .dump.
+# The copy of the night, the one with no label, is then restored for real (OPS-049).
 # Exit 0 good, 1 failed (the partial file is removed, the previous dumps are untouched).
 set -Eeuo pipefail
 # shellcheck source=bin/lib.sh
@@ -207,3 +208,12 @@ if (( offsite && offsite_wanted )); then
 fi
 trap - ERR
 ping_hc "${HC_PING_BACKUP:-}"
+
+# OPS-049: the copy of the night is restored that same night, as soon as it is made, and not one night a week: by its own unit, so with its priority, its lock and its notice to
+# the owner, and nothing of it fails the copy. The release that comes the next morning then goes with a copy already proven (OPS-028) instead of making and testing its own, an
+# hour and a half with the page being read. If a test runs already, it is of a copy just made: that one will do.
+if [[ -z "$LABEL" ]] && command -v systemctl > /dev/null && systemctl cat predigol-restore-test.service > /dev/null 2>&1; then
+  if ! flock -n "$STATE/restore-test.lock" true; then log "the restore test of $NAME: another one is running, not started"
+  elif systemctl start --no-block predigol-restore-test.service; then log "the restore test of $NAME has been started"
+  else log "WARNING the restore test of $NAME could not be started"; fi
+fi
