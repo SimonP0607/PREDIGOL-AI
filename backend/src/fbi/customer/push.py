@@ -2,16 +2,17 @@
 
     devices      the browsers the reader allowed: subscribed with a known push service only (no request to an address a
                  client chose), listed, revoked by the reader; at most MAX_DEVICES live at once
-    categories   the result of what they saved, their teams' line-ups, the day's summary, the day's picks (UX-521), «La polla» (UX-563) and
-                 their account: on until the reader switches one off (the day's picks too, since UX-535). Reminders exist
-                 only when the reader rings a match's bell
-    bells        «avísame N minutos antes» (15, 30 or 60) on a match that has not started and starts within 7 days; at
-                 most MAX_ALERTS at once
+    categories   the result of what they saved, their teams' goals (UX-594) and line-ups, the day's summary, the day's picks (UX-521),
+                 «La polla» (UX-563) and their account: on until the reader switches one off (the day's picks too, since UX-535).
+                 Reminders exist only when the reader rings a match's bell
+    bells        «avísame N minutos antes» (15, 30 or 60) on a match that has not started and starts within 7 days, and also each of
+                 its goals and its end; on a match in play, only that. At most MAX_ALERTS at once
     queue        ``queue`` writes a notice once per reader and key, with its quiet hours and its expiry; the messenger
                  sends it (``fbi.messaging.push_jobs.dispatch``)
     rules        quiet hours 22:00-08:00 in the reader's zone: what falls inside waits for 08:00 and is dropped if it is
-                 no longer useful by then - a reminder the reader asked for goes anyway; at most DAILY_CAP a day of
-                 results, line-ups, summaries, the day's picks and «La polla»; the account's notices and the reader's own test are not counted
+                 no longer useful by then - a reminder the reader asked for goes anyway, and so do the goals of a match that
+                 began outside them (``fbi.messaging.push_jobs.goal_notices`` decides it); at most DAILY_CAP a day of
+                 results, line-ups, summaries, the day's picks and «La polla»; goals, the account's notices and the reader's own test are not counted
 
 Nothing is offered or sent unless FBI_PUSH is on (on while the line is absent: the owner approved the plan; =0 stops
 everything without a deploy) AND the owner has set PrediGol's VAPID key (P12). Nothing of PrediGol Intelligence reads
@@ -42,15 +43,19 @@ from fbi.messaging.templates import SYSTEMS as SYSTEM_WORDS
 log = structlog.get_logger("customer.push")
 
 SWITCH: Final = "FBI_PUSH"
-CATEGORIES: Final = ("result", "lineup", "digest", "picks", "pools", "account")
+CATEGORIES: Final = ("result", "goals", "lineup", "digest", "picks", "pools", "account")
 """What a reader can switch on and off. ``reminder`` exists only when they ring a bell; ``test`` is their own."""
 CAPPED: Final = ("result", "lineup", "digest", "picks", "pools")
+ANY_HOUR: Final = ("reminder", "goals", "test")
+"""What the quiet hours do not hold: what the reader asked for, and the goals, that the job decides match by match."""
 DAILY_CAP: Final = 3
 QUIET_START: Final = time(22, 0)
 QUIET_END: Final = time(8, 0)
 ALERT_MINUTES: Final = (15, 30, 60)
 ALERT_AHEAD: Final = timedelta(days=7)
 MAX_ALERTS: Final = 30
+STARTED_LATE: Final = timedelta(minutes=30)
+"""A match past its hour that nobody has said is in play yet: its goals can be asked for."""
 MAX_DEVICES: Final = 10
 TESTS_PER_DAY: Final = 3
 RETENTION: Final = timedelta(days=90)
@@ -60,7 +65,7 @@ FAMILIES: Final = ("chrome", "firefox", "safari", "edge", "other")
 SYSTEMS: Final = ("android", "ios", "windows", "macos", "linux", "other")
 _ON: Final = frozenset({"1", "on", "true", "yes"})
 
-Category = Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
+Category = Literal["result", "goals", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
 PAGE: Final = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """The page of PrediGol a notice opens: a path, never another site (not even ``//host``) - customer.push_notices.url."""
 
@@ -129,11 +134,11 @@ def queue(conn: psycopg.Connection[Any], *, user_id: int, category: Category, ke
           url: str, at: datetime, expires_at: datetime, zone: str | None, not_before: datetime | None = None) -> int | None:
     """One notice in the caller's transaction, once per reader and key: its id, or None when it was queued before or
     would arrive too late to be of use. Inside the quiet hours it waits for their end - not a reminder the reader asked
-    for, not their own test."""
+    for, not a goal, not their own test."""
     if not PAGE.fullmatch(url):
         raise ValueError("a notice opens a page of PrediGol")
     start = max(not_before or at, at)
-    if category not in ("reminder", "test"):
+    if category not in ANY_HOUR:
         start = quiet_until(start, zone) or start
     if start >= expires_at:
         return None
@@ -332,46 +337,49 @@ class Alert:
     on: bool
     minutes_before: int | None
     kickoff_at: datetime | None
+    goals: bool = False
 
 
 def alert(conn: psycopg.Connection[Any], user_id: int, fixture_id: int) -> Alert:
     row = conn.execute("""
-        SELECT f.kickoff_at, a.minutes_before FROM core.fixtures f
+        SELECT f.kickoff_at, a.minutes_before, a.goals FROM core.fixtures f
           LEFT JOIN customer.match_alerts a ON a.fixture_id = f.id AND a.user_id = %s
          WHERE f.id = %s
     """, (user_id, fixture_id)).fetchone()
     if row is None:
         raise CustomerError(404, "not_found", "no such match")
-    return Alert(fixture_id=fixture_id, on=row[1] is not None, minutes_before=row[1], kickoff_at=row[0])
+    return Alert(fixture_id=fixture_id, on=row[2] is not None, minutes_before=row[1], kickoff_at=row[0], goals=bool(row[2]))
 
 
 BELLS_SQL = """
-SELECT a.fixture_id, f.kickoff_at, a.minutes_before FROM customer.match_alerts a
+SELECT a.fixture_id, f.kickoff_at, a.minutes_before, a.goals FROM customer.match_alerts a
   JOIN core.fixtures f ON f.id = a.fixture_id
- WHERE a.user_id = %s AND f.kickoff_at > %s AND f.status_group = 'scheduled'
+ WHERE a.user_id = %s AND a.minutes_before IS NOT NULL AND f.kickoff_at > %s AND f.status_group = 'scheduled'
  ORDER BY f.kickoff_at, a.fixture_id
 """
 
 
 def bells(conn: psycopg.Connection[Any], user_id: int, at: datetime) -> list[Alert]:
     """The bells the reader rang for matches still to be played, soonest first (Home's «Tus avisos»)."""
-    return [Alert(fixture_id=int(r[0]), on=True, minutes_before=int(r[2]), kickoff_at=r[1])
+    return [Alert(fixture_id=int(r[0]), on=True, minutes_before=int(r[2]), kickoff_at=r[1], goals=bool(r[3]))
             for r in conn.execute(BELLS_SQL, (user_id, at)).fetchall()]
 
 
-def set_alert(user_id: int, fixture_id: int, *, minutes_before: int, at: datetime) -> Alert:
-    """Ring a match's bell (or change its minutes). 404 ``not_found``; 422 ``bad_minutes``, ``match_started`` once it
-    has started, ``too_far`` more than 7 days ahead, ``too_many_alerts`` past MAX_ALERTS bells to come; 404 ``push_off``."""
+def set_alert(user_id: int, fixture_id: int, *, minutes_before: int | None, at: datetime, goals: bool = False) -> Alert:
+    """Ring a match's bell (or change it): so many minutes before it starts, and also each of its goals and its end; in play, only that.
+    404 ``not_found``; 422 ``bad_minutes``, ``match_started`` once it has started (over, for the goals), ``too_far`` more than 7 days
+    ahead, ``too_many_alerts`` past MAX_ALERTS bells to come; 404 ``push_off``."""
     if not available():
         raise _off()
-    if minutes_before not in ALERT_MINUTES:
+    if minutes_before not in (ALERT_MINUTES if not goals else (*ALERT_MINUTES, None)):
         raise CustomerError(422, "bad_minutes", f"{', '.join(map(str, ALERT_MINUTES))} minutes before")
     with write_connection() as conn:
         row = conn.execute("SELECT kickoff_at, status_group FROM core.fixtures WHERE id = %s", (fixture_id,)).fetchone()
         if row is None:
             raise CustomerError(404, "not_found", "no such match")
         kickoff, group = row
-        if group != "scheduled" or kickoff <= at:
+        to_come = group == "scheduled" and kickoff > at
+        if not to_come and not (minutes_before is None and (group == "live" or (group == "scheduled" and at - kickoff < STARTED_LATE))):
             raise CustomerError(422, "match_started", "the match has started")
         if kickoff - at > ALERT_AHEAD:
             raise CustomerError(422, "too_far", "a bell is rung within the 7 days before the match")
@@ -382,13 +390,13 @@ def set_alert(user_id: int, fixture_id: int, *, minutes_before: int, at: datetim
         if n and int(n[0]) >= MAX_ALERTS:
             raise CustomerError(422, "too_many_alerts", f"at most {MAX_ALERTS} bells at once")
         conn.execute("""
-            INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, created_at) VALUES (%s, %s, %s, %s)
-            ON CONFLICT (user_id, fixture_id) DO UPDATE SET minutes_before = EXCLUDED.minutes_before
-        """, (user_id, fixture_id, minutes_before, at))
+            INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, goals, created_at) VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (user_id, fixture_id) DO UPDATE SET minutes_before = EXCLUDED.minutes_before, goals = EXCLUDED.goals
+        """, (user_id, fixture_id, minutes_before, goals, at))
         # a reminder already queued for other minutes gives way to the new one
         conn.execute("DELETE FROM customer.push_notices WHERE user_id = %s AND category = 'reminder' AND status = 'queued' "
                      "AND dedup_key LIKE %s", (user_id, f"reminder:{fixture_id}:%"))
-    return Alert(fixture_id=fixture_id, on=True, minutes_before=minutes_before, kickoff_at=kickoff)
+    return Alert(fixture_id=fixture_id, on=True, minutes_before=minutes_before, kickoff_at=kickoff, goals=goals)
 
 
 def clear_alert(user_id: int, fixture_id: int) -> None:
@@ -409,7 +417,7 @@ def export_rows(conn: psycopg.Connection[Any], user_id: int) -> dict[str, list[d
             SELECT family, system, installed, created_at, last_ok_at, revoked_at, revoked_reason
               FROM customer.push_subscriptions WHERE user_id = %s ORDER BY created_at DESC, id DESC
         """, (user_id,)).fetchall()
-        bells = cur.execute("SELECT fixture_id, minutes_before, created_at FROM customer.match_alerts WHERE user_id = %s "
+        bells = cur.execute("SELECT fixture_id, minutes_before, goals, created_at FROM customer.match_alerts WHERE user_id = %s "
                             "ORDER BY created_at DESC", (user_id,)).fetchall()
         notices = cur.execute("""
             SELECT category, title, body, url, created_at, status, sent_at, devices, dropped, read_at
@@ -452,18 +460,18 @@ def purge(conn: psycopg.Connection[Any], *, at: datetime, mode: Literal["off", "
 
 INBOX_DAYS: Final = 30
 INBOX_FILTERS: Final[dict[str, tuple[str, ...]]] = {
-    "all": ("result", "digest", "picks", "pools", "lineup", "reminder", "account"),
+    "all": ("result", "digest", "picks", "pools", "goals", "lineup", "reminder", "account"),
     "picks": ("result", "picks", "digest"),
-    "matches": ("lineup", "reminder", "pools"),
+    "matches": ("goals", "lineup", "reminder", "pools"),
     "account": ("account",),
 }
 """What each filter of the page lists. A reader's own test is never one of them."""
 
 _INBOX_WHERE = """
  WHERE user_id = %(u)s AND category = ANY(%(categories)s) AND not_before <= %(at)s AND created_at > %(since)s
-   AND (status = 'sent' OR (status = 'dropped' AND dropped <> 'category_off'))
+   AND (status = 'sent' OR (status = 'dropped' AND dropped <> 'category_off')) AND (category <> 'goals' OR dedup_key LIKE 'goals:%%:end')
 """
-"""A notice is in the inbox once its moment came (never a reminder still to ring), if it was sent or could not be (no
+"""A goal is news while the match goes on: of each match the inbox keeps how it ended. A notice is in the inbox once its moment came (never a reminder still to ring), if it was sent or could not be (no
 device, the day's ceiling, expired, a failure) - never one whose category the reader had switched off."""
 
 

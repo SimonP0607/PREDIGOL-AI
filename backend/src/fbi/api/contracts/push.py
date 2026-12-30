@@ -24,6 +24,7 @@ class PushDevice(BaseModel):
 
 class PushCategories(BaseModel):
     result: bool = Field(description="The result of what the reader saved.")
+    goals: bool = Field(description="Each goal of the teams the reader follows, while they play, and how the match ended (UX-594).")
     lineup: bool = Field(description="The line-ups of the teams the reader follows.")
     digest: bool = Field(description="The day's summary of their teams and leagues, once a day at most.")
     picks: bool = Field(description="The day's picks, once a day and only on a day with picks (UX-521).")
@@ -74,6 +75,7 @@ class PushCategoriesIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     result: bool | None = None
+    goals: bool | None = None
     lineup: bool | None = None
     digest: bool | None = None
     picks: bool | None = None
@@ -92,12 +94,14 @@ class MatchAlert(BaseModel):
     on: bool
     minutes_before: int | None
     kickoff_at: datetime | None
+    goals: bool = Field(default=False, description="Also each goal of the match and its end (UX-594).")
 
 
 class MatchAlertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    minutes_before: Literal[15, 30, 60] = 30
+    minutes_before: Literal[15, 30, 60] | None = Field(default=30, description="Empty only with `goals`, in a match already in play.")
+    goals: bool = False
 
 
 class PushFamilyCount(BaseModel):
@@ -107,7 +111,7 @@ class PushFamilyCount(BaseModel):
 
 
 class PushCategoryCount(BaseModel):
-    category: Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
+    category: Literal["result", "goals", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
     sent: int
     dropped: int
 
@@ -129,7 +133,7 @@ InboxFilter = Literal["all", "picks", "matches", "account"]
 
 class InboxItem(BaseModel):
     id: int
-    category: Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account"]
+    category: Literal["result", "goals", "lineup", "digest", "picks", "pools", "reminder", "account"]
     title: str
     body: str
     outcome: Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"] | None = Field(

@@ -113,7 +113,7 @@ def send_test(principal: App) -> PushTestOut:
 
 
 def _alert(a: push.Alert) -> MatchAlert:
-    return MatchAlert(fixture_id=a.fixture_id, on=a.on, minutes_before=a.minutes_before, kickoff_at=a.kickoff_at)
+    return MatchAlert(fixture_id=a.fixture_id, on=a.on, minutes_before=a.minutes_before, kickoff_at=a.kickoff_at, goals=a.goals)
 
 
 @alerts_router.get("/{fixture_id}", response_model=MatchAlert)
@@ -128,7 +128,7 @@ def get_alert(fixture_id: int, conn: Db, principal: App) -> MatchAlert:
 def put_alert(fixture_id: int, body: MatchAlertIn, principal: App) -> MatchAlert:
     """404 ``not_found`` or ``push_off``; 422 ``match_started``, ``too_far``, ``too_many_alerts``."""
     try:
-        return _alert(push.set_alert(principal.user_id, fixture_id, minutes_before=body.minutes_before, at=now()))
+        return _alert(push.set_alert(principal.user_id, fixture_id, minutes_before=body.minutes_before, goals=body.goals, at=now()))
     except CustomerError as exc:
         raise _refused(exc) from exc
 

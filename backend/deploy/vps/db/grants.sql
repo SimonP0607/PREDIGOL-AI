@@ -968,8 +968,10 @@ DECLARE
     'core.competition_seasons: SELECT',
     -- (which competitions PrediGol follows, for the group's list of the day, UX-538)
     'core.competitions: SELECT (id, provider_league_id, is_tracked)',
-    -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid)
-    'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home)',
+    -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid; the penalties a match was decided on, UX-594)
+    'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home, pen_home, pen_away)',
+    -- (the score of a match in play, for «Goles de tus equipos», UX-594)
+    'core.fixture_live_states: SELECT (fixture_id, observed_at, status_short, elapsed, extra, goals_home, goals_away)',
     'picks.user_picks: SELECT (id, user_id, fixture_id, market_key, selection, line, status, settled_at)',
     'picks.user_parlays: SELECT (id, user_id, name, status, settled_at)',
     'picks.user_parlay_legs: SELECT (user_parlay_id, leg_no, status)',

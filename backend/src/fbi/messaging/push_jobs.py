@@ -2,6 +2,8 @@
 
     pick_result_alerts  a saved pick or parlay settled in the last day: «Ganado · Más de 2,5 goles» over «Local 3-1 Visitante.»
     lineup_alerts       both line-ups of a match of a team the reader follows, in the three hours before it starts
+    goal_notices        each goal of a match in play and its end (UX-594), for who follows one of its teams or rang its bell for them; on
+                        every tick, because a goal is news for a minute
     match_reminders     the bell the reader rang: «Empieza en 30 minutos», at that minute (quiet hours or not)
     digest              once a day, from 09:00 in the reader's zone: the matches of their teams and leagues today
     picks_today         once a day (UX-521): how many picks there are and the first match, as soon as there are
@@ -182,6 +184,85 @@ def lineup_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
                        body=w.body, url=f"/matches/{r['fixture_id']}#lineups", at=at, expires_at=r["kickoff_at"],
                        zone=r["timezone"]):
             done += 1
+    return done
+
+
+GOAL_NEWS: Final = timedelta(minutes=5)
+"""A goal is told while it is news: one read longer ago (the messenger was being changed) is not told late."""
+GOAL_EXPIRES: Final = timedelta(minutes=10)
+ENDED: Final = ("FT", "AET", "PEN")
+
+GOALS_SQL = """
+SELECT s.fixture_id, s.observed_at, s.status_short, s.elapsed, s.extra, s.goals_home, s.goals_away,
+       b.status_short AS status_before, b.goals_home AS home_before, b.goals_away AS away_before
+  FROM core.fixture_live_states s
+  JOIN LATERAL (SELECT x.status_short, x.goals_home, x.goals_away FROM core.fixture_live_states x
+                 WHERE x.fixture_id = s.fixture_id AND x.observed_at < s.observed_at ORDER BY x.observed_at DESC LIMIT 1) b ON true
+ WHERE s.observed_at > %(since)s AND s.observed_at <= %(at)s AND s.goals_home IS NOT NULL AND s.goals_away IS NOT NULL
+   AND ((s.goals_home, s.goals_away) IS DISTINCT FROM (coalesce(b.goals_home, 0), coalesce(b.goals_away, 0))
+        OR (s.status_short = ANY(%(ended)s) AND b.status_short <> ALL(%(ended)s)))
+ ORDER BY s.observed_at, s.fixture_id
+ LIMIT 500
+"""
+"""What moved in the matches in play: a score that is not the one read before, or the end."""
+
+GOAL_READERS_SQL = f"""
+SELECT f.id AS fixture_id, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national,
+       a.id AS user_id, a.language, a.timezone, mine.home AS home_mine, mine.away AS away_mine,
+       EXISTS (SELECT 1 FROM customer.match_alerts m WHERE m.user_id = a.id AND m.fixture_id = f.id AND m.goals) AS rung,
+       r.pen_home, r.pen_away
+  FROM core.fixtures f
+  JOIN core.teams th ON th.id = f.home_team_id
+  JOIN core.teams ta ON ta.id = f.away_team_id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
+  JOIN LATERAL (SELECT v.user_id FROM customer.favorites v WHERE v.kind = 'team' AND v.notify AND v.team_id IN (f.home_team_id, f.away_team_id)
+                UNION SELECT m.user_id FROM customer.match_alerts m WHERE m.fixture_id = f.id AND m.goals) w ON true
+  JOIN auth.users a ON a.id = w.user_id AND a.status = 'active'
+  JOIN LATERAL (SELECT coalesce(bool_or(v.team_id = f.home_team_id), false) AS home, coalesce(bool_or(v.team_id = f.away_team_id), false) AS away
+                  FROM customer.favorites v WHERE v.user_id = a.id AND v.kind = 'team' AND v.notify
+                   AND v.team_id IN (f.home_team_id, f.away_team_id)) mine ON true
+ WHERE f.id = ANY(%(fixtures)s) AND {_for('a.id')}
+ ORDER BY f.id, a.id
+"""
+
+
+def goal_notices(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    """Each goal and the end, once per reader and per reading that brought it. A match that began inside the reader's quiet hours is told only to who
+    rang its bell; one that began before them, until it ends."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        moved = cur.execute(GOALS_SQL, {"since": at - GOAL_NEWS, "at": at, "ended": list(ENDED)}).fetchall()
+        if not moved:
+            return 0
+        readers = cur.execute(GOAL_READERS_SQL, {"fixtures": sorted({int(m["fixture_id"]) for m in moved}), "category": "goals",
+                                                 "inbox": rules.inbox_on()}).fetchall()
+    of: dict[int, list[dict[str, Any]]] = {}
+    for r in readers:
+        if r["rung"] or rules.quiet_until(r["kickoff_at"], r["timezone"]) is None:
+            of.setdefault(int(r["fixture_id"]), []).append(r)
+    done = 0
+    for m in moved:
+        fixture = int(m["fixture_id"])
+        goals = (int(m["goals_home"]), int(m["goals_away"]))
+        before = (int(m["home_before"] or 0), int(m["away_before"] or 0))
+        over = m["status_short"] in ENDED and m["status_before"] not in ENDED
+        key = f"goals:{fixture}:{'end' if over else int(m['observed_at'].timestamp())}"
+        for r in of.get(fixture, []):
+            locale = texts.locale_of(r["language"])
+            home, away = _sides(r, locale)
+            if over:
+                pens = (int(r["pen_home"]), int(r["pen_away"])) if m["status_short"] == "PEN" and None not in (r["pen_home"], r["pen_away"]) else None
+                w = texts.match_over(home, away, goals, pens, locale)
+            elif sum(goals) < sum(before):
+                w = texts.goal_taken_back(home, away, goals, elapsed=m["elapsed"], extra=m["extra"], locale=locale)
+            else:
+                by_home, by_away = goals[0] > before[0], goals[1] > before[1]
+                # both scored between two readings: the one of the reader's team is said, and the score says the rest
+                at_home = by_home and not (by_away and r["away_mine"] and not r["home_mine"])
+                w = texts.goal(home, away, goals, home if at_home else away, theirs=bool(r["home_mine"] if at_home else r["away_mine"]),
+                               elapsed=m["elapsed"], extra=m["extra"], locale=locale)
+            if rules.queue(conn, user_id=int(r["user_id"]), category="goals", key=key, title=w.title, body=w.body, url=f"/matches/{fixture}",
+                           at=at, expires_at=at + (RESULT_WINDOW if over else GOAL_EXPIRES), zone=r["timezone"]):
+                done += 1
     return done
 
 
@@ -463,11 +544,20 @@ JOBS = (("results", pick_result_alerts), ("lineups", lineup_alerts), ("reminders
         ("digests", digest), ("picks", picks_today), ("pools", pool_notices), ("membership", membership_tomorrow))
 
 
+def _somewhere() -> bool:
+    """Whether a notice can reach anybody: a device, the reader's «Avisos» or their Telegram."""
+    return rules.available() or rules.inbox_on() or links.token() is not None
+
+
+def goals_now(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    return goal_notices(conn, at=at) if _somewhere() else 0
+
+
 def collect(conn: psycopg.Connection[Any], *, at: datetime) -> JobsReport:
     """Every job once (the start of a messenger cycle). Each one's failure is recorded and the others go on; nothing is
     written while push is not available."""
     report = JobsReport()
-    if not (rules.available() or rules.inbox_on() or links.token() is not None):
+    if not _somewhere():
         return report
     for name, job in JOBS:
         try:
@@ -563,7 +653,7 @@ def _drop(conn: psycopg.Connection[Any], notice_id: int, why: str) -> None:
     conn.execute("UPDATE customer.push_notices SET status = 'dropped', dropped = %s WHERE id = %s", (why, notice_id))
 
 
-OPENS: Final[dict[str, str]] = {"picks": "k_see_picks", "result": "k_see_mine", "lineup": "k_see_match", "reminder": "k_see_match", "digest": "k_see_matches", "pools": "k_see_pool",
+OPENS: Final[dict[str, str]] = {"picks": "k_see_picks", "result": "k_see_mine", "goals": "k_see_match", "lineup": "k_see_match", "reminder": "k_see_match", "digest": "k_see_matches", "pools": "k_see_pool",
                                 "account": "k_profile", "test": "k_open"}
 """What the button of a notice says in Telegram, by its category: on a device the whole notice is the button."""
 
@@ -641,7 +731,7 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         _drop(conn, n["id"], "category_off")
         report.drop("category_off")
         return
-    if category not in ("reminder", "test"):
+    if category not in rules.ANY_HOUR:
         wait = rules.quiet_until(at, zone)
         if wait is not None:
             if wait >= n["expires_at"]:
@@ -662,9 +752,11 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         _drop(conn, n["id"], "no_device")
         report.drop("no_device")
         return
-    payload = {"title": n["title"], "body": n["body"], "url": n["url"], "tag": n["dedup_key"], "category": category}
+    # of a match, the last goal takes the place of the one before: they do not pile up on a locked phone
+    tag = str(n["dedup_key"]).rsplit(":", 1)[0] if category == "goals" else n["dedup_key"]
+    payload = {"title": n["title"], "body": n["body"], "url": n["url"], "tag": tag, "category": category}
     ttl = int(max(60, min((n["expires_at"] - at).total_seconds(), 86_400)))
-    urgency: Literal["low", "normal", "high"] = "high" if category in ("reminder", "account", "test") else "normal"
+    urgency: Literal["low", "normal", "high"] = "high" if category in ("goals", "reminder", "account", "test") else "normal"
     sent, later = int(chat == "sent"), int(chat == "later")
     for d in devices:
         assert vapid is not None  # without PrediGol's key no device was read

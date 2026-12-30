@@ -158,6 +158,42 @@ def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: L
     return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off {at}.")
 
 
+def _minute(elapsed: int | None, extra: int | None) -> str:
+    return "" if elapsed is None else f" · {elapsed}{f'+{extra}' if extra else ''}'"
+
+
+def _score_line(home: str, away: str, goals: tuple[int, int]) -> str:
+    return f"{home} {goals[0]}-{goals[1]} {away}"
+
+
+def goal(home: str, away: str, goals: tuple[int, int], scorer: str, *, theirs: bool, elapsed: int | None, extra: int | None, locale: Locale) -> Words:
+    """A goal while the match is played (UX-594): whose, and the score. With «¡…!» only when it is of a team the reader follows."""
+    line = f"{_score_line(home, away, goals)}{_minute(elapsed, extra)}"
+    if locale == "es":
+        return Words(f"¡Gol de {scorer}!" if theirs else f"Gol de {scorer}", line)
+    return Words(f"Goal for {scorer}!" if theirs else f"Goal for {scorer}", line)
+
+
+def goal_taken_back(home: str, away: str, goals: tuple[int, int], *, elapsed: int | None, extra: int | None, locale: Locale) -> Words:
+    line = f"{_score_line(home, away, goals)}{_minute(elapsed, extra)}"
+    return Words("Gol anulado", f"Sigue {line}") if locale == "es" else Words("Goal disallowed", f"Still {line}")
+
+
+def match_over(home: str, away: str, goals: tuple[int, int], pens: tuple[int, int] | None, locale: Locale) -> Words:
+    """How a match ended; decided on penalties, by whom."""
+    if pens is not None and pens[0] != pens[1]:
+        won = pens[0] > pens[1]
+        winner, other = (home, away) if won else (away, home)
+        score, shots = (goals, pens) if won else ((goals[1], goals[0]), (pens[1], pens[0]))
+        if locale == "es":
+            return Words(f"{winner} gana por penales", f"{score[0]}-{score[1]} con {other}, y {shots[0]}-{shots[1]} en los penales.")
+        return Words(f"{winner} win on penalties", f"{score[0]}-{score[1]} with {other}, and {shots[0]}-{shots[1]} on penalties.")
+    line = _score_line(home, away, goals)
+    if locale == "es":
+        return Words(f"Terminó: {line}", "Mira los goles, las estadísticas y la crónica.")
+    return Words(f"Full time: {line}", "See the goals, the stats and the report.")
+
+
 def reminder(minutes: int, home: str, away: str, locale: Locale) -> Words:
     """When first, then which match: a locked phone cuts a title at some thirty letters, and two long names would leave the time out."""
     if locale == "es":
