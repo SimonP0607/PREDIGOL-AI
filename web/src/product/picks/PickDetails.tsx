@@ -80,7 +80,7 @@ export function PickDetails({
             </span>
           </Hint>
         ) : (
-          <EdgeWords model={pick.p_model} market={pick.p_market} />
+          <EdgeWords pickId={pick.pick_id} model={pick.p_model} market={pick.p_market} />
         )}
         {pick.price_at ? (
           <span className="ml-auto text-caption text-subtle-foreground">

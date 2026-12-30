@@ -33,6 +33,7 @@ import {
   trendsReading,
   xgReading,
 } from "@/components/analytics/stats/howToRead";
+import { CARD_COLUMNS } from "@/components/analytics/stats/layout";
 import { t as r } from "@/components/analytics/stats/readText";
 import {
   matrixTitle,
@@ -398,7 +399,7 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
         className="relative lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         options={views.map((v) => ({ value: v, label: t(`stats.view.${v}`) }))}
       />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className={CARD_COLUMNS}>
         {charts.map((c) => (
           <div key={c.key} className={c.view === view ? "min-w-0" : "min-w-0 max-lg:hidden"}>
             {c.node}

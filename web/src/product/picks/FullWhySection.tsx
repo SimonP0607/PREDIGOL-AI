@@ -7,6 +7,7 @@
 import { useId } from "react";
 import { ChevronRight, TriangleAlert } from "lucide-react";
 import { t } from "@/lib/i18n";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { ProbCompare } from "@/product/shared/Bits";
 import { whole } from "@/product/shared/whole";
 import { writtenText, type FullWhy } from "./fullWhy";
@@ -75,7 +76,10 @@ export function FullWhySection({
             >
               <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <p className="min-w-0 break-words text-pretty text-sm leading-normal">
-                <b className="font-semibold">{t("match.intelligence.risksLead")}</b>{" "}
+                {/* the sentence of a pick of a reading starts with its own «En contra:» (UX-581) */}
+                {isIdeaPick(pickId) ? null : (
+                  <b className="font-semibold">{t("match.intelligence.risksLead")} </b>
+                )}
                 {whole(why.against.join(" "))}
               </p>
             </div>

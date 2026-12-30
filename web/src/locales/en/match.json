@@ -2025,6 +2025,7 @@
   "picksBand": {
     "title": "PrediGol picks for this match",
     "subtitle": "Best value first. Each with its price and its state.",
+    "subtitleReading": "Best reasons first. Each with its price and its state.",
     "priceAt": "Odds from {ago}"
   },
   "brief": {

@@ -98,5 +98,11 @@
     "moderate": "Moderate risk",
     "high": "High risk",
     "very_high": "Very high risk"
+  },
+  "counted": {
+    "corners_over_under": "corners",
+    "cards_over_under": "cards",
+    "shots_over_under": "shots",
+    "shots_on_target_over_under": "shots on target"
   }
 }

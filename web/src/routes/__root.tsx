@@ -9,7 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { Fragment, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
 import { RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 
 import appCss from "../styles.css?url";
@@ -19,7 +19,7 @@ import { AuthProvider, useAuth } from "@/lib/auth/AuthProvider";
 import { I18nProvider, t, translate, useI18n } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/catalogs";
 import { useLoadedLocale } from "@/lib/i18n/languages";
-import { bringAhead, onDemand } from "@/lib/onDemand";
+import { bringAhead, lazily, onDemand } from "@/lib/onDemand";
 import { onFirstTab } from "@/lib/onTab";
 import { requestLocale } from "@/lib/i18n/requestLocale";
 import { Opening, Splash } from "@/components/layout/Splash";
@@ -306,7 +306,7 @@ function Forbidden() {
 }
 
 // The page of a reader who sees no prices is rare: its own fragment, not the start-up (bundle budget).
-const WellbeingPage = lazy(() =>
+const WellbeingPage = lazily(() =>
   import("@/product/wellbeing/WellbeingPage").then((m) => ({ default: m.WellbeingPage })),
 );
 
