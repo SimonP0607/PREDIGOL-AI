@@ -13,6 +13,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   BookOpen,
+  CalendarDays,
   ChevronRight,
   Compass,
   CreditCard,
@@ -44,17 +45,17 @@ import { usePush } from "@/product/push/usePush";
 import { ticketsInOrder, useReportProblem } from "@/product/support/report";
 import { GuidesPanel } from "@/product/guides/GuidesPanel";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
+import { AppLink } from "./AppLink";
 import { AssistantSheet } from "./HelpAssistant";
+import { faqSearch } from "./helpSearch";
+import { useFaqLink } from "./useFaqLink";
 import { reachOf, reachPhrase, type Reach } from "./reach";
 import { HOW_PATH } from "./howItWorks";
 import {
   FAQ_GROUPS,
-  FAQ_IDS,
-  FAQ_LINKS,
-  FAQ_NEEDS_PUSH,
+  faqAvailable,
   faqAnchor,
   faqAnswer,
-  faqMatches,
   faqQuestion,
   type FaqGroup,
   type FaqId,
@@ -62,24 +63,6 @@ import {
 
 // the system's secondary button («Noche de partido», sheet 3) for the ways to reach PrediGol
 const linkClass = buttonVariants({ variant: "secondary", size: "sm" });
-
-/** A link inside the app, its path and its anchor apart (the router wants them so). */
-function AppLink({
-  to,
-  children,
-  className,
-}: {
-  to: string;
-  children: ReactNode;
-  className?: string | undefined;
-}) {
-  const [path, hash] = to.split("#");
-  return (
-    <Link to={(path || "/") as never} {...(hash ? { hash } : {})} className={className}>
-      {children}
-    </Link>
-  );
-}
 
 /** «Escríbenos», wherever the help offers it: the sheet that writes to PrediGol. Nothing while messages are off. */
 export function ReportButton({ className }: { className?: string }) {
@@ -106,6 +89,7 @@ const GROUP_ICON: Record<FaqGroup, LucideIcon> = {
   start: Compass,
   account: KeyRound,
   membership: CreditCard,
+  matches: CalendarDays,
   picks: Target,
   settlement: Receipt,
   notices: Bell,
@@ -123,14 +107,9 @@ export function HelpPage() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const searching = query.trim().length > 0;
   const pushOn = push.available;
-  const visible = useMemo(
-    () => FAQ_IDS.filter((id) => pushOn || !FAQ_NEEDS_PUSH.has(id)),
-    [pushOn],
-  );
-  const shown = useMemo(
-    () => new Set(visible.filter((id) => faqMatches(id, query, reach))),
-    [query, visible, reach],
-  );
+  const bot = Boolean(state.data?.contact?.telegram_bot);
+  const visible = useMemo(() => faqAvailable({ push: pushOn, telegram: bot }), [pushOn, bot]);
+  const shown = useMemo(() => new Set(faqSearch(query, visible, reach)), [query, visible, reach]);
   const groups = FAQ_GROUPS.map(
     (g) => [g.id, g.items.filter((id) => shown.has(id))] as const,
   ).filter(([, items]) => items.length > 0);
@@ -335,10 +314,7 @@ function HelpActions({
 }
 
 function Question({ id, open, reach }: { id: FaqId; open: boolean; reach: Reach }) {
-  const transparency = useTransparencyOpen();
-  const to = FAQ_LINKS[id];
-  // the page of how PrediGol is doing is named as a link only where the reader can open it
-  const link = to?.to === "/transparency" && !transparency ? undefined : to;
+  const link = useFaqLink(id);
   return (
     <details
       id={faqAnchor(id)}

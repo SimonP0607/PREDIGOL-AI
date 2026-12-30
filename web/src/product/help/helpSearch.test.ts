@@ -3,6 +3,7 @@ import { setLocale } from "@/lib/i18n";
 import {
   ask,
   assistantWords,
+  faqSearch,
   isBlocked,
   MAX_ANSWERS,
   MAX_UNANSWERED_WORDS,
@@ -44,7 +45,7 @@ describe("the help's assistant (decision 5): the help's own texts, and nothing e
 
   test("a question it cannot answer says so: never half an answer", () => {
     expect(ask("xyzzy plugh", FAQ_IDS)).toEqual({ kind: "none" });
-    expect(ask("apodo xyzzy", FAQ_IDS), "a stray word of a body is not an answer").toEqual({
+    expect(ask("rastro xyzzy", FAQ_IDS), "a stray word of a body is not an answer").toEqual({
       kind: "none",
     });
     expect(ask("   ", FAQ_IDS)).toEqual({ kind: "empty" });
@@ -79,6 +80,27 @@ describe("the help's assistant (decision 5): the help's own texts, and nothing e
     const r = ask("iphone", without);
     if (r.kind === "found")
       expect(r.answers.some((a) => a.source === "faq" && a.id === "push_iphone")).toBe(false);
+  });
+
+  test("of two that answer as well, «cómo» is for the help's questions and «qué es» for the glossary", () => {
+    const first = (q: string) => {
+      const r = ask(q, FAQ_IDS);
+      return r.kind === "found" ? `${r.answers[0]!.source}:${r.answers[0]!.id}` : r.kind;
+    };
+    expect(first("cómo armo un parlay")).toBe("faq:parlay");
+    expect(first("qué es un parlay")).toBe("glossary:parlay");
+    expect(first("membrecia"), "one wrong letter").toBe("faq:renew");
+    expect(first("video de cómo usar"), "half of a question is not enough").toBe("none");
+  });
+
+  test("the page's own search shows what holds every word and, if nothing does, what the assistant would say", () => {
+    expect(faqSearch("contrasena", FAQ_IDS)).toContain("cant_sign_in");
+    expect(faqSearch("RENUEVO membresía", FAQ_IDS)).toEqual(["renew"]);
+    expect(faqSearch("no me activan", FAQ_IDS)).toEqual(["paid"]);
+    expect(faqSearch("me hackearon", FAQ_IDS)).toEqual(["change_password", "two_steps", "devices"]);
+    expect(faqSearch("membrecia", FAQ_IDS)).toContain("renew");
+    expect(faqSearch("zzzz", FAQ_IDS)).toEqual([]);
+    expect(faqSearch("  ", FAQ_IDS)).toHaveLength(FAQ_IDS.length);
   });
 
   test("the words of a question: folded, short ones and filler left out", () => {

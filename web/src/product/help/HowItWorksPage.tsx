@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, ChevronDown, ChevronLeft } from "lucide-react";
 import { BACK_LINK } from "@/components/layout/nav";
-import { t } from "@/lib/i18n";
+import { t } from "./helpText";
 import { GLOSSARY_PATH, termAnchor, termName, termShort, type TermKey } from "@/lib/glossary";
 import { MethodologyLink } from "@/product/transparency/MethodologyLink";
 import { Card, PageTitle } from "@/product/shared/States";
@@ -39,7 +39,7 @@ function Terms({ terms }: { terms: readonly TermKey[] }) {
 }
 
 function HowRow({ card, open }: { card: HowCard; open: boolean }) {
-  const key = `support.howItWorks.cards.${card.id}`;
+  const key = `helpbook.howItWorks.cards.${card.id}`;
   return (
     <details
       id={cardAnchor(card.id)}
@@ -61,13 +61,13 @@ function HowRow({ card, open }: { card: HowCard; open: boolean }) {
       <div className="px-4 pb-3.5">
         <p className="text-sm leading-relaxed">{t(`${key}.read`)}</p>
         <p className="mt-2.5 rounded-control bg-elevated/60 px-3 py-2.5 text-sm leading-relaxed">
-          <strong className="font-semibold">{t("support.howItWorks.example")}</strong>{" "}
+          <strong className="font-semibold">{t("helpbook.howItWorks.example")}</strong>{" "}
           {t(`${key}.example`)}
         </p>
         {card.shows ? <Terms terms={card.shows} /> : null}
         <p className="mt-1.5 flex flex-wrap items-center gap-x-5">
           <Link to={card.to as never} className={LINK} data-testid="how-go">
-            {t(`support.howItWorks.go.${card.id}`)}
+            {t(`helpbook.howItWorks.go.${card.id}`)}
             <ArrowRight aria-hidden className="h-4 w-4" />
           </Link>
           <Link to={GLOSSARY_PATH} hash={termAnchor(card.term)} className={LINK}>
@@ -106,11 +106,14 @@ export function HowItWorksPage({
           <ChevronLeft aria-hidden className="h-5 w-5" />
           {t("nav.help")}
         </Link>
-        <PageTitle title={t("support.howItWorks.title")} subtitle={t("support.howItWorks.intro")} />
+        <PageTitle
+          title={t("helpbook.howItWorks.title")}
+          subtitle={t("helpbook.howItWorks.intro")}
+        />
       </div>
       <section aria-labelledby="how-parts" className="flex flex-col gap-2">
         <h2 id="how-parts" className="text-title">
-          {t("support.howItWorks.parts")}
+          {t("helpbook.howItWorks.parts")}
         </h2>
         <Card as="div" className="divide-y divide-border overflow-hidden p-0">
           {rows(HOW_PARTS)}
@@ -118,7 +121,7 @@ export function HowItWorksPage({
       </section>
       <section aria-labelledby="how-numbers" className="flex flex-col gap-2">
         <h2 id="how-numbers" className="text-title">
-          {t("support.howItWorks.numbers")}
+          {t("helpbook.howItWorks.numbers")}
         </h2>
         <ExplainLayers />
         <Card as="div" className="divide-y divide-border overflow-hidden p-0">
@@ -127,7 +130,7 @@ export function HowItWorksPage({
         {/* decision 10: shown under the rule of «Cómo le va a PrediGol» */}
         {transparency ? <MethodologyLink /> : null}
       </section>
-      <p className="text-caption text-muted-foreground">{t("support.howItWorks.exampleNote")}</p>
+      <p className="text-caption text-muted-foreground">{t("helpbook.howItWorks.exampleNote")}</p>
     </div>
   );
 }

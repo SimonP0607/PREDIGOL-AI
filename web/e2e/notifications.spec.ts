@@ -392,7 +392,7 @@ test("without PrediGol's key nothing is offered: no block in the profile, no bel
     await expect(page.getByTestId("push-offer")).toHaveCount(0);
     await page.goto("/help");
     await expect(page.getByTestId("help-page")).toBeVisible();
-    await expect(page.getByText(t.support.faq.push.q)).toHaveCount(0);
+    await expect(page.getByText(t.helpbook.faq.push.q)).toHaveCount(0);
     expect(
       await page.evaluate(() => (window as unknown as { __pushAsked: number }).__pushAsked),
     ).toBe(0);
@@ -747,8 +747,8 @@ test.describe("with PrediGol's key", () => {
       await page.goto("/help");
       // the questions are folded by group: the notices' one
       await page.locator('[data-testid="help-group"][data-group="notices"] > summary').click();
-      await expect(page.getByText(t.support.faq.push.q)).toBeVisible();
-      await expect(page.getByText(t.support.faq.push_iphone.q)).toBeVisible();
+      await expect(page.getByText(t.helpbook.faq.push.q)).toBeVisible();
+      await expect(page.getByText(t.helpbook.faq.push_iphone.q)).toBeVisible();
     } finally {
       await context.close();
     }

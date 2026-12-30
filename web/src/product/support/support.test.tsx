@@ -112,14 +112,16 @@ describe("the context of a ticket", () => {
 });
 
 describe("the help centre", () => {
-  test("20 to 30 questions in the plan's eight groups, each with its words in both languages", () => {
+  test("up to 55 questions in nine groups, each with its words in both languages", () => {
     expect(FAQ_IDS.length).toBeGreaterThanOrEqual(20);
-    expect(FAQ_IDS.length).toBeLessThanOrEqual(30);
+    expect(FAQ_IDS.length).toBeLessThanOrEqual(55);
+    for (const g of FAQ_GROUPS) expect(g.items.length, g.id).toBeLessThanOrEqual(9);
     expect(new Set(FAQ_IDS).size).toBe(FAQ_IDS.length);
     expect(FAQ_GROUPS.map((g) => g.id)).toEqual([
       "start",
       "account",
       "membership",
+      "matches",
       "picks",
       "settlement",
       "notices",
@@ -129,8 +131,8 @@ describe("the help centre", () => {
     for (const locale of ["es", "en"] as const) {
       setLocale(locale);
       for (const id of FAQ_IDS) {
-        expect(t(`support.faq.${id}.q`)).not.toBe(`support.faq.${id}.q`);
-        expect(t(`support.faq.${id}.a`).length).toBeGreaterThan(60);
+        expect(t(`helpbook.faq.${id}.q`)).not.toBe(`helpbook.faq.${id}.q`);
+        expect(t(`helpbook.faq.${id}.a`).length).toBeGreaterThan(60);
       }
       for (const g of FAQ_GROUPS)
         expect(t(`support.help.groups.${g.id}`)).not.toContain("support.");
@@ -144,6 +146,7 @@ describe("the help centre", () => {
     expect(FAQ_IDS.filter((id) => faqMatches(id, "RENUEVO membresía"))).toEqual(["renew"]);
     expect(FAQ_IDS.filter((id) => faqMatches(id, "combinada multiplican"))).toEqual(["parlay"]);
     expect(FAQ_IDS.filter((id) => faqMatches(id, "zzzz"))).toEqual([]);
+    expect(FAQ_IDS.filter((id) => faqMatches(id, "como pago"))).toEqual(["how_pay"]);
     expect(FAQ_IDS.filter((id) => faqMatches(id, "  "))).toHaveLength(FAQ_IDS.length);
     setLocale("en");
     expect(FAQ_IDS.filter((id) => faqMatches(id, "password"))).toContain("cant_sign_in");
@@ -155,11 +158,12 @@ describe("the help centre", () => {
     const pages = [
       /^\/help\/glossary(#term-[A-Za-z]+)?$/,
       /^\/help\/how-it-works(#card-[A-Za-z]+)?$/,
-      /^\/profile(#(membership|notifications|privacy|security|region)|\/houses)?$/,
+      /^\/profile(#(membership|notifications|privacy|security|region|wellbeing)|\/houses|\/football)?$/,
       /^\/picks$/,
       /^\/transparency$/,
       /^\/my-picks$/,
-      /^\/legal\/responsible-gaming$/,
+      /^\/legal\/(responsible-gaming|terms)$/,
+      /^\/(competitions|donde-verlo|reto)$/,
       /^\/polla\/reglas$/,
     ];
     for (const [id, link] of Object.entries(FAQ_LINKS)) {

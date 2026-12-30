@@ -13,6 +13,7 @@ import "@/product/shared/availabilityText";
 import "@/product/wellbeing/wellbeingText";
 import "@/product/favorites/calendarFeedText";
 import "@/product/profile/telegramText";
+import "@/product/help/helpText";
 import "@/components/analytics/evidenceText";
 import "@/components/analytics/stats/readText";
 import "@/admin/userText";

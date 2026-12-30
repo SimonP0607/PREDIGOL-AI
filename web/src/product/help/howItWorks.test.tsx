@@ -75,9 +75,9 @@ describe("the cards", () => {
     for (const locale of ["es", "en"] as const) {
       for (const card of HOW_CARDS) {
         const ids = ["title", "what", "read", "example"].map(
-          (part) => `support.howItWorks.cards.${card.id}.${part}`,
+          (part) => `helpbook.howItWorks.cards.${card.id}.${part}`,
         );
-        for (const id of [...ids, `support.howItWorks.go.${card.id}`]) {
+        for (const id of [...ids, `helpbook.howItWorks.go.${card.id}`]) {
           const text = translate(id, undefined, locale);
           if (text === id || text.trim() === "") gaps.push(`${locale} ${id}`);
         }

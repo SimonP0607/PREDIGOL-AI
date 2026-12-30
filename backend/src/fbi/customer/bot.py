@@ -56,8 +56,9 @@ MAX_ASKED: Final = 300
 """How much of a free message is looked for in the help: a question, not a letter."""
 ACCESS: Final = re.compile(r"\b(entrar|ingresar|acced\w*|contrasena|clave|codigo|iniciar sesion|log ?in|sign ?in|password|code)\b")
 PAYMENT: Final = re.compile(r"\b(pag\w*|membresi\w*|renov\w*|vencid\w*|cobr\w*|suscripcion|cupon\w*|pay\w*|paid|membership|renew\w*|expired|charg\w*|coupon\w*)\b")
-PRICE: Final = re.compile(r"\b(cuanto (cuesta|vale|es|sale)|precios?|how much|price)\b")
-WHY: Final = re.compile(r"\b(por ?que|como|que (es|son|significa)|why|how|what (is|are|does))\b")
+PRICE: Final = re.compile(r"\b(cuanto (me )?(cuesta|vale|es|sale|cobran|cobra)|precios?|how much|price)\b")
+WHY: Final = re.compile(r"\b(por ?que|como|que (es|son|significa)|donde|canal|a que hora|ganad\w*|acertad\w*|why|how|what (is|are|does|time)|where|channel|won)\b")
+GROUP: Final = re.compile(r"\b(grupo|group|comunidad)\b")
 MINE: Final = r"(membresia|suscripcion|prueba|acceso|membership|trial|access)"
 OWN: Final = (
     ("p", re.compile(r"\b(hay|habra|dame|cuantos|cuales|muestrame|are there|any|show me)\b.*\bpicks?\b|\bpicks? (de |del |para )?(hoy|dia|today)\b|"
@@ -133,7 +134,7 @@ def answer(update: Mapping[str, Any], *, at: datetime) -> list[Say | Do]:
         reader = telegram.reader_of(conn, chat)
         turn = Turn(conn, chat, at, reader, language_of(update) if reader is None else push_texts.locale_of(reader.language))
         if isinstance(pressed, Mapping):
-            _pressed(turn, str(pressed.get("data") or ""))
+            _pressed(turn, str(pressed.get("data") or ""), message.get("text"))
         else:
             _written(turn, message)
         return turn.out
@@ -199,7 +200,8 @@ def _ids(text: str) -> list[int]:
     return [int(i) for i in text.split(",") if i.isdecimal() and len(i) < 19]
 
 
-def _pressed(turn: Turn, data: str) -> None:
+def _pressed(turn: Turn, data: str, said: object = None) -> None:
+    """A button. ``said``: the message it is under, as Telegram gives it."""
     what, _, rest = data.partition(":")
     does = {"m": _menu, "p": _picks, "g": _matches, "d": _today, "d1": _tomorrow, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
     if does is not None:
@@ -208,6 +210,8 @@ def _pressed(turn: Turn, data: str) -> None:
         _set_notices(turn, what == "n1")
     elif what == "x1":
         _unlinked(turn)
+    elif what == "w1":
+        _sent_as_written(turn, said)
     elif what in ("e", "ef") and _ids(rest):
         (_team if what == "e" else _follow_team)(turn, _ids(rest)[0])
     elif what == "eo":
@@ -713,8 +717,14 @@ def _others(turn: Turn, ids: str) -> None:
         _none(turn)
 
 
-def _none(turn: Turn) -> None:
-    turn.say(f"{e(turn.t['nothing'])} {e(turn.t['suggest'])}", *[[Key(a.title, data=f"f:{a.id}")] for a in help_.suggested(turn.locale)], [turn.key("k_person", "w")])
+def _none(turn: Turn, text: str | None = None) -> None:
+    """Nothing in the help: three questions of it, and a person, who gets what they wrote without writing it again."""
+    keys = [[Key(a.title, data=f"f:{a.id}")] for a in help_.suggested(turn.locale)]
+    if text is None or not _can_send(turn, text):
+        turn.say(f"{e(turn.t['nothing'])} {e(turn.t['suggest'])}", *keys, [turn.key("k_person", "w")])
+        return
+    owner = _owner_name(turn.conn)
+    turn.say(f"{e(turn.t['nothing_of'].format(text=text))}\n\n{e(turn.t['suggest_or_send'].format(owner=owner))}", *keys, [turn.key("k_send_to", "w1", owner=owner)])
 
 
 def _step(turn: Turn, flow: str, name: str) -> None:
@@ -734,26 +744,42 @@ def _step(turn: Turn, flow: str, name: str) -> None:
 def _asked(turn: Turn, text: str) -> None:
     """A message in the reader's own words: the help's answer to it."""
     said = text[:MAX_ASKED]
-    plain = help_.fold(said)
-    about = bot_teams.asked(said)
+    plain, hurt = help_.fold(said), help_.hurt(said, turn.locale)
+    about = None if hurt else bot_teams.asked(said)
     if about is not None and _plays(turn, about):
         return
-    own = None if WHY.search(plain) else next((data for data, words_ in OWN if words_.search(plain)), None)
+    own = None if hurt or WHY.search(plain) else next((data for data, words_ in OWN if words_.search(plain)), None)
     if own is not None:
         _pressed(turn, own)
         return
     if about is not None and about.sure:
         turn.say(e(turn.t["e_unknown"]), [turn.key("k_see_matches", page="/matches")], [turn.key("k_person", "w"), turn.key("k_menu", "m")])
         return
-    if PRICE.search(plain) and membership.prices():
+    if hurt is None and len(text) > MAX_ASKED:  # a letter, not a question of the help
+        _offer_to_send(turn, text)
+        return
+    if hurt is None and PRICE.search(plain) and membership.prices():
         price = (" o " if turn.locale == "es" else " or ").join(_money(p) for p in membership.prices())
         turn.say(f"{e(turn.t['price'].format(price=price))} {e(turn.t['pay_there'])}", [turn.key("k_renew", page="/profile#membership")], [turn.key("k_menu", "m")])
         return
-    found = help_.ask(said, turn.locale, reach=turn.t["reach"])
+    found = hurt or help_.ask(said, turn.locale, reach=turn.t["reach"])
     if found.kind in ("greeting", "menu"):
         _menu(turn)
     elif found.kind == "thanks" or found.kind == "bye":
         turn.say(e(help_.talk(turn.locale, "thanks" if found.kind == "thanks" else "bye")))
+    elif found.kind == "wish":
+        turn.say(e(help_.talk(turn.locale, "wish")), [turn.key("k_menu", "m")])
+    elif found.kind == "who":
+        turn.say(e(help_.talk(turn.locale, "who")), [turn.key("k_help", "h"), turn.key("k_person", "w")])
+    elif found.kind == "crisis":
+        turn.say(e(help_.crisis(turn.locale)), [turn.key("k_responsible", page="/legal/responsible-gaming")], [turn.key("k_person", "w")])
+    elif found.kind == "person":
+        if found.tells:
+            _offer_to_send(turn, text)
+        else:
+            _person(turn)
+    elif found.answers and found.answers[0].id == "faq:telegram" and GROUP.search(plain):
+        _group(turn)
     elif found.kind == "blocked":
         turn.say(e(help_.blocked(turn.locale)), [turn.key("k_picks", "p"), turn.key("k_responsible", page="/legal/responsible-gaming")])
     elif found.kind == "flow" and found.flow is not None:
@@ -761,7 +787,7 @@ def _asked(turn: Turn, text: str) -> None:
     elif found.answers:
         _shown(turn, found.answers[0].id, found.answers[1:])
     elif (name := bot_teams.only_a_name(said)) is None or not _plays(turn, bot_teams.Question((name,))):
-        _none(turn)
+        _none(turn, text)
 
 
 # ── a person ──────────────────────────────────────────────────────────────────────────
@@ -789,6 +815,38 @@ def _person(turn: Turn) -> None:
         _no_tickets(turn)
         return
     turn.say(f"{e(t['ask'].format(owner=_owner_name(turn.conn)))}\n\n{e(t['ask_warn'])}", ask=t["ask_hint"])
+
+
+def _can_send(turn: Turn, text: str) -> bool:
+    """Whether what a reader wrote may go to a person as it is: they are linked, there is somebody to read it, and it fits in one message."""
+    return turn.reader is not None and not turn.reader.super_admin and support.support_on() and len(text) <= support.MAX_TEXT
+
+
+def _offer_to_send(turn: Turn, text: str) -> None:
+    """Something only a person can look at: it is sent with one tap, as they wrote it."""
+    if not _can_send(turn, text):
+        _person(turn)
+        return
+    ask = f"{e(turn.t['send_it'].format(owner=_owner_name(turn.conn)))} {e(turn.t['ask_warn'])}"
+    turn.say(f"{ask}\n\n«{e(text)}»", [turn.key("k_send", "w1", main=True)], [turn.key("k_rewrite", "w")])
+
+
+def _sent_as_written(turn: Turn, said: object) -> None:
+    """«Sí, enviarlo»: the question is what the bot quoted in the message of the button, which nobody but the bot writes."""
+    r = _who(turn)
+    if r is None:
+        return
+    text = said if isinstance(said, str) else ""
+    start, end = text.find("«"), text.rfind("»")
+    written = text[start + 1:end].strip() if 0 <= start < end else ""
+    if not written or r.super_admin:
+        _person(turn)
+        return
+    waiting = support.asked_already(turn.conn, r.user_id, written)
+    if waiting is not None:  # pressed twice
+        turn.say(e(turn.t["got_already"].format(n=waiting)))
+        return
+    _new_question(turn, r, written)
 
 
 def _no_tickets(turn: Turn) -> None:
@@ -821,10 +879,15 @@ def _is_prompt(quoted: str) -> bool:
     return any(re.match(re.escape(t["ask"]).replace(re.escape("{owner}"), ".{1,80}"), quoted) for t in (ES, EN))
 
 
+def _is_offer(quoted: str) -> bool:
+    """Whether it is one of the two messages that repeat what the reader wrote: what they say in there names no question of the inbox."""
+    return any(quoted.startswith(t[name].partition("{")[0]) for t in (ES, EN) for name in ("send_it", "nothing_of"))
+
+
 def _replied(turn: Turn, quoted: str, text: str) -> bool:
     """A message that answers one of the bot's: a new question, one more line of a question, or the owner's answer to it. False: it is none of them."""
     r = turn.reader
-    if r is None:
+    if r is None or _is_offer(quoted):
         return False
     number = _number_in(quoted)
     if r.super_admin and number is not None and quoted.startswith(CARD):

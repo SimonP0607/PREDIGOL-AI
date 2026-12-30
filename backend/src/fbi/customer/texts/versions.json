@@ -233,6 +233,20 @@
           "es": "1a04bd87b25763e6fee8063f533e08cdeb4f2014b502ea5347271ce11bd3bbc4",
           "en": "22b96d0210d8ec7d7207657be5e77bd6861ef8b25ed5d8a94db1d52dc6708421"
         }
+      },
+      {
+        "version": "2026-12-30-v1",
+        "date": "2026-12-30",
+        "draft": false,
+        "material": false,
+        "changes": {
+          "es": "Cambia la línea de ayuda: ahora es la 106, la nacional de salud mental. No hay que aceptar de nuevo.",
+          "en": "The help line changes: it is now 106, the national one for mental health. There is nothing to accept again."
+        },
+        "sha256": {
+          "es": "266e21cb1dba3f60147c9cef76987e85ac19056fe6a3459d59a70e68a537e059",
+          "en": "3878351c0a371369a6effd5b2800da5d6d0f78f7f0ee6c638782f1de11fd8ea3"
+        }
       }
     ]
   }

@@ -13,29 +13,34 @@ import {
   ChevronRight,
   MessageCircle,
   MessagesSquare,
+  Phone,
   SendHorizontal,
   Sparkles,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { t } from "@/lib/i18n";
+import { t } from "./helpText";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useReportProblem } from "@/product/support/report";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
-import { answerOf, ask, unansweredTerms, type AssistantAnswer } from "./helpSearch";
+import { answerAt, answerOf, ask, unansweredTerms, type AssistantAnswer } from "./helpSearch";
 import { faqQuestion, type FaqId } from "./faq";
 import { NO_REACH, type Reach } from "./reach";
+import { AppLink } from "./AppLink";
+import { useFaqLink } from "./useFaqLink";
 import {
   PERSON_TOPIC,
   SUGGESTED,
   TOPICS,
   flowById,
   flowOf,
+  intentOf,
   smalltalkOf,
   wantsMenu,
   type FlowId,
+  type Intent,
   type Next,
   type Smalltalk,
   type TopicId,
@@ -48,10 +53,14 @@ export type Turn =
   | { who: "bot"; kind: "blocked"; asked: string }
   | { who: "bot"; kind: "solved" }
   | { who: "bot"; kind: "person" }
+  | { who: "bot"; kind: "crisis" }
   | { who: "bot"; kind: Smalltalk }
   | { who: "bot"; kind: "menu" }
   | { who: "bot"; kind: "topic"; topic: TopicId; questions: FaqId[] }
   | { who: "bot"; kind: "flow"; flow: FlowId; step: string };
+
+/** What is said back to small talk. */
+const TALKS: ReadonlySet<string> = new Set<Smalltalk>(["greeting", "thanks", "bye", "wish", "who"]);
 
 /** The three questions offered when nothing was found: the most asked ones that this page shows. */
 function suggestionsFor(faqShown: readonly FaqId[]): FaqId[] {
@@ -86,6 +95,22 @@ export function follow(
   return null;
 }
 
+/** The answers of what a question is about, or a person; null when the page does not show any of them. */
+function byIntent(
+  intent: Intent | null,
+  asked: string,
+  faqShown: readonly FaqId[],
+  reach: Reach,
+): Turn | null {
+  if (!intent) return null;
+  if ("person" in intent.next) return { who: "bot", kind: "person" };
+  if ("crisis" in intent.next) return { who: "bot", kind: "crisis" };
+  const answers = intent.next.answers
+    .map((id) => answerAt(id, faqShown, reach))
+    .filter((a) => a !== null);
+  return answers.length > 0 ? { who: "bot", kind: "found", answers, asked } : null;
+}
+
 /** The next turns after the reader writes `text` (pure): what they said, and the help's answer to it. */
 export function answerTo(
   text: string,
@@ -98,9 +123,12 @@ export function answerTo(
   const talk = smalltalkOf(q);
   if (talk) return [me, { who: "bot", kind: talk }];
   if (wantsMenu(q)) return [me, { who: "bot", kind: "menu" }];
+  const harm = intentOf(q, true);
   const result = ask(q, faqShown, reach);
-  // a bet request is declined before anything else; the rest of the questions may start a flow
-  if (result.kind !== "blocked") {
+  // somebody the game is hurting is answered before anything else, and then a bet request is declined
+  if (harm || result.kind !== "blocked") {
+    const about = byIntent(harm ?? intentOf(q), q, faqShown, reach);
+    if (about) return [me, about];
     const flow = flowOf(q);
     if (flow) return [me, { who: "bot", kind: "flow", flow: flow.id, step: "start" }];
   }
@@ -160,7 +188,17 @@ function Choices({
   );
 }
 
-function AnswerCard({ a }: { a: AssistantAnswer }) {
+/**
+ * An answer and what to do with it: a question of the help leads to the page that does what it says, and a term or a card to the page
+ * that has it. Whoever goes leaves the conversation, which used to stay on top of where they had gone.
+ */
+function AnswerCard({ a, onLeave }: { a: AssistantAnswer; onLeave: (() => void) | undefined }) {
+  const page = useFaqLink(a.id as FaqId);
+  const from = `${t("helpbook.assistant.fromHelp")} ${a.origin}`;
+  const go =
+    a.source === "faq"
+      ? page && { to: page.to, says: t(`support.help.go.${page.label}`) }
+      : { to: `${a.to}#${a.hash}`, says: from };
   return (
     <li
       className="rounded-control border border-border bg-background-deep/50 px-3.5 py-3"
@@ -169,16 +207,20 @@ function AnswerCard({ a }: { a: AssistantAnswer }) {
     >
       <p className="text-sm font-semibold">{a.title}</p>
       <p className="mt-1 text-sm leading-relaxed text-foreground-soft">{a.text}</p>
-      <Link
-        to={a.to as never}
-        hash={a.hash}
-        className="tap-y relative mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline"
-      >
-        <span>
-          {t("support.assistant.fromHelp")} {a.origin}
-        </span>
-        <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
-      </Link>
+      {go ? (
+        <AppLink
+          to={go.to}
+          onClick={onLeave}
+          testId="assistant-go"
+          className="tap-y relative mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          <span>{go.says}</span>
+          <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        </AppLink>
+      ) : null}
+      {a.source === "faq" ? (
+        <p className="mt-1.5 text-caption text-subtle-foreground">{from}</p>
+      ) : null}
     </li>
   );
 }
@@ -187,8 +229,11 @@ export function Assistant({
   faqShown,
   whatsapp = null,
   reach = NO_REACH,
+  onLeave,
 }: {
   faqShown: readonly FaqId[];
+  /** Called when the reader goes to a page from the conversation. */
+  onLeave?: () => void;
   /** The channels that are published: an answer names only these (AP-H01). */
   reach?: Reach;
   /** The owner's WhatsApp, only when it is published. */
@@ -197,9 +242,10 @@ export function Assistant({
   const report = useReportProblem();
   const [text, setText] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
-  const end = useRef<HTMLDivElement>(null);
+  // what was just asked goes to the top and its answer is read from its first line: a long one used to be left at its end
+  const asked = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (turns.length > 0) end.current?.scrollIntoView?.({ block: "nearest" });
+    if (turns.length > 0) asked.current?.scrollIntoView?.({ block: "start" });
   }, [turns.length]);
 
   function submit(e: FormEvent) {
@@ -218,8 +264,8 @@ export function Assistant({
     setTurns((all) => [...all, { who: "me", text }, reply]);
   }
   const topicItems = [
-    ...TOPICS.map((x) => ({ id: x.id as string, text: t(`support.assistant.topics.${x.id}`) })),
-    { id: PERSON_TOPIC, text: t("support.assistant.topics.person") },
+    ...TOPICS.map((x) => ({ id: x.id as string, text: t(`helpbook.assistant.topics.${x.id}`) })),
+    { id: PERSON_TOPIC, text: t("helpbook.assistant.topics.person") },
   ];
   function pickTopic(id: string, text: string) {
     if (id === PERSON_TOPIC) return say(text, { who: "bot", kind: "person" });
@@ -230,6 +276,7 @@ export function Assistant({
   }
 
   const last = turns[turns.length - 1];
+  const lastAsked = turns.map((x) => x.who).lastIndexOf("me");
   const lastBot = last && last.who === "bot" ? last : null;
   const said = transcript(turns);
 
@@ -243,7 +290,7 @@ export function Assistant({
           className={buttonVariants({ variant: "primary" })}
         >
           <MessagesSquare aria-hidden />
-          {t("support.assistant.sendPerson")}
+          {t("helpbook.assistant.sendPerson")}
         </button>
       ) : null}
       {whatsapp ? (
@@ -254,7 +301,7 @@ export function Assistant({
           testId="assistant-whatsapp"
         >
           <MessageCircle aria-hidden className="h-4 w-4" />
-          {t("support.assistant.whatsapp")}
+          {t("helpbook.assistant.whatsapp")}
         </WhatsappLink>
       ) : null}
       {!report.available && !whatsapp ? (
@@ -272,7 +319,7 @@ export function Assistant({
       data-testid="help-assistant"
     >
       <h2 id="help-assistant" className="sr-only">
-        {t("support.assistant.title")}
+        {t("helpbook.assistant.title")}
       </h2>
       <div
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pb-3"
@@ -283,13 +330,13 @@ export function Assistant({
         data-kind={lastBot ? lastBot.kind : "empty"}
       >
         <p className="rounded-feature border border-border bg-card px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
-          {t("support.assistant.scope")}
+          {t("helpbook.assistant.scope")}
         </p>
         {turns.length === 0 ? (
           <div className={BOT} data-testid="assistant-intro">
-            <p>{t("support.assistant.hello")}</p>
+            <p>{t("helpbook.assistant.hello")}</p>
             <Choices
-              label={t("support.assistant.topicsLabel")}
+              label={t("helpbook.assistant.topicsLabel")}
               items={topicItems}
               testId="assistant-topics"
               onPick={pickTopic}
@@ -298,44 +345,63 @@ export function Assistant({
         ) : null}
         {turns.map((turn, i) =>
           turn.who === "me" ? (
-            <p key={i} className={ME} data-testid="assistant-me">
+            <p
+              key={i}
+              ref={i === lastAsked ? asked : undefined}
+              className={ME}
+              data-testid="assistant-me"
+            >
               {turn.text}
             </p>
           ) : (
             <div key={i} className={BOT} data-testid="assistant-bot" data-kind={turn.kind}>
               {turn.kind === "found" ? (
                 <>
-                  <p>{t("support.assistant.foundIntro", { count: turn.answers.length })}</p>
+                  <p>{t("helpbook.assistant.foundIntro", { count: turn.answers.length })}</p>
                   <ul className="mt-2 space-y-2">
                     {turn.answers.map((a) => (
-                      <AnswerCard key={`${a.source}-${a.id}`} a={a} />
+                      <AnswerCard key={`${a.source}-${a.id}`} a={a} onLeave={onLeave} />
                     ))}
                   </ul>
                 </>
               ) : turn.kind === "blocked" ? (
                 <>
-                  <p>{t("support.assistant.blocked")}</p>
+                  <p>{t("helpbook.assistant.blocked")}</p>
                   <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <Link to="/picks" className="font-semibold text-primary hover:underline">
-                      {t("support.assistant.toPicks")}
+                      {t("helpbook.assistant.toPicks")}
                     </Link>
                     <Link
                       to="/legal/$doc"
                       params={{ doc: "responsible-gaming" }}
                       className="font-semibold text-primary hover:underline"
                     >
-                      {t("support.assistant.toResponsible")}
+                      {t("helpbook.assistant.toResponsible")}
                     </Link>
+                  </p>
+                </>
+              ) : turn.kind === "crisis" ? (
+                <>
+                  <p>{t("helpbook.assistant.crisis")}</p>
+                  <p className="mt-3 flex flex-col gap-2" data-testid="assistant-call">
+                    <a href="tel:106" className={buttonVariants({ variant: "primary" })}>
+                      <Phone aria-hidden className="h-4 w-4" />
+                      {t("helpbook.assistant.call106")}
+                    </a>
+                    <a href="tel:123" className={buttonVariants({ variant: "secondary" })}>
+                      <Phone aria-hidden className="h-4 w-4" />
+                      {t("helpbook.assistant.call123")}
+                    </a>
                   </p>
                 </>
               ) : turn.kind === "none" ? (
                 <>
-                  <p>{t("support.assistant.none", { q: turn.asked })}</p>
+                  <p>{t("helpbook.assistant.none", { q: turn.asked })}</p>
                   {i === turns.length - 1 ? (
                     <>
-                      <p className="mt-2">{t("support.assistant.suggest")}</p>
+                      <p className="mt-2">{t("helpbook.assistant.suggest")}</p>
                       <Choices
-                        label={t("support.assistant.suggest")}
+                        label={t("helpbook.assistant.suggest")}
                         items={turn.suggest.map((id) => ({ id, text: faqQuestion(id) }))}
                         testId="assistant-suggest"
                         onPick={pickQuestion}
@@ -344,12 +410,15 @@ export function Assistant({
                     </>
                   ) : null}
                 </>
-              ) : turn.kind === "greeting" || turn.kind === "thanks" || turn.kind === "bye" ? (
+              ) : TALKS.has(turn.kind) ? (
                 <>
-                  <p>{t(`support.assistant.talk.${turn.kind}`)}</p>
-                  {turn.kind === "greeting" && i === turns.length - 1 ? (
+                  <p>{t(`helpbook.assistant.talk.${turn.kind}`)}</p>
+                  {turn.kind === "who" && i === turns.length - 1 ? (
+                    <div className="mt-3">{personOffer}</div>
+                  ) : null}
+                  {(turn.kind === "greeting" || turn.kind === "wish") && i === turns.length - 1 ? (
                     <Choices
-                      label={t("support.assistant.topicsLabel")}
+                      label={t("helpbook.assistant.topicsLabel")}
                       items={topicItems}
                       testId="assistant-topics"
                       onPick={pickTopic}
@@ -358,10 +427,10 @@ export function Assistant({
                 </>
               ) : turn.kind === "menu" ? (
                 <>
-                  <p>{t("support.assistant.menu")}</p>
+                  <p>{t("helpbook.assistant.menu")}</p>
                   {i === turns.length - 1 ? (
                     <Choices
-                      label={t("support.assistant.topicsLabel")}
+                      label={t("helpbook.assistant.topicsLabel")}
                       items={topicItems}
                       testId="assistant-topics"
                       onPick={pickTopic}
@@ -370,10 +439,10 @@ export function Assistant({
                 </>
               ) : turn.kind === "topic" ? (
                 <>
-                  <p>{t(`support.assistant.topicIntro.${turn.topic}`)}</p>
+                  <p>{t(`helpbook.assistant.topicIntro.${turn.topic}`)}</p>
                   {i === turns.length - 1 ? (
                     <Choices
-                      label={t(`support.assistant.topics.${turn.topic}`)}
+                      label={t(`helpbook.assistant.topics.${turn.topic}`)}
                       items={turn.questions.map((id) => ({ id, text: faqQuestion(id) }))}
                       testId="assistant-questions"
                       onPick={pickQuestion}
@@ -382,13 +451,13 @@ export function Assistant({
                 </>
               ) : turn.kind === "flow" ? (
                 <>
-                  <p>{t(`support.assistant.flows.${turn.flow}.${turn.step}.ask`)}</p>
+                  <p>{t(`helpbook.assistant.flows.${turn.flow}.${turn.step}.ask`)}</p>
                   {i === turns.length - 1 ? (
                     <Choices
-                      label={t(`support.assistant.flows.${turn.flow}.${turn.step}.ask`)}
+                      label={t(`helpbook.assistant.flows.${turn.flow}.${turn.step}.ask`)}
                       items={flowById(turn.flow).steps[turn.step]!.options.map((o) => ({
                         id: o.id,
-                        text: t(`support.assistant.flows.${turn.flow}.${turn.step}.${o.id}`),
+                        text: t(`helpbook.assistant.flows.${turn.flow}.${turn.step}.${o.id}`),
                       }))}
                       testId="assistant-flow"
                       onPick={(id, text) => {
@@ -401,10 +470,10 @@ export function Assistant({
                   ) : null}
                 </>
               ) : turn.kind === "solved" ? (
-                <p>{t("support.assistant.solvedReply")}</p>
+                <p>{t("helpbook.assistant.solvedReply")}</p>
               ) : (
                 <>
-                  <p>{t("support.assistant.personReply")}</p>
+                  <p>{t("helpbook.assistant.personReply")}</p>
                   <div className="mt-3">{personOffer}</div>
                 </>
               )}
@@ -419,12 +488,12 @@ export function Assistant({
               onClick={() =>
                 setTurns((all) => [
                   ...all,
-                  { who: "me", text: t("support.assistant.solved") },
+                  { who: "me", text: t("helpbook.assistant.solved") },
                   { who: "bot", kind: "solved" },
                 ])
               }
             >
-              {t("support.assistant.solved")}
+              {t("helpbook.assistant.solved")}
             </button>
             <button
               type="button"
@@ -433,27 +502,26 @@ export function Assistant({
               onClick={() =>
                 setTurns((all) => [
                   ...all,
-                  { who: "me", text: t("support.assistant.stillSame") },
+                  { who: "me", text: t("helpbook.assistant.stillSame") },
                   { who: "bot", kind: "person" },
                 ])
               }
             >
-              {t("support.assistant.stillSame")}
+              {t("helpbook.assistant.stillSame")}
             </button>
           </div>
         ) : null}
-        <div ref={end} />
       </div>
       <form onSubmit={submit} className="border-t border-border pt-3">
         <div className="flex items-center gap-2">
           <label className="min-w-0 flex-1">
-            <span className="sr-only">{t("support.assistant.label")}</span>
+            <span className="sr-only">{t("helpbook.assistant.label")}</span>
             <input
               type="text"
               value={text}
               maxLength={200}
               onChange={(e) => setText(e.target.value)}
-              placeholder={t("support.assistant.write")}
+              placeholder={t("helpbook.assistant.write")}
               data-testid="assistant-input"
               autoComplete="off"
               className="h-12 w-full rounded-full border border-border bg-background-deep/60 px-4 text-base outline-none placeholder:text-subtle-foreground focus-visible:border-primary sm:text-sm"
@@ -463,14 +531,14 @@ export function Assistant({
             type="submit"
             disabled={text.trim().length === 0}
             data-testid="assistant-ask"
-            aria-label={t("support.assistant.ask")}
+            aria-label={t("helpbook.assistant.ask")}
             className="motion-press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:bg-elevated disabled:text-subtle-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <SendHorizontal aria-hidden className="h-5 w-5" />
           </button>
         </div>
         <p className="mt-2 text-center text-caption text-subtle-foreground">
-          {t("support.assistant.privacy")}
+          {t("helpbook.assistant.privacy")}
         </p>
       </form>
     </section>
@@ -510,13 +578,20 @@ export function AssistantSheet({
             <Sparkles aria-hidden className="h-5 w-5 text-primary" />
           </span>
           <div className="min-w-0">
-            <SheetTitle className="text-subheading">{t("support.assistant.title")}</SheetTitle>
+            <SheetTitle className="text-subheading">{t("helpbook.assistant.title")}</SheetTitle>
             <SheetDescription className="text-caption text-muted-foreground">
-              {t("support.assistant.byline")}
+              {t("helpbook.assistant.byline")}
             </SheetDescription>
           </div>
         </div>
-        {open ? <Assistant faqShown={faqShown} whatsapp={whatsapp} reach={reach} /> : null}
+        {open ? (
+          <Assistant
+            faqShown={faqShown}
+            whatsapp={whatsapp}
+            reach={reach}
+            onLeave={() => onOpenChange(false)}
+          />
+        ) : null}
       </SheetContent>
     </Sheet>
   );

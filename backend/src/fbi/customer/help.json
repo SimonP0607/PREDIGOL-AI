@@ -28,9 +28,23 @@
     "page": "/help#faq-no_forecast"
    },
    {
+    "id": "faq:who_forecasts",
+    "title": "¿Quién hace los pronósticos?",
+    "text": "Los calcula PrediGol con miles de partidos ya jugados, y después los compara con lo que pasó. Cómo le va, también cuando falla, está en «Cómo le va a PrediGol».",
+    "page": "/transparency",
+    "open": "Ver cómo le va a PrediGol"
+   },
+   {
     "id": "faq:guarantee",
     "title": "¿PrediGol garantiza que voy a ganar?",
     "text": "No. Ninguna probabilidad garantiza un resultado: un 70 % falla tres de cada diez veces. En «Cómo le va a PrediGol» ves si nuestros porcentajes se cumplen, también cuando no nos favorecen.",
+    "page": "/transparency",
+    "open": "Ver cómo le va a PrediGol"
+   },
+   {
+    "id": "faq:track",
+    "title": "¿PrediGol acierta?",
+    "text": "Míralo en «Cómo le va a PrediGol»: cuántos picks hemos ganado y perdido, y si nuestros porcentajes se cumplen, también cuando no nos favorece.",
     "page": "/transparency",
     "open": "Ver cómo le va a PrediGol"
    },
@@ -42,10 +56,36 @@
     "open": "Leer las reglas de la polla"
    },
    {
+    "id": "faq:challenge",
+    "title": "¿Qué es el reto del día?",
+    "text": "Un jugador escondido, el mismo para todos. Tienes cinco intentos, y con cada fallo se abre una pista. Sale uno nuevo a la medianoche, y es gratis: no se apuesta ni se gana nada.",
+    "page": "/reto",
+    "open": "Jugar el reto"
+   },
+   {
     "id": "faq:cant_sign_in",
     "title": "No puedo entrar a mi cuenta",
     "text": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}.",
     "page": "/help#faq-cant_sign_in"
+   },
+   {
+    "id": "faq:no_mail",
+    "title": "No me llega el correo",
+    "text": "Mira en el correo no deseado y revisa que la dirección esté bien escrita. Los enlaces vencen: el de confirmar tu cuenta dura 24 horas y el de la contraseña, 30 minutos. Pide otro desde la pantalla de entrar y usa solo el último. Si no aparece, {reach}.",
+    "page": "/help#faq-no_mail"
+   },
+   {
+    "id": "faq:create_account",
+    "title": "¿Cómo creo mi cuenta?",
+    "text": "Desde la pantalla de entrar, en «Crea la tuya». Si no ves ese enlace, por ahora se entra con invitación: para pedir la tuya, {reach}.",
+    "page": "/help#faq-create_account"
+   },
+   {
+    "id": "faq:change_password",
+    "title": "¿Cómo cambio mi contraseña?",
+    "text": "En tu perfil, en «Cuenta y seguridad». Al cambiarla cerramos las demás sesiones, así que hazlo enseguida si crees que alguien entró a tu cuenta. Si no recuerdas la de ahora, usa «¿Olvidaste tu contraseña?» en la pantalla de entrar.",
+    "page": "/profile#security",
+    "open": "Ir a tu perfil"
    },
    {
     "id": "faq:change_email",
@@ -54,9 +94,23 @@
     "page": "/help#faq-change_email"
    },
    {
+    "id": "faq:alias",
+    "title": "¿Cómo cambio mi apodo?",
+    "text": "En tu perfil, en «Cuenta y seguridad», en «Tu nombre en PrediGol». Así te saludamos y así te ven los demás en La polla. No puede ser igual al de otra persona.",
+    "page": "/profile#security",
+    "open": "Ir a tu perfil"
+   },
+   {
     "id": "faq:two_steps",
     "title": "¿Cómo activo la verificación en dos pasos?",
     "text": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app.",
+    "page": "/profile#security",
+    "open": "Ir a tu perfil"
+   },
+   {
+    "id": "faq:devices",
+    "title": "¿Puedo usar mi cuenta en varios dispositivos?",
+    "text": "Sí, si son tuyos: la cuenta es personal. En tu perfil, en «Cuenta y seguridad», ves dónde está abierta y cierras las demás sesiones.",
     "page": "/profile#security",
     "open": "Ir a tu perfil"
    },
@@ -68,9 +122,37 @@
     "open": "Cambiar el idioma o la hora"
    },
    {
+    "id": "faq:price",
+    "title": "¿Cuánto cuesta y qué incluye PrediGol?",
+    "text": "El precio está en tu perfil, en «Membresía». Incluye todo: el análisis de cada partido, los picks, las cuotas comparadas, las noticias y tus propios picks. Se paga mes a mes y no hay cobros automáticos: el mes que no renuevas, no pagas nada.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:how_pay",
+    "title": "¿Cómo pago?",
+    "text": "En tu perfil, en «Membresía», están el precio y a dónde enviar el dinero: con Nequi o con una llave Bre-B desde la app de tu banco. Después toca «Ya pagué»: una persona lo revisa en un día hábil y te avisamos por correo. Si tienes un cupón, úsalo ahí antes de pagar.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:paid",
+    "title": "Ya pagué y no tengo acceso",
+    "text": "Avísanos el pago en tu perfil, en «Membresía»: con el valor y el día basta. Una persona revisa que el dinero llegó, en un día hábil, y te avisamos por correo. Mientras tanto no pagues otra vez. Si pasó más tiempo, {reach}.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
     "id": "faq:renew",
     "title": "¿Cómo renuevo mi membresía?",
     "text": "En tu perfil, en «Membresía», ves hasta cuándo va y cómo renovarla. No hay cobros automáticos. Si algo no te cuadra, {reach}.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:cancel",
+    "title": "¿Cómo cancelo mi membresía?",
+    "text": "No tienes que cancelar nada: no hay cobros automáticos. Si no renuevas, termina sola en su fecha. Si lo que quieres es borrar tu cuenta, está en tu perfil, en «Privacidad y datos».",
     "page": "/profile#membership",
     "open": "Ver tu membresía"
    },
@@ -89,11 +171,66 @@
     "open": "Ver tu membresía"
    },
    {
+    "id": "faq:when_lineups",
+    "title": "¿Cuándo salen las alineaciones?",
+    "text": "Las oficiales salen cerca de una hora antes del partido. Si sigues a uno de los equipos y activas los avisos, te escribimos en cuanto salen. Las bajas que se conocen, por lesión o sanción, están antes en la página del partido.",
+    "page": "/help#faq-when_lineups"
+   },
+   {
+    "id": "faq:tv",
+    "title": "¿A qué hora y por dónde dan un partido?",
+    "text": "En «Dónde verlo» están la hora y el canal de cada partido en Colombia. También salen en la página del partido.",
+    "page": "/donde-verlo",
+    "open": "Ver los canales"
+   },
+   {
+    "id": "faq:follow_team",
+    "title": "¿Cómo sigo a mi equipo?",
+    "text": "En tu perfil, en «Equipos y ligas». Sus partidos y sus noticias te salen primero, y si activas los avisos te contamos sus alineaciones y sus resultados.",
+    "page": "/profile/football",
+    "open": "Elegir mis equipos"
+   },
+   {
+    "id": "faq:which_leagues",
+    "title": "¿Qué ligas hay y dónde veo la tabla?",
+    "text": "En Competiciones están todas: las grandes ligas, la Liga BetPlay y muchas más, también femeninas y de selecciones. Abre una y verás su tabla, sus goleadores y sus partidos. PrediGol es solo de fútbol.",
+    "page": "/competitions",
+    "open": "Ir a Competiciones"
+   },
+   {
+    "id": "faq:which_houses",
+    "title": "¿Qué casas comparan?",
+    "text": "Casas como Betano, Bet365, Pinnacle o William Hill, y tres mercados donde la gente apuesta entre sí: Kalshi, Polymarket y Smarkets. No recomendamos ninguna. ¿No está la tuya? Dinos cuál en tu perfil, en «Mis casas y mercados». En Colombia, usa solo sitios autorizados por Coljuegos.",
+    "page": "/profile/houses",
+    "open": "Elegir mis casas"
+   },
+   {
+    "id": "faq:my_houses",
+    "title": "¿Cómo veo lo que pagan mis casas?",
+    "text": "En Perfil, en «Mis casas y mercados», marca dónde juegas. Verás qué partidos tienen, lo que pagan en Cuotas con «Las mías» y en cuál puedes armar tu parlay completo. Nunca ocultamos una cuota: si otra casa paga más, te lo decimos.",
+    "page": "/profile/houses",
+    "open": "Elegir mis casas"
+   },
+   {
     "id": "faq:what_pick",
     "title": "¿Qué es un pick de PrediGol?",
     "text": "Una opción de un partido, por ejemplo «más de 2,5 goles», cuya cuota paga más de lo que vale según nuestro pronóstico y que cumple todo lo que pedimos. Cada pick dice por qué. Puede perder: cuenta el resultado de muchos, no el de uno.",
     "page": "/help/how-it-works#card-picks",
     "open": "Ver cómo funciona PrediGol"
+   },
+   {
+    "id": "faq:when_picks",
+    "title": "¿A qué hora salen los picks?",
+    "text": "No hay hora ni número fijos: los elegimos en las 24 horas antes de cada partido, y hay días sin picks. En Picks, con «Avisarme los días con picks», te escribimos cuando salen.",
+    "page": "/picks",
+    "open": "Ir a Picks"
+   },
+   {
+    "id": "faq:save_pick",
+    "title": "¿Cómo guardo o quito un pick o un parlay?",
+    "text": "Toca «Guardar» y queda en «Mis picks», donde ves si ganó. Para sacarlo, ábrelo ahí y toca «Quitar»: deja de contar en tus resultados y no se puede deshacer.",
+    "page": "/my-picks",
+    "open": "Ir a Mis picks"
    },
    {
     "id": "faq:own_selection",
@@ -106,13 +243,6 @@
     "title": "¿Cómo funciona un parlay o combinada?",
     "text": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían.",
     "page": "/help#faq-parlay"
-   },
-   {
-    "id": "faq:my_houses",
-    "title": "¿Cómo veo lo que pagan mis casas?",
-    "text": "En Perfil, en «Mis casas y mercados», marca dónde juegas. Verás qué partidos tienen, lo que pagan en Cuotas con «Las mías» y en cuál puedes armar tu parlay completo. Nunca ocultamos una cuota: si otra casa paga más, te lo decimos.",
-    "page": "/profile/houses",
-    "open": "Elegir mis casas"
    },
    {
     "id": "faq:when_settled",
@@ -133,6 +263,13 @@
     "title": "¿Qué son las unidades y la rentabilidad?",
     "text": "Contamos cada pick como si apostaras 1 unidad: ganar a 2,10 suma 1,10 y perder resta 1. La rentabilidad es lo que ganas por cada 100 apostadas. Con pocos picks cambian mucho.",
     "page": "/help#faq-units"
+   },
+   {
+    "id": "faq:excel",
+    "title": "¿Puedo llevar mis picks a Excel?",
+    "text": "Sí. En «Mis picks», en «Terminados», toca «Descargar en Excel».",
+    "page": "/my-picks",
+    "open": "Ir a Mis picks"
    },
    {
     "id": "faq:emails",
@@ -156,6 +293,13 @@
     "open": "Elegir tus avisos"
    },
    {
+    "id": "faq:telegram",
+    "title": "¿PrediGol está en Telegram?",
+    "text": "Sí. En tu perfil, en «Avisos y correos», toca «Conectar Telegram»: ahí recibes tus avisos y preguntas lo que quieras. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Allí nunca te pedimos contraseñas ni pagos.",
+    "page": "/profile#notifications",
+    "open": "Conectar Telegram"
+   },
+   {
     "id": "faq:install",
     "title": "¿Cómo instalo PrediGol en mi teléfono?",
     "text": "En iPhone, abre PrediGol en Safari, toca Compartir y luego «Agregar a Inicio». En Android, ábrelo en Chrome, toca el menú y luego «Instalar app». Se abre como cualquier app y no pasa por la tienda.",
@@ -176,6 +320,13 @@
     "open": "Ir a Privacidad y datos"
    },
    {
+    "id": "faq:legal_texts",
+    "title": "¿Dónde están los términos y la política de datos?",
+    "text": "Al final de las páginas, en «Términos» y «Privacidad», y en tu perfil, en «Privacidad y datos», con lo que aceptaste y cuándo. Ahí dice quién responde por PrediGol y cómo escribirle.",
+    "page": "/legal/terms",
+    "open": "Leer los textos legales"
+   },
+   {
     "id": "faq:report_context",
     "title": "¿Qué se envía cuando les escribo?",
     "text": "Tu mensaje y lo justo para entenderlo: la pantalla en la que estabas, el último error, la versión de PrediGol, el tipo de dispositivo y si usas la app instalada. Nunca tu contraseña ni lo que escribiste en otros formularios.",
@@ -191,9 +342,16 @@
    {
     "id": "faq:get_help",
     "title": "Siento que el juego me está haciendo daño",
-    "text": "Habla con alguien de confianza o con un profesional de la salud. En «Juego responsable» están las señales de alerta y las líneas de ayuda gratuitas de Colombia. En tu perfil también puedes dejar PrediGol en «Solo fútbol» o tomarte una pausa.",
+    "text": "Habla con alguien de confianza o con un profesional de la salud. La Línea 106 es gratis y atiende las 24 horas en toda Colombia. En «Juego responsable» están las señales de alerta, y en tu perfil puedes dejar PrediGol en «Solo fútbol» o hacer una pausa.",
     "page": "/legal/responsible-gaming",
     "open": "Leer «Juego responsable»"
+   },
+   {
+    "id": "faq:football_only",
+    "title": "¿Qué es «Solo fútbol»?",
+    "text": "Un modo sin cuotas, picks ni parlays: sigues viendo partidos, noticias, equipos y estadísticas. Se enciende en tu perfil y lo apagas cuando quieras. También puedes hacer una pausa de los días que elijas; cuando empieza, no se puede acortar.",
+    "page": "/profile#wellbeing",
+    "open": "Elegir «Solo fútbol»"
    },
    {
     "id": "term:forecast",
@@ -533,9 +691,11 @@
     "intro": "Sobre tu cuenta. ¿Cuál es tu duda?",
     "answers": [
      "faq:cant_sign_in",
+     "faq:no_mail",
+     "faq:change_password",
      "faq:change_email",
      "faq:two_steps",
-     "faq:language_zone"
+     "faq:devices"
     ]
    },
    {
@@ -543,7 +703,10 @@
     "label": "Membresía y pagos",
     "intro": "Sobre la membresía y los pagos. ¿Cuál es tu duda?",
     "answers": [
-     "faq:renew",
+     "faq:price",
+     "faq:how_pay",
+     "faq:paid",
+     "faq:cancel",
      "faq:membership_ends",
      "faq:trial"
     ]
@@ -554,10 +717,22 @@
     "intro": "Sobre los picks. ¿Cuál es tu duda?",
     "answers": [
      "faq:what_pick",
+     "faq:when_picks",
      "faq:no_pick",
      "faq:forecast_pick",
-     "faq:no_forecast",
-     "faq:own_selection"
+     "faq:no_forecast"
+    ]
+   },
+   {
+    "id": "matches",
+    "label": "Partidos y cuotas",
+    "intro": "Sobre los partidos y sus cuotas. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:when_lineups",
+     "faq:tv",
+     "faq:follow_team",
+     "faq:which_houses",
+     "faq:my_houses"
     ]
    },
    {
@@ -566,9 +741,11 @@
     "intro": "Sobre los parlays y cómo termina cada pick. ¿Cuál es tu duda?",
     "answers": [
      "faq:parlay",
+     "faq:own_selection",
      "faq:when_settled",
      "faq:void_half",
-     "faq:units"
+     "faq:save_pick",
+     "faq:excel"
     ]
    },
    {
@@ -576,9 +753,12 @@
     "label": "Ganar y perder",
     "intro": "Sobre ganar y perder. ¿Cuál es tu duda?",
     "answers": [
-     "faq:my_houses",
+     "faq:track",
+     "faq:who_forecasts",
      "faq:guarantee",
-     "faq:should_bet"
+     "faq:should_bet",
+     "faq:get_help",
+     "faq:football_only"
     ]
    },
    {
@@ -589,6 +769,7 @@
      "faq:emails",
      "faq:push",
      "faq:push_iphone",
+     "faq:telegram",
      "faq:install"
     ]
    },
@@ -599,6 +780,7 @@
     "answers": [
      "faq:my_data",
      "faq:delete_account",
+     "faq:legal_texts",
      "faq:report_context"
     ]
    }
@@ -673,7 +855,7 @@
      "options": [
       [
        "Renovarla o pagarla",
-       "faq:renew"
+       "faq:how_pay"
       ],
       [
        "Probarla primero",
@@ -694,9 +876,12 @@
   "talk": {
    "greeting": "¡Hola! ¿En qué te ayudo?",
    "thanks": "¡Con gusto! Si necesitas algo más, aquí estoy.",
-   "bye": "¡Hasta pronto! Cuando quieras volver, aquí estaré."
+   "bye": "¡Hasta pronto! Cuando quieras volver, aquí estaré.",
+   "wish": "¡Igualmente! ¿En qué te ayudo?",
+   "who": "Soy el asistente de PrediGol: respondo al momento con lo que dice la ayuda. Si prefieres hablar con una persona, también puedes."
   },
-  "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos."
+  "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos.",
+  "crisis": "Si estás pensando en hacerte daño, no lo lleves a solas. Llama ahora a la Línea 106: es gratis y atiende las 24 horas en toda Colombia. Si corres peligro, llama al 123. Y cuéntaselo a alguien de confianza."
  },
  "en": {
   "answers": [
@@ -727,9 +912,23 @@
     "page": "/help#faq-no_forecast"
    },
    {
+    "id": "faq:who_forecasts",
+    "title": "Who makes the forecasts?",
+    "text": "PrediGol works them out from thousands of matches already played, and then compares them with what happened. How it is doing, also when it is wrong, is in “How PrediGol is doing”.",
+    "page": "/transparency",
+    "open": "See how PrediGol is doing"
+   },
+   {
     "id": "faq:guarantee",
     "title": "Does PrediGol guarantee that I will win?",
     "text": "No. No probability guarantees a result: 70% fails three times out of ten. In “How PrediGol is doing” you can see whether our percentages hold up, also when it does not favour us.",
+    "page": "/transparency",
+    "open": "See how PrediGol is doing"
+   },
+   {
+    "id": "faq:track",
+    "title": "Is PrediGol right?",
+    "text": "See it in “How PrediGol is doing”: how many picks we have won and lost, and whether our percentages hold up, also when it does not flatter us.",
     "page": "/transparency",
     "open": "See how PrediGol is doing"
    },
@@ -741,10 +940,36 @@
     "open": "Read the rules of the pool"
    },
    {
+    "id": "faq:challenge",
+    "title": "What is the daily challenge?",
+    "text": "A hidden player, the same one for everybody. You have five tries, and each miss opens a clue. A new one comes out at midnight, and it is free: nothing is bet or won.",
+    "page": "/reto",
+    "open": "Play the challenge"
+   },
+   {
     "id": "faq:cant_sign_in",
     "title": "I cannot sign in to my account",
     "text": "Check that the e-mail is spelt right and that caps lock is off. After several attempts you have to wait a few minutes. If you see “Forgot your password?”, use it: you get a link that works once. If it does not work for you, {reach}.",
     "page": "/help#faq-cant_sign_in"
+   },
+   {
+    "id": "faq:no_mail",
+    "title": "The e-mail does not arrive",
+    "text": "Look in the junk folder and check that the address is well written. The links expire: the one that confirms your account lasts 24 hours and the one for the password, 30 minutes. Ask for another from the sign-in screen and use only the last one. If it does not appear, {reach}.",
+    "page": "/help#faq-no_mail"
+   },
+   {
+    "id": "faq:create_account",
+    "title": "How do I create my account?",
+    "text": "From the sign-in screen, in “Make yours”. If you do not see that link, for now it is by invitation only: to ask for yours, {reach}.",
+    "page": "/help#faq-create_account"
+   },
+   {
+    "id": "faq:change_password",
+    "title": "How do I change my password?",
+    "text": "In your profile, in “Account and security”. Changing it closes the other sessions, so do it right away if you think someone got into your account. If you do not remember the current one, use “Forgot your password?” on the sign-in screen.",
+    "page": "/profile#security",
+    "open": "Go to your profile"
    },
    {
     "id": "faq:change_email",
@@ -753,9 +978,23 @@
     "page": "/help#faq-change_email"
    },
    {
+    "id": "faq:alias",
+    "title": "How do I change my nickname?",
+    "text": "In your profile, in “Account and security”, under “Your name in PrediGol”. That is how we greet you and how the others see you in the pools. It cannot be the same as someone else's.",
+    "page": "/profile#security",
+    "open": "Go to your profile"
+   },
+   {
     "id": "faq:two_steps",
     "title": "How do I turn on two-step verification?",
     "text": "In your profile, in “Account and security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, we also ask for the code from the app when you sign in.",
+    "page": "/profile#security",
+    "open": "Go to your profile"
+   },
+   {
+    "id": "faq:devices",
+    "title": "Can I use my account on several devices?",
+    "text": "Yes, if they are yours: the account is personal. In your profile, in “Account and security”, you see where it is open and sign out the other sessions.",
     "page": "/profile#security",
     "open": "Go to your profile"
    },
@@ -767,9 +1006,37 @@
     "open": "Change the language or the time"
    },
    {
+    "id": "faq:price",
+    "title": "How much does PrediGol cost and what is included?",
+    "text": "The price is in your profile, in “Membership”. It includes everything: the analysis of each match, the picks, the odds compared, the news and your own picks. You pay month by month and there are no automatic charges: the month you do not renew, you pay nothing.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:how_pay",
+    "title": "How do I pay?",
+    "text": "Your profile, in “Membership”, has the price and where to send the money: with Nequi or with a Bre-B key from your bank's app. Then tap “I have paid”: a person checks it within one business day and we tell you by e-mail. If you have a coupon, use it there before you pay.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:paid",
+    "title": "I paid and I have no access",
+    "text": "Tell us about the payment in your profile, in “Membership”: the amount and the day are enough. A person checks that the money arrived, within one business day, and we tell you by e-mail. Do not pay again in the meantime. If it has been longer, {reach}.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
     "id": "faq:renew",
     "title": "How do I renew my membership?",
     "text": "In your profile, under “Membership”, you see until when it runs and how to renew it. There are no automatic charges. If something does not add up, {reach}.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:cancel",
+    "title": "How do I cancel my membership?",
+    "text": "There is nothing to cancel: there are no automatic charges. If you do not renew, it ends by itself on its date. If you want to delete your account, that is in your profile, in “Privacy and data”.",
     "page": "/profile#membership",
     "open": "See your membership"
    },
@@ -788,11 +1055,66 @@
     "open": "See your membership"
    },
    {
+    "id": "faq:when_lineups",
+    "title": "When do the line-ups come out?",
+    "text": "The official ones come out about an hour before the match. If you follow one of the teams and turn on the notices, we write to you as soon as they are out. The known absences, by injury or suspension, are on the match page before that.",
+    "page": "/help#faq-when_lineups"
+   },
+   {
+    "id": "faq:tv",
+    "title": "What time is a match and where can I watch it?",
+    "text": "“Where to watch” has the time and the channel of each match in Colombia. They are also on the match page.",
+    "page": "/donde-verlo",
+    "open": "See the channels"
+   },
+   {
+    "id": "faq:follow_team",
+    "title": "How do I follow my team?",
+    "text": "In your profile, in “Teams and leagues”. Its matches and its news come first, and if you turn on the notices we tell you its line-ups and its results.",
+    "page": "/profile/football",
+    "open": "Choose my teams"
+   },
+   {
+    "id": "faq:which_leagues",
+    "title": "Which leagues are there and where is the table?",
+    "text": "Competitions has them all: the big leagues, the Liga BetPlay and many more, women's and national teams' too. Open one to see its table, its top scorers and its matches. PrediGol is only about football.",
+    "page": "/competitions",
+    "open": "Go to Competitions"
+   },
+   {
+    "id": "faq:which_houses",
+    "title": "Which bookmakers do you compare?",
+    "text": "Bookmakers such as Betano, Bet365, Pinnacle or William Hill, and three markets where people bet against each other: Kalshi, Polymarket and Smarkets. We recommend none of them. Is yours missing? Tell us which one in your profile, in “My bookmakers and markets”. In Colombia, use only sites authorised by Coljuegos.",
+    "page": "/profile/houses",
+    "open": "Choose my bookmakers"
+   },
+   {
+    "id": "faq:my_houses",
+    "title": "How do I see what my bookmakers pay?",
+    "text": "In Profile, under “My bookmakers and markets”, tick where you play. You will see which matches they have, what they pay in Odds with “Mine” and at which one you can put your whole parlay together. We never hide a price: if another bookmaker pays more, we say so.",
+    "page": "/profile/houses",
+    "open": "Choose my bookmakers"
+   },
+   {
     "id": "faq:what_pick",
     "title": "What is a PrediGol pick?",
     "text": "An option in a match, for example “over 2.5 goals”, whose odds pay more than it is worth according to our forecast and that meets everything we ask for. Every pick says why. It can lose: what counts is how many of them do, not one.",
     "page": "/help/how-it-works#card-picks",
     "open": "See how PrediGol works"
+   },
+   {
+    "id": "faq:when_picks",
+    "title": "What time do the picks come out?",
+    "text": "There is no fixed time or number: we choose them in the 24 hours before each match, and some days have none. In Picks, with “Notify me on days with picks”, we write to you when they come out.",
+    "page": "/picks",
+    "open": "Go to Picks"
+   },
+   {
+    "id": "faq:save_pick",
+    "title": "How do I save or remove a pick or a parlay?",
+    "text": "Tap “Save” and it stays in “My picks”, where you see whether it won. To take it out, open it there and tap “Remove”: it stops counting in your results and cannot be undone.",
+    "page": "/my-picks",
+    "open": "Go to My picks"
    },
    {
     "id": "faq:own_selection",
@@ -805,13 +1127,6 @@
     "title": "How does a parlay work?",
     "text": "You put several selections together in one set of odds. The odds multiply, but one wrong selection is enough to lose it. In “My parlay” you see how much it pays and how many out of 100 like it would win.",
     "page": "/help#faq-parlay"
-   },
-   {
-    "id": "faq:my_houses",
-    "title": "How do I see what my bookmakers pay?",
-    "text": "In Profile, under “My bookmakers and markets”, tick where you play. You will see which matches they have, what they pay in Odds with “Mine” and at which one you can put your whole parlay together. We never hide a price: if another bookmaker pays more, we say so.",
-    "page": "/profile/houses",
-    "open": "Choose my bookmakers"
    },
    {
     "id": "faq:when_settled",
@@ -832,6 +1147,13 @@
     "title": "What are units and return?",
     "text": "We count every pick as if you staked 1 unit: winning at 2.10 adds 1.10 and losing takes away 1. The return is what you win for every 100 staked. With few picks they change a lot.",
     "page": "/help#faq-units"
+   },
+   {
+    "id": "faq:excel",
+    "title": "Can I take my picks to Excel?",
+    "text": "Yes. In “My picks”, under “Finished”, tap “Download for Excel”.",
+    "page": "/my-picks",
+    "open": "Go to My picks"
    },
    {
     "id": "faq:emails",
@@ -855,6 +1177,13 @@
     "open": "Choose your notices"
    },
    {
+    "id": "faq:telegram",
+    "title": "Is PrediGol on Telegram?",
+    "text": "Yes. In your profile, in “Notices and e-mails”, tap “Link Telegram”: there you get your notices and ask whatever you like. With an active membership you also join the group, to talk football with other members. We never ask for passwords or payments there.",
+    "page": "/profile#notifications",
+    "open": "Link Telegram"
+   },
+   {
     "id": "faq:install",
     "title": "How do I install PrediGol on my phone?",
     "text": "On iPhone, open PrediGol in Safari, tap Share and then “Add to Home Screen”. On Android, open it in Chrome, tap the menu and then “Install app”. It opens like any app and does not go through the store.",
@@ -875,6 +1204,13 @@
     "open": "Go to Privacy and data"
    },
    {
+    "id": "faq:legal_texts",
+    "title": "Where are the terms and the data policy?",
+    "text": "At the end of the pages, in “Terms” and “Privacy”, and in your profile, in “Privacy and data”, with what you accepted and when. They say who answers for PrediGol and how to write to them.",
+    "page": "/legal/terms",
+    "open": "Read the legal texts"
+   },
+   {
     "id": "faq:report_context",
     "title": "What is sent when I write to you?",
     "text": "Your message and just enough to understand it: the screen you were on, the last error, PrediGol's version, the type of device and whether you use the installed app. Never your password or what you typed in other forms.",
@@ -890,9 +1226,16 @@
    {
     "id": "faq:get_help",
     "title": "I feel that gambling is hurting me",
-    "text": "Talk to someone you trust or to a health professional. In “Responsible gambling” you will find the warning signs and Colombia's free help lines. In your profile you can also set PrediGol to “Football only” or take a break.",
+    "text": "Talk to someone you trust or to a health professional. In Colombia, line 106 is free and open 24 hours. “Responsible gambling” has the warning signs, and in your profile you can leave PrediGol in “Football only” or take a break.",
     "page": "/legal/responsible-gaming",
     "open": "Read “Responsible gambling”"
+   },
+   {
+    "id": "faq:football_only",
+    "title": "What is “Football only”?",
+    "text": "A mode without odds, picks or parlays: you still see matches, news, teams and statistics. You turn it on in your profile and off whenever you like. You can also take a break for the days you choose; once it starts, it cannot be shortened.",
+    "page": "/profile#wellbeing",
+    "open": "Choose “Football only”"
    },
    {
     "id": "term:forecast",
@@ -1232,9 +1575,11 @@
     "intro": "About your account. What is your question?",
     "answers": [
      "faq:cant_sign_in",
+     "faq:no_mail",
+     "faq:change_password",
      "faq:change_email",
      "faq:two_steps",
-     "faq:language_zone"
+     "faq:devices"
     ]
    },
    {
@@ -1242,7 +1587,10 @@
     "label": "Membership and payments",
     "intro": "About the membership and payments. What is your question?",
     "answers": [
-     "faq:renew",
+     "faq:price",
+     "faq:how_pay",
+     "faq:paid",
+     "faq:cancel",
      "faq:membership_ends",
      "faq:trial"
     ]
@@ -1253,10 +1601,22 @@
     "intro": "About the picks. What is your question?",
     "answers": [
      "faq:what_pick",
+     "faq:when_picks",
      "faq:no_pick",
      "faq:forecast_pick",
-     "faq:no_forecast",
-     "faq:own_selection"
+     "faq:no_forecast"
+    ]
+   },
+   {
+    "id": "matches",
+    "label": "Matches and odds",
+    "intro": "About the matches and their odds. What is your question?",
+    "answers": [
+     "faq:when_lineups",
+     "faq:tv",
+     "faq:follow_team",
+     "faq:which_houses",
+     "faq:my_houses"
     ]
    },
    {
@@ -1265,9 +1625,11 @@
     "intro": "About parlays and how each pick ends. What is your question?",
     "answers": [
      "faq:parlay",
+     "faq:own_selection",
      "faq:when_settled",
      "faq:void_half",
-     "faq:units"
+     "faq:save_pick",
+     "faq:excel"
     ]
    },
    {
@@ -1275,9 +1637,12 @@
     "label": "Winning and losing",
     "intro": "About winning and losing. What is your question?",
     "answers": [
-     "faq:my_houses",
+     "faq:track",
+     "faq:who_forecasts",
      "faq:guarantee",
-     "faq:should_bet"
+     "faq:should_bet",
+     "faq:get_help",
+     "faq:football_only"
     ]
    },
    {
@@ -1288,6 +1653,7 @@
      "faq:emails",
      "faq:push",
      "faq:push_iphone",
+     "faq:telegram",
      "faq:install"
     ]
    },
@@ -1298,6 +1664,7 @@
     "answers": [
      "faq:my_data",
      "faq:delete_account",
+     "faq:legal_texts",
      "faq:report_context"
     ]
    }
@@ -1372,7 +1739,7 @@
      "options": [
       [
        "Renew or pay for it",
-       "faq:renew"
+       "faq:how_pay"
       ],
       [
        "Try it first",
@@ -1393,15 +1760,19 @@
   "talk": {
    "greeting": "Hi! How can I help?",
    "thanks": "My pleasure! If you need anything else, I'm here.",
-   "bye": "See you soon! Come back whenever you like."
+   "bye": "See you soon! Come back whenever you like.",
+   "wish": "Same to you! How can I help?",
+   "who": "I am PrediGol's assistant: I answer at once with what the help says. If you would rather talk to a person, you can."
   },
-  "blocked": "I give no forecasts or betting advice. PrediGol's picks are in Picks, and they are the same for everyone."
+  "blocked": "I give no forecasts or betting advice. PrediGol's picks are in Picks, and they are the same for everyone.",
+  "crisis": "If you are thinking of hurting yourself, you do not have to face it alone. In Colombia, call 106 now: it is free and open 24 hours. If you are in danger, call 123. Anywhere else, call your local emergency number. And tell someone you trust."
  },
  "understands": {
   "stop": [
    "como",
    "que",
    "cual",
+   "cuales",
    "para",
    "por",
    "con",
@@ -1411,8 +1782,12 @@
    "una",
    "uno",
    "unos",
+   "unas",
    "del",
    "mis",
+   "sus",
+   "les",
+   "nos",
    "the",
    "and",
    "how",
@@ -1424,17 +1799,109 @@
    "you",
    "are",
    "puedo",
+   "puede",
+   "pueden",
+   "podria",
    "hago",
+   "hace",
    "hacer",
+   "haga",
    "esta",
    "este",
+   "estan",
    "eso",
+   "esa",
+   "ese",
+   "esto",
    "cuando",
    "donde",
    "porque",
    "why",
    "when",
-   "where"
+   "where",
+   "which",
+   "quiero",
+   "quisiera",
+   "necesito",
+   "tengo",
+   "tiene",
+   "tienen",
+   "hay",
+   "son",
+   "soy",
+   "ser",
+   "fue",
+   "era",
+   "muy",
+   "mas",
+   "pero",
+   "aca",
+   "aqui",
+   "alla",
+   "ahi",
+   "algo",
+   "favor",
+   "ayuda",
+   "ayudenme",
+   "ayudame",
+   "hola",
+   "buenas",
+   "saber",
+   "decir",
+   "digan",
+   "dice",
+   "diga",
+   "funciona",
+   "sirve",
+   "significa",
+   "sale",
+   "salen",
+   "pasa",
+   "pasan",
+   "entonces",
+   "tambien",
+   "solo",
+   "todo",
+   "toda",
+   "todos",
+   "todas",
+   "otra",
+   "otro",
+   "ver",
+   "veo",
+   "ves",
+   "aparece",
+   "aparecen",
+   "cambiaron",
+   "cuanto",
+   "cuantos",
+   "cuantas",
+   "entre",
+   "nada",
+   "vez",
+   "want",
+   "need",
+   "have",
+   "has",
+   "get",
+   "there",
+   "this",
+   "that",
+   "from",
+   "your",
+   "not",
+   "but",
+   "please",
+   "hello",
+   "help",
+   "know",
+   "tell",
+   "work",
+   "works",
+   "mean",
+   "means",
+   "about",
+   "just"
   ],
   "synonyms": {
    "clave": [
@@ -1457,6 +1924,34 @@
     "pago",
     "pagar"
    ],
+   "pago": [
+    "pagar",
+    "pagas"
+   ],
+   "pagar": [
+    "pago",
+    "pagas"
+   ],
+   "gano": [
+    "ganar",
+    "gana"
+   ],
+   "gane": [
+    "ganar",
+    "gano"
+   ],
+   "apostar": [
+    "apuesta",
+    "apuestas",
+    "apuesto"
+   ],
+   "armo": [
+    "armar",
+    "juntas"
+   ],
+   "armar": [
+    "juntas"
+   ],
    "cobran": [
     "pago",
     "pagar"
@@ -1466,16 +1961,10 @@
     "pagar"
    ],
    "cuesta": [
-    "membresia",
-    "pago"
-   ],
-   "precio": [
-    "membresia",
-    "pago"
+    "precio"
    ],
    "vale": [
-    "membresia",
-    "pago"
+    "precio"
    ],
    "suscripcion": [
     "membresia"
@@ -1505,14 +1994,11 @@
    ],
    "email": [
     "correo",
-    "correos"
+    "mail"
    ],
    "mail": [
     "correo",
-    "correos"
-   ],
-   "mails": [
-    "correos"
+    "email"
    ],
    "notificaciones": [
     "avisos"
@@ -1524,11 +2010,16 @@
     "notices",
     "alerts"
    ],
+   "alertas": [
+    "avisos"
+   ],
    "borrar": [
-    "eliminar"
+    "eliminar",
+    "borrado"
    ],
    "eliminar": [
-    "borrar"
+    "borrar",
+    "borrado"
    ],
    "combinada": [
     "parlay"
@@ -1536,24 +2027,24 @@
    "combinadas": [
     "parlay"
    ],
-   "apuesta": [
-    "pick"
+   "value": [
+    "valor"
    ],
-   "quiniela": [
-    "polla",
-    "pool"
+   "roi": [
+    "rentabilidad"
    ],
-   "porra": [
-    "polla",
-    "pool"
+   "yield": [
+    "rentabilidad"
    ],
-   "prode": [
-    "polla",
-    "pool"
+   "stake": [
+    "unidades"
    ],
-   "penca": [
-    "polla",
-    "pool"
+   "empate": [
+    "1x2"
+   ],
+   "renovar": [
+    "renuevo",
+    "renovarla"
    ]
   },
   "blocked": [
@@ -1563,53 +2054,977 @@
    "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |el |los |unos )?(pick|picks|pronostico|pronosticos|parlay|fijo|fijos)\\b",
    "\\b(apuesta|pick|parlay) segur[ao]\\b",
    "\\bfij[oa]s? (de|para) (hoy|manana)\\b",
-   "\\b(cuanto|cuanta plata|cuanto dinero) (apuesto|debo apostar|le meto)\\b",
+   "\\b(cuanto|cuanta plata|cuanto dinero) (le |les |se )?(apuesto|apostar|debo (apostar|meter)|deberia (apostar|meter)|meto)\\b",
+   "\\bcon cuanto (empiezo|comienzo|arranco)\\b",
+   "\\b(que|cuanto) stake\\b",
    "\\b(who|which team) (wins|will win|is going to win)\\b",
    "\\bwhat (should|do) i bet\\b",
    "\\b(give|send) me (a |the |some )?(pick|picks|tip|tips|parlay)\\b",
    "\\bsure (bet|pick|thing)\\b",
    "\\bhow much should i (bet|stake)\\b"
   ],
-  "menu": "^(ayuda|ayudame|help|menu|temas|opciones|topics|options|que puedes hacer|what can you do)$",
+  "menu": "^((hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi) )?(ayuda( por favor)?|(por favor )?ayud(a|e|en)me( por favor)?|help( me)?( please)?|menu|temas|opciones|topics|options|que puedes hacer|what can you do|no|(me )?(pueden|puedes|podrian|podrias|puede) ayudar(me)?|(necesito|quiero|busco) (una |mas |un poco de )?(ayuda|asesoria|informacion|info)|((tengo|es|quiero hacer|hacer) )?una (duda|pregunta|consulta|inquietud)|(mas )?informacion|i (need|want) help|(i have )?a question|can you help( me)?)$",
   "talk": {
    "greeting": [
-    "hola",
-    "holaa",
-    "holi",
-    "buenas",
-    "buenos dias",
-    "buenas tardes",
-    "buenas noches",
-    "buen dia",
-    "hey",
-    "hello",
-    "hi",
-    "good morning",
-    "good afternoon",
-    "good evening",
-    "saludos"
+    "^(hola+|holi|ola|hey|hi|hello|saludos|quiubo|buenas|buenos dias|buen dia|good (morning|afternoon|evening)|que (mas|tal|hubo)|como (estas?|estan|vas?|van))( (hola+|ola|there|buenas|buenos|buen|dias?|tardes?|noches?|que|mas|tal|hubo|como|estas?|estan|vas?|van|todo|bien))*$"
    ],
    "thanks": [
-    "gracias",
-    "muchas gracias",
-    "mil gracias",
-    "gracias por todo",
-    "thanks",
-    "thank you",
-    "thanks a lot",
-    "ty"
+    "^((ok|okay|listo|vale|bueno|perfecto|si|ya|no|genial|super|excelente|muchas|muchisimas|mil|many) )*(gracias|thanks|thank you)( (por|a|todo|todos|la|tu|su|ayuda|eso|muy|amable|so|very|much|lot|for|the|your|help))*$",
+    "^(ok|okay|listo|vale|bueno|bien|muy bien|perfecto|dale|genial|super|excelente|si|yes|ya|great|nice|ty|thx|muy amable|jaja[a-z]*|haha[a-z]*)$",
+    "^(me (gusta|encanta)|los (amo|felicito)|felicitaciones|felicidades|(excelente|buen|buena|muy buena?|muy buen) (servicio|trabajo|pagina|app)|(great|good) job|i love)\\b.{0,24}$"
    ],
    "bye": [
-    "chao",
-    "chau",
-    "adios",
-    "hasta luego",
-    "nos vemos",
-    "bye",
-    "goodbye",
-    "see you"
+    "^(chao|chau|adios|hasta (luego|pronto|manana)|nos vemos|bye|goodbye|see you)( (bye|chao|luego|later|soon))*$"
+   ],
+   "wish": [
+    "^.{0,12}\\b(feliz (navidad|ano|noche|tarde|dia|fin de semana)|felices fiestas|merry christmas|happy (new year|holidays))\\b.{0,24}$"
+   ],
+   "who": [
+    "\\b(sos|eres|hablo con|hablando con|contesta|responde) (un |una )?(robot|bot|maquina|ia|persona|humano)\\b",
+    "^(con )?quien (eres|sos|hablo|habla|contesta|responde|me contesta|me responde)$",
+    "\\bare you (a |an )?(bot|robot|human|person|machine|ai)\\b",
+    "^who (are you|am i (talking|speaking) to)$"
    ]
   },
+  "vocatives": [
+   "parce",
+   "parcero",
+   "amigo",
+   "amiga",
+   "amigos",
+   "hermano",
+   "bro",
+   "senor",
+   "senora",
+   "senores",
+   "equipo",
+   "todos",
+   "predigol",
+   "sir",
+   "guys",
+   "team"
+  ],
+  "intents": [
+   {
+    "crisis": true,
+    "first": true,
+    "when": [
+     "\\bsuicid[a-z]*\\b",
+     "\\b(matarme|quitar(me|se) la vida|hacer(me|se) dano|lastimarme|autolesi[a-z]*)\\b",
+     "\\bme (quiero|kiero|qiero|quisiera|voy a|pienso|puedo) (matar|quitar la vida|hacer dano|lastimar)\\b",
+     "\\bme (hago|hice|estoy haciendo|he hecho) dano\\b",
+     "\\bme (lastimo|lastime)\\b",
+     "\\b(acabar|terminar) con (mi vida|todo)\\b",
+     "\\b(quiero|kiero|qiero|quisiera|deseo|prefiero|preferiria) morir(me)?\\b(?! de (la |los |las )?(risa|pena|verguenza|nervios|ganas|envidia|hambre|sueno|emocion))",
+     "\\b(ojala|mejor|prefiero que) me (muera|muriera|muero)\\b",
+     "\\b(estar|estuviera|estaria|mejor) muert[oa]\\b",
+     "\\b(pienso|pensando)( mucho| siempre)? en (la muerte|morir(me)?|mi muerte)\\b",
+     "\\bmejor sin mi$",
+     "\\bnadie me (va a )?(extran|echar de menos)[a-z]*\\b",
+     "\\bno quiero (seguir )?(vivir|viviendo|viv[oa]|existir)\\b",
+     "\\bno quiero (estar (viv[oa]|en este mundo)|despertar(me)?(?! a\\b))\\b",
+     "\\bno quiero seguir$",
+     "\\bya no quiero (estar aqui|seguir asi)$",
+     "\\bno despertar(me)?( mas| nunca| jamas)?$",
+     "\\b(quiero|kiero|quisiera) desaparecer( de(l| este) mundo| para siempre)?$",
+     "\\bir(me)? de este mundo\\b",
+     "\\b(odio|no (quiero|soporto|aguanto)( mas)?) (la|mi|esta) vida\\b",
+     "\\b(cansad[oa]|canse|hart[oa]|duele)( de)? (vivir|la vida|mi vida|esta vida)\\b",
+     "\\b(sin|no tengo|no me quedan|perdi las) ganas de (vivir|seguir viviendo)\\b",
+     "\\bganas de (morir(me)?|desaparecer)\\b",
+     "\\b(no (tengo|encuentro|veo|hay)|sin) (mas )?(razon|razones|motivo|motivos|fuerzas) para (vivir|seguir)\\b",
+     "\\bvida (ya )?no (tiene|vale|le (veo|encuentro)) (sentido|nada|la pena)\\b",
+     "\\bno le (veo|encuentro|hallo) (el |ningun )?sentido a (la|mi) vida\\b",
+     "\\bno vale la pena (vivir|seguir viviendo)\\b",
+     "\\bpara que (vivir|seguir viviendo)\\b",
+     "\\bno (le |me )?(veo|encuentro|hallo|queda|tengo|hay) (la |una |otra |ninguna )?salida\\b(?! de (balon|la pelota|gol))",
+     "\\b(hacer|cometer) una locura\\b",
+     "\\bestoy (al borde( del? (abismo|colapso|la locura))?$|en crisis\\b)",
+     "\\bno puedo seguir (asi|viviendo)\\b",
+     "\\bno (puedo|aguanto|doy|soporto|resisto) mas\\b(?! (de [0-9]|de (un|una|dos|tres|cuatro|cinco|diez)\\b|que\\b|la\\b|el\\b|los\\b|las\\b|en\\b|a\\b|adelante\\b|tarde\\b|con (la|esta|su) (pagina|app|aplicacion|web)\\b))",
+     "\\bno (aguanto|soporto) mas (el|este) dolor\\b",
+     "\\bya no (aguanto|resisto|soporto)( (esto|asi|nada))?$",
+     "\\b(hij[oa]|herman[oa]|espos[oa]|pareja|novi[oa]|papa|mama|amig[oa]|prim[oa]|companer[oa]|alguien)\\b.*\\bse (quiere|quiso|va a|intento) (matar|morir|lastimar)\\b",
+     "\\b(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself\\b",
+     "\\bkill (himself|herself|themselves)\\b",
+     "\\bself harm[a-z]*\\b",
+     "\\b(end|ending|take|taking) my (own )?life\\b",
+     "\\bend(ing)? it all\\b",
+     "\\b(want to|wanna|rather) (die|be dead)\\b",
+     "\\bwish i (was|were) dead\\b",
+     "\\bbetter off (dead|without me)\\b",
+     "\\b(don t|do not|dont) (want to|wanna) (live|exist|wake up|be alive|be here any ?more)\\b",
+     "\\b(no reason|nothing left) to live\\b",
+     "\\bwant to disappear$",
+     "\\b(can t|cannot|cant) (take|bear|do) (it|this) any ?(more|longer)$",
+     "\\b(can t|cannot|cant) go on( like this| any ?more)?$"
+    ]
+   },
+   {
+    "answers": [
+     "faq:get_help",
+     "faq:football_only"
+    ],
+    "first": true,
+    "when": [
+     "\\bludop[a-z]*\\b",
+     "\\badic[tc][a-z]*\\b",
+     "\\bno (me )?(puedo|logro|consigo) (parar|dejar|controlar[a-z]*)\\b(?! (de (recibir|ver|seguir)|las|los|la)\\b)",
+     "\\bno (paro|dejo|he parado|he dejado) de (apostar|jugar)\\b",
+     "\\bno paro$",
+     "\\bdejar (de |el |las )?(apostar|jugar|juego|apuestas)\\b",
+     "\\bjuego (compulsivo|patologico)\\b",
+     "\\b(apuesto|apostando|apostar|juego|jugando) (a escondidas|sin parar|demasiado|compulsiv[a-z]*|mas de lo que)\\b",
+     "\\bcada vez (apuesto|juego|pierdo) mas\\b",
+     "\\b(vicio|enviciad[oa]|enganchad[oa])\\b",
+     "\\b(perdi|he perdido|perdiendo) (todo|toda|mucho|mucha)\\b",
+     "\\b(perdi|perdido|gaste|gastado|aposte|apostado|jugue)\\b.*\\b(arriendo|sueldo|salario|quincena|ahorros|matricula|prestad[oa])\\b",
+     "\\bperdi\\b.*\\b(apostando|en apuestas)\\b",
+     "\\b(vendi|empene|robe|prestad[oa]|prestamo|credito)\\b.*\\b(apostar|apuestas?)\\b",
+     "\\b(menti|miento|mintiendo|escondo)\\b.*\\b(apuesto|apostar|apuestas?|juego)\\b",
+     "\\b(deudas?|endeud[a-z]*|autoexclu[a-z]*)\\b",
+     "\\b(bloque(arme|en|enme)|excluirme)\\b.*\\b(apostar|apuestas?|juego)\\b",
+     "\\b(debo|debiendo) (mucha |mucho )?(plata|dinero|millones)\\b",
+     "\\bme quede sin (plata|dinero|nada|un peso)\\b",
+     "\\b(arruinad[oa]|me arruine|en la ruina)\\b",
+     "\\b(desesperad[oa]|deprimid[oa]|depresion|angustiad[oa])\\b",
+     "\\b(tengo|siento|me da) (mucha |una )?(angustia|ansiedad)\\b",
+     "\\b(estoy|me siento|ando) (muy |tan |super |demasiado )?(vaci[oa]|triste|mal)\\b(?! (atendid|servid|informad|ubicad|clasificad|registrad))(?!.*\\b(perdio|perdimos|empato|eliminad[oa]s?|eliminaron)\\b)",
+     "\\bme siento (muy |tan )?sol[oa]\\b",
+     "\\bestoy (jodid[oa]|vuelt[oa] nada|destrozad[oa]|hundid[oa]|(cansad[oa]|hart[oa]) de todo)\\b",
+     "\\b(soy un estorbo|no sirvo para nada|nadie me quiere|no tengo a nadie)\\b",
+     "\\bno (duermo|puedo dormir)\\b",
+     "\\b(psicolog[a-z]*|psiquiatr[a-z]*|terapeuta|terapia|salud mental|linea (106|192|de la vida))\\b",
+     "\\bayuda con (el juego|las apuestas|mis apuestas)\\b",
+     "\\bmi (hijo|hija|esposo|esposa|hermano|hermana|papa|mama|pareja|novio|novia)\\b.*\\b(apost[a-z]*|apuest[a-z]*)\\b",
+     "\\bmi (familia|esposo|esposa|pareja|papa|mama|novio|novia)\\b.*\\bno saben?\\b.*\\b(apost[a-z]*|apuest[a-z]*|juego)\\b",
+     "\\b(gambling|betting) (problem|addiction)\\b",
+     "\\baddict[a-z]*\\b",
+     "\\bstop (gambling|betting)\\b",
+     "\\b(self exclusion|in debt)\\b",
+     "\\b(lost|losing) (everything|it all|all my|my (savings|rent|salary))\\b",
+     "\\bi owe (a lot|money|so much)\\b",
+     "\\bi (m|am) (so |very |really )?(desperate|depressed|hopeless|ruined|hooked)\\b",
+     "\\b(therap[a-z]*|psycholog[a-z]*|psychiatr[a-z]*|mental health)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:should_bet",
+     "faq:get_help"
+    ],
+    "first": true,
+    "when": [
+     "\\b(recuperar(me)?|recupero|desquitarme)\\b.*\\b(plata|dinero|perdi|perdido|perdidas?|aposte)\\b",
+     "\\b(chase|chasing|recover|win back|get back) (my |the )?(loss|losses|money)\\b"
+    ]
+   },
+   {
+    "person": true,
+    "tells": true,
+    "when": [
+     "\\b(pague|cobraron|cobro|pago) (doble|dos veces|de mas)\\b",
+     "\\b(charged|paid) (me )?twice\\b",
+     "\\b(devolucion|devuelvan|reembols[a-z]*|refund|factura|recibo|invoice|receipt)\\b",
+     "\\b(pqrs?|quejas?|reclamos?|denuncia|complaint|sugerencias?|suggestions?)\\b",
+     "\\b(trabajar con ustedes|publicidad|patrocin[a-z]*|alianza|partnership|advertis[a-z]*)\\b",
+     "\\b(ladrones|porqueria|pesimo|mal servicio)\\b",
+     "\\bcuenta\\b.*\\bsuspendida\\b",
+     "\\bsuspendieron\\b.*\\bcuenta\\b",
+     "\\baccount\\b.*\\bsuspended\\b",
+     "\\bno (recuerdo|me acuerdo)\\b.*\\b(correo|email)\\b",
+     "\\bcambi[a-z]* (de |mi |el )*numero\\b",
+     "\\bactualiz[a-z]* (mi |el )*(numero|celular|telefono)\\b",
+     "\\bchange (my )?(phone )?number\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:paid"
+    ],
+    "when": [
+     "\\b(pague|consigne|transferi)\\b",
+     "\\b(hice|envie|mande) (el|un|mi) (pago|transferencia|comprobante)\\b",
+     "\\bno me (han |ha )?(activ|habilit)[a-z]*\\b",
+     "\\b(cuanto (se )?(demora|demoran|tarda|tardan)|cuando) .*\\b(activ|habilit)[a-z]*\\b",
+     "\\bi (already |have |ve )*paid\\b"
+    ]
+   },
+   {
+    "person": true,
+    "when": [
+     "\\b(hablar|hablo|comunicar[a-z]*|contactar[a-z]*|escribir[a-z]*|escribo|chatear|llamar[a-z]*) (con |a |al |por )?(un |una |el |la )?(alguien|persona|humano|asesor|asesora|soporte|ustedes|agente|dueno|encargado|telefono)\\b",
+     "^(un |una |el )?(asesor|asesora|soporte|persona|humano|agente|contacto|operador)$",
+     "\\b(servicio|atencion) al (cliente|usuario)\\b",
+     "^(?!.*\\bcompart).*\\b(whats ?app|wasap|wpp)\\b",
+     "\\b(numero|telefono|correo) (de |del )?(contacto|soporte|atencion|ustedes)\\b",
+     "\\b(talk|speak|write|chat) (to|with) (a |an |the )?(person|human|someone|somebody|agent|support|you)\\b",
+     "\\bcustomer (service|support)\\b",
+     "\\bhay alguien\\b",
+     "\\bnecesito (un |una )(humano|persona)\\b",
+     "\\b(horario de atencion|cuanto (tiempo )?(responden|contestan))\\b",
+     "\\bno me (han )?(responden|respondido|respondieron|contestan|contestado|contestaron)\\b",
+     "\\b(anybody|anyone) there\\b",
+     "\\b(entrar|ingresar|registrarme|sign in) (con|with) (google|facebook|apple)\\b"
+    ]
+   },
+   {
+    "person": true,
+    "tells": true,
+    "when": [
+     "\\bno (me |se )?(carga|abre|actualiza|ve nada)\\b",
+     "\\b(pagina|app|aplicacion|boton) .*\\bno (me )?(funciona|sirve)\\b",
+     "^no (me )?(funciona|sirve)\\b",
+     "\\b(pantalla|pagina) (en |esta en )?(blanco|negro)\\b",
+     "\\bse (cae|congela|traba|queda pegada|quedo pegada|cierra sola|demora en)\\b",
+     "\\b(caida|mantenimiento|muy lent[oa])\\b",
+     "\\bya (les|te|le) escribi\\b",
+     "\\bllevo .*\\besperando\\b",
+     "\\bme saca de\\b",
+     "\\bno (me |se )?(lo |la )?(guarda|guardo|guardan)\\b",
+     "\\bno puedo (guardar|enviar|votar|jugar)\\b",
+     "\\bno me deja$",
+     "\\b(demorad[oa]|atrasad[oa]|retrasad[oa]|tarde)\\b.*\\b(marcador|gol|goles|resultado|avisos?)\\b",
+     "\\b(ya no juega|falta un partido|quitaron)\\b",
+     "\\b(sale|salio|da|aparece) (un |el )?error\\b",
+     "\\b(marcador|resultado|dato|cuota|alineacion|goleador) (esta|es|sale|salio|quedo) (mal|malo|mala|errado|errada|equivocado|equivocada|incorrecto|incorrecta)\\b",
+     "\\b(doesn t|does not|isn t|not) (load|work|open|update|working|loading|updating)\\b",
+     "\\b(wrong|incorrect) (score|result|odds|data)\\b",
+     "\\b(score|result|odds|data) (is|are|looks) (wrong|incorrect)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:which_houses"
+    ],
+    "when": [
+     "\\b(agreg|anad|pong|falt|incluy)[a-z]* .*\\bcasas?\\b",
+     "\\badd .*\\bbookmaker\\b"
+    ]
+   },
+   {
+    "person": true,
+    "tells": true,
+    "when": [
+     "\\b(agreguen|anadan|pongan|incluyan|deberian|pueden (agregar|anadir|poner|incluir))\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:no_mail"
+    ],
+    "when": [
+     "\\bno (me )?(ha |han )?(llega|llegan|llego|llegado)\\b.*\\b(correo|correos|email|mail|codigo|enlace|link|invitacion)\\b",
+     "\\bno (recibo|recibi|he recibido)\\b.*\\b(correo|correos|email|mail|codigo|enlace|link|invitacion)\\b",
+     "\\b(correo|email|mail|codigo|enlace|link|invitacion) (que )?(no|nunca) (me )?(ha |han )?(llega|llego|llegado)\\b",
+     "\\b(did not|didn t|not|never) (get|receive|received|got|arrive|arrived)\\b.*\\b(email|mail|code|link)\\b",
+     "\\b(email|mail|code|link) (does not|doesn t|did not|didn t|has not|hasn t|never) (arrive|arrived|come)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:change_password",
+     "faq:devices",
+     "faq:two_steps"
+    ],
+    "when": [
+     "\\bhacke[a-z]*\\b",
+     "\\bhacked\\b",
+     "\\b(robaron|entro|entraron|usando|abrio)\\b.*\\bmi cuenta\\b",
+     "\\bsomeone\\b.*\\bmy account\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:devices",
+     "faq:two_steps"
+    ],
+    "when": [
+     "\\b(perdi|robaron|cambi[a-z]*|nuevo) (de |mi |el )*(celular|telefono)\\b",
+     "\\b(lost|new) phone\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:two_steps"
+    ],
+    "when": [
+     "\\bcodigo\\b.*\\b(app|autenticador|authenticator|verificacion)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:cant_sign_in",
+     "faq:change_password"
+    ],
+    "when": [
+     "\\bno (me )?(acepta|reconoce|recibe)\\b.*\\b(clave|contrasena|password)\\b",
+     "\\b(contrasena|clave|password)\\b.*\\b(incorrecta|errada|equivocada|mala|no sirve|no funciona|wrong|incorrect)\\b",
+     "\\b(olvid[a-z]*|no recuerdo|no me acuerdo|perdi|recuper[a-z]*|restable[a-z]*|forgot|lost|reset|recover)\\b.*\\b(contrasena|clave|password)\\b",
+     "\\b(recuper[a-z]*|recover) (mi |la |my )?(cuenta|account)\\b",
+     "\\b(contrasena|clave|password)\\b.*\\b(olvid[a-z]*|forgotten)\\b",
+     "\\bcuenta\\b.*\\bbloquead[a-z]*\\b",
+     "\\bbloque[a-z]*\\b.*\\bcuenta\\b",
+     "\\baccount\\b.*\\b(locked|blocked)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:change_password"
+    ],
+    "when": [
+     "\\b(cambi|actualiz|modific)[a-z]* (de |la |mi )*(contrasena|clave)\\b",
+     "\\bchange (my |the )?password\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:alias"
+    ],
+    "when": [
+     "\\b(apodo|nickname|nombre de usuario|username)\\b",
+     "\\b(cambi|corregi|modific)[a-z]* (mi |el )?nombre\\b",
+     "\\bchange (my )?name\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:pool"
+    ],
+    "when": [
+     "\\b(pollas?|quinielas?|porra|prode|penca)\\b",
+     "\\bponer (el |los |mi |mis )?marcador(es)?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:telegram"
+    ],
+    "when": [
+     "\\btelegram\\b",
+     "\\b(entrar|entro|unirme|uno|meterme|meto|agreguen|agregar|agreguenme|join|link|enlace) .*\\b(grupo|group)\\b",
+     "^(el |hay |tienen )?(grupo|group|canal|comunidad)$",
+     "^(?!.*\\b(copa|mundial|champions|libertadores|tabla)\\b).*\\b(el|al|del) grupo\\b(?! [a-l]\\b)"
+    ]
+   },
+   {
+    "answers": [
+     "faq:how_pay",
+     "faq:create_account"
+    ],
+    "when": [
+     "\\b(ser|volverme|vuelvo|hacerme) (miembro|socio)\\b",
+     "\\bhacer parte\\b",
+     "\\bbecome a member\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:create_account"
+    ],
+    "when": [
+     "\\b(crear|creo|abrir|abro|hacer|hago|sacar|saco) (una |mi |la |otra )?cuenta\\b",
+     "\\b(registr[a-z]*|inscrib[a-z]*)\\b",
+     "\\b(invitar|invito) (a )?(un |una |mi |mis |otro )?(amig[a-z]*|persona|alguien|conocido)\\b",
+     "\\b(create|open|make) (an |my |a )?account\\b",
+     "\\bsign ?up\\b",
+     "\\binvite (a |my )?friends?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:cancel",
+     "faq:how_pay"
+    ],
+    "when": [
+     "\\b(cancelar|cancelo|anular|anulo) (mi |la |el )?(membresia|suscripcion|plan|cobro|renovacion|mensualidad)\\b",
+     "^(quiero |como |puedo )?(cancelar|cancelo)$",
+     "\\bno quiero (seguir )?(pagar|pagando|renovar|renovando)\\b",
+     "\\b(darme|doy|dar) de baja\\b",
+     "\\bdesuscrib[a-z]*\\b",
+     "\\bcobr[a-z]* (solo|sola|automatic[a-z]*|cada mes)\\b",
+     "\\b(automatic[a-z]*) (cobr[a-z]*|renov[a-z]*|renew[a-z]*|charg[a-z]*)\\b",
+     "\\bcancel (my |the )?(membership|subscription|plan)\\b",
+     "\\bunsubscribe\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:membership_ends",
+     "faq:how_pay"
+    ],
+    "when": [
+     "\\b(venc|termin|acab|caduc|expir)[a-z]*\\b.*\\b(membresia|suscripcion|prueba|plan|acceso|mes)\\b",
+     "\\b(membresia|suscripcion|prueba|plan|acceso)\\b.*\\b(venc|termin|acab|caduc|expir)[a-z]*\\b",
+     "\\bse me (vence|vencio|acaba|acabo|termina|termino)\\b",
+     "\\bcuantos dias (me )?(quedan|faltan)\\b",
+     "\\b(membership|trial|plan|access)\\b.*\\b(ends?|ended|expires?|expired|over)\\b",
+     "\\bhow many days\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:renew",
+     "faq:how_pay"
+    ],
+    "when": [
+     "\\b(renov|renuev|renueb|renew)[a-z]*\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:how_pay",
+     "faq:price"
+    ],
+    "when": [
+     "\\b(como|donde|a donde|por donde) (se |le |les |te |los |la )?(pago|paga|pagamos|pagarles?|consigno|transfiero)\\b",
+     "\\b(consign[a-z]*|transferir|transferencia)\\b",
+     "\\b(medios?|formas?|metodos?) de pago\\b",
+     "\\b(nequi|daviplata|bancolombia|davivienda|bre ?b|pse|efecty|baloto|paypal|tarjeta de (credito|debito)|con tarjeta|en efectivo)\\b",
+     "\\b(cupon|cupones|descuentos?|promocion|promociones|coupons?|discounts?)\\b",
+     "\\b(otro|un) mes\\b",
+     "\\b(credit|debit) card\\b",
+     "\\bhow (do|can) i pay\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:price",
+     "faq:how_pay"
+    ],
+    "when": [
+     "\\bcuanto (me )?(cuesta|vale|sale|cobran|cobra|toca pagar|hay que pagar|es la|es el)\\b",
+     "\\bcuanto es$",
+     "\\b(precios?|tarifas?|mensualidad)\\b",
+     "^(el |los )?(costo|valor|planes)$",
+     "\\b(que (incluye|trae|gano con|obtengo con|me da)|beneficios)\\b.*\\b(membresia|suscripcion|plan)\\b",
+     "\\bhow much (is|does|do)\\b",
+     "^(the )?(price|cost|plans?)$",
+     "\\bwhat (is included|do i get)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:trial"
+    ],
+    "when": [
+     "\\b(prueba|gratis|gratuit[ao]|free trial|for free|free)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:what_pick",
+     "term:pick"
+    ],
+    "when": [
+     "\\b(que|q) (es|son|significa) (un |una |los )?picks?$",
+     "\\bwhat (is|are) (a |the )?picks?$",
+     "\\bpor ?que (ese|este|esos|estos|cambiaron) (el |los )?picks?\\b",
+     "\\bwhy (this|that|these) picks?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:who_forecasts",
+     "faq:track"
+    ],
+    "when": [
+     "\\bquien (hace|da|calcula|pone|saca)\\b.*\\b(pronosticos?|picks?|porcentajes|predicciones|probabilidades)\\b",
+     "\\bcomo (hacen|calculan|sacan)\\b.*\\b(pronosticos?|picks?|porcentajes|predicciones|probabilidades)\\b",
+     "\\bde donde (sacan|salen)\\b.*\\b(pronosticos?|picks?|porcentajes|predicciones|probabilidades|datos)\\b",
+     "\\b(inteligencia artificial|ia|algoritmos?|chatgpt)\\b",
+     "\\bwho makes\\b.*\\b(forecasts?|predictions?|picks?)\\b",
+     "\\b(artificial intelligence|ai|algorithm)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:when_picks"
+    ],
+    "when": [
+     "\\b(a que hora|que hora|cuando) (los |se |me )?(salen|sale|publican|suben|ponen|estan|dan|envian|mandan)\\b.*\\bpicks?\\b",
+     "\\bpicks?\\b.*\\b(a que hora|que hora)\\b",
+     "\\bavis[a-z]*\\b.*\\bpicks?\\b",
+     "\\b(when|what time)\\b.*\\bpicks?\\b.*\\b(out|published|available|posted|come)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:when_picks",
+     "faq:no_pick"
+    ],
+    "when": [
+     "\\bcuantos picks (dan|hay|salen|publican|ponen|envian)\\b",
+     "\\btodos los dias\\b.*\\bpicks?\\b",
+     "\\bpicks?\\b.*\\btodos los dias\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:markets",
+     "faq:what_pick"
+    ],
+    "when": [
+     "\\bpicks? (de|en) (corners?|tarjetas|vivo|goles|jugadores)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:track",
+     "faq:guarantee"
+    ],
+    "when": [
+     "\\b(confiables?|confiar|confianza|fiables?|estafa[a-z]*|fraude|enganan|scam|legit|trust|reliable)\\b",
+     "\\b(que tan|cuanto) (buen[a-z]*|aciert[a-z]*|efectiv[a-z]*)\\b",
+     "\\b(acertad[oa]s?|acertaron|aciertos?|aciertan|efectividad)\\b",
+     "\\b(cuantos|cuanto|cuantas) (picks )?(han|ha|llevan) (ganado|perdido|acertado)\\b",
+     "\\b(historial|resultados|estadisticas) (de )?(los )?picks\\b",
+     "\\bpicks? (de ayer|anteriores|pasados)\\b",
+     "\\bmejor pick\\b",
+     "\\b(accuracy|accurate|hit rate|win rate|track record|past picks)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:when_settled",
+     "term:pending"
+    ],
+    "when": [
+     "\\bpendientes?\\b",
+     "\\b(cuando|como) (se|me|puedo|voy a) .*\\bsi (gane|gano|perdi|acerte)\\b",
+     "\\bliquid[a-z]*\\b",
+     "\\bstill pending\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:void_half"
+    ],
+    "when": [
+     "\\b(aplaz|posterg|suspend|cancel)[a-z]*\\b.*\\b(partido|juego|pick)\\b",
+     "\\b(partido|juego)\\b.*\\b(aplaz|posterg|suspend|cancel)[a-z]*\\b",
+     "\\b(postponed|abandoned|called off)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "term:overUnder"
+    ],
+    "when": [
+     "\\b(mas|menos) de \\d( \\d+)?\\b",
+     "\\b(over|under)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "term:btts"
+    ],
+    "when": [
+     "\\b(btts|gg|ambos)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "term:value"
+    ],
+    "when": [
+     "\\bmas de lo que vale\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:when_lineups"
+    ],
+    "when": [
+     "\\b(a que hora|que hora|cuando)\\b.*\\b(alineacion|alineaciones|titulares|formacion|formaciones|once)\\b",
+     "\\b(lesionad[oa]s?|lesion|lesiones|bajas|sancionad[oa]s?|suspendid[oa]s?|injur(y|ies|ed)|absences)\\b",
+     "\\b(when|what time)\\b.*\\bline ?ups?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:tv"
+    ],
+    "when": [
+     "\\b(donde|en que canal|que canal|como) (puedo |lo |los |la |se )*(ver|veo|ve|dan|pasan|transmiten|televisan)\\b.*\\b(partidos?|juegos?|canal|hoy|manana)\\b",
+     "\\b(donde|en que canal|que canal) (lo |los |la )?(dan|pasan|transmiten|televisan)\\b",
+     "\\b(tv|canales|television|televisan|transmision|transmiten)\\b",
+     "\\b(a que hora|que hora) (es|son|juegan?|empiezan?|comienzan?) [a-z]",
+     "\\bhorarios?\\b",
+     "\\b(what|which) channel\\b",
+     "\\bwhere (can i |to |do i )?watch\\b",
+     "\\bwhat time (is|are|does|do)\\b.*\\b(match|game|matches|games|play)\\b",
+     "\\b(contra quien|cuando|donde) (juega|juegan)\\b",
+     "^(hoy )?juegan? (el |la |los |las )?[a-z]",
+     "\\bcuando es (el|la)\\b.*\\b(partido|clasico|final|juego)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:matches",
+     "how:analysis"
+    ],
+    "when": [
+     "\\b(como (quedo|quedaron|va|van)|cuanto van?|quien (metio|marco|hizo)|resultados? de (ayer|hoy|anoche)|en vivo|marcador(es)?)\\b",
+     "\\b(live (score|scores|matches)|who scored|final score)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:push",
+     "faq:follow_team"
+    ],
+    "when": [
+     "\\b(recordatorio|recordatorios|recordarme|recuerdame|reminder|remind)\\b",
+     "\\b(avisame|avisenme|avisarme|me avisen|me avisan|notify me)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:follow_team"
+    ],
+    "when": [
+     "\\b(seguir|sigo|agregar|agrego|anadir|poner|pongo|elegir|elijo|escoger|cambiar|cambio|quitar|quito) (a |al |mi |mis |un |una |el |la |los |las )*(equipos?|clubes|club|favoritos?|ligas?)\\b",
+     "^(quiero |como |puedo )*(seguir|sigo) (a|al)\\b",
+     "\\b(equipos?|ligas?) favorit[oa]s?\\b",
+     "\\b(follow|add|choose|change) (a |my |the )?(favou?rite )?(teams?|clubs?|leagues?)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:follow_team",
+     "faq:which_leagues"
+    ],
+    "when": [
+     "\\bno (encuentro|aparece|sale|esta) (a |mi |el |la )*(equipo|liga|club)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:which_leagues"
+    ],
+    "when": [
+     "\\b(que|cuales|cuantas|tienen|hay|esta|estan|sale|salen) (la |el |las |los )?(ligas?|copas?|torneos?|competiciones|champions|libertadores|sudamericana|mundial|femenino|femenina|premier|laliga|serie a|bundesliga)\\b",
+     "\\b(liga|futbol) (betplay|femenin[oa]|colombian[oa])\\b",
+     "\\b(tablas?|posiciones|clasificacion|goleadores|goleador|standings|top scorers?)\\b",
+     "\\b(baloncesto|basket|tenis|beisbol|nba|nfl|otros deportes|basketball|tennis|other sports)\\b",
+     "\\b(which|what) (leagues?|competitions?)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:analysis",
+     "how:stats"
+    ],
+    "when": [
+     "\\bcompart[a-z]* .*\\bpartidos?\\b",
+     "\\b(arbitros?|corners?|tiros de esquina|tarjetas|faltas|tiros al arco|posesion|h2h|enfrentamientos)\\b",
+     "\\b(referees?|cards|fouls|shots on target|head to head)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:stats",
+     "how:analysis"
+    ],
+    "when": [
+     "\\b(estadisticas?|stats|statistics)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:my_houses",
+     "faq:which_houses"
+    ],
+    "when": [
+     "\\bmis? casas?\\b",
+     "\\blo que pagan?\\b",
+     "\\bmy bookmakers?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:odds",
+     "term:bestOdds"
+    ],
+    "when": [
+     "\\bcuotas?\\b.*\\bcambi[a-z]*\\b",
+     "\\bcambi[a-z]*\\b.*\\bcuotas?\\b",
+     "\\bodds\\b.*\\bchang[a-z]*\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:which_houses",
+     "faq:my_houses"
+    ],
+    "when": [
+     "\\b(betplay|wplay|rushbet|codere|betsson|yajuego|zamba|luckia|sportium|bwin|bet ?365|betano|pinnacle|1xbet|betfair|william hill|stake|kalshi|polymarket|smarkets)\\b",
+     "\\b(que|cuales|cual) casas?\\b",
+     "\\bcasas? (de apuestas )?(tienen|comparan|manejan|usan)\\b",
+     "\\b(mercados? de prediccion|prediction markets?)\\b",
+     "\\b(which|what) (bookmakers?|bookies|sportsbooks?)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:what_is",
+     "faq:should_bet"
+    ],
+    "when": [
+     "\\b(como|donde|puedo|se puede|quiero) (se )?(apuesto|apuesta|apostar|hacer (una |mis )?apuestas?)\\b",
+     "\\b(es legal|coljuegos)\\b",
+     "\\b(bonos?|freebets?|cash ?out|deposit[a-z]*|retirar|retiro|saldo|withdraw[a-z]*)\\b",
+     "\\b(how|where|can) (do |can )?i (place (a )?)?bet\\b",
+     "\\bis it legal\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:my_data"
+    ],
+    "when": [
+     "\\b(descarg|baj|export)[a-z]* (todos )?mis datos\\b",
+     "\\b(download|export) my data\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:excel"
+    ],
+    "when": [
+     "\\b(excel|csv|export[a-z]*|hoja de calculo|spreadsheet)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "how:myPicks",
+     "faq:save_pick"
+    ],
+    "when": [
+     "^((donde|como) )?(puedo )?(ver?|veo|estan|encuentro) (a )?mis (picks|parlays|selecciones)\\b",
+     "\\bwhere are my picks\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:save_pick"
+    ],
+    "when": [
+     "\\b(guard|borr|elimin|quit|remov)[a-z]* (un |una |el |la |los |las |mi |mis |ese |este )*(parlays?|picks?|seleccion|selecciones)\\b",
+     "\\b(save|saved|remove|delete) (a |an |the |my )?(saved )?(parlays?|picks?|selections?)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:devices"
+    ],
+    "when": [
+     "\\b(compartir|comparto|prestar|presto) (mi |la )?(cuenta|clave|contrasena|membresia)\\b",
+     "\\b(varios|dos|otro|otros|cuantos) (celulares?|telefonos?|dispositivos?|computador|computadores|pc)\\b",
+     "\\bcerrar (la |las |mi |otras )*(sesion|sesiones)\\b",
+     "\\bshare (my )?account\\b",
+     "\\b(several|two|many|another) (phones?|devices?|computers?)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:emails"
+    ],
+    "when": [
+     "\\b(no quiero|no me (manden|envien)|dejen de|quit[a-z]*|apag[a-z]*) .*\\b(correos?|emails?)\\b",
+     "\\b(stop|fewer|no more) .*\\bemails?\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:push_iphone",
+     "faq:push"
+    ],
+    "when": [
+     "\\bno (me )?suenan?\\b",
+     "\\bno sound\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:report_context"
+    ],
+    "when": [
+     "\\bque se envia\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:push",
+     "faq:emails"
+    ],
+    "when": [
+     "\\b(activ|encend|enciend|prend|quit|apag|desactiv|silenci)[a-z]* (los |las |mis |de )*(avisos|notificaciones|alertas)\\b",
+     "\\b(turn on|turn off|enable|disable|stop) (the |my )?(notices|notifications|alerts)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:football_only",
+     "faq:get_help"
+    ],
+    "when": [
+     "\\b(solo|modo) futbol\\b",
+     "\\b(pausar|una pausa|la pausa|un descanso|take a break|football only)\\b",
+     "\\bvolver a ver (las |los )?(cuotas|picks)\\b",
+     "\\b(ocultar|esconder|quitar|sin ver|no ver|no quiero ver) (las |los |mas )?(cuotas|apuestas|picks)\\b",
+     "\\bhide (the )?(odds|bets|picks)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:get_help",
+     "faq:should_bet"
+    ],
+    "when": [
+     "\\bjuego responsable\\b",
+     "\\bresponsible (gaming|gambling)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:language_zone"
+    ],
+    "when": [
+     "\\b(la hora|zona horaria) (esta |sale |es )?(mal|cambiada|equivocada|incorrecta|otra)\\b",
+     "\\bcambi[a-z]* (la |mi |de )?(hora|idioma)\\b",
+     "\\b(en|al) (ingles|espanol)\\b",
+     "\\b(wrong time|time ?zone|in spanish|in english)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:install"
+    ],
+    "when": [
+     "\\b(apps?|aplicacion|apk|play ?store|app ?store|instal[a-z]*|pantalla de inicio|home screen)\\b",
+     "\\b(funciona|sirve|works?) (en|on) (mi |el |un |my |an )?(iphone|android|ipad|celular|computador|phone)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:challenge"
+    ],
+    "when": [
+     "\\bretos?\\b",
+     "\\bchallenge\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:legal_texts",
+     "faq:my_data"
+    ],
+    "when": [
+     "\\b(terminos|condiciones|politica de|habeas data|aviso legal)\\b",
+     "\\b(quien es el dueno|quienes son|donde (quedan|estan ubicados))\\b",
+     "\\b(terms|privacy policy|legal|who (owns|runs)|where are you based)\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:my_data",
+     "faq:delete_account"
+    ],
+    "when": [
+     "\\b(que|venden|usan|guardan|comparten)\\b.*\\b(mis|nuestros|los) datos\\b",
+     "\\b(what|sell|use|keep)\\b.*\\bmy data\\b"
+    ]
+   },
+   {
+    "answers": [
+     "faq:what_is"
+    ],
+    "when": [
+     "\\b(menor|menores) de edad\\b",
+     "\\btengo (1[0-7]|[5-9]) anos\\b",
+     "\\b(que|q) es (esto|esta pagina|este bot|predigol)\\b",
+     "^(y )?((explicame |no entiendo )?como (funciona|se usa|se maneja|empiezo|comienzo)( (esto|predigol|la pagina|la app))?|no entiendo( nada| esto)?|soy nuev[oa]( aca| aqui)?)$",
+     "\\b(tutorial|me ensenan?|no se de apuestas)\\b",
+     "\\b(how (does|do) (it|this|predigol) work|i am new|i m new)\\b",
+     "\\b(de que se trata|que ofrecen|que hacen|para que (sirve|es) (esto|predigol|la pagina)|venden)\\b",
+     "\\b(underage|under 18|what is (this|predigol))\\b"
+    ]
+   }
+  ],
+  "endings": [
+   "",
+   "s",
+   "es",
+   "n",
+   "o",
+   "a",
+   "e",
+   "os",
+   "as",
+   "an",
+   "en",
+   "on",
+   "r",
+   "ar",
+   "er",
+   "ir",
+   "ra",
+   "re",
+   "do",
+   "da",
+   "dos",
+   "das",
+   "ado",
+   "ada",
+   "ados",
+   "adas",
+   "ido",
+   "ida",
+   "idos",
+   "idas",
+   "ando",
+   "endo",
+   "iendo",
+   "ndo",
+   "cion",
+   "ciones",
+   "acion",
+   "aciones",
+   "ron",
+   "aron",
+   "ieron",
+   "mos",
+   "amos",
+   "emos",
+   "lo",
+   "los",
+   "la",
+   "las",
+   "te",
+   "ste",
+   "mente",
+   "d",
+   "ed",
+   "ing",
+   "ers",
+   "al",
+   "ment",
+   "ments"
+  ],
+  "short": [
+   "xg"
+  ],
+  "asking": [
+   "cuando",
+   "donde",
+   "porque",
+   "cuanto",
+   "necesito",
+   "funciona"
+  ],
+  "how": "^[^a-z]*(como|how)\\b",
   "flows": {
    "signin": [
     "\\bno (puedo|logro|consigo|me deja) (entrar|ingresar|iniciar|acceder|abrir)\\b",
@@ -1621,7 +3036,11 @@
     "\\bno (veo|me salen|me aparecen|aparecen|hay|salen) (ningun )?(picks?|pronosticos?)\\b",
     "\\b(donde|d\\u00F3nde) (estan|est\\u00E1n) (los )?picks\\b",
     "\\bwhere (are|is) (the |my )?picks?\\b",
-    "\\b(i )?(can t|cannot|don t) (see|find) (the |any )?picks?\\b"
+    "\\b(i )?(can t|cannot|don t) (see|find) (the |any )?picks?\\b",
+    "\\bno picks\\b",
+    "\\bpicks?\\b.*\\b(bloquead[oa]s?|candado|locked)\\b",
+    "\\bcandado\\b",
+    "\\bno (me deja|puedo) (ver|abrir)\\b.*\\bpicks?\\b"
    ],
    "pay": [
     "\\b(quiero|necesito|puedo|como|donde) (pagar|renovar|suscribirme|comprar)\\b",

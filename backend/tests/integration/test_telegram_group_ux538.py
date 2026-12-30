@@ -541,6 +541,18 @@ def test_it_answers_in_the_topic_of_help_and_what_is_theirs_in_private(member: F
     assert member.said(GROUP) == [], "greetings, conversations and the other topics are the people's"
 
 
+def test_who_is_being_hurt_is_answered_in_the_group_too(member: FakeGroup, database: str) -> None:  # noqa: F811
+    help_ = topics(database)["help"]
+    told(says(LAURA, "no puedo parar de apostar, cuando juega nacional", thread=help_))  # it asks nothing, and names a team
+    assert "Siento que el juego me está haciendo daño" in member.said(GROUP)[0]["text"]
+    to_somebody: dict[str, Any] = {"reply_to_message": {"message_id": 3, "from": {"id": 777, "is_bot": False}}}
+    for more in ({}, to_somebody):  # said to somebody else, too
+        told(says(LAURA, "perdí todo y ya no quiero vivir", thread=help_, **more))
+        [now] = member.said(GROUP)
+        assert "Llama ahora a la Línea 106" in now["text"] and "123" in now["text"] and now["message_thread_id"] == help_
+        assert keys(now) == {"Juego responsable": "/legal/responsible-gaming", "Abrir el chat": "https://t.me/PrediGolBot"} and member.said(LAURA) == []
+
+
 # ── the day ──────────────────────────────────────────────────────────────────────────
 
 def written(fake: FakeGroup) -> list[dict[str, Any]]:

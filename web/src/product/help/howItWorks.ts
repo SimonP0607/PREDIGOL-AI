@@ -1,7 +1,7 @@
 /**
  * «Cómo funciona PrediGol» (plan de cierre UX, 1.6; UX-516): the cards that explain the app - what each part is, how it is read, an
  * example and where to see it - in the order of the menu, and after them what its numbers mean. The words live in the catalogue
- * (support.howItWorks.cards.<id>); this file says which cards there are, in what order, where each one leads and which glossary
+ * (helpbook.howItWorks.cards.<id>); this file says which cards there are, in what order, where each one leads and which glossary
  * terms it shows inside, so that the welcome, the tour, the help and the empty states can all point to one place instead of
  * repeating the explanation.
  */
