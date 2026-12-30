@@ -98,6 +98,13 @@ class Reading:
         return any(s.confirmed for s in self.speaks_for)
 
     @property
+    def of_its_own(self) -> bool:
+        """Whether an idea that says a side is the better one has a fact of that side, or of the two compared, and not only what is wrong with the other (IA-643). On 30 Dec
+        2026 «Kilmarnock es superior» rested on a rival with four starters out and six matches without winning, and against it had that Kilmarnock had won 2 of its 10
+        matches at home and allowed the most goals of its table: a weak rival does not make a side the better one."""
+        return self.idea.side is None or any(s.side == self.idea.side and s.code not in ACCOMPANY for s in self.speaks_for)
+
+    @property
     def why_not(self) -> cat.WhyNot | None:
         """What the reading alone lacks to hold the idea; None when it holds."""
         if len(self.looked) < cat.MIN_LOOKED:

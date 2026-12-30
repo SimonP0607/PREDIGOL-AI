@@ -374,6 +374,8 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "en_duda": ("Depende de que juegue {waits}: espera a la alineación oficial.", "It depends on {waits} playing: it waits for the official line-ups."),
     "otra_idea": ("Otra idea de este partido tiene más respaldo.", "Another idea of this match has more behind it.")}
 _NO_PAGE: Final[Pair] = ("La lectura lo dice y nuestra cifra no.", "The reading says so and our figure does not.")
+_OF_THE_RIVAL: Final[Pair] = ("Las razones son los problemas del rival, y ninguna es de lo que este equipo hace bien.",
+                              "The reasons are what is wrong with the rival, and none is what this side does well.")
 
 
 def why_not(row: Mapping[str, Any]) -> Pair:
@@ -386,7 +388,8 @@ def why_not(row: Mapping[str, Any]) -> Pair:
                 "pct": pct(int(fx.half_up(page * 100)), spanish) if page else "", "lowest": odds(cat.LOWEST, spanish), "priority": odds(cat.PRIORITY_TO, spanish),
                 "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish),
                 "waits": joined([str(n) for n in row.get("waits_for") or ()], spanish)}
-        text = (_NO_PAGE if code == "cifra_en_contra" and not page else _WHY_NOT[code])[i]
+        text = (_NO_PAGE if code == "cifra_en_contra" and not page else _OF_THE_RIVAL if code == "razones_ajenas" and str(row.get("idea") or "").startswith("superior")
+                else _WHY_NOT[code])[i]
         out.append(text.format(**said))
     return out[0], out[1]
 
