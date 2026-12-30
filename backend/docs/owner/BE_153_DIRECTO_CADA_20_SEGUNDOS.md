@@ -30,6 +30,15 @@ cree también: ninguna de las dos se queda sin resolver.
 letra por letra. El 29-dic-2026 a las 20:30 UTC una atrasada llegó dos veces y quitó dos goles durante 20 segundos. Ahora la segunda no cuenta: hace falta
 otra respuesta, o tres miradas (en un descanso puede no cambiar nada en minutos).
 
+## Las filas de un partido, juntas (BE-159)
+
+El 29-dic-2026, con 50 partidos de ligas grandes en juego, la lectura del minuto tardó 10 segundos de mediana y hasta 157, y la lista esperó por ella.
+Repetida en la nube con las respuestas reales de las 20:21 a las 20:23, sola tarda menos de uno. Mandaba a la base 5.693 órdenes, una por fila, y esperaba
+la respuesta de cada una: si otro trabajo del worker está ocupado, cada espera cuesta un turno.
+
+Ahora las filas de un partido van juntas: 900 órdenes, y las mismas con 11 jugadores por equipo que con 23. Con otro trabajo ocupado todo el tiempo, esa
+lectura baja de 72 segundos a 17. Lo que queda guardado es igual, fila por fila.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.
