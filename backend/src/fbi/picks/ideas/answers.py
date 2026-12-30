@@ -15,6 +15,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Final
 
+from fbi.ai import claim_text
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import words
 from fbi.picks.ideas.catalogue import LAYERS, SIDES, Idea, Layer, Side, other
@@ -131,7 +132,8 @@ def _told(n: NewsLine, sheet: Sheet) -> dict[str, Any]:
     es = n.es or (f"{head}: {word[0]}" if word else head)
     en = n.en or (f"{head}: {word[1]}" if word and n.player else es)
     return {"id": n.id, "kind": n.kind, "news_type": n.news_type, "status": n.status, "assertion": n.assertion, "side": n.side, "player": n.player, "outlet": n.outlet,
-            "tier": n.tier, "seen_at": n.seen_at.isoformat(), "es": sentence(es), "en": sentence(en)}
+            "tier": n.tier, "seen_at": n.seen_at.isoformat(), "es": sentence(claim_text.without_teller(es, n.outlet)),
+            "en": sentence(claim_text.without_teller(en, n.outlet, english=True))}
 
 
 def _with_level(n: Mapping[str, Any], i: int) -> str:
