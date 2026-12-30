@@ -5,13 +5,14 @@
 #   bin/reuse-dump.sh DIR RESTORE_TEST_JSON CURRENT_REVISION HEAD_REVISION MAX_AGE_MIN [NOW_EPOCH]
 #
 # Exit 0 and the dump's name on stdout when EVERY one of these holds; exit 1 and the first reason otherwise - the caller
-# then makes its own dump, as it always did. Exit 3 when all of them do but one, that a migration is pending: the dump is good and what it lacks is what was written
-# since, which predigolctl deploy takes from the continuous copy instead of a second dump (OPS-044). Whoever only asks for a yes takes it as a no:
+# then makes its own dump, as it always did. Exit 3 when all of them do but the one of the schema: a migration is pending (OPS-044), or one was applied since the dump
+# (OPS-048). The dump is good and what it lacks is what was written since, which predigolctl deploy takes from the continuous copy instead of a second dump. Whoever only
+# asks for a yes takes it as a no:
 #   - the last restore test passed, with no failure and not skipped, and names a dump that is still on the disk with its
 #     manifest;
 #   - that file is the one that was tested: its size and its sha256 are the manifest's;
 #   - no migration is pending: the database's revision, the manifest's and the head of the code about to run are the same
-#     one (a release with a migration always gets a fresh dump of its own);
+#     one (a database that went BACK since the dump is an exit 1: nothing here says what that dump is to it);
 #   - the dump started at most MAX_AGE_MIN minutes ago, and the test is not older than the dump. MAX_AGE_MIN=0 switches
 #     the reuse off.
 # The pre-deploy dump was never restore-tested; the one reused here is. What a restore from it loses is what was written
@@ -37,10 +38,17 @@ tested="$(date -u -d "$(jq -r '.tested_at // empty' "$result")" +%s 2> /dev/null
 (( tested >= started )) || no "the restore test is older than the dump it names"
 revision="$(jq -r '.alembic_revision // empty' "$manifest")"
 [[ -n "$current" && -n "$head" && -n "$revision" ]] || no "a schema revision could not be read"
-[[ "$revision" == "$current" ]] || no "the database moved to revision $current since the dump ($revision)"
+# The numbers the revisions begin with (0215_pick_ideas): only a database that went FORWARD since the dump has it as a copy of its own past.
+number() { [[ "$1" =~ ^([0-9]{4})(_|$) ]] && echo $(( 10#${BASH_REMATCH[1]} )) || echo -1; }
+before=""
+if [[ "$revision" != "$current" ]]; then
+  (( $(number "$revision") > 0 && $(number "$revision") < $(number "$current") )) || no "the database moved to revision $current since the dump ($revision)"
+  before="it is of before the last change of the schema ($revision -> $current)"
+fi
 bytes="$(jq -r '.bytes // empty' "$manifest")"
 [[ "$(stat -c %s "$dump")" == "$bytes" ]] || no "the tested dump's size is not its manifest's"
 sha="$(jq -r '.sha256 // empty' "$manifest")"
 [[ -n "$sha" && "$(sha256sum "$dump" | cut -d' ' -f1)" == "$sha" ]] || no "the tested dump's sha256 is not its manifest's"
-[[ "$head" == "$current" ]] || { echo "a migration is pending ($current -> $head); $name is proven, and $(( age / 60 )) minutes old"; exit 3; }
+[[ "$head" == "$current" ]] || { echo "a migration is pending ($current -> $head); $name is proven, and $(( age / 60 )) minutes old${before:+; $before}"; exit 3; }
+[[ -z "$before" ]] || { echo "$name is proven, and $(( age / 60 )) minutes old; $before"; exit 3; }
 echo "$name"

@@ -66,17 +66,30 @@ def test_with_a_migration_the_proven_dump_is_good_and_not_enough(tmp_path: Path)
     assert out.returncode == 3 and f"a migration is pending ({REV} -> 0135_next); {NAME} is proven, and 66 minutes old" in out.stdout
 
 
+@pytest.mark.parametrize("applied", [False, True])
 @pytest.mark.parametrize(("spoil", "why"), [({"body": b"A dump"}, "sha256"), ({"body": b"a du"}, "size"), ({"result": {"passed": False}}, "did not pass")])
-def test_a_dump_that_is_not_good_is_no_better_with_a_migration(tmp_path: Path, spoil: dict, why: str) -> None:
-    out = _ask(*_world(tmp_path, **spoil), head="0135_next")
+def test_a_dump_that_is_not_good_is_no_better_with_a_migration(tmp_path: Path, spoil: dict, why: str, applied: bool) -> None:
+    out = _ask(*_world(tmp_path, **spoil), current="0135_next" if applied else REV, head="0135_next")
     assert out.returncode == 1 and why in out.stdout
     late = tmp_path / "late"
     late.mkdir()
     assert _ask(*_world(late), head="0135_next", minutes_later=121).returncode == 1
 
 
-def test_a_database_that_moved_since_the_dump_gets_its_own(tmp_path: Path) -> None:
-    out = _ask(*_world(tmp_path), current="0135_next", head="0135_next")
+def test_the_first_release_after_a_migration_has_a_proven_dump_too(tmp_path: Path) -> None:
+    """OPS-048: the dump is of before the migration, and all it lacks is what was written since: 3, as with one that is pending."""
+    backups, state = _world(tmp_path)
+    out = _ask(backups, state, current="0135_next", head="0135_next")
+    assert out.returncode == 3 and f"{NAME} is proven, and 66 minutes old; it is of before the last change of the schema ({REV} -> 0135_next)" in out.stdout
+    assert _ask(backups, state, current="0135", head="0135").returncode == 3, "the database keeps the number alone"
+    both = _ask(backups, state, current="0135_next", head="0136_other")
+    assert both.returncode == 3 and "a migration is pending (0135_next -> 0136_other)" in both.stdout and "before the last change" in both.stdout
+    assert _ask(backups, state, current="0135_next", head="0135_next", minutes_later=121).returncode == 1, "too old is too old"
+
+
+@pytest.mark.parametrize("current", ["0133_before", "0134_the_same_number", "latest", "135", "01350_x"])
+def test_a_database_that_did_not_go_forward_from_the_dump_gets_its_own(tmp_path: Path, current: str) -> None:
+    out = _ask(*_world(tmp_path), current=current, head=current)
     assert out.returncode == 1 and "moved to revision" in out.stdout
 
 
