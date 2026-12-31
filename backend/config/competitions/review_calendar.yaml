@@ -397,6 +397,14 @@ reviews:
     leagues: [8, 1189, 666]
     title: "Mundial femenino y selecciones femeninas"
     read: "El reglamento del Mundial de Brasil (desempates, prórroga y penales), las 32 selecciones y el calendario; la sede y las fechas del campeonato femenino de la ASEAN."
+  - id: costa-rica-clausura-2027
+    since: 2027-05-17
+    before: 2027-05-25
+    leagues: [162]
+    title: "Costa Rica, Clausura 2027: la final y la Gran Final"
+    read: "Bajo qué nombre archiva el proveedor la final de la segunda fase (19 y 23 de mayo) y la Gran Final (26 y 29 de mayo, si la hay). Si pone la Gran Final bajo «Clausura - Final», como hizo en el Apertura, escribir una versión nueva de sus reglas que rija desde el día siguiente a la final, igual que la versión 2."
+    known: "En el Apertura 2026 el proveedor archivó la Gran Final (30-dic y 3-ene) bajo «Apertura - Final», el nombre de la final de la segunda fase: la página del partido decía «decide quién juega la Gran Final» del partido que daba el título, y no tenía crónica (IA-659, 31-dic-2026). Fechas del Clausura: UNAFUT, 4-dic-2026."
+    where: ["https://www.unafut.com/"]
   - id: leagues-cup-2027
     since: 2027-06-08
     before: 2027-08-03

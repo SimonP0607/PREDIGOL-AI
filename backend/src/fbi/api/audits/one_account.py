@@ -19,6 +19,8 @@ when they do not say the same, it is a difference. To add a part is to write wha
     odds, house     the best price of a selection, and whose it is      the market sheet · the pick
     chances         the expected goals a side makes and allows          the analysis · the pick
     words           whether the chronicle is of the data of now         the chronicle · the analysis
+    written         whether a match with a story to tell has a chronicle the analysis · the chronicle (IA-659: Cartaginés - Saprissa, the first leg of Costa
+                    Rica's Gran Final, had none for three days - the checks refused the code's own opening - and nobody was told)
     waits           whether the official line-ups are still to come     the pick · the official squad
     board           the picks of Inicio, of Picks and of the match      they are the same ones, and of one method
 
@@ -217,6 +219,9 @@ def of_reading(r: MatchReading, facts: Sequence[story.Fact], content: Mapping[st
     if r.narrative is not None:
         yield Said("words", "", "analisis", "now")
         yield Said("words", "", "cronica", "before" if r.narrative.refreshing else "now")
+    elif r.narrative_state == "pending":  # IA-659: a story to tell and nothing told; «insufficient» - nothing to check of a side - is not this
+        yield Said("written", "", "analisis", "yes")
+        yield Said("written", "", "cronica", "no")
     for f in [f for sec in r.sections for f in sec.facts]:
         side, p = str(f.params.get("side") or ""), f.params
         if f.code in _RANKED and side in SIDES and isinstance(p.get("rank"), int):
@@ -572,6 +577,8 @@ def told(d: Difference) -> str:
         text = f"el pick «{name}» sigue a la espera de una alineación oficial que ya salió"
     elif d.what == "words":
         text = "la crónica es de antes de los últimos datos, que el análisis ya tiene"
+    elif d.what == "written":
+        text = "el análisis tiene los datos del partido y la crónica no está a la vista"
     else:
         text = f"{a} {x} y {b} {y}"
     text = spoken(text)

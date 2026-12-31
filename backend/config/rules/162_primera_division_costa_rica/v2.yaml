@@ -1,0 +1,163 @@
+# Liga Promerica, Primera División de Costa Rica (provider league 162), season 2026 = Torneo de Apertura 2026 and Torneo de Clausura 2027.
+# UNAFUT, Reglamento de Competición 2026-2027, arts. 2, 82-84 and 89 (points, level clubs, level series, relegation), and Normas de Competición
+# 2026-2027, arts. 1, 3, 4 and 7 (format). Parameters only; the text is not reproduced.
+# 10 clubs, 18 matchdays a tournament; the first four play semi-finals and a final, whose winner meets the first of the regular phase in the
+# Gran Final. The last of the aggregate table goes down.
+# The PDFs were read as text through a page reader that does not keep the file, so there is no SHA-256.
+#
+# VERSION 2 (IA-659), in force from 29 December 2026. The provider filed the Gran Final of the Apertura under «Apertura - Final», the label
+# of the final of the second phase, and not under «Apertura - Gran Final» as in 2024/25. Version 1 read Cartaginés - Saprissa of 30 December
+# as that final: its page said «decide quién juega la Gran Final» of the first leg of the tie that gives the title. The final of the second
+# phase was played on 23 and 26 December (Alajuelense 1-0 Cartaginés and Cartaginés 3-0 Alajuelense) and version 1 goes on reading it, by
+# its days; from the 29th the label is the Gran Final's. Nothing else changes.
+schema: competition-rules/1
+league_id: 162
+competition: Primera División
+country: Costa-Rica
+version: 2
+state: coded
+seasons: [2026]
+valid_from: 2026-12-29
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Unión de Clubes de Fútbol de la Primera División (UNAFUT)
+    title: Reglamento de Competición, Temporada 2026-2027
+    url: https://cdn.pixeles.club/geniuswebs/media/unafut/documents/Reglamento_de_Competicion_Liga_Promerica_Temporada_2026-2027.pdf
+    checked_at: 2026-12-27
+    applies_to: Torneo de Apertura 2026 and Torneo de Clausura 2027
+    articles: arts. 2, 82, 83, 84, 89
+  - publisher: Unión de Clubes de Fútbol de la Primera División (UNAFUT)
+    title: Normas de Competición Liga Promerica, Temporada 2026-2027
+    url: https://cdn.pixeles.club/geniuswebs/media/unafut/documents/Normas_de_Competicion_Liga_Promerica_Temporada_2026-2027.pdf
+    checked_at: 2026-12-27
+    applies_to: Torneo de Apertura 2026 and Torneo de Clausura 2027
+    articles: arts. 1, 3, 4, 7
+  - publisher: Unión de Clubes de Fútbol de la Primera División (UNAFUT)
+    title: UNAFUT presenta el calendario del Clausura 2027 con un homenaje histórico
+    url: https://www.unafut.com/2026/12/04/unafut-presenta-el-calendario-del-clausura-2027-con-un-homenaje-historico
+    published: 2026-12-04
+    checked_at: 2026-12-27
+    applies_to: Torneo de Clausura 2027, its dates and what the aggregate table decides
+  - publisher: ESPN Deportes
+    title: "Saprissa y Cartaginés: fechas, sedes y horarios de la Gran Final del Apertura 2026"
+    url: https://espndeportes.espn.com/futbol/costa-rica/nota/_/id/17679553/saprissa-cartagines-final-horarios
+    published: 2026-12-26
+    checked_at: 2026-12-31
+    applies_to: Gran Final of the Apertura 2026, its two days and who plays it (press, with UNAFUT's schedule)
+tournaments:
+  - key: apertura
+    name: Torneo de Apertura 2026
+    note: "The final of the second phase (the two semi-final winners, two legs) is not a phase of this version: it was played on 23 and 26 December 2026 under the label the provider now gives the Gran Final, and version 1 reads it."
+    phases:
+      - key: regular
+        name: Fase Regular
+        format: league
+        rounds: ["Apertura - [0-9]*"]
+        teams: 10
+        schedule: double_round_robin
+        matches_per_team: 18
+        ranking: &regular
+          tiebreakers:
+            - {criterion: goal_difference, note: "Reglamento, art. 82 a"}
+            - {criterion: goals_for, note: "art. 82 b"}
+            - {criterion: h2h_points, note: "art. 82 c: the matches between them in the same championship"}
+            - {criterion: h2h_goal_difference, note: "art. 82 d"}
+            - {criterion: h2h_goals_for, note: "art. 82 e"}
+            - {criterion: lots, note: "art. 82 f, drawn by UNAFUT"}
+          h2h: {mode: once}
+          note: "Art. 82: before all of them, a club punished with the loss of points under the Reglamento is last of the clubs level with it, here and in the aggregate table (see gaps). Normas, art. 7: a club short of 810 minutes of its under-21 players loses three points at the end of the regular phase."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: semifinales, note: "Normas, art. 3. The first also has a place in the Gran Final, unless it wins the final too"}
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Apertura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "1st v 4th and 2nd v 3rd; the first two of the regular phase at home in the second leg (Normas, art. 3)"
+        note: "Reglamento, art. 82: level on points and goals after the second leg, 30 minutes of extra time and then penalties."
+      - key: gran_final
+        name: Gran Final
+        format: knockout
+        rounds: ["Apertura - Gran Final", "Apertura - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "the first of the regular phase v the winner of the final; the better placed at home in the second leg (Normas, art. 3)"
+        note: "Normas, art. 3: the winner is the champion. Cartaginés, winner of the final of the second phase, v Saprissa, first of the regular phase: 30 December 2026 in Cartago and 3 January 2027 at Saprissa's ground. The provider files both under «Apertura - Final»."
+  - key: clausura
+    name: Torneo de Clausura 2027
+    phases:
+      - key: regular
+        name: Fase Regular
+        format: league
+        rounds: ["Clausura - [0-9]*"]
+        teams: 10
+        schedule: double_round_robin
+        matches_per_team: 18
+        ranking: *regular
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: semifinales, note: "Normas, art. 3. The first also has a place in the Gran Final, unless it wins the final too. If the last of the aggregate table is among them it goes down, and its place passes to the next best (art. 4)"}
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Clausura - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          pairing: by_rank
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "as in the Apertura (Normas, art. 3)"
+        note: "Labels expected, as the provider's Apertura ones: it lists only the 18 matchdays of the Clausura so far."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Clausura - Final", "Clausura - Play Offs"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "as in the Apertura (Normas, art. 3)"
+        note: "'Clausura - Play Offs' in case the provider files a leg under it, as it did in the Clausura 2026."
+      - key: gran_final
+        name: Gran Final
+        format: knockout
+        rounds: ["Clausura - Gran Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          home: higher_seed
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "as in the Apertura (Normas, art. 3)"
+tables:
+  - key: acumulada
+    name: Tabla General Acumulada
+    kind: aggregate
+    counts: ["apertura.regular", "clausura.regular"]
+    ranking: *regular
+    zones:
+      - {kind: continental, from: 1, to: 4, conditional: true, target: Concacaf Central American Cup, note: "Normas, art. 3: CR1 and CR2 are the two champions, the one with more points here first; CR3 and CR4 the two best placed here besides them. A club that wins both titles is CR1 and the best placed other club CR2"}
+      - {kind: relegation, last: 1, target: Liga de Ascenso, note: "Reglamento, art. 84, and Normas, art. 4: the last of the two regular phases together, with the same tie-breakers; if it is among the first four of the Clausura it loses that place"}
+    note: "Normas, arts. 3-4: the points of the two regular phases (18 matchdays each)."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 82 puts a club punished with the loss of points last of the clubs level with it, before goal difference: the schema has no such criterion, so a tie with that club is read by goal difference here and must be checked by hand. In 2026/27 Puntarenas FC has that mark (UNAFUT, 27-07-2026); whether San Carlos, which lost its first match for its licence, has it too was not read. Neither is level with another club at the end of the Apertura."
+  - topic: continental
+    reason: "The Normas give four places but name them after past competitions (Liga de Campeones, Liga Concacaf); UNAFUT says that the aggregate table decides who goes to the Central American Cup (4-12-2026). How many Costa Rica has for 2027, and where each one enters, is Concacaf's list, not read."
+  - topic: format
+    reason: "The provider files the Gran Final under the label of the final («Apertura - Final»), so the two series are told apart by their days: version 1 until 28 December 2026, this one after. If it does the same in the Clausura (final 19 and 23 May 2027, Gran Final 26 and 29 May if needed), a version from the day after its final is needed: a reading of the calendar asks for it."
+notes:
+  - "Clausura 2027: 17 January to 9 May, semi-finals 12 to 16 May, final 19 and 23 May, Gran Final 26 and 29 May if needed (UNAFUT, 4-12-2026)."

@@ -175,6 +175,7 @@ def test_the_forecast_says_every_outcome_and_the_likely_one_as_the_chronicle_doe
     ("house", "x", ("pick", "Pinnacle"), ("mercados", "Dafabet"), "La mejor cuota de «Falkirk» es de Pinnacle en el pick y de Dafabet en la pestaña Mercados."),
     ("chances", "away", ("analisis", 1), ("pick", 2), "El análisis y el pick no dan los mismos goles esperados de Falkirk."),
     ("words", "", ("analisis", "now"), ("cronica", "before"), "La crónica es de antes de los últimos datos, que el análisis ya tiene."),
+    ("written", "", ("analisis", "yes"), ("cronica", "no"), "El análisis tiene los datos del partido y la crónica no está a la vista."),
     ("board", "9", ("inicio", "lo enseña"), ("picks", "no lo tiene"), "Inicio lo enseña y Picks no lo tiene.")])
 def test_every_difference_is_told_in_the_owners_words(what: str, of: str, a: tuple[str, Any], b: tuple[str, Any], words: str) -> None:
     d = Difference(what, 7, of, Said(what, of, a[0], a[1], "Falkirk"), Said(what, of, b[0], b[1], "Falkirk"))
