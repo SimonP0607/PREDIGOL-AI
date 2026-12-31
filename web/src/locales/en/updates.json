@@ -8,6 +8,10 @@
       "title": "Notices, your way",
       "body": "Each goal of your teams as it happens, who scored it and how it ended. In Profile you choose how much we tell you, of which team and at what hours not. And if you will watch a match later, you mute it from its bell."
     },
+    "roundRecap": {
+      "title": "How the round ended",
+      "body": "On each league’s page, “Overview” tells its last round: what we said and what happened in each match, the eleven with the best ratings, and who went up and who went down in the table."
+    },
     "glance": {
       "title": "The analysis of a match, at a glance",
       "body": "Before a match, “Analysis” opens with what matters most, drawn: who wins, where they are in the table, their last matches, the chances they create and how they arrive. The full analysis is still there, in parts: open only the one you want to read."

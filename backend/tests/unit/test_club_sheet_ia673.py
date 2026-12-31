@@ -115,7 +115,7 @@ def test_what_the_page_expected_of_its_matches() -> None:
     e = MINE["lo_esperado"]
     assert (e["n"], e["favourite"]["n"]) == (18, 18) and e["happened"] == e["favourite"]["won"] == sum(wins(11))
     assert e["favourite"]["p"] == pytest.approx(0.667, abs=0.001)
-    assert all(r["p"] <= club_sheet.LIKELY for r in e["unexpected"]) and {r["selection"] for r in e["unexpected"] if r["home"]} <= {"Draw", "Away"}
+    assert all(r["p"] < 0.205 for r in e["unexpected"]) and {r["selection"] for r in e["unexpected"] if r["home"]} <= {"Draw", "Away"}
     assert club_sheet.sheets(NOW, [], cm.days(NOW), {})[11]["lo_esperado"] is None, "of a match nobody forecast nothing is told"
 
 

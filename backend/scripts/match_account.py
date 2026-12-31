@@ -39,13 +39,14 @@ WITH m AS (SELECT f.id, f.kickoff_at, r.settled_at, EXISTS (SELECT 1 FROM intel.
             WHERE f.status_group = 'finished' AND f.kickoff_at >= %(since)s AND f.kickoff_at >= (SELECT min(x.kickoff_at) FROM intel.match_seals x)
               AND EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = f.id))
 SELECT (kickoff_at AT TIME ZONE 'America/Bogota')::date AS day, count(*) AS matches, count(*) FILTER (WHERE sealed) AS sealed,
-       count(*) FILTER (WHERE settled_at <= %(at)s - interval '2 hours') AS asked_first, count(*) FILTER (WHERE first_at <= settled_at + interval '2 hours') AS in_time,
-       count(*) FILTER (WHERE kickoff_at <= %(at)s - interval '30 hours') AS asked_firm, count(*) FILTER (WHERE firm_at <= kickoff_at + interval '30 hours') AS firm_in_time,
+       count(*) FILTER (WHERE settled_at <= %(at)s - interval '2 hours' OR first_at <= settled_at + interval '2 hours') AS asked_first, count(*) FILTER (WHERE first_at <= settled_at + interval '2 hours') AS in_time,
+       count(*) FILTER (WHERE kickoff_at <= %(at)s - interval '30 hours' OR firm_at <= kickoff_at + interval '30 hours') AS asked_firm, count(*) FILTER (WHERE firm_at <= kickoff_at + interval '30 hours') AS firm_in_time,
        round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_at - settled_at) / 60)::numeric) AS minutes,
        array_agg(id ORDER BY id) FILTER (WHERE error IS NOT NULL) AS failing
   FROM m GROUP BY 1 ORDER BY 1
 """
-"""The owner's second criterion: the provisional account within two hours of the end and the firm one within thirty of the kick-off, in 95 of every 100."""
+"""The owner's second criterion: the provisional account within two hours of the end and the firm one within thirty of the kick-off, in 95 of every 100. A match is asked about when its time is up, or
+when it already has its account."""
 WEEK_SQL: Final = """
 SELECT DISTINCT ON (a.fixture_id) a.fixture_id, a.kickoff_at, a.content->'surprise' AS surprise, a.content->'happened'->'result' AS result, h.name AS home, t.name AS away
   FROM intel.match_accounts a JOIN core.fixtures f ON f.id = a.fixture_id JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams t ON t.id = f.away_team_id

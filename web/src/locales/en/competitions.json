@@ -16,10 +16,86 @@
   },
   "tabsLabel": "Sections of the competition",
   "tabs": {
+    "recap": "Overview",
     "table": "Table",
     "calendar": "Matches",
     "leaders": "Leaders",
     "format": "Format"
+  },
+  "recap": {
+    "title": "How round {n} ended",
+    "titleOf": "{stage} · How round {n} ended",
+    "words": {
+      "2": "two",
+      "3": "three",
+      "4": "four",
+      "5": "five",
+      "6": "six",
+      "7": "seven",
+      "8": "eight",
+      "9": "nine",
+      "10": "ten",
+      "11": "eleven",
+      "12": "twelve"
+    },
+    "line": {
+      "away": "A round for the visitors: they won {n} of the {of}",
+      "home": "A round for the home sides: they won {n} of the {of}",
+      "draws": "A round of draws: {n} in {of} matches",
+      "goals": "A round of goals: {n} in {of} matches",
+      "few": "A round of few goals: {n} in {of} matches",
+      "plain": "{n} goals in {of} matches"
+    },
+    "lead": {
+      "champion": "{team} win the title",
+      "ends": "{team} finish in first place",
+      "new": "{team} go top",
+      "away_one": "{team} are a point clear of {second}",
+      "away_other": "{team} pulled {points} points clear",
+      "caught": "{second} drew level with {team} on points",
+      "near_one": "{second} are a point behind {team}",
+      "near_other": "{second} are {points} points behind {team}",
+      "still": "{team} stay top"
+    },
+    "both": "{line}, and {lead}",
+    "first": "{lead}. {line}",
+    "goals_one": "goal",
+    "goals_other": "goals",
+    "biggest": "{home} – {away}",
+    "level": "nobody won",
+    "right": "PrediGol got right",
+    "of": "{n} of {of}",
+    "said": {
+      "title": "What we said and what happened",
+      "win": "We said {team}, {pct}",
+      "draw": "We said a draw, {pct}",
+      "none": "No forecast",
+      "hit": "Right",
+      "missed": "Wrong",
+      "expected": "We expected to get {n} right.",
+      "byDraw": "The {n} we got wrong ended in a draw."
+    },
+    "moved_one": "One match of this round is still to be played.",
+    "moved_other": "{count} matches of this round are still to be played.",
+    "eleven": {
+      "title": "The eleven of the round",
+      "note": "by their rating in the match",
+      "one": "{name}, {team}, {rating}"
+    },
+    "moves": {
+      "title": "Who went up and who went down",
+      "none": "Nobody changed place.",
+      "up": "Up",
+      "down": "Down",
+      "from": "from {before} to {after}",
+      "table": "See the table"
+    },
+    "next": {
+      "title": "Next, round {n}",
+      "titleOf": "Next, {round}",
+      "when": "It starts on {when}",
+      "see": "See the matches"
+    }
   },
   "table": {
     "title": "Table",

@@ -10,7 +10,7 @@ HOW TO DRAW IT, block by block, in the order of the answer
 
 * ``happened``: the facts. Score, figures of the two sides, minutes ahead, everything with a minute, what each man did.
 * ``expected``: each thing the page tells by its name, with its own words written (``label``, ``found``): what the page gave it, the houses beside, whether it happened, and how often
-  one like it does (``like_it``).
+  one like it does (``like_it``): of who wins, the number the page says beside the forecast.
 * ``lines``: every market of the match, with how many of its likelier sides happened beside how many were to be expected; and inside, each selection with how it was settled. The names
   of the selections are the ones of «Mercados» (C-14: its ``key`` is ``code`` here; ``selection`` and ``line`` are the same).
 * ``reading``, ``picks``, ``chronicle``, ``played``: what the reading saw, what was picked, how the chronicle had been made and how much of it held, who was expected and who played.
@@ -132,9 +132,9 @@ class Happened(IntelligenceModel):
 # ── what was expected ─────────────────────────────────────────────────────────────────────────────
 
 class LikeIt(IntelligenceModel):
-    """How often one like it happens: of the matches in which the page gave as much, tens by tens."""
+    """How often one like it happens, off the record of «Cómo le va a PrediGol» and read as the page reads it beside a forecast (IA-693)."""
 
-    matches: int = Field(ge=1)
+    matches: int = Field(ge=1, description="How many times the page gave something in the same ten points.")
     pct: int = Field(ge=0, le=100)
 
 

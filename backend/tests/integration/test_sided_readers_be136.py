@@ -28,6 +28,7 @@ from fbi.api.services import (
     player_appearances,
     player_highlights,
     player_matches,
+    round_recap,
     season_players,
     starters,
 )
@@ -163,6 +164,7 @@ def reads(pair: Pair) -> dict[str, Read]:
         "player_matches.SHEETS_SQL": Read(player_matches.SHEETS_SQL, {**side, "numbers": [man]}),
         "player_matches.GOAL_SQL": Read(player_matches.GOAL_SQL, {"numbers": [pair.men[pair.home][0]], "ids": [fid]}),
         "player_matches.FIRSTS_SQL": Read(player_matches.FIRSTS_SQL, some),
+        "round_recap.RATED_SQL": Read(round_recap.RATED_SQL, {"fixtures": [fid]}),
         "season_players.SUMS_SQL": Read(season_players.SUMS_SQL, {"cs": cs, "now": now, **{f"first_{c}": now for _, c in season_players.COUNTS}}),
         "season_leaders.EVENTS_SQL": Read(season_leaders.EVENTS_SQL, some),
         "season_leaders.SHEETS_SQL": Read(season_leaders.SHEETS_SQL, some),

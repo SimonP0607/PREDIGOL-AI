@@ -8,6 +8,10 @@
       "title": "Los avisos, a tu manera",
       "body": "Cada gol de tus equipos al momento, quién marcó y cómo terminó. En Perfil eliges cuánto te avisamos, de qué equipo y a qué horas no. Y si un partido lo vas a ver más tarde, lo silencias desde su campana."
     },
+    "roundRecap": {
+      "title": "Así quedó la fecha",
+      "body": "En la página de cada liga, «Resumen» cuenta su última fecha: lo que dijimos y lo que pasó en cada partido, el once con las mejores notas y quién subió y quién bajó en la tabla."
+    },
     "glance": {
       "title": "El análisis de un partido, en una mirada",
       "body": "Antes de un partido, «Análisis» empieza por lo que más importa, dibujado: quién gana, cómo van en la tabla, sus últimos partidos, las ocasiones que crean y cómo llegan. El análisis completo sigue ahí, por partes: abre solo la que quieras leer."

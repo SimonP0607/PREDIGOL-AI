@@ -74,7 +74,7 @@ def test_every_figure_of_a_match_is_read_in_its_groups() -> None:
             "line_ups": {"home": {"expected": {"eleven": [[1, 9500], [2, 7100]]}}, "away": {"expected": {"eleven": [[3, 9900]]}}}}
     rows = {(str(t.group), round(t.said, 4), t.happened) for t in learning.told(learning.Account(7, UNTIL, 5, content, seal))}
     assert rows == {("tramo:OU:60-70", 0.61, 0.0), ("liga:5", 0.61, 0.0), ("cronica", 0.61, 0.0), ("idea:superior:con", 0.55, 1.0), ("idea:abierto:sin", 0.61, 0.0),
-                    ("once:90-100", 0.95, 1.0), ("once:70-90", 0.71, 0.0), ("inesperado", round(477 / 6301, 4), 1.0)}
+                    ("once:90-100", 0.95, 1.0), ("once:70-90", 0.71, 0.0), ("inesperado", round(518 / 6301, 4), 1.0)}
     assert learning.told(learning.Account(8, UNTIL, 5, {"expected": None, "reading": None, "played": None, "surprise": None}, None)) == []
 
 
@@ -212,7 +212,7 @@ def test_the_message_of_a_monday() -> None:
     counts = {"waiting": 3, "in_test": 1, "archived": 50, "his_yes": 0}
     title, text = learning_say.message(learning.report(given(accounts, studies=[learned.STUDIES[0]], counts=counts, earlier=[seen_before("liga:6")])))
     assert title == "Informe de aprendizaje de la semana"
-    assert text.startswith("Del 10 de enero al 16 de enero: 108 partidos con cuenta; 8 inesperados (7,4 de cada 100; lo normal son 7,6).\n\n1. Publicado. De lo que distingue a un club")
+    assert text.startswith("Del 10 de enero al 16 de enero: 108 partidos con cuenta; 8 inesperados (7,4 de cada 100; lo normal son 8,2).\n\n1. Publicado. De lo que distingue a un club")
     assert text.endswith("En camino: una observación espera partidos nuevos para mirarse otra vez, una hipótesis está en prueba o en cola, 3 esperan muestra o su prueba escrita y la regla archivó "
                          "50 hipótesis.")
     assert "—" not in text and "IA-" not in text and "EXP-" not in text, "no code of ours in what he reads"

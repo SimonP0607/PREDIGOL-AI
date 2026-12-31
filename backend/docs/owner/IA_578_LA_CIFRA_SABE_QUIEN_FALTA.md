@@ -50,12 +50,12 @@ Una línea guardada solo se vuelve a escribir cuando se mueve medio punto. Por e
 
 ## 6. Un hombre con dos números: medido, y no se aplica aquí (IA-680, 31-dic-2026)
 
-Quien juega con un número en la alineación oficial y tiene otro en sus cifras cuenta aquí como si faltara. Se probó a contarlo una sola vez, como en lo demás de la página, en los 210 partidos de noviembre y diciembre que tenían a uno (412 equipos):
+Quien juega con un número en la alineación oficial y tiene otro en sus cifras cuenta aquí como si faltara. Se probó a contarlo una sola vez, como en lo demás de la página, en los partidos que tenían a uno: primero en los de noviembre y diciembre y después, con la regla para decidir ya escrita, en los de octubre, que nadie había mirado.
 
-| | Mejora (milésimas) |
-|---|---|
-| Tiros | −3,1 ± 1,6 |
-| Tiros al arco | −3,6 ± 1,6 |
-| Córners | −0,2 ± 0,9 |
+| Mejora (milésimas) | Noviembre y diciembre (210 partidos) | Octubre (130) | Todos (340) |
+|---|---|---|---|
+| Tiros | −3,1 ± 1,6 | −2,0 ± 1,6 | −2,6 ± 1,2 |
+| Tiros al arco | −3,6 ± 1,6 | −0,5 ± 1,5 | −2,4 ± 1,1 |
+| Córners | −0,2 ± 0,9 | −0,2 ± 1,1 | −0,2 ± 0,7 |
 
-No acierta más, así que la cifra no cambia: sigue mirando el número. En la probabilidad de cada titular sí acierta más, y ahí se aplica (`IA_584_LO_QUE_HACE_CADA_TITULAR.md`).
+No acierta más en ninguna de las dos muestras, así que la cifra no cambia: sigue mirando el número. En la probabilidad de cada titular sí acierta más, y ahí se aplica (`IA_584_LO_QUE_HACE_CADA_TITULAR.md`).
