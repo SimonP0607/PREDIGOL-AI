@@ -1107,7 +1107,9 @@
       "aiAtDay": "Written with AI and checked against PrediGol's data of {date}",
       "data": "Written from PrediGol's data",
       "dataAt": "Written from PrediGol's data from {time}",
-      "dataAtDay": "Written from PrediGol's data of {date}"
+      "dataAtDay": "Written from PrediGol's data of {date}",
+      "sameAt": "Checked today, {time}: nothing has changed",
+      "sameAtDay": "Checked on {date}: nothing has changed"
     },
     "incomplete": "We have not gathered all of this match's information yet.",
     "insufficient": "There is not enough data yet to tell this match.",
@@ -1530,7 +1532,7 @@
       },
       "OUTDATED": {
         "label": "Outdated",
-        "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
+        "help": "Something newer superseded it, it is too old for this match, the official line-up has already answered it, or the player is in the squad after all."
       }
     },
     "tier": {

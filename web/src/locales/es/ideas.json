@@ -93,8 +93,8 @@
   "owner": {
     "title": "Solo lo ves tú",
     "strength": "Fuerza de las razones",
-    "for": "Partes a favor",
-    "against": "Partes en contra",
+    "for": "Partes que pesan a favor",
+    "against": "Partes que pesan en contra",
     "nothing": "Ninguna",
     "second": "Segunda mejor cuota",
     "closing": "Frente a la última cuota"

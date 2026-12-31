@@ -1107,7 +1107,9 @@
       "aiAtDay": "Escrito con IA y comprobado con los datos de PrediGol del {date}",
       "data": "Escrito con los datos de PrediGol",
       "dataAt": "Escrito con los datos de PrediGol de las {time}",
-      "dataAtDay": "Escrito con los datos de PrediGol del {date}"
+      "dataAtDay": "Escrito con los datos de PrediGol del {date}",
+      "sameAt": "Revisado hoy, {time}: sigue igual",
+      "sameAtDay": "Revisado el {date}: sigue igual"
     },
     "incomplete": "Todavía no reunimos toda la información de este partido.",
     "insufficient": "Todavía no hay datos suficientes para contar este partido.",
@@ -1530,7 +1532,7 @@
       },
       "OUTDATED": {
         "label": "Desactualizado",
-        "help": "Una noticia más reciente lo superó, es demasiado antigua para este partido o el jugador sí está convocado."
+        "help": "Una noticia más reciente lo superó, es demasiado antigua para este partido, la alineación oficial ya lo contestó o el jugador sí está convocado."
       }
     },
     "tier": {

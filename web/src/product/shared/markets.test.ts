@@ -118,4 +118,26 @@ describe("what heads a pick PrediGol gives (UX-597)", () => {
       pickAlone({ market_key: "corners_over_under.FT.match", selection: "Over", line: 9.5 }),
     ).toBe("Más de 9,5 córners");
   });
+
+  test("who has more of something says it with a verb, and not the market's name again (UX-602)", () => {
+    const most = (selection: "Home" | "Draw" | "Away", market = "corners_1x2.FT.match") => ({
+      market_key: market,
+      selection,
+      line: 0,
+      home: "Junior",
+      away: "Cali",
+    });
+    expect(pickAlone(most("Home"))).toBe("Junior saca más córners");
+    expect(pickAlone(most("Away", "yellow_cards_1x2.FT.match"))).toBe("Cali ve más amarillas");
+    expect(pickHeading(most("Away"))).toEqual({
+      market: "Más córners (1X2)",
+      choice: "Cali saca más córners",
+    });
+    // a draw, a half and a market without its verb keep the words they had
+    for (const q of [most("Draw"), most("Home", "corners_1x2.1H.match"), most("Home", "1X2")])
+      expect(pickHeading(q).choice).toBe(selectionLabel(q));
+    expect(selectionLabel(most("Home"))).toBe("Junior");
+    setLocale("en");
+    expect(pickAlone(most("Home"))).toBe("Junior to take more corners");
+  });
 });
