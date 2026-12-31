@@ -71,6 +71,31 @@ Dos cosas pequeñas de la misma tarde, vistas en la página:
 - La ficha de los dos picks de córners decía «En las casas se llama «CORNERS_OU»: Over», con el nombre que usamos por dentro. La lista de picks daba el del mercado y la ficha del pick, el interno. Ahora las dos dan el mismo, y la página escribe «Más/menos córners» y «Más córners (1X2)».
 - La lista de bajas trae a casi todos con el nombre corto de las alineaciones («N. Sangui»), y a unos pocos con todos sus nombres: «Zak Norton Sturge» en las bajas y «Z. Sturge» en la alineación de al lado. En los últimos 40 días, 17 de 2.834. Ahora el que tiene nombre corto en su ficha sale con él en la crónica, en las bajas y en los picks; el que no lo tiene, como «Ali Al Hamadi», se queda igual.
 
+### 7. Una declaración se va de las noticias solo si la alineación la contestó (IA-657)
+
+La parte 5 quitaba toda declaración con una palabra de quién juega. De las 391 de los 105 partidos del 27 al 30 de diciembre con la convocatoria puesta, se iban 186. Muchas tenían que irse. Otras no: «Rashford puede ser decisivo para salvar al Manchester United del descenso, y descarta que el jugador deje el club en enero», la polémica por la sanción de Balogun en el Mundial, o que Marco Palestra estará varias semanas fuera, que es igual de cierto con la alineación que sin ella. Y una que debía irse se quedaba: «no sabe con certeza su situación para el partido contra el Villa», de Gravenberch y Van Dijk.
+
+Ahora se mira qué dice la frase:
+
+| Qué dice | Con la convocatoria puesta |
+|---|---|
+| Lo que estaba por verse: una duda, una prueba, una decisión de última hora, lo que el técnico espera | Se va: ya tiene respuesta |
+| Que alguien está fuera, dado por seguro | Se queda, salvo que esté convocado |
+| Que alguien vuelve, dado por seguro | Se queda si está convocado |
+| Otra cosa, aunque use una de esas palabras | Se queda |
+
+Con esas mismas 391, se van 89 y otras 72 dependen de si el jugador está en la convocatoria. Las otras 230 se quedan.
+
+### 8. Un pick dice lo mismo en su título, en su texto y en su cifra (IA-658)
+
+Leídos los textos de los 647 picks de la prueba hacia atrás (24 de octubre a 30 de diciembre), sus números y sus rachas cuadran entre sí. Tres frases no:
+
+- **Llamar superior a quien damos por perdedor.** «Vemos a AC Milan superior… Le damos 28 %»: así empezaban 41 de las 100 ideas en estudio. Una idea en estudio paga más de 3,00, o sea que nuestra cifra la da menos de una vez de cada tres. Ahora dice «La lectura del partido favorece a AC Milan».
+- **El título y el texto.** La ficha escribía encima «Bournemouth es superior» aunque el texto dijera «favorece a Bournemouth». El título sale ahora de lo que se guardó con el pick.
+- **«La liga no trae estadísticas» al lado de «a favor: estadísticas».** Unas son las de cada partido y las otras, las de la tabla. Ahora dice qué falta: «De los partidos de esta liga no tenemos tiros ni ocasiones, y sin esos datos no hay pick».
+
+Los picks ya dados conservan su texto.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.

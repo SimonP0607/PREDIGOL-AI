@@ -60,9 +60,10 @@ _LEAD_WHO: Final[tuple[Pair, ...]] = (("Esperamos que {team} saque más córners
 def _better(c: Choice, apart: Sequence[Signal]) -> bool:
     """Whether the side of an idea is called the better one (IA-649). Not when every reason told is what is wrong with its rival, nor when the rival is well ahead of it in
     the table: then it is the match that favours it, and that is what is said. Nor when the side itself comes badly (IA-652): Bournemouth had taken 1 point of 18 and gone
-    seven matches without winning, its chronicle said so, and its pick of 30 Dec 2026 began «Vemos a Bournemouth superior»."""
+    seven matches without winning, its chronicle said so, and its pick of 30 Dec 2026 began «Vemos a Bournemouth superior». Nor one that is only studied (IA-658): it pays
+    more than three, so the same text gives it less than one in three - «Vemos a AC Milan superior… Le damos 28 %»."""
     side = c.idea.side
-    return side is None or c.idea.apart or (any(s.side == side for s in c.reading.ordered()[:3]) and not any(s.code == "table_gap" for s in apart)
+    return side is None or c.idea.apart or (c.outcome != "estudio" and any(s.side == side for s in c.reading.ordered()[:3]) and not any(s.code == "table_gap" for s in apart)
                                             and not any(s.side == side and s.code in COMES_BADLY for s in c.reading.speaks_against))
 
 
