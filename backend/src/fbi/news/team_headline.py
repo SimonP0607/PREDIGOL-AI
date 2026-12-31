@@ -4,8 +4,9 @@ WHAT IT CHOOSES FROM. Only what the front page of the news lists already: a stor
 fan of no club (``fbi.news.general.striking``: the owner's «que sean bien llamativas y no cualquier noticia básica de fútbol»), read twice, with an article that may
 be shown. If a team has none that day it has no headline: nothing smaller takes its place.
 
-OF WHICH TEAM A STORY IS NEWS (``about``). Of the one it is about, the first its pages name; and of a transfer, also of the other clubs its headline names - whoever
-follows Tottenham wants to know who leaves. The rival of a match somebody misses is named by the page, and it is no news of his.
+OF WHICH TEAM A STORY IS NEWS (``about``). Of the one it is about: the first its pages name, when the headline names it, or its sentence does, or the headline names the
+man of the story. And of a transfer, also of the other clubs its headline names - whoever follows Tottenham wants to know who leaves. The rival of a match somebody misses
+is named by the page, and it is no news of his; nor is it news of the country Pochettino coached before that his club signs nobody in January, though a page says so first.
 
 WHAT IS NEVER A HEADLINE. A rumour. That somebody is accused of a crime: the page tells it when the club, the league or two origins do, and nobody is woken by a
 phone with it. News first told more than ``FRESH`` ago. One that does not fit in ``LONGEST`` characters: a headline cut in two is not one.
@@ -63,14 +64,29 @@ def certainty_of(level: str | None, outlets: int) -> Certainty | None:
 def about(b: reads.Bundle) -> frozenset[int]:
     """The teams a story is news of (see the module)."""
     shown = {i.id for i in b.shown()}
-    teams = [e for e in b.entities if e.type == "team" and e.item_id in shown]
-    first = frozenset(e.id for e in teams if e.role == "protagonista")
-    if b.labels is None or b.labels.news_type != "transfer":
-        return first
     goes_by: dict[int, set[str | None]] = {}
-    for e in teams:
-        goes_by.setdefault(e.id, set()).update((e.name, e.seen_as))
-    return first | general.clubs_named(b.story.headline_es or "", goes_by)
+    first: set[int] = set()
+    men: set[str] = set()
+    for e in b.entities:
+        if e.item_id not in shown:
+            continue
+        if e.type == "team":
+            goes_by.setdefault(e.id, set()).update((e.name, e.seen_as))
+        if e.role == "protagonista":
+            if e.type == "team":
+                first.add(e.id)
+            elif e.type in ("player", "coach"):
+                men |= {n for n in (e.name, e.seen_as) if n}
+    title = b.story.headline_es or ""
+    named = general.clubs_named(title, goes_by)
+    mine = first & named or first & general.clubs_named(b.story.summary_es or "", goes_by) or (first if any(_named(title, man) for man in men) else set())
+    return frozenset(mine | named if b.labels is not None and b.labels.news_type == "transfer" else mine)
+
+
+def _named(title: str, man: str) -> bool:
+    """Whether a headline names a man, by a surname of his: «Falcao» is Radamel Falcao García."""
+    words, said = general.name_words(man), set(general.name_words(title))
+    return any(len(w) >= 4 and w in said for w in words[1:] or words)
 
 
 def candidate(b: reads.Bundle, *, at: datetime, official: Mapping[str, bool]) -> Candidate | None:

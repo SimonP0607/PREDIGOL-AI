@@ -105,8 +105,21 @@ def test_the_words_are_those_of_football_of_colombia() -> None:
 def test_only_a_transfer_is_news_of_the_other_clubs_and_only_of_the_ones_its_headline_names() -> None:
     three = ((TRABZONSPOR, "Trabzonspor", "protagonista"), (TOTTENHAM, "Tottenham", "mencionado"), (ARSENAL, "Arsenal", "mencionado"))
     assert said(told(teams=three)).teams == {TRABZONSPOR, TOTTENHAM}, "Arsenal is in the page and not in the headline"
-    missed = told("Onuachu se pierde el partido ante el Tottenham", kind="absence", teams=three)
+    missed = told("Onuachu se pierde el partido ante el Tottenham", kind="absence", teams=three, summary="Lo confirmó el Trabzonspor.")
     assert said(missed).teams == {TRABZONSPOR}, "the rival of a match somebody misses: it is no news of his"
+
+
+def test_a_story_is_of_the_team_its_words_or_its_man_speak_of() -> None:
+    """Read of the 32 stories of the last week of 2026: the page of one named the country a coach left before, and that of another a club for a rule of FIFA."""
+    two = ((TOTTENHAM, "Tottenham", "protagonista"), (ARSENAL, "Arsenal", "protagonista"))
+    assert said(told("Postecoglou descarta fichajes del Tottenham en enero", kind="statement", teams=two)).teams == {TOTTENHAM}, "the headline names one of them"
+    assert said(told("Postecoglou descarta fichajes en enero", kind="statement", teams=two, summary="El técnico del Tottenham no quiere refuerzos.")).teams == {TOTTENHAM}, "or its sentence"
+    nobody = told("La FIFA podrá multar hasta con seis meses de salario", kind="discipline", teams=((ARSENAL, "Arsenal", "protagonista"),), summary="La norma rige desde el 1 de enero.")
+    assert said(nobody).teams == frozenset(), "a rule of everybody is no news of the club a page took as an example"
+    hurt = told("Kulusevski se pierde el derbi ante el Arsenal", kind="absence", teams=((TOTTENHAM, "Tottenham", "protagonista"), (ARSENAL, "Arsenal", "mencionado")), summary="Lo dijo el club.")
+    assert said(hurt).teams == frozenset(), "nobody says whose player he is"
+    man = [Entity(i.id, "player", 9, "D. Kulusevski", "protagonista", "alias", Decimal("0.8"), seen_as="Dejan Kulusevski") for i in hurt.shown()]
+    assert said(replace(hurt, entities=[*hurt.entities, *man])).teams == {TOTTENHAM}, "the page does: he is the man of the headline, and his is the club it is about"
 
 
 @pytest.mark.parametrize(("headline", "clubs", "named"), [

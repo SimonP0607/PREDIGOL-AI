@@ -13,11 +13,13 @@ hay ninguna de un equipo, ese equipo no tiene titular. Nada más pequeño ocupa 
 
 | Regla | Cómo |
 |---|---|
-| De qué equipo es | Del primero que nombra la noticia. Un fichaje, también de los otros clubes que diga el titular: quien sigue al Tottenham quiere saber quién se va. El rival de un partido que alguien se pierde, no |
+| De qué equipo es | Del primero que nombra la noticia, si el titular o su frase también lo nombran, o si el titular habla de un hombre suyo. Un fichaje, también de los otros clubes que diga el titular: quien sigue al Tottenham quiere saber quién se va. El rival de un partido que alguien se pierde, no |
 | Qué no es titular nunca | Un rumor · una acusación de un delito · lo que se contó por primera vez hace más de 24 horas · uno de más de 90 letras (no se corta) |
 | Cuántos | Uno por equipo y día, el más grande: portada del mundo, después confirmado, después el que más medios cuentan. En el mismo día solo lo cambia uno más grande |
 | Cuántas veces | Cada noticia se cuenta una vez a cada equipo. Otra vez, otro día, solo si era probable y se confirma |
 | Si la noticia se retira | Deja de salir en ese momento, sin esperar a otra pasada |
+
+Probado el 31 de diciembre con las noticias de la última semana: de 32 con titular salían 23 avisos en cinco días para 17 equipos. Dos iban a quien no era: uno a la selección de Estados Unidos, por una noticia de Pochettino en el Manchester United, y otro a Tigres, por una norma de la FIFA para todos los clubes. De ahí la condición de la primera fila.
 
 No usa ningún modelo ni busca nada. No mira quién sigue a quién: se escribe para todos los equipos de los que hay noticia.
 
