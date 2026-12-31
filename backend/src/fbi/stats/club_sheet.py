@@ -156,16 +156,18 @@ def _conditions(c: Club) -> list[dict[str, Any]]:
 
 
 def _coach(c: Club, before: history.Season | None) -> dict[str, Any] | None:
-    """Who coaches, since when in this competition, and the numbers before him and with him: of this season and the one before."""
+    """Who coaches, since when in this competition, and the numbers before him and with him: of this season and the one before. A match somebody stood in for him is of neither."""
     rows = c.now.rows_of(c.club)
     sides, coach, past = c.own, c.now.coach[rows], 0
     if before is not None and (old := before.rows_of(c.club)).size:
         sides, coach, past = history.join(before.sides.take(old), sides), np.concatenate([before.coach[old], coach]), int(old.size)
     if not coach.size or np.isnan(coach[-1]):
         return None
-    others = np.flatnonzero(~np.isnan(coach) & (coach != coach[-1]))
+    charge = history.in_charge(coach)
+    others = np.flatnonzero(~np.isnan(charge) & (charge != charge[-1]))
     start = int(others[-1]) + 1 if others.size else 0
-    then, his = sides.take(slice(0, start)), sides.take(slice(start, None))
+    since = np.arange(coach.size) >= start
+    then, his = sides.take(~since), sides.take(since & (np.isnan(coach) | (coach == coach[-1])))
 
     def told(s: cl.Sides) -> dict[str, Any] | None:
         return {**record(s), "chances": _r(_mean(s.xf)), "allowed": _r(_mean(s.xa))} if len(s) else None

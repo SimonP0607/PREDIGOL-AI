@@ -12,7 +12,7 @@ Una hoja por club, competición y temporada. Se rehace entera cada mañana a las
 | En casa y fuera | Resultados y ocasiones de cada lado |
 | Mercados | Cuántas veces hubo más de 1,5, 2,5 y 3,5 goles, marcaron los dos, hubo gol antes del descanso, y más córners y tarjetas que la mitad de los partidos de su liga |
 | Según cómo va el partido | Cuando marca primero, cuando recibe primero, con un hombre menos y con tres días de descanso o menos |
-| El técnico | Desde cuándo está, y los números de antes de él y con él |
+| El técnico | Desde cuándo está en esa competición, y los números de antes de él y con él. Quien lo reemplazó uno o dos partidos no cuenta como técnico nuevo |
 | Ocasiones a favor y en contra | Cuántos goles valen las ocasiones que crea y las que concede, de cinco en cinco partidos |
 | Titulares | Cómo le va con cada titular habitual y sin él |
 | Lo que la página esperaba | Cuántas veces se dio lo más probable, cómo le fue de favorito, y sus partidos inesperados uno por uno |

@@ -51,6 +51,21 @@ Desde IA-690 la palabra de los rivales, de casa y fuera y de las condiciones sal
 
 Lo que queda viene de la temporada anterior, que pesa en la palabra y no está en la cuenta; la hoja dice cuándo cuenta. Nadie ha estudiado si estas líneas se mantienen: pueden ser un indicio y nunca una tendencia. Lo que el estudio midió y sus dos tendencias no cambian.
 
+## Un técnico con dos números (IA-691)
+
+El proveedor lleva a muchos técnicos con dos números («M. Rose» y «Marco Rose»), y las alineaciones de un mismo club pasan de uno a otro en la misma semana. De los 804 cambios de número entre dos partidos seguidos de 442 equipos (julio a diciembre de 2026), 541 eran el mismo hombre. Contados por el número, la hoja decía «Con Derek McInnes, desde el 26 dic 2026» de quien llevaba toda la temporada, sus partidos de antes pasaban a ser de otro y la temporada anterior dejaba de contar.
+
+La regla está en `fbi/people/one_coach.py` (`one-coach-v1`) y solo mira el banquillo de un mismo club: el mismo apellido, o la inicial y el apellido, y la misma fecha de nacimiento si se conocen las dos; el mismo nombre en otras piezas («Abdel Aal» y «Abdelaal»), o a una letra de distancia («Al Atwi» y «Al Atawi»). Un número que le sirve a dos hombres se queda aparte. En los 5.923 clubes del estudio une 1.795 números; los 21 que añade la regla de la letra se leyeron uno por uno y son todos el mismo hombre. Y quien se sentó uno o dos partidos entre los de otro lo reemplazó: ni es un técnico nuevo ni esos partidos son del titular (`club_history.in_charge`).
+
+| En las 1.611 hojas del 31-dic-2026 | Por el número | Un hombre, un número |
+|---|---:|---:|
+| Dicen que el técnico llegó en estas dos temporadas, de 917 con técnico | 756 | 566 |
+| La temporada anterior no cuenta por el técnico | 456 | 389 |
+| La temporada anterior cuenta | 653 | 712 |
+| Tendencias: ocasiones que crea y que concede | 133 y 105 | 134 y 108 |
+
+El estudio se repitió ese día con los técnicos unidos sobre los mismos partidos: 175.262 líneas de 11.316 hojas. Las dos tendencias siguen (ocasiones que crea 0,67, de 0,59 a 0,75; que concede 0,64, de 0,54 a 0,72) y ninguna otra línea pasa. No es una confirmación nueva, porque son los mismos datos: comprueba que el arreglo no cambia la respuesta.
+
 ## Para repetirlo
 
-`python -m scripts.ia_club_lines simulate` (datos inventados: lo que se pone a propósito vuelve y lo que es azar da cero) · `export --out DIR` en el servidor, solo lectura · `explore` · `confirm`. La versión del repositorio se corrió el 31-dic-2026 sobre los mismos datos y da las mismas 173.254 líneas y las mismas cifras. Otra confirmación necesita partidos que esta no vio y una versión nueva del protocolo que diga cuáles.
+`python -m scripts.ia_club_lines simulate` (datos inventados: lo que se pone a propósito vuelve y lo que es azar da cero) · `export --out DIR` en el servidor, solo lectura (desde IA-691 también saca cómo se escribe cada técnico) · `explore` · `confirm`. La versión del repositorio se corrió el 31-dic-2026 sobre los mismos datos y da las mismas 173.254 líneas y las mismas cifras. Otra confirmación necesita partidos que esta no vio y una versión nueva del protocolo que diga cuáles.
