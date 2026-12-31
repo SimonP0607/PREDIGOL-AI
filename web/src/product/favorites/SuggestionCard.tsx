@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lightbulb } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { Suggestion } from "@/lib/api/v1/types_personal";

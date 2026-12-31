@@ -25,7 +25,7 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { intlTag, t, translateOr } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";

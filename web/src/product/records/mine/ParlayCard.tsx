@@ -6,7 +6,7 @@
  */
 import { useMutation } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { v1 } from "@/lib/api/v1/client";
 import type { UserParlay } from "@/lib/api/v1/types_records";
 import { useAuth } from "@/lib/auth/AuthProvider";

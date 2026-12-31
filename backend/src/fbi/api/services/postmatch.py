@@ -8,8 +8,9 @@ Reading only: nothing here settles, builds a post-mortem, re-prices a pick or ca
 * a pick born from the reading of its match (IA-635; the owner's preview while ``FBI_PICK_IDEAS`` is on) has no post-mortem: that one judges the
   selections of the method of before. Its facts are found when the page is asked, by the same rule and from the same reads
   (``fbi.intel.postmortem.match_causes``), once the match has been read again after it ended (``core.detail_asks``, some two and a half hours
-  after the kick-off). Until IA-662 such a pick said «the analysis is not written yet» for ever. What became of each of its reasons is in its
-  own sheet (contract C-19).
+  after the kick-off). Until IA-662 such a pick said «the analysis is not written yet» for ever. A match read again with neither events nor
+  statistics says so (IA-665, ``reason``): nothing can be said of what happened in it. What became of each of its reasons is in its own sheet
+  (contract C-19).
 
 What the post-mortem JUDGES never leaves it: its verdict, the class of a loss, the quality of the decision, the price against the close,
 what the AI's review decided and its sentences are not even selected (``PM_SQL``), and a cause keeps only the figures of its code (``cause``).
@@ -29,6 +30,7 @@ from typing import Any, Final, get_args
 from fbi.api.cache import shared
 from fbi.api.contracts.postmatch import (
     CauseCode,
+    NoFacts,
     PickResult,
     PostMatch,
     PostmatchCause,
@@ -115,16 +117,22 @@ READ_AFTER_SQL = "SELECT max(asked_at) AS at FROM core.detail_asks WHERE fixture
 """When the match was last read again after it ended (the post-match job: its final statistics and its events); null while it has not been."""
 
 
-def born_pick(r: Row, facts: tuple[datetime, Any] | None = None) -> PostmatchPick:
+NO_MATCH_DATA: Final[NoFacts] = "sin_datos_del_partido"
+"""IA-665: the match was read again after it ended and it has neither events nor statistics. The page said «the analysis is not written yet» of it for ever."""
+
+
+def born_pick(r: Row, facts: tuple[datetime, Any] | None = None, *, nothing_to_read: bool = False) -> PostmatchPick:
     """A pick born from the reading of its match (IA-635) that stood when it began, and how it ended. ``facts``: when the match was read again after it ended and
-    what happened in it behind this selection (IA-662); None until then, or of a match with neither events nor statistics. What became of each reason of the pick is
-    asked of its sheet (C-19). Pure."""
+    what happened in it behind this selection (IA-662); None until then, or of a match with neither events nor statistics - which ``nothing_to_read`` tells apart
+    (IA-665: ``reason``; ``analysed`` stays false, for the page words «analysed and no facts» as «nothing out of the ordinary happened», and of this match nobody
+    knows). What became of each reason of the pick is asked of its sheet (C-19). Pure."""
     result = r["result_status"] if r["result_status"] in RESULTS else None
-    analysed = facts is not None and result not in (None, "pending")
+    settled = result not in (None, "pending")
+    analysed = facts is not None and settled
     return PostmatchPick(
         pick_id=int(r["pick_id"]), market_key=idea_board.market_key(r), selection=str(r["selection"]), line=Decimal(r["line"]), status="shadow",
         result=result, p_model=Decimal(r["p_model"]), p_close=None, analysed=analysed, analysed_at=facts[0] if analysed and facts is not None else None,
-        causes=causes_of(facts[1]) if analysed and facts is not None else [])
+        causes=causes_of(facts[1]) if analysed and facts is not None else [], reason=NO_MATCH_DATA if nothing_to_read and settled and not analysed else None)
 
 
 def born(conn: Conn, fixture_id: int, *, at: datetime) -> list[PostmatchPick]:
@@ -132,9 +140,11 @@ def born(conn: Conn, fixture_id: int, *, at: datetime) -> list[PostmatchPick]:
     rows = repo.idea_started(conn, now=at, since=at, fixture_id=fixture_id)
     settled = [r for r in rows if r["result_status"] in RESULTS and r["result_status"] != "pending"]
     read = fetch_one(conn, READ_AFTER_SQL, {"f": fixture_id}) if settled else None
-    found = None if read is None or read["at"] is None else postmortem.match_causes(
+    read_at = None if read is None else read["at"]
+    found = None if read_at is None else postmortem.match_causes(
         conn, fixture_id, [{"market_key": idea_board.market_key(r), "selection": r["selection"], "line": r["line"]} for r in rows])
-    return [born_pick(r, None if found is None or read is None else (read["at"], found[i])) for i, r in enumerate(rows)]
+    return [born_pick(r, None if found is None or read_at is None else (read_at, found[i]), nothing_to_read=read_at is not None and found is None)
+            for i, r in enumerate(rows)]
 
 
 @shared(60)

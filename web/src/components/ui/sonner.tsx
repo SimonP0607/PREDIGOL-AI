@@ -1,8 +1,24 @@
-import { Toaster as Sonner } from "sonner";
+import { useEffect, type ComponentProps } from "react";
+import { toast as draw, Toaster as Sonner } from "sonner";
+import { drawnBy } from "@/lib/toast";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
+type ToasterProps = ComponentProps<typeof Sonner>;
 
+/** What draws the notices (lib/toast.ts). It comes on its own, after the page (UX-620): imported from a page, it would come with it. */
 const Toaster = ({ ...props }: ToasterProps) => {
+  // after Sonner's own, which is what listens: a child's effect runs before its parent's
+  useEffect(
+    () =>
+      drawnBy({
+        show: (kind, text, options) => {
+          (kind === "message" ? draw : draw[kind])(text, options);
+        },
+        dismiss: (id) => {
+          draw.dismiss(id);
+        },
+      }),
+    [],
+  );
   return (
     <Sonner
       className="toaster group"

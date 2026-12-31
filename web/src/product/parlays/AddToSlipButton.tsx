@@ -4,7 +4,7 @@
  * least one leg can still be added. Mi parlay is called as it is: its own context, no second slip.
  */
 import { Layers } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import type { ParlayRecord } from "@/lib/api/v1/types_records";
 import { track } from "@/lib/track";
