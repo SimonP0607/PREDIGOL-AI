@@ -4,7 +4,7 @@
  */
 import type { Locale } from "@/lib/i18n/catalogs";
 
-/** «Quién gana» in the 90 days to 31-Dec-2026, by ranges: what was said on average, what happened, and how many times it was said (`/transparency`). */
+/** «Quién gana» in the 90 days to 31-Dec-2026, by ranges: what was said on average, what happened, and how many times it was said (Historial). */
 export interface SaidRange {
   low: number;
   said: number;
