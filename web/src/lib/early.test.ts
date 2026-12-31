@@ -1,5 +1,9 @@
 // UX-609: what a page shows is asked for by the page itself, with the same addresses its app would ask for, and taken once.
 import { afterEach, describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { frameOf, type Reader } from "@/components/layout/gate";
+import { Splash } from "@/components/layout/Splash";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import { fetchDay } from "@/product/matches/query";
@@ -13,7 +17,7 @@ import { playerNextApi } from "@/product/teams/playerNext";
 import { ALL_LIMIT } from "@/product/teams/playerSheet";
 import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
 import { forgetEarly, opensFor, READER_KEY, takeEarly } from "./early";
-import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED } from "./earlyScript";
+import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED, NOT_FRAMED } from "./earlyScript";
 import { firstInHead } from "./firstInHead";
 
 const ORIGIN = "https://predigolai.com";
@@ -26,13 +30,27 @@ type Asked = { at: number; asked: Record<string, Promise<Response | null>> };
 /** Runs the script of the head at this address and gives back what it asked for, without the API's own prefix. */
 function run(
   address: string,
-  { reader = true, shadow = false, window = {} as { __early?: Asked } } = {},
+  {
+    reader = true,
+    shadow = false,
+    window = {} as { __early?: Asked },
+    html = new Map<string, string>(),
+  } = {},
 ): string[] {
   const asked: string[] = [];
   const store = (value: string | null) => ({ getItem: () => value });
   const url = new URL(address, ORIGIN);
-  new Function("window", "location", "localStorage", "sessionStorage", "fetch", EARLY_SCRIPT)(
+  new Function(
+    "window",
+    "document",
+    "location",
+    "localStorage",
+    "sessionStorage",
+    "fetch",
+    EARLY_SCRIPT,
+  )(
     window,
+    { documentElement: { setAttribute: (name: string, value: string) => html.set(name, value) } },
     { origin: ORIGIN, pathname: url.pathname, search: url.search },
     store(reader ? "1" : null),
     store(shadow ? "1" : null),
@@ -107,6 +125,49 @@ describe("what the head of a page asks for", () => {
     for (const [address] of FIRST_ASKED)
       expect(address.source.startsWith("^") && address.source.includes("$")).toBe(true);
     expect(run("/matches").filter((x) => x.startsWith("/matches?"))).toHaveLength(1);
+  });
+});
+
+describe("the product's bars while the app comes (UX-616)", () => {
+  const framed = (address: string, how: { reader?: boolean; shadow?: boolean } = {}) => {
+    const html = new Map<string, string>();
+    run(address, { ...how, html });
+    return html.has("data-frame");
+  };
+
+  test("for whoever has been in, at every address of the product, whether or not it asks for something ahead", () => {
+    for (const address of ["/home", "/matches/7?tab=analysis", "/profile/privacy", "/legal/terms"])
+      expect(framed(address)).toBe(true);
+    expect(framed("/home", { reader: false })).toBe(false);
+  });
+
+  test("never where the page is drawn without them: the list is the gate's own", () => {
+    const signedIn: Reader = {
+      status: "signed-in",
+      consentsDue: false,
+      welcomeDue: false,
+      limited: false,
+      noPrices: false,
+      console: true,
+    };
+    for (const address of NOT_FRAMED) {
+      expect(framed(address)).toBe(false);
+      expect(frameOf(signedIn, address)).not.toBe("product");
+    }
+    expect(framed("/admin/overview")).toBe(false);
+    expect(framed("/reset-password?token=x")).toBe(false);
+    // one that only begins like another is not it
+    expect(framed("/welcomes")).toBe(true);
+    for (const address of ["/home", "/news", "/players/7", "/polla/i/abc", "/legal/privacy"])
+      expect(frameOf(signedIn, address)).toBe("product");
+  });
+
+  test("the server draws both and says which with one attribute; the frame is not read out", () => {
+    const page = renderToStaticMarkup(createElement(Splash));
+    expect(page).toContain('data-testid="first-frame" class="hidden in-data-frame:block"');
+    expect(page).toMatch(/aria-hidden="true"[^>]*data-testid="first-frame"/);
+    expect(page).toContain("in-data-frame:hidden");
+    expect(page).not.toMatch(/<(a|button)\b/);
   });
 });
 
@@ -260,7 +321,10 @@ describe("the app takes them", () => {
 
   test("it keeps one word of whoever reads here, and no more", () => {
     expect(READER_KEY).toBe("predigol.reader");
-    expect(EARLY_SCRIPT).not.toMatch(/cookie|email|password/);
+    // its list of addresses names two pages of an account; the script itself, nothing of anybody's
+    expect(EARLY_SCRIPT.replace(JSON.stringify(NOT_FRAMED), "")).not.toMatch(
+      /cookie|email|password/,
+    );
   });
 });
 
