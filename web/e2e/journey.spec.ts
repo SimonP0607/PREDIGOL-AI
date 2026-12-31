@@ -231,8 +231,16 @@ async function dayOnHome(page: Page): Promise<string> {
       : reason.reason === "no_matches"
         ? "noMatches"
         : "none";
-  await expect(hero).toHaveAttribute("data-state", state);
-  await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  // it opens with a match, when one has its forecast, and that there are no picks is its last line (UX-618)
+  if ((await hero.getAttribute("data-state")) === "match") {
+    await expect(hero.getByTestId("home-hero-link")).toHaveText(t.home.hero.match.see);
+    await expect(hero.getByTestId("home-hero-picks")).toContainText(
+      state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
+    );
+  } else {
+    await expect(hero).toHaveAttribute("data-state", state);
+    await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  }
   await expect(page.getByTestId("daily-set")).toHaveCount(0);
   expect(await hero.innerText(), "a day without picks promises no «valor»").not.toMatch(
     /\bvalor\b/i,

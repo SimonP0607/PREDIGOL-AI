@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Home",
-      "body": "Today: the day's picks, or why there are none, and then your matches."
+      "body": "Today: the day's picks or, if there are none, a match with its forecast. Then, your matches."
     },
     "matches": {
       "title": "Matches",
@@ -64,8 +64,8 @@
   },
   "home": {
     "day": {
-      "title": "The day in PrediGol",
-      "body": "How many picks we recommend today. If there are none, we tell you why."
+      "title": "First thing today",
+      "body": "On days with picks, they are here. On the others, a match with its forecast and, under it, why there are no picks."
     },
     "today": {
       "title": "The matches",

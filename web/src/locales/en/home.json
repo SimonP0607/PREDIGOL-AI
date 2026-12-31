@@ -158,7 +158,15 @@
     "noMatchesBody": "None of the leagues we follow has a match.",
     "seePicks": "See the picks",
     "why": "See why",
-    "seeMatches": "See the matches"
+    "seeMatches": "See the matches",
+    "match": {
+      "today": "Today's match",
+      "tomorrow": "Tomorrow's match",
+      "forecast": "PrediGol's forecast",
+      "often": "Of every 100 forecasts like this one, {n} come true.",
+      "see": "See the match",
+      "all": "More forecasts"
+    }
   },
   "idleTeams_one": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
   "idleTeams_other": "{teams} have no matches in the leagues we follow. They will appear here when they do.",

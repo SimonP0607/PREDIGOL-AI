@@ -103,7 +103,7 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
       ["today", "home-today", "home-upcoming"],
       ["results", "home-results"],
     ],
-    { coveredBy: "general", version: 2 },
+    { coveredBy: "general", version: 3 },
   ),
   matches: built(
     "matches",

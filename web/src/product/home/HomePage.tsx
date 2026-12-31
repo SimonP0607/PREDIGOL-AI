@@ -2,7 +2,8 @@
  * Inicio (plan UX, A9 and A10; section 24; closing plan 3.2; UX-506): «qué hay hoy para mí» in five seconds. One page for everyone, where each
  * thing is said once and what is the reader's goes before the rest. On a phone and a tablet, top to bottom:
  *
- *   1  El día en PrediGol       the day's picks - or, in one sentence, why there are none - with their cards under it
+ *   1  El día en PrediGol       the day's picks, with their cards under it; without any, the day's match with its forecast, and in one line
+ *                               that there are none and why (UX-618)
  *   2  Tus partidos             only once the reader follows a league or a team: today's, live first, or what comes next; without
  *                               favourites, one line that asks for their teams (it can be closed)
  *   3  Tus jugadores            the ones they follow: starter, bench, left out, missing or doubtful
@@ -39,6 +40,8 @@ import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { useGuideScreen } from "@/product/guides/context";
 import { useNow } from "@/product/live/useNow";
 import { HomeHeader } from "./HomeHeader";
+import { dayMatch } from "./dayMatch";
+import { DayMatchHero } from "./DayMatchHero";
 import { heroFacts, HomeHero } from "./HomeHero";
 import { linesOf } from "./HomeStakes";
 import { inPlayNow, LiveBlock } from "./LiveBlock";
@@ -142,9 +145,15 @@ export function HomePage() {
   // The general news are the suggested matches' whatever the reader follows: with favourites they are a second request (the first is the
   // reader's own); without, the one request is already the general one.
   const general = useQuery({ ...live.todayNewsGeneral, ...ON_RETURN, enabled: layers.mine });
-  const mine = layers.mine && day ? myMatches(day, getTimeZone(), now) : null;
+  const atStake = home.data?.data?.at_stake?.data ?? [];
+  const hero = heroFacts(board.data?.data, day?.no_pick.data);
+  // a day without picks opens with a match (UX-618), also in «solo fútbol», which knows of none; the owner's evaluation keeps its card
+  const bare = noPrices || (hero !== null && hero.state !== "picks" && !hero.evaluation);
+  const opening = bare ? dayMatch(atStake, day, getTimeZone(), now) : null;
+  const said = opening?.match.fixture_id ?? null;
+  const mine = layers.mine && day ? myMatches(day, getTimeZone(), now, said) : null;
   const shown = mine ? idsOf(mine) : NONE;
-  const next = upcoming(home.data?.data?.at_stake?.data ?? [], day, shown, now);
+  const next = upcoming(atStake, day, said === null ? shown : new Set([...shown, said]), now);
   // why a match in play is worth a look: a row of «Tus partidos» says it, as it is left out of «En vivo ahora»
   const lines = new Map(
     (home.data?.data?.relevant?.data ?? []).flatMap((x) => {
@@ -190,12 +199,12 @@ export function HomePage() {
       </div>
     );
   }
-  const hero = heroFacts(board.data?.data, day?.no_pick.data);
-  // a day without picks is explained by /today: until it answers, or fails, there is nothing to say yet
-  const heroWaits = board.isPending || (hero?.state === "unknown" && today.isPending);
+  // a day without picks is told by /today and its match chosen with /home: until both answer, or fail, there is nothing to say yet
+  const heroWaits = (!noPrices && board.isPending) || (bare && (today.isPending || home.isPending));
   // while the day's matches are not known - still being read, or not read at all - it is said where they would be: in «Tus partidos» for a
   // reader who follows something, in «Próximos partidos» for the rest
-  const showMine = layers.mine || (layers.forYou && !day);
+  const onlyOpening = said !== null && mine !== null && mine.today.length + mine.next.length === 0;
+  const showMine = (layers.mine && !onlyOpening) || (layers.forYou && !day);
   // what a forecast is, once on the page: under the last list that has one («solo fútbol» or a pause: it speaks of picks)
   const noteIn = noPrices
     ? null
@@ -203,7 +212,9 @@ export function HomePage() {
       ? "next"
       : mine?.today.some((m) => m.forecast)
         ? "mine"
-        : null;
+        : opening
+          ? "opening"
+          : null;
   return (
     <div className="space-y-6 sm:space-y-8" data-testid="home-page">
       {header}
@@ -213,11 +224,14 @@ export function HomePage() {
         <div className="flex flex-col gap-8 sm:gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-8">
           <div ref={tellsItsHeight} className={COLUMN} data-testid="home-main">
             <div className="order-1 min-w-0 space-y-4 empty:hidden">
-              {noPrices ? null : heroWaits ? (
-                <LoadingBlock className="h-40 rounded-feature" />
-              ) : hero ? (
+              {heroWaits ? (
+                <LoadingBlock className="h-96 rounded-feature @2xl:h-72" />
+              ) : opening ? (
+                <DayMatchHero of={opening} noPick={day?.no_pick.data ?? null} picks={!noPrices} />
+              ) : hero && !noPrices ? (
                 <HomeHero facts={hero} />
               ) : null}
+              {noteIn === "opening" ? <ForecastNote /> : null}
               <DailySetBlock
                 query={board}
                 variant="home"
