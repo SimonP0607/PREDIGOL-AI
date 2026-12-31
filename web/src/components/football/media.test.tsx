@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CompetitionLogo, CountryFlag, PlayerPhoto, TeamLogo } from "./Logos";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { lightFlag, mediaPath } from "./media";
+import { lightFlag, listed, mediaPath } from "./media";
 
 const FROM = "https://media.api-sports.io";
 
@@ -97,11 +97,35 @@ describe("what the page asks for", () => {
     const photo = <PlayerPhoto src={`${FROM}/football/players/1100.png`} name="E. Haaland" />;
     const flag = <CountryFlag src={`${FROM}/flags/gb-eng.svg`} name="England" />;
     expect([team, badge, photo, flag].map((x) => src(renderToStaticMarkup(x)))).toEqual([
-      "/media/football/teams/16.png",
-      "/media/football/leagues/39.png",
+      "/media/football/teams/16.s.png",
+      "/media/football/leagues/39.s.png",
       "/media/football/players/1100.png",
       "/flags-1/gb-eng.png",
     ]);
+  });
+
+  // UX-611: the small one up to 24 points, the whole one from there on
+  test("a list takes the small crest; a card and a header, the whole one", () => {
+    const at = (size: number) => [
+      src(
+        renderToStaticMarkup(
+          <TeamLogo src={`${FROM}/football/teams/16.png`} name="A" size={size} />,
+        ),
+      ),
+      src(
+        renderToStaticMarkup(
+          <CompetitionLogo src={`${FROM}/football/leagues/39.png`} name="B" size={size} />,
+        ),
+      ),
+    ];
+    for (const size of [12, 18, 24])
+      expect(at(size)).toEqual([
+        "/media/football/teams/16.s.png",
+        "/media/football/leagues/39.s.png",
+      ]);
+    for (const size of [26, 44, 64])
+      expect(at(size)).toEqual(["/media/football/teams/16.png", "/media/football/leagues/39.png"]);
+    expect(listed(18)?.("/media/football/players/7.png")).toBe("/media/football/players/7.png");
   });
 
   test("an address that is none of the five draws the initials, and no flag", () => {

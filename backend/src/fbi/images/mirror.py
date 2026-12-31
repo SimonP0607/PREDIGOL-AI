@@ -14,7 +14,9 @@ import contextlib
 import hashlib
 import os
 import shutil
+import struct
 import time
+import zlib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -24,8 +26,9 @@ import httpx
 import psycopg
 
 from fbi.images import picture
-from fbi.images.address import FLAGS, KINDS, Address, parse
+from fbi.images.address import FLAGS, KINDS, LISTED, SMALL, Address, parse, small_of
 from fbi.images.book import DAY, Book, Due
+from fbi.images.small import small
 
 SWITCH: Final = "FBI_IMAGE_MIRROR"
 FOLDER: Final = "FBI_MEDIA_DIR"
@@ -44,6 +47,9 @@ GONE_AFTER: Final = 5
 """How many times in a row the provider must say that a picture we have is no longer there before it leaves the pages: about a day and a half (``book.FIRST_WAIT``)."""
 FREE: Final = 15 * 1024**3
 """Nothing is written with less than this free: the database is on the same disk."""
+SHRINKING: Final = 120.0
+"""How long a pass gives at most to the small ones that are missing (``fbi.images.small``): 22 ms each. All the crests there were when they came to be take a few passes, and
+from then on each one is written with its crest."""
 HEADERS: Final = {"User-Agent": "PrediGol", "Accept": "image/png, image/jpeg, image/svg+xml", "Accept-Encoding": "identity"}
 """As they are, and not packed: a picture is already, and what is counted while it comes (``picture.MAX_BYTES``) is what there is."""
 
@@ -87,6 +93,8 @@ class Report:
     new: int = 0
     left: int = 0
     left_shown: int = 0
+    small: int = 0
+    left_small: int = 0
     seconds: float = 0.0
     error: str | None = None
     resting: bool = False
@@ -116,7 +124,8 @@ class Shelf:
             left.unlink()
 
     def names(self) -> set[str]:
-        return {f"{_folder(kind)}/{entry.name}" for kind in KINDS for entry in os.scandir(self.files / _folder(kind))}
+        """What came from the provider; the small ones are ours, and the book knows nothing of them."""
+        return {f"{_folder(kind)}/{entry.name}" for kind in KINDS for entry in os.scandir(self.files / _folder(kind)) if not entry.name.endswith(SMALL)}
 
     def put(self, a: Address, what: picture.Picture, before: str | None) -> str:
         name = f"{_folder(a.kind)}/{a.key}.{what.extension}"
@@ -126,11 +135,35 @@ class Shelf:
         new.replace(self.files / name)
         if before and before != name:  # it was a JPEG and now it is a PNG, say
             self.take_off([before])
+        self.shrink(name)
         return name
+
+    def shrink(self, name: str) -> None:
+        """Writes the small one beside a crest. Where there is nothing to gain it is the same picture, so that no pass tries again."""
+        beside = small_of(name)
+        if beside is None:
+            return
+        body = (self.files / name).read_bytes()
+        with contextlib.suppress(picture.RefusedError, zlib.error, struct.error, IndexError):  # one that is not whole any more goes on as it is
+            body = small(body) or body
+        new = self._new / "small"
+        new.write_bytes(body)
+        new.chmod(0o644)
+        new.replace(self.files / beside)
+
+    def without_small(self) -> list[str]:
+        """The crests that have no small one beside them."""
+        out = []
+        for kind in LISTED:
+            there = {f"{_folder(kind)}/{entry.name}" for entry in os.scandir(self.files / _folder(kind))}
+            out += sorted(name for name in there if not name.endswith(SMALL) and (beside := small_of(name)) and beside not in there)
+        return out
 
     def take_off(self, names: Iterable[str]) -> None:
         for name in names:
             (self.files / name).unlink(missing_ok=True)
+            if beside := small_of(name):
+                (self.files / beside).unlink(missing_ok=True)
 
 
 def _folder(kind: str) -> str:
@@ -202,9 +235,12 @@ def run(root: Path, wants: Iterable[tuple[int, Iterable[Address]]], *, client: h
         for turn, addresses in wants:
             report.new += book.want(turn, addresses)
         book.lost(shelf.names())
+        roomy = shutil.disk_usage(root).free >= FREE
+        if roomy:
+            report.small, report.left_small = _shrink(shelf, min(started + max_seconds, clock() + SHRINKING), clock)
         if book.rest_until() > clock():
             report.resting = True
-        elif shutil.disk_usage(root).free < FREE:
+        elif not roomy:
             report.error = "queda poco disco: no se guarda nada más"
         else:
             _ask_for(asks, book, shelf, report, started + max_seconds, per_second, clock, sleep)
@@ -218,6 +254,18 @@ def run(root: Path, wants: Iterable[tuple[int, Iterable[Address]]], *, client: h
             asks.close()
     report.seconds = round(clock() - started, 1)
     return report
+
+
+def _shrink(shelf: Shelf, until: float, clock: Callable[[], float]) -> tuple[int, int]:
+    """The small ones that are missing: how many were written and how many are left for the next pass."""
+    names = shelf.without_small()
+    done = 0
+    for name in names:
+        if clock() >= until:
+            break
+        shelf.shrink(name)
+        done += 1
+    return done, len(names) - done
 
 
 def _ask_for(client: httpx.Client, book: Book, shelf: Shelf, report: Report, until: float, per_second: float, clock: Callable[[], float], sleep: Callable[[float], None]) -> None:

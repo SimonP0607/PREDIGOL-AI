@@ -13,6 +13,10 @@ HOST: Final = "media.api-sports.io"
 FLAGS: Final = "flags"
 KINDS: Final = ("teams", "leagues", "players", "coachs", FLAGS)
 """As the provider writes them, `coachs` too."""
+LISTED: Final = ("leagues", "teams")
+"""What a list draws small, next to a name: each has beside it the same picture at that size (``fbi.images.small``), a file of ours that the provider does not have."""
+SMALL: Final = ".s.png"
+"""How the name of the small one ends: ``football/teams/33.s.png``."""
 
 _PATH: Final = re.compile(r"football/(teams|leagues|players|coachs)/([1-9][0-9]{0,8})\.png|flags/([a-z]{2}(?:-[a-z]{2,3})?)\.svg")
 
@@ -30,6 +34,12 @@ class Address:
     @property
     def source(self) -> str:
         return f"https://{HOST}/{self.path}"
+
+
+def small_of(name: str) -> str | None:
+    """The name of the small one of a crest, or None for what has none: a photo, a flag, and a crest that came as a JPEG."""
+    folder, _, file = name.rpartition("/")
+    return f"{folder}/{file.removesuffix('.png')}{SMALL}" if folder.removeprefix("football/") in LISTED and file.endswith(".png") else None
 
 
 def of_path(path: str) -> Address | None:

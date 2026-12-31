@@ -163,6 +163,29 @@
 				}
 			}
 		}
+		# The crest of a club or of a competition at the size of a list (UX-611): a file of ours beside the other one, a tenth of its weight. Until the worker has
+		# written it the whole one goes in its place, remembered for an hour and not for a week.
+		@listed {
+			method GET HEAD
+			path_regexp listed ^/media/(football/(?:teams|leagues)/[1-9][0-9]{0,8})\.s\.png$
+		}
+		log_skip @listed
+		handle @listed {
+			rewrite * /{re.listed.1}.s.png
+			reverse_proxy media:8080 {
+				import a_picture
+				@not_yet status 404
+				handle_response @not_yet {
+					rewrite * /{re.listed.1}.png
+					reverse_proxy media:8080 {
+						@nowhere status 404
+						handle_response @nowhere {
+							respond 404
+						}
+					}
+				}
+			}
+		}
 		respond 404
 	}
 

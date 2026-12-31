@@ -379,8 +379,8 @@ describe("the parts", async () => {
     expect(html).toContain('data-has-logo="false"');
     const withCrests = { ...e, match: { ...e.match, ...crests } };
     const drawn = await wrap(<LeadCard entry={withCrests} now={NOW} />);
-    expect(drawn).toContain('src="/media/football/teams/1.png"');
-    expect(drawn).toContain('src="/media/football/teams/2.png"');
+    expect(drawn).toContain('src="/media/football/teams/1.s.png"');
+    expect(drawn).toContain('src="/media/football/teams/2.s.png"');
   });
 
   test("a line has the crest of the team it is about, never borrowed from the other", async () => {

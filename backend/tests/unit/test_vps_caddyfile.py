@@ -396,7 +396,7 @@ def test_a_request_waits_for_the_container_a_release_puts_in_place_and_the_healt
     waits = [(proxy["upstreams"][0]["dial"], proxy.get("load_balancing")) for proxy in proxies]
     patient = {"try_duration": 45_000_000_000, "try_interval": 250_000_000}
     # a picture is not waited for: the page has its initials
-    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3, *[("media:8080", None)] * 3], key=str)
+    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3, *[("media:8080", None)] * 5], key=str)
     health = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/health"])
     assert [node.get("load_balancing") for node in _walk(health) if node.get("handler") == "reverse_proxy"] == [None]
 
@@ -434,6 +434,26 @@ def test_the_front_door_and_the_worker_know_the_same_five_forms_of_an_image() ->
     assert re.fullmatch(said[1], "/media/flags/es.png") and not of_path("flags/es.png")
 
 
+def test_the_front_door_and_the_worker_know_the_same_small_crests() -> None:
+    """UX-611: a club's and a competition's, at the size of a list. The provider has none of them, so none is ever asked for."""
+    from fbi.images.address import KINDS, LISTED, Address, of_path, small_of
+
+    block = _block(_code(), r"handle /media/\*")
+    listed, image = (re.search(rf"path_regexp {name} (\S+)$", block, flags=re.M) for name in ("listed", "image"))
+    assert listed and image
+    for kind in KINDS:
+        path = Address(kind, "es" if kind == "flags" else "33").path
+        assert not re.fullmatch(listed[1], f"/media/{path}"), "the whole one has its own rule"
+        beside = small_of(path)
+        assert (beside is not None) == (kind in LISTED), kind
+        if beside:
+            assert re.fullmatch(listed[1], f"/media/{beside}") and not re.fullmatch(image[1], f"/media/{beside}"), "one rule each"
+            assert of_path(beside) is None, "the provider has none of these"
+    for path in ("football/players/7.s.png", "football/coachs/7.s.png", "flags/es.s.png", "football/teams/0.s.png", "football/teams/1234567890.s.png", "football/teams/33.s.jpg",
+                 "football/teams/33.s.s.png", "football/teams/33.s.png/..", "football/teams/../../book.s.png"):  # fmt: skip
+        assert not re.fullmatch(listed[1], f"/media/{path}"), path
+
+
 def test_a_picture_runs_nothing_and_no_other_site_shows_it() -> None:
     headers = _block(_block(_code(), r"handle /media/\*"), r"header")
     assert "Content-Security-Policy \"default-src 'none'; style-src 'unsafe-inline'; sandbox\"" in headers
@@ -446,15 +466,23 @@ def test_caddy_serves_the_images_and_nothing_else_of_their_path(tmp_path: Path) 
     route = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/media/*"])
     steps = route["handle"][0]["routes"]
     kinds = [handler["handler"] for step in steps for handler in step["handle"]]
-    assert kinds == ["vars", "headers", "headers", "subroute", "static_response"], kinds
-    quiet, pictures = steps[0], next(step for step in steps if step["handle"][0]["handler"] == "subroute")
-    assert quiet["handle"][0] == {"handler": "vars", "log_skip": True} and quiet["match"] == pictures["match"]
-    assert set(pictures["match"][0]) == {"method", "path_regexp"} and pictures["match"][0]["method"] == ["GET", "HEAD"]
+    assert kinds == ["vars", "vars", "headers", "headers", "subroute", "subroute", "static_response"], kinds
+    quiet, both = steps[:2], [step for step in steps if step["handle"][0]["handler"] == "subroute"]
+    pictures, listed = sorted(both, key=lambda step: step["match"][0]["path_regexp"]["name"])
+    assert all(step["handle"][0] == {"handler": "vars", "log_skip": True} for step in quiet)
+    assert sorted((step["match"] for step in quiet), key=str) == sorted((step["match"] for step in both), key=str)
+    for step in both:
+        assert set(step["match"][0]) == {"method", "path_regexp"} and step["match"][0]["method"] == ["GET", "HEAD"]
     assert "match" not in steps[-1] and steps[-1]["handle"] == [{"handler": "static_response", "status_code": 404}]
     asked = [node for node in _walk(pictures) if node.get("handler") == "rewrite"]
     assert sorted(node["uri"] for node in asked) == ["/{http.regexp.image.1}.jpg", "/{http.regexp.image.1}.webp", "/{http.regexp.image.1}{http.regexp.image.2}"]
     kept = [node["headers"]["response"]["set"]["Cache-Control"] for node in _walk(pictures) if node.get("handler") == "reverse_proxy"]
     assert kept == [["public, max-age=604800, stale-while-revalidate=2592000"]] * 3
+    # the small crests (UX-611): the one of the lists and, until the worker writes it, the whole one, which nobody keeps for a week in its place
+    asked = [node for node in _walk(listed) if node.get("handler") == "rewrite"]
+    assert sorted(node["uri"] for node in asked) == ["/{http.regexp.listed.1}.png", "/{http.regexp.listed.1}.s.png"]
+    first, instead = [node for node in _walk(listed) if node.get("handler") == "reverse_proxy"]
+    assert first["headers"]["response"]["set"]["Cache-Control"] == ["public, max-age=604800, stale-while-revalidate=2592000"] and "headers" not in instead
     default = next(node["response"] for node in _walk(steps) if node.get("handler") == "headers" and node["response"].get("require"))
     assert default["set"] == {"Cache-Control": ["public, max-age=3600"]}, "a picture that is not there is asked for again in an hour"
 
