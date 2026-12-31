@@ -14,7 +14,8 @@ A group is an OBSERVATION when over the last four weeks it is further from its w
 three points or more. An observation is looked at ONCE MORE, by itself, in the matches that came after the ones that showed it and when there are as many: away on the same side, it
 ``se_repite``; otherwise ``no_se_repite`` and it is closed. Out of one day, or one week, nothing comes out but an observation, and out of the accounts nothing else: a hypothesis is
 written with its test, by a person, before looking at more data. What a study found (``fbi.research.learned``), what a test of the plan answered and what the alarm withdrew come with
-the rung they have; and one test is made here, when its matches are there: which facts of the reading say something the page's figure does not (``facts``).
+the rung they have; and two tests are made here, each when its matches are there: which facts of the reading say something the page's figure does not (``facts``), and whether both
+teams to score is still said with too much confidence (``both``).
 
 A conclusion is told once at each rung. When there are more than five, the ones further up go first and the rest wait for the next Monday (``held_back``): none is lost.
 
@@ -29,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Final
 
-from fbi.api.services.aftermath import facts, learning_say, lines, seal, surprise
+from fbi.api.services.aftermath import both, facts, learning_say, lines, seal, surprise
 from fbi.intel import calibration_watch as cw
 from fbi.research.learned import Study
 
@@ -204,6 +205,15 @@ def of_facts(look: Mapping[str, Any] | None) -> list[dict[str, Any]]:
              "figures": {"matches": look["matches"], "look": look["look"]}}]
 
 
+def of_both(look: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """What the look at both teams to score answered: a correction that passed waits for the owner's yes, and anything else is what a test answered."""
+    if look is None:
+        return []
+    (es, en), (sample_es, sample_en), (next_es, next_en) = learning_say.both(look), learning_say.sample(look["matches"]), learning_say.after_both(look)
+    return [{"key": f"ambos:{look['look']}", "rung": "su_si" if look["answer"] == "se_propone" else "prueba", "es": es, "en": en, "sample_es": sample_es, "sample_en": sample_en,
+             "next_es": next_es, "next_en": next_en, "figures": {"matches": look["matches"], "look": look["look"], "answer": look["answer"]}}]
+
+
 @dataclass(frozen=True, slots=True)
 class Given:
     """Everything a report is made of."""
@@ -254,8 +264,8 @@ def report(g: Given) -> dict[str, Any]:
     """The report of a Monday, whole."""
     waiting, closed = standing(g.earlier, g.until)
     told_before = {(c["key"], c["rung"]) for r in g.earlier for c in r["conclusions"]}
-    look, groups = facts.look(g.accounts, g.earlier), looked(g.accounts, until=g.until)
-    everything = [*(g.earlier[-1]["held_back"] if g.earlier else ()), *(of_study(s) for s in g.studies), *(c for v in g.verdicts if (c := of_verdict(v)) is not None), *(of_withdrawal(r) for r in g.withdrawals), *of_facts(look),
+    look, scored, groups = facts.look(g.accounts, g.earlier), both.look(g.accounts, g.earlier), looked(g.accounts, until=g.until)
+    everything = [*(g.earlier[-1]["held_back"] if g.earlier else ()), *(of_study(s) for s in g.studies), *(c for v in g.verdicts if (c := of_verdict(v)) is not None), *(of_withdrawal(r) for r in g.withdrawals), *of_facts(look), *of_both(scored),
                   *again(g.accounts, waiting, until=g.until, names=g.names), *observations(groups, until=g.until, closed=closed, names=g.names)]
     once = {(c["key"], c["rung"]): c for c in reversed(everything)}
     new = [c for k, c in once.items() if c["rung"] in ("se_repite", "no_se_repite", "observacion") or k not in told_before]
@@ -266,7 +276,7 @@ def report(g: Given) -> dict[str, Any]:
     seen_again = {c["key"] for c in new if c["rung"] in ("se_repite", "no_se_repite")}
     return {"week": g.week.isoformat(), "accounts": {"matches": len(week), "with_figures": len(blocks), "unexpected": sum(1 for b in blocks if b["unexpected"]), "usual": round(USUAL_UNEXPECTED, 4)},
             "conclusions": new[:MOST], "held_back": rest, "waiting": sorted(o.key for o in waiting if o.key not in seen_again), "questions": surprise.count(blocks), "not_expected": not_expected(week), "figures": figures(groups, g.names),
-            "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look}
+            "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look, "both": scored}
 
 
-__all__ = ["LEAST", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]
+__all__ = ["LEAST", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]

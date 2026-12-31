@@ -20,7 +20,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from fbi.api.services.aftermath import account, facts, learning, seal
+from fbi.api.services.aftermath import account, both, facts, learning, seal
 from fbi.core.calendar import day_start, local_day
 from fbi.intel import calibration_watch
 from fbi.research import cycle_state, exp_protocol, learned
@@ -116,7 +116,7 @@ def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.G
     until, began = ends(week), day_start(BEGAN)
     earlier = [r["content"] for r in _rows(conn, EARLIER_SQL, {"version": learning.VERSION}) if r["week"] < week]
     waiting, _ = learning.standing(earlier, until)
-    asking = facts.looked(earlier)[0] < len(facts.LOOKS)  # while the facts of the reading are being asked about, every match counts
+    asking = facts.looked(earlier)[0] < len(facts.LOOKS) or not both.looked(earlier)[1]  # while a test of its own is being asked, every match counts
     since = began if asking else max(began, min([until - learning.WINDOW, *(o.until for o in waiting)]))
     held = accounts(conn, since, until)
     titles = {key: p.title for key, p in exp_protocol.EXPERIMENTS.items()}
