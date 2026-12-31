@@ -201,7 +201,8 @@ def usual_of(conn: psycopg.Connection[Any], teams: Collection[int], at: datetime
 def filed_twice(conn: psycopg.Connection[Any], sheets: Mapping[str, Mapping[int, bool]], names: Mapping[str, Mapping[int, str]], home: Usual | None,
                 away: Usual | None) -> dict[str, dict[int, int]]:
     """Of the two sheets of a match, the men whose team has them under another number in the figures of its matches (IA-680): side of the sheet - his number on it, his number
-    there. A man told by his number alone was missing from a match he starts, and his part of the shots of his side with him."""
+    there. It is asked for what each starter does (``starters_job``), where it was measured to say more. The counts of a side with who is missing still tell a man by his number:
+    in the 210 matches of November and December 2026 with one of them, joining his two numbers was no better."""
     mine, theirs = sheets.get("home"), sheets.get("away")
     if home is None or away is None or not mine or not theirs:
         return {}
@@ -332,8 +333,7 @@ def model_of(spec: family.Spec, basis: Basis | None) -> str:
 
 def spec_of(spec: family.Spec, basis: Basis | None, effects: Measured) -> str:
     """What a version is named after: the count's own spec, the way of knowing who plays and the measurements its numbers come from."""
-    return f"{spec.spec},match={effects.cross.digest}" + ("" if basis is None else f",squad={basis}:{effects.squad.digest}") + (
-        f",men={two_numbers.RULE}" if basis == "sheet" else "")
+    return f"{spec.spec},match={effects.cross.digest}" + ("" if basis is None else f",squad={basis}:{effects.squad.digest}")
 
 
 def record(conn: psycopg.Connection[Any], spec: family.Spec, basis: Basis | None, effects: Measured, *, code_version: str) -> int:
@@ -346,7 +346,7 @@ def record(conn: psycopg.Connection[Any], spec: family.Spec, basis: Basis | None
     if basis is not None:
         men = effects.squad.measured["counts"][spec.key][basis]
         hyper |= {"squad_version": squad.VERSION, "basis": basis, "effect": men, "window": squad.WINDOW, "window_days": squad.WINDOW_DAYS,
-                  "min_matches": squad.MIN_MATCHES, "hold": squad.HOLD} | ({"men": two_numbers.RULE} if basis == "sheet" else {})
+                  "min_matches": squad.MIN_MATCHES, "hold": squad.HOLD}
         features += [f"own {name}" for name in men["own"]] + [f"rival {name}" for name in men["rival"]]
     return versioning.ensure_version(
         conn, model=model_of(spec, basis), description=DESCRIPTION.format(what=spec.description, how="" if basis is None else HOW[basis]),
@@ -431,7 +431,7 @@ def _state(conn: psycopg.Connection[Any], ids: Sequence[int], *, now: datetime, 
            commit: bool) -> None:
     sides = {f: (home, away) for rows in own.targets_of(conn, ids).values() for f, home, away in rows}
     stronger = strengths(conn, sides, now)
-    (sheets, names), absent = sheets_and_names(conn, ids, now), absent_of(conn, ids, now)
+    sheets, absent = sheets_of(conn, ids, now), absent_of(conn, ids, now)
     mine = job.stored(conn, list(ids), now, VERSION)
     stated = {f for f, _, _ in mine}
     asked = [f for f in ids if f in sides and (f in stronger or len(sheets.get(f, {})) == 2 or absent.get(f) or f in stated)]
@@ -446,9 +446,7 @@ def _state(conn: psycopg.Connection[Any], ids: Sequence[int], *, now: datetime, 
         conn.commit()
     for f in asked:
         home, away = sides[f]
-        same = filed_twice(conn, sheets.get(f, {}), names.get(f, {}), usual.get(home), usual.get(away))
-        listed = {side: squad.by_the_figures(sheet, same.get(side, {})) for side, sheet in sheets.get(f, {}).items()}
-        known = squad.squads(usual.get(home), usual.get(away), sheets=listed, absent=absent.get(f, ()))
+        known = squad.squads(usual.get(home), usual.get(away), sheets=sheets.get(f), absent=absent.get(f, ()))
         rows = {spec.key: {k: p for k, p in base[READ_FROM[spec.key]].get(f, {}).items() if k[0].startswith(f"{spec.family}_")} for spec in SPECS}
         counts: dict[str, Told] = {}
         for spec in SPECS:

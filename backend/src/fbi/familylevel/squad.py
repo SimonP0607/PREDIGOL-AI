@@ -99,11 +99,6 @@ class Missing:
 NOBODY: Final = Missing()
 
 
-def by_the_figures(sheet: Mapping[int, bool], same: Mapping[int, int]) -> dict[int, bool]:
-    """A sheet with the numbers its men have in the figures of the matches: ``same``, of the ones the source files twice, the number of the sheet -> the other."""
-    return {same.get(man, man): starts for man, starts in sheet.items()}
-
-
 def off_the_sheet(team: Usual, sheet: Mapping[int, bool]) -> Missing | None:
     """What the official sheet leaves out: ``sheet`` says of each man of the squad whether he starts. None when it is not a whole one."""
     starting = {man for man, starts in sheet.items() if starts}
@@ -219,4 +214,4 @@ def squads(home: Usual | None, away: Usual | None, *, sheets: Mapping[str, Mappi
 
 
 __all__ = ["BASES", "FEATURES", "FILE", "HOLD", "MIN_MATCHES", "MIN_MEN", "MIN_SEATED", "NOBODY", "VERSION", "WINDOW", "WINDOW_DAYS", "Basis",
-           "Effect", "Effects", "Missing", "Squads", "Usual", "by_the_figures", "crossed", "listed_out", "load", "off_the_sheet", "parse", "squads", "usual"]
+           "Effect", "Effects", "Missing", "Squads", "Usual", "crossed", "listed_out", "load", "off_the_sheet", "parse", "squads", "usual"]

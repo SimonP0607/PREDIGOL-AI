@@ -1,9 +1,9 @@
 """One man under two numbers of the source, in the figures made with the official sheet, in a real database (IA-680). The source files some men under one number in the line-ups and another
-in the figures of the matches; told by the number, one of them was missing from a match he starts - his side was said to shoot less - and his own chances were an unknown man's."""
+in the figures of the matches; told by the number, his own chances were an unknown man's. The counts of his side still tell him by the number: joining him there was measured and said no more."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -31,20 +31,21 @@ def named(db: psycopg.Connection[Any], fid: int, **other: str) -> None:
         db.execute("UPDATE core.fixture_lineup_players SET player_name = %s WHERE fixture_id = %s AND provider_player_id = %s", (name, fid, int(number)))
 
 
-def test_a_side_whose_shooter_has_another_number_on_the_sheet_is_whole(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
+def twice(db: psycopg.Connection[Any], w: World, fid: int, at: datetime) -> dict[str, dict[int, int]]:  # noqa: F811
+    sheets, names = match_job.sheets_and_names(db, [fid], at)
+    usual = match_job.usual_of(db, w.team[:2], at)
+    return match_job.filed_twice(db, sheets[fid], names[fid], usual[w.team[0]], usual[w.team[1]])
+
+
+def test_a_man_with_another_number_on_the_sheet_is_known_by_his_name(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
     catalogue(db, KEYS)
     fid, soon = counts.lived(w), counts.KICKOFF - timedelta(hours=1)
     counts.sheets(w, fid, [TWIN, *HOME[1:]], AWAY, soon - timedelta(minutes=2))
     named(db, fid, **{str(TWIN): "Somebody Else"})
-    without = counts.again(db, [fid], soon)
-    assert without.factors["shots_on_target_ft"][0] < 0.9, "somebody else plays in his place: a third of its shots is missing"
-
+    assert twice(db, w, fid, soon) == {}, "somebody else plays in his place"
     named(db, fid)
-    whole = counts.again(db, [fid], soon + timedelta(minutes=1))
-    assert whole.by_basis == {"sheet": 1} and whole.factors["shots_on_target_ft"] == pytest.approx([1.0, 1.0]), "it is him"
-    (kept,) = db.execute("SELECT DISTINCT v.hyperparameters->>'men' FROM models.model_versions v JOIN models.model_registry r ON r.id = v.model_id "
-                         "WHERE r.name = 'family-shots_on_target_ft-match-sheet'").fetchall()
-    assert kept == ("two-numbers-v1",)
+    assert twice(db, w, fid, soon) == {"home": {TWIN: STAR}}
+    assert counts.again(db, [fid], soon).factors["shots_on_target_ft"][0] < 0.9, "and the count of his side still tells him by the number"
 
 
 def test_two_men_who_were_once_on_the_same_sheet_stay_two(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
@@ -54,7 +55,7 @@ def test_two_men_who_were_once_on_the_same_sheet_stay_two(db: psycopg.Connection
     w.sheet(before, "home", "4-4-2", [STAR, TWIN], fetched=soon - timedelta(days=9))
     counts.sheets(w, fid, [TWIN, *HOME[1:]], AWAY, soon - timedelta(minutes=2))
     named(db, fid)
-    assert counts.again(db, [fid], soon).factors["shots_on_target_ft"][0] < 0.9, "they are called alike and are not the same man"
+    assert twice(db, w, fid, soon) == {}, "they are called alike and are not the same man"
 
 
 def test_the_sheets_filed_under_the_other_side_are_read_with_their_own_teams(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
@@ -62,9 +63,9 @@ def test_the_sheets_filed_under_the_other_side_are_read_with_their_own_teams(db:
     fid, soon = counts.lived(w), counts.KICKOFF - timedelta(hours=1)
     counts.sheets(w, fid, AWAY, [TWIN, *HOME[1:]], soon - timedelta(minutes=2))
     named(db, fid)
+    assert twice(db, w, fid, soon) == {"away": {TWIN: STAR}}
     sheets, names = match_job.sheets_and_names(db, [fid], soon)
     usual = match_job.usual_of(db, w.team[:2], soon)
-    assert match_job.filed_twice(db, sheets[fid], names[fid], usual[w.team[0]], usual[w.team[1]]) == {"away": {TWIN: STAR}}
     assert match_job.filed_twice(db, sheets[fid], names[fid], usual[w.team[0]], None) == {}, "a team nobody knows"
 
 

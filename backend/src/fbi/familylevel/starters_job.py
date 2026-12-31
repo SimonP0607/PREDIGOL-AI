@@ -39,6 +39,7 @@ from fbi.familylevel import level as family_level
 from fbi.familylevel.level import block_start
 from fbi.familylevel.starters import Known, Line, Past, Said
 from fbi.forecasting.match_forecast import fit_fixtures
+from fbi.people import two_numbers
 
 log = structlog.get_logger(__name__)
 
@@ -270,7 +271,7 @@ def _file_week(known: Known) -> datetime:
 
 
 def _hyper(known: Known, week: datetime, *, starts: int, own_since: datetime | None) -> dict[str, Any]:
-    return {"starters_version": VERSION, "file": known.file, "week": week.isoformat(), "starts": starts, "own_since": None if own_since is None else own_since.isoformat(),
+    return {"starters_version": VERSION, "men": two_numbers.RULE, "file": known.file, "week": week.isoformat(), "starts": starts, "own_since": None if own_since is None else own_since.isoformat(),
             "half_life_days": starters.HALF_LIFE_DAYS, "history_days": starters.HISTORY_DAYS, "learn_days": starters.LEARN_DAYS,
             "league_days": starters.LEAGUE_DAYS, "league_hold": starters.LEAGUE_HOLD,
             "stats": {s: {"hold": h.hold, "phi": h.phi, "base": dict(h.base)} for s, h in known.stats.items()},
