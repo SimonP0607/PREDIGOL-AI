@@ -52,4 +52,3 @@ def test_the_switch_off_keeps_the_6_hour_rule_and_on_gives_the_seal_in_1x2_and_o
     assert {m["calibration"] for m in markets.values()} == {"CALIBRATED"} and {m["basis"] for m in markets.values()} == {"champion"}
     listed = service.result_forecasts(db, [fid], at=AT + timedelta(minutes=1))
     assert set(listed) == {fid} and listed[fid].calibration == "CALIBRATED"
-    assert service.likely_results(db, [fid], at=AT + timedelta(minutes=1))[fid][2] == "CALIBRATED"

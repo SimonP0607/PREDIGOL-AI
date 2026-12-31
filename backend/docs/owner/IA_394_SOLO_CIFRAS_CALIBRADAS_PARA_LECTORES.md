@@ -16,7 +16,7 @@
 - **Página del partido** (`GET /matches/{id}/forecast`): el lector recibe solo los mercados calibrados.
   - Si ninguno lo está, la sección responde `not_available` con el código nuevo `not_calibrated`.
   - La web, sin un texto propio para ese código, enseña «No disponible para este partido».
-- **Listas y Home** (`result_forecasts`, `likely_results`): un partido cuyo último pronóstico no está calibrado se queda sin pronóstico.
+- **Listas y Home** (`result_forecasts`): un partido cuyo último pronóstico no está calibrado se queda sin pronóstico.
   - No se recurre a uno anterior que sí lo estuviera: sería viejo.
 - **Lectura del partido, explicaciones y crónica de lectores:** leen el pronóstico tal como lo ve el lector, así que ya no reciben cifras sin calibrar.
   - Ya no sale el riesgo «sin calibrar».

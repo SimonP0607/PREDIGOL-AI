@@ -396,26 +396,8 @@ SELECT x.fixture_id, x.market_key, x.line, x.selection, x.p, x.calibration, x.kn
  WHERE x.version = %(version)s AND x.market_key = '1X2'
  ORDER BY x.fixture_id, x.id
 """
-"""The newest result forecast (1X2) of many matches at once, for a list (Home, plan UX A9; the list of matches, IA-231)."""
+"""The newest result forecast (1X2) of many matches at once, for a list (IA-231)."""
 RESULT_OUTCOMES: Final = ("Home", "Draw", "Away")
-
-
-def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None
-                   ) -> dict[int, tuple[str, Decimal, str]]:
-    """Per match, the likely outcome of the result forecast as a reader may see it: (selection, probability, calibration).
-    Nothing while readers do not see the forecast (``FBI_FORECAST_USERS=0``) and nothing for a match without one."""
-    if not fixture_ids or not users_may_see():
-        return {}
-    rows = _likely_rows(conn, fixture_ids, at or now())
-    uncalibrated = {int(r["fixture_id"]) for r in rows if r["calibration"] != CALIBRATED}  # IA-394: never the model's own number
-    out: dict[int, tuple[str, Decimal, str]] = {}
-    for r in rows:
-        fid = int(r["fixture_id"])
-        if fid in uncalibrated:
-            continue
-        if fid not in out or Decimal(r["p"]) > out[fid][1]:  # the first of two equal ones, as the match page says
-            out[fid] = (str(r["selection"]), Decimal(r["p"]), str(r["calibration"]))
-    return out
 
 
 def _likely_rows(conn: Conn, fixture_ids: list[int], at: datetime) -> list[dict[str, Any]]:
