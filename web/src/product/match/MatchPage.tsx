@@ -12,7 +12,13 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
-import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
+import { useAhead } from "@/lib/api/ahead";
+import {
+  useAuth,
+  useMatchVizSwitches,
+  useNoPrices,
+  usePreviewParam,
+} from "@/lib/auth/AuthProvider";
 import { bringAhead, lazily, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
 import { useHold } from "@/lib/useHold";
@@ -301,6 +307,13 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   });
   const named = view.data?.data.match;
   useNamedTab(named && `${named.home.name} – ${named.away.name}`);
+  // the forecast and the reading, which its first two tabs open on: asked for with the match and not after it
+  const preview = usePreviewParam();
+  useAhead(
+    fixtureId,
+    [live.matchForecast(fixtureId, preview), live.matchReading(fixtureId, preview)],
+    valid,
+  );
   const center = useQuery({
     ...live.center(fixtureId),
     enabled: valid,

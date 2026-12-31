@@ -6,6 +6,8 @@ import { fetchDay } from "@/product/matches/query";
 import { competitionApi } from "@/product/competitions/api";
 import { stories } from "@/product/news/storiesApi";
 import { clubProfileApi } from "@/product/teams/clubProfile";
+import { playerNextApi } from "@/product/teams/playerNext";
+import { ALL_LIMIT } from "@/product/teams/playerSheet";
 import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
 import { forgetEarly, READER_KEY, takeEarly } from "./early";
 import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED } from "./earlyScript";
@@ -61,6 +63,8 @@ describe("what the head of a page asks for", () => {
     ]);
     expect(run("/matches/7209762?tab=analysis")).toContain("/matches/7209762/center");
     expect(run("/teams/529")).toContain("/teams/529/profile");
+    expect(run("/players/4168")).toContain("/players/4168/matches?scope=all&limit=20");
+    expect(run("/players/4168?tab=career")).toEqual(["/auth/me", "/players/4168", ...FRAME_ASKED]);
   });
 
   test("only who is reading: nobody has signed in here, the owner looks at the evaluation, or the page is another", () => {
@@ -124,6 +128,8 @@ describe("the app takes them", () => {
       ask(live.center("7")),
       () => v1.matchAvailability("7"),
       () => v1.matchNews("7"),
+      ask(live.matchForecast("7", undefined)),
+      ask(live.matchReading("7", undefined)),
       () => v1.startedPicks(),
       () => v1.productPicks({ hours: 24 }),
       v1.noPick,
@@ -137,6 +143,9 @@ describe("the app takes them", () => {
       () => v1.team("7"),
       ask(clubProfileApi.profile("7")),
       () => v1.player("7"),
+      ask(live.playerMatches("7")),
+      ask(live.playerMatchesAll("7", ALL_LIMIT)),
+      ask(playerNextApi.profile("7")),
       () => v1.streaks("today"),
       () => v1.transparency(),
       v1.pools,
