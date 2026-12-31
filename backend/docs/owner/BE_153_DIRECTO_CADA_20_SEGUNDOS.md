@@ -67,6 +67,23 @@ Medido en el servidor con esa misma lectura: de nueve paradas de más de una dé
 segundos a 7,3. Vale para todos los trabajos del worker y también para la API, que prepara las páginas pesadas de la consola mientras alguien abre un
 partido. Está en `fbi/core/turns.py`.
 
+## Mientras se leen los partidos, el directo pasa antes (BE-164)
+
+Guardar 123 partidos, los que coinciden el 2 de enero a las 15:00 UTC, son 2.700 órdenes a la base, y en cada una el directo espera su turno. Con un solo
+trabajo calculando al lado le vuelve enseguida; con cinco, después de todos. El 31-dic-2026 a las 15:06 UTC, con cinco a la vez, leer seis partidos tardó
+1,9 segundos. A ese paso, 123 no caben en los 20 segundos que hay entre dos miradas a la lista.
+
+Ahora, mientras dura la lectura y solo entonces, los demás ceden a la décima de milésima. Medido en la nube con 123 partidos:
+
+| Al lado del directo | Antes | Ahora |
+|---|---|---|
+| Un trabajo que calcula | 8,9 s | 2,6 s |
+| Uno que lee la historia entera y otro que calcula | 15,7 s | 6,6 s |
+| Uno que lee la historia entera y tres que calculan | 41 s | 11 s |
+
+Los demás no salen perdiendo: ceden más a menudo, pero durante la cuarta parte del tiempo. En minuto y medio con dos lecturas de esas, los cuatro
+trabajos del último caso hicieron lo mismo que antes, con un 3 % de diferencia. Dejar el turno así todo el día sí les costaría: un tercio de su ritmo.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.
