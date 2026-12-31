@@ -1,4 +1,4 @@
-"""A pass that makes the account of the matches that are over (IA-672, ``fbi.api.services.aftermath_job``), in a process of its own.
+"""A pass that makes the account of the matches that are over (IA-672, ``fbi.chronicle.account_job``), in a process of its own.
 
     python -m scripts.match_account run [--max-memory-mib N]
     python -m scripts.match_account look --fixture ID         # what its account would say now; writes nothing

@@ -1,6 +1,6 @@
 # IA-672 · La cuenta del partido
 
-**Estado (31-dic-2026): escrita y probada con 140 partidos de verdad en local. Falta publicarla.** Va junto con el sello (IA-668): sin un antes guardado no hay con qué comparar. No gasta: la hace el código y ningún modelo de lenguaje juzga un partido.
+**Estado (31-dic-2026): escrita, probada con 140 partidos de verdad y fusionada.** Va junto con el sello (IA-668): sin un antes guardado no hay con qué comparar. No gasta: la hace el código y ningún modelo de lenguaje juzga un partido.
 
 ## Qué es
 
@@ -37,6 +37,19 @@ Aparte, y solo en los inesperados, van las **hipótesis**: qué se vio, y cada c
 - Sin un solo error; 8 inesperados entre los 125 que tenían cifra.
 - El West Brom 0-6 Preston del ejemplo sale igual que en el documento que usted aprobó, y añade algo que no sabíamos: un titular al que se esperaba con 86 % no estuvo ni en la lista, y nadie lo había dicho.
 - Una hoja ocupa unos 4,5 KB: menos de 1 GB al año.
+
+## Lo que corregí al leerlas
+
+El 31 de diciembre leí las 140 cuentas de corrido, como las va a leer usted, antes de que salga la muestra. Cuatro cosas estaban mal dichas (IA-676):
+
+| Qué decía | Qué pasaba | Cómo queda |
+|---|---|---|
+| «Faltó C. Taylor; en su lugar, C. Taylor», en 17 de 153 onces | El proveedor da a unos pocos jugadores un número en la alineación y otro en sus estadísticas, y se tomaban por dos hombres | Se juntan por su nombre dentro de la lista de ese partido, y sus cifras se cuentan una vez |
+| «Sí, el rival aprovechó pocas ocasiones: marcó un gol. Sus ocasiones daban para 2,3» | La regla solo miraba los tiros al arco | Compara los goles con lo que valían sus ocasiones. Un autogol se dice aparte |
+| «Ninguna baja conocida», en ligas donde nadie publica las bajas | No tener noticia de una baja no es saber que no la hubo | Sin alineación oficial y sin una baja conocida de ninguno de los dos, «no se sabe» |
+| «Apuntaban a Treasure Beach: 4 datos a su favor y 4 a favor de Humble Lion» | Decide el peso de cada dato, no cuántos son, y no se decía | «… y 4 a favor de Humble Lion, de menos peso» |
+
+Las cuentas de las primeras horas se vuelven a hacer con la versión corregida.
 
 ## Qué no hace
 

@@ -1,4 +1,4 @@
-"""The account of a match (IA-672, ``account-v1``): what was expected and what happened, once it is over. Pure.
+"""The account of a match (IA-672, ``account-v2`` since IA-676): what was expected and what happened, once it is over. Pure.
 
 WHY. The owner's 11.1 (31-dic-2026): «Quiero que cada encuentro permita comparar lo esperado con lo observado.» What a match left was spread over a dozen tables, twenty-six hours
 late, and judged the method of picks he had replaced. This is one sheet a match, made of the seal of before (``seal``) and of what was written down of it:
@@ -27,7 +27,8 @@ from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import ideas, lines, played, seal, surprise
 
-VERSION: Final = "account-v1"
+VERSION: Final = "account-v2"
+"""``v1`` took a man the provider files under two numbers for two men, and answered of a rival with more chances than goals that it had made the most of few (31-dic-2026)."""
 Stage = Literal["provisional", "firme", "corregida"]
 PROVISIONAL: Final = "provisional"
 FIRM: Final = "firme"
@@ -104,7 +105,7 @@ def account(content: Mapping[str, Any] | None, f: Finished) -> dict[str, Any]:
     expected = lines.told(content, f.outcome)
     graded = lines.grades(content, f.outcome)
     squads = [f.after.squad(side) for side in ("home", "away")]
-    m = ideas.match_of(f.happened, on_the_pitch={x for s in squads if s.known for x in s.eleven | s.on}, started={x for s in squads if s.known for x in s.eleven})
+    m = ideas.match_of(f.happened, on_the_pitch={x for s in squads if s.known for x in s.every(s.eleven | s.on)}, started={x for s in squads if s.known for x in s.every(s.eleven)})
     read = ideas.ideas(f.readings, m) if m is not None and f.readings else None
     made = _made(content, f.kickoff_at, f.attempts)
     return {

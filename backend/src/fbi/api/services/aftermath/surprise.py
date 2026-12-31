@@ -1,4 +1,4 @@
-"""What was not expected (IA-672, ``unexpected-v1``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
+"""What was not expected (IA-672, ``unexpected-v2``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
 hypotheses with how often each thing happens and how those matches ended. Pure.
 
 THE RULE, approved by the owner on 31 December 2026 and written before any account was made: a match is unexpected when something happened in it that the page gave 20 in 100 or
@@ -27,12 +27,14 @@ from fbi.api.services.aftermath import lines, seal
 from fbi.api.services.aftermath.happened import DISMISSALS, value
 from fbi.knowledge import events as ev
 
-VERSION: Final = "unexpected-v1"
+VERSION: Final = "unexpected-v2"
 AT_MOST: Final = 0.20
 EARLY: Final = 15
 """A goal against is early up to this minute."""
 FEW: Final = 3
 """Few shots on target: this many or fewer."""
+SURPLUS: Final = 0.5
+"""From here a side scored more than its chances were worth."""
 ABOVE: Final = 1.0
 """A side scores over its chances from this many goals more than its expected goals."""
 INFLATED: Final = 0.05
@@ -132,7 +134,9 @@ def _missing(m: Match, side: str) -> dict[str, Any]:
     out = [a for a in m.played["absences"] if a["side"] == side and a["level"] == "out"]
     key, sudden = ([{"id": a["id"], "name": a["name"]} for a in men] for men in ([a for a in out if a["key"]], m.played[side]["unannounced"]))
     rival = sum(1 for a in m.played["absences"] if a["side"] != side and a["level"] == "out")
-    return {"answer": _yes(bool(key or sudden)), "facts": {"side": side, "out": len(out), "key": key, "unannounced": sudden, "line_up_known": official, "rival_out": rival}}
+    told = official or bool(out) or rival > 0  # in many leagues nobody lists who is out: a match with no absence known and no line-up says nothing (IA-676)
+    return {"answer": _yes(bool(key or sudden)) if told else NOBODY_KNOWS,
+            "facts": {"side": side, "out": len(out), "key": key, "unannounced": sudden, "line_up_known": official, "rival_out": rival}}
 
 
 def _early_goal(m: Match, side: str) -> dict[str, Any]:
@@ -159,13 +163,18 @@ def _dominated(m: Match, side: str) -> dict[str, Any]:
 
 
 def _few_chances(m: Match, side: str) -> dict[str, Any]:
-    """Whether the rival scored with few shots on target."""
+    """Whether the rival scored more than it had made: half a goal more than its chances were worth, or anything more from few shots on target. Where nobody measures the chances,
+    whether it scored with few shots on target. An own goal is not a chance of its own, and is told apart (IA-676: «Sí: marcó un gol con 3 tiros al arco. Sus ocasiones daban para 2,3»)."""
     rival, result = other(side), m.happened["result"]
-    shots = value(m.happened["stats"], "on_target", rival)
-    if result is None or shots is None:
+    shots, worth = value(m.happened["stats"], "on_target", rival), value(m.happened["stats"], "xg", rival)
+    if result is None or (shots is None and worth is None):
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    goals = int(result[rival])
-    return {"answer": _yes(goals >= 1 and shots <= FEW), "facts": {"side": rival, "goals": goals, "on_target": int(shots), "xg": value(m.happened["stats"], "xg", rival)}}
+    own = sum(1 for e in m.happened["events"] or () if e["kind"] == ev.OWN_GOAL and e["side"] == rival and int(e["minute"]) <= 90)
+    goals = max(0, int(result[rival]) - own)
+    few = shots is not None and shots <= FEW
+    surplus = None if worth is None else round(goals - round(worth, 1), 1)  # as it is read: «marcó un gol y sus ocasiones daban para 0,5»
+    more = few if surplus is None else surplus >= SURPLUS or (few and surplus > 0)
+    return {"answer": _yes(goals >= 1 and more), "facts": {"side": rival, "goals": goals, "own": own, "on_target": None if shots is None else int(shots), "xg": worth}}
 
 
 def _signs(m: Match, _side: str) -> dict[str, Any]:

@@ -59,7 +59,9 @@ def test_what_the_provider_does_not_say_is_never_a_nought() -> None:
     assert what(half=None)["result"]["half_time"] is None
 
 
-@pytest.mark.parametrize(("name", "written"), [("hamza bouhadi", "Hamza Bouhadi"), ("A. N&apos;Diaye", "A. N'Diaye"), ("Van der Berg", "Van der Berg"), ("", None), (None, None)])
+@pytest.mark.parametrize(("name", "written"), [
+    ("hamza bouhadi", "Hamza Bouhadi"), ("A. N&apos;Diaye", "A. N'Diaye"), ("Van der Berg", "Van der Berg"), ("Brandon·Singh Khela", "Brandon Singh Khela"),
+    ("Marcel·lí Rius", "Marcel·lí Rius"), ("", None), (None, None)])
 def test_a_man_s_name_as_it_is_written(name: str | None, written: str | None) -> None:
     assert happened.named(name) == written
 
@@ -126,6 +128,52 @@ def test_the_eleven_expected_against_the_official_one() -> None:
     assert p["goals_by_substitutes"] == [{"side": "home", "player": {"id": 14, "name": "Nico Faro"}, "minute": 77, "came_on": 61}], "an own goal is nobody's who came on"
     assert {a["name"]: (a["level"], a["fate"], a["held"]) for a in p["absences"]} == {
         "Lucas Prado": ("out", "no_convocado", True), "Gael Roca": ("out", "no_convocado", True), "Mario Soto": ("doubt", "suplente", None)}
+
+
+# ── one man under two numbers (IA-676): what was seen in the matches of 29 to 31 December 2026 ───────────────────────────────────────────
+
+LISTED = {1: "A. Amer", 2: "M. El Aash", 3: "M. Abdelaati", 4: "Pieter Jacobsz", 5: "Z. Tarek", 6: "B. Lawal", 7: "A. K. Traore", 8: "K. Ramadan"}
+
+
+@pytest.mark.parametrize(("name", "man"), [
+    ("Abdel Rahman Amer", 1), ("Mostafa Mahmoud Al Aash", 2), ("Mohamed Abdel Aati", 3), ("P. Jacobsz", 4), ("Abdoul Karim Traoré", 7), ("Khaled Abo Ziada", None), ("Ahmed Magdy", None)])
+def test_a_man_with_minutes_and_in_no_list_is_the_one_of_it_who_goes_by_his_name(name: str, man: int | None) -> None:
+    assert played.twins(LISTED, range(1, 8), {90: (name, False)}) == ({} if man is None else {90: man})
+
+
+def test_the_only_one_who_began_and_the_only_one_of_the_eleven_without_figures_are_one() -> None:
+    eleven, own = range(1, 8), {m: (n, True) for m, n in LISTED.items() if m not in (6, 8)}
+    assert played.twins(LISTED, eleven, {**own, 90: ("Mohammed Olabosun Lawal", True)}) == {90: 6}
+    assert played.twins(LISTED, eleven, {**own, 90: ("Mohammed Olabosun Lawal", False)}) == {}, "who came on is not looked for among the eleven"
+    assert played.twins(LISTED, eleven, {**own, 90: ("Ragab Omran", True), 91: ("Zaghloul Mohamed", True)}) == {}, "two, and nobody can tell which"
+    assert played.twins(LISTED, eleven, {90: ("Zeyad Tarek", True), 91: ("Ziad Tarek", True)}) == {}, "two for one of the list"
+    assert played.twins({}, (), {90: ("Abdel Rahman Amer", True)}) == {} and played.twins(LISTED, eleven, own) == {}
+
+
+def test_who_was_seen_in_the_eleven_and_began_under_his_other_number_was_right() -> None:
+    """«Faltó C. Taylor; en su lugar, C. Taylor»: seventeen sides of 153 said so."""
+    squad = replace(HOME, eleven=(HOME.eleven - {9}) | {99}, twins={9: 99})
+    names = {**NAMES, 99: NAMES[9]}
+    home = the_account(after=played.After({"home": squad, "away": played.Squad()}, names))["played"]["home"]
+    assert (home["eleven"]["right"], [m["id"] for m in home["eleven"]["missed"]], [m["id"] for m in home["eleven"]["instead"]]) == (10, [13], [11])
+    assert squad.fate(9) == "titular" and squad.fate(99) == "titular"
+
+
+def test_a_fact_of_the_reading_knows_a_man_by_any_of_his_numbers() -> None:
+    """The reading had the goalkeeper out by the number of his figures, and he came on under the one of the list."""
+    def held(squad: played.Squad) -> list[bool]:
+        read = the_account(after=played.After({"home": squad, "away": AWAY}, NAMES))["reading"]
+        return [f["came_true"] for i in read for way in ("for", "against") for f in i[way] if f["code"] in ("absent", "keeper_out")]
+
+    came_on = replace(HOME, bench=HOME.bench | {900}, on=HOME.on | {900})
+    assert held(came_on) == [True] * 4 and held(replace(came_on, twins={90: 900})) == [False] * 4
+    assert HOME.every(HOME.eleven) == HOME.eleven and replace(HOME, twins={90: 900}).every(HOME.eleven) == HOME.eleven
+
+
+def test_who_began_by_his_figures_and_is_in_no_list_is_not_told_to_have_missed_it() -> None:
+    squad = replace(HOME, eleven=(HOME.eleven - {9}) | {99}, began=frozenset({9}))
+    home = the_account(after=played.After({"home": squad, "away": played.Squad()}, NAMES))["played"]["home"]
+    assert (home["eleven"]["right"], [m["id"] for m in home["eleven"]["missed"]], home["eleven"]["instead"]) == (10, [13], []), "in whose place nobody can tell"
 
 
 def test_a_man_said_to_be_out_or_seen_in_doubt_is_not_missing_unannounced() -> None:
@@ -217,6 +265,39 @@ def test_a_side_that_had_more_of_everything_dominated(away: dict[str, float], an
 
 def test_with_the_ball_alone_nobody_dominates() -> None:
     assert answers(stats={side: {"possession_pct": v} for side, v in (("home", 25.0), ("away", 75.0))})["domino"][0] == "no_se_sabe"
+
+
+@pytest.mark.parametrize(("goals", "xg", "on_target", "answer", "es"), [
+    (1, 2.3, 3, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 2,3. Tuvo 3 tiros al arco."),
+    (2, 0.86, 8, "si", "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,9. Tuvo 8 tiros al arco."),
+    (1, 0.6, 1, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,6. Tuvo un tiro al arco."),
+    (2, 1.74, 7, "no", "No: Costa Verde marcó 2 goles y sus ocasiones daban para 1,7. Tuvo 7 tiros al arco."),
+    (1, 0.97, 2, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 1,0. Tuvo 2 tiros al arco."),
+    (1, 0.53, 6, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,5. Tuvo 6 tiros al arco."),
+    (1, None, 2, "si", "Sí: Costa Verde marcó un gol con 2 tiros al arco."),
+    (3, None, 7, "no", "No fueron pocas: Costa Verde tuvo 7 tiros al arco y marcó 3 goles."),
+    (0, 0.14, 0, "no", "Costa Verde no marcó. Sus ocasiones daban para 0,1. No tuvo tiros al arco."),
+    (0, None, 3, "no", "Costa Verde no marcó. Tuvo 3 tiros al arco.")])
+def test_a_rival_makes_the_most_of_few_chances_when_it_scores_more_than_they_were_worth(goals: int, xg: float | None, on_target: int, answer: str, es: str) -> None:
+    """IA-676, read in the accounts of 29 to 31 December 2026: «Sí: Tottenham marcó un gol con 3 tiros al arco. Sus ocasiones daban para 2,3.»"""
+    given = answers(events=[], score=(goals, 0), half=(0, 0), stats={"home": {**STATS["home"], "shots_on_target": on_target, "expected_goals": xg}, "away": STATS["away"]})["pocas_ocasiones"]
+    assert (given[0], say.answered({"key": "pocas_ocasiones", "answer": given[0], "facts": given[1]}, TEAMS)[0]) == (answer, es)
+
+
+def test_an_own_goal_is_nobody_s_chance() -> None:
+    own = answers(events=[event(0, 40, "home", "Goal", "Own Goal", 40)], score=(1, 0), half=(1, 0),
+                  stats={"home": {**STATS["home"], "shots_on_target": 1, "expected_goals": 0.2}, "away": STATS["away"]})["pocas_ocasiones"]
+    assert own[0] == "no" and (own[1]["goals"], own[1]["own"]) == (0, 1)
+    assert say.answered({"key": "pocas_ocasiones", "answer": "no", "facts": own[1]}, TEAMS)[0] == (
+        "Costa Verde no marcó. Sus ocasiones daban para 0,2. Tuvo un tiro al arco. Un autogol de Puerto Azul.")
+
+
+def test_where_nobody_lists_who_is_out_nobody_knows() -> None:
+    a = answers(content=content(absences=[]), after=played.After())["bajas"]
+    assert a[0] == "no_se_sabe" and say.answered({"key": "bajas", "answer": a[0], "facts": a[1]}, TEAMS)[0] == (
+        "No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.")
+    known = {"side": "away", "out": 1, "key": [], "unannounced": [], "line_up_known": True, "rival_out": 1}
+    assert say.answered({"key": "bajas", "answer": "no", "facts": known}, TEAMS)[0] == "Ninguna de peso. Una baja conocida en Puerto Azul y una en Costa Verde."
 
 
 def signal(points: str, went: bool, weight: int = 1, family: str = "resultado", es: str = "un dato") -> dict[str, Any]:
@@ -322,12 +403,34 @@ def test_the_words_of_the_eight_answers() -> None:
     assert told["gol_temprano"][0] == "Sí: Costa Verde marcó en el minuto 9. Al descanso iban 1-0."
     assert told["domino"][0] == ("Tiró 18 veces contra 7, y 5 al arco contra 3. Sus ocasiones daban para 2,1 goles y las del rival para 0,9. Tuvo la pelota el 62 % del tiempo y sacó 9 córners "
                                  "contra 2. Nunca estuvo por delante.")
-    assert told["pocas_ocasiones"][0] == "Sí: Costa Verde marcó 2 goles con 3 tiros al arco. Sus ocasiones daban para 0,9."
+    assert told["pocas_ocasiones"][0] == "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,9. Tuvo 3 tiros al arco."
     assert told["senales"][0].startswith("Decían otra cosa: ") and told["senales"][0].endswith("A lo que pasó, las casas le daban un 18 %.")
     assert told["cifra_inflada"][0].startswith("Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas un 55 %.")
     assert told["variable"][0] == ("No se sabe. Queda anotado, de lo que pasó, lo que nadie mira antes de un partido: Beto Lira (Puerto Azul), titular, salió en el minuto 20; Iván Ferro (Puerto Azul) "
                                    "falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90.")
     assert "Costa Verde marcó al menos un gol más de los que daban sus ocasiones. Se ve en" in say.supposed(the_account()["surprise"]["hypotheses"][2], TEAMS, "away")[0]
+
+
+def signs(answer: str, **facts: Any) -> str:
+    told = {"what": None, "houses": None, "told": 8, "there": 0, "elsewhere": 0, "sides": None, "main": [], **facts}
+    return say.answered({"key": "senales", "answer": answer, "facts": told}, TEAMS)[0]
+
+
+def test_the_signs_are_counted_and_weighed() -> None:
+    """The weight decides, and what is counted says so when it does not go with it (IA-676: «Apuntaban a Treasure Beach: 4 datos a su favor y 4 a favor de Humble Lion»)."""
+    assert signs("no", sides={"home": 4, "away": 4}, to="away") == (
+        "Apuntaban a Puerto Azul: 4 datos de antes del partido a su favor y 4 a favor de Costa Verde, de menos peso.")
+    assert signs("no", sides={"home": 1, "away": 4}, to="away") == "Apuntaban a Puerto Azul: 4 datos de antes del partido a su favor y uno a favor de Costa Verde."
+    assert signs("a_medias", sides={"home": 1, "away": 0}, to=None) == "Casi no había: un dato de antes del partido a favor de Costa Verde y ninguno a favor de Puerto Azul."
+    assert signs("a_medias", sides={"home": 3, "away": 4}, to=None) == "Iban repartidas: 3 datos de antes del partido a favor de Costa Verde y 4 a favor de Puerto Azul."
+    assert signs("si", there=1, elsewhere=2) == "Sí: un dato de antes del partido apuntaba a lo que pasó y 2 a otra cosa, de menos peso."
+    assert signs("si", there=4, elsewhere=0) == "Sí: 4 datos de antes del partido apuntaban a lo que pasó y ninguno a otra cosa."
+    assert signs("no", there=2, elsewhere=2) == "Decían otra cosa: 2 datos de antes del partido apuntaban a otra cosa y 2 a lo que pasó, de menos peso."
+
+
+def test_a_man_nobody_names_is_a_man_of_his_side() -> None:
+    red = {"side": "away", "minute": 59, "player": {"id": 1, "name": None}, "score": [1, 0]}
+    assert say.answered({"key": "expulsiones", "answer": "si", "facts": {"red": [red]}}, TEAMS)[0] == "Un jugador de Puerto Azul, en el minuto 59, con 1-0."
 
 
 @pytest.mark.parametrize(("market", "outcome", "line", "es"), [

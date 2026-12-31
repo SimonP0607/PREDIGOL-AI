@@ -98,7 +98,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
   ],
   selection: ["pick_pipeline", "pick_ideas", "match_seal", "selection_eval_shadow"],
   publication: [],
-  settlement: ["pick_settlement", "selection_settle_shadow", "match_account"],
+  settlement: ["pick_settlement", "selection_settle_shadow", "match_account", "club_sheets"],
   learning: [],
 };
 

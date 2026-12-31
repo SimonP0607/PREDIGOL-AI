@@ -3,10 +3,15 @@ nobody said so, and every change with the score of that moment. Pure.
 
 A man's match is told by one word (``FATES``). When there is no official line-up of his side nobody knows it, and it says so: a man is never told to have missed a match because a
 list did not come.
+
+ONE MAN, TWO NUMBERS (IA-676). The provider files some men twice, and the list of a match has one of his numbers and his figures the other: «A. Amer» began and «Abdel Rahman Amer», of
+no list, played the 90 minutes. Of the 2,305 men with minutes in the matches of 29 to 31 December 2026, 51 were in no list, in 18 of 77 matches, and the account said of 17 sides that a
+man had not begun and that he himself began in his place. ``twins`` joins the two: whoever plays was listed, so a man with minutes and in no list is one of it.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
@@ -14,6 +19,7 @@ from typing import Any, Final, Literal
 from fbi.api.services.aftermath import seal
 from fbi.api.services.aftermath.happened import SCORES, SIDES
 from fbi.knowledge import events as ev
+from fbi.people.identity.names import PARTICLES, names_agree, person_words
 
 Fate = Literal["titular", "entro", "suplente", "no_convocado", "no_se_sabe"]
 STARTED: Final = "titular"
@@ -34,13 +40,25 @@ class Squad:
     bench: frozenset[int] = frozenset()
     on: frozenset[int] = frozenset()
     """The ones of the bench who came on."""
+    twins: Mapping[int, int] = field(default_factory=dict)
+    """The number of a man's figures -> the one the list has of him, when they are two (``twins``)."""
+    began: frozenset[int] = frozenset()
+    """Who began by his figures and is in no list, when nobody can tell which of it he is."""
 
     @property
     def known(self) -> bool:
         return len(self.eleven) == seal.ELEVEN
 
+    def man(self, number: int) -> int:
+        return self.twins.get(number, number)
+
+    def every(self, men: frozenset[int]) -> frozenset[int]:
+        """The same men by any number of theirs: a reading knows them by the one of their figures."""
+        return men | {number for number, listed in self.twins.items() if listed in men}
+
     def fate(self, man: int) -> str:
-        if man in self.eleven:
+        man = self.man(man)
+        if man in self.eleven or man in self.began:
             return STARTED
         if man in self.on:
             return CAME_ON
@@ -61,6 +79,40 @@ class After:
 
     def name(self, man: int, said: str | None = None) -> str | None:
         return self.names.get(man) or said
+
+
+def _bare(name: str) -> str:
+    return " ".join(w for w in person_words(name) if w not in PARTICLES)
+
+
+def _joined(name: str) -> tuple[str, str]:
+    """The first letter and the rest in one word: «Mohamed Abdel Aati» and «M. Abdelaati»."""
+    words = person_words(name)
+    return (words[0][:1], "".join(words[1:])) if len(words) > 1 else ("", "".join(words))
+
+
+def same_name(a: str | None, b: str | None) -> bool:
+    """Whether two names of one match are the same man's: one is the other shortened, with or without its particles, or written in other pieces."""
+    if not a or not b:
+        return False
+    return names_agree(a, b) or names_agree(_bare(a), _bare(b)) or (len(_joined(a)[1]) > 3 and _joined(a) == _joined(b))
+
+
+def twins(listed: Mapping[int, str | None], eleven: Iterable[int], figures: Mapping[int, tuple[str | None, bool]]) -> dict[int, int]:
+    """The men with minutes who are in no list of their side, each with the number the list has of him: the only one of it who goes by his name or, for a man who began, the only one of
+    the eleven without figures of his own. ``figures``: each man with minutes, his name and whether he began. One nobody can tell apart is left out."""
+    strays = {man: told for man, told in figures.items() if man not in listed}
+    found: dict[int, int] = {}
+    for man, (name, _) in strays.items():
+        fits = [m for m, other in listed.items() if same_name(name, other)]
+        if len(fits) == 1:
+            found[man] = fits[0]
+    left = [man for man, (_, began) in strays.items() if began and man not in found]
+    silent = [m for m in eleven if m not in figures and m not in found.values()]
+    if len(left) == len(silent) == 1:
+        found[left[0]] = silent[0]
+    taken = Counter(found.values())
+    return {man: m for man, m in found.items() if taken[m] == 1}
 
 
 def held(level: str, fate: str) -> bool | None:
@@ -90,11 +142,14 @@ def eleven(content: Mapping[str, Any], after: After, side: str) -> dict[str, Any
     squad = after.squad(side)
     if not seen or not squad.known:
         return None
-    expected = {int(man): p for man, p in seen["eleven"]}
-    said = {int(r["id"]): r["level"] for r in content.get("absences") or () if isinstance(content.get("absences"), list) and r["side"] == side}
-    missed = [{"id": man, "name": after.name(man), "p": p, "fate": squad.fate(man), "said": said.get(man)} for man, p in expected.items() if man not in squad.eleven]
-    return {"known_at": seen["known_at"], "right": len(squad.eleven & expected.keys()), "of": seal.ELEVEN, "missed": sorted(missed, key=lambda m: (-m["p"], m["id"])),
-            "instead": [{"id": man, "name": after.name(man)} for man in sorted(squad.eleven - expected.keys())]}
+    expected: dict[int, Any] = {}
+    for man, p in seen["eleven"]:
+        expected.setdefault(squad.man(int(man)), p)
+    said = {squad.man(int(r["id"])): r["level"] for r in content.get("absences") or () if isinstance(content.get("absences"), list) and r["side"] == side}
+    missed = [{"id": man, "name": after.name(man), "p": p, "fate": squad.fate(man), "said": said.get(man)} for man, p in expected.items() if squad.fate(man) != STARTED]
+    instead = sorted(squad.eleven - expected.keys()) if not squad.began & expected.keys() else []
+    return {"known_at": seen["known_at"], "right": len(expected) - len(missed), "of": seal.ELEVEN, "missed": sorted(missed, key=lambda m: (-m["p"], m["id"])),
+            "instead": [{"id": man, "name": after.name(man)} for man in instead]}
 
 
 def unannounced(content: Mapping[str, Any], after: After, side: str) -> list[dict[str, Any]]:
@@ -131,4 +186,5 @@ def played(content: Mapping[str, Any], after: After, events: Iterable[Mapping[st
             "absences": absences(content, after), "goals_by_substitutes": by_substitutes(listed)}
 
 
-__all__ = ["CAME_ON", "LEFT_OUT", "NOBODY_KNOWS", "REGULAR", "STARTED", "STAYED", "After", "Fate", "Squad", "absences", "by_substitutes", "changes", "eleven", "held", "played", "unannounced"]
+__all__ = ["CAME_ON", "LEFT_OUT", "NOBODY_KNOWS", "REGULAR", "STARTED", "STAYED", "After", "Fate", "Squad", "absences", "by_substitutes", "changes", "eleven", "held", "played", "same_name", "twins",
+           "unannounced"]

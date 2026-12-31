@@ -96,6 +96,8 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "pick_ideas",
     "match_seal",
     "match_account",
+    "club_sheets",
+    "learning_report",
     "parlay_explanations",
     "parlay_lab",
     "player_forecast_shadow",

@@ -160,10 +160,27 @@ def _after(conn: psycopg.Connection[Any], fixture_id: int, content: Mapping[str,
         names |= {int(r["man"]): str(happened.named(r["name"])) for r in _rows(conn, NAMES_SQL, {"men": sorted(unnamed)})}
     squads = {}
     for side in happened.SIDES:
+        of_it = {int(r["man"]): r["name"] for r in sheet if r["side"] == side}
         eleven = frozenset(int(r["man"]) for r in sheet if r["side"] == side and r["is_starter"])
-        bench = frozenset(int(r["man"]) for r in sheet if r["side"] == side and not r["is_starter"])
-        squads[side] = played.Squad(eleven, bench, frozenset((bench | {int(m["provider_player_id"]) for m in men if m["side"] == side}) & had_minutes) - eleven)
+        figures = {int(m["provider_player_id"]): (m["name"], not m["substitute"]) for m in men if m["side"] == side and m["minutes"]}
+        twins = played.twins(of_it, eleven, figures) if of_it else {}
+        began = frozenset(man for man, (_, first) in figures.items() if first and man not in of_it and man not in twins)
+        on = frozenset(twins.get(man, man) for man in (of_it.keys() | figures.keys()) & had_minutes)
+        squads[side] = played.Squad(eleven, frozenset(of_it) - eleven, on - eleven - began, twins, began)
     return played.After(squads, names)
+
+
+def _once(men: Sequence[Mapping[str, Any]], after: played.After) -> list[Mapping[str, Any]]:
+    """The figures of each man once, under the number the list has of him (``played.twins``): the provider gives some twice, one row like the other."""
+    own = {(m["side"], int(m["provider_player_id"])) for m in men if m["minutes"]}
+    out: list[Mapping[str, Any]] = []
+    for m in men:
+        man = after.squad(m["side"]).man(int(m["provider_player_id"]))
+        if man == int(m["provider_player_id"]):
+            out.append(m)
+        elif (m["side"], man) not in own:
+            out.append({**m, "provider_player_id": man})
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +198,8 @@ def look(conn: psycopg.Connection[Any], fixture_id: int, *, seal_id: int | None 
     known = layers.build(read.inputs)
     outcome = _rows(conn, OUTCOME_SQL, {"f": fixture_id})
     men = _rows(conn, MEN_SQL, {"f": fixture_id})
-    kickoff, what = read.inputs.fixture.kickoff_at, happened.happened(read.inputs, known, men)
+    after = _after(conn, fixture_id, content, men, known.events)
+    kickoff, what = read.inputs.fixture.kickoff_at, happened.happened(read.inputs, known, _once(men, after))
     if what["result"] is None:
         raise ValueError("a match without its result has no account")
     ids = [] if content is None or not isinstance(content.get("reading"), list) else [int(r["id"]) for r in content["reading"]]
@@ -189,7 +207,7 @@ def look(conn: psycopg.Connection[Any], fixture_id: int, *, seal_id: int | None 
     told = None if content is None or seal.is_empty(content.get("chronicle")) else content["chronicle"]
     attempts = _rows(conn, ATTEMPTS_SQL, {"f": fixture_id, "kickoff": kickoff, "version": told["version"]})[0] if told is not None else {}
     finished = Finished(
-        kickoff_at=kickoff, happened=what, outcome=outcome[0] if outcome else {}, after=_after(conn, fixture_id, content, men, known.events),
+        kickoff_at=kickoff, happened=what, outcome=outcome[0] if outcome else {}, after=after,
         readings=_rows(conn, READINGS_SQL, {"ids": ids}) if ids else (),
         results={int(r["pick_id"]): Pick(int(r["pick_id"]), str(r["status"]), float(r["profit_units"]), None if (r["detail"] or {}).get("clv") is None else float(r["detail"]["clv"]))
                  for r in (_rows(conn, RESULTS_SQL, {"ids": picks}) if picks else ())},
