@@ -1,7 +1,7 @@
-"""The address of an image: five forms and no other (SEG-039).
+"""The address of an image: five forms and no other (SEG-039), and the small one of a crest, which is ours (UX-611).
 
 The provider publishes the address of each crest, flag and photo, and the database keeps it as it came. One that has one of these forms has the same path under ``/media/`` of the
-site, and the front door serves those five forms only (deploy/vps/Caddyfile; a test holds the two together). Any other address is nobody's: it is not asked for."""
+site, and the front door serves those five, the small one, and nothing else (deploy/vps/Caddyfile; a test holds the two together). Any other address is nobody's: it is not asked for."""
 
 from __future__ import annotations
 

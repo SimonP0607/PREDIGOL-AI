@@ -122,7 +122,7 @@
 
 	# The crests, the flags and the photos of the site (SEG-039): the worker brings them from the provider beforehand and writes them again (backend/src/fbi/images), so
 	# that the browser of a reader asks nobody but us, and no visit makes this server ask the provider for anything. Five forms of address, the ones of fbi/images/address.py,
-	# and no other. What is not there is a 404, remembered for an hour, and the page draws the initials. Opened on its own a picture runs nothing and reaches nothing, no
+	# the small one of a crest, and no other. What is not there is a 404, remembered for an hour, and the page draws the initials. Opened on its own a picture runs nothing and reaches nothing, no
 	# other site can show it in its pages, and no search engine keeps it. Who reads the files is a container that has nothing else (docker-compose.yml, `media`).
 	handle /media/* {
 		header {
