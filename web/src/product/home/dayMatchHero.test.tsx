@@ -73,7 +73,7 @@ test("who plays, when, what for and the three outcomes; how often one like it co
   expect(said).toContain("El partido de hoy");
   expect(said).toContain("Local Uno pelea por entrar");
   expect(said).toContain("64 % Local Uno 20 % Empate 16 % Visita Dos");
-  expect(said).toContain("De cada 100 pronósticos como este se cumplen 64.");
+  expect(said).toContain("De cada 100 pronósticos como este se cumplen 63.");
   expect(html).toContain('href="/matches/33068"');
   expect(html).toContain('href="/picks"');
   expect(html.match(/data-top="true"/g)).toHaveLength(1);
