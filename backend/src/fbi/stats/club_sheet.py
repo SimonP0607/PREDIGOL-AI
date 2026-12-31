@@ -28,6 +28,7 @@ from typing import Any, Final, Literal
 
 import numpy as np
 
+from fbi.statmath import formulas as fx
 from fbi.stats import club_history as history
 from fbi.stats import club_lines as cl
 
@@ -50,8 +51,8 @@ THIRDS: Final[Mapping[str, int]] = {"alto": cl.TOP, "medio": cl.MIDDLE, "bajo": 
 MARKETS: Final = ("over_1_5", "over_2_5", "over_3_5", "both_score", "first_half_goal", *cl.MANY)
 AGAINST_ITS_LEAGUE: Final = frozenset({*MARKETS, "xg_for", "xg_against"})
 CONDITIONS: Final = ("scores_first", "concedes_first", "man_down", "short_rest")
-LIKELY: Final = 0.20
-"""Something the page gave this or less happened: the rule of the unexpected match (``unexpected-v2``)."""
+LIKELY: Final = 20
+"""Something the page gave this many points of a hundred or fewer happened: the rule of the unexpected match (``unexpected-v3``)."""
 
 Said = Mapping[str, Mapping[str, float]]
 """What the page stated of a match before it, calibrated: market -> selection -> probability."""
@@ -236,7 +237,7 @@ def _expected(c: Club, said: Mapping[int, Said]) -> dict[str, Any] | None:
             favourite.append((own, float(c.own.points[i])))
         out = {"OU": "Over" if mine + his > 2 else "Under", "BTTS": "Yes" if mine and his else "No", "1X2": came}
         least = min(((said[match][m][s], m, s) for m, s in out.items() if s in said[match].get(m, {})), default=None)
-        if least is not None and least[0] <= LIKELY:
+        if least is not None and fx.pct_int(least[0]) <= LIKELY:
             unexpected.append({"match": match, "day": float(c.own.day[i]), "rival": int(c.own.rival[i]), "home": home, "score": [int(mine), int(his)], "market": least[1],
                                "selection": least[2], "p": round(least[0], 4)})
     if not n:

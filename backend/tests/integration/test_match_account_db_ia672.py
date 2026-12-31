@@ -3,8 +3,10 @@ the seal kept. A match that cannot be read does not stop the others, and only th
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -14,10 +16,11 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.api.app import create_app
-from fbi.api.contracts.intelligence.match_account import MatchAccount
+from fbi.api.contracts.intelligence.match_account import LikeIt, MatchAccount
+from fbi.api.contracts.transparency import CalibrationBin, ForecastCalibration
 from fbi.api.deps import get_db
 from fbi.api.security import optional_principal
-from fbi.api.services import market_probs
+from fbi.api.services import market_probs, match_account, transparency
 from fbi.api.services.aftermath import account, seal
 from fbi.chronicle import account_job, seal_job
 from tests.integration.conftest import Seed
@@ -228,6 +231,25 @@ def test_the_owner_sees_the_newest_account_and_nobody_else_does(db: psycopg.Conn
     newest = MatchAccount.model_validate(ask(db, fid).json()["data"])
     assert newest.stage == "firme" and newest.firm_at is None and [(c.what, c.was, c.now) for c in newest.changes.items] == [("stats.shots.home", 14, 15)]
     assert ask(db, fid, "USER").status_code == 403
+
+
+def test_how_often_it_happens_is_the_number_the_page_puts_beside_the_forecast(db: psycopg.Connection[Any], golden: tuple[World, int], monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-693: both off «Cómo le va a PrediGol». The away side at 61 %: with fifty and sixty beside each other in the record, 58 of a hundred; without a record, what was measured once."""
+    _, fid = golden
+    a_pass(db, FETCHED + 20 * MINUTES)
+
+    def who_wins() -> tuple[int, int]:
+        like = next(e for e in ask(db, fid).json()["data"]["expected"]["items"] if e["market"] == "1X2")["like_it"]
+        return like["pct"], like["matches"]
+
+    assert who_wins() == (60, 892), "no match has been counted in this database"
+    bins = [CalibrationBin(low=Decimal(low), high=Decimal(high), predicted=Decimal(said), observed=Decimal(came), n=n)
+            for low, high, said, came, n in (("0.5", "0.6", "0.550", "0.520", 900), ("0.6", "0.7", "0.650", "0.620", 700))]
+    common = dataclasses.replace(transparency.common(db, at=KICKOFF), forecasts=[ForecastCalibration(
+        market="1X2", line=Decimal(0), state="CALIBRATED", matches=1600, calibrated=1600, selection=None, bins=bins, omitted=0)])
+    monkeypatch.setattr(transparency, "common_now", lambda _conn: common)
+    assert who_wins() == (58, 700)
+    assert match_account.private_match(db, fid).data.expected.items[0].like_it == LikeIt(matches=892, pct=60), "who goes through many does without, or asks for it once"
 
 
 def test_from_the_seal_of_a_match_with_picks_to_its_account(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811

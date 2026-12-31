@@ -362,7 +362,7 @@
         "in_chronicle": true,
         "like_it": {
           "matches": 892,
-          "pct": 64
+          "pct": 60
         }
       },
       {
@@ -384,7 +384,7 @@
         "in_chronicle": true,
         "like_it": {
           "matches": 3485,
-          "pct": 55
+          "pct": 58
         }
       },
       {
@@ -406,7 +406,7 @@
         "in_chronicle": false,
         "like_it": {
           "matches": 3691,
-          "pct": 56
+          "pct": 53
         }
       },
       {
@@ -1131,7 +1131,7 @@
     }
   },
   "surprise": {
-    "version": "unexpected-v2",
+    "version": "unexpected-v3",
     "unexpected": true,
     "at_most_pct": 20,
     "least": {

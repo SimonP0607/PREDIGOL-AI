@@ -193,7 +193,7 @@
    {
     "id": "faq:which_leagues",
     "title": "¿Qué ligas hay y dónde veo la tabla?",
-    "text": "En Competiciones están todas: las grandes ligas, la Liga BetPlay y muchas más, también femeninas y de selecciones. Abre una y verás su tabla, sus goleadores y sus partidos. PrediGol es solo de fútbol.",
+    "text": "En Competiciones están todas: las grandes ligas, la Liga BetPlay y muchas más, también femeninas y de selecciones. Abre una y verás cómo quedó su última fecha, su tabla, sus goleadores y sus partidos. PrediGol es solo de fútbol.",
     "page": "/competitions",
     "open": "Ir a Competiciones"
    },
@@ -1085,7 +1085,7 @@
    {
     "id": "faq:which_leagues",
     "title": "Which leagues are there and where is the table?",
-    "text": "Competitions has them all: the big leagues, the Liga BetPlay and many more, women's and national teams' too. Open one to see its table, its top scorers and its matches. PrediGol is only about football.",
+    "text": "Competitions has them all: the big leagues, the Liga BetPlay and many more, women's and national teams' too. Open one to see how its last round ended, its table, its top scorers and its matches. PrediGol is only about football.",
     "page": "/competitions",
     "open": "Go to Competitions"
    },
