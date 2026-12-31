@@ -26,6 +26,8 @@ Cada línea lleva **cuántos partidos tiene detrás**, **lo normal en su liga** 
 - **Lo normal**: no se aparta.
 - **Sin muestra**: pocos partidos para decirlo.
 
+La palabra habla siempre de las dos cifras que tiene al lado, la del club y la de su liga en ese mismo caso. En la primera versión no era así contra los rivales, en casa y fuera y según cómo va el partido: comparaba con lo que el club hace en todos sus partidos, y podía decir «indicio» con dos cifras casi iguales. Corregido antes de su revisión del 22 de enero (IA-690).
+
 ## Qué puede llamarse tendencia
 
 La pregunta quedó escrita antes de mirar los datos: de lo que un club hace distinto a su liga, ¿cuánto queda en sus diez partidos siguientes? Se midió con 167.353 partidos, 11.316 hojas y 173.254 líneas. Para llamarse tendencia tenía que quedar la mitad o más.

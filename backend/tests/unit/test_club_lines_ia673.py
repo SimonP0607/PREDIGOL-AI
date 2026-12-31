@@ -27,7 +27,7 @@ def join(*parts: cl.Sides) -> cl.Sides:
 
 
 def spec(key: str, league: cl.Sides | None = None) -> cl.Spec:
-    return next(s for s in (*cl.FIXED, *cl.COUNTED, cl.POINTS, cl.EVEN, *(cl.specs(league) if league is not None else ())) if s.key == key)
+    return next(s for s in (*cl.FIXED, *cl.CASES, cl.POINTS, cl.EVEN, *(cl.specs(league) if league is not None else ())) if s.key == key)
 
 
 def seen(key: str, club: cl.Sides, league: cl.Sides) -> cl.Seen:
@@ -76,6 +76,17 @@ def test_a_condition_is_what_the_club_does_there_beyond_what_it_does_always() ->
     assert (s.value, s.normal, s.distance) == (0.0, -1.5, 1.5) and s.n == 10
 
 
+def test_a_case_is_what_the_club_takes_there_against_what_its_league_takes_there() -> None:
+    """The same club: against the top third it takes three points a match where its league takes none (IA-690)."""
+    club = sides(20, points=3.0, third=np.array([cl.TOP] * 10 + [cl.BOTTOM] * 10))
+    league = sides(200, club=2, points=np.array([0.0, 3.0] * 98 + [3.0, 3.0, 3.0, 3.0]), third=np.array([cl.TOP, cl.BOTTOM] * 100))
+    s = seen("against_alto", club, league)
+    assert (s.value, s.normal, s.n) == (3.0, 0.06, 10) and s.stands_out
+    assert seen("against_bajo", club, league).distance == 0.0, "and against the bottom third, what everybody does"
+    few = sides(20, points=3.0, third=np.array([cl.TOP] * 4 + [cl.BOTTOM] * 16))
+    assert cl.seen(spec("against_alto"), few, league) is None and cl.seen(spec("against_medio"), club, league) is None, "four matches say nothing, and none neither"
+
+
 def test_home_against_away_is_one_line() -> None:
     club = sides(20, points=np.array([3.0, 0.0] * 10))
     s = seen("home_away", club, sides(200, club=2, points=np.array([2.0, 1.0] * 100)))
@@ -122,7 +133,7 @@ def test_only_the_chances_were_proved_to_go_on() -> None:
 
 def test_the_lines_the_study_did_not_ask_about_can_never_be_a_tendency() -> None:
     asked = {s.key for s in cl.FIXED} | set(cl.MANY)
-    assert {s.key for s in cl.COUNTED} == {"middle_third", "man_down"} and not {s.key for s in cl.COUNTED} & (asked | set(cl.PROVEN))
+    assert len(cl.CASES) == 9 and not {s.key for s in cl.CASES} & (asked | set(cl.PROVEN))
 
 
 def test_what_comes_after_is_measured_the_same_way() -> None:

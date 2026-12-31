@@ -76,7 +76,7 @@ class Sides:
         return Sides(**{f.name: getattr(self, f.name)[which] for f in fields(self)})
 
 
-Kind = Literal["share", "level", "within", "versus", "change"]
+Kind = Literal["share", "level", "case", "within", "versus", "change"]
 Pick = Callable[[Sides], Arr]
 
 
@@ -90,7 +90,7 @@ class Spec:
     least: int
     least_after: int
     among: Pick | None = None
-    """``within``: 1 for the matches of the line, 0 for the others, ``nan`` for the ones that cannot be told."""
+    """``case`` and ``within``: 1 for the matches of the line, 0 for the others, ``nan`` for the ones that cannot be told."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,9 +146,11 @@ def seen(spec: Spec, club: Sides, league: Sides) -> Seen | None:
     """A line of ``club`` against its ``league`` over the same days; None without the matches it needs."""
     x, w, a = _of(spec, club)
     lx, lw, la = _of(spec, league)
+    if spec.kind == "case":
+        x, w, lx, lw = x[a == 1], w[a == 1], lx[la == 1], lw[la == 1]
     if x.size == 0 or lx.size == 0:
         return None
-    if spec.kind in ("share", "level"):
+    if spec.kind in ("share", "level", "case"):
         n = matches(w)
         if n < spec.least:
             return None
@@ -279,6 +281,10 @@ def _points(s: Sides) -> Arr:
     return s.points
 
 
+def _rested(s: Sides) -> Arr:
+    return np.where(np.isnan(s.rest), np.nan, (s.rest <= SHORT_REST).astype(np.float64))
+
+
 POINTS: Final = Spec("points", "level", _points, 10, 5)
 """The control that has to hold: how good a club is goes on."""
 EVEN: Final = Spec("even_goals", "share", lambda s: ((s.scored + s.conceded) % 2 == 0).astype(np.float64), 10, 5)
@@ -295,17 +301,23 @@ FIXED: Final[tuple[Spec, ...]] = (
     Spec("first_half_goal", "share", _above("half", 0.0), 10, 5),
     Spec("scores_first", "within", _points, 5, 2, _first(1.0)),
     Spec("concedes_first", "within", _points, 5, 2, _first(-1.0)),
-    Spec("short_rest", "within", _points, 5, 2, lambda s: np.where(np.isnan(s.rest), np.nan, (s.rest <= SHORT_REST).astype(np.float64))),
+    Spec("short_rest", "within", _points, 5, 2, _rested),
     Spec("xg_for", "level", lambda s: s.xf, 8, 4),
     Spec("xg_against", "level", lambda s: s.xa, 8, 4),
     Spec("xg_for_change", "change", lambda s: s.xf, 4, 4),
     Spec("xg_against_change", "change", lambda s: s.xa, 4, 4),
 )
-COUNTED: Final[tuple[Spec, ...]] = (
-    Spec("middle_third", "within", _points, 5, 2, _third(MIDDLE)),
-    Spec("man_down", "within", _points, 5, 2, lambda s: np.where(np.isnan(s.reds), np.nan, (s.reds >= 1).astype(np.float64))),
-)
-"""Two lines of the sheet the study did not ask about: they may be a hint, never a tendency."""
+def _man_down(s: Sides) -> Arr:
+    return np.where(np.isnan(s.reds), np.nan, (s.reds >= 1).astype(np.float64))
+
+
+CASES: Final[tuple[Spec, ...]] = tuple(Spec(key, "case", _points, 5, 2, among) for key, among in (
+    ("against_alto", _third(TOP)), ("against_medio", _third(MIDDLE)), ("against_bajo", _third(BOTTOM)),
+    ("at_casa", lambda s: s.home.astype(np.float64)), ("at_fuera", lambda s: (~s.home).astype(np.float64)),
+    ("when_scores_first", _first(1.0)), ("when_concedes_first", _first(-1.0)), ("when_man_down", _man_down), ("when_short_rest", _rested)))
+"""What a club takes from the matches of a case against what the sides of its league take from the same ones: the two figures a sheet puts side by side, so its word says what they say
+(IA-690). The study asked another thing of these matches - what a club ADDS there over what it does always (``within``, ``versus``) - and it went on in none: a good club adds little when it
+scores first because it always wins. Nobody has asked whether these go on, so they may be a hint, never a tendency."""
 ABSENCE: Final = "without"
 MANY: Final = ("corners_high", "cards_high")
 """The two that need the league's own level: «more than the median of its league»."""
@@ -373,5 +385,5 @@ def place(sides: Sides, thirds: Mapping[int, int]) -> Sides:
     return replace(sides, third=np.array([thirds.get(int(r), NOWHERE) for r in sides.rival], dtype=np.int64))
 
 
-__all__ = ["ABSENCE", "BOTTOM", "COUNTED", "EVEN", "FIXED", "LAST", "MIDDLE", "NOWHERE", "POINTS", "PROVEN", "REGULAR", "SHORT_REST", "TOP", "VERSION", "After", "Seen", "Sides", "Spec", "absent", "absent_later",
+__all__ = ["ABSENCE", "BOTTOM", "CASES", "EVEN", "FIXED", "LAST", "MIDDLE", "NOWHERE", "POINTS", "PROVEN", "REGULAR", "SHORT_REST", "TOP", "VERSION", "After", "Seen", "Sides", "Spec", "absent", "absent_later",
            "later", "place", "seen", "specs", "table", "without"]

@@ -36,6 +36,21 @@ Sin muestra para juzgarse (menos de 200 líneas marcadas): el tercio alto (122),
 
 **Por qué no se usan las de quién marca primero**: en 93 a 96 de cada 100 casos, lo que se apartaba tenía el signo contrario al nivel del club. Un club bueno suma mucho siempre, y por eso «suma poco más cuando marca primero». Lo que se mantiene ahí es lo bueno que es el club, y no una costumbre suya.
 
+## La palabra de cada línea es la de sus dos cifras (IA-690, `club-sheet-v2`)
+
+El estudio preguntó qué **añade** un club en un caso sobre lo que hace siempre («contra el tercio alto suma menos que en el resto, y menos de lo que baja su liga»). La hoja enseña otra cosa: los puntos del club en ese caso y los de su liga en el mismo. La primera versión ponía al lado de esas dos cifras la palabra de la pregunta del estudio, y muchas veces decía lo contrario: «cuando recibe primero, 0,42 puntos por partido; en su liga, 0,52: indicio», o «fuera, 0,14; en su liga, 1,18: lo normal».
+
+Desde IA-690 la palabra de los rivales, de casa y fuera y de las condiciones sale de las dos cifras que se leen (`club_lines.CASES`). Medido en las 1.611 hojas de clubes de liga del 31-dic-2026, con «se lee como lo normal» a menos de un error de lo de su liga y «se lee fuera de lo normal» a 1,96 errores o más:
+
+| Bloque | Indicios que se leían como lo normal | Ahora | «Lo normal» que se leía fuera de lo normal | Ahora |
+|---|---:|---:|---:|---:|
+| Rivales | 31 de 112 | 5 de 471 | 360 de 4.027 | 62 de 3.668 |
+| Casa y fuera | 23 de 90 | 4 de 479 | 438 de 2.976 | 74 de 2.651 |
+| Condiciones | 223 de 384 | 6 de 321 | 165 de 2.955 | 17 de 3.022 |
+| Mercados (no cambia) | 4 de 518 | igual | 62 de 8.617 | igual |
+
+Lo que queda viene de la temporada anterior, que pesa en la palabra y no está en la cuenta; la hoja dice cuándo cuenta. Nadie ha estudiado si estas líneas se mantienen: pueden ser un indicio y nunca una tendencia. Lo que el estudio midió y sus dos tendencias no cambian.
+
 ## Para repetirlo
 
 `python -m scripts.ia_club_lines simulate` (datos inventados: lo que se pone a propósito vuelve y lo que es azar da cero) · `export --out DIR` en el servidor, solo lectura · `explore` · `confirm`. La versión del repositorio se corrió el 31-dic-2026 sobre los mismos datos y da las mismas 173.254 líneas y las mismas cifras. Otra confirmación necesita partidos que esta no vio y una versión nueva del protocolo que diga cuáles.

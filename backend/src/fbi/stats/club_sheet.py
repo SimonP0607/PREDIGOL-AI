@@ -1,4 +1,4 @@
-"""The memory of a club in a competition and a season (IA-673, ``club-sheet-v1``; the owner's fourth decision of 31-dic-2026). Pure: numbers in, the facts of a sheet out.
+"""The memory of a club in a competition and a season (IA-673, ``club-sheet-v2``; the owner's fourth decision of 31-dic-2026). Pure: numbers in, the facts of a sheet out.
 
 WHAT IT KEEPS, by the blocks he approved: its record against the top, the middle and the bottom third of the table; at home and away; how often its matches have each market; what
 it collects when it scores first, when it concedes first, with a man sent off and on short rest; its coach, since when, and its numbers before and after; the chances it makes and
@@ -31,7 +31,9 @@ import numpy as np
 from fbi.stats import club_history as history
 from fbi.stats import club_lines as cl
 
-VERSION: Final = "club-sheet-v1"
+VERSION: Final = "club-sheet-v2"
+"""v2 (IA-690): the word of a record against a third, at home or away, or in a condition is of the two figures beside it. In v1 it was of what the club adds there over what it does
+always: «0,42 puntos por partido; en su liga, 0,52» was a hint, and «0,14; en su liga, 1,18» the usual thing."""
 Tag = Literal["tendencia", "indicio", "normal", "sin_muestra"]
 TENDENCY: Final = "tendencia"
 HINT: Final = "indicio"
@@ -46,6 +48,7 @@ LINE_UPS: Final = 8
 """From here on the regulars of a club can be told."""
 THIRDS: Final[Mapping[str, int]] = {"alto": cl.TOP, "medio": cl.MIDDLE, "bajo": cl.BOTTOM}
 MARKETS: Final = ("over_1_5", "over_2_5", "over_3_5", "both_score", "first_half_goal", *cl.MANY)
+AGAINST_ITS_LEAGUE: Final = frozenset({*MARKETS, "xg_for", "xg_against"})
 CONDITIONS: Final = ("scores_first", "concedes_first", "man_down", "short_rest")
 LIKELY: Final = 0.20
 """Something the page gave this or less happened: the rule of the unexpected match (``unexpected-v2``)."""
@@ -107,15 +110,15 @@ class Club:
 
 def look(now: history.Season, before: history.Season | None, club: int, *, table: bool = True) -> Club:
     s = history.seen(now, before, club)
-    return Club(now, club, now.sides.take(now.rows_of(club)), s, {spec.key: cl.seen(spec, s.club, s.league) for spec in (*cl.specs(s.league), *cl.COUNTED)}, table)
+    asked = (*(spec for spec in cl.specs(s.league) if spec.key in AGAINST_ITS_LEAGUE), *cl.CASES)
+    return Club(now, club, now.sides.take(now.rows_of(club)), s, {spec.key: cl.seen(spec, s.club, s.league) for spec in asked}, table)
 
 
 def _rivals(c: Club) -> list[dict[str, Any]]:
     if not c.table:
         return []
-    keys = {"alto": "top_third", "medio": "middle_third", "bajo": "bottom_third"}
     league = c.now.sides
-    return [{"third": name, **record(c.own.take(c.own.third == which)), "usual": _r(_usual(league.points, league, league.third == which)), "tag": c.tag(keys[name])}
+    return [{"third": name, **record(c.own.take(c.own.third == which)), "usual": _r(_usual(league.points, league, league.third == which)), "tag": c.tag(f"against_{name}")}
             for name, which in THIRDS.items()]
 
 
@@ -124,7 +127,7 @@ def _home_away(c: Club) -> list[dict[str, Any]]:
     for where, home in (("casa", True), ("fuera", False)):
         mine = c.own.take(c.own.home == home)
         out.append({"where": where, **record(mine), "chances": _r(_mean(mine.xf)), "allowed": _r(_mean(mine.xa)), "usual": _r(_usual(league.points, league, league.home == home)),
-                    "tag": c.tag("home_away")})
+                    "tag": c.tag(f"at_{where}")})
     return out
 
 
@@ -148,7 +151,7 @@ def _conditions(c: Club) -> list[dict[str, Any]]:
     league = c.now.sides
     cases = {"scores_first": (c.own.first == 1, league.first == 1), "concedes_first": (c.own.first == -1, league.first == -1), "man_down": (c.own.reds >= 1, league.reds >= 1),
              "short_rest": (c.own.rest <= cl.SHORT_REST, league.rest <= cl.SHORT_REST)}
-    return [{"key": key, **record(c.own.take(own)), "usual": _r(_usual(league.points, league, of_all)), "tag": c.tag(key)}
+    return [{"key": key, **record(c.own.take(own)), "usual": _r(_usual(league.points, league, of_all)), "tag": c.tag(f"when_{key}")}
             for key, (own, of_all) in cases.items()]
 
 
