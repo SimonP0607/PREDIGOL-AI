@@ -176,7 +176,9 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     if fx is None:
         return unavailable(None, f"No fixture {fixture_id} is stored.", status=DataStatus.EMPTY)
     f = {"f": fixture_id}
-    played = fx["status_group"] in ("live", "finished")
+    states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
+    # its record says «scheduled» to the end where only the odds follow the match: a minute seen says that it began (UX-607)
+    played = fx["status_group"] in ("live", "finished") or any(s.elapsed for s in states)
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
     stats = [TeamStatLine(**_clean(r, ("goals_prevented", "source"))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
@@ -216,7 +218,6 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         competition_id=sit.get("competition_id"), competition_kind=sit.get("competition_kind"),
         provider_league_id=sit.get("provider_league_id"), neutral=bool(sit.get("is_neutral")), rule=rule)
     h2h = [H2HMatch(**r) for r in head.as_api()]
-    states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
     lines = player_lines(fetch_all(conn, repo.PLAYER_STATS, f), fixture_id=fixture_id, kickoff_at=fx["kickoff_at"],
                          score=_score(fx, states))
     since = fx["kickoff_at"] - timedelta(minutes=30)
@@ -226,7 +227,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
 
     no_detail = ("No detail payload for this match yet: it arrives while the match is played "
                  "(live follow) or with the post-match detail backfill.")
-    lineups_why, lineups_code = lineups_reason(fx["kickoff_at"], fx["status_group"], now())
+    lineups_why, lineups_code = lineups_reason(fx["kickoff_at"], "live" if played else fx["status_group"], now())
     pre = None if played else "not_started"
     body = MatchCenter(
         fixture_id=fixture_id,

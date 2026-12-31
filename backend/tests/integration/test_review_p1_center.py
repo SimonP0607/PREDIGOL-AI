@@ -83,6 +83,23 @@ def test_no_season_stored_is_null_not_zero(db: psycopg.Connection, seed: Seed) -
     assert c.lineups.data[0].players[0].season is None
 
 
+def test_a_match_only_the_odds_follow_has_begun_though_its_record_does_not_say_it(db: psycopg.Connection, seed: Seed) -> None:
+    """UX-607: Cartaginés - Saprissa, the final of Costa Rica (30 Dec 2026). At the 31st minute its page said «El partido aún no ha empezado» of the events and the figures."""
+    parts = ("events", "statistics", "players", "lineups", "live_odds")
+
+    def codes() -> list[str | None]:
+        c = match_center(db, seed.fixture_id).data
+        assert c is not None and c.status_group == "scheduled"
+        return [getattr(c, name).code for name in parts]
+
+    db.execute("UPDATE core.fixtures SET status_short = 'NS', status_group = 'scheduled', kickoff_at = now() - interval '33 minutes' WHERE id = %s", (seed.fixture_id,))
+    db.execute("INSERT INTO market.live_fixture_current (fixture_id, first_seen_at, captured_at, elapsed_minute, score_home, score_away, status_long, payload_hash) "
+               "VALUES (%s, now(), now(), 0, 0, 0, 'Not Started', %s)", (seed.fixture_id, seed.payload_hash))
+    assert codes() == ["not_started", "not_started", "not_started", "lineups_not_published", "not_started"]
+    db.execute("UPDATE market.live_fixture_current SET elapsed_minute = 31, status_long = 'First Half' WHERE fixture_id = %s", (seed.fixture_id,))
+    assert codes() == ["no_events", "no_detail_yet", "no_detail_yet", "lineups_none", "live_odds_not_kept"]
+
+
 def test_the_admin_reads_one_matchs_postmortems_whatever_its_day(db: psycopg.Connection, seed: Seed) -> None:
     """REVIEW point 4: a finished match's Picks tab shows its post-mortems (admin), not only yesterday's."""
     from fbi.api.services.ai_v2 import postmortems
