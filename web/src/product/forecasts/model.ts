@@ -39,14 +39,30 @@ export function winnerBins(data: Transparency | null | undefined): readonly Cali
   return f?.state === "CALIBRATED" ? f.bins : [];
 }
 
-/** Of a hundred times something like `share` was said, how many it happened. */
+/**
+ * Of a hundred times something like `share` was said, how many it happened. The record counts by tens of points, and a match is not a ten: read
+ * straight from its range, a 59 % came true 54 times and a 60 % 64. Between what one range said on average and what the next one did, it is what lies
+ * between what both saw: 59 of the 60 %. Past the last average there is nobody to look at, and it is that range's own.
+ */
 export function happensOf(bins: readonly CalibrationBin[], share: number): number | null {
-  const bin = bins.find((b) => {
-    const [low, high] = [toNumber(b.low), toNumber(b.high)];
-    return low !== null && high !== null && share >= low && (share < high || high >= 1);
-  });
-  const seen = toNumber(bin?.observed);
-  return seen === null ? null : Math.round(seen * 100);
+  const seen = bins.map((b) => ({
+    low: toNumber(b.low),
+    high: toNumber(b.high),
+    said: toNumber(b.predicted),
+    was: toNumber(b.observed),
+  }));
+  const own = seen.find(
+    ({ low, high }) => low !== null && high !== null && share >= low && (share < high || high >= 1),
+  );
+  if (!own || own.was === null) return null;
+  const { said, was } = own;
+  const next =
+    said === null
+      ? undefined
+      : seen.find((b) => (share < said ? b.high === own.low : b.low === own.high));
+  if (said === null || !next || next.said === null || next.was === null || next.said === said)
+    return Math.round(was * 100);
+  return Math.round((was + ((share - said) / (next.said - said)) * (next.was - was)) * 100);
 }
 
 const OUTCOME = { Home: "home", Draw: "draw", Away: "away" } as const;
