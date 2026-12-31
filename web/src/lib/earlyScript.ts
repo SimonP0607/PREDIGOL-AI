@@ -5,20 +5,20 @@
 import { ACCOUNT_PATHS } from "@/product/auth/accountPaths";
 import { READER_KEY } from "./early";
 
-/** The first answers of each page, by its address: what it asks for before it can draw anything, whatever its tab. */
+/** The first answers of each page, by its address: what it asks for before it can draw anything, whatever its tab. What it draws first, first: on a slow network only those are asked for ahead. */
 const DAY = "/matches?kickoff_after={from}&kickoff_before={to}&order=asc&limit=200&offset=0";
 const ODDS = "/odds/board?day=today&market={market}&sort=competition&limit=200";
 export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
-  [/^\/home\/?$/, ["/home", "/today", "/today/news", "/me/today", "/daily"]],
+  [/^\/home\/?$/, ["/today", "/home", "/daily", "/today/news", "/me/today"]],
   [/^\/matches\/?$/, [DAY, "/me/favorites"]],
   [
     /^\/matches\/(\d+)\/?(?:\?|$)/,
     [
       "/matches/$1",
       "/matches/$1/center",
+      "/matches/$1/forecast",
       "/matches/$1/availability",
       "/matches/$1/news",
-      "/matches/$1/forecast",
       "/matches/$1/reading",
     ],
   ],
@@ -86,10 +86,17 @@ export const OPEN_TO_ALL = new RegExp(
 export const SIGN_IN_ASKED = "/auth/options";
 /** What the app has from the page before, whichever it was. */
 const KNOWN_INSIDE = "/me/favorites";
+/** Of a page's answers, those asked for ahead on a network that Chrome takes for slow, besides who is reading. */
+export const FEW = 3;
 
 /**
  * It runs in the document's head, before the style sheet and before the app: plain script, no dependency. The owner's evaluation view asks for
  * other addresses, so nothing of the page is asked for ahead there. A day is the browser's: a reader who chose another time zone asks again.
+ *
+ * On a network it takes for slow - 300 ms there and back are enough: a phone far from the server -, Chrome has eight things on their way at
+ * most, and the app is eighty: an API that takes its time, asked for eight answers, held the whole of it back. There the script asks for the
+ * first of them only (`FEW`), and as something that can wait (`low`, as the framework marks the app's files), which counts for one and not
+ * for three (UX-621).
  *
  * What it leaves in the page (`__early`) can ask for another page too (`open`): the app does, when the reader goes to one whose code has not
  * come yet (UX-614, nextPages.ts). The bell and the teams they follow are already known by then.
@@ -103,7 +110,7 @@ const KNOWN_INSIDE = "/me/favorites";
  */
 export const EARLY_SCRIPT = `(function () {
   var pages = ${JSON.stringify(FIRST_ASKED.map(([address, asked]) => [address.source, asked]))}, frame = ${JSON.stringify(FRAME_ASKED)};
-  var api = location.origin + "/api/v1", early = { at: Date.now(), asked: {}, open: open };
+  var api = location.origin + "/api/v1", early = { at: Date.now(), asked: {}, open: open }, few = /2g|3g/.test((navigator.connection || {}).effectiveType);
   function reader() {
     try { return localStorage.getItem("${READER_KEY}") === "1" && sessionStorage.getItem("predigol.shadowPreview") !== "1"; } catch (e) { return false; }
   }
@@ -111,7 +118,7 @@ export const EARLY_SCRIPT = `(function () {
     try { return localStorage.getItem("${READER_KEY}") === null; } catch (e) { return false; }
   }
   function ask(path) {
-    early.asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).then(whole).catch(function () { return null; });
+    early.asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin", priority: "low" }).then(whole).catch(function () { return null; });
   }
   // read to the end at once: one that nobody takes does not stay half way
   function whole(answer) {
@@ -128,10 +135,10 @@ export const EARLY_SCRIPT = `(function () {
     for (var i = 0; reader() && i < pages.length; i++) {
       var found = new RegExp(pages[i][0]).exec(address);
       if (!found) continue;
-      pages[i][1].forEach(function (path) {
+      pages[i][1].slice(0, few ? ${FEW} : 9).forEach(function (path) {
         if (!inside || path !== "${KNOWN_INSIDE}") ask(path.replace("$1", found[1]).replace("{from}", midnight(0)).replace("{to}", midnight(1)));
       });
-      if (!inside) frame.forEach(ask);
+      if (!inside && !few) frame.forEach(ask);
       return;
     }
   }
