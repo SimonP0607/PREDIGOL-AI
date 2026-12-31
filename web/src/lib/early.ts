@@ -13,7 +13,10 @@
  * From inside the app, the same list serves the first page of each kind (UX-614): its first answers are asked for while its code comes.
  */
 
-/** "1" on a browser where somebody is signed in, and nothing else of theirs: the session itself is a cookie no script can read. */
+/**
+ * "1" on a browser where somebody is signed in, and nothing else of theirs: the session itself is a cookie no script can read. "0" while they
+ * are and the product is not open to them (`opensFor`). Nothing where nobody is: the page sends them to the sign-in at once (UX-619).
+ */
 export const READER_KEY = "predigol.reader";
 /** What was asked for this long ago is not used: the tab slept. */
 const FRESH_MS = 20_000;
@@ -65,11 +68,11 @@ export function opensFor(
   return Boolean(user) && !user?.consents_due?.length && user?.membership?.limited !== true;
 }
 
-/** Whether the next visit asks ahead for what a reader sees: written when the session answers, taken off when there is none. */
-export function rememberReader(reads: boolean): void {
+/** What the next visit does before the app comes: ask ahead for what a reader sees, only for who is reading, or go to the sign-in (null). */
+export function rememberReader(reads: boolean | null): void {
   try {
-    if (reads) window.localStorage.setItem(READER_KEY, "1");
-    else window.localStorage.removeItem(READER_KEY);
+    if (reads === null) window.localStorage.removeItem(READER_KEY);
+    else window.localStorage.setItem(READER_KEY, reads ? "1" : "0");
   } catch {
     /* storage unavailable: the page waits its turn, as before */
   }
