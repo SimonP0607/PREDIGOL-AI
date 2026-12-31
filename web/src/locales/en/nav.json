@@ -2,7 +2,7 @@
   "home": "Home",
   "matches": "Matches",
   "live": "Live",
-  "picks": "Forecasts",
+  "picks": "Picks",
   "parlays": "Parlays",
   "odds": "Odds",
   "myPicks": "My picks",
@@ -78,7 +78,7 @@
     "goTo": "Go to",
     "go": {
       "matches": "Today's matches",
-      "picks": "Today's forecasts",
+      "picks": "Today's picks",
       "odds": "Odds",
       "news": "News"
     },
@@ -101,7 +101,7 @@
     "hint": {
       "home": "Today, at a glance",
       "matches": "Each day's, with its forecast",
-      "picks": "The likeliest result of each match, and the picks"
+      "picks": "What we recommend, and what is likeliest"
     }
   },
   "streaks": "Streaks",

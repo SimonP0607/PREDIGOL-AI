@@ -2,12 +2,12 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
-      "id": "2026-12-31-pronosticos-de-cada-partido",
+      "id": "2026-12-31-lo-mas-probable-de-cada-partido",
       "key": "forecasts",
       "kind": "new",
       "title": {
-        "es": "Pronósticos: lo más probable de cada partido",
-        "en": "Forecasts: the likeliest result of each match"
+        "es": "En Picks, lo más probable de cada partido",
+        "en": "In Picks, the likeliest result of each match"
       }
     },
     {

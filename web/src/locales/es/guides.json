@@ -17,7 +17,7 @@
     "matches": "Partidos",
     "live": "En vivo",
     "match": "La página de un partido",
-    "picks": "Pronósticos",
+    "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Cuotas",
     "my_picks": "Mis picks",
@@ -38,8 +38,8 @@
       "body": "Todos los partidos del día por liga, con su pronóstico. Desde la pestaña Partidos entras a En vivo y al análisis de cada partido."
     },
     "picks": {
-      "title": "Pronósticos",
-      "body": "Lo más probable de cada partido. Y arriba, cuando los hay, los picks que recomendamos: con su cuota y el porqué."
+      "title": "Picks",
+      "body": "Arriba, cuando los hay, los picks que recomendamos: con su cuota y el porqué. Debajo, todos los días, lo más probable de cada partido."
     },
     "myPicks": {
       "title": "Mis picks",

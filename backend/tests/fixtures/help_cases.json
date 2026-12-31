@@ -498,7 +498,7 @@
 {"locale":"es","asked":"borrar historial","kind":"none"},
 {"locale":"es","asked":"descargar mis datos","kind":"found","answers":["faq:my_data"]},
 {"locale":"es","asked":"venden mis datos?","kind":"found","answers":["faq:my_data","faq:delete_account"]},
-{"locale":"es","asked":"quien ve mis picks","kind":"found","answers":["how:markets","term:pick","how:myPicks"]},
+{"locale":"es","asked":"quien ve mis picks","kind":"found","answers":["how:markets","term:pick","how:picks"]},
 {"locale":"es","asked":"mis amigos ven mis picks?","kind":"none"},
 {"locale":"es","asked":"es privado","kind":"none"},
 {"locale":"es","asked":"modo solo futbol","kind":"found","answers":["faq:football_only","faq:get_help"]},

@@ -1,8 +1,8 @@
 {
   "items": {
     "forecasts": {
-      "title": "Forecasts: the likeliest result of each match",
-      "body": "Picks is now called Forecasts. Every day you see the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. The picks are still there: on the days that have any, they come first."
+      "title": "In Picks, the likeliest result of each match",
+      "body": "Now there is something to look at every day: the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. On days with picks, the picks come first."
     },
     "ask": {
       "title": "Ask in your own words",
@@ -270,7 +270,7 @@
     "serves": "See what helps them",
     "myPicks": "Go to My picks",
     "matches": "See the matches",
-    "forecasts": "See the forecasts",
+    "forecasts": "Go to Picks",
     "picks": "See the picks",
     "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",

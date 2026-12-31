@@ -11,9 +11,9 @@
    {
     "id": "faq:no_pick",
     "title": "¿Por qué hoy no hay picks?",
-    "text": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Pronósticos y en Inicio lees el motivo.",
+    "text": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Picks y en Inicio lees el motivo.",
     "page": "/picks",
-    "open": "Ir a Pronósticos"
+    "open": "Ir a Picks"
    },
    {
     "id": "faq:forecast_pick",
@@ -221,9 +221,9 @@
    {
     "id": "faq:when_picks",
     "title": "¿A qué hora salen los picks?",
-    "text": "No hay hora ni número fijos: los elegimos en las 24 horas antes de cada partido, y hay días sin picks. En Pronósticos, con «Avisarme los días con picks», te escribimos cuando salen.",
+    "text": "No hay hora ni número fijos: los elegimos en las 24 horas antes de cada partido, y hay días sin picks. En Picks, con «Avisarme los días con picks», te escribimos cuando salen.",
     "page": "/picks",
-    "open": "Ir a Pronósticos"
+    "open": "Ir a Picks"
    },
    {
     "id": "faq:save_pick",
@@ -625,8 +625,8 @@
    },
    {
     "id": "how:picks",
-    "title": "Pronósticos y picks",
-    "text": "Lo más probable de cada partido. Y aparte, los picks: lo que recomendamos, porque su cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
+    "title": "Picks",
+    "text": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay. Y debajo, todos los días, lo más probable de cada partido.",
     "page": "/help/how-it-works#card-picks"
    },
    {
@@ -815,7 +815,7 @@
    },
    "nopicks": {
     "start": {
-     "ask": "¿Qué ves en Pronósticos?",
+     "ask": "¿Qué ves en Picks?",
      "options": [
       [
        "Dice que hoy no hay picks",
@@ -880,7 +880,7 @@
    "wish": "¡Igualmente! ¿En qué te ayudo?",
    "who": "Soy el asistente de PrediGol: respondo al momento con lo que dice la ayuda. Si prefieres hablar con una persona, también puedes."
   },
-  "blocked": "Aquí no doy pronósticos ni consejos de apuesta. Los de PrediGol, y sus picks, están en Pronósticos y son los mismos para todos.",
+  "blocked": "Aquí no doy pronósticos ni consejos de apuesta. Los de PrediGol están en Picks, y son los mismos para todos.",
   "crisis": "Si estás pensando en hacerte daño, no lo lleves a solas. Llama ahora a la Línea 106: es gratis y atiende las 24 horas en toda Colombia. Si corres peligro, llama al 123. Y cuéntaselo a alguien de confianza."
  },
  "en": {
@@ -895,9 +895,9 @@
    {
     "id": "faq:no_pick",
     "title": "Why are there no picks today?",
-    "text": "Because no option met everything we ask for. The most common reason is that the odds do not pay enough. We never fill the day for the sake of it: in Forecasts and on Home you can read the reason.",
+    "text": "Because no option met everything we ask for. The most common reason is that the odds do not pay enough. We never fill the day for the sake of it: in Picks and on Home you can read the reason.",
     "page": "/picks",
-    "open": "Go to Forecasts"
+    "open": "Go to Picks"
    },
    {
     "id": "faq:forecast_pick",
@@ -1105,9 +1105,9 @@
    {
     "id": "faq:when_picks",
     "title": "What time do the picks come out?",
-    "text": "There is no fixed time or number: we choose them in the 24 hours before each match, and some days have none. In Forecasts, with “Notify me on days with picks”, we write to you when they come out.",
+    "text": "There is no fixed time or number: we choose them in the 24 hours before each match, and some days have none. In Picks, with “Notify me on days with picks”, we write to you when they come out.",
     "page": "/picks",
-    "open": "Go to Forecasts"
+    "open": "Go to Picks"
    },
    {
     "id": "faq:save_pick",
@@ -1509,8 +1509,8 @@
    },
    {
     "id": "how:picks",
-    "title": "Forecasts and picks",
-    "text": "The likeliest result of each match. And apart, the picks: what we recommend, because the odds pay more than they are worth. If none meets everything, there are none that day.",
+    "title": "Picks",
+    "text": "What we recommend: options whose odds pay more than they are worth. If none meets everything, there are none that day. And under them, every day, the likeliest result of each match.",
     "page": "/help/how-it-works#card-picks"
    },
    {
@@ -1699,7 +1699,7 @@
    },
    "nopicks": {
     "start": {
-     "ask": "What do you see in Forecasts?",
+     "ask": "What do you see in Picks?",
      "options": [
       [
        "It says there are no picks today",
@@ -1764,7 +1764,7 @@
    "wish": "Same to you! How can I help?",
    "who": "I am PrediGol's assistant: I answer at once with what the help says. If you would rather talk to a person, you can."
   },
-  "blocked": "I give no forecasts or betting advice here. PrediGol's, and its picks, are in Forecasts, and they are the same for everyone.",
+  "blocked": "I give no forecasts or betting advice here. PrediGol's are in Picks, and they are the same for everyone.",
   "crisis": "If you are thinking of hurting yourself, you do not have to face it alone. In Colombia, call 106 now: it is free and open 24 hours. If you are in danger, call 123. Anywhere else, call your local emergency number. And tell someone you trust."
  },
  "understands": {
