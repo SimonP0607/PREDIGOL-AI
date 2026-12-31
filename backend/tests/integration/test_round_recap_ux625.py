@@ -115,6 +115,30 @@ def test_the_one_before_is_told_while_the_last_is_not_over_and_nothing_of_the_la
     assert told.moves is not None and all(after[m.team.id] == m.after for m in told.moves), "the seven results of the 16th are not in it"
 
 
+def _provider_table(db: psycopg.Connection, comp: int, order: list[int], played: int = 0) -> None:
+    """The provider's table of the regular season, its clubs in ``order``: with the figures of ours, and ``played`` matches more."""
+    data = center.competition_table(db, comp).data
+    assert data is not None
+    rows = {r.team_id: r for t in data.tables if t.stage == "Regular Season" for r in t.rows}
+    cs = number(db.execute("SELECT id FROM core.competition_seasons WHERE competition_id = %s AND season = 2026", (comp,)).fetchone())
+    for rank, club in enumerate(order, start=1):
+        r = rows[club]
+        db.execute("INSERT INTO core.standings (competition_season_id, team_id, snapshot_at, rank, points, played, wins, draws, losses, goals_for, "
+                   "goals_against, \"group\") VALUES (%s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s, 'Liga Femenina')",
+                   (cs, club, rank, r.points, r.played + played, r.wins, r.draws, r.losses, r.goals_for, r.goals_against))
+
+
+@pytest.mark.parametrize("swap, played, told_too", [(False, 0, True), (True, 0, False), (True, 1, True)])
+def test_the_two_tabs_never_say_two_things(db: psycopg.Connection, league: tuple[int, dict[int, int]], swap: bool, played: int, told_too: bool) -> None:
+    comp, _clubs = league
+    order = [t for t, _p in sorted(places(db, comp).items(), key=lambda x: x[1])]
+    if swap:
+        order[4], order[5] = order[5], order[4]
+    _provider_table(db, comp, order, played)
+    told = svc.recap(db, comp)
+    assert told is not None and (told.moves is not None) is told_too and (told.lead is not None) is told_too
+
+
 def test_no_regulation_no_table_and_the_rest_is_told(db: psycopg.Connection, league: tuple[int, dict[int, int]]) -> None:
     comp, _clubs = league
     db.execute("UPDATE core.competitions SET provider_league_id = 999712 WHERE id = %s", (comp,))
@@ -174,3 +198,9 @@ def test_a_competition_without_a_match_day_has_none(db: psycopg.Connection, leag
                "WHERE cs.id = f.competition_season_id AND cs.competition_id = %s AND f.status_group = 'finished'", (comp,))
     assert svc.recap(db, comp) is None, "over a month ago"
     assert svc.recap(db, 2**40) is None
+
+
+def test_friendlies_have_no_match_day(db: psycopg.Connection, league: tuple[int, dict[int, int]]) -> None:
+    comp, _clubs = league
+    db.execute("UPDATE core.competitions SET type = 'friendly' WHERE id = %s", (comp,))
+    assert svc.recap(db, comp) is None

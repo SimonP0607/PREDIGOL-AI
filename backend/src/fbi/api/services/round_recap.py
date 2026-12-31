@@ -7,7 +7,8 @@ is over. ``GET /competitions/{id}/round-recap``.
 * **What was said and what happened**: its matches as every list gives them, with the forecast each had (``match_list.forecasts_of``). No
   figure is worked out here: whether it came true is the page's to say, with the rule it has for the day's forecasts (UX-617).
 * **Who went up and who went down**: the table of its stage with the match day's results and without them, both by the season's regulation
-  (``computed_standings.tables``) and both without what was played after it. Without a regulation on file nothing is said.
+  (``computed_standings.tables``) and both without what was played after it. Without a regulation on file nothing is said, and nothing either
+  when the table the page shows counts the same matches and has another order (``agrees``): two tabs of a page never say two things.
 * **The best eleven**: by the stored rating of each match, among who played ``MINUTES`` or more, in the shape of ``SHAPES`` whose ratings add up
   the most. Nothing while less than ``RATED`` of its matches have their ratings.
 
@@ -25,6 +26,7 @@ from typing import Any, Final
 import structlog
 
 from fbi.api.cache import STALE_LONG, shared
+from fbi.api.contracts.center import StandingsTable
 from fbi.api.contracts.common import TeamRef
 from fbi.api.contracts.matches import ListForecast
 from fbi.api.contracts.player_leaders import LeadersCompetition
@@ -40,7 +42,7 @@ from fbi.api.contracts.round_recap import (
 from fbi.api.envelope import Envelope, ok
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.repositories import fixtures as repo
-from fbi.api.services import computed_standings, match_list, matches
+from fbi.api.services import center, computed_standings, match_list, matches
 from fbi.api.services.season_players import position_of
 from fbi.api.switches import profiles_on
 from fbi.competitions import rules as rl
@@ -64,7 +66,7 @@ SHAPES: Final = ((4, 3, 3), (4, 4, 2), (3, 4, 3), (3, 5, 2), (4, 5, 1), (5, 3, 2
 LINES: Final = ("Defender", "Midfielder", "Attacker")
 
 SEASON_SQL: Final = """
-SELECT cs.id, cs.season, c.id AS competition_id, c.name, c.country, c.provider_league_id AS league
+SELECT cs.id, cs.season, c.id AS competition_id, c.name, c.country, c.type, c.provider_league_id AS league
   FROM core.competition_seasons cs JOIN core.competitions c ON c.id = cs.competition_id
  WHERE cs.competition_id = %(c)s
    AND EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = cs.id AND f.status_group = 'finished')
@@ -171,6 +173,16 @@ def _match(row: Mapping[str, Any], at: datetime, forecast: ListForecast | None) 
     return RecapMatch(id=m.id, kickoff_at=m.kickoff_at, home=m.home, away=m.away, score=m.score, forecast=m.forecast)
 
 
+def agrees(shown: Sequence[StandingsTable], mine: Sequence[StandingsTable], stage: str) -> bool:
+    """Whether the tables of the page say of the stage what these say. One that counts other matches - the provider's is some hours behind, or the
+    next match day has begun - says nothing against them."""
+    on_page = {r.team_id: r for t in shown if t.stage == stage and t.kind in ("full", "group") for r in t.rows}
+    rows = [r for t in mine for r in t.rows]
+    if any(r.team_id not in on_page or on_page[r.team_id].played != r.played for r in rows):
+        return True
+    return all(on_page[r.team_id].rank == r.rank and on_page[r.team_id].points == r.points for r in rows)
+
+
 def table_of(conn: Conn, season: Mapping[str, Any], rows: Sequence[Mapping[str, Any]], told: MatchDay) -> tuple[list[RecapMove], RecapLead | None] | None:
     """Who went up, who went down and who leads: the stage's table with the match day and without it, and nothing of what came after."""
     if season["league"] is None:
@@ -192,6 +204,10 @@ def table_of(conn: Conn, season: Mapping[str, Any], rows: Sequence[Mapping[str, 
         before = [t.table for t in tables(with_it=False) if t.stage == stage_of(told.label)]
     except (KeyError, ValueError, IndexError) as exc:  # the rest of the match day is told all the same
         log.warning("round_recap_table_failed", league=season["league"], season=year, error=f"{exc.__class__.__name__}: {exc}"[:200])
+        return None
+    shown = center.competition_table(conn, int(season["competition_id"]), season=year).data
+    if shown is not None and not agrees(shown.tables, after, stage_of(told.label)):
+        log.warning("round_recap_table_differs", league=season["league"], season=year, round=told.label)
         return None
     was = {r.team_id: r.rank for t in before for r in t.rows}
     by_id = {int(t["id"]): t for t in teams.values()}
@@ -238,7 +254,7 @@ def best_eleven(rows: Sequence[Mapping[str, Any]], played: int) -> RecapEleven |
 @shared(CACHE_SECONDS, stale=STALE_LONG)
 def recap(conn: Conn, competition_id: int) -> RoundRecapOut | None:
     season = fetch_one(conn, SEASON_SQL, {"c": competition_id})
-    if season is None:
+    if season is None or season["type"] == "friendly":
         return None
     at = _now()
     rows = fetch_all(conn, MATCHES_SQL, {"cs": int(season["id"])})
