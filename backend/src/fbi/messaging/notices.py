@@ -340,6 +340,28 @@ def _week_lines(conn: psycopg.Connection[Any], first: date, last: date, *, compa
         lines.append(listed(moves))
     if paid:
         lines.append(f"Recibiste {words.pesos(money)} en {_n(paid, 'pago', 'pagos')}")
+    return [*lines, *_asked_the_bot(conn, first, last)]
+
+
+BOT_TOPICS: Final[dict[str, str]] = {
+    "account": "su cuenta", "membership": "la membresía", "football": "partidos y equipos", "picks": "picks", "odds": "cuotas", "learn": "aprender", "games": "los juegos", "notices": "los avisos",
+    "trouble": "algo que falla", "care": "cuidarse", "person": "hablar con una persona"}
+"""The doors of the readers' bot (``fbi.api.bot``), as the owner is told of them."""
+BOT_TOPICS_SHOWN: Final = 3
+
+
+def _asked_the_bot(conn: psycopg.Connection[Any], first: date, last: date) -> list[str]:
+    """How many questions the readers' bot answered, what most of them were about and how many it did not understand (UX-605): figures, never whose they were."""
+    rows = conn.cursor(row_factory=tuple_row).execute("SELECT topic, sum(n)::int FROM customer.bot_days WHERE day BETWEEN %s AND %s GROUP BY topic ORDER BY 2 DESC, 1", (first, last)).fetchall()
+    unknown = sum(int(n) for topic, n in rows if topic == "unknown")
+    known = [(BOT_TOPICS[str(topic)], int(n)) for topic, n in rows if topic in BOT_TOPICS]
+    total = sum(n for _, n in known)
+    lines = []
+    if total:
+        most = listed([f"{name} ({n})" for name, n in known[:BOT_TOPICS_SHOWN]])
+        lines.append(f"Tu bot contestó {_n(total, 'pregunta', 'preguntas')}, {'de' if len(known) == 1 else 'sobre todo de'} {most}")
+    if unknown:
+        lines.append(f"{'Una' if unknown == 1 else unknown} no {'la' if unknown == 1 else 'las'} entendió{'' if total else ' tu bot'}")
     return lines
 
 

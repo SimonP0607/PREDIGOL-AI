@@ -78,11 +78,28 @@ def _odds(x: Any) -> float | Missing:
     return NOTHING if x is None else round(float(x), 3)
 
 
-def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks, *, gave: bool = True) -> c19.Idea:
-    """An idea by its name; ``gave``: False for one that gave no pick, which is told as what was looked for (IA-651)."""
+def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks, *, gave: bool = True, kept: Mapping[str, Any] | None = None) -> c19.Idea:
+    """An idea by its name; ``gave``: False for one that gave no pick, which is told as what was looked for (IA-651). ``kept``: how a pick named it when it was given, which is
+    how its own text does (IA-658): «el partido favorece a Bournemouth», and not «Bournemouth es superior» over it."""
     i = BY_NAME[name]
-    label = (words.idea if gave else words.sought)(i, str(r["home_name"]), str(r["away_name"]))
-    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(*label, of))
+    es, en = (words.idea if gave else words.sought)(i, str(r["home_name"]), str(r["away_name"])) if kept is None else (str(kept["es"]), str(kept["en"]))
+    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(es, en, of))
+
+
+FAVOURED: Final = "La lectura del partido favorece a "
+"""How the text of a pick opens when it does not call its side the better one (``answers._LEAD``; a test holds the two equal)."""
+
+
+def headed(kept: Mapping[str, Any], r: Mapping[str, Any]) -> Mapping[str, Any]:
+    """IA-660: the name a pick is headed with, as its own text names its idea. The picks given on 30 Dec 2026 before 19:44 UTC kept the idea's general name beside a text
+    that opened otherwise - «Al-Hilal Saudi FC es superior» over «La lectura del partido favorece a Al-Hilal Saudi FC» -: five of the first twelve. From IA-649 on the two
+    are written alike, and IA-658 heads a pick with what it kept; what those five kept does not change, so they are headed as their text opens."""
+    label, i = kept["idea"], BY_NAME[str(r["idea"])]
+    lead = next((s for s in kept["text"] if s["role"] == "idea"), None)
+    if lead is None or i.apart or i.key != "superior" or not str(lead["es"]).startswith(FAVOURED):
+        return cast(Mapping[str, Any], label)
+    es, en = words.favoured(str(r["home_name"] if i.side == "home" else r["away_name"]))
+    return {**label, "es": es, "en": en}
 
 
 def _list[T](kind: type[T], items: list[T]) -> ItemList[T]:
@@ -144,7 +161,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
         id=int(r["id"]), match=c19.Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=c19.Competition(
                                              id=int(r["competition_id"]), name=r["competition_name"], country=r["competition_country"], flag_url=r["competition_flag"]),
                                          home=Ref(id=int(r["home_id"]), name=r["home_name"]), away=Ref(id=int(r["away_id"]), name=r["away_name"])),
-        idea=_idea(str(r["idea"]), r, of), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
+        idea=_idea(str(r["idea"]), r, of, kept=headed(kept, r)), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
         now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"])
                            for s in text(kept, life[-1], started=started and r["scope"] == "pick")],  # nobody looks again at one that is only studied
         answers=[c19.Answer(n=a["n"], key=a["key"], lines=[_words(es, en, of) for es, en in zip(a["es"], a["en"], strict=True)]) for a in kept["answers"]],

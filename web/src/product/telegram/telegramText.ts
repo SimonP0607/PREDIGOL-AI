@@ -1,6 +1,6 @@
 /**
- * The words of «Telegram» in Perfil > Avisos y correos (namespace `telegram`, UX-537): they travel with the profile's chunk, not in the first
- * visit's JS. Translate through this `t`, which adds the namespace before the first lookup.
+ * The words of PrediGol's bot in Telegram, in Ayuda and wherever a page leads to it (namespace `telegram`, UX-537, UX-605): they travel with
+ * those pages, not in the first visit's JS. Translate through this `t`, which adds the namespace before the first lookup.
  */
 import { addCatalog, t as translate } from "@/lib/i18n";
 import es from "@/locales/es/telegram.json";

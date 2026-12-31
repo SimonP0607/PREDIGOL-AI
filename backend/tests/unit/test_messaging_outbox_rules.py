@@ -77,7 +77,7 @@ def test_the_messenger_is_a_job_the_watchdog_knows_and_its_notices_are_kinds_the
     assert spec and spec.loader
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    later = {"lifecycle_daily", "payment_request_new", "picks_day", "week", "release", "exa_cut"}  # 0106, 0125 and 0217
+    later = {"lifecycle_daily", "payment_request_new", "picks_day", "week", "release", "exa_cut"}  # 0106, 0125 and 0218
     assert set(m.KINDS_BEFORE + m.KINDS_NEW) == set(KINDS) - later
     source = Path(notices.__file__).read_text(encoding="utf-8")
     drafted = {k for k in m.KINDS_NEW if f'"{k}", f"' in source}
@@ -87,7 +87,7 @@ def test_the_messenger_is_a_job_the_watchdog_knows_and_its_notices_are_kinds_the
     assert spec and spec.loader
     m6 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m6)
-    owners = {"picks_day", "week", "release", "exa_cut"}  # the owner's bot in one voice (0217)
+    owners = {"picks_day", "week", "release", "exa_cut"}  # the owner's bot in one voice (0218)
     assert {*m6.KINDS_BEFORE, "lifecycle_daily", "payment_request_new"} == set(KINDS) - owners  # the last: 0125
     assert morning.KIND == "lifecycle_daily" and "Draft(summary.KIND, summary.key(today)" in source
 

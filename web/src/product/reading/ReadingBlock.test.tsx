@@ -262,6 +262,18 @@ describe("a chronicle that is still the same (UX-602)", () => {
     ])
       expect(html).not.toContain("sigue igual");
   });
+
+  test("the Resumen says it too, where a reader sees the chronicle first", () => {
+    const lead = (lookedAt: string) =>
+      renderToStaticMarkup(
+        <ReadingLeadView
+          load={ok({ ...READING, narrative: NARRATIVE!, data_at: lookedAt })}
+          compact
+        />,
+      );
+    expect(lead("2026-10-27T19:59:00Z")).toContain("sigue igual");
+    expect(lead(NARRATIVE!.data_at)).not.toContain("sigue igual");
+  });
 });
 
 describe("the chronicle (A11, UX-025)", () => {

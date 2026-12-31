@@ -1,6 +1,7 @@
 /**
- * «Telegram», in Perfil > Avisos y correos (UX-537): the reader's chat with PrediGol's bot, the way to ask at any hour. No notice goes there
- * (UX-594): they are the phone's, so it is after them. Nothing is drawn while there is no bot.
+ * «PrediGol en Telegram», in Ayuda (UX-537, UX-605): the reader's chat with PrediGol's bot, their help at any hour. It was in Perfil, beside
+ * the notices, while they arrived there; they are the phone's (UX-594) and the bot is a way to ask, so it is where one asks. Nothing is drawn
+ * while there is no bot.
  *
  * Linking is one tap here and another in Telegram: the page asks for a link that works once, for ten minutes, and opens it; while the reader
  * is there, this waits and finds out by itself. The link lives in this component's memory - never in the cache, the address nor the
@@ -30,9 +31,8 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ConfirmAction } from "@/product/shared/Confirm";
-import { errorMessage } from "@/product/shared/States";
-import { Group } from "./Block";
-import { Reauth } from "./Reauth";
+import { Card, errorMessage } from "@/product/shared/States";
+import { Reauth } from "@/product/profile/Reauth";
 import { t } from "./telegramText";
 
 /** How often the page asks whether the chat is linked, while it is on screen and a link is waiting. */
@@ -173,8 +173,11 @@ export function TelegramView({
   const phase = state.linked_at ? (state.stopped ? "stopped" : "linked") : link ? "waiting" : "off";
   const Icon = phase === "linked" ? CheckCircle2 : phase === "stopped" ? TriangleAlert : Send;
   return (
-    <Group title={t("telegram.title")} testId="telegram">
-      <div className="space-y-3" data-testid="telegram-card" data-status={phase}>
+    <section aria-labelledby="telegram-title" className="space-y-2" data-testid="telegram">
+      <h2 id="telegram-title" className="text-title">
+        {t("telegram.title")}
+      </h2>
+      <Card as="div" className="space-y-3 p-4" data-testid="telegram-card" data-status={phase}>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-52 items-start gap-2.5 text-sm">
             <Icon
@@ -263,8 +266,8 @@ export function TelegramView({
             {failure}
           </p>
         ) : null}
-      </div>
-    </Group>
+      </Card>
+    </section>
   );
 }
 

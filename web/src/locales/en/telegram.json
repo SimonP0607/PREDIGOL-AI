@@ -1,6 +1,8 @@
 {
-  "title": "Telegram",
-  "offer": "Ask anything: it answers at once and, when that is not enough, a person does.",
+  "title": "PrediGol on Telegram",
+  "offer": "Your help, in a chat: your account, your membership, your notices and your teams. And if that is not enough, a person answers.",
+  "ask": "Ask the bot",
+  "askHelp": "It answers at once, on Telegram.",
   "connect": "Link Telegram",
   "identity": "Your readers' questions will arrive here, and what you answer reaches them as PrediGol. Confirm it is you.",
   "cancel": "Cancel",

@@ -17,7 +17,7 @@ Telegram's own lines «X joined» and «X was removed»: who comes and who goes 
 
 WHAT IT ANSWERS. Only in its topic of help: when a team plays (fbi.customer.bot_teams) and the page's own answers. What is of an account (its picks, its membership, a
 payment) goes to the private chat:
-``answer`` returns an ``Ask`` and fbi.customer.bot answers it there.
+``answer`` returns an ``Ask`` and fbi.api.bot answers it there.
 
 Nothing here calls Telegram: ``answer`` takes one update and returns what to say and to do.
 """
@@ -301,7 +301,7 @@ def _wants_in(conn: psycopg.Connection[Any], g: Group, request: Mapping[str, Any
     if r is None:
         name = str(who.get("first_name") or "").split(" ")[0]
         said = t["g_visitor"].replace(", {name}", f", {name}" if name else "")
-        return [Say(private, e(said), [[Key(t["k_link"], page="/profile#notifications", main=True)]])]
+        return [Say(private, e(said), [[Key(t["k_link"], page="/help#telegram", main=True)]])]
     if not _allowed(conn, r, at):
         return [Say(private, e(t["g_need"]), [[Key(t["k_renew"], page="/profile#membership", main=True)]])]
     return [lets_in(g, person, words("en" if r.language == "en" else "es"))]
@@ -314,6 +314,13 @@ def stays_out(g: Group, person: int) -> Do:
 def no_way_in(chat_id: int, t: Mapping[str, str]) -> Say:
     """What whoever the owner put out is told, with the way to write to him."""
     return Say(chat_id, e(t["g_banned"]), [[Key(t["k_person"], data="w")]])
+
+
+def lacks(t: Mapping[str, str], missing: Sequence[str]) -> str:
+    """What the owner has to turn on in Telegram for the group to work."""
+    if "topics" in missing:
+        return e(t["g_no_topics"])
+    return e(t["g_no_rights"].format(what=", ".join(t[f"r_{name}"] for name in missing)))
 
 
 def lets_in(g: Group, person: int, t: Mapping[str, str], *, otherwise: Say | None = None) -> Do:

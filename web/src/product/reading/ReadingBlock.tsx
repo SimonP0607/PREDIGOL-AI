@@ -1048,7 +1048,8 @@ export function ReadingLeadView({
     return (
       <div className="space-y-2" data-testid="reading-lead" data-kind="narrative">
         <p className="text-caption text-muted-foreground" data-testid="reading-label">
-          <NarrativeLabel narrative={narrative} />
+          {/* the Resumen shows it only before the match starts */}
+          <NarrativeLabel narrative={narrative} lookedAt={reading.data_at} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
           <Paragraph sentences={compact ? shortLead(lead.sentences) : lead.sentences} />

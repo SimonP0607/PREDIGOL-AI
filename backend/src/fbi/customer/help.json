@@ -302,8 +302,8 @@
    {
     "id": "faq:telegram",
     "title": "¿PrediGol está en Telegram?",
-    "text": "Sí. En tu perfil, en «Avisos y correos», toca «Conectar Telegram» y pregunta lo que quieras: tu membresía, tus partidos o cualquier duda. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Tus avisos no llegan ahí, sino a tu teléfono. Allí nunca te pedimos contraseñas ni pagos.",
-    "page": "/profile#notifications",
+    "text": "Sí, para ayudarte. En Ayuda, en «PrediGol en Telegram», conecta tu cuenta y pregunta lo que quieras: tu membresía, cuándo juega tu equipo, cuánto paga una cuota o cualquier duda. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Tus avisos no llegan ahí, sino a tu teléfono. Allí nunca te pedimos contraseñas ni pagos.",
+    "page": "/help#telegram",
     "open": "Conectar Telegram"
    },
    {
@@ -1194,8 +1194,8 @@
    {
     "id": "faq:telegram",
     "title": "Is PrediGol on Telegram?",
-    "text": "Yes. In your profile, in “Notices and e-mails”, tap “Link Telegram” and ask whatever you like: your membership, your matches or any question. With an active membership you also join the group, to talk football with other members. Your notices do not arrive there, but on your phone. We never ask for passwords or payments there.",
-    "page": "/profile#notifications",
+    "text": "Yes, to help you. In Help, in “PrediGol on Telegram”, link your account and ask whatever you like: your membership, when your team plays, what some odds pay or any question. With an active membership you also join the group, to talk football with other members. Your notices do not arrive there, but on your phone. We never ask for passwords or payments there.",
+    "page": "/help#telegram",
     "open": "Link Telegram"
    },
    {
@@ -2067,7 +2067,7 @@
    "\\b(quien|cual) (va a ganar|gana|ganara)\\b",
    "\\bque (apuesto|juego|me recomiendas apostar)\\b",
    "\\b(a que|a quien|a cual|por quien|por cual) (le )?(apuesto|voy|juego)\\b",
-   "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |el |los |unos )?(pick|picks|pronostico|pronosticos|parlay|fijo|fijos)\\b",
+   "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |una |el |la |los |las |unos |unas )?(pick|picks|pronostico|pronosticos|parlay|fij[oa]s?)\\b",
    "\\b(apuesta|pick|parlay) segur[ao]\\b",
    "\\bfij[oa]s? (de|para) (hoy|manana)\\b",
    "\\b(cuanto|cuanta plata|cuanto dinero) (le |les |se )?(apuesto|apostar|debo (apostar|meter)|deberia (apostar|meter)|meto)\\b",

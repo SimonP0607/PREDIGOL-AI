@@ -184,6 +184,20 @@ def test_his_monday_counts_the_readers_of_the_week_before(world: psycopg.Connect
     assert notices.week(db, at=monday - timedelta(minutes=10)) == [], "and not before its hour"
 
 
+@pytest.mark.parametrize(("asked", "says"), [
+    ({}, []), ({"football": 1}, ["Tu bot contestó 1 pregunta, de partidos y equipos (1)"]), ({"unknown": 1}, ["Una no la entendió tu bot"]),
+    ({"football": 21, "membership": 12, "notices": 6, "odds": 5, "unknown": 4}, [
+        "Tu bot contestó 44 preguntas, sobre todo de partidos y equipos (21), la membresía (12) y los avisos (6)", "4 no las entendió"])])
+def test_his_monday_says_what_the_readers_asked_the_bot(world: psycopg.Connection[Any], asked: dict[str, int], says: list[str]) -> None:
+    """How many and about what (UX-605): whose they were is written nowhere."""
+    for topic, n in asked.items():
+        for day, more in (("2031-03-04", n - 1), ("2031-03-09", 1), ("2031-03-10", 50)):  # the last one is of this week
+            if more:
+                world.execute("INSERT INTO customer.bot_days (day, topic, n) VALUES (%s, %s, %s)", (day, topic, more))
+    [draft] = notices.week(world, at=datetime(2031, 3, 10, 12, 1, tzinfo=UTC))
+    assert [x for x in draft.payload["parts"]["readers"] if "bot" in x or "entendió" in x] == says
+
+
 def test_a_monday_without_the_messenger_still_has_its_message(world: psycopg.Connection[Any]) -> None:
     monday = datetime(2031, 3, 10, 12, 45, tzinfo=UTC)
     [alone] = week.missing(world, at=monday)

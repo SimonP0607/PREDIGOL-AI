@@ -1,4 +1,4 @@
-"""Migration 0217 (UX-603): the owner's bot can write a message again and each side of the system leaves its half for it - a bounded lock wait, every kind of message
+"""Migration 0218 (UX-603): the owner's bot can write a message again and each side of the system leaves its half for it - a bounded lock wait, every kind of message
 the code writes accepted, and a downgrade that never throws away a message of the new kinds. The privileges are proved in ``tests/integration/test_db_roles.py``."""
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from types import ModuleType
 
 from fbi.notify import service, side
 
-MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0217_owner_bot.py"
+MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0218_owner_bot.py"
 
 
 def load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("migration_0217", MIGRATION)
+    spec = importlib.util.spec_from_file_location("migration_0218", MIGRATION)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -38,7 +38,7 @@ def render(direction: str) -> list[str]:
 
 def test_it_follows_0216_and_knows_every_kind_and_part_of_the_code() -> None:
     m = load()
-    assert (m.revision, m.down_revision) == ("0217", "0216")
+    assert (m.revision, m.down_revision) == ("0218", "0217")
     assert set(m.KINDS) == set(service.KINDS) and m.PARTS == side.PARTS
 
 

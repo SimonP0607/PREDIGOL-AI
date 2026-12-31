@@ -1,4 +1,5 @@
-"""PrediGol's bot for the readers (UX-537) without a database nor a net: its words, its migration (0210), its key and what it does with Telegram's answers."""
+"""PrediGol's bot for the readers (UX-537) without a database nor a net: its words, its migration (0210), its key and what it does with Telegram's answers. What it
+understands and its accounts are in test_bot_help_centre_ux605."""
 
 from __future__ import annotations
 
@@ -12,10 +13,12 @@ from typing import Any
 import httpx
 import pytest
 
-from fbi.customer import bot, telegram
+from fbi.api import bot
+from fbi.api.bot import asked, person
+from fbi.api.bot.texts import EN, ES
+from fbi.customer import telegram
 from fbi.customer.bot_help import fold
 from fbi.customer.bot_say import Key, Say
-from fbi.customer.bot_texts import EN, ES
 from fbi.messaging import telegram as wire
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,12 +38,12 @@ def test_its_words_are_a_readers() -> None:
     said = " ".join(ES.values()).lower()
     for word in ("ticket", "token", "bot de soporte", "api", "webhook", "base de datos", "servidor", "proveedor", "apuesta segura", "gana dinero", "iva"):
         assert not re.search(rf"\b{re.escape(word)}\b", said), word
-    assert "No recibe apuestas y es solo para mayores de 18 años." in ES["visitor"] and "Solo mayores de 18 años." in ES["description"]
+    assert ES["visitor_no"] == "PrediGol no recibe apuestas y es solo para mayores de 18 años." and "Solo mayores de 18 años." in ES["description"]
 
 
 def test_what_telegram_lets_each_text_measure() -> None:
     for t in (ES, EN):
-        assert len(t["about"]) <= 120 and len(t["description"]) <= 512 and len(t["ask_hint"]) <= 64
+        assert len(t["about"]) <= 120 and len(t["description"]) <= 512 and all(len(t[name]) <= 64 for name in t if name.endswith("_hint"))
         assert all(len(t[name]) <= 40 for name in t if name.startswith("k_")), "a button is one line"
         assert all(1 <= len(t[name]) <= 256 for name in t if name.startswith("c_"))
     assert all(re.fullmatch(r"[a-z]{1,32}", c) for c, _ in (*wire.COMMANDS, *wire.COMMANDS_EN))
@@ -57,14 +60,14 @@ def test_what_telegram_lets_each_text_measure() -> None:
     ("pagué y mi membresía no aparece", None), ("quiero entender un pick", None), ("what is a pick?", None)])
 def test_what_is_theirs_is_answered_with_what_is_theirs(text: str, goes: str | None) -> None:
     said = fold(text)
-    assert (None if bot.WHY.search(said) else next((data for data, words in bot.OWN if words.search(said)), None)) == goes
+    assert (None if asked.WHY.search(said) else next((data for data, words in asked.OWN if words.search(said)), None)) == goes
 
 
 @pytest.mark.parametrize(("text", "category"), [
     ("No puedo entrar", "access"), ("Me pide un código", "access"), ("I forgot my password", "access"), ("Pagué ayer", "account"),
     ("¿Cuándo me activan la membresía?", "account"), ("My coupon does not work", "account"), ("No carga Inicio", "technical")])
 def test_what_a_question_is_about(text: str, category: str) -> None:
-    assert bot._category(text) == category
+    assert person._category(text) == category
 
 
 # ── its key ──────────────────────────────────────────────────────────────────────────

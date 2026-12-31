@@ -1159,8 +1159,8 @@
           "side": "away",
           "apart": false,
           "label": {
-            "es": "Puerto Azul es superior",
-            "en": "Puerto Azul are the better side"
+            "es": "el partido favorece a Puerto Azul",
+            "en": "the match favours Puerto Azul"
           }
         },
         "stands": "a_la_espera",
@@ -1207,8 +1207,8 @@
         "text": [
           {
             "role": "idea",
-            "es": "Vemos a Puerto Azul superior: Costa Verde sumó apenas 1 de los últimos 18 puntos.",
-            "en": "We see Puerto Azul as the better side: Costa Verde took only 1 of the last 18 points.",
+            "es": "La lectura del partido favorece a Puerto Azul: Costa Verde sumó apenas 1 de los últimos 18 puntos.",
+            "en": "The reading of the match favours Puerto Azul: Costa Verde took only 1 of the last 18 points.",
             "refs": [
               "P:form.home"
             ]
@@ -1274,8 +1274,8 @@
             "key": "why_market",
             "lines": [
               {
-                "es": "La idea es que Puerto Azul es superior, y se dice con «gana Puerto Azul».",
-                "en": "The idea is that Puerto Azul are the better side, and it is said with “Puerto Azul to win”."
+                "es": "La idea es que el partido favorece a Puerto Azul, y se dice con «gana Puerto Azul».",
+                "en": "The idea is that the match favours Puerto Azul, and it is said with “Puerto Azul to win”."
               }
             ]
           },

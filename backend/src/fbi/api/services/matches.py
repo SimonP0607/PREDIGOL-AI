@@ -105,7 +105,8 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forec
         id=row["id"], provider_fixture_id=row["provider_fixture_id"], kickoff_at=row["kickoff_at"],
         hour_unsaid=match_state.code(row["status_short"]) == "TBD" or row["id"] in unsaid,
         status_short=row["status_short"], status_group=row["status_group"], round=row["round"],
-        round_name=match_round(row["provider_league_id"], row["season"], row["round"], row["competition_type"]),
+        round_name=match_round(row["provider_league_id"], row["season"], row["round"], row["competition_type"],
+                               None if row["kickoff_at"] is None else row["kickoff_at"].date()),  # IA-659: by the rules of its day
         rivalry=rivalry_name(row["home_provider_id"], row["away_provider_id"]),
         competition=CompetitionRef(
             id=row["competition_id"], name=row["competition_name"], country=row["competition_country"],

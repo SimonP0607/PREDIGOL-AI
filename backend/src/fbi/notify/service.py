@@ -78,7 +78,7 @@ KINDS = ("shadow_pick", "pick_settled", "first_capture", "capture_failed", "work
          "lifecycle_daily",
          # A reader's «ya pagué» waiting for the owner (revision 0125; UX-090): a count and a link, never a name.
          "payment_request_new",
-         # The owner's bot in one voice (revision 0217; UX-603): the picks of the day, his week, what is new for the readers and the day the
+         # The owner's bot in one voice (revision 0218; UX-603): the picks of the day, his week, what is new for the readers and the day the
          # searches ran out of money.
          "picks_day", "week", "release", "exa_cut")
 

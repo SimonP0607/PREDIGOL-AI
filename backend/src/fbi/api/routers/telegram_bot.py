@@ -15,10 +15,11 @@ import structlog
 from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
+from fbi.api import bot
 from fbi.api.errors import ApiError
 from fbi.api.limits import SlidingWindow
 from fbi.core.clock import now
-from fbi.customer import bot, community, support, telegram
+from fbi.customer import community, support, telegram
 from fbi.customer.bot_say import Do, Say
 from fbi.customer.db import write_connection
 from fbi.messaging import telegram as wire
