@@ -201,6 +201,8 @@ at worst, and a duplicated tick costs nothing at all.
     pipeline in shadow (``fbi.news.pipeline``, IA-099 to IA-102) - who each new article names, its story, the story's category, language,
     country and level, the rules of moderation; and, only with ``FBI_NEWS_TEXT=shadow`` (off by default), PrediGol's own text of the
     stories whose sources allow it, paid by the LAB (at most US$ 2 a month). Nothing a reader sees.
+    The same pass makes, every three hours, the sweep of general news (``fbi.news.sweep``, IA-585, ``FBI_NEWS_SWEEP``) and, after one, chooses the headline
+    of each team that has one that day (``fbi.news.team_headline``, IA-685): database only, for the notice of whoever follows it.
   * ``reference_refresh``  every 30 min: the reference feeds (``fbi.ingestion.reference``) -
     the provider's predictions (auxiliary), rounds, top scorers, coaches, transfers, sidelined,
     trophies, the odds catalogues and mapping - what is due on the documented cadence, at most
@@ -1784,8 +1786,24 @@ def _news_sweep_now() -> None:
             conn.commit()
         if done.skipped != "not_due":
             log.info("news_sweep.run", **done.as_json())
+        if done.skipped is None:
+            _team_headlines_now()
     except Exception as exc:
         log.error("news_sweep.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _team_headlines_now() -> None:
+    """The headline of each team that has one (IA-685), after a sweep: chosen among the stories the front page of the news lists, with no model and no search.
+    Database only; writes ``news.team_headlines``. Never raises: the news stand whatever happens here."""
+    from fbi.news import team_headline
+
+    try:
+        with _connect() as conn:
+            told = team_headline.run(conn, at=now())
+            conn.commit()
+        log.info("team_headlines.run", written=len(told), front_page=sum(h.front_page for h in told), confirmed=sum(h.certainty == "CONFIRMED" for h in told))
+    except Exception as exc:
+        log.error("team_headlines.failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 async def _news_stories() -> None:
