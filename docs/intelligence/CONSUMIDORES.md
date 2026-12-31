@@ -11,10 +11,10 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | decisiones de familias (decision-fam-v1) (`decision_families`) | consolidar | 69 | 36 | 2 | 7 | 1 | 5 | 1 |
 | ciclo de evaluación E1 a E4 (`eval_cycle`) | consolidar | 21 | 14 | 1 | 4 | 2 | 0 | 0 |
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
-| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 104 | 46 | 1 | 10 | 2 | 0 | 8 |
+| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 106 | 47 | 1 | 10 | 2 | 0 | 8 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 40 | 25 | 2 | 3 | 1 | 1 | 3 |
-| almacén de evidencia: ai.evidence (`evidence`) | conservar | 250 | 136 | 2 | 20 | 4 | 1 | 7 |
+| almacén de evidencia: ai.evidence (`evidence`) | conservar | 251 | 136 | 2 | 20 | 4 | 1 | 7 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 32 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
@@ -59,7 +59,7 @@ Escriben: `backend/src/fbi/lifecycle/store.py`.
 
 ## forecast-v1 (cifra por modelo) (`forecast_v1`) — consolidar
 
-Paquetes: `ai` (2), `api` (10), `chronicle` (1), `coverage` (3), `decision` (2), `families` (2), `familydecisions` (1), `familylevel` (1), `forecasting` (5), `intel` (2), `outcomecal` (1), `research` (8), `scripts` (8).
+Paquetes: `ai` (2), `api` (10), `chronicle` (1), `coverage` (3), `decision` (2), `families` (2), `familydecisions` (1), `familylevel` (1), `forecasting` (5), `intel` (2), `outcomecal` (1), `picks` (1), `research` (8), `scripts` (8).
 
 Escriben: `backend/src/fbi/forecasting/match_forecast.py`.
 

@@ -50,6 +50,14 @@ STUDIES: Final[tuple[Study, ...]] = (
           "584 partidos", "584 matches",
           "La corrección está probada y espera su sí.", "The correction is tested and waits for his yes.",
           "claude/ANALISIS_EJE_8_POSTPARTIDO_Y_APRENDIZAJE_20261231.md"),
+    Study("estudio:hipotesis_sin_prueba", date(2026, 12, 31), "su_si",
+          "De las 21 hipótesis que usted aceptó entre octubre y diciembre, nueve tienen su prueba escrita y esperan su muestra. Las otras doce son de antes de los picks de la lectura y ninguna tiene "
+          "prueba.",
+          "Of the 21 hypotheses the owner accepted between October and December, nine have their test written and wait for their sample. The other twelve are from before the picks of the reading and "
+          "none has a test.",
+          "21 hipótesis", "21 hypotheses",
+          "Propongo archivar las doce: quedan guardadas con su historia y se pueden volver a abrir.", "The proposal is to put the twelve away: they are kept with their history and can be opened again.",
+          "src/fbi/research/exp_protocol.py"),
 )
 
 __all__ = ["STUDIES", "Rung", "Study"]

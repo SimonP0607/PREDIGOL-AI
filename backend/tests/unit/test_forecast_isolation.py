@@ -26,6 +26,7 @@ TABLE = re.compile(r"\bmodels\.match_forecasts\b|\bFROM\s+match_forecasts\b|\bJO
 NAMES_THE_TABLE = {
     "forecasting/match_forecast.py": "the writer: the only module that inserts, and the one that reads back its own rows",
     "api/services/market_probs.py": "C-14 (plan EA, EA-201): the published forecast's figure of an EVALUABLE market for the reader, and the figure of a model still in calibration for the owner only (decision D-EA-2); it reads, never writes, and nothing it serves feeds a pick or a decision",
+    "picks/ideas/criteria.py": "IA-679 (the criteria of the seventh axis, read only): since when a forecast was being written at the moment a pick was given, so that the pick is asked about the figure the page was still showing",
     "chronicle/club_sheet_job.py": "IA-673 (the owner's eighth axis): of the matches a club has finished, how often what the page had seen likelier before each one happened, for the sheet the owner alone reads; it reads the last calibrated figure of before the kick-off, never writes, and nothing it makes feeds a forecast, a pick or a decision",
     "api/services/market_status.py": "AD-E01 (IA-070): the catalogue of market states asks whether a market has a model writing its forecast in the last 14 days (`models.match_forecasts`, counted, never its values); a state served to the contracts, never an input of a pick or a decision",
     "api/services/forecast.py": "the page of a match: the product's forecast (`forecast-v1`) and the Admin Console's preview, which also reads `family-v1` for a section of its own",
@@ -126,8 +127,8 @@ def test_only_the_listed_files_import_the_module_that_writes_it() -> None:
         f"listed files that no longer do: {sorted(allowed - importing)}")
 
 
-PROOFS = {"intel/leakage.py", "intel/leakage_v11.py"}
-"""The nightly proofs that no packet read the future: they name the table to check what a packet says of it, and decide nothing."""
+PROOFS = {"intel/leakage.py", "intel/leakage_v11.py", "picks/ideas/criteria.py"}
+"""The nightly proofs that no packet read the future, and what the owner's seventh axis is closed with: they name the table to check what a packet or a pick says of it, and decide nothing."""
 
 
 def test_the_decision_layer_and_the_pick_engine_do_not_read_it() -> None:

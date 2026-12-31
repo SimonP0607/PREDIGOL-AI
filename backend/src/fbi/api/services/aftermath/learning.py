@@ -47,8 +47,9 @@ SURE: Final = (0.0, 0.70, 0.90, 1.0)
 REASONS: Final = 2
 """Facts for an idea from which the reading had reasons for it."""
 USUAL_UNEXPECTED: Final = 477 / 6301
-ORDER: Final = ("su_si", "prueba", "adelante", "publicado", "seguimiento", "hipotesis", "se_repite", "no_se_repite", "observacion")
-"""Which conclusions go first."""
+ORDER: Final = ("su_si", "prueba", "adelante", "seguimiento", "publicado", "hipotesis", "se_repite", "no_se_repite", "observacion")
+"""Which conclusions go first: what waits for his yes, what a test answered and what the alarm withdrew that week, before what was published earlier. The ones that do not fit are told
+the Monday after."""
 STATED: Final[Mapping[tuple[str, str], tuple[str, str]]] = {
     ("superior", "home"): ("1X2", "Home"), ("superior", "away"): ("1X2", "Away"), ("abierto", ""): ("OU", "Over"), ("cerrado", ""): ("OU", "Under")}
 """The figure the page states of what an idea says. The ideas about counts have none of their own."""

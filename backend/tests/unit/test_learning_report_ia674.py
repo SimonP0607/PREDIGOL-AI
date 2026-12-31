@@ -175,6 +175,9 @@ def test_what_the_alarm_withdrew() -> None:
         "La alarma retiró una corrección de ambos marcan: se apartaba de lo que pasó más de lo que da el azar (decía 55,2 de cada 100 y pasó 49,8).")
     worse = learning.report(given([], withdrawals=[{**row, "market": "CORNERS", "criteria": {**row["criteria"], "off": False}}]))["conclusions"][0]
     assert "acertaba menos que la cifra que corregía" in worse["es"]
+    whole = learning.report(given([], studies=learned.STUDIES, verdicts=[verdict("abandono")], withdrawals=[row]))
+    rungs = [c["rung"] for c in whole["conclusions"]]
+    assert rungs[:4] == ["su_si", "su_si", "prueba", "seguimiento"] and set(rungs[4:]) == {"publicado"}, "what happened that week does not wait behind a study of an earlier day"
 
 
 # ── in words ──────────────────────────────────────────────────────────────────────────────────────

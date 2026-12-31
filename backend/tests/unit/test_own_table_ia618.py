@@ -246,16 +246,20 @@ def test_guatemala_s_match_is_the_one_its_league_gave() -> None:
 
 
 def test_greece_s_third_was_the_seventh() -> None:
-    """Goalpost, 21-dec-2026: Panserraikos seventh with 27, four points taken. No rulebook is on file: the others keep the provider's order."""
+    """Goalpost, 21-dec-2026: Panserraikos seventh with 27, four points taken. The order is its rulebook's (IA-677), and the others keep the provider's."""
     given, matches, names = held(494)
-    assert places(given, names)["Panserraikos"] == (3, 31) and isinstance(rl.rules_for(494, 2026), rl.NotCoded)
+    assert places(given, names)["Panserraikos"] == (3, 31) and not isinstance(rl.rules_for(494, 2026), rl.NotCoded)
     found = righted(494)
     assert found is not None and (found.why, [names[t] for t in found.ours]) == (("decided",), ["Panserraikos"])
     assert [(names[r["provider_team_id"]], r["points"]) for r in found.rows][:8] == [
         ("Marko", 34), ("Panionios", 31), ("Larisa", 30), ("Kallithea", 29), ("Ellas Syros", 28), ("Niki Volos", 28), ("Panserraikos", 27), ("Panthrakikos", 22)]
     counted = [{**r, "points": r["points"] - 4} if r["provider_team_id"] == found.ours[0] else r for r in given]
     assert righted(494, counted) is None, "the day the provider takes them, nothing is taken twice"
-    assert righted(494, given, matches[:-1]) is not None, "another club's match not in yet changes nothing"
+    waiting = righted(494, given, matches[:-1])
+    assert waiting is not None and places(waiting.rows, names) == places(found.rows, names), "another club's match not in yet changes nothing (IA-677)"
+    plain = ot.righted(given, matches, season=2026, rules=None, decisions=st.load_decisions(494))
+    assert plain is not None and places(plain.rows, names) == places(found.rows, names), "and its rulebook orders the season so far as the provider does"
+    assert righted(494, counted, matches[:-1]) is None
 
 
 def test_marseille_has_one_point_less() -> None:
