@@ -44,7 +44,7 @@ export function renderErrorPage(locale: Locale = "es"): string {
       <p>${t.body}</p>
       <div class="actions">
         <a class="primary" href="">${t.retry}</a>
-        <a class="secondary" href="/">${t.home}</a>
+        <a class="secondary" href="/home">${t.home}</a>
       </div>
     </div>
   </body>

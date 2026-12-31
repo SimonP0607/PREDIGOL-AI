@@ -281,6 +281,14 @@ export function LoginPage({ expired }: { expired: boolean }) {
               </p>
             )}
             <LoginContact />
+            {/* the public page (UX-624): shown to anybody who asks for it, also in a browser somebody has signed in with */}
+            <a
+              href="/?ver"
+              data-testid="what-is-predigol"
+              className="tap-y relative mt-3 block text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {t("auth.what")}
+            </a>
             <Disclaimer className="mt-6 text-center text-caption text-subtle-foreground" />
           </div>
         </main>

@@ -7,23 +7,66 @@
  */
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, Loader2, Mail, UserPlus } from "lucide-react";
+import { CircleCheck, Loader2, Mail, MessageCircle, UserPlus } from "lucide-react";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
+import { live } from "@/lib/api/v1/queries";
 import type { Language } from "@/lib/api/v1/types_auth";
 import type { ConsentKind } from "@/lib/api/v1/types_customer";
 import { passwordReady } from "@/lib/auth/passwordRule";
 import { t, useI18n } from "@/lib/i18n";
 import { detectTimeZone } from "@/lib/time";
 import { ConsentBox } from "@/product/legal/ConsentBox";
-import { SkeletonCards } from "@/product/shared/States";
-import { LoginContact } from "@/product/support/LoginContact";
+import { SkeletonBlock, SkeletonCards } from "@/product/shared/States";
+import { WhatsappLink } from "@/product/support/WhatsappLink";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AccountShell, FormSection, Notice, SideLink, accountInput } from "./AccountShell";
+import {
+  AccountShell,
+  FormSection,
+  Notice,
+  SideLink,
+  accountButton,
+  accountInput,
+} from "./AccountShell";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
 
 type Sent = "idle" | "sent";
+
+/**
+ * While the registration is closed (UX-624): the public page sends here whoever wants to start, so the page asks for the account in their
+ * name - the owner's WhatsApp with the sentence written, or his address. With neither, it says that accounts cannot be made from here.
+ */
+function AskForAccount() {
+  const contact = useQuery(live.supportContact);
+  const { whatsapp = null, email = null } = contact.data ?? {};
+  if (contact.isPending) return <SkeletonBlock className="h-12 rounded-control" />;
+  if (!whatsapp && !email)
+    return (
+      <Notice tone="info" testId="signup-closed">
+        {t("auth.signup.closed")}
+      </Notice>
+    );
+  return (
+    <div className="space-y-3" data-testid="signup-ask">
+      <WhatsappLink digits={whatsapp} text={t("auth.signup.askText")} className={accountButton}>
+        <MessageCircle aria-hidden className="h-4 w-4" />
+        {t("support.login.whatsapp")}
+      </WhatsappLink>
+      {email ? (
+        <a
+          href={`mailto:${email}?subject=${encodeURIComponent(t("auth.signup.askTitle"))}`}
+          className={cn(
+            buttonVariants({ variant: "secondary", size: "lg", block: true, wrap: true }),
+          )}
+        >
+          <Mail aria-hidden className="h-4 w-4" />
+          {t("support.login.email", { email })}
+        </a>
+      ) : null}
+    </div>
+  );
+}
 
 export function RegisterPage() {
   const { locale } = useI18n();
@@ -117,12 +160,13 @@ export function RegisterPage() {
 
   if (closed) {
     return (
-      <AccountShell title={t("auth.signup.title")} testId="register-page">
-        <Notice tone="info" testId="signup-closed">
-          {t("auth.signup.closed")}
-        </Notice>
+      <AccountShell
+        title={t("auth.signup.askTitle")}
+        subtitle={t("auth.signup.askBody")}
+        testId="register-page"
+      >
+        <AskForAccount />
         <SideLink href="/login">{t("auth.signup.haveAccount")}</SideLink>
-        <LoginContact />
       </AccountShell>
     );
   }
