@@ -96,6 +96,15 @@ Leídos los textos de los 647 picks de la prueba hacia atrás (24 de octubre a 3
 
 Los picks ya dados conservan su texto.
 
+### 9. Un partido se nombra por las reglas de su día, y si se queda sin crónica alguien se entera (IA-659)
+
+El 30 de diciembre, a una hora de empezar, la ida de la Gran Final de Costa Rica (Cartaginés - Saprissa) no tenía crónica, y su página decía «Final de la segunda ronda · Decide quién juega la Gran Final». Era el partido que empezaba a decidir el título.
+
+- **Por qué decía eso.** El proveedor guardó la Gran Final con el mismo nombre que la final de la fase anterior («Apertura - Final»). El reglamento tiene ahora una versión para cada serie, por sus fechas: hasta el 28 de diciembre ese nombre es la final de la segunda fase, y desde el 29, la Gran Final, que decide el título. La cabecera de cada partido lee la versión de su día.
+- **Por qué no tenía crónica.** La primera frase la escribe el código con las palabras del reglamento, y decía «la final de la segunda ronda». Las comprobaciones de la crónica leyeron «segunda ronda» como una ronda de copa que no era la del partido, la rechazaron, y una crónica sin primera frase no se enseña. Pasó tres veces en tres días y nadie se enteró.
+- **Qué cambia.** El nombre que el reglamento da a una eliminatoria cuenta como nombre, igual que el de un equipo: no se lee como otra ronda, ni como un número, ni como la tabla. Una prueba recorre todas las eliminatorias de todos los reglamentos y falla si la primera frase de alguna no pasa: encontró 31 que no pasaban en algún idioma (la A-League, la Copa de Israel, la Supercopa Emiratos-Catar, la Sudamericana, la Copa Colombia, la Copa de Brasil, la Libertadores…). Ninguna tenía partido estos días.
+- **La revisión de cada media hora pregunta una cosa más:** ¿este partido tiene sus datos y no tiene crónica a la vista? Si dura, le llega el aviso por Telegram, como cualquier otra diferencia.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
