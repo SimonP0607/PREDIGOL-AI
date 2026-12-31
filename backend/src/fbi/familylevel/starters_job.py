@@ -75,7 +75,7 @@ SELECT f.id, f.kickoff_at, cs.competition_id, f.home_team_id, f.away_team_id
  WHERE f.id = ANY(%(ids)s)
 """
 SHEETS_SQL: Final = """
-SELECT l.fixture_id, l.team_side, p.provider_player_id, p.is_starter, upper(left(btrim(coalesce(p.position, '')), 1))
+SELECT l.fixture_id, l.team_side, p.provider_player_id, p.is_starter, upper(left(btrim(coalesce(p.position, '')), 1)), coalesce(p.player_name, '')
   FROM core.fixture_lineups l
   JOIN core.fixture_lineup_players p ON p.fixture_id = l.fixture_id AND p.team_side = l.team_side AND p.source = l.source
  WHERE l.fixture_id = ANY(%(ids)s) AND l.source = %(source)s AND l.fetched_at <= %(at)s AND p.provider_player_id > 0
@@ -160,6 +160,12 @@ class Man:
     id: int
     side: str
     position: str
+    also: int | None = None
+    """His number in the figures of his team's matches, when the sheet has him under another (IA-680): what he has done is filed under the two."""
+
+    @property
+    def numbers(self) -> tuple[int, ...]:
+        return (self.id,) if self.also is None else (self.id, self.also)
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,18 +197,21 @@ def starting(conn: psycopg.Connection[Any], matches: Mapping[int, Match], at: da
     """The eleven men of each side, of the matches whose two sheets have them. Two sheets filed under the other side (one match of 1,500) are put right with
     what the men have been of each team."""
     sheets: dict[int, dict[str, dict[int, tuple[bool, str]]]] = defaultdict(lambda: defaultdict(dict))
+    names: match_job.Names = defaultdict(lambda: defaultdict(dict))
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(SHEETS_SQL, {"ids": list(matches), "source": SOURCE, "at": at})
-        for fixture_id, side, man, starts, position in cur.fetchall():
+        for fixture_id, side, man, starts, position, name in cur.fetchall():
             sheets[int(fixture_id)][str(side)][int(man)] = (bool(starts), str(position) if str(position) in starters.POSITIONS else "?")
+            names[int(fixture_id)][str(side)][int(man)] = str(name)
     whole = {f: s for f, s in sheets.items() if all(sum(starts for starts, _ in s.get(side, {}).values()) == squad.MIN_MEN for side in ("home", "away"))}
     usual = match_job.usual_of(conn, {t for f in whole for t in (matches[f].home, matches[f].away)}, at) if whole else {}
     out: dict[int, list[Man]] = {}
     for f, by_side in whole.items():
         home, away = usual.get(matches[f].home), usual.get(matches[f].away)
-        crossed = (home is not None and away is not None
-                   and squad.crossed(home, away, {m: x[0] for m, x in by_side["home"].items()}, {m: x[0] for m, x in by_side["away"].items()}))
-        out[f] = [Man(man, {"home": "away", "away": "home"}[side] if crossed else side, position)
+        sheet = {side: {m: x[0] for m, x in men.items()} for side, men in by_side.items()}
+        crossed = home is not None and away is not None and squad.crossed(home, away, sheet["home"], sheet["away"])
+        same = match_job.filed_twice(conn, sheet, names[f], home, away)
+        out[f] = [Man(man, {"home": "away", "away": "home"}[side] if crossed else side, position, same.get(side, {}).get(man))
                   for side in ("home", "away") for man, (starts, position) in sorted(by_side[side].items()) if starts]
     return out
 
@@ -375,7 +384,7 @@ def rows_of(match: Match, men: Sequence[Man], *, sides: Mapping[str, tuple[float
     """What is said of the men of one match. Pure."""
     out: list[dict[str, Any]] = []
     for man in men:
-        his = past.get(man.id, ())
+        his = sorted((p for number in man.numbers for p in past.get(number, ())), key=lambda p: p[0].kickoff)
         minutes = starters.minutes_when_starting(his, man.position)
         for stat in starters.STATS:
             if stat not in sides or stat not in shown:
@@ -422,7 +431,7 @@ def _say(conn: psycopg.Connection[Any], matches: Mapping[int, Match], *, now: da
         return
     sides = side_counts(conn, list(men), now)
     shown = shown_in(conn, {matches[f].competition for f in men}, now)
-    past = past_of(conn, {m.id for eleven in men.values() for m in eleven}, now)
+    past = past_of(conn, {number for eleven in men.values() for m in eleven for number in m.numbers}, now)
     with conn.transaction():
         version_id, known = in_force(conn, now, base, code_version=code_version)
     if commit:

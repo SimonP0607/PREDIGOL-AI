@@ -58,6 +58,8 @@ class Usual:
 
     matches: int
     parts: Mapping[int, tuple[float, float]]
+    names: Mapping[int, str] = field(default_factory=dict)
+    """How the source calls each one in the figures of those matches: to know him on a sheet that has him under another number (IA-680)."""
 
     def of(self, men: Iterable[int]) -> tuple[float, float]:
         """The parts of some men together; one who had not played adds nothing."""
@@ -65,8 +67,8 @@ class Usual:
         return sum(m for m, _ in found), sum(s for _, s in found)
 
 
-def usual(past: Iterable[Mapping[int, tuple[int, int]]]) -> Usual | None:
-    """What a team has been in its matches, the newest first: of each, the (minutes, shots) of every man on its sheet. None with too few."""
+def usual(past: Iterable[Mapping[int, tuple[int, int]]], names: Mapping[int, str] | None = None) -> Usual | None:
+    """What a team has been in its matches, the newest first: of each, the (minutes, shots) of every man on its sheet. None with too few. ``names``: how each is called."""
     covered = [m for m in past if sum(1 for minutes, _ in m.values() if minutes > 0) >= MIN_MEN][:WINDOW]
     if len(covered) < MIN_MATCHES:
         return None
@@ -77,7 +79,8 @@ def usual(past: Iterable[Mapping[int, tuple[int, int]]]) -> Usual | None:
             minutes[man] += played
             shots[man] += shot
     every, taken = sum(minutes.values()), sum(shots.values())
-    return Usual(len(covered), {man: (m / every, (shots[man] + HOLD * m / every) / (taken + HOLD)) for man, m in minutes.items() if m > 0})
+    parts = {man: (m / every, (shots[man] + HOLD * m / every) / (taken + HOLD)) for man, m in minutes.items() if m > 0}
+    return Usual(len(covered), parts, {man: name for man, name in (names or {}).items() if man in parts})
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +97,11 @@ class Missing:
 
 
 NOBODY: Final = Missing()
+
+
+def by_the_figures(sheet: Mapping[int, bool], same: Mapping[int, int]) -> dict[int, bool]:
+    """A sheet with the numbers its men have in the figures of the matches: ``same``, of the ones the source files twice, the number of the sheet -> the other."""
+    return {same.get(man, man): starts for man, starts in sheet.items()}
 
 
 def off_the_sheet(team: Usual, sheet: Mapping[int, bool]) -> Missing | None:
@@ -211,4 +219,4 @@ def squads(home: Usual | None, away: Usual | None, *, sheets: Mapping[str, Mappi
 
 
 __all__ = ["BASES", "FEATURES", "FILE", "HOLD", "MIN_MATCHES", "MIN_MEN", "MIN_SEATED", "NOBODY", "VERSION", "WINDOW", "WINDOW_DAYS", "Basis",
-           "Effect", "Effects", "Missing", "Squads", "Usual", "crossed", "listed_out", "load", "off_the_sheet", "parse", "squads", "usual"]
+           "Effect", "Effects", "Missing", "Squads", "Usual", "by_the_figures", "crossed", "listed_out", "load", "off_the_sheet", "parse", "squads", "usual"]

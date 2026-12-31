@@ -52,6 +52,7 @@ from fbi.familylevel.squad import BASES, Basis, Squads, Usual
 from fbi.features.elo import EloParams
 from fbi.forecasting.match_forecast import Stored, fit_fixtures, says_something_new, store
 from fbi.market import half_corners
+from fbi.people import two_numbers
 from fbi.predictions.forecast import HORIZON, upcoming
 from fbi.stats.rival_strength import RUN_SQL
 
@@ -98,7 +99,7 @@ SELECT f.id, (f.is_neutral OR c.neutral_venue OR coalesce(k.neutral, false))
 """
 """Whether a match is played on neutral ground, as the model of the result is told (``fbi.features.data.load_matches``)."""
 SHEETS_SQL: Final = """
-SELECT l.fixture_id, l.team_side, p.provider_player_id, p.is_starter
+SELECT l.fixture_id, l.team_side, p.provider_player_id, p.is_starter, coalesce(p.player_name, '')
   FROM core.fixture_lineups l
   JOIN core.fixture_lineup_players p ON p.fixture_id = l.fixture_id AND p.team_side = l.team_side AND p.source = l.source
  WHERE l.fixture_id = ANY(%(ids)s) AND l.source = %(source)s AND l.fetched_at <= %(at)s AND p.provider_player_id > 0
@@ -113,7 +114,7 @@ SELECT fixture_id, provider_player_id
 """
 """The men the provider's newest answer by the moment says will miss the match; a doubtful one is not out."""
 PAST_SQL: Final = """
-SELECT t.team_id, m.id, m.kickoff_at, s.provider_player_id, coalesce(s.minutes, 0), coalesce(s.shots_total, 0)
+SELECT t.team_id, m.id, m.kickoff_at, s.provider_player_id, coalesce(s.minutes, 0), coalesce(s.shots_total, 0), coalesce(s.player_name, '')
   FROM unnest(%(teams)s::bigint[]) AS t(team_id)
  CROSS JOIN LATERAL (
        SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = t.team_id THEN 'home' ELSE 'away' END AS side
@@ -149,14 +150,27 @@ def mode(env: Mapping[str, str] | None = None) -> str:
 
 # ── what is read ────────────────────────────────────────────────────────────────────────────────────────────────
 
-def sheets_of(conn: psycopg.Connection[Any], ids: Collection[int], at: datetime) -> dict[int, dict[str, dict[int, bool]]]:
-    """The official sheets known by ``at``: match, side, man - whether he starts."""
-    out: dict[int, dict[str, dict[int, bool]]] = defaultdict(lambda: defaultdict(dict))
+Sheets = dict[int, dict[str, dict[int, bool]]]
+"""The official sheets: match, side, man - whether he starts."""
+Names = dict[int, dict[str, dict[int, str]]]
+"""How they call each man."""
+
+
+def sheets_and_names(conn: psycopg.Connection[Any], ids: Collection[int], at: datetime) -> tuple[Sheets, Names]:
+    """The official sheets known by ``at``, and how they call their men."""
+    out: Sheets = defaultdict(lambda: defaultdict(dict))
+    names: Names = defaultdict(lambda: defaultdict(dict))
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(SHEETS_SQL, {"ids": list(ids), "source": SOURCE, "at": at})
-        for fixture_id, side, man, starts in cur.fetchall():
+        for fixture_id, side, man, starts, name in cur.fetchall():
             out[int(fixture_id)][str(side)][int(man)] = bool(starts)
-    return out
+            names[int(fixture_id)][str(side)][int(man)] = str(name)
+    return out, names
+
+
+def sheets_of(conn: psycopg.Connection[Any], ids: Collection[int], at: datetime) -> Sheets:
+    """The official sheets known by ``at``: match, side, man - whether he starts."""
+    return sheets_and_names(conn, ids, at)[0]
 
 
 def absent_of(conn: psycopg.Connection[Any], ids: Collection[int], at: datetime) -> dict[int, set[int]]:
@@ -172,13 +186,27 @@ def absent_of(conn: psycopg.Connection[Any], ids: Collection[int], at: datetime)
 def usual_of(conn: psycopg.Connection[Any], teams: Collection[int], at: datetime) -> dict[int, Usual]:
     """What each man has been of each team in its last matches; a team with too few of them has no entry."""
     past: dict[int, dict[int, dict[int, tuple[int, int]]]] = defaultdict(dict)
+    names: dict[int, dict[int, str]] = defaultdict(dict)
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(PAST_SQL, {"teams": sorted(teams), "at": at, "since": at - timedelta(days=squad.WINDOW_DAYS), "source": SOURCE,
                                "matches": squad.WINDOW + 5})
-        for team, match, _, man, minutes, shots in cur.fetchall():
+        for team, match, _, man, minutes, shots, name in cur.fetchall():
             past[int(team)].setdefault(int(match), {})[int(man)] = (int(minutes), int(shots))
-    found = {team: squad.usual(matches.values()) for team, matches in past.items()}
+            if name:
+                names[int(team)].setdefault(int(man), str(name))  # the newest one
+    found = {team: squad.usual(matches.values(), names[team]) for team, matches in past.items()}
     return {team: u for team, u in found.items() if u is not None}
+
+
+def filed_twice(conn: psycopg.Connection[Any], sheets: Mapping[str, Mapping[int, bool]], names: Mapping[str, Mapping[int, str]], home: Usual | None,
+                away: Usual | None) -> dict[str, dict[int, int]]:
+    """Of the two sheets of a match, the men whose team has them under another number in the figures of its matches (IA-680): side of the sheet - his number on it, his number
+    there. A man told by his number alone was missing from a match he starts, and his part of the shots of his side with him."""
+    mine, theirs = sheets.get("home"), sheets.get("away")
+    if home is None or away is None or not mine or not theirs:
+        return {}
+    teams = {"home": away, "away": home} if squad.crossed(home, away, mine, theirs) else {"home": home, "away": away}
+    return {side: same for side, team in teams.items() if (same := two_numbers.in_match(conn, names.get(side, {}), team.names))}
 
 
 def strengths(conn: psycopg.Connection[Any], sides: Mapping[int, tuple[int, int]], at: datetime) -> dict[int, float]:
@@ -304,7 +332,8 @@ def model_of(spec: family.Spec, basis: Basis | None) -> str:
 
 def spec_of(spec: family.Spec, basis: Basis | None, effects: Measured) -> str:
     """What a version is named after: the count's own spec, the way of knowing who plays and the measurements its numbers come from."""
-    return f"{spec.spec},match={effects.cross.digest}" + ("" if basis is None else f",squad={basis}:{effects.squad.digest}")
+    return f"{spec.spec},match={effects.cross.digest}" + ("" if basis is None else f",squad={basis}:{effects.squad.digest}") + (
+        f",men={two_numbers.RULE}" if basis == "sheet" else "")
 
 
 def record(conn: psycopg.Connection[Any], spec: family.Spec, basis: Basis | None, effects: Measured, *, code_version: str) -> int:
@@ -317,7 +346,7 @@ def record(conn: psycopg.Connection[Any], spec: family.Spec, basis: Basis | None
     if basis is not None:
         men = effects.squad.measured["counts"][spec.key][basis]
         hyper |= {"squad_version": squad.VERSION, "basis": basis, "effect": men, "window": squad.WINDOW, "window_days": squad.WINDOW_DAYS,
-                  "min_matches": squad.MIN_MATCHES, "hold": squad.HOLD}
+                  "min_matches": squad.MIN_MATCHES, "hold": squad.HOLD} | ({"men": two_numbers.RULE} if basis == "sheet" else {})
         features += [f"own {name}" for name in men["own"]] + [f"rival {name}" for name in men["rival"]]
     return versioning.ensure_version(
         conn, model=model_of(spec, basis), description=DESCRIPTION.format(what=spec.description, how="" if basis is None else HOW[basis]),
@@ -402,7 +431,7 @@ def _state(conn: psycopg.Connection[Any], ids: Sequence[int], *, now: datetime, 
            commit: bool) -> None:
     sides = {f: (home, away) for rows in own.targets_of(conn, ids).values() for f, home, away in rows}
     stronger = strengths(conn, sides, now)
-    sheets, absent = sheets_of(conn, ids, now), absent_of(conn, ids, now)
+    (sheets, names), absent = sheets_and_names(conn, ids, now), absent_of(conn, ids, now)
     mine = job.stored(conn, list(ids), now, VERSION)
     stated = {f for f, _, _ in mine}
     asked = [f for f in ids if f in sides and (f in stronger or len(sheets.get(f, {})) == 2 or absent.get(f) or f in stated)]
@@ -417,7 +446,9 @@ def _state(conn: psycopg.Connection[Any], ids: Sequence[int], *, now: datetime, 
         conn.commit()
     for f in asked:
         home, away = sides[f]
-        known = squad.squads(usual.get(home), usual.get(away), sheets=sheets.get(f), absent=absent.get(f, ()))
+        same = filed_twice(conn, sheets.get(f, {}), names.get(f, {}), usual.get(home), usual.get(away))
+        listed = {side: squad.by_the_figures(sheet, same.get(side, {})) for side, sheet in sheets.get(f, {}).items()}
+        known = squad.squads(usual.get(home), usual.get(away), sheets=listed, absent=absent.get(f, ()))
         rows = {spec.key: {k: p for k, p in base[READ_FROM[spec.key]].get(f, {}).items() if k[0].startswith(f"{spec.family}_")} for spec in SPECS}
         counts: dict[str, Told] = {}
         for spec in SPECS:
@@ -473,4 +504,4 @@ def bases_of(model_names: Iterable[str]) -> set[Basis]:
 
 
 __all__ = ["AHEAD", "EVERY_MINUTES", "READ_FROM", "SPECS", "SWITCH", "VERSION", "Again", "Measured", "PassReport", "Told", "absent_of", "again", "bases_of",
-           "due", "mode", "model_of", "record", "run_pass", "sheets_of", "strengths", "told", "usual_of"]
+           "due", "filed_twice", "mode", "model_of", "record", "run_pass", "sheets_and_names", "sheets_of", "strengths", "told", "usual_of"]
