@@ -3,8 +3,10 @@
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { MatchSummary, TeamDetail } from "@/lib/api/v1/types";
+import type { PlayerDetail } from "@/lib/api/v1/types_center";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { mayBePlaying } from "./playing";
+import { PlayerNextMatch } from "./PlayerNextMatch";
 import { TeamPage } from "./TeamPage";
 
 setLocale("es");
@@ -92,5 +94,44 @@ describe("the match a club is playing", () => {
     expect(await page([match({ phase: "finished" })], [seen("Second Half", 80)])).not.toContain(
       "profile-playing",
     );
+  });
+});
+
+describe("a player whose team is playing", () => {
+  const his = (recent: MatchSummary[], states: unknown[] | null, upcoming: MatchSummary[]) =>
+    renderPage(
+      <PlayerNextMatch
+        playerId="9"
+        d={{ player: { id: 9, team_id: 5 } } as unknown as PlayerDetail}
+      />,
+      (c) => {
+        c.setQueryData(["v1", "team", "5"], { status: "ok", data: { recent, upcoming } });
+        if (states)
+          c.setQueryData(["v1", "center", "70"], {
+            status: "ok",
+            data: { status_group: "scheduled", live_states: { status: "ok", data: states } },
+          });
+      },
+    );
+  const next = match({ id: 71, kickoff_at: ago(-5000), phase: "scheduled" });
+
+  test("his page says it over his next match, with the score and the way to it", async () => {
+    const html = await his([match({})], [seen("First Half", 40)], [next]);
+    const card = html.slice(html.indexOf('data-testid="player-playing"'));
+    expect(card).toContain("En vivo");
+    expect(card).toContain("Marcador: Cordillera 1, Puerto Viejo 0");
+    expect(card).toContain("40&#x27;");
+    expect(card).toContain('href="/matches/70"');
+    expect(html.indexOf('"player-playing"')).toBeLessThan(html.indexOf('"player-next"'));
+  });
+
+  test("with no next match it goes alone, and without one in play there is only the next", async () => {
+    const alone = await his([match({})], [seen("First Half", 40)], []);
+    expect(alone).toContain('data-testid="player-playing"');
+    expect(alone).not.toContain('data-testid="player-next"');
+    const calm = await his([match({ phase: "finished" })], null, [next]);
+    expect(calm).not.toContain("player-playing");
+    expect(calm).toContain('data-testid="player-next"');
+    expect(await his([], null, [])).not.toContain("player-");
   });
 });

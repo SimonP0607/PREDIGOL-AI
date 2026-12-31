@@ -46,8 +46,11 @@ export interface Playing {
  * The match the club is playing. When its record already says so it is told at once, and its minute comes with its detail; when only the odds
  * follow it, once it has been seen in play. Null when there is none, or nothing is known of it.
  */
-export function usePlayingNow(detail: TeamDetail, enabled: boolean): Playing | null {
-  const match = mayBePlaying(detail.recent);
+export function usePlayingNow(
+  detail: Pick<TeamDetail, "recent"> | null | undefined,
+  enabled: boolean,
+): Playing | null {
+  const match = mayBePlaying(detail?.recent ?? []);
   const center = useQuery({
     ...live.center(String(match?.id ?? "")),
     enabled: enabled && match !== null,

@@ -10,13 +10,36 @@ import { LiveMinute } from "@/product/shared/Bits";
 import { matchHead } from "./matchHead";
 import type { Playing } from "./playing";
 
-export function PlayingNow({
-  playing: { match: m, seen, score },
-  teamId,
+/** The score of a match in play, said whole to who does not see it; nothing while it is not known. */
+export function LiveScore({
+  playing: { match: m, score },
+  className,
 }: {
   playing: Playing;
-  teamId: number;
+  className?: string;
 }) {
+  if (!score) return null;
+  return (
+    <p className={cn("numeric whitespace-nowrap font-display leading-none", className)}>
+      <span className="sr-only">
+        {t("match.header.scoreAria", {
+          home: m.home.name,
+          away: m.away.name,
+          homeGoals: score.home,
+          awayGoals: score.away,
+        })}
+      </span>
+      <span aria-hidden>
+        {score.home}
+        <span className="text-subtle-foreground"> – </span>
+        {score.away}
+      </span>
+    </p>
+  );
+}
+
+export function PlayingNow({ playing, teamId }: { playing: Playing; teamId: number }) {
+  const { match: m, seen } = playing;
   return (
     <div className="space-y-3" data-testid="profile-playing">
       <div className="surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5">
@@ -33,23 +56,7 @@ export function PlayingNow({
             ))}
           </div>
           <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-full border border-primary/30 text-center max-[339px]:h-auto max-[339px]:w-full max-[339px]:flex-row max-[339px]:justify-start max-[339px]:rounded-none max-[339px]:border-0 sm:h-36 sm:w-36">
-            {score ? (
-              <p className="numeric whitespace-nowrap font-display text-[1.75rem] font-extrabold leading-none sm:text-[2rem]">
-                <span className="sr-only">
-                  {t("match.header.scoreAria", {
-                    home: m.home.name,
-                    away: m.away.name,
-                    homeGoals: score.home,
-                    awayGoals: score.away,
-                  })}
-                </span>
-                <span aria-hidden>
-                  {score.home}
-                  <span className="text-subtle-foreground"> – </span>
-                  {score.away}
-                </span>
-              </p>
-            ) : null}
+            <LiveScore playing={playing} className="text-[1.75rem] font-extrabold sm:text-[2rem]" />
             <LiveMinute status={seen.status} elapsed={seen.elapsed} extra={seen.extra} />
           </div>
         </div>
