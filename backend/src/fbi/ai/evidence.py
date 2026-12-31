@@ -494,6 +494,8 @@ class Sheet:
 
     starters: frozenset[int]
     bench: frozenset[int]
+    same: Mapping[int, int] = field(default_factory=dict)
+    """IA-679: the number this list has of a man the report has under another one of the provider (``fbi.people.two_numbers``)."""
 
     @property
     def whole(self) -> bool:
@@ -646,6 +648,8 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
         starters = lineup_starters.get(r.team_id or -1, set())
         sheet = None if sheets is None else sheets.get(r.team_id or -1)
         player = r.player_id if sheets is None else r.squad_id  # IA-554: with the list, a fact of the web has its player too
+        if sheet is not None and player is not None:
+            player = sheet.same.get(player, player)
         # ...and a fact of the web may say he is BACK («cumplió su sanción y vuelve»): the list outdates what says he is out or in doubt,
         # never that (the provider's report says nothing else, so for it the rule is the one it always was)
         gone = sheets is None or r.assertion in NEGATIVE

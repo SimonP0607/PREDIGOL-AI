@@ -39,6 +39,7 @@ NAMES_THEM = {
     "scripts/match_account.py": "the owner's command: make, look, coverage and the unexpected of a week",
     "scripts/club_sheets.py": "the owner's command: make, look and coverage",
     "scripts/learning_report.py": "the owner's command: make and look",
+    "scripts/aftermath_criteria.py": "the owner's command: what the eighth axis is closed with, read only",
 }
 IMPORT_THEM = {
     "fbi.api.services.aftermath": {
@@ -51,6 +52,7 @@ IMPORT_THEM = {
         "chronicle/learning_job.py": "makes the report of the week from the accounts",
         "api/services/learning_report.py": "the words of the report",
         "scripts/learning_report.py": "the message the owner gets",
+        "scripts/aftermath_criteria.py": "asks whether what was kept holds",
     },
     "fbi.chronicle.seal_job": {
         "apps/worker/scheduler.py": "asks whether a match wants its seal and starts the process that takes it",
@@ -60,7 +62,10 @@ IMPORT_THEM = {
         "apps/worker/scheduler.py": "asks whether a match wants its account and starts the process that makes it",
         "scripts/match_account.py": "that process",
     },
-    "fbi.api.services.match_account": {"api/routers/match_account.py": "the route of the owner"},
+    "fbi.api.services.match_account": {
+        "api/routers/match_account.py": "the route of the owner",
+        "scripts/aftermath_criteria.py": "reads every sentence as he would",
+    },
     "fbi.chronicle.club_sheet_job": {
         "apps/worker/scheduler.py": "starts the process that makes the sheets, once a day",
         "scripts/club_sheets.py": "that process",
@@ -68,15 +73,21 @@ IMPORT_THEM = {
     "fbi.api.services.club_memory": {
         "api/routers/club_memory.py": "the two routes of the owner",
         "scripts/club_sheets.py": "reads a sheet as he does",
+        "scripts/aftermath_criteria.py": "reads the sentences of the matches to come",
     },
     "fbi.chronicle.learning_job": {
         "apps/worker/scheduler.py": "starts the process that makes the report, on Mondays",
         "scripts/learning_report.py": "that process",
+        "scripts/aftermath_criteria.py": "the day the first match was sealed",
     },
-    "fbi.api.services.learning_report": {"api/routers/learning_report.py": "the route of the owner"},
+    "fbi.api.services.learning_report": {
+        "api/routers/learning_report.py": "the route of the owner",
+        "scripts/aftermath_criteria.py": "reads the sentences of each Monday",
+    },
     "fbi.stats.club_sheet": {
         "chronicle/club_sheet_job.py": "makes the sheets",
         "scripts/club_sheets.py": "its version and the matches it needs, for the coverage",
+        "scripts/aftermath_criteria.py": "asks every tendency for its sample and its proof",
     },
 }
 

@@ -1,5 +1,5 @@
-# Points a disciplinary body took from a club, Super League 2 of Greece 2026/27 (provider league 494, season 2026) - IA-618. The league has no
-# rulebook on file: its regulation of the season was not found published (coverage.yaml). What the table counts is known all the same.
+# Points a disciplinary body took from a club, Super League 2 of Greece 2026/27 (provider league 494, season 2026) - IA-618. Written before its
+# rulebook (../v1.yaml, IA-677).
 schema: competition-decisions/1
 league_id: 494
 season: 2026

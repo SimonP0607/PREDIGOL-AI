@@ -51,16 +51,34 @@ El 31 de diciembre leí las 140 cuentas de corrido, como las va a leer usted, an
 
 Las cuentas de las primeras horas se vuelven a hacer con la versión corregida.
 
+## Lo primero que enseñó: ese error también estaba antes del partido
+
+El primer cambio de la tabla no era solo de la cuenta. Miré en el servidor los partidos del 28 al 31 de diciembre, 188 equipos con alineación oficial: en **11 de ellos** la página habría dicho que no estaba en la lista un hombre que sí estaba, y en **4 era su goleador**. Diez de los once eran titulares.
+
+| Partido | Quién | Qué pasaba |
+|---|---|---|
+| Tranmere (League Two) | David Kamara, su goleador | Dos números distintos para el mismo hombre |
+| Cambridge (League One) | Cathal Heffernan, su goleador | Sin número en la alineación |
+| El Geish y El Gouna (Egipto) | Mohareb y El Sayed, sus goleadores | Un número en la alineación y otro en las cifras |
+
+Había algo más: en 34 equipos, varios jugadores sin número se sumaban como si fueran uno solo.
+
+Queda corregido en los cuatro sitios que miran la lista oficial antes de un partido (la alineación, las bajas, las noticias de quién juega y los hombres que más pesan), con la misma regla de la cuenta (IA-679): se busca por el nombre dentro de la lista de su equipo, solo si es de un solo hombre, y nunca si los dos números jugaron alguna vez juntos. Dos hombres que se llaman parecido siguen siendo dos: mejor un «no se sabe» que juntar a quien no es.
+
 ## Qué no hace
 
 No cambia ninguna probabilidad, ningún umbral ni ningún pick, y nada de lo que se dice antes de un partido la lee (hay una prueba que lo vigila archivo por archivo). El lector tampoco la ve: primero la revisa usted.
 
 ## Lo que sigue
 
-- La lista semanal de los inesperados, con las ocho preguntas contadas en los dos lados (13 de enero).
+- La lista semanal de los inesperados, con las ocho preguntas contadas en los dos lados: sale en el informe de los lunes, el primero el 4 de enero.
 - Una muestra de 20 cuentas en Excel para que usted las revise (15 de enero).
 - La vista de UX sobre el contrato C-20.
 
 ## Mirarla a mano
 
 En el servidor, solo lectura: `python -m scripts.match_account look --fixture <id>`, `coverage --days 7` (cuántas salieron a tiempo; la meta es 95 de cada 100) y `week --days 7` (los inesperados de la semana). Para apagarla: `predigolctl switch off FBI_MATCH_ACCOUNT`.
+
+## Con qué se cierra el eje
+
+Los nueve criterios que usted aprobó se miden con una orden de solo lectura, `python -m scripts.aftermath_criteria --days 14`: pregunta a lo que quedó guardado y dice cuántos partidos, cuentas, frases y tendencias cumplen, y cuáles no. Ocho los contesta ella; el noveno es su revisión de veinte cuentas y cinco hojas de club.

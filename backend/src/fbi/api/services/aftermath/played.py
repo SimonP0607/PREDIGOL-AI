@@ -19,7 +19,7 @@ from typing import Any, Final, Literal
 from fbi.api.services.aftermath import seal
 from fbi.api.services.aftermath.happened import SCORES, SIDES
 from fbi.knowledge import events as ev
-from fbi.people.identity.names import PARTICLES, names_agree, person_words
+from fbi.people.two_numbers import same_name
 
 Fate = Literal["titular", "entro", "suplente", "no_convocado", "no_se_sabe"]
 STARTED: Final = "titular"
@@ -79,23 +79,6 @@ class After:
 
     def name(self, man: int, said: str | None = None) -> str | None:
         return self.names.get(man) or said
-
-
-def _bare(name: str) -> str:
-    return " ".join(w for w in person_words(name) if w not in PARTICLES)
-
-
-def _joined(name: str) -> tuple[str, str]:
-    """The first letter and the rest in one word: «Mohamed Abdel Aati» and «M. Abdelaati»."""
-    words = person_words(name)
-    return (words[0][:1], "".join(words[1:])) if len(words) > 1 else ("", "".join(words))
-
-
-def same_name(a: str | None, b: str | None) -> bool:
-    """Whether two names of one match are the same man's: one is the other shortened, with or without its particles, or written in other pieces."""
-    if not a or not b:
-        return False
-    return names_agree(a, b) or names_agree(_bare(a), _bare(b)) or (len(_joined(a)[1]) > 3 and _joined(a) == _joined(b))
 
 
 def twins(listed: Mapping[int, str | None], eleven: Iterable[int], figures: Mapping[int, tuple[str | None, bool]]) -> dict[int, int]:
@@ -186,5 +169,5 @@ def played(content: Mapping[str, Any], after: After, events: Iterable[Mapping[st
             "absences": absences(content, after), "goals_by_substitutes": by_substitutes(listed)}
 
 
-__all__ = ["CAME_ON", "LEFT_OUT", "NOBODY_KNOWS", "REGULAR", "STARTED", "STAYED", "After", "Fate", "Squad", "absences", "by_substitutes", "changes", "eleven", "held", "played", "same_name", "twins",
+__all__ = ["CAME_ON", "LEFT_OUT", "NOBODY_KNOWS", "REGULAR", "STARTED", "STAYED", "After", "Fate", "Squad", "absences", "by_substitutes", "changes", "eleven", "held", "played", "twins",
            "unannounced"]
