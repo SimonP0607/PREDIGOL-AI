@@ -67,6 +67,8 @@ Debajo de un pick nuevo ya terminado, la página del partido decía «El anális
 
 **Qué cambia.** Cuando el partido se vuelve a leer después del final (unas dos horas y media después del saque), el pick nuevo dice lo que pasó en el partido: una expulsión, un penal, un gol antes del minuto 15, lo que generó cada equipo. Se saca con la misma regla que ya usan los otros picks, sin inteligencia artificial y sin juzgar nada. Si no pasó nada fuera de lo normal, lo dice. Si del partido no hay ni goles y tarjetas ni estadísticas, no dice nada.
 
+**Desde IA-665,** ese último caso va marcado: la respuesta dice que el partido ya se volvió a leer y que no trae datos, para que la página pueda decirlo con su propia frase en vez de «todavía no está». La frase la escribe UX; hasta que esté, la página dice lo de ahora.
+
 Lo que fue de cada razón del pick sigue en su ficha. Solo cambia su vista: los lectores todavía no ven los picks nuevos.
 
 ## 3. Lo que faltaba por mirar (IA-663)

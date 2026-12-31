@@ -54,6 +54,7 @@ def test_a_finished_pick_tells_the_facts_of_its_match_once_the_match_was_read_ag
     first = by_market(told(match, monkeypatch, AFTER))
     assert [(k, p["result"], p["analysed"], p["analysed_at"], p["causes"]) for k, p in first.items()] == [
         ("1X2", "win", False, None, []), ("OU", "loss", False, None, [])], "nobody has read the match again: the analysis is not there yet"
+    assert [p["reason"] for p in first.values()] == [None, None], "IA-665: and that is not «a match without data»"
     events(match, seed, [(9, "home", "Goal", "Normal Goal"), (31, "away", "Card", "Red Card"), (70, "home", "Goal", "Penalty")])
     statistics(match, seed, 2.1, 0.4)
     assert not by_market(told(match, monkeypatch, AFTER))["1X2"]["analysed"], "its events alone are not the reading of after the match"
@@ -76,9 +77,19 @@ def test_a_match_where_nothing_out_of_the_ordinary_happened_says_so_and_one_with
     read_again(match, seed)
     bare = by_market(told(match, monkeypatch, AFTER))
     assert [(p["analysed"], p["causes"]) for p in bare.values()] == [(False, []), (False, [])], "neither events nor statistics: nothing can be said of what happened"
+    assert [p["reason"] for p in bare.values()] == ["sin_datos_del_partido"] * 2, "IA-665: and the answer says that, apart from «not read again yet»"
     events(match, seed, [(40, "home", "Goal", "Normal Goal"), (80, "home", "Goal", "Normal Goal")])
     plain = by_market(told(match, monkeypatch, AFTER))
     assert [(p["analysed"], p["causes"]) for p in plain.values()] == [(True, []), (True, [])], "read, and nothing a model could not see: the page says so"
+    assert [p["reason"] for p in plain.values()] == [None, None], "its events came: there is something to say, and it is «nothing out of the ordinary»"
+
+
+def test_a_match_nobody_read_again_or_whose_pick_is_not_settled_gives_no_reason(match: Match, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-665: «without data» is said only of a match that WAS read again after it ended, and only under a pick that has its result."""
+    match.run(AT)
+    read_again(match, seed, KO - timedelta(hours=1))  # a reading of before the match is the one of the page: it is there, and the pick has no result
+    waiting = by_market(told(match, monkeypatch, KO + timedelta(minutes=5)))
+    assert waiting and [(p["result"], p["analysed"], p["reason"]) for p in waiting.values()] == [(None, False, None)] * len(waiting)
 
 
 def test_the_facts_are_the_post_mortems_own_and_a_match_without_a_score_has_none(match: Match, seed: Seed) -> None:  # noqa: F811
