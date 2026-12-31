@@ -46,6 +46,7 @@ function run(
     window = {} as { __early?: Asked },
     html = new Map<string, string>(),
     sent = [] as string[],
+    network = undefined as string | undefined,
   } = {},
 ): string[] {
   const asked: string[] = [];
@@ -58,6 +59,7 @@ function run(
     "localStorage",
     "sessionStorage",
     "fetch",
+    "navigator",
     EARLY_SCRIPT,
   )(
     window,
@@ -75,6 +77,7 @@ function run(
       asked.push(to.replace(`${ORIGIN}/api/v1`, ""));
       return Promise.resolve(new Response("{}"));
     },
+    network ? { connection: { effectiveType: network } } : {},
   );
   expect(Object.keys(window.__early?.asked ?? {})).toHaveLength(asked.length);
   return asked;
@@ -92,11 +95,11 @@ describe("what the head of a page asks for", () => {
   test("who is reading, the first answers of that page and what frames it", () => {
     expect(run("/home")).toEqual([
       "/auth/me",
-      "/home",
       "/today",
+      "/home",
+      "/daily",
       "/today/news",
       "/me/today",
-      "/daily",
       ...FRAME_ASKED,
     ]);
     expect(run("/matches/7209762?tab=analysis")).toContain("/matches/7209762/center");
@@ -136,6 +139,25 @@ describe("what the head of a page asks for", () => {
     const answer = await window.__early!.asked[`${ORIGIN}/api/v1/today`]!;
     expect(answer!.status).toBe(200);
     expect(await answer!.json()).toEqual({});
+  });
+
+  test("on a network Chrome takes for slow, who is reading and what the page draws first, and no more (UX-621)", () => {
+    for (const network of ["3g", "2g", "slow-2g"]) {
+      expect(run("/home", { network })).toEqual(["/auth/me", "/today", "/home", "/daily"]);
+      expect(run("/matches/7", { network }).slice(1)).toEqual([
+        "/matches/7",
+        "/matches/7/center",
+        "/matches/7/forecast",
+      ]);
+    }
+    expect(run("/home", { network: "4g" })).toEqual(run("/home"));
+    // the longest list is asked for whole where there is room
+    expect(Math.max(...FIRST_ASKED.map(([, asked]) => asked.length))).toBeLessThanOrEqual(9);
+  });
+
+  test("none goes in front of the app's own files (UX-621)", () => {
+    expect(EARLY_SCRIPT.match(/fetch\(/g)).toHaveLength(1);
+    expect(EARLY_SCRIPT).toMatch(/fetch\(api \+ path, \{[^\n]*priority: "low" \}\)/);
   });
 
   test("no page is asked for twice: the first that fits is the one", () => {
