@@ -71,7 +71,7 @@ import {
   shotSummary,
   splitOf,
 } from "./playerSheet";
-import { playerNextApi } from "./playerNext";
+import { playerNextApi, whoHeIs } from "./playerNext";
 import { KeeperFormChart, SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { keeperText } from "./keeperText";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
@@ -88,11 +88,11 @@ function None({ text }: { text: string }) {
 }
 
 /** Lámina J02: initials, the position in the reader's language, the name, his club, then age, nationality and height. */
-function Header({ d }: { d: PlayerDetail }) {
+function Header({ d, age: said = null }: { d: PlayerDetail; age?: number | null }) {
   const p = d.player;
   const her = useOfWomen();
   const position = positionKey(p.position);
-  const age = ageOf(p.birth_date);
+  const age = ageOf(p.birth_date) ?? said;
   const nationality = countryFromEnglish(p.nationality);
   const height = heightLabel(d.height_cm, getLocale() === "en" ? "en" : "es");
   const facts = [
@@ -1065,14 +1065,17 @@ export function PlayerPage({ playerId }: { playerId: string }) {
     ],
     open && tab === "summary",
   );
-  useNamedTab(q.data?.data?.player.name);
+  const light = useQuery({ ...playerNextApi.profile(playerId), enabled: open && q.isPending });
+  const header = q.isPending ? light.data?.data?.player?.header : undefined;
+  const who = header ? whoHeIs(header) : null;
+  useNamedTab(q.data?.data?.player.name ?? header?.name);
   if (!open)
     return (
       <Card className="p-4">
         <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
-  if (q.isPending) return <SkeletonCards count={3} />;
+  if (q.isPending && !who) return <SkeletonCards count={3} />;
   const none = (
     <MissingPage title={t("profiles.player.missing")} to="/teams" list={t("nav.teams")} />
   );
@@ -1084,7 +1087,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
-  const d = q.data.data;
+  const d = q.isPending ? who?.d : q.data.data;
   if (!d) return none;
   const go = (v: PlayerTab) =>
     void navigate({
@@ -1095,7 +1098,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
   return (
     <OfSide side={d.player.team}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="player-page">
-        <Header d={d} />
+        <Header d={d} age={who?.age ?? null} />
         <PlayerTabs value={tab} onChange={go} />
         <div
           id="player-tab-panel"
@@ -1104,7 +1107,9 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           data-testid={`player-panel-${tab}`}
           className="min-w-0"
         >
-          {tab === "matches" ? (
+          {q.isPending ? (
+            <SkeletonCards count={2} />
+          ) : tab === "matches" ? (
             <MatchesTab d={d} playerId={playerId} />
           ) : tab === "stats" ? (
             <StatsTab d={d} playerId={playerId} statsV2={statsV2} />

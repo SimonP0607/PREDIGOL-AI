@@ -9,6 +9,8 @@
  * Only reads, the same ones the page makes, letter by letter (the list is in earlyScript.ts, and early.test.ts holds them together). Each is
  * taken once; one that did not arrive, or that nobody took in time, is asked for again as always. Where nobody has signed in, only who is
  * reading is asked for.
+ *
+ * From inside the app, the same list serves the first page of each kind (UX-614): its first answers are asked for while its code comes.
  */
 
 /** "1" on a browser where somebody is signed in, and nothing else of theirs: the session itself is a cookie no script can read. */
@@ -19,7 +21,10 @@ const FRESH_MS = 20_000;
 interface Early {
   at: number;
   asked: Record<string, Promise<Response | null> | undefined>;
+  /** Asks for the first answers of the page at an address of ours. */
+  open?: (address: string, inside: boolean) => void;
 }
+const left = () => (globalThis as { __early?: Early }).__early;
 
 /**
  * The answer the page asked for before the app was here, once; nothing when it did not, when it is old, when it did not arrive or when it
@@ -27,7 +32,7 @@ interface Early {
  * signed in is an answer.
  */
 export async function takeEarly(address: string): Promise<Response | null> {
-  const early = (globalThis as { __early?: Early }).__early;
+  const early = left();
   const asked = early?.asked[address];
   if (!early || !asked) return null;
   delete early.asked[address];
@@ -36,9 +41,15 @@ export async function takeEarly(address: string): Promise<Response | null> {
   return answer && (answer.ok || address.endsWith("/auth/me")) ? answer : null;
 }
 
+/** For a page the reader goes to and whose code is not here yet (nextPages.ts): its first answers come at the same time. */
+export function askMeanwhile(address: string): void {
+  left()?.open?.(address, true);
+}
+
 /** Somebody signs in or out: what was asked for until now was somebody else's. */
 export function forgetEarly(): void {
-  delete (globalThis as { __early?: Early }).__early;
+  const early = left();
+  if (early) early.asked = {};
 }
 
 /** Whether the next visit asks ahead for what a reader sees: written when the session answers, taken off when there is none. */

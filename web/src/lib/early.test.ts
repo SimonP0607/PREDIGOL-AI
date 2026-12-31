@@ -5,6 +5,9 @@ import { live } from "@/lib/api/v1/queries";
 import { fetchDay } from "@/product/matches/query";
 import { competitionApi } from "@/product/competitions/api";
 import { stories } from "@/product/news/storiesApi";
+import { MAIN_MARKETS } from "@/product/odds/board/model";
+import { DAY_ROWS } from "@/product/odds/board/state";
+import { boardParams } from "@/product/odds/data/apiData";
 import { clubProfileApi } from "@/product/teams/clubProfile";
 import { playerNextApi } from "@/product/teams/playerNext";
 import { ALL_LIMIT } from "@/product/teams/playerSheet";
@@ -74,6 +77,22 @@ describe("what the head of a page asks for", () => {
     // a list with something chosen asks for other addresses
     expect(run("/matches?day=2026-12-31")).toEqual(["/auth/me"]);
     expect(run("/matches/7209762x")).toEqual(["/auth/me"]);
+  });
+
+  test("from inside the app, the first answers of the page the reader goes to, without what the app already has", () => {
+    const window: { __early?: Asked } = {};
+    run("/home", { window });
+    const early = window.__early as Asked & { open: (address: string, inside: boolean) => void };
+    const ORIGIN_API = `${ORIGIN}/api/v1`;
+    early.open("/matches/7?m=x", true);
+    expect(Object.keys(early.asked)).toContain(`${ORIGIN_API}/matches/7/center`);
+    expect(Object.keys(early.asked)).not.toContain(`${ORIGIN_API}/me/inbox/unread`);
+    early.open("/picks", true);
+    expect(Object.keys(early.asked)).toEqual(
+      ["/picks?hours=24", "/daily", "/today/no-pick", "/picks/started"].map((x) => ORIGIN_API + x),
+    );
+    early.open("/somewhere", true);
+    expect(Object.keys(early.asked)).toEqual([]);
   });
 
   test("each answer is read to the end, and arrives as it was", async () => {
@@ -146,6 +165,14 @@ describe("the app takes them", () => {
       ask(live.playerMatches("7")),
       ask(live.playerMatchesAll("7", ALL_LIMIT)),
       ask(playerNextApi.profile("7")),
+      ask(live.oddsFamilies({ day: "today" })),
+      ...MAIN_MARKETS.map(
+        ({ key, line }) =>
+          () =>
+            v1.oddsBoard(
+              boardParams({ day: "today", market: key, period: "FT", line, limit: DAY_ROWS }),
+            ),
+      ),
       () => v1.streaks("today"),
       () => v1.transparency(),
       v1.pools,
@@ -167,6 +194,7 @@ describe("the app takes them", () => {
         "/competitions/7",
         "/teams/7",
         "/players/7",
+        "/odds",
         "/streaks",
         "/transparency",
         "/polla",

@@ -6,6 +6,7 @@ import { READER_KEY } from "./early";
 
 /** The first answers of each page, by its address: what it asks for before it can draw anything, whatever its tab. */
 const DAY = "/matches?kickoff_after={from}&kickoff_before={to}&order=asc&limit=200&offset=0";
+const ODDS = "/odds/board?day=today&market={market}&sort=competition&limit=200";
 export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^\/home\/?$/, ["/home", "/today", "/today/news", "/me/today", "/daily"]],
   [/^\/matches\/?$/, [DAY, "/me/favorites"]],
@@ -58,23 +59,40 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
       "/me/history?period=30d",
     ],
   ],
+  [
+    /^\/odds\/?$/,
+    [
+      "/odds/families?day=today",
+      ODDS.replace("{market}", "result.1x2&period=FT&line=main"),
+      ODDS.replace("{market}", "goals.total&period=FT&line=2.5"),
+      ODDS.replace("{market}", "goals.btts&period=FT&line=main"),
+      "/me/favorites",
+    ],
+  ],
   [/^\/streaks\/?$/, ["/streaks?window=today", "/me/favorites"]],
   [/^\/transparency\/?$/, ["/transparency"]],
   [/^\/polla\/?$/, ["/pools"]],
 ];
 /** And what the frame of every page asks for: the bell and the notices of the team. */
 export const FRAME_ASKED: readonly string[] = ["/me/inbox/unread", "/announcements/active"];
+/** What the app has from the page before, whichever it was. */
+const KNOWN_INSIDE = "/me/favorites";
 
 /**
  * It runs in the document's head, before the style sheet and before the app: plain script, no dependency. The owner's evaluation view asks for
  * other addresses, so nothing of the page is asked for ahead there. A day is the browser's: a reader who chose another time zone asks again.
+ *
+ * What it leaves in the page (`__early`) can ask for another page too (`open`): the app does, when the reader goes to one whose code has not
+ * come yet (UX-614, nextPages.ts). The bell and the teams they follow are already known by then.
  */
 export const EARLY_SCRIPT = `(function () {
   var pages = ${JSON.stringify(FIRST_ASKED.map(([address, asked]) => [address.source, asked]))}, frame = ${JSON.stringify(FRAME_ASKED)};
-  var asked = {}, api = location.origin + "/api/v1", reader = false;
-  try { reader = localStorage.getItem("${READER_KEY}") === "1" && sessionStorage.getItem("predigol.shadowPreview") !== "1"; } catch (e) {}
+  var api = location.origin + "/api/v1", early = { at: Date.now(), asked: {}, open: open };
+  function reader() {
+    try { return localStorage.getItem("${READER_KEY}") === "1" && sessionStorage.getItem("predigol.shadowPreview") !== "1"; } catch (e) { return false; }
+  }
   function ask(path) {
-    asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).then(whole).catch(function () { return null; });
+    early.asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).then(whole).catch(function () { return null; });
   }
   // read to the end at once: one that nobody takes does not stay half way
   function whole(answer) {
@@ -86,15 +104,19 @@ export const EARLY_SCRIPT = `(function () {
     at.setDate(at.getDate() + days);
     return encodeURIComponent(at.toISOString());
   }
-  ask("/auth/me");
-  for (var i = 0; reader && i < pages.length; i++) {
-    var found = new RegExp(pages[i][0]).exec(location.pathname + location.search);
-    if (!found) continue;
-    pages[i][1].forEach(function (path) {
-      ask(path.replace("$1", found[1]).replace("{from}", midnight(0)).replace("{to}", midnight(1)));
-    });
-    frame.forEach(ask);
-    break;
+  function open(address, inside) {
+    if (inside) { early.at = Date.now(); early.asked = {}; }
+    for (var i = 0; reader() && i < pages.length; i++) {
+      var found = new RegExp(pages[i][0]).exec(address);
+      if (!found) continue;
+      pages[i][1].forEach(function (path) {
+        if (!inside || path !== "${KNOWN_INSIDE}") ask(path.replace("$1", found[1]).replace("{from}", midnight(0)).replace("{to}", midnight(1)));
+      });
+      if (!inside) frame.forEach(ask);
+      return;
+    }
   }
-  window.__early = { at: Date.now(), asked: asked };
+  window.__early = early;
+  ask("/auth/me");
+  open(location.pathname + location.search);
 })()`;
