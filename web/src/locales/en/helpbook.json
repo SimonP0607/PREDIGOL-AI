@@ -6,7 +6,7 @@
     },
     "no_pick": {
       "q": "Why are there no picks today?",
-      "a": "Because no option met everything we ask for. The most common reason is that the odds do not pay enough. We never fill the day for the sake of it: in Picks and on Home you can read the reason."
+      "a": "Because no option met everything we ask for. The most common reason is that the odds do not pay enough. We never fill the day for the sake of it: in Forecasts and on Home you can read the reason."
     },
     "forecast_pick": {
       "q": "What is the difference between a forecast and a pick?",
@@ -130,7 +130,7 @@
     },
     "when_picks": {
       "q": "What time do the picks come out?",
-      "a": "There is no fixed time or number: we choose them in the 24 hours before each match, and some days have none. In Picks, with “Notify me on days with picks”, we write to you when they come out."
+      "a": "There is no fixed time or number: we choose them in the 24 hours before each match, and some days have none. In Forecasts, with “Notify me on days with picks”, we write to you when they come out."
     },
     "track": {
       "q": "Is PrediGol right?",
@@ -219,11 +219,11 @@
       "how": "How PrediGol works"
     },
     "none": "I did not find “{q}” in the help. Tell a person: what you wrote goes in the message.",
-    "blocked": "I give no forecasts or betting advice. PrediGol's picks are in Picks, and they are the same for everyone.",
+    "blocked": "I give no forecasts or betting advice here. PrediGol's, and its picks, are in Forecasts, and they are the same for everyone.",
     "crisis": "If you are thinking of hurting yourself, you do not have to face it alone. In Colombia, call 106 now: it is free and open 24 hours. If you are in danger, call 123. Anywhere else, call your local emergency number. And tell someone you trust.",
     "call106": "Call 106",
     "call123": "Call 123",
-    "toPicks": "Go to Picks",
+    "toPicks": "Go to Forecasts",
     "toResponsible": "Responsible gaming",
     "byline": "Automatic · answers from the Help",
     "scope": "It answers with the texts of the help. It gives no forecasts or betting advice.",
@@ -283,7 +283,7 @@
       },
       "nopicks": {
         "start": {
-          "ask": "What do you see in Picks?",
+          "ask": "What do you see in Forecasts?",
           "none": "It says there are no picks today",
           "locked": "I see picks but can't open them",
           "empty": "Nothing loads"
@@ -325,9 +325,9 @@
         "example": "Type “Colombia” and you see the matches of its leagues that day."
       },
       "picks": {
-        "title": "Picks",
-        "what": "What we recommend: options whose odds pay more than they are worth. If none meets everything, there are none that day.",
-        "read": "Each pick says what to choose, the odds, who pays them and why. Tap the odds to add them to your parlay.",
+        "title": "Forecasts and picks",
+        "what": "The likeliest result of each match. And apart, the picks: what we recommend, because the odds pay more than they are worth. If none meets everything, there are none that day.",
+        "read": "Each forecast says how many times in 100 one like it comes true. Each pick, what to choose, the odds, who pays them and why. Tap the odds to add them to your parlay.",
         "example": "We give the home side 55%, and that is worth odds of 1.82 (1 ÷ 0.55). At 2.00 it pays more and there is value; at 1.70, no."
       },
       "parlays": {
@@ -404,7 +404,7 @@
       "matches": "Go to Matches",
       "analysis": "Choose a match",
       "news": "Go to News",
-      "picks": "Go to Picks",
+      "picks": "Go to Forecasts",
       "parlays": "Go to Parlays",
       "odds": "Go to Odds",
       "myPicks": "Go to My picks",

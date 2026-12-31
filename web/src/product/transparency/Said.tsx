@@ -19,7 +19,7 @@ function share(v: string | number): string {
 }
 
 /** The bar of a range: to what PrediGol said, with a mark at what happened. The figures beside it say the same in words. */
-function SaidBar({ bin }: { bin: CalibrationBin }) {
+export function SaidBar({ bin }: { bin: CalibrationBin }) {
   return (
     <div className="relative h-1.5 rounded-full bg-elevated">
       <span

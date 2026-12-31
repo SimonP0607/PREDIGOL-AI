@@ -2,7 +2,7 @@
   "home": "Inicio",
   "matches": "Partidos",
   "live": "En vivo",
-  "picks": "Picks",
+  "picks": "Pronósticos",
   "parlays": "Parlays",
   "odds": "Cuotas",
   "myPicks": "Mis picks",
@@ -78,7 +78,7 @@
     "goTo": "Ir a",
     "go": {
       "matches": "Partidos de hoy",
-      "picks": "Picks del día",
+      "picks": "Pronósticos de hoy",
       "odds": "Cuotas",
       "news": "Noticias"
     },
@@ -101,7 +101,7 @@
     "hint": {
       "home": "Lo de hoy, de un vistazo",
       "matches": "Los de cada día, con su pronóstico",
-      "picks": "Lo que recomendamos, y por qué"
+      "picks": "Lo más probable de cada partido, y los picks"
     }
   },
   "streaks": "Rachas",

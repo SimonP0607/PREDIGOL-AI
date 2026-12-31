@@ -127,7 +127,7 @@ describe("the console's Product page", () => {
     };
     setLocale("es");
     const es = renderToStaticMarkup(<GuidesCard o={o} />);
-    expect(es).toContain("Picks");
+    expect(es).toContain("Pronósticos");
     expect(es).toContain("Cuotas");
     expect(es).toContain("Más saltos: paso 1 (24 lectores)");
     expect(es).toContain("Nadie la saltó");

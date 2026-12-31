@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /**
- * Picks (UX-510): each pick is on the page once - the day's are not said again in the lists under them -; with nothing in the next 24
+ * «Pronósticos» (UX-617; Picks, UX-510): each pick is on the page once - the day's are not said again in the lists under them -; with nothing in the next 24
  * hours it looks at the next seven days and says so; a list with nothing to show is not there; and it opens on the reader's own only
  * when there are some.
  */
@@ -16,6 +16,8 @@ import { todayKey } from "@/lib/time";
 import { DEFAULT_FILTERS, WINDOWS, toQuery } from "./filters";
 import { FILTERS_FROM } from "./MorePicks";
 import { PicksPage } from "./PicksPage";
+import { item as match } from "@/product/forecasts/fixtures";
+import { dayMatchesQuery } from "@/product/matches/query";
 
 setLocale("es");
 
@@ -136,12 +138,14 @@ function page({
   week = [],
   begun = [],
   favorites = null,
+  matches = [],
 }: {
   day?: DailyItem[];
   near?: PickCard[];
   week?: PickCard[];
   begun?: StartedPick[];
   favorites?: unknown;
+  matches?: ReturnType<typeof match>[];
 }): Promise<string> {
   const today = todayKey("America/Bogota");
   const node = (
@@ -183,6 +187,12 @@ function page({
       board(week),
     );
     client.setQueryData(live.startedPicks(undefined).queryKey, answer(begun));
+    client.setQueryData(dayMatchesQuery(today).queryKey, {
+      rows: matches.map((m) => m.match),
+      total: matches.length,
+      status: "ok",
+      generatedAt: KICKOFF,
+    });
     client.setQueryData(
       live.favorites.queryKey,
       favorites ?? {
@@ -236,6 +246,30 @@ describe("each pick is on the page once", () => {
     const none = await page({});
     expect(none).toContain("Hoy no hay picks");
     expect(none).not.toContain('data-testid="picks-all"');
+  });
+});
+
+describe("the forecasts of the day (UX-617)", () => {
+  const matches = [match(41, "60/25/15"), match(42, "36/33/31")];
+  const place = (html: string, id: string) => html.indexOf(`data-testid="${id}"`);
+
+  test("a day without picks: one line says so, and the forecasts are what the page shows", async () => {
+    const html = await page({ matches });
+    expect(html.match(/data-testid="forecast-row"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-testid="daily-set"');
+    expect(place(html, "no-pick")).toBeGreaterThan(-1);
+    expect(place(html, "no-pick")).toBeLessThan(place(html, "day-forecasts"));
+    // the other picks, if any, go after them
+    const more = await page({ matches, near: [card(3)] });
+    expect(place(more, "day-forecasts")).toBeLessThan(place(more, "picks-all"));
+  });
+
+  test("a day with picks: all of them first, and the forecasts under them", async () => {
+    const html = await page({ matches, day: [item(1)], near: [card(3)] });
+    expect(place(html, "no-pick")).toBe(-1);
+    expect(place(html, "daily-set")).toBeLessThan(place(html, "picks-all"));
+    expect(place(html, "picks-all")).toBeLessThan(place(html, "day-forecasts"));
+    expect(html).toContain("¿Qué es un pick?");
   });
 });
 

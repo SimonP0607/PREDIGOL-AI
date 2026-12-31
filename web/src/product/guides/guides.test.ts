@@ -380,6 +380,7 @@ describe("the guides of the screens", () => {
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
       "picks/MorePicks.tsx",
+      "forecasts/DayForecasts.tsx",
       "parlays/OursBlock.tsx",
       "parlays/OwnBlock.tsx",
       "parlays/BuilderSheet.tsx",

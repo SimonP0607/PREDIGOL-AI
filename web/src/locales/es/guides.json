@@ -17,7 +17,7 @@
     "matches": "Partidos",
     "live": "En vivo",
     "match": "La página de un partido",
-    "picks": "Picks",
+    "picks": "Pronósticos",
     "parlays": "Parlays",
     "odds": "Cuotas",
     "my_picks": "Mis picks",
@@ -38,8 +38,8 @@
       "body": "Todos los partidos del día por liga, con su pronóstico. Desde la pestaña Partidos entras a En vivo y al análisis de cada partido."
     },
     "picks": {
-      "title": "Picks",
-      "body": "Solo los picks que PrediGol recomienda, con su cuota y el porqué. Guárdalos o agrégalos a tu parlay."
+      "title": "Pronósticos",
+      "body": "Lo más probable de cada partido. Y arriba, cuando los hay, los picks que recomendamos: con su cuota y el porqué."
     },
     "myPicks": {
       "title": "Mis picks",
@@ -115,6 +115,10 @@
     }
   },
   "picks": {
+    "forecasts": {
+      "title": "Lo más probable",
+      "body": "Cada partido dice su resultado más probable y cuántas veces de cada 100 se cumple algo así. Toca uno para ver por qué."
+    },
     "list": {
       "title": "Solo lo recomendado",
       "body": "Un pick sale solo cuando su cuota paga más de lo que vale, según PrediGol. Si ninguna lo hace, ese día no hay picks."

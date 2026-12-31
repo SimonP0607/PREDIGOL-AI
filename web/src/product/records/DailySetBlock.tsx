@@ -1,9 +1,8 @@
 /**
  * The day's picks as PrediGol recorded them (GET /daily): up to five, chosen as their matches
  * came within 24 hours, frozen when chosen, kept after kick-off and settled after the match.
- * Never padded: a day with two picks shows two, a day with none says so - and, for today, why
- * (plan UX, A9: the honest sentence and the reason from the published set's own funnel). On Inicio an empty day is said once, by
- * «El día en PrediGol» (UX-506): there the block is the picks, or nothing.
+ * Never padded: a day with two picks shows two. A day with none is one line of the page (`NoPicksLine`, UX-617) - here only the owner's
+ * evaluation records say so - and on Inicio it is said once, by «El día en PrediGol» (UX-506): there the block is the picks, or nothing.
  */
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Loading } from "@/components/system/Loading";
@@ -31,12 +30,8 @@ import { EvaluationBadge } from "./Badges";
 import { DailyItemCard } from "./DailyItemCard";
 import { DayFacts } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
-import { noPickView, type NoPickLoad } from "./noPick";
 import { groupByMatch, lineOfItem } from "@/product/picks/started";
-import { DayHighlights } from "@/product/shared/DayHighlights";
 import { StartedMatchCard } from "@/product/shared/StartedMatchCard";
-import { NoPickState } from "./NoPickState";
-import { TransparencyLink } from "@/product/transparency/TransparencyLink";
 
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
 
@@ -85,7 +80,6 @@ function DailySetBlockBody({
   variant = "page",
   title,
   nav,
-  noPick,
   mine,
   bell,
 }: {
@@ -98,8 +92,6 @@ function DailySetBlockBody({
    * and what it came to; the previous days' sets stay readable, never gone.
    */
   nav?: { day: string; today: string } | undefined;
-  /** Today's set: why it is empty (GET /today). Not for another day, never for the evaluation records. */
-  noPick?: NoPickLoad | undefined;
   /**
    * Home, with favourites (plan de Inicio, 3.4): which of these picks are the reader's, by rank. Each gets its chip; the card itself
    * is the same for everyone.
@@ -137,17 +129,6 @@ function DailySetBlockBody({
       <Card>
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       </Card>
-    );
-  } else if (items.length === 0 && noPick && !evaluation) {
-    body = (
-      <>
-        <NoPickState load={noPick} more={<TransparencyLink />} />
-        {noPickView(noPick.status === "ok" ? noPick.value : null).kind === "none" ? (
-          <div className="mt-6">
-            <DayHighlights />
-          </div>
-        ) : null}
-      </>
     );
   } else if (items.length === 0) {
     body = (

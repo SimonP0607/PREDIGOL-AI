@@ -255,14 +255,13 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   const reason = today.body.data.no_pick.data;
   const empty = scope.getByTestId("no-pick");
   await expect(empty).toBeVisible();
-  if (reason.state === "reviewing") {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.reviewing);
-  } else if (reason.reason === "no_matches") {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
-  } else {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(
-      t.records.daily.reason.no_qualified_picks,
-    );
+  await expect(empty.getByTestId("no-pick-title")).toHaveText(
+    reason.state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
+  );
+  // one line over the forecasts of the day, and why behind it (UX-617)
+  await expect(scope.getByTestId("day-forecasts")).toBeVisible();
+  await empty.locator("summary").click();
+  if (reason.state !== "reviewing") {
     const known = reason.reason
       ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
       : undefined;

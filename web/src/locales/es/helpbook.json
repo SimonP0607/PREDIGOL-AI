@@ -6,7 +6,7 @@
     },
     "no_pick": {
       "q": "¿Por qué hoy no hay picks?",
-      "a": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Picks y en Inicio lees el motivo."
+      "a": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Pronósticos y en Inicio lees el motivo."
     },
     "forecast_pick": {
       "q": "¿En qué se diferencian un pronóstico y un pick?",
@@ -130,7 +130,7 @@
     },
     "when_picks": {
       "q": "¿A qué hora salen los picks?",
-      "a": "No hay hora ni número fijos: los elegimos en las 24 horas antes de cada partido, y hay días sin picks. En Picks, con «Avisarme los días con picks», te escribimos cuando salen."
+      "a": "No hay hora ni número fijos: los elegimos en las 24 horas antes de cada partido, y hay días sin picks. En Pronósticos, con «Avisarme los días con picks», te escribimos cuando salen."
     },
     "track": {
       "q": "¿PrediGol acierta?",
@@ -219,11 +219,11 @@
       "how": "Cómo funciona PrediGol"
     },
     "none": "No encontré «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
-    "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos.",
+    "blocked": "Aquí no doy pronósticos ni consejos de apuesta. Los de PrediGol, y sus picks, están en Pronósticos y son los mismos para todos.",
     "crisis": "Si estás pensando en hacerte daño, no lo lleves a solas. Llama ahora a la Línea 106: es gratis y atiende las 24 horas en toda Colombia. Si corres peligro, llama al 123. Y cuéntaselo a alguien de confianza.",
     "call106": "Llamar a la Línea 106",
     "call123": "Llamar al 123",
-    "toPicks": "Ir a Picks",
+    "toPicks": "Ir a Pronósticos",
     "toResponsible": "Juego responsable",
     "byline": "Automático · responde con la Ayuda",
     "scope": "Responde con los textos de la ayuda. No da pronósticos ni consejos de apuesta.",
@@ -283,7 +283,7 @@
       },
       "nopicks": {
         "start": {
-          "ask": "¿Qué ves en Picks?",
+          "ask": "¿Qué ves en Pronósticos?",
           "none": "Dice que hoy no hay picks",
           "locked": "Veo picks, pero no puedo abrirlos",
           "empty": "No carga nada"
@@ -325,9 +325,9 @@
         "example": "Escribe «Colombia» y ves los partidos de sus ligas ese día."
       },
       "picks": {
-        "title": "Picks",
-        "what": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
-        "read": "Cada pick dice qué elegir, la cuota, quién la paga y por qué. Toca la cuota para agregarla a tu parlay.",
+        "title": "Pronósticos y picks",
+        "what": "Lo más probable de cada partido. Y aparte, los picks: lo que recomendamos, porque su cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
+        "read": "Cada pronóstico dice cuántas veces de cada 100 se cumple algo así. Cada pick, qué elegir, la cuota, quién la paga y por qué. Toca la cuota para agregarla a tu parlay.",
         "example": "Le damos 55 % al local, y eso vale una cuota de 1,82 (1 ÷ 0,55). A 2,00 paga de más y hay valor; a 1,70, no."
       },
       "parlays": {
@@ -404,7 +404,7 @@
       "matches": "Ir a Partidos",
       "analysis": "Elegir un partido",
       "news": "Ir a Noticias",
-      "picks": "Ir a Picks",
+      "picks": "Ir a Pronósticos",
       "parlays": "Ir a Parlays",
       "odds": "Ir a Cuotas",
       "myPicks": "Ir a Mis picks",

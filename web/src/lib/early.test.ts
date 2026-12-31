@@ -106,9 +106,18 @@ describe("what the head of a page asks for", () => {
     expect(Object.keys(early.asked)).toContain(`${ORIGIN_API}/matches/7/center`);
     expect(Object.keys(early.asked)).not.toContain(`${ORIGIN_API}/me/inbox/unread`);
     early.open("/picks", true);
-    expect(Object.keys(early.asked)).toEqual(
-      ["/picks?hours=24", "/daily", "/today/no-pick", "/picks/started"].map((x) => ORIGIN_API + x),
-    );
+    expect(
+      Object.keys(early.asked).map((x) =>
+        x.replace(ORIGIN_API, "").replace(/(kickoff_\w+)=2[^&]+/g, "$1=…"),
+      ),
+    ).toEqual([
+      "/matches?kickoff_after=…&kickoff_before=…&order=asc&limit=200&offset=0",
+      "/daily",
+      "/transparency",
+      "/today/no-pick",
+      "/picks?hours=24",
+      "/picks/started",
+    ]);
     early.open("/somewhere", true);
     expect(Object.keys(early.asked)).toEqual([]);
   });

@@ -5,32 +5,17 @@
  * reads as a reason, and none of the words the plan keeps out of an empty day («valor», certainty).
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { setLocale } from "@/lib/i18n";
 import esRecords from "@/locales/es/records.json";
 import enRecords from "@/locales/en/records.json";
 import esHome from "@/locales/es/home.json";
 import enHome from "@/locales/en/home.json";
+import esPicks from "@/locales/es/picks.json";
+import enPicks from "@/locales/en/picks.json";
 import type { NoPick } from "@/lib/api/v1/types_today";
+import { renderPage } from "@/product/match/phaseFixtures";
 import { noPickView, reasonText } from "./noPick";
-import { NoPickState } from "./NoPickState";
-
-/** The state inside a router: it links to the methodology. */
-async function inRouter(el: ReactElement): Promise<string> {
-  const router = createRouter({
-    routeTree: createRootRoute({ component: () => el }),
-    history: createMemoryHistory({ initialEntries: ["/picks"] }),
-  });
-  await router.load();
-  return renderToStaticMarkup(<RouterProvider router={router} />);
-}
+import { NoPicksLine, OtherDayLine } from "@/product/forecasts/NoPicksLine";
 
 setLocale("es");
 afterEach(() => setLocale("es"));
@@ -92,72 +77,76 @@ describe("the reason in the reader's words", () => {
   });
 });
 
-describe("what the page says", () => {
-  test("none: that there are none, the reason under it, and why an empty day is better than a padded one", async () => {
-    const html = await inRouter(
-      <NoPickState
+describe("what the page says (UX-617: one line over the forecasts, and why behind it)", () => {
+  test("none: that there are none; behind it the reason, and why an empty day is better than a padded one", async () => {
+    const html = await renderPage(
+      <NoPicksLine
         load={{ status: "ok", value: day({ stage: "value", reason: "non_positive_ev" }) }}
       />,
     );
-    expect(text(html)).toStartWith(
-      "Hoy no hay picks Ninguna cuota pagaba más de lo que vale, según nuestro pronóstico. Preferimos un día sin picks a publicar por publicar.",
+    expect(html).toStartWith("<details");
+    expect(text(html.slice(0, html.indexOf("</summary>")))).toBe(
+      "Hoy no hay picks. Cuando los haya, salen aquí, los primeros. Por qué",
+    );
+    expect(text(html)).toContain(
+      "Ninguna cuota pagaba más de lo que vale, según nuestro pronóstico. Preferimos un día sin picks a publicar por publicar.",
     );
     expect(html).toContain('data-testid="no-pick-how"');
     expect(html).toContain("/transparency/methodology");
     expect(html).toContain('data-state="none"');
-    expect(html).toContain('data-reason="non_positive_ev"');
   });
 
-  test("the two ways on sit side by side with a gap, never run together as one line of text (sheet K08)", async () => {
-    const more = <a data-testid="more-link">Cómo le va a PrediGol</a>;
-    const html = await inRouter(
-      <NoPickState
+  test("the ways on sit side by side with a gap, never run together, and the notice of the days with picks after them", async () => {
+    const html = await renderPage(
+      <NoPicksLine
         load={{ status: "ok", value: day({ stage: "value", reason: "non_positive_ev" }) }}
-        more={more}
+        bell={<button data-testid="the-bell">Avisarme</button>}
       />,
     );
-    expect(html).toMatch(/class="[^"]*gap-x-5 gap-y-1[^"]*" data-testid="no-pick-links"/);
+    expect(html).toMatch(/class="[^"]*gap-x-5 gap-y-2[^"]*" data-testid="no-pick-links"/);
     const row = html.slice(html.indexOf('data-testid="no-pick-links"'));
     expect(row.indexOf('data-testid="no-pick-how"')).toBeGreaterThan(-1);
-    expect(row.indexOf('data-testid="more-link"')).toBeGreaterThan(
+    expect(row.indexOf('data-testid="the-bell"')).toBeGreaterThan(
       row.indexOf('data-testid="no-pick-how"'),
     );
   });
 
-  test("a decided empty day carries what the caller adds (the way to «Cómo le va a PrediGol», A12); a day being read does not", async () => {
-    const more = <a data-testid="more-link">más</a>;
-    for (const value of [
-      day({ stage: "value", reason: "non_positive_ev" }),
-      day({ reason: "no_matches", matches: 0 }),
-    ])
-      expect(await inRouter(<NoPickState load={{ status: "ok", value }} more={more} />)).toContain(
-        'data-testid="more-link"',
-      );
-    expect(
-      await inRouter(
-        <NoPickState load={{ status: "ok", value: day({ state: "reviewing" }) }} more={more} />,
+  test("a day without matches says that, and a reason nobody can read is not guessed", async () => {
+    const none = text(
+      await renderPage(
+        <NoPicksLine load={{ status: "ok", value: day({ reason: "no_matches", matches: 0 }) }} />,
       ),
-    ).not.toContain('data-testid="more-link"');
+    );
+    expect(none).toContain("No juega ninguna de las ligas que seguimos");
+    const unknown = await renderPage(<NoPicksLine load={{ status: "ok", value: null }} />);
+    expect(unknown).not.toContain('data-testid="no-pick-reason"');
+    expect(text(unknown)).toContain("Hoy no hay picks.");
   });
 
-  test("the set not chosen yet: «estamos revisando», the way to the matches, and no hour is promised", async () => {
-    const html = text(
-      await inRouter(<NoPickState load={{ status: "ok", value: day({ state: "reviewing" }) }} />),
+  test("the set not chosen yet: «estamos revisando», and no hour is promised", async () => {
+    const html = await renderPage(
+      <NoPicksLine load={{ status: "ok", value: day({ state: "reviewing" }) }} />,
     );
-    expect(html).toContain("Estamos revisando los partidos de hoy");
-    expect(html).toContain("Ver los partidos");
-    expect(html).not.toMatch(/\d{1,2}[:.]\d{2}|\d+ ?h\b/);
+    expect(html).toContain('data-state="reviewing"');
+    expect(text(html)).toContain("Estamos revisando los partidos de hoy.");
+    expect(text(html)).not.toContain("Hoy no hay picks");
+    expect(text(html)).not.toMatch(/\d{1,2}[:.]\d{2}|\d+ ?h\b/);
   });
 
   test("a failure to load the reason is said, with a retry - never as a reason", async () => {
-    const html = text(
-      await inRouter(
-        <NoPickState load={{ status: "error", error: new Error("x"), retry: () => {} }} />,
-      ),
+    const html = await renderPage(
+      <NoPicksLine load={{ status: "error", error: new Error("x"), retry: () => {} }} />,
     );
-    expect(html).toContain("No pudimos cargar el motivo.");
-    expect(html).toContain("Reintentar");
-    expect(html).not.toContain("Preferimos un día sin picks");
+    expect(text(html)).toContain("No pudimos cargar el motivo.");
+    expect(text(html)).toContain("Reintentar");
+    expect(html).not.toContain('data-testid="no-pick-reason"');
+  });
+
+  test("another day: gone by, that it had none; to come, when they are chosen", async () => {
+    expect(text(await renderPage(<OtherDayLine ahead={false} />))).toBe("Ese día no hubo picks.");
+    expect(text(await renderPage(<OtherDayLine ahead />))).toBe(
+      "Todavía sin picks. Los elegimos en las 24 horas antes de cada partido.",
+    );
   });
 });
 
@@ -165,12 +154,20 @@ describe("what an empty day never says (plan section 24)", () => {
   const VETOED_ES = /\b(valor|seguro|segura|fijo|fija|garantizad[oa]s?|apuesta)\b/i;
   const VETOED_EN = /\b(value|sure|guaranteed|lock|bet)\b/i;
   test("no «valor» and no certainty in Spanish", async () => {
-    for (const s of strings({ noPick: esRecords.noPick, home: esHome })) {
+    for (const s of strings({
+      noPick: esRecords.noPick,
+      forecasts: esPicks.forecasts,
+      home: esHome,
+    })) {
       expect(s).not.toMatch(VETOED_ES);
     }
   });
   test("no «value» and no certainty in English", async () => {
-    for (const s of strings({ noPick: enRecords.noPick, home: enHome })) {
+    for (const s of strings({
+      noPick: enRecords.noPick,
+      forecasts: enPicks.forecasts,
+      home: enHome,
+    })) {
       expect(s).not.toMatch(VETOED_EN);
     }
   });
@@ -181,8 +178,8 @@ describe("no laboratory words in what the reader reads (AP-K03)", () => {
     /backtest|sin el margen|modelos?\b|ventana|consenso|extremo prudente|the model|window|consensus/i;
   test("Picks and the day without picks, in both languages", async () => {
     for (const s of strings({
-      es: [esRecords.noPick, esRecords.daily],
-      en: [enRecords.noPick, enRecords.daily],
+      es: [esRecords.noPick, esRecords.daily, esPicks.forecasts],
+      en: [enRecords.noPick, enRecords.daily, enPicks.forecasts],
     })) {
       expect(s).not.toMatch(LAB);
     }

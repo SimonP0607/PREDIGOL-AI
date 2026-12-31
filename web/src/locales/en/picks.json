@@ -1,5 +1,4 @@
 {
-  "subtitle": "What PrediGol recommends each day, and why.",
   "whyLine": "PrediGol gives it {model}; the bookmakers, {market}.",
   "riskChips": "What weighs against it",
   "waitingKickoff": "Waiting for kick-off",
@@ -157,11 +156,60 @@
     "missing": "We could not find this pick",
     "missingBody": "The link may be incomplete or the pick may no longer be available."
   },
-  "updatedAt": "Updated {time}.",
   "probs": {
     "model": "PrediGol",
     "market": "The bookmakers"
   },
   "edge_one": "{count} point above the bookmakers",
-  "edge_other": "{count} points above the bookmakers"
+  "edge_other": "{count} points above the bookmakers",
+  "forecasts": {
+    "subtitle": "The likeliest result of each match, and how often it comes true.",
+    "noPicks": "No picks today.",
+    "noPicksBody": "When there are, they come first, right here.",
+    "reviewing": "We are going through today's matches.",
+    "reviewingBody": "If one gives a pick, it comes first, right here.",
+    "noPicksPast": "That day had no picks.",
+    "yet": "No picks yet.",
+    "yetBody": "We choose them in the 24 hours before each match.",
+    "why": "Why",
+    "which": "Which forecasts are shown",
+    "best": "Highlights",
+    "allToday": "Today's {count}",
+    "all": "All {count}",
+    "mine": "Your teams",
+    "main": "Main leagues",
+    "mainNote": "from the main leagues",
+    "clear": {
+      "title": "The clearest",
+      "note": "a clear favourite"
+    },
+    "even": {
+      "title": "Even matches",
+      "note": "anybody can win"
+    },
+    "byHour": "By kick-off",
+    "left": "Still to play",
+    "over": "Already played",
+    "seeAll": "See all {count}",
+    "seeMore": "See {count} more",
+    "wins": "wins",
+    "draw": "draw",
+    "happens": "happens {n} in 100",
+    "before": "before kick-off",
+    "hit": "right",
+    "missed": "wrong",
+    "hits": "The likeliest result was right in {hits} of {count}.",
+    "hitsShort": "right in {hits} of {count}",
+    "noneToday": "No forecasts today",
+    "none": "No forecasts for that day",
+    "noneTodayBody": "No match today has the data for one.",
+    "noneBody": "No match of that day had the data for one.",
+    "noneAhead": "Forecasts come about three days before each match.",
+    "check": {
+      "title": "Do they come true?",
+      "days_one": "last day",
+      "days_other": "last {count} days",
+      "note": "{n} matches. The bar is what we said; the mark, what happened."
+    }
+  }
 }
