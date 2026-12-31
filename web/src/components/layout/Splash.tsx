@@ -5,8 +5,6 @@ import { useSlow } from "@/components/system/slow";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const NO_WORDS = "\u00a0";
-
 /** A piece of the silhouette: still. What breathes is the page whole, one layer and not twenty: a phone is busy reading the programs by then. */
 function Bone({ className, width }: { className: string; width?: string }) {
   return (
@@ -31,11 +29,12 @@ function FirstFrame() {
       <div className="h-[env(safe-area-inset-top)]" />
       <div className="border-b border-foreground/[0.06] bg-background-deep/90">
         <div className="px-safe mx-auto flex h-[var(--app-bar-h)] max-w-6xl items-center gap-3 sm:gap-4 lg:gap-5 min-[1600px]:max-w-7xl">
-          {/* the line under the name is there without its words: whose language it is, is not known yet */}
+          {/* the line under the name is there without its words: whose language it is, is not known yet. Nothing in this frame is text:
+              the browser would bring its letters before the app */}
           <BrandLogo
             size={34}
             first
-            tagline={NO_WORDS}
+            tagline=""
             className="max-[319px]:[&_[data-brand-word]]:hidden lg:[&_[data-brand-tagline]]:hidden"
           />
           <div className="hidden flex-1 items-center gap-5 pl-3 lg:flex">
