@@ -10,7 +10,8 @@ import type {
 } from "@/lib/api/v1/types_availability";
 import type { CompetitionFormat } from "@/lib/api/v1/types_competition_format";
 
-export const COMPETITION_TABS = ["table", "calendar", "leaders", "format"] as const;
+/** «Resumen» first where there is one (UX-625): what its last match day came to. */
+export const COMPETITION_TABS = ["recap", "table", "calendar", "leaders", "format"] as const;
 export type CompetitionTab = (typeof COMPETITION_TABS)[number];
 
 export type CompetitionKind = "league" | "cup" | "supercup" | "friendly";
@@ -28,6 +29,7 @@ export function familyLevel(
 }
 
 export function competitionTabs(has: {
+  recap: boolean;
   table: boolean;
   leaders: boolean;
   /** How it is played (UX-392): there is something to say, or it is still on its way - almost every competition has it. */

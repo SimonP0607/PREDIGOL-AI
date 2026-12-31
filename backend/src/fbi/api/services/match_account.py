@@ -6,8 +6,9 @@ For the owner alone, until he has looked at a sample of twenty (his third decisi
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Final, cast
 
 from fbi.api.contracts.intelligence import match_account as c20
@@ -21,9 +22,11 @@ from fbi.api.contracts.intelligence.idea_picks import (
     Words,
 )
 from fbi.api.contracts.intelligence.stats_profile import Ref
+from fbi.api.contracts.transparency import CalibrationBin
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
+from fbi.api.services import transparency
 from fbi.api.services.aftermath import account, say, seal, surprise
 from fbi.api.services.idea_board import told
 from fbi.core import side_names
@@ -35,6 +38,11 @@ from fbi.statmath import formulas as fx
 NOTHING: Final = Missing(missing_reason="sin_datos")
 HOW: Final[Mapping[str, str]] = {"W": "se_dio", "w": "se_dio_a_medias", "P": "devuelta", "l": "fallo_a_medias", "L": "no_se_dio", "-": "sin_datos"}
 SAID: Final[Mapping[str, str]] = {"out": "baja", "doubt": "duda", "back": "vuelve"}
+COUNTED: Final[Mapping[tuple[str, float], str | None]] = {("1X2", 0.0): None, ("OU", 2.5): "over", ("BTTS", 0.0): "yes"}
+"""What the page's own record counts (``fbi.api.services.transparency``): of who wins, the three results; of 2.5 goals, the side over; of both scoring, the yes."""
+
+type Record = Mapping[str, Sequence[CalibrationBin]]
+"""Per market of the record, its ranges: what the page said and how often it happened."""
 
 ACCOUNT_SQL: Final = """
 SELECT a.id, a.stage, a.version, a.made_at, a.data_at, a.content, a.changes, s.sealed_at, s.complete, s.content AS sealed,
@@ -108,15 +116,31 @@ def _happened(h: Mapping[str, Any], t: _Told) -> c20.Happened:
         home_men=_list(c20.Man, men["home"]), away_men=_list(c20.Man, men["away"]))
 
 
-def _expected(rows: Sequence[Mapping[str, Any]], t: _Told) -> list[c20.Expected]:
+def _ranges(market: str) -> list[CalibrationBin]:
+    """The same ranges as they were measured once, for what the record does not count: the corners, the cards, the goals before half-time."""
+    return [CalibrationBin(low=Decimal(str(b["low"])), high=Decimal(str(b["high"])), predicted=Decimal(str(b["said"])), observed=Decimal(str(b["happened"])), n=int(b["n"]))
+            for b in surprise.measured(market)]
+
+
+def _like_it(e: Mapping[str, Any], record: Record) -> c20.LikeIt | Missing:
+    """How often one like it happens: the number the page puts beside a forecast, off the same record (IA-693). The match said «se cumplen 60 de cada 100» and its account said 64."""
+    market, share = str(e["market"]), int(e["p"]) / seal.WHOLE
+    which = (market, float(e["line"] or 0))
+    other = COUNTED.get(which) not in (None, e["outcome"])  # the record counts the other side of it
+    seen = transparency.happens_of(record.get(market, ()), 1 - share if other else share) if which in COUNTED else None
+    if seen is None:
+        other, seen = False, transparency.happens_of(_ranges(market), share)
+    return NOTHING if seen is None else c20.LikeIt(matches=seen[1], pct=100 - seen[0] if other else seen[0])
+
+
+def _expected(rows: Sequence[Mapping[str, Any]], t: _Told, record: Record) -> list[c20.Expected]:
     out = []
     for e in rows:
-        like = surprise.band(e["market"], e["p"] / seal.WHOLE)
         out.append(c20.Expected(
             market=e["market"], label=t.words(say.thing(e["market"], e["outcome"], e["line"], t.teams)), pct=_sure(e["p"] / seal.WHOLE),
             houses=NOTHING if e["houses"] is None else Houses(pct=_sure(e["houses"]["p"] / seal.WHOLE), books=max(1, int(e["houses"]["books"]))),
             happened=_or_nothing(e["happened"]), found=NOTHING if e["found"] is None else t.words(say.was(e["market"], e["found"], t.teams)), in_chronicle=e["in_chronicle"],
-            like_it=NOTHING if like is None else c20.LikeIt(matches=like["matches"], pct=round(100 * like["happened"] / like["matches"]))))
+            like_it=_like_it(e, record)))
     return out
 
 
@@ -205,16 +229,23 @@ def _numbers(content: Any) -> set[int]:
     return set().union(*(_numbers(v) for v in content)) if isinstance(content, list) else set()
 
 
-def build(conn: Conn, r: Row, *, moment: datetime) -> c20.MatchAccount:
+def page_record(conn: Conn) -> Record:
+    """What «Cómo le va a PrediGol» counts, as it is kept for every reader: the keeper of the site renews it."""
+    return {f.market: f.bins for f in transparency.common_now(conn).forecasts}
+
+
+def build(conn: Conn, r: Row, *, moment: datetime, record: Record | None = None) -> c20.MatchAccount:
     """The account of a row of ``ACCOUNT_SQL``, with the page each man has and how each pick was called."""
     content = r["content"]
     people = {int(p["number"]): int(p["id"]) for p in fetch_all(conn, PEOPLE_SQL, {"men": sorted(_numbers(content))})}
     picks = [int(p["id"]) for p in content["picks"]]
-    return sheet(r, people, {int(p["id"]): p["pick"] for p in fetch_all(conn, PICKS_SQL, {"ids": picks})} if picks else {}, moment=moment)
+    return sheet(r, people, {int(p["id"]): p["pick"] for p in fetch_all(conn, PICKS_SQL, {"ids": picks})} if picks else {}, moment=moment,
+                 record=record)
 
 
-def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, Mapping[str, str]], *, moment: datetime) -> c20.MatchAccount:
-    """The answer, from what was kept. Pure. ``people``: the number of the provider -> the man's page; ``picks``: how each was called."""
+def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, Mapping[str, str]], *, moment: datetime, record: Record | None = None) -> c20.MatchAccount:
+    """The answer, from what was kept. Pure. ``people``: the number of the provider -> the man's page; ``picks``: how each was called; ``record``: ``page_record``, and without it how often
+    a figure comes true is what was measured once."""
     content, t = r["content"], _Told(r, people)
     return c20.MatchAccount(
         freshness=Freshness(generated_at=moment, stale=False),
@@ -224,13 +255,15 @@ def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, M
         stage=r["stage"], version=r["version"], made_at=r["made_at"], data_at=r["data_at"],
         firm_at=r["kickoff_at"] + account.FIRM_BY if r["stage"] == account.PROVISIONAL else None,
         seal=NOTHING if r["sealed_at"] is None else c20.Sealed(at=r["sealed_at"], complete=r["complete"]), happened=_happened(content["happened"], t),
-        expected=_list(c20.Expected, _expected(content["expected"], t)), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
+        expected=_list(c20.Expected, _expected(content["expected"], t, record or {})), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
         picks=_list(c20.PickAccount, _picks(content["picks"], picks, t)), chronicle=_chronicle(content["chronicle"]), played=_played(content["played"], t),
         surprise=_surprise(content["surprise"], t), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
 
 
-def private_match(conn: Conn, fixture_id: int) -> Envelope[c20.MatchAccount]:
+def private_match(conn: Conn, fixture_id: int, *, record: Callable[[Conn], Record] | None = None) -> Envelope[c20.MatchAccount]:
+    """``record``: where the page's own record is asked for. The site passes ``page_record``, which it keeps; somebody going through many accounts in a process that keeps nothing asks
+    for it once, or does without."""
     r = fetch_one(conn, ACCOUNT_SQL, {"f": fixture_id})
     if r is None:
         raise ApiError(404, "not_found", "no account of this match")
-    return ok(build(conn, r, moment=now()))
+    return ok(build(conn, r, moment=now(), record=None if record is None else record(conn)))

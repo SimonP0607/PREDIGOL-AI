@@ -30,7 +30,9 @@ THE SHAPE of a market - logit(p') = a + b logit(p) for each of its lines or outc
 than ``Z`` sampling errors - and misses less by bands. A market with a shape is judged on those days alone, the ones its shape had not seen.
 
 A LINE PASSES with ``fbi.market.reader_lines.LIMITS`` on every one of its outcomes: enough matches, the distance between what was said and
-what happened over the whole window, over its last ``RECENT_DAYS`` and by bands of probability.
+what happened over the whole window, over its last ``RECENT_DAYS`` and by bands of probability. And with its two ends (``TAIL_LIMITS``, IA-683): the tenth of the matches where it says the
+most and the one where it says the least. A ladder whose ends do not hold is corrected before any of its lines is taken away: its shape is kept when with it the ends hold and every
+line stays inside the limits, as long as it does not say the matches worse by more than ``Z`` errors.
 """
 
 from __future__ import annotations
@@ -55,6 +57,7 @@ from typing import Any, Final, cast
 import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import minimize
+from scipy.stats import norm, poisson
 
 from fbi.api.services import reader_lines as service
 from fbi.api.services.market_sheet import HALF_LADDERS
@@ -202,13 +205,52 @@ def by_bands(p: Array, y: Array) -> float:
     return far / matches if matches else 0.0
 
 
-def numbers(p: Array, y: Array, ago: Array) -> dict[str, float | int | None]:
+NORMAL: Final = 30.0
+"""The times something rare is expected to happen from which its error of chance is the normal curve's; under it, Poisson's."""
+
+
+def _further_than_chance(said: float, came: float, n: int, spread: float) -> bool:
+    """Whether what happened at an end is as far from what was said as chance takes it once in a hundred, on either side."""
+    rare, seen = (said * n, came * n) if said < 0.5 else ((1.0 - said) * n, (1.0 - came) * n)
+    if rare >= NORMAL:
+        return abs(said - came) > float(norm.isf(rl.TAIL_LIMITS["chance"] / 2)) * spread / n
+    k = round(seen)
+    return 2 * min(float(poisson.sf(k - 1, rare)), float(poisson.cdf(k, rare))) < rl.TAIL_LIMITS["chance"]
+
+
+def ends_of(p: Array, y: Array) -> dict[str, list[float | int | bool]]:
+    """The tenth of the matches where the most is said and the one where the least is, among the ones the page says (1 % - 99 %): how many, what was said, what happened and whether that is
+    further than chance gives. Empty with too few matches."""
+    told = (p >= 0.01) & (p < 0.99)
+    p, y = p[told], y[told]
+    n = int(p.size * rl.TAIL_LIMITS["tenth"])
+    if n < rl.TAIL_LIMITS["matches"]:
+        return {}
+    order = np.argsort(p, kind="stable")
+    out: dict[str, list[float | int | bool]] = {}
+    for end, which in (("high", order[-n:]), ("low", order[:n])):
+        said, came = float(p[which].mean()), float(y[which].mean())
+        spread = math.sqrt(max(float((p[which] * (1.0 - p[which])).sum()), 0.0))
+        out[end] = [n, round(said, 4), round(came, 4), _further_than_chance(said, came, n, spread)]
+    return out
+
+
+def tails(p: Array, y: Array, ago: Array) -> dict[str, dict[str, list[float | int | bool]]] | None:
+    """The two ends of an outcome, over all its matches and over the most recent half of them; None with too few."""
+    whole = ends_of(p, y)
+    if not whole:
+        return None
+    late = ago <= float(np.median(ago))
+    return {"all": whole, "recent": ends_of(p[late], y[late])}
+
+
+def numbers(p: Array, y: Array, ago: Array) -> dict[str, Any]:
     known = ~np.isnan(y)
     p, y, ago = p[known], y[known], ago[known]
     late = ago < RECENT_DAYS
     return {"matches": int(p.size), "said": round(float(p.mean()), 4), "happened": round(float(y.mean()), 4),
             "recent_matches": int(late.sum()), "recent": round(float(p[late].mean() - y[late].mean()), 4) if late.any() else None,
-            "bands": round(by_bands(p, y), 4)}
+            "bands": round(by_bands(p, y), 4), "tails": tails(p, y, ago)}
 
 
 class AtTheEnds:
@@ -302,10 +344,19 @@ def judge(m: Market, *, shape: bool = True) -> Judged:
     gain, error = float(np.nanmean(better)), float(np.nanstd(better) / math.sqrt(better.size))
     known_late = {k: ~np.isnan(m.y[k][late]) for k in m.p}
     miss = [np.mean([by_bands(v[k][known_late[k]], m.y[k][late][known_late[k]]) for k in m.p]) for v in (old, q)]
-    if gain <= Z * error or miss[1] >= miss[0]:
+    if (gain <= Z * error or miss[1] >= miss[0]) and not (gain > -Z * error and _puts_the_ends_right(m, q, late)):
         as_is.gain, as_is.error = gain, error
         return as_is
     return Judged(m, late, q, {k: fit_shape(p, m.y[k]) for k, p in m.p.items()}, gain, error)
+
+
+def _puts_the_ends_right(m: Market, q: Mapping[Any, Array], late: NDArray[np.bool_]) -> bool:
+    """Whether an end of the market does not hold as it is and all of them do once corrected, with nothing that passed left outside its limits (IA-683)."""
+    was = {k: numbers(p, m.y[k], m.ago) for k, p in m.p.items()}
+    if all(rl.tails_hold(x) for x in was.values()):
+        return False
+    now = {k: numbers(v, m.y[k][late], m.ago[late]) for k, v in q.items()}
+    return all(rl.tails_hold(x) for x in now.values()) and all(rl.passes(now[k]) for k, x in was.items() if rl.passes({**x, "tails": None}))
 
 
 # -- the rows a market gives ------------------------------------------------------------------------------------------------------------------
@@ -799,7 +850,7 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
         alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(once_known, _scores_of(played, halves), when)}
     for r in of_the_halves:
         for s, m in r["selections"].items():
-            m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b")}
+            m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b", "tails")}
         r["passes"] = all(rl.passes(m) for m in r["selections"].values())
     return of_the_match + of_the_halves, wins
 

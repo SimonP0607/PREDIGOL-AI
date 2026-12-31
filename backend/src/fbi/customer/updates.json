@@ -20,6 +20,15 @@
       }
     },
     {
+      "id": "2026-12-31-asi-quedo-la-fecha",
+      "key": "roundRecap",
+      "kind": "new",
+      "title": {
+        "es": "Así quedó la fecha",
+        "en": "How the round ended"
+      }
+    },
+    {
       "id": "2026-12-31-el-analisis-en-una-mirada",
       "key": "glance",
       "kind": "improvement",

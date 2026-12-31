@@ -1,9 +1,9 @@
-"""What was not expected (IA-672, ``unexpected-v2``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
+"""What was not expected (IA-672, ``unexpected-v3``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
 hypotheses with how often each thing happens and how those matches ended. Pure.
 
 THE RULE, approved by the owner on 31 December 2026 and written before any account was made: a match is unexpected when something happened in it that the page gave 20 in 100 or
-less - of the result, the 2.5 goals and both to score, the three figures it states calibrated. In the 6,301 matches from 15 October to 30 December that was 477: 8 in 100, some
-seven a day. Nobody decides it after seeing the match.
+less - of the result, the 2.5 goals and both to score, the three figures it states calibrated. In the 6,301 matches from 15 October to 30 December that was 518: 8 in 100, some
+seven a day. Nobody decides it after seeing the match. The figure is the one the page shows, in whole points (IA-692): a draw at «20 %» is unexpected whatever its decimals were.
 
 THE EIGHT QUESTIONS are the owner's (11.2), and they are asked of EVERY match, not only of the unexpected ones: a fact that shows up as often among the matches that went as
 expected explains nothing, and the only way to see it is to count both sides. The first six are answered by what was kept of the match. Whether a figure is inflated one match
@@ -26,8 +26,9 @@ from typing import Any, Final, Literal
 from fbi.api.services.aftermath import lines, seal
 from fbi.api.services.aftermath.happened import DISMISSALS, value
 from fbi.knowledge import events as ev
+from fbi.statmath import formulas as fx
 
-VERSION: Final = "unexpected-v2"
+VERSION: Final = "unexpected-v3"
 AT_MOST: Final = 0.20
 EARLY: Final = 15
 """A goal against is early up to this minute."""
@@ -114,6 +115,13 @@ def band(market: str, p: float) -> dict[str, int] | None:
     """How often a figure like this one happens: of the matches in which the page gave as much, tens by tens, how many it did. None with too few of them."""
     row = rates()["bands"].get(market, {}).get(f"{min(int(p * 10), 8) / 10:.1f}")
     return None if row is None or row[0] < LEAST_MATCHES else {"matches": int(row[0]), "happened": int(row[1])}
+
+
+def measured(market: str) -> list[dict[str, float]]:
+    """The ranges of a market as they were measured, for whoever reads between two of them (IA-693): from where to where, what was said on average, how often it happened and in how
+    many. The last one goes from 80 up."""
+    return [{"low": float(k), "high": 1.0 if k == "0.8" else round(float(k) + 0.1, 1), "said": float(said), "happened": round(came / n, 4), "n": int(n)}
+            for k, (n, came, said) in rates()["bands"].get(market, {}).items() if n >= LEAST_MATCHES]
 
 
 # ── the eight questions ───────────────────────────────────────────────────────────────────────────
@@ -284,7 +292,7 @@ def surprise(m: Match) -> dict[str, Any]:
     """The whole block of a match. The questions are asked of the side expected to win, or of the home side when the page saw none."""
     came, f = least(m.content, m.outcome), favourite(m.content)
     side = str(f["side"]) if f is not None else "home"
-    is_it = None if came is None else came["p"] <= AT_MOST
+    is_it = None if came is None else fx.pct_int(came["p"]) <= fx.pct_int(AT_MOST)
     return {"version": VERSION, "at_most": AT_MOST, "unexpected": is_it, "least": came, "favourite": f, "about": side,
             "questions": [{"key": q, **ASKED[q](m, side)} for q in QUESTIONS],
             "facts": facts_of(m, side), "hypotheses": hypotheses(m, f) if is_it and f is not None else []}
@@ -307,4 +315,4 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]

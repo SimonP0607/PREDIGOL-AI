@@ -47,7 +47,7 @@ BANDS: Final = (0.0, 0.50, 0.60, 0.70, 0.80, 1.0)
 SURE: Final = (0.0, 0.70, 0.90, 1.0)
 REASONS: Final = 2
 """Facts for an idea from which the reading had reasons for it."""
-USUAL_UNEXPECTED: Final = 477 / 6301
+USUAL_UNEXPECTED: Final = 518 / 6301
 ORDER: Final = ("su_si", "prueba", "adelante", "seguimiento", "publicado", "hipotesis", "se_repite", "no_se_repite", "observacion")
 """Which conclusions go first: what waits for his yes, what a test answered and what the alarm withdrew that week, before what was published earlier. The ones that do not fit are told
 the Monday after."""

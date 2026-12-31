@@ -13,8 +13,8 @@
   "until": "2027-01-17T05:00:00Z",
   "made_at": "2027-01-18T12:15:00Z",
   "head": {
-    "es": "Del 10 de enero al 16 de enero: 436 partidos con cuenta; 36 inesperados (8,3 de cada 100; lo normal son 7,6).",
-    "en": "From 10 January to 16 January: 436 matches with an account; 36 unexpected (8.3 in 100; 7.6 are usual)."
+    "es": "Del 10 de enero al 16 de enero: 436 partidos con cuenta; 36 inesperados (8,3 de cada 100; lo normal son 8,2).",
+    "en": "From 10 January to 16 January: 436 matches with an account; 36 unexpected (8.3 in 100; 8.2 are usual)."
   },
   "conclusions": {
     "items": [
@@ -1484,7 +1484,7 @@
           "en": "Unexpected matches"
         },
         "matches": 436,
-        "said_pct": 7.6,
+        "said_pct": 8.2,
         "happened_pct": 8.3,
         "away": false
       }

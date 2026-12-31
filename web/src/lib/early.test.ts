@@ -388,6 +388,7 @@ describe("the app takes them", () => {
       () => v1.standings("7"),
       () => v1.competitionReference("7"),
       ask(competitionApi.format("7")),
+      ask(competitionApi.recap("7")),
       v1.competitions,
       () => v1.team("7"),
       ask(clubProfileApi.profile("7")),
