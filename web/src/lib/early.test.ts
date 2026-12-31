@@ -16,8 +16,15 @@ import { clubProfileApi } from "@/product/teams/clubProfile";
 import { playerNextApi } from "@/product/teams/playerNext";
 import { ALL_LIMIT } from "@/product/teams/playerSheet";
 import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
-import { forgetEarly, opensFor, READER_KEY, takeEarly } from "./early";
-import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED, NOT_FRAMED } from "./earlyScript";
+import { forgetEarly, opensFor, READER_KEY, rememberReader, takeEarly } from "./early";
+import {
+  EARLY_SCRIPT,
+  FIRST_ASKED,
+  FRAME_ASKED,
+  NOT_FRAMED,
+  OPEN_TO_ALL,
+  SIGN_IN_ASKED,
+} from "./earlyScript";
 import { firstInHead } from "./firstInHead";
 
 const ORIGIN = "https://predigolai.com";
@@ -27,14 +34,18 @@ const real = {
 };
 type Asked = { at: number; asked: Record<string, Promise<Response | null>> };
 
-/** Runs the script of the head at this address and gives back what it asked for, without the API's own prefix. */
+/**
+ * Runs the script of the head at this address and gives back what it asked for, without the API's own prefix. `kept`: the word the browser
+ * keeps of whoever reads here; `sent`: where the script sent them instead.
+ */
 function run(
   address: string,
   {
-    reader = true,
+    kept = "1" as string | null,
     shadow = false,
     window = {} as { __early?: Asked },
     html = new Map<string, string>(),
+    sent = [] as string[],
   } = {},
 ): string[] {
   const asked: string[] = [];
@@ -51,15 +62,21 @@ function run(
   )(
     window,
     { documentElement: { setAttribute: (name: string, value: string) => html.set(name, value) } },
-    { origin: ORIGIN, pathname: url.pathname, search: url.search },
-    store(reader ? "1" : null),
+    {
+      origin: ORIGIN,
+      pathname: url.pathname,
+      search: url.search,
+      hash: url.hash,
+      replace: (to: string) => void sent.push(to),
+    },
+    store(kept),
     store(shadow ? "1" : null),
     (to: string) => {
       asked.push(to.replace(`${ORIGIN}/api/v1`, ""));
       return Promise.resolve(new Response("{}"));
     },
   );
-  expect(Object.keys(window.__early!.asked)).toHaveLength(asked.length);
+  expect(Object.keys(window.__early?.asked ?? {})).toHaveLength(asked.length);
   return asked;
 }
 
@@ -88,8 +105,8 @@ describe("what the head of a page asks for", () => {
     expect(run("/players/4168?tab=career")).toEqual(["/auth/me", "/players/4168", ...FRAME_ASKED]);
   });
 
-  test("only who is reading: nobody has signed in here, the owner looks at the evaluation, or the page is another", () => {
-    expect(run("/home", { reader: false })).toEqual(["/auth/me"]);
+  test("only who is reading: the product is not open to them, the owner looks at the evaluation, or the page is another", () => {
+    expect(run("/home", { kept: "0" })).toEqual(["/auth/me"]);
     expect(run("/home", { shadow: true })).toEqual(["/auth/me"]);
     expect(run("/legal/privacy")).toEqual(["/auth/me"]);
     // a list with something chosen asks for other addresses
@@ -138,7 +155,7 @@ describe("what the head of a page asks for", () => {
 });
 
 describe("the product's bars while the app comes (UX-616)", () => {
-  const framed = (address: string, how: { reader?: boolean; shadow?: boolean } = {}) => {
+  const framed = (address: string, how: { kept?: string | null; shadow?: boolean } = {}) => {
     const html = new Map<string, string>();
     run(address, { ...how, html });
     return html.has("data-frame");
@@ -147,7 +164,7 @@ describe("the product's bars while the app comes (UX-616)", () => {
   test("for whoever has been in, at every address of the product, whether or not it asks for something ahead", () => {
     for (const address of ["/home", "/matches/7?tab=analysis", "/profile/privacy", "/legal/terms"])
       expect(framed(address)).toBe(true);
-    expect(framed("/home", { reader: false })).toBe(false);
+    expect(framed("/home", { kept: "0" })).toBe(false);
   });
 
   test("never where the page is drawn without them: the list is the gate's own", () => {
@@ -180,6 +197,121 @@ describe("the product's bars while the app comes (UX-616)", () => {
   });
 });
 
+describe("whoever has not been in goes to the sign-in at once (UX-619)", () => {
+  const nobody: Reader = {
+    status: "anonymous",
+    consentsDue: false,
+    welcomeDue: false,
+    limited: false,
+    noPrices: false,
+    console: false,
+  };
+  const sentFrom = (address: string, kept: string | null = null) => {
+    const sent: string[] = [];
+    const asked = run(address, { kept, sent });
+    return { sent, asked };
+  };
+
+  test("without waiting for the page they opened, and with it to come back to, whole", () => {
+    expect(sentFrom("/home")).toEqual({ sent: ["/login?next=%2Fhome"], asked: [] });
+    expect(sentFrom("/matches/7?tab=analysis#odds")).toEqual({
+      sent: ["/login?next=%2Fmatches%2F7%3Ftab%3Danalysis%23odds"],
+      asked: [],
+    });
+    expect(sentFrom("/admin/overview").sent).toEqual(["/login?next=%2Fadmin%2Foverview"]);
+  });
+
+  test("only from the addresses where the gate would send them, one by one", () => {
+    const open = [
+      "/login",
+      "/register",
+      "/reset-password",
+      "/verify-email",
+      "/legal/privacy",
+      "/polla/i/abc",
+    ];
+    const closed = ["/home", "/matches/7", "/welcome", "/admin", "/polla", "/registers", "/legal"];
+    for (const address of open) {
+      expect(sentFrom(address).sent).toEqual([]);
+      expect(frameOf(nobody, address)).not.toBe("splash");
+    }
+    for (const address of closed) {
+      expect(sentFrom(address).sent).toHaveLength(1);
+      expect(frameOf(nobody, address)).toBe("splash");
+    }
+    for (const address of NOT_FRAMED)
+      expect(OPEN_TO_ALL.test(address)).toBe(frameOf(nobody, address) !== "splash");
+  });
+
+  test("never whoever is signed in, whether or not the product is open to them", () => {
+    for (const kept of ["1", "0"]) expect(sentFrom("/matches/7", kept).sent).toEqual([]);
+  });
+
+  test("a browser that does not say what it keeps goes the way of always", () => {
+    const sent: string[] = [];
+    const window: { __early?: Asked } = {};
+    const closed = {
+      getItem: () => {
+        throw new Error("storage is off");
+      },
+    };
+    new Function(
+      "window",
+      "document",
+      "location",
+      "localStorage",
+      "sessionStorage",
+      "fetch",
+      EARLY_SCRIPT,
+    )(
+      window,
+      { documentElement: { setAttribute: () => {} } },
+      {
+        origin: ORIGIN,
+        pathname: "/home",
+        search: "",
+        hash: "",
+        replace: (to: string) => sent.push(to),
+      },
+      closed,
+      closed,
+      () => Promise.resolve(new Response("{}")),
+    );
+    expect(sent).toEqual([]);
+    expect(Object.keys(window.__early!.asked)).toEqual([`${ORIGIN}/api/v1/auth/me`]);
+  });
+
+  test("the sign-in asks at once for what it needs, and shows its own bars to them alone", () => {
+    const html = new Map<string, string>();
+    expect(run("/login?next=%2Fhome", { kept: null, html })).toEqual(["/auth/me", SIGN_IN_ASKED]);
+    expect(html.has("data-frame")).toBe(true);
+    const page = renderToStaticMarkup(createElement(Splash, { signIn: true }));
+    expect(page).toMatch(/aria-hidden="true"[^>]*data-testid="sign-in-frame"/);
+    expect(page).not.toContain('data-testid="first-frame"');
+    // bars, not the form: nobody would answer it yet, and the browser would send by itself what was written in it
+    expect(page).not.toMatch(/<(a|button|form|input)\b/);
+    // the picture without a name: written, it would bring the letters before the app
+    expect(page.match(/<img[^>]*predigol-logo[^>]*>/g)).toHaveLength(2);
+    expect(page).not.toMatch(/<img[^>]*predigol-logo[^>]*alt="[^"]/);
+  });
+
+  test("what the browser keeps: who reads, who is in without reading, and nothing where nobody is", () => {
+    const kept = new Map<string, string>();
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        setItem: (k: string, v: string) => kept.set(k, v),
+        removeItem: (k: string) => kept.delete(k),
+      },
+    };
+    rememberReader(true);
+    expect([...kept]).toEqual([[READER_KEY, "1"]]);
+    rememberReader(false);
+    expect([...kept]).toEqual([[READER_KEY, "0"]]);
+    rememberReader(null);
+    expect([...kept]).toEqual([]);
+  });
+});
+
 describe("the app takes them", () => {
   /** Every address the app asks for when these questions are asked. */
   async function asks(...questions: Array<() => Promise<unknown>>): Promise<string[]> {
@@ -203,6 +335,7 @@ describe("the app takes them", () => {
     const ask = (q: { queryFn?: unknown }) => () => (q.queryFn as () => Promise<unknown>)();
     const app = await asks(
       v1.me,
+      v1.accountOptions,
       v1.home,
       v1.today,
       v1.todayNews,
@@ -254,6 +387,7 @@ describe("the app takes them", () => {
     );
     const ahead = new Set(
       [
+        "/login",
         "/home",
         "/matches",
         "/matches/7",
@@ -330,10 +464,12 @@ describe("the app takes them", () => {
 
   test("it keeps one word of whoever reads here, and no more", () => {
     expect(READER_KEY).toBe("predigol.reader");
-    // its list of addresses names two pages of an account; the script itself, nothing of anybody's
-    expect(EARLY_SCRIPT.replace(JSON.stringify(NOT_FRAMED), "")).not.toMatch(
-      /cookie|email|password/,
+    // its lists of addresses name pages of an account; the script itself, nothing of anybody's
+    const script = EARLY_SCRIPT.replace(JSON.stringify(NOT_FRAMED), "").replace(
+      JSON.stringify(OPEN_TO_ALL.source),
+      "",
     );
+    expect(script).not.toMatch(/cookie|email|password/);
   });
 });
 

@@ -24,6 +24,7 @@ CONTEXT_MODULES: dict[str, dict[str, str]] = {
         "intel/dossier.py": "the dossier: how much the head-to-head is worth (its words, read by the narrative)",
         "intel/factors.py": "the registry: the key and the version of the head-to-head, which a validation is about",
         "intel/leakage.py": "the nightly proof: the rule h2h_known (it reads the constant N and nothing else)",
+        "intel/leakage_v11.py": "the nightly proof, said again (IA-663): the same rule with a meeting read again explained (the same constant and nothing else)",
         "api/services/center.py": "the match page: the same head-to-head, asked for now",
     },
     "fbi.competitions.scenarios": {

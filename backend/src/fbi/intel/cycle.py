@@ -271,7 +271,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
     def _audit_v11() -> dict[str, Any]:
-        # IA-662: two rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
+        # IA-662 and IA-663: four rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
         out = audit_day_v11(conn, day=today - timedelta(days=1), at=at)
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
