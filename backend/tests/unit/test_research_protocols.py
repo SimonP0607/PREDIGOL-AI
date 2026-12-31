@@ -256,11 +256,14 @@ tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py.
 
 
 PINNED_IA671 = {"SA-IA671-CLUB": "d4880e5a8bb921a77fe751c700625d2eb8e0690b5e826b26cab225f8e278ae36"}
+PINNED_IA675 = {"SA-IA675-HECHOS": "51c95ffb6b6db5afa26ce2492c79ca3245072a014af7afe2d7440f6e0f58e016"}
+"""Which facts of the reading say something the page's figure does not (``aftermath.facts``): what it says is held in tests/unit/test_reading_facts_ia675.py."""
 
 
 def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_ia671() -> None:
     """The owner's fourth decision (31-dic-2026): only a class of line that holds in the matches after it is called a tendency; and that moves no probability."""
-    assert set(proto.LEARNING) == set(PINNED_IA671)
+    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in PINNED_IA675.items())
     assert not set(proto.LEARNING) & (set(proto.PROTOCOLS) | set(proto.PM_LAB) | set(proto.SA_GATES))
     p = proto.require("SA-IA671-CLUB")
     assert proto.fingerprint(p) == PINNED_IA671[p.key] == proto.stamp(p.key)["fingerprint"]

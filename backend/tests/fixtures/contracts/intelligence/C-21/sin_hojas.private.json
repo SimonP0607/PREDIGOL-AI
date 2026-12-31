@@ -1,0 +1,18 @@
+{
+  "contract": "C-21",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-29T14:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "team": {
+    "id": 500,
+    "name": "Puerto Nuevo"
+  },
+  "sheets": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  }
+}

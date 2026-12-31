@@ -6,7 +6,7 @@
     played     who was expected and who played
     ideas      what became of each idea of the reading and of each fact behind it
     surprise   the rule of the unexpected, the owner's eight questions, and apart the hypotheses with how often each thing is seen (``rates.json``)
-    account    the whole sheet of a match (IA-672, ``account-v1``), and what is not as it was in the one before
+    account    the whole sheet of a match (IA-672, ``account-v2``), and what is not as it was in the one before
     say        all of it in words, in the two languages, and the guard against the ones that would say why
 
 ``fbi.chronicle.seal_job`` and ``fbi.chronicle.account_job`` take them, and ``fbi.api.services.match_account`` serves the account.

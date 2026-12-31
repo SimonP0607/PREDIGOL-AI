@@ -714,7 +714,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 102,
+   "archivos": 104,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_counts_ahead.py",
@@ -736,6 +736,7 @@
     "backend/src/fbi/api/services/market_status.py",
     "backend/src/fbi/api/services/match_intelligence.py",
     "backend/src/fbi/api/services/transparency.py",
+    "backend/src/fbi/chronicle/club_sheet_job.py",
     "backend/src/fbi/coverage/model_segments.py",
     "backend/src/fbi/coverage/resolve.py",
     "backend/src/fbi/coverage/weekly_board.py",
@@ -770,6 +771,7 @@
    "paquetes": {
     "ai": 2,
     "api": 10,
+    "chronicle": 1,
     "coverage": 3,
     "decision": 2,
     "families": 2,
@@ -783,12 +785,12 @@
    },
    "por_clase": {
     "módulo": 26,
-    "prueba": 57,
+    "prueba": 58,
     "ruta": 10,
     "script": 8,
-    "trabajo": 1
+    "trabajo": 2
    },
-   "sin_pruebas": 45
+   "sin_pruebas": 46
   },
   "forecast_v2": {
    "archivos": 51,

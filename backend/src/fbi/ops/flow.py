@@ -52,14 +52,14 @@ STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
                      "chronicle_v4", "analysis_v1", "pick_explanations", "parlay_explanations", "chronicle_update", "chronicle_review", "chronicle_review_v2", "user_narrative", "lifecycle_shadow"),
     "selection": ("pick_pipeline", "pick_ideas", "match_seal", "selection_eval_shadow"),
     "publication": (),
-    "settlement": ("pick_settlement", "selection_settle_shadow", "match_account"),
-    "learning": ("ai_learn", "intel_weekly", "research_v2_weekly", "stall_check"),
+    "settlement": ("pick_settlement", "selection_settle_shadow", "match_account", "club_sheets"),
+    "learning": ("ai_learn", "intel_weekly", "learning_report", "research_v2_weekly", "stall_check"),
 }
 """The web's map (``flowStages.ts``) with exactly two differences, both asked by RP-1.2: Calibración also holds ``intel_nightly`` (the night
-that calibrates and evaluates the calibrators) and Aprendizaje holds the four jobs that learn and watch the cycle (it had none, and read the AI's
+that calibrates and evaluates the calibrators) and Aprendizaje holds the five jobs that learn and watch the cycle (it had none, and read the AI's
 report instead). ``PLAN_ADDITIONS`` names them so the test of the two maps can say what the difference must be."""
 PLAN_ADDITIONS: Final[Mapping[Stage, tuple[str, ...]]] = {"calibration": ("intel_nightly",),
-                                                          "learning": ("ai_learn", "intel_weekly", "research_v2_weekly", "stall_check")}
+                                                          "learning": ("ai_learn", "intel_weekly", "learning_report", "research_v2_weekly", "stall_check")}
 
 LATE_MINUTES: Final = 15
 ERROR_MINUTES: Final = 60

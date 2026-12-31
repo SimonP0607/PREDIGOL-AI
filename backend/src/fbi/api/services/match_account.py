@@ -35,9 +35,6 @@ from fbi.statmath import formulas as fx
 NOTHING: Final = Missing(missing_reason="sin_datos")
 HOW: Final[Mapping[str, str]] = {"W": "se_dio", "w": "se_dio_a_medias", "P": "devuelta", "l": "fallo_a_medias", "L": "no_se_dio", "-": "sin_datos"}
 SAID: Final[Mapping[str, str]] = {"out": "baja", "doubt": "duda", "back": "vuelve"}
-MARKET_OF: Final[Mapping[str, tuple[str, Mapping[str, str]]]] = {
-    "1X2": ("1X2", {"Home": "home", "Draw": "draw", "Away": "away"}), "OU": ("OU", {"Over": "over", "Under": "under"}), "BTTS": ("BTTS", {"Yes": "yes", "No": "no"})}
-"""The words of a stated selection, as ``say.thing`` takes them."""
 
 ACCOUNT_SQL: Final = """
 SELECT a.id, a.stage, a.version, a.made_at, a.data_at, a.content, a.changes, s.sealed_at, s.complete, s.content AS sealed,
@@ -190,10 +187,7 @@ def _surprise(s: Mapping[str, Any] | None, t: _Told) -> c20.Surprise | Missing:
     if s is None:
         return NOTHING
     least, f = s["least"], s["favourite"]
-    label = None
-    if least is not None:
-        market, outcomes = MARKET_OF[least["market"]]
-        label = t.words(say.thing(market, outcomes[least["selection"]], 2.5 if market == "OU" else None, t.teams))
+    label = None if least is None else t.words(say.least(least, t.teams))
     return c20.Surprise(
         version=s["version"], unexpected=_or_nothing(s["unexpected"]), at_most_pct=_sure(s["at_most"]), least=NOTHING if label is None else c20.Least(label=label, pct=_sure(least["p"])),
         favourite=NOTHING if f is None else c20.Favourite(side=f["side"], pct=_sure(f["p"]), houses_pct=_pct(f["houses"])), about=s["about"],

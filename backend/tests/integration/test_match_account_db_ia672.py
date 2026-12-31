@@ -124,6 +124,20 @@ def test_what_the_provider_corrects_afterwards_makes_a_third_and_the_first_two_s
     assert a_pass(db, KICKOFF + timedelta(days=8)).due == 0
 
 
+def test_a_man_with_one_number_in_the_list_and_another_in_his_figures_is_one(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:
+    """IA-676: he was seen in the eleven under the number of his figures, and began under the one of the list; and the provider gives his figures under both."""
+    w, fid = golden
+    db.execute("DELETE FROM core.fixture_lineup_players WHERE fixture_id = %s AND provider_player_id = 505", (fid,))
+    db.execute("DELETE FROM core.fixture_player_stats WHERE fixture_id = %s AND provider_player_id = 505", (fid,))
+    db.execute("INSERT INTO core.fixture_lineup_players (fixture_id, team_side, source, provider_player_id, player_name, is_starter) VALUES (%s, 'home', 'api-football', 905, 'C. Taylor', true)", (fid,))
+    w.men(fid, "home", [(man, {"player_name": name, "minutes": 90, "is_substitute": False}) for man, name in ((505, "Carl Taylor"), (905, "C. Taylor"))])
+    a_pass(db, FETCHED + 20 * MINUTES)
+    told = kept(db, fid)[0]["content"]
+    home = told["played"]["home"]
+    assert (home["eleven"]["right"], home["eleven"]["missed"], home["eleven"]["instead"], home["unannounced"]) == (11, [], [], [])
+    assert [m["id"] for m in told["happened"]["men"]["home"] if m["name"] and "Taylor" in m["name"]] == [905]
+
+
 def test_every_figure_of_before_is_the_one_of_the_seal(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:
     _, fid = golden
     a_pass(db, FETCHED + 20 * MINUTES)

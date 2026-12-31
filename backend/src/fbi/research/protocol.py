@@ -2510,7 +2510,59 @@ SA_IA671: Final = Protocol(
     seed=20261231,
 )
 
-LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671,)}
+SA_IA675: Final = Protocol(
+    "SA-IA675-HECHOS",
+    version="proto-sa-ia675-hechos-v1",
+    title="Los hechos de la lectura: ¿cuáles dicen algo que la cifra de la página no dice ya?",
+    question=(
+        "Un pick se apoya en hechos: un equipo llega sin perder, los dos marcaron en siete de sus últimos diez partidos. La cifra de la página ya conoce los goles de cada partido y lee a las "
+        "casas. De cada clase de hecho que la lectura usa a favor de una idea: cuando aparece, ¿pasa lo que señala más veces de lo que la cifra decía? Es el primer candidato de la "
+        "escalera del eje 8 (documento que el dueño aprobó el 31-dic-2026). Se registra antes de que se juegue el primero de sus partidos; de los hechos solo se ha mirado cuántas veces "
+        "aparece cada uno en 111 lecturas, sin sus resultados."
+    ),
+    null="Cuando el hecho aparece, lo que señala pasa tantas veces como dice la cifra de la página: el hecho puede ser cierto y no añadir nada.",
+    alternative="Pasa más veces de lo que dice la cifra.",
+    unit=(
+        "Un hecho de la lectura en un partido: su clase (el código del hecho, y si habla del resultado o de los goles) y hacia dónde señala: gana el local, empate, gana el visitante, más de "
+        "2,5 goles o menos. El mismo hecho en dos ideas del mismo partido cuenta una vez."
+    ),
+    data=(
+        "Todas las cuentas firmes, en la versión que esté en vigor (account-v2 el día del registro), de los partidos con saque desde el 1-ene-2027 a las 05:00 UTC que tuvieron lectura antes del saque y "
+        "cifra calibrada de la página en su sello (seal-v1): la lectura en vigor, la cifra del 1X2 y de los 2,5 goles del sello, y si pasó lo que el hecho señalaba (el campo went de la cuenta). Lo que "
+        "se lee de la cuenta lo escribió el sello antes del saque o es el resultado: no cambia de una versión a otra. Entran todos los partidos con lectura, y no solo "
+        "los que dieron pick. Los hechos que hablan de córners, tarjetas o tiros quedan fuera: la página no tiene para ellos una cifra calibrada."
+    ),
+    split=(
+        "No hay exploración: las clases son las que la lectura ya usaba el 31-dic-2026 y ninguna se elige mirando resultados. Dos miradas, a los 3.000 y a los 9.000 partidos: lo que la "
+        "primera contesta queda contestado, y la segunda solo pregunta por las demás clases."
+    ),
+    primary_metric=(
+        "Por clase, D: lo que pasó menos lo que decía la cifra, de media, con el error contado por partidos enteros. Holm al 1 % entre todas las clases con 400 partidos o más."
+    ),
+    pass_rule=(
+        "DICE ALGO MÁS si D es mayor que 0 y pasa Holm. Pasar no cambia ninguna cifra ni ningún pick: da derecho a escribir otra prueba, la de si ese hecho mejora la cifra."
+    ),
+    reject_rule=(
+        "NO AÑADE NADA si el extremo superior de su intervalo del 99 % queda por debajo de 3 puntos: se le propone al dueño que el hecho se siga contando y deje de sumar para un pick. AL REVÉS "
+        "si D es menor que 0 y pasa Holm: la cifra ya lo contaba de más, y lleva la misma propuesta. SIN RESPUESTA en otro caso, o con menos de 400 partidos. Si el control habla, la mirada "
+        "no vale y no se dice nada de ninguna clase."
+    ),
+    secondary=(
+        "La tabla entera: cuántas veces apareció cada clase, qué decía la cifra y qué pasó.",
+        "Lo mismo en los picks que nacieron de la lectura, solo descriptivo: son muchos menos.",
+    ),
+    min_sample="3.000 partidos con lectura y cifra para la primera mirada y 9.000 para la segunda; 400 partidos en cada clase.",
+    power_note=(
+        "Con 400 partidos el error de D ronda 2,4 puntos; con 1.500, 1,3; con 4.000, 0,8. La primera mirada separa diferencias de cinco puntos en las clases frecuentes; la segunda, de tres."
+    ),
+    exclusions=("Partidos sin lectura, sin sello o sin cifra calibrada.", "Hechos sobre córners, tarjetas y tiros.", "Las cuentas provisionales."),
+    stopping="Dos miradas y ninguna más. Las hace el informe del primer lunes que tenga los partidos, sin que nadie lo decida. Otra pregunta u otra cifra llevan su propio protocolo.",
+    segments=("Todas las competiciones con lectura.",),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675)}
 """What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
 as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 

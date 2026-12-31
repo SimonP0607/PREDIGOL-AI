@@ -38,9 +38,9 @@ log = structlog.get_logger(__name__)
 
 BOOKED_JOB_TYPES: Final = (
     "ai_batch_poll", "ai_cycle", "ai_daily_report", "ai_day_close", "ai_day_follow", "ai_day_start", "ai_learn",
-    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "channel_daily", "context_facts", "council_reduced_shadow", "coverage_check",
+    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "channel_daily", "club_sheets", "context_facts", "council_reduced_shadow", "coverage_check",
     "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "exa_cut_check", "exchange_prices", "exa_day_report", "family_match", "intel_decide", "intel_nightly", "intel_weekly",
-    "ladder_shadow", "last_news", "lifecycle_shadow", "lineup_estimate_shadow", "match_account", "match_seal", "news_stories", "notifier", "outcome_cal_fit", "parlay_v6_shadow",
+    "ladder_shadow", "last_news", "learning_report", "lifecycle_shadow", "lineup_estimate_shadow", "match_account", "match_seal", "news_stories", "notifier", "outcome_cal_fit", "parlay_v6_shadow",
     "pick_ideas", "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "prediction_markets", "research_v2_weekly", "run_watchdog", "scenarios_shadow",
     "selection_eval_shadow", "selection_settle_shadow",
     "signals_ingest", "source_credibility_shadow", "stall_check", "stats_documents",
@@ -58,8 +58,9 @@ in; ``prediction_markets`` (IA-591), the daily reading of the prediction markets
 reading of Kalshi, Polymarket and Smarkets, whose row counts them too; ``last_news`` (IA-608), the last read of the news of a match, whose
 row counts the facts and the news it stored; ``pick_ideas`` (IA-635), the picks that are born from the reading of their match, whose row counts what
 the pass kept: readings, picks, what a later look found and results; ``match_seal`` (IA-668), what the page of a match says before it, whose row counts the seals of
-the pass - there is one only when some match asked for its seal; and ``match_account`` (IA-672), what was expected of a match beside what happened, whose row counts the accounts
-written, with the same rule."""
+the pass - there is one only when some match asked for its seal; ``match_account`` (IA-672), what was expected of a match beside what happened, whose row counts the accounts
+written, with the same rule; ``club_sheets`` (IA-673), the memory of each club, whose row counts the sheets that changed; and ``learning_report`` (IA-674), the report of each Monday, whose row counts one
+when it was made."""
 
 _ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4}|_catch_up|_resume)$")
 _IN_PLAY: Final = {"live_odds": "live_odds_capture", "live_match": "live_match_capture"}

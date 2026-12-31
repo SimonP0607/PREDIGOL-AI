@@ -79,15 +79,18 @@ def _sent_off(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
         return "Ninguna.", "Nobody was."
     es, en = [], []
     for r in f["red"]:
-        team = teams[r["side"]]
-        es.append(f"{r['player']['name'] or 'Un jugador'}, de {team}, en el minuto {r['minute']}, con {_score(r['score'])}")
-        en.append(f"{r['player']['name'] or 'A player'} of {team}, in minute {r['minute']}, at {_score(r['score'])}")
+        team, name = teams[r["side"]], r["player"]["name"]
+        es.append(f"{f'{name}, de {team}' if name else f'Un jugador de {team}'}, en el minuto {r['minute']}, con {_score(r['score'])}")
+        en.append(f"{name or 'A player'} of {team}, in minute {r['minute']}, at {_score(r['score'])}")
     return f"{'; '.join(es)}.", f"{'; '.join(en)}."
 
 
 def _missing(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     team, rival = teams[f["side"]], teams[sp.other(f["side"])]
     es, en = [], []
+    if not (f["line_up_known"] or f["out"] or f["rival_out"]):
+        return ("No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.",
+                "It is not known: no absence was known at either side, and the official line-up did not come.")
     if f["key"]:
         es.append(f"{team} no tuvo a {_names(f['key'], True)}, de los que más pesan en el equipo.")
         en.append(f"{team} were without {_names(f['key'], False)}, among those who weigh most in the side.")
@@ -97,8 +100,9 @@ def _missing(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
         en.append(sentence(f"{_names(f['unannounced'], False)} {'were' if many else 'was'} not in the squad of {team}, and nobody had said so."))
     if not es:
         out, theirs = int(f["out"]), int(f["rival_out"])
-        es.append(f"Ninguna de peso. {'Una baja conocida' if out == 1 else f'{out} bajas conocidas' if out else 'Ninguna baja conocida'} en {team} y {theirs or 'ninguna'} en {rival}.")
-        en.append(f"Nobody who weighs much. {'One known absence' if out == 1 else f'{out} known absences' if out else 'No known absence'} at {team} and {theirs or 'none'} at {rival}.")
+        there_es, there_en = ("ninguna", "none") if not theirs else ("una", "one") if theirs == 1 else (str(theirs), str(theirs))
+        es.append(f"Ninguna de peso. {'Una baja conocida' if out == 1 else f'{out} bajas conocidas' if out else 'Ninguna baja conocida'} en {team} y {there_es} en {rival}.")
+        en.append(f"Nobody who weighs much. {'One known absence' if out == 1 else f'{out} known absences' if out else 'No known absence'} at {team} and {there_en} at {rival}.")
     if not f["line_up_known"]:
         es.append("No se sabe si faltó un titular sin aviso.")
         en.append("It is not known whether a regular was missing unannounced.")
@@ -148,20 +152,49 @@ def _dominated(f: Mapping[str, Any]) -> Pair:
 
 
 def _few_chances(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pair:
-    team, goals, shots = teams[f["side"]], int(f["goals"]), int(f["on_target"])
-    worth_es = "" if f["xg"] is None else f" Sus ocasiones daban para {num(f['xg'], True, places=1)}."
-    worth_en = "" if f["xg"] is None else f" Their chances were worth {num(f['xg'], False, places=1)}."
-    shots_es, shots_en = ("un tiro al arco", "one shot on target") if shots == 1 else (f"{shots or 'ningún'} {'tiros' if shots else 'tiro'} al arco", f"{shots or 'no'} shots on target")
+    team, goals, own, shots, worth = teams[f["side"]], int(f["goals"]), int(f["own"]), f["on_target"], f["xg"]
     goals_es, goals_en = "un gol" if goals == 1 else f"{goals} goles", "one goal" if goals == 1 else f"{goals} goals"
+    shots_es, shots_en = ("un tiro al arco", "one shot on target") if shots == 1 else (f"{shots} tiros al arco", f"{shots} shots on target")
+    es, en = [], []
     if goals == 0:
-        return f"{team} no marcó: {shots_es}.{worth_es}", f"{team} did not score: {shots_en}.{worth_en}"
-    if answer == sp.YES:
-        return f"Sí: {team} marcó {goals_es} con {shots_es}.{worth_es}", f"Yes: {team} scored {goals_en} from {shots_en}.{worth_en}"
-    return f"No fueron pocas: {team} tuvo {shots_es} y marcó {goals_es}.{worth_es}", f"They were not few: {team} had {shots_en} and scored {goals_en}.{worth_en}"
+        es.append(f"{team} no marcó.")
+        en.append(f"{team} did not score.")
+    elif worth is not None:
+        es.append(f"{'Sí' if answer == sp.YES else 'No'}: {team} marcó {goals_es} y sus ocasiones daban para {num(worth, True, places=1)}.")
+        en.append(f"{'Yes' if answer == sp.YES else 'No'}: {team} scored {goals_en} and their chances were worth {num(worth, False, places=1)}.")
+    elif answer == sp.YES:
+        es.append(f"Sí: {team} marcó {goals_es} con {shots_es}.")
+        en.append(f"Yes: {team} scored {goals_en} from {shots_en}.")
+    else:
+        es.append(f"No fueron pocas: {team} tuvo {shots_es} y marcó {goals_es}.")
+        en.append(f"They were not few: {team} had {shots_en} and scored {goals_en}.")
+    if goals == 0 and worth is not None:
+        es.append(f"Sus ocasiones daban para {num(worth, True, places=1)}.")
+        en.append(f"Their chances were worth {num(worth, False, places=1)}.")
+    if shots is not None and (goals == 0 or worth is not None):
+        es.append(f"Tuvo {shots_es}." if shots else "No tuvo tiros al arco.")
+        en.append(f"They had {shots_en}." if shots else "They had no shots on target.")
+    if own:
+        rival = teams[sp.other(f["side"])]
+        es.append(f"{'Además, u' if goals else 'U'}n autogol de {rival}." if own == 1 else f"{'Además, ' if goals else ''}{own} autogoles de {rival}.")
+        en.append(f"{'And a' if goals else 'A'}n own goal of {rival}." if own == 1 else f"{'And ' if goals else ''}{own} own goals of {rival}.")
+    return " ".join(es), " ".join(en)
 
 
 def _facts(n: int, spanish: bool) -> str:
-    return f"{n or 'ningún'} {'dato' if n < 2 else 'datos'}" if spanish else f"{n or 'no'} {'fact' if n == 1 else 'facts'}"
+    if spanish:
+        return "un dato" if n == 1 else f"{n or 'ningún'} {'datos' if n else 'dato'}"
+    return "one fact" if n == 1 else f"{n or 'no'} facts"
+
+
+def _and(n: int) -> Pair:
+    """The second count of a sentence: «... y ninguno a otra cosa»."""
+    return ("ninguno", "none") if n == 0 else ("uno", "one") if n == 1 else (str(n), str(n))
+
+
+def _lighter(more: int, fewer: int) -> Pair:
+    """What is said of the second count when it is as many as the first or more, and still weighed less."""
+    return (", de menos peso", ", of less weight") if fewer >= more else ("", "")
 
 
 def _signs(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pair:
@@ -177,22 +210,28 @@ def _signs(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pair:
     if f["sides"] is not None:
         home, away = int(f["sides"]["home"]), int(f["sides"]["away"])
         if answer == sp.HALF:
-            told_es = f"Iban repartidas: {_facts(home, True)} de antes del partido a favor de {teams['home']} y {away or 'ninguno'} a favor de {teams['away']}."
-            told_en = f"They were split: {_facts(home, False)} from before the match for {teams['home']} and {away or 'none'} for {teams['away']}."
+            few_es, few_en = ("Casi no había", "There were hardly any") if not (home and away) else ("Iban repartidas", "They were split")
+            first, second = ("home", "away") if home else ("away", "home")
+            mine, theirs = (home, away) if home else (away, home)
+            told_es = f"{few_es}: {_facts(mine, True)} de antes del partido a favor de {teams[first]} y {_and(theirs)[0]} a favor de {teams[second]}."
+            told_en = f"{few_en}: {_facts(mine, False)} from before the match for {teams[first]} and {_and(theirs)[1]} for {teams[second]}."
             return told_es + es, told_en + en
         side = str(f["to"])
         mine, theirs = (home, away) if side == "home" else (away, home)
-        told_es = f"Apuntaban a {teams[side]}: {_facts(mine, True)} de antes del partido a su favor y {theirs or 'ninguno'} a favor de {teams[sp.other(side)]}."
-        told_en = f"They pointed to {teams[side]}: {_facts(mine, False)} from before the match for them and {theirs or 'none'} for {teams[sp.other(side)]}."
+        less_es, less_en = _lighter(mine, theirs)
+        told_es = f"Apuntaban a {teams[side]}: {_facts(mine, True)} de antes del partido a su favor y {_and(theirs)[0]} a favor de {teams[sp.other(side)]}{less_es}."
+        told_en = f"They pointed to {teams[side]}: {_facts(mine, False)} from before the match for them and {_and(theirs)[1]} for {teams[sp.other(side)]}{less_en}."
         return told_es + es, told_en + en
     there, elsewhere = int(f["there"]), int(f["elsewhere"])
     lead = {sp.YES: ("Sí", "Yes"), sp.NO: ("Decían otra cosa", "They said otherwise"), sp.HALF: ("Iban repartidas", "They were split")}[answer]
     if answer == sp.NO:
-        counted_es = f"{_facts(elsewhere, True)} de antes del partido {'apuntaba' if elsewhere == 1 else 'apuntaban'} a otra cosa y {there or 'ninguno'} a lo que pasó"
-        counted_en = f"{_facts(elsewhere, False)} from before the match pointed elsewhere and {there or 'none'} to what happened"
+        less_es, less_en = _lighter(elsewhere, there)
+        counted_es = f"{_facts(elsewhere, True)} de antes del partido {'apuntaba' if elsewhere == 1 else 'apuntaban'} a otra cosa y {_and(there)[0]} a lo que pasó{less_es}"
+        counted_en = f"{_facts(elsewhere, False)} from before the match pointed elsewhere and {_and(there)[1]} to what happened{less_en}"
     else:
-        counted_es = f"{_facts(there, True)} de antes del partido {'apuntaba' if there == 1 else 'apuntaban'} a lo que pasó y {elsewhere or 'ninguno'} a otra cosa"
-        counted_en = f"{_facts(there, False)} from before the match pointed to what happened and {elsewhere or 'none'} elsewhere"
+        less_es, less_en = _lighter(there, elsewhere) if answer == sp.YES else ("", "")
+        counted_es = f"{_facts(there, True)} de antes del partido {'apuntaba' if there == 1 else 'apuntaban'} a lo que pasó y {_and(elsewhere)[0]} a otra cosa{less_es}"
+        counted_en = f"{_facts(there, False)} from before the match pointed to what happened and {_and(elsewhere)[1]} elsewhere{less_en}"
     return f"{lead[0]}: {counted_es}.{es}", f"{lead[1]}: {counted_en}.{en}"
 
 
@@ -300,6 +339,17 @@ def thing(market: str, outcome: str, line: float | None, teams: Mapping[str, str
     return (f"{'más' if outcome == 'over' else 'menos'} de {num(line, True)} {es}", f"{'over' if outcome == 'over' else 'under'} {num(line, False)} {en}")
 
 
+STATED: Final[Mapping[str, tuple[str, Mapping[str, str], float | None]]] = {
+    "1X2": ("1X2", {"Home": "home", "Draw": "draw", "Away": "away"}, None), "OU": ("OU", {"Over": "over", "Under": "under"}, 2.5), "BTTS": ("BTTS", {"Yes": "yes", "No": "no"}, None)}
+"""A stated selection as ``thing`` takes it."""
+
+
+def least(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
+    """Of what happened, what the page gave least (``surprise.least``), named."""
+    market, outcomes, line = STATED[kept["market"]]
+    return thing(market, outcomes[kept["selection"]], line, teams)
+
+
 def was(market: str, found: str | int, teams: Mapping[str, str]) -> Pair:
     """What there was of it: «ganó Preston», «15 córners»."""
     if market == "1X2":
@@ -320,4 +370,4 @@ UNPROVEN: Final[Pair] = ("Son hipótesis sin comprobar: lo que se vio en este pa
 """How the block of the hypotheses closes, always."""
 
 
-__all__ = ["ASKED", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "answered", "causal", "supposed", "thing", "was"]
+__all__ = ["ASKED", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "answered", "causal", "least", "supposed", "thing", "was"]

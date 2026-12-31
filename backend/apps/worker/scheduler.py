@@ -76,8 +76,13 @@ at worst, and a duplicated tick costs nothing at all.
   * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
     sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.
   * ``match_account``  every 5 min, unless ``FBI_MATCH_ACCOUNT`` is off: whether some match that is over asks for its account; and only then what was expected beside what
-    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.api.services.aftermath_job``, IA-672, ``account-v1``). In a process of its own
+    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v2``). In a process of its own
     (``scripts.match_account``). Database only. No reader is shown it.
+  * ``club_sheets``  every day at 11:20 UTC, unless ``FBI_CLUB_SHEETS`` is off: the memory of each club, a sheet a competition and season made again from its finished matches
+    (``fbi.chronicle.club_sheet_job``, IA-673, ``club-sheet-v1``). In a process of its own (``scripts.club_sheets``). Database only. No reader is shown it and it moves no
+    probability.
+  * ``learning_report``  on Mondays at 12:15 UTC, unless ``FBI_LEARNING_REPORT`` is off: what the accounts of the week left to learn, five conclusions at most, kept once and sent
+    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). In a process of its own (``scripts.learning_report``). Database only.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -1463,6 +1468,55 @@ def _match_account_due_now() -> None:
 async def _match_account() -> None:
     new_run_id()
     await asyncio.to_thread(_match_account_due_now)
+
+
+CLUB_SHEETS_TIMEOUT = 20 * 60.0
+"""The most the worker waits for the night of the clubs: a pass leaves the rest after fifteen minutes, and less than its deadline (25 minutes)."""
+
+
+@_booked("club_sheets")
+def _club_sheets_now() -> None:
+    """START the pass that makes the memory of each club again (IA-673), in a process of its own (``scripts.club_sheets``): PM-13-05. Never raises; a competition that fails is
+    counted and does not stop the others, and the next night makes it again."""
+    done = _own_process("club_sheets", "club_sheets", ["scripts.club_sheets", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=CLUB_SHEETS_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed") or done.get("left"):
+        log.error("club_sheets.incomplete", **done)
+    else:
+        log.info("club_sheets.pass", **done)
+
+
+async def _club_sheets() -> None:
+    new_run_id()
+    await asyncio.to_thread(_club_sheets_now)
+
+
+LEARNING_REPORT_TIMEOUT = 5 * 60.0
+
+
+@_booked("learning_report")
+def _learning_report_now() -> None:
+    """START the report of this Monday (IA-674), in a process of its own (``scripts.learning_report``): PM-13-05. Never raises; the report is kept once a week, and a second pass of the
+    same Monday sends nothing."""
+    done = _own_process("learning_report", "learning_report", ["scripts.learning_report", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=LEARNING_REPORT_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("message") not in ("sent", "already"):
+        log.error("learning_report.not_sent", **done)
+    else:
+        log.info("learning_report.done", **done)
+
+
+async def _learning_report() -> None:
+    new_run_id()
+    await asyncio.to_thread(_learning_report_now)
 
 
 @_booked("prediction_markets")
@@ -3091,7 +3145,7 @@ WORKER_JOB_TYPES = frozenset({
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
-    "exchange_prices", "pick_ideas", "match_seal", "match_account",
+    "exchange_prices", "pick_ideas", "match_seal", "match_account", "club_sheets",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3797,6 +3851,20 @@ async def main() -> None:
                           max_instances=1, coalesce=True, misfire_grace_time=account_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=3))
     else:
         log.warning("worker.match_account_off", hint="FBI_MATCH_ACCOUNT off: nobody sets what happened in a match beside what was expected (IA-672)")
+    from fbi.chronicle import club_sheet_job
+
+    if club_sheet_job.mode() != "off":
+        scheduler.add_job(_deadline("club_sheets", "club_sheets", _club_sheets), "cron", hour=club_sheet_job.HOUR, minute=club_sheet_job.MINUTE, timezone="UTC", id="club_sheets",
+                          max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
+    else:
+        log.warning("worker.club_sheets_off", hint="FBI_CLUB_SHEETS off: the memory of the clubs is not being made again (IA-673)")
+    from fbi.chronicle import learning_job
+
+    if learning_job.mode() != "off":
+        scheduler.add_job(_deadline("learning_report", "learning_report", _learning_report), "cron", day_of_week="mon", hour=learning_job.HOUR, minute=learning_job.MINUTE, timezone="UTC",
+                          id="learning_report", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    else:
+        log.warning("worker.learning_report_off", hint="FBI_LEARNING_REPORT off: nobody tells the owner on Mondays what the accounts left to learn (IA-674)")
     from fbi.ingestion import prediction_markets as pm_job
 
     if pm_job.mode() != "off":

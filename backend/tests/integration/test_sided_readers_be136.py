@@ -31,7 +31,7 @@ from fbi.api.services import (
     season_players,
     starters,
 )
-from fbi.chronicle import account_job, seal_job
+from fbi.chronicle import account_job, club_sheet_job, seal_job
 from fbi.chronicle import review as chronicle_review
 from fbi.intel import match_review, memory, postmortem
 from fbi.knowledge import layers, reader, season_leaders
@@ -128,6 +128,7 @@ def reads(pair: Pair) -> dict[str, Read]:
     man = pair.men[pair.home][1]
     his_id = int(scalar(db.execute("SELECT id FROM core.players WHERE provider_player_id = %s", (man,))))
     cs = pair.world.club_season
+    competition, season = db.execute("SELECT competition_id, season FROM core.competition_seasons WHERE id = %s", (cs,)).fetchone()  # type: ignore[misc]
     one, some = {"f": fid}, {"ids": [fid]}
     side = {"ids": [fid], "sides": ["home"]}
     search = {"src": "áéíóú", "dst": "aeiou", "prefix": "juan%", "pattern": f"%prueba {man}%", "days": 40_000, "limit": 5}
@@ -178,6 +179,9 @@ def reads(pair: Pair) -> dict[str, Read]:
         "seal_job.OFFICIAL_SQL": Read(seal_job.OFFICIAL_SQL, one),  # IA-668: the official eleven the seal of a match keeps
         "account_job.SQUADS_SQL": Read(account_job.SQUADS_SQL, one),  # IA-672: who was in each squad, for the account of the match
         "account_job.MEN_SQL": Read(account_job.MEN_SQL, one),
+        # IA-673: who scored first, who coached and who started each match, for the memory of the clubs
+        "club_sheet_job.MATCHES_SQL": Read(club_sheet_job.MATCHES_SQL, {"competition": competition, "seasons": [season], "at": now}, but=frozenset({L})),
+        "club_sheet_job.STARTERS_SQL": Read(club_sheet_job.STARTERS_SQL, some),
         "match_review.REGULARS_SQL": Read(match_review.REGULARS_SQL, {"team": pair.home, "kickoff": now}),
         "postmortem.EVENTS_SQL": Read(postmortem.EVENTS_SQL, {"fixtures": [fid]}),
         "memory.LINEUPS_SQL": Read(memory.LINEUPS_SQL, {"fixtures": [fid]}),
