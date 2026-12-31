@@ -222,14 +222,14 @@ def test_a_pick_that_still_waits_for_line_ups_already_out_is_found_and_the_next_
 def test_the_two_boards_show_the_same_picks_and_only_of_one_method(picks: Match, monkeypatch: pytest.MonkeyPatch) -> None:
     today = KO - timedelta(hours=3)
     n, found = oa.boards(picks.db, at=today)
-    assert n >= 6 and found == [], "two on each board, and the two parlays"
+    assert n >= 6 and found == [], "two on each board, and the two parlays (and, since IA-661, the message of the day beside Picks)"
     whole: Callable[..., Any] = product.picks_board
 
     def without_picks(*a: Any, **k: Any) -> Any:
         return whole(*a, **k).model_copy(update={"data": whole(*a, **k).data.model_copy(update={"picks": []})})
 
     monkeypatch.setattr(product, "picks_board", without_picks)
-    assert {oa.told(d) for d in oa.boards(picks.db, at=today)[1]} == {"Inicio lo enseña y Picks no lo tiene."}
+    assert {oa.told(d) for d in oa.boards(picks.db, at=today)[1]} == {"Inicio lo enseña y Picks no lo tiene.", "El mensaje del día lo da en pie y Picks no lo tiene."}
     monkeypatch.setattr(product, "picks_board", whole)
     day: Callable[..., Any] = records.daily_board
 
