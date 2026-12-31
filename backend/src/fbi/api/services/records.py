@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.product import CompetitionBadge, PickWhy, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 from fbi.api.contracts.records import (
@@ -290,7 +290,7 @@ def readers_see(rows: list[Row], source: SetSource) -> list[bool]:
     return [user_status.for_readers(item_state(r, source).status) for r in rows]
 
 
-@shared(30)
+@shared(30, stale=STALE_PRICE)
 def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datetime | None = None
                 ) -> Envelope[DailyBoard]:
     moment = at or clock_now()

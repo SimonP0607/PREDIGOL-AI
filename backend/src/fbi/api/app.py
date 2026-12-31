@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from fbi.api import errors, warm
+from fbi.api import cache, errors, warm
 from fbi.api.limits import BodyLimit, SlidingWindow
 from fbi.api.routers import (
     account,
@@ -227,7 +227,8 @@ def create_app() -> FastAPI:
                 status_code=429, headers={"retry-after": "10", "x-request-id": rid},
             )
         started = time.monotonic()
-        response = await call_next(request)
+        with cache.noting() as refreshing:
+            response = await call_next(request)
         elapsed_ms = int((time.monotonic() - started) * 1000)
         principal = getattr(request.state, "principal", None)
         if (request.method not in SAFE_METHODS and path.startswith("/api/v1/admin/")
@@ -241,6 +242,8 @@ def create_app() -> FastAPI:
         response.headers["x-content-type-options"] = "nosniff"
         response.headers["referrer-policy"] = "no-referrer"
         response.headers["cache-control"] = share.cache_control(request.url.path, response.status_code)
+        if refreshing:  # the answer there was, while another is made: the page asks again in a moment (UX-609)
+            response.headers[cache.REFRESHING] = "1"
         log.info("api.request", method=request.method, path=calendar_feed.redact(request.url.path), status=response.status_code,
                  ms=elapsed_ms, request_id=rid)
         return response

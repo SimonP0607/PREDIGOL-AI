@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.expected_table import NOTE_ES, ExpectedRow, ExpectedTableOut, ExpectedTeam
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
@@ -68,7 +68,7 @@ def competition(conn: Conn, competition_id: int, *, season: int | None = None) -
     return _cached(conn, competition_id, season)
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_LONG)
 def _cached(conn: Conn, competition_id: int, season: int | None) -> Envelope[ExpectedTableOut]:
     row = fetch_one(conn, SEASON_SQL, {"c": competition_id, "season": season})
     if row is None:

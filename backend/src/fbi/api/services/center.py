@@ -13,7 +13,7 @@ from typing import Any, Final, cast
 
 from fbi.ai import absence_cause
 from fbi.ai import context as ctx
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, STALE_LONG, shared
 from fbi.api.contracts.center import (
     Absence,
     AbsenceCause,
@@ -578,7 +578,7 @@ def most_active(conn: Conn, at: datetime | None = None) -> list[Row]:
 SQUAD_SECONDS: Final = 300
 
 
-@shared(SQUAD_SECONDS)
+@shared(SQUAD_SECONDS, stale=STALE_LONG)
 def _squad(conn: Conn, team_id: int, at: datetime | None) -> list[Row]:
     """A club's squad now with what each man has done for it in its current season (``repo.TEAM_LIST_MATCHES``), with the provider's sheets
     or without them (``fbi.api.services.player_appearances``); the ones with most minutes first. Where too many of its matches do not tell who
@@ -736,7 +736,7 @@ LEADER_FIGURE: Final[dict[season_leaders.Kind, str]] = {
     "topscorers": "goals", "topassists": "assists", "topyellowcards": "yellow_cards", "topredcards": "red_cards"}
 
 
-@shared(LEADERS_SECONDS)
+@shared(LEADERS_SECONDS, stale=STALE_LONG)
 def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     """The lists of a season counted from its matches (``fbi.knowledge.season_leaders``, IA-503): only the ones its matches record. What the
     count does not have - the matches, the minutes, the rating - comes from the provider's row of the same man, when it has the same
@@ -953,7 +953,7 @@ def _matchdays(conn: Conn, cs_id: int) -> dict[str, StageMatchday]:
             for stage, m in stage_matchdays(calendar, current).items()}
 
 
-@shared(60)
+@shared(60, stale=STALE_DAY)
 def competition_table(conn: Conn, competition_id: int, *, season: int | None = None) -> Envelope[CompetitionTable | None]:
     """A competition season's tables, each kept apart and mapped to the stage it ranks (its newest
     season with a table, or the season asked): Apertura and Clausura, groups, conferences, a ranking

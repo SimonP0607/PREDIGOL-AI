@@ -23,7 +23,7 @@ from typing import Any, Final, Literal, cast
 
 import structlog
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.matches import ListForecast, MatchSummary
 from fbi.api.envelope import Envelope
 from fbi.api.repositories import Conn
@@ -74,7 +74,7 @@ def marks(conn: Conn, fixture_ids: list[int], at: datetime) -> tuple[dict[int, L
             _or_none(conn, "has_pick", lambda: with_pick(conn), no_pick))
 
 
-@shared(15)
+@shared(15, stale=STALE_PRICE)
 def list_matches(
     conn: Conn, flt: repo.FixtureFilter, *, limit: int, offset: int, order: Literal["asc", "desc"]
 ) -> Envelope[list[MatchSummary]]:
