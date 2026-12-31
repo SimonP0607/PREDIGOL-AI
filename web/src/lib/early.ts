@@ -52,10 +52,23 @@ export function forgetEarly(): void {
   if (early) early.asked = {};
 }
 
+/**
+ * Whether the product opens for whoever is signed in: not while a consent is owed nor with the membership over, when the server refuses every
+ * one of its answers (UX-615). Asked for ahead, they were five refusals on a new account's first page.
+ */
+export function opensFor(
+  user:
+    | { consents_due?: string[] | undefined; membership?: { limited: boolean } | null | undefined }
+    | null
+    | undefined,
+): boolean {
+  return Boolean(user) && !user?.consents_due?.length && user?.membership?.limited !== true;
+}
+
 /** Whether the next visit asks ahead for what a reader sees: written when the session answers, taken off when there is none. */
-export function rememberReader(signedIn: boolean): void {
+export function rememberReader(reads: boolean): void {
   try {
-    if (signedIn) window.localStorage.setItem(READER_KEY, "1");
+    if (reads) window.localStorage.setItem(READER_KEY, "1");
     else window.localStorage.removeItem(READER_KEY);
   } catch {
     /* storage unavailable: the page waits its turn, as before */

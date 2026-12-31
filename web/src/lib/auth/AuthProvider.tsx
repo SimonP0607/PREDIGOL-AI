@@ -28,7 +28,7 @@ import type {
   PreferencesIn,
 } from "@/lib/api/v1/types_auth";
 import { browserLocale, isLocale, rememberLocale, type Locale } from "@/lib/i18n";
-import { forgetEarly, rememberReader } from "@/lib/early";
+import { forgetEarly, opensFor, rememberReader } from "@/lib/early";
 import { setObservedUser } from "@/lib/observability";
 import { detectTimeZone, isValidTimeZone } from "@/lib/time";
 
@@ -114,9 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? "error"
         : "anonymous";
   // The next visit asks ahead for the first answers of its page, or only for who is reading (UX-609)
+  const reads = status === "signed-in" && opensFor(user);
   useEffect(() => {
-    if (status === "signed-in" || status === "anonymous") rememberReader(status === "signed-in");
-  }, [status]);
+    if (status === "signed-in" || status === "anonymous") rememberReader(reads);
+  }, [status, reads]);
 
   useEffect(() => {
     function onUnauthenticated() {

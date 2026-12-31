@@ -187,7 +187,8 @@ export function gridOf(columns: readonly ColumnGroup[], aside: RowsEnv["aside"])
   const markets = columns.map((c) => `${c.size * tile + (c.size - 1) * 0.25}rem`);
   return {
     gridTemplateColumns: [
-      ...(aside === "time" ? ["3rem"] : []),
+      // as wide as the widest hour, «11:10 pm»: at 3 rem it ran into the names (UX-615)
+      ...(aside === "time" ? ["3.375rem"] : []),
       "minmax(8rem, 1fr)",
       ...markets,
     ].join(" "),
