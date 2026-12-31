@@ -54,7 +54,7 @@ Order = Callable[..., tuple[int, str, str]]
 def sb(tmp_path: Path) -> Sandbox:
     box = Sandbox(tmp_path)
     home = tmp_path / "home"
-    for name, text in {"docker": DOCKER, "curl": '#!/usr/bin/env bash\ncase "$*" in *text=*) echo "${*#*text=}" >> "@home@/told" ;; esac\n'}.items():
+    for name, text in {"docker": DOCKER, "curl": '#!/usr/bin/env bash\ncat > /dev/null\ncase "$*" in *text=*) echo "${*#*text=}" >> "@home@/told" ;; esac\n'}.items():
         (box.stubs / name).write_text(text.replace("@home@", str(home)).replace("@python@", sys.executable))
         (box.stubs / name).chmod(0o755)
     (tmp_path / "app.env").write_text(f"FBI_AI_KEY_ANTHROPIC_LAB={KEY}\n")

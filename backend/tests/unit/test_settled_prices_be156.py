@@ -66,7 +66,7 @@ note() { printf '%s\\n' "$1" >> "@home@/notes"; }
 said="$*"
 case "@name@ $said" in
   docker*"scripts.db_maintenance "*) step="${said#*scripts.db_maintenance }"; note "$step"; [[ ! -e "@home@/fails-${step%% *}" ]] || exit 1 ;;
-  curl*text=*) note "he is told: ${said#*text=}" ;;
+  curl*text=*) cat > /dev/null; note "he is told: ${said#*text=}" ;;
   curl*) url="$(cat)"; url="${url#*\\"}"; note "ping ${url%\\"}" ;;
 esac
 """

@@ -76,7 +76,7 @@ STUBS = {
     touch "@home@/unit"
     ( setsid "$@" < /dev/null > "@home@/journal" 2>&1 & echo $! > "@home@/unit"; wait $!; rm -f "@home@/unit" ) > /dev/null 2>&1 &""",
     "pgrep": '[[ -e "@home@/moving" ]]',
-    "curl": """case "$*" in *text=*) echo "${*#*text=}" >> "@home@/told" ;; esac""",
+    "curl": """cat > /dev/null; case "$*" in *text=*) echo "${*#*text=}" >> "@home@/told" ;; esac""",
     "sleep": "exec @sleep@ 0.05",
 }
 WHY = "Lo decidió el dueño el 23-dic, para la prueba"
