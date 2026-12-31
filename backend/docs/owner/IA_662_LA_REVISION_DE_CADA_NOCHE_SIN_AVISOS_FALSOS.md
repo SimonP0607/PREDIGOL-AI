@@ -1,6 +1,6 @@
 # IA-662 · La revisión de cada noche, sin avisos falsos. Y el porqué de un pick nuevo que ya terminó
 
-**Estado (31-dic-2026): probado en local y medido en producción en solo lectura. Sin interruptor y sin migración. Son dos de los fallos que encontró el análisis del eje 8 (postpartido y aprendizaje) y que no esperan decisión.**
+**Estado (31-dic-2026): IA-662 está en producción desde las 2:09 a. m. IA-663, que termina de mirar los avisos de dos semanas (apartado 3), está probado en local y medido en producción en solo lectura. Sin interruptor y sin migración. Son fallos que encontró el análisis del eje 8 (postpartido y aprendizaje) y que no esperan decisión.**
 
 ## 1. La revisión de cada noche
 
@@ -53,16 +53,13 @@ Las dos versiones hacen el mismo número de comprobaciones cada noche. La nueva 
 
 **Lo que queda como aviso.** La noche del 27 fueron 127 y hoy son 122: cinco de esos partidos los releyó después el trabajo del día siguiente, que la regla sí reconoce. De los avisos del 17 al 22 de diciembre miramos estos:
 
-| Noche | Avisos | Qué era en los que miramos |
+| Noche | Avisos | Qué era |
 |---|---|---|
 | 17-dic | 0 esa noche, 56 hoy | El club de los partidos citados se corrigió el 31 de diciembre: pasó de «East Bengal II» a «East Bengal». El análisis del 17 nombraba al club de entonces |
-| 20 y 21-dic | 8 y 1 esas noches, 16 y 4 hoy | El marcador del descanso de un partido citado llegó después: el análisis contó nueve partidos con descanso y hoy son diez |
-| 22-dic | 2 | Un análisis que no traía el último partido de un equipo, jugado tres días antes (Cruz Azul Hidalgo – Necaxa, 19 de diciembre). No es un dato de después: es un bloque sin refrescar. **Queda por mirar por qué** |
-| 19-dic | 3 | Sin mirar. Los tres de esa noche ya no se marcan; hoy se marcan otros tres |
+| 19, 20 y 21-dic | 3, 8 y 1 esas noches | El marcador del descanso de un partido citado (Bishop's Stortford 2-1 Worcester City, 0-1 al descanso). El proveedor lo dio con el resultado, lo quitó esa noche a las 8:00 p. m. y lo devolvió el 21 a la 1:59 a. m. Los análisis de antes de quitarlo contaban diez partidos con descanso y la noche encontró nueve; los de después contaban nueve y la noche encontró diez. **Desde IA-663 queda explicado** (apartado 3) |
+| 22-dic | 2 | El proveedor tenía un amistoso del 19 de diciembre como «Cruz Azul – Necaxa» y el 22, a las 8:01 a. m., lo pasó a «Cruz Azul Hidalgo – Necaxa». Los dos análisis del partido siguiente de Cruz Azul Hidalgo se habían armado antes (12:05 a. m. y 6:51 a. m.) y no podían contarlo; el de las 9:52 a. m. ya lo trae. No es un dato de después ni un análisis sin refrescar: es un partido que cambió de club |
 
-Ninguno es un dato de después del partido. La regla no puede saber que un dato se corrigió más tarde, y por eso los sigue marcando. Desde el 23 de diciembre no hay ninguno.
-
-**Por mirar todavía.** En esas dos semanas otras tres reglas marcaron avisos que este cambio no toca: 27 de la regla del pronóstico (`forecast_known`), 3 de la regla de los paquetes (`slice_known`, que sí lee la puerta) y 1 de los enfrentamientos (`h2h_known`).
+Ninguno es un dato de después del partido. **Lo que la regla todavía no puede explicar es un partido que cambia de club**: el sistema no guarda de qué club era antes un partido, así que no hay prueba que darle. Por eso los dos del 22 siguen como aviso, y por eso, al volver a medir hoy las noches del 19 al 21, salen además los análisis anteriores de ese mismo partido (2, 8 y 3). Desde el 23 de diciembre no hay ninguno.
 
 ## 2. El porqué de un pick nuevo que ya terminó
 
@@ -72,8 +69,46 @@ Debajo de un pick nuevo ya terminado, la página del partido decía «El anális
 
 Lo que fue de cada razón del pick sigue en su ficha. Solo cambia su vista: los lectores todavía no ven los picks nuevos.
 
+## 3. Lo que faltaba por mirar (IA-663)
+
+En esas dos semanas quedaban avisos de otras tres reglas, y los del descanso. Los miramos todos: **ninguno es una fuga.** Tres de las cuatro causas quedan explicadas con prueba en la versión nueva; la cuarta espera la palabra del dueño.
+
+| Regla | Avisos | Qué era | Cómo queda |
+|---|---:|---|---|
+| El pronóstico que lleva un análisis (`forecast_known`) | 27 en cinco noches: 15, 7, 1, 1 y 3 | El proceso que calcula los pronósticos les pone la hora en que empieza y los guarda todos juntos al terminar: dos minutos después de mediana, y hasta siete. Un análisis armado en ese rato lleva el pronóstico anterior, porque el nuevo todavía no se podía leer. El 17 de diciembre el proceso empezó a las 10:05:33 a. m. y cerró a las 10:09:02; los análisis de las 10:06:34 llevaban el anterior | Explicado cuando el proceso que calculó el pronóstico más nuevo no había cerrado en el momento del análisis. Si ya había cerrado, o ningún proceso responde por ese pronóstico, sigue siendo aviso |
+| Los enfrentamientos entre los dos equipos (`h2h_known`) | 1, el 17 | Sunderland y Crystal Palace habían jugado la víspera. El análisis de las 2:56 p. m. decía si el técnico había cambiado desde ese partido; a las 4:36 p. m. el trabajo que relee cada partido al día siguiente lo volvió a leer, y eso cambió la hora de lectura guardada de su alineación | Explicado cuando la alineación de ese partido ya se había visto antes del momento del análisis. Si nadie la había visto, sigue siendo aviso |
+| El descanso en los últimos partidos (`tactics_known`) | 3, 8 y 1, el 19, 20 y 21 | El proveedor quitó el marcador del descanso de un partido unas horas después de darlo, y lo devolvió 30 horas más tarde | Explicado cuando el número que dice el análisis es el que había en su momento: el de hoy, menos los descansos que llegaron después y más los que se quitaron después. Lo dice el registro de cambios del resultado. Cualquier otro número sigue siendo aviso |
+| Los paquetes que lee la puerta (`slice_known`) | 3 | En los tres, el proveedor adelantó la hora del partido después de escribirse el paquete: por ejemplo, del 17 de diciembre a las 7:30 a. m. al 16 a la misma hora | **No se toca.** Es una regla que lee la puerta de la capa de inteligencia artificial: espera la palabra del dueño |
+
+Cada explicación tiene su compañera, que cuenta los casos y nunca es aviso: `forecast_pass_open_explained`, `h2h_reread_explained` y `tactics_half_time_explained`.
+
+### Medido en producción (solo lectura, 31-dic-2026, de 2:39 a 2:49 a. m.)
+
+Las dos versiones, calculadas hoy sobre los mismos datos, del 17 al 30 de diciembre. No se escribió nada.
+
+| Regla | Noche | Comprobaciones | Avisos antes (hoy) | Avisos ahora | Explicados |
+|---|---|---:|---:|---:|---:|
+| Pronóstico | 17-dic | 7.471 | 15 | 0 | 15 |
+| Pronóstico | 19-dic | 9.218 | 7 | 0 | 7 |
+| Pronóstico | 23-dic | 5.960 | 1 | 0 | 1 |
+| Pronóstico | 24-dic | 4.691 | 1 | 0 | 1 |
+| Pronóstico | 28-dic | 4.888 | 3 | 0 | 3 |
+| Enfrentamientos | 17-dic | 13.447 | 1 | 0 | 1 |
+| Últimos partidos | 19-dic | 77.075 | 3 | 2 | 1 por el descanso |
+| Últimos partidos | 20-dic | 39.649 | 16 | 8 | 8 por el descanso |
+| Últimos partidos | 21-dic | 18.388 | 4 | 3 | 1 por el descanso |
+| Últimos partidos | 22-dic | 34.408 | 2 | 2 | 0 |
+| Últimos partidos | 27-dic | 46.983 | 122 | 0 | 122 por la relectura |
+
+Los que quedan del 19 al 22 (2, 8, 3 y 2) son todos análisis del mismo partido: el del amistoso que cambió de club. En las demás noches las dos versiones dan cero, y todas las noches hacen el mismo número de comprobaciones. Los tres avisos de la noche del 19 ya no salen al medir hoy, porque el marcador del descanso volvió; una prueba sostiene que la regla nueva los explica.
+
+En todo diciembre el marcador del descanso de un partido llegó después del resultado 11 veces, se quitó 8 y se corrigió 29, en 40 partidos.
+
+**Con esto, de los 344 avisos que la revisión marcó en las noches del 17 al 29 de diciembre:** 339 quedan explicados con prueba (172 del puesto; 122 de la relectura y 5 que el trabajo del día siguiente ya explicaba; 12 del descanso; 27 del pronóstico; 1 de los enfrentamientos); 2 son el partido que cambió de club; y 3 esperan la palabra del dueño. Ninguno era un dato de después del partido.
+
 ## Qué no cambia
 
 - La versión de la revisión que lee la puerta, sus filas y la puerta misma.
 - Los picks, sus probabilidades y sus cuotas. Ninguna forma de ningún contrato.
 - El análisis de la noche siguiente del método anterior, que sigue corriendo por debajo.
+- La hora que lleva cada pronóstico. Que un pronóstico tarde dos minutos en poder leerse se anota para el sello del partido (eje 8): el sello debe guardar lo que se podía leer, no solo lo que ya estaba calculado.
