@@ -217,12 +217,12 @@ const ENGINE_WORDS: ReadonlyArray<readonly [RegExp, string]> = (
 /** The name of a version between brackets: «(edge-gate-v1)». It says nothing to who reads the sentence. */
 const VERSION = / ?\((?:[a-z0-9]+-)+v\d+\)/g;
 
-/** A sentence in Spanish, by its small words: some still come in English, and those are left as they are. */
-const SPANISH = /[áéíóúñ]|\b(?:el|la|los|las|de|del|un|una|con|sin|que|se)\b/i;
+/** A sentence in English, by its small words: some still come so, and those are left as they are. */
+const ENGLISH = /\b(?:the|of|with|and|is|was|its|for|at|to|by|from|after|before|has|have)\b/i;
 
 /** «el mercado no tiene edge validado fuera de muestra (edge-gate-v1)» -> «el mercado no tiene ventaja validada fuera de muestra». */
 export function plainWords(text: string): string {
-  if (!SPANISH.test(text)) return text;
+  if (ENGLISH.test(text)) return text;
   return ENGINE_WORDS.reduce(
     (out, [word, plain]) => out.replace(word, (_, before: string) => `${before}${plain}`),
     text.replace(VERSION, ""),

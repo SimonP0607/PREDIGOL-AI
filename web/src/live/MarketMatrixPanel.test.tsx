@@ -675,7 +675,7 @@ describe("the matrix of markets", () => {
     expect(render(matrix())).not.toContain("versión anterior");
     const old = render(matrix({ current_version: "matrix-v2" }));
     expect(old).toContain("Tabla de una versión anterior (matrix-v1; la vigente es matrix-v2)");
-    expect(old).toContain("se renueva con la corrida semanal");
+    expect(old).toContain("se renueva cada semana");
     setLocale("en");
     expect(render(matrix({ current_version: "matrix-v2" }))).toContain(
       "Matrix from an earlier version (matrix-v1; the current one is matrix-v2)",
