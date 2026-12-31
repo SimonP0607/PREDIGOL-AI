@@ -1,0 +1,53 @@
+# IA-672 · La cuenta del partido
+
+**Estado (31-dic-2026): escrita y probada con 140 partidos de verdad en local. Falta publicarla.** Va junto con el sello (IA-668): sin un antes guardado no hay con qué comparar. No gasta: la hace el código y ningún modelo de lenguaje juzga un partido.
+
+## Qué es
+
+Cuando termina un partido, PrediGol pone **lo que se esperaba al lado de lo que pasó**, en una sola hoja:
+
+| Bloque | Qué dice |
+|---|---|
+| Lo que pasó | El marcador, las cifras de los dos equipos, cuántos minutos fue ganando cada uno, cada gol, expulsión, penalti y cambio con su minuto y el marcador de ese momento, y lo que hizo cada jugador |
+| Lo que se esperaba | Lo que la página nombraba (resultado, goles, córners, tarjetas, goles antes del descanso): qué cifra le daba, qué decían las casas, si se dio, qué hubo y **cada cuánto pasa algo así** |
+| Línea por línea | Cada cuota del sello con cómo quedó; y por mercado, cuántas se dieron y cuántas se esperaban |
+| La lectura | Qué ideas se sostuvieron y qué razones se cumplieron, **en todos los partidos** y no solo en los que tuvieron pick |
+| Los picks | Cómo quedó cada uno |
+| La crónica | Quién la escribió, cuántas horas antes, con cuántas noticias, con alineación o sin ella, qué le rechazaron las comprobaciones, y cuánto de lo que anunció se cumplió |
+| La titularidad | El once esperado contra el oficial, qué pasó con cada baja anunciada, los titulares que faltaron **sin que nadie lo dijera**, y los goles de los que entraron |
+
+## Cuándo sale
+
+- **Provisional**, alrededor de una hora después del pitazo final.
+- **Firme**, al día siguiente, cuando el proveedor ya volvió a leer el partido. Las tarjetas se cuentan ahí.
+- **Corregida**, si un dato cambia después: dice qué era y qué es. Ninguna cuenta se escribe encima de otra.
+
+## Lo inesperado
+
+Un partido es inesperado cuando **pasó algo a lo que la página daba 20 de cada 100 o menos**. La regla quedó escrita antes de mirar ninguna cuenta. En los 6.301 partidos del 15 de octubre al 30 de diciembre fueron 477: ocho de cada cien, unos siete al día.
+
+Sus ocho preguntas se contestan **en todos los partidos**, con un hecho o con «no se sabe»: expulsiones, bajas importantes, gol temprano, si dominó, si el rival aprovechó pocas ocasiones, si había señales previas, si la cifra estaba inflada y si faltó alguna variable. Un hecho que aparece igual en los dos lados no explica nada, y solo se ve si se cuentan los dos.
+
+Aparte, y solo en los inesperados, van las **hipótesis**: qué se vio, y cada cuánto se ve lo mismo entre los favoritos que perdieron y entre los que ganaron. Por ejemplo: «Preston marcó al menos un gol más de los que daban sus ocasiones. Se ve en 41 de cada 100 derrotas de un favorito claro y en 5 de cada 100 de sus victorias.»
+
+**Ninguna frase dice por qué terminó así.** Una prueba del código revisa cada una, en los dos idiomas, y rechaza «porque», «por eso», «debido a», «suerte», «mereció» y las demás.
+
+## Probada con 140 partidos
+
+- Sin un solo error; 8 inesperados entre los 125 que tenían cifra.
+- El West Brom 0-6 Preston del ejemplo sale igual que en el documento que usted aprobó, y añade algo que no sabíamos: un titular al que se esperaba con 86 % no estuvo ni en la lista, y nadie lo había dicho.
+- Una hoja ocupa unos 4,5 KB: menos de 1 GB al año.
+
+## Qué no hace
+
+No cambia ninguna probabilidad, ningún umbral ni ningún pick, y nada de lo que se dice antes de un partido la lee (hay una prueba que lo vigila archivo por archivo). El lector tampoco la ve: primero la revisa usted.
+
+## Lo que sigue
+
+- La lista semanal de los inesperados, con las ocho preguntas contadas en los dos lados (13 de enero).
+- Una muestra de 20 cuentas en Excel para que usted las revise (15 de enero).
+- La vista de UX sobre el contrato C-20.
+
+## Mirarla a mano
+
+En el servidor, solo lectura: `python -m scripts.match_account look --fixture <id>`, `coverage --days 7` (cuántas salieron a tiempo; la meta es 95 de cada 100) y `week --days 7` (los inesperados de la semana). Para apagarla: `predigolctl switch off FBI_MATCH_ACCOUNT`.

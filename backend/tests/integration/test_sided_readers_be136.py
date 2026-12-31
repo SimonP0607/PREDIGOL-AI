@@ -31,6 +31,7 @@ from fbi.api.services import (
     season_players,
     starters,
 )
+from fbi.chronicle import account_job, seal_job
 from fbi.chronicle import review as chronicle_review
 from fbi.intel import match_review, memory, postmortem
 from fbi.knowledge import layers, reader, season_leaders
@@ -174,6 +175,9 @@ def reads(pair: Pair) -> dict[str, Read]:
         "review.LINEUP_SQL": Read(chronicle_review.LINEUP_SQL, {"fixture": fid}),
         "review.STATS_SQL": Read(chronicle_review.STATS_SQL, {"fixture": fid}),
         "match_review.LINEUP_SQL": Read(match_review.LINEUP_SQL, {"fixture": fid}),
+        "seal_job.OFFICIAL_SQL": Read(seal_job.OFFICIAL_SQL, one),  # IA-668: the official eleven the seal of a match keeps
+        "account_job.SQUADS_SQL": Read(account_job.SQUADS_SQL, one),  # IA-672: who was in each squad, for the account of the match
+        "account_job.MEN_SQL": Read(account_job.MEN_SQL, one),
         "match_review.REGULARS_SQL": Read(match_review.REGULARS_SQL, {"team": pair.home, "kickoff": now}),
         "postmortem.EVENTS_SQL": Read(postmortem.EVENTS_SQL, {"fixtures": [fid]}),
         "memory.LINEUPS_SQL": Read(memory.LINEUPS_SQL, {"fixtures": [fid]}),

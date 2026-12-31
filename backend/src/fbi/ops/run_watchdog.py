@@ -126,6 +126,10 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     # the picks born from the reading of a match (IA-635): database only, sixty matches a pass at most, under a second each. Its own process,
     # ten minutes of budget.
     "pick_ideas": timedelta(minutes=12),
+    # the seal of the matches about to start (IA-668): database only, a third of a second each and a hundred seconds a pass. Its own process.
+    "match_seal": timedelta(minutes=5),
+    # the account of the matches that are over (IA-672): database only, some fifty milliseconds each and a hundred and fifty seconds a pass. Its own process.
+    "match_account": timedelta(minutes=6),
     # the prediction markets of a day (IA-591): eleven calls of fifteen seconds at most.
     "prediction_markets": timedelta(minutes=10),
     # a pass of Kalshi, Polymarket and Smarkets (IA-603): three and a half minutes each, plus what each needs to say its matches.
