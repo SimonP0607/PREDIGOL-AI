@@ -443,6 +443,11 @@ function Gate() {
   }, [owed, asked, path, navigate]);
 
   const frame = frameOf(reader, shown);
+  // The bars drawn while the app came have done their part (UX-616): what waits from here on is inside the real ones, or is another page's
+  const opened = frame !== "splash";
+  useEffect(() => {
+    if (opened) document.documentElement.removeAttribute("data-frame");
+  }, [opened]);
   if (frame === "splash") return <Opening />;
   if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
   if (frame === "bare") return <Outlet />;

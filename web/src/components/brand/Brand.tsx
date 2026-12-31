@@ -5,11 +5,14 @@ export function BrandMark({
   size = 32,
   className,
   alt = "PrediGol",
+  first = false,
 }: {
   size?: number;
   className?: string;
   /** Empty beside the wordmark, which already says the name. */
   alt?: string;
+  /** What is on the screen while the app comes: it does not wait in line behind the app's own files (UX-616). */
+  first?: boolean;
 }) {
   return (
     // The crest is in the header of every page: 12 KB on a phone instead of 33 (UX-370); a browser that cannot read AVIF takes
@@ -27,6 +30,7 @@ export function BrandMark({
         height={size}
         alt={alt}
         decoding="async"
+        fetchPriority={first ? "high" : undefined}
         className={cn("shrink-0 select-none object-contain", className)}
         draggable={false}
       />
@@ -66,16 +70,18 @@ export function BrandLogo({
   size = 32,
   tagline,
   className,
+  first = false,
 }: {
   size?: number;
   tagline?: string | undefined;
   className?: string;
+  first?: boolean;
 }) {
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       {/* the wordmark says the name: the crest beside it is decoration, and a link around the two is named by what
       is on the screen (WCAG 2.5.3) */}
-      <BrandMark size={size} alt="" />
+      <BrandMark size={size} alt="" first={first} />
       <Wordmark tagline={tagline} />
     </span>
   );

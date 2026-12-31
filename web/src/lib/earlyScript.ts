@@ -2,6 +2,7 @@
  * The script that asks for the first answers of a page while the app is on its way (UX-609; why, in early.ts). Only the web server reads this
  * file: it writes the script first of all in the head (src/start.ts, firstInHead.ts), and the browser never downloads the list.
  */
+import { ACCOUNT_PATHS } from "@/product/auth/accountPaths";
 import { READER_KEY } from "./early";
 
 /** The first answers of each page, by its address: what it asks for before it can draw anything, whatever its tab. */
@@ -75,6 +76,8 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
 ];
 /** And what the frame of every page asks for: the bell and the notices of the team. */
 export const FRAME_ASKED: readonly string[] = ["/me/inbox/unread", "/announcements/active"];
+/** The addresses drawn without the product's bars whoever reads them: signing in, the pages of an account, the welcome and the console, which has its own. */
+export const NOT_FRAMED: readonly string[] = ["/login", "/welcome", "/admin", ...ACCOUNT_PATHS];
 /** What the app has from the page before, whichever it was. */
 const KNOWN_INSIDE = "/me/favorites";
 
@@ -84,6 +87,9 @@ const KNOWN_INSIDE = "/me/favorites";
  *
  * What it leaves in the page (`__early`) can ask for another page too (`open`): the app does, when the reader goes to one whose code has not
  * come yet (UX-614, nextPages.ts). The bell and the teams they follow are already known by then.
+ *
+ * And before anything is painted it says on `<html>` whether the page is one of the product's for somebody who has been in (`data-frame`): they
+ * see its bars while the app comes, and not the crest alone (UX-616, Splash.tsx).
  */
 export const EARLY_SCRIPT = `(function () {
   var pages = ${JSON.stringify(FIRST_ASKED.map(([address, asked]) => [address.source, asked]))}, frame = ${JSON.stringify(FRAME_ASKED)};
@@ -117,6 +123,9 @@ export const EARLY_SCRIPT = `(function () {
     }
   }
   window.__early = early;
+  var path = location.pathname, framed = reader();
+  ${JSON.stringify(NOT_FRAMED)}.forEach(function (other) { if (path === other || path.indexOf(other + "/") === 0) framed = false; });
+  if (framed) document.documentElement.setAttribute("data-frame", "");
   ask("/auth/me");
   open(location.pathname + location.search);
 })()`;
