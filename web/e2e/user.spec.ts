@@ -988,12 +988,20 @@ test("A match's Análisis PrediGol: six sections of facts with their references,
   const reading = api.body.data;
   // the derived sections (UX-011: key_points, value, factors) repeat the six and are read in the Resumen, not here
   const DERIVED = new Set(["key_points", "value", "factors"]);
+  // the match at a glance opens the tab; under it, the reading's lead, and the rest folded by parts that «Leer todo» opens (UX-623)
+  const glance = page.getByTestId("match-glance"); // a match nobody knows anything of yet has nothing to draw
+  if ((await glance.count()) > 0)
+    await expect(glance.getByRole("heading", { level: 2 })).toHaveText(t.match.glance.title);
+  const openAll = block.getByTestId("reading-open-all");
+  await expect(openAll).toHaveText(t.match.glance.openAll);
+  await openAll.click();
+  await expect(openAll).toHaveText(t.match.glance.closeAll);
   for (const section of reading.sections.filter((s) => !DERIVED.has(s.key))) {
     const shown = block.getByTestId(`reading-section-${section.key}`);
     await expect(shown).toBeVisible();
-    await expect(shown.getByRole("heading", { level: 3 })).toHaveText(
-      (t.match.readingBlock.sections as Record<string, string>)[section.key] ?? "",
-    );
+    await expect(
+      shown.getByRole("heading", { level: section.key === "summary" ? 3 : 4 }),
+    ).toHaveText((t.match.readingBlock.sections as Record<string, string>)[section.key] ?? "");
   }
   const facts = block.getByTestId("reading-fact");
   expect(await facts.count()).toBeGreaterThan(0);
@@ -1102,8 +1110,10 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
     order.map((k) => ranked.indexOf(k ?? "")).sort((x, y) => x - y),
   );
   expect(order.every((k) => ranked.includes(k ?? ""))).toBe(true);
-  // a paragraph is a single block of text, never a list of cards
-  await expect(chronicle.locator("section > p")).toHaveCount(sections.length);
+  // its lead is read as it comes; each other part, behind its name (UX-623)
+  await expect(chronicle.getByTestId("narrative-section-summary")).toBeVisible();
+  await expect(chronicle.locator("details")).not.toHaveCount(0);
+  await chronicle.getByTestId("reading-open-all").click();
   const shown = chronicle.getByTestId("narrative-sentence");
   await expect(shown).toHaveCount(sections.reduce((n, x) => n + x.sentences.length, 0));
   for (const refs of await shown.evaluateAll((els) =>

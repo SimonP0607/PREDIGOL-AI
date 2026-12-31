@@ -3,6 +3,7 @@
  * only the row draws them, and model.ts travels in the first visit's JS.
  */
 import type { MatchSummary } from "@/lib/api/v1/types";
+import type { ForecastMarket } from "@/lib/api/v1/types_forecast";
 import type { MatchItem } from "./model";
 
 export interface RowForecast {
@@ -42,6 +43,19 @@ export function sharesOf(match: Pick<MatchSummary, "forecast">): RowForecast | n
     topPercent: Math.round(value * 100),
     preliminary: f.calibration === "UNCALIBRATED",
   };
+}
+
+/** The same of a match's own forecast, which comes market by market: «quién gana» (UX-623). */
+export function sharesOfMarket(
+  market: Pick<ForecastMarket, "outcomes" | "calibration" | "known_at"> | undefined,
+): RowForecast | null {
+  if (!market) return null;
+  const of = (selection: string) =>
+    market.outcomes.find((o) => o.selection === selection)?.probability;
+  const [home, draw, away] = [of("Home"), of("Draw"), of("Away")];
+  if (home === undefined || draw === undefined || away === undefined) return null;
+  const { calibration, known_at } = market;
+  return sharesOf({ forecast: { home, draw, away, calibration, known_at } });
 }
 
 /** The forecast of a row (lámina P01, UX-254): only of a match still to be played. */

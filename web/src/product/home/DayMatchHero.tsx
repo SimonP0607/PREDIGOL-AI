@@ -5,23 +5,21 @@
  * neither a price nor a pick.
  */
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, CircleCheck } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { TeamLogo } from "@/components/football/Logos";
 import { buttonVariants } from "@/components/ui/button";
-import { live } from "@/lib/api/v1/queries";
 import type { NoPick } from "@/lib/api/v1/types_today";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { pct } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ThreeBar } from "@/product/forecasts/ForecastRow";
 import { WhyChip } from "@/product/favorites/WhyChip";
-import { happensOf, winnerBins } from "@/product/forecasts/model";
+import { Often } from "@/product/forecasts/Often";
 import { forecastWords } from "@/product/matches/RowMarks";
 import { competitionLabel } from "@/product/matches/country";
 import { noPickView } from "@/product/records/noPick";
-import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import type { DayMatch } from "./dayMatch";
 
 const WAY =
@@ -62,20 +60,10 @@ function NoPicks({ noPick }: { noPick: NoPick | null }) {
   );
 }
 
-export function DayMatchHero({
-  of,
-  noPick,
-  picks = true,
-}: {
-  of: DayMatch;
-  noPick: NoPick | null;
-  /** False in «solo fútbol» or a pause: nothing is said of picks, nor is there a way to their page. */
-  picks?: boolean;
-}) {
+export function DayMatchHero({ of, noPick }: { of: DayMatch; noPick: NoPick | null }) {
+  // in «solo fútbol» or a pause nothing is said of picks, nor is there a way to their page
+  const picks = !useNoPrices();
   const { match, forecast, stakes, why } = of;
-  const open = useTransparencyOpen();
-  const record = useQuery({ ...live.transparency(undefined), enabled: open });
-  const often = happensOf(winnerBins(record.data?.data), forecast[forecast.top]);
   const sides = [
     { side: "home", name: match.home.name, place: "text-left" },
     { side: "draw", name: t("common.draw"), place: "text-center" },
@@ -140,20 +128,7 @@ export function DayMatchHero({
               </span>
             ))}
           </span>
-          {/* the record comes a moment later: its line is there from the start */}
-          {open && (record.isPending || often !== null) ? (
-            <p
-              className={cn(
-                "mt-3.5 flex items-start gap-2 text-sm text-foreground-soft",
-                often === null && "invisible",
-              )}
-              aria-hidden={often === null || undefined}
-              data-testid="home-hero-often"
-            >
-              <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              {t("home.hero.match.often", { n: often ?? 50 })}
-            </p>
-          ) : null}
+          <Often of={forecast} testId="home-hero-often" className="mt-3.5" />
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">

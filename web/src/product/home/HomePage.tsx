@@ -227,7 +227,7 @@ export function HomePage() {
               {heroWaits ? (
                 <LoadingBlock className="h-96 rounded-feature @2xl:h-72" />
               ) : opening ? (
-                <DayMatchHero of={opening} noPick={day?.no_pick.data ?? null} picks={!noPrices} />
+                <DayMatchHero of={opening} noPick={day?.no_pick.data ?? null} />
               ) : hero && !noPrices ? (
                 <HomeHero facts={hero} />
               ) : null}
