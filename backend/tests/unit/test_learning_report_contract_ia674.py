@@ -1,0 +1,137 @@
+"""C-23 (IA-674): the learning report of a Monday, for the owner alone. The examples UX draws with are made here, by the function that serves the contract, over invented accounts
+(``FBI_WRITE_EXAMPLES=1`` rewrites them); the generic tests (``test_intelligence_contract_*.py``) validate them."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable
+from datetime import timedelta
+from pathlib import Path
+from typing import Any, get_args
+
+import pytest
+
+from fbi.api.contracts.intelligence import learning_report as c23
+from fbi.api.services import learning_report as service
+from fbi.api.services.aftermath import facts, learning, learning_say, surprise
+from fbi.research import learned
+
+from .test_learning_report_ia674 import (
+    MONDAY,
+    NAMES,
+    UNTIL,
+    account,
+    matches,
+    unexpected_block,
+    verdict,
+)
+from .test_reading_facts_ia675 import MONDAY as FACTS_MONDAY
+from .test_reading_facts_ia675 import UNTIL as FACTS_UNTIL
+from .test_reading_facts_ia675 import many
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "contracts" / "intelligence" / "C-23"
+MADE = UNTIL + timedelta(days=1, hours=7, minutes=15)
+
+
+SIDES = (("Costa Verde", "Puerto Azul"), ("Real Marea", "Atlético Faro"), ("Selva Alta U21", "Río Claro U21"))
+"""Invented, by the number of the match; the last one of under-21s."""
+
+
+def named(n: int) -> dict[str, Any]:
+    """A row of ``MATCHES_SQL``."""
+    home, away = SIDES[n % len(SIDES)]
+    return {"id": n, "kickoff_at": UNTIL - timedelta(days=3), "home_id": 2 * n, "home": home, "is_national": False, "away_id": 2 * n + 1, "away": away, "competition_id": 5,
+            "competition": "Liga del Litoral", "country": "Litoral", "flag_url": None}
+
+
+def served(given: learning.Given) -> c23.LearningReport:
+    content = json.loads(json.dumps(learning.report(given)))
+    row = {"week": given.week, "version": learning.VERSION, "since": given.since, "until": given.until, "made_at": MADE, "content": content}
+    return service.sheet(row, [given.week, given.week - timedelta(days=7)], {m["match"]: named(m["match"]) for m in content["not_expected"]}, moment=MADE + timedelta(minutes=5))
+
+
+def with_conclusions() -> c23.LearningReport:
+    """A study that waits for his yes, a test that ended, an observation, and the eight questions on both sides."""
+    red = [unexpected_block(0.13, ["expulsiones", "bajas"]), unexpected_block(0.18, ["expulsiones", "bajas", "domino"], "BTTS", "No"), unexpected_block(0.2, ["expulsiones", "bajas"], "OU", "Under")]
+    accounts = [*matches(400, 0.52, unexpected=False), *(account(900 + i, surprise=red[i % 3], happened=i % 3 > 0) for i in range(36))]
+    counts = {"waiting": 4, "in_test": 9, "archived": 50, "his_yes": 1}
+    return served(learning.Given(MONDAY, UNTIL, accounts, NAMES, [learned.STUDIES[0], learned.STUDIES[2]], [verdict("exito")], counts=counts))
+
+
+def with_the_facts_of_the_reading() -> c23.LearningReport:
+    """The Monday that has the three thousand matches: which kinds of fact say something the page's figure does not."""
+    accounts = [*many(1000, 0.62, code="chances_total"), *many(1950, 0.49, code="both_scored", start=1000), *many(1500, 0.40, code="goals_seen", start=3000),
+                *many(500, 0.52, code="needs_win", start=5000)]
+    return served(learning.Given(FACTS_MONDAY, FACTS_UNTIL, accounts, NAMES))
+
+
+def nothing_to_conclude() -> c23.LearningReport:
+    return served(learning.Given(MONDAY, UNTIL, matches(60, 0.65, unexpected=None), NAMES))
+
+
+CASES: dict[str, Callable[[], c23.LearningReport]] = {"con_conclusiones": with_conclusions, "sin_conclusiones": nothing_to_conclude, "con_los_hechos_de_la_lectura": with_the_facts_of_the_reading}
+
+
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_each_example_is_what_the_service_makes(case: str) -> None:
+    path, data = EXAMPLES / f"{case}.private.json", CASES[case]().model_dump(mode="json")
+    if os.environ.get("FBI_WRITE_EXAMPLES") == "1":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    assert json.loads(path.read_text(encoding="utf-8")) == data, f"{path.name}: run with FBI_WRITE_EXAMPLES=1"
+
+
+def test_the_words_of_the_contract_are_the_ones_the_report_is_made_of() -> None:
+    assert set(get_args(c23.Rung)) == set(learning.ORDER) == set(get_args(learned.Rung)) and get_args(c23.QuestionKey) == surprise.QUESTIONS and learning.MOST == c23.MOST
+    assert set(get_args(c23.Answer)) == set(get_args(facts.Answer)) == set(learning_say.ANSWERS)
+
+
+def test_the_questions_are_counted_on_both_sides_and_only_where_they_could_be_answered() -> None:
+    row = {q.key: q for q in with_conclusions().questions}
+    assert (row["expulsiones"].unexpected.yes, row["expulsiones"].unexpected.answered, row["expulsiones"].others.yes, row["expulsiones"].others.answered) == (36, 36, 0, 400)
+    assert row["variable"].unexpected.answered == 0, "nobody knows it: it is not a no"
+
+
+def test_the_list_of_the_week_has_every_unexpected_match_and_opens_its_account() -> None:
+    report = with_conclusions()
+    listed = report.unexpected.items
+    assert len(listed) == 36 and [m.pct for m in listed] == sorted(m.pct for m in listed) and {m.pct for m in listed} == {13, 18, 20}, "the least likely first"
+    first = listed[0]
+    assert (first.match.fixture_id, first.match.home.name, first.score.home, first.score.away, first.what.es, first.yes) == (900, "Costa Verde", 1, 2, "gana Puerto Azul", ["expulsiones", "bajas"])
+    assert {m.what.es for m in listed} == {"gana Puerto Azul", "no marcan los dos", "menos de 2,5 goles"} and "Under 2.5 goals".lower() in {m.what.en for m in listed}
+    none = nothing_to_conclude().unexpected
+    assert none.items == [] and none.missing_reason == "sin_datos"
+
+
+def test_the_table_behind_the_conclusions_says_who_kept_its_word() -> None:
+    report = with_conclusions()
+    rows = {r.key: r for r in report.figures.items}
+    assert {r.about for r in rows.values()} <= set(get_args(c23.About)) == set(learning_say.KINDS)
+    away = rows["tramo:BTTS:60-70"]
+    assert (away.name.es, away.matches, away.said_pct, away.happened_pct, away.away) == ("Marcan los dos, o no, entre 60 y 70 %", 436, 65.0, 53.2, True)
+    assert nothing_to_conclude().figures.items[0].away is False
+
+
+def test_a_match_that_is_no_more_is_left_out_of_the_list_and_not_out_of_the_count() -> None:
+    accounts = [account(900 + i, surprise=unexpected_block()) for i in range(3)]
+    content = learning.report(learning.Given(MONDAY, UNTIL, accounts, NAMES))
+    row = {"week": MONDAY, "version": learning.VERSION, "since": UNTIL - timedelta(days=7), "until": UNTIL, "made_at": MADE, "content": content}
+    told = service.sheet(row, [MONDAY], {n: named(n) for n in (900, 902)}, moment=MADE)
+    assert [m.match.fixture_id for m in told.unexpected.items] == [900, 902] and "3 inesperados" in told.head.es
+    assert told.unexpected.items[1].what.es == "gana Río Claro Sub-21" and told.unexpected.items[1].what.en == "Río Claro U21 to win", "the names of their page"
+
+
+def test_the_table_of_the_facts_comes_with_the_monday_that_made_it() -> None:
+    look = with_the_facts_of_the_reading().facts
+    assert look is not None and look.look == 1 and with_conclusions().facts is None
+    assert [(r.key, r.answer, r.said_pct, r.happened_pct) for r in look.rows] == [("goles:both_scored", "no_anade", 50.0, 49.0), ("goles:chances_total", "dice_mas", 50.0, 62.0),
+                                                                                  ("goles:goals_seen", "al_reves", 50.0, 40.0), ("goles:needs_win", "sin_respuesta", 50.0, 52.0)]
+
+
+def test_the_conclusions_come_in_order_with_their_rung() -> None:
+    told = with_conclusions().conclusions.items
+    assert [c.rung for c in told][:3] == ["su_si", "prueba", "publicado"] and {c.rung for c in told[3:]} == {"observacion"} and len(told) <= c23.MOST
+    assert told[0].rung_text.es == "Espera su sí" and told[1].sample.en == "4,153 matches"
+    bare = nothing_to_conclude()
+    assert bare.conclusions.items == [] and bare.conclusions.missing_reason == "sin_datos" and bare.moving is None

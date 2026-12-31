@@ -1,19 +1,19 @@
 {
-  "title": "Verdad de datos",
-  "description": "Lo que la fuente dice hoy frente a lo que guardamos: cada diferencia con los dos valores, qué tan al día está cada dataset y si un modelo puede usarlo.",
-  "breadcrumb": "Verdad de datos",
+  "title": "Auditoría de los datos",
+  "description": "Lo que la fuente dice hoy frente a lo que guardamos: cada diferencia con los dos valores, qué tan al día está cada dato y si un modelo puede usarlo.",
+  "breadcrumb": "Auditoría de los datos",
   "tabs": {
-    "matrix": "Matriz",
+    "matrix": "Comparación",
     "freshness": "Frescura",
     "standings": "Tablas",
-    "gate": "Gate de modelos",
+    "gate": "Datos para los modelos",
     "findings": "Hallazgos",
     "repairs": "Reparaciones",
     "runs": "Auditorías",
     "odds": "Cobertura de cuotas",
     "validation": "Validación",
     "audit_v2": "Auditoría V2",
-    "datasets": "Datasets",
+    "datasets": "Todos los datos",
     "odds_health": "Salud de cuotas"
   },
   "cards": {
@@ -21,18 +21,18 @@
     "lastAuditHint": "#{id} · {requests} peticiones de datos",
     "serious": "Hallazgos críticos y altos",
     "seriousHint": "abiertos en el registro de evidencias · la última auditoría de muestra halló {sample}",
-    "fresh": "Datasets al día",
+    "fresh": "Datos al día",
     "freshHint": "medibles ahora, según su nivel de servicio · {unknown} sin nada que medir",
-    "gate": "Partidos que el baseline de mercado puede valorar",
+    "gate": "Partidos que se pueden valorar con el mercado",
     "gateHint": "{pass} de {total} en las próximas {hours} h"
   },
   "noAudit": "Todavía no se ha hecho ninguna auditoría.",
   "matrix": {
-    "title": "Matriz API frente a BD",
-    "subtitle": "Auditoría #{id}, {date}. API: lo que mostró la fuente; BD: lo que teníamos para el mismo alcance.",
-    "dataset": "Dataset",
-    "api": "API",
-    "db": "BD",
+    "title": "Lo que dice la fuente, frente a lo que guardamos",
+    "subtitle": "Auditoría #{id}, {date}. Para cada dato, lo que mostró la fuente y lo que teníamos guardado de lo mismo.",
+    "dataset": "Dato",
+    "api": "La fuente",
+    "db": "Guardado",
     "difference": "Diferencia",
     "freshness": "Frescura",
     "safe": "¿Seguro para modelos?",
@@ -47,11 +47,11 @@
     "UNAVAILABLE_BY_PROVIDER": "No disponible en la fuente"
   },
   "safe": {
-    "yes": "SÍ",
-    "yes_optional": "SÍ (entrada opcional)",
-    "partial": "PARCIAL",
-    "no": "NO",
-    "na": "n/a — ningún modelo lo lee"
+    "yes": "Sí",
+    "yes_optional": "Sí (no es imprescindible)",
+    "partial": "En parte",
+    "no": "No",
+    "na": "Ningún modelo lo lee"
   },
   "safeReason": {
     "critical": "hallazgos críticos",
@@ -83,7 +83,7 @@
   },
   "kinds": {
     "mismatch": "discrepancia",
-    "missing_in_db": "falta en BD",
+    "missing_in_db": "falta en la base",
     "missing_in_api": "falta en API",
     "not_stored": "no se guarda",
     "stale": "desactualizado",
@@ -104,7 +104,7 @@
     "stored_for_them": "{stored} guardados para ellas",
     "finished_scores": "marcadores de los partidos terminados de esas listas",
     "result_rows": "resultados guardados",
-    "sampled_fixtures": "{n} partidos de muestra (/fixtures?ids=)",
+    "sampled_fixtures": "{n} partidos de muestra",
     "rows_for_them": "las filas guardadas para ellos",
     "table_rows": "{n} filas de tabla en {seasons} temporadas de liga",
     "newest_snapshot_rows": "{stored} filas en nuestras tablas más recientes",
@@ -123,13 +123,13 @@
     "bookmakers_offered": "{n} casas ofrecidas",
     "bookmakers_priced": "{priced} con al menos un precio guardado",
     "finished_fixtures": "partidos terminados",
-    "elo_rows": "features.elo_ratings"
+    "elo_rows": "el Elo de cada equipo, partido a partido"
   },
   "freshness": {
-    "title": "Frescura por dataset",
-    "subtitle": "Medida ahora, contra el nivel de servicio de cada dataset (derivado de la cadencia real de la fuente).",
+    "title": "Qué tan al día está cada dato",
+    "subtitle": "Medido ahora, según cada cuánto lo publica la fuente.",
     "measured": "Medido {ago}",
-    "dataset": "Dataset",
+    "dataset": "Dato",
     "status": "Estado",
     "share": "Reparto",
     "rule": "Regla",
@@ -144,19 +144,19 @@
     },
     "sla": {
       "fixtures": "La lista de partidos de cada temporada actual se leyó en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
-      "results": "Un partido 3 h después del inicio tiene estado final; si lo releímos y la fuente sigue en NS, es su retraso.",
+      "results": "Un partido 3 h después del inicio tiene estado final; si lo volvimos a leer y la fuente sigue diciendo que no ha empezado, el retraso es suyo.",
       "live": "Un partido en juego se leyó en los últimos 3 minutos (seguimiento cada 60 s).",
       "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); preguntada después y sin cambios = retraso de la fuente.",
       "injuries": "Una temporada con partidos en las próximas 48 h leyó su lista en las últimas 6 h (la fuente actualiza cada 4 h).",
       "lineups": "Un partido jugado en los últimos 7 días tiene sus alineaciones.",
       "match_detail": "Un partido jugado en los últimos 7 días tiene eventos y estadísticas leídos después de terminar.",
-      "odds_prematch": "Un partido de las próximas 72 h tiene precio de la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h de la fuente).",
-      "elo": "Cada partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo (cada 6 h); un partido sin marcador guardado no puede tener rating.",
+      "odds_prematch": "Un partido de las próximas 72 h tiene la cuota de la última lectura que le tocaba (a 72, 48, 24, 12, 6 y 3 horas del inicio, según se actualiza la fuente cada 3 h).",
+      "elo": "Cada partido terminado en los últimos 30 días cuenta en el Elo tras el siguiente recálculo (cada 6 h); un partido sin marcador guardado no puede contar.",
       "teams": "La identidad (país, estadio, escudo) se leyó en los últimos 120 días.",
-      "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
+      "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (se repasan todos cada mes).",
       "coaches": "Hay perfil de cada técnico que figuró en una alineación en los últimos 365 días.",
       "coverage": "Las banderas de cobertura de cada temporada actual se leyeron en los últimos 8 días.",
-      "squads": "La nómina de cada equipo de una temporada actual se leyó en los últimos 8 días (ronda semanal de /players/squads)."
+      "squads": "La nómina de cada equipo de una temporada actual se leyó en los últimos 8 días (se repasan todas cada semana)."
     }
   },
   "standings": {
@@ -184,7 +184,7 @@
     }
   },
   "gate": {
-    "title": "MODEL_DATA_GATE",
+    "title": "Qué datos tiene cada modelo",
     "subtitle": "Qué datos necesita cada modelo antes de poder valorar un partido. Próximas {hours} h, {n} partidos.",
     "model": "Modelo",
     "pass": "Pasan",
@@ -196,26 +196,26 @@
     "competition": "Competición",
     "why": "Motivo",
     "models": {
-      "market_baseline": "Baseline de mercado",
+      "market_baseline": "La referencia del mercado",
       "goals_poisson_dc": "Poisson / Dixon-Coles",
-      "elo_ordered_logit": "Elo + logit ordenado",
-      "logit_features_v2": "Logit (features v2)"
+      "elo_ordered_logit": "Elo y regresión ordenada",
+      "logit_features_v2": "Regresión (variables v2)"
     },
     "states": {
-      "ok": "ok",
+      "ok": "bien",
       "missing": "falta",
       "UNAVAILABLE_BY_PROVIDER": "no disponible en la fuente"
     }
   },
   "findings": {
     "title": "Hallazgos de la auditoría #{id}",
-    "dataset": "Dataset",
+    "dataset": "Dato",
     "severity": "Severidad",
     "kind": "Tipo",
     "entity": "Entidad",
     "field": "Campo",
-    "api": "API",
-    "db": "BD",
+    "api": "La fuente",
+    "db": "Guardado",
     "note": "Detalle técnico",
     "all": "Todos",
     "total": "{n} hallazgos",
@@ -354,7 +354,7 @@
       },
       "football_data_co_uk": {
         "cost": "Gratis para particulares; sin bots, scrapers ni IA automatizados para productos comerciales o de entrenamiento",
-        "decision": "Solo backtests históricos (ya importados); sin liga colombiana; consultar al dueño antes de automatizar descargas"
+        "decision": "Solo pruebas con partidos pasados (ya importados); sin liga colombiana; consultar al dueño antes de automatizar descargas"
       },
       "the_odds_api": {
         "cost": "Plan gratuito de 500 créditos/mes con una cuenta a nombre del dueño; de pago desde USD 30/mes",
@@ -400,7 +400,7 @@
       "validated": "Validados, no aprobados",
       "validatedHint": "su competición-temporada no sirve para modelar",
       "quarantined": "En cuarentena",
-      "quarantinedHint": "excluidos de todo modelo y backtest",
+      "quarantinedHint": "fuera de todo modelo y de toda prueba con partidos pasados",
       "ingested": "A la espera de resultado",
       "ingestedHint": "guardados, sin resultado utilizable aún"
     },
@@ -424,12 +424,12 @@
       "no_regulation_score": "Resultado con tiempo extra sin su marcador a los 90 minutos",
       "finished_in_future": "Terminado con el inicio aún por llegar",
       "no_result": "Sin resultado aún",
-      "not_rated": "Sin rating Elo",
+      "not_rated": "No cuenta en el Elo",
       "competition_not_fit": "Competición-temporada no apta para modelar"
     },
     "segments": "Partidos aprobados por segmento",
     "segmentNames": {
-      "top_league": "Ligas top",
+      "top_league": "Grandes ligas",
       "other_league": "Otras ligas",
       "domestic_cup": "Copas nacionales",
       "continental_club": "Clubes continentales",
@@ -439,7 +439,7 @@
       "youth": "Juveniles"
     },
     "competitions": "Puntuación de datos por competición",
-    "competitionsSubtitle": "Porción de partidos terminados con resultado, íntegros, con estadísticas de equipo, alineaciones, precio de mercado y rating Elo.",
+    "competitionsSubtitle": "Parte de los partidos terminados con resultado, íntegros, con estadísticas de equipo, alineaciones, cuota de mercado y Elo.",
     "filters": {
       "class": "Clase",
       "all": "Todas",
@@ -465,7 +465,7 @@
     },
     "none": "—",
     "quarantine": "Partidos en cuarentena",
-    "quarantineSubtitle": "Más recientes primero. No se borra nada: las filas siguen ahí, excluidas del entrenamiento y los backtests.",
+    "quarantineSubtitle": "Más recientes primero. No se borra nada: las filas siguen ahí, fuera del entrenamiento y de las pruebas con partidos pasados.",
     "why": {
       "fewMatches": "{n} terminados (necesita {need})",
       "results": "resultados {v} (necesita {need})",
@@ -483,12 +483,12 @@
       "low": "Abiertas bajas"
     },
     "runs": {
-      "title": "Últimas corridas por auditoría",
+      "title": "La última vuelta de cada auditoría",
       "subtitle": "Cada respuesta nueva se guarda aparte: no cambia nada de lo que ya teníamos.",
       "kind": "Auditoría",
       "when": "Cuándo",
       "status": "Estado",
-      "requests": "Requests",
+      "requests": "Peticiones",
       "verdicts": "Veredictos"
     },
     "kinds": {
@@ -500,12 +500,12 @@
       "identity": "Identidad",
       "fields": "Campos perdidos",
       "team_history": "Historial de equipos",
-      "golden": "Dataset dorado",
-      "baseline": "Línea base",
+      "golden": "Casos de referencia",
+      "baseline": "Referencia",
       "external": "Fuentes externas"
     },
     "ledger": {
-      "title": "Registro de evidencia (E-XXX)",
+      "title": "Registro de la evidencia",
       "subtitle": "Cada discrepancia establecida: quién está mal, por qué, cómo se arregla. Una entrada no se borra: se marca.",
       "area": "Área",
       "status": "Estado",
@@ -552,10 +552,10 @@
     }
   },
   "register": {
-    "title": "Los 14 datasets",
+    "title": "Los 14 datos",
     "subtitle": "Clase, si un modelo puede usarlo y la evidencia. Versión de datos para modelos: {version} ({status}). Medido {when}.",
-    "empty": "No hay datasets que medir.",
-    "dataset": "Dataset",
+    "empty": "No hay datos que medir.",
+    "dataset": "Dato",
     "class": "Clase",
     "model": "Modelos",
     "endpoint": "Dato pedido",
@@ -568,7 +568,7 @@
     "written": "escritura",
     "gap": "la fuente no tiene {share}",
     "badRuns": "{n} ejecuciones fallidas o parciales",
-    "legend": "FRESH: al día. STALE: la fuente tiene datos más nuevos y pedirlos era nuestro trabajo. INCOMPLETE: un 5 % o más nunca se leyó. INVALID: hay un hallazgo crítico o alto abierto atribuible a PrediGol. UNKNOWN: nada que medir ahora. Lo que la fuente no tiene no cuenta contra nosotros. Un modelo solo puede usar un dataset FRESH dentro de una versión de datos MODEL_READY.",
+    "legend": "Al día: lo último que hay. Desactualizado: la fuente tiene datos más nuevos y pedirlos era nuestro trabajo. Incompleto: un 5 % o más nunca se leyó. Inválido: hay un hallazgo crítico o alto abierto por culpa nuestra. Sin medir: nada que medir ahora. Lo que la fuente no tiene no cuenta contra nosotros. Un modelo solo puede usar un dato al día, dentro de una versión de los datos apta para modelos.",
     "classes": {
       "FRESH": "al día",
       "STALE": "desactualizado",
@@ -584,18 +584,18 @@
   },
   "sla": {
     "fixtures": "El calendario de cada temporada en curso, leído en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
-    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y la fuente sigue diciendo NS, el retraso es suyo.",
+    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y la fuente sigue diciendo que no ha empezado, el retraso es suyo.",
     "live": "Un partido en juego leído en los últimos 3 minutos (seguimiento cada 60 s).",
     "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); pedida después y sin cambios = retraso de la fuente.",
     "injuries": "Una temporada que juega en las próximas 48 h tiene su lista leída en las últimas 6 h (la fuente actualiza cada 4 h).",
     "lineups": "Un partido jugado en los últimos 7 días tiene sus alineaciones.",
     "match_detail": "Un partido jugado en los últimos 7 días tiene sus eventos y estadísticas leídos después de terminar.",
-    "odds_prematch": "Un partido de las próximas 72 h tiene precio en la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h de la fuente).",
-    "elo": "Todo partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo de 6 h; un partido sin marcador guardado no se puede valorar.",
+    "odds_prematch": "Un partido de las próximas 72 h tiene cuota en la última lectura que le tocaba (a 72, 48, 24, 12, 6 y 3 horas del inicio, según se actualiza la fuente cada 3 h).",
+    "elo": "Todo partido terminado en los últimos 30 días cuenta en el Elo tras el siguiente recálculo de 6 h; un partido sin marcador guardado no se puede valorar.",
     "teams": "Identidad (país, estadio, escudo) leída en los últimos 120 días.",
-    "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
-    "squads": "Cada equipo de una temporada en curso tiene su nómina leída en los últimos 8 días (ronda semanal de /players/squads).",
-    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad; /coachs semanal por equipo seguido) para cada técnico que apareció en una alineación en los últimos 365 días.",
+    "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (se repasan todos cada mes).",
+    "squads": "Cada equipo de una temporada en curso tiene su nómina leída en los últimos 8 días (se repasan todas cada semana).",
+    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad) para cada técnico que apareció en una alineación en los últimos 365 días.",
     "coverage": "Las marcas de cobertura de la fuente para cada temporada en curso, leídas en los últimos 8 días."
   },
   "oddsHealth": {
@@ -611,7 +611,7 @@
       "book": "Libro vigente",
       "bookValue": "{rows} filas",
       "bookHint": "{mb} MB. Se rehace cada 10 min.",
-      "quotes": "odds_quotes frente a su freno",
+      "quotes": "La tabla de cuotas, frente a su tope",
       "quotesHint": "Deja de crecer al llegar a su tope."
     },
     "horizon": {
@@ -635,9 +635,9 @@
     "staleSome_one": "{count} partido",
     "staleSome_other": "{count} partidos",
     "partitions": {
-      "title": "Particiones DEFAULT",
-      "none": "Ninguna fila en las particiones DEFAULT de las series de cuotas.",
-      "some": "{rows} filas en las particiones DEFAULT: falta una partición y hay que crearla."
+      "title": "Cuotas guardadas fuera de su mes",
+      "none": "Ninguna: cada cuota está en el mes que le toca.",
+      "some": "{rows} filas fuera de su mes: falta un mes en la base y hay que crearlo."
     },
     "age": {
       "minutes": "{n} min",

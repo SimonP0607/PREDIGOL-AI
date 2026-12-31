@@ -34,6 +34,17 @@ def test_the_owner_decides_what_changes_what_the_system_does() -> None:
             cs.check(a, b, by="system")
 
 
+def test_the_rule_the_owner_approved_puts_away_or_sends_to_its_test_what_waits_and_nothing_else() -> None:
+    for a in cs.STATES:
+        for b in cs.allowed(a):
+            if (a, b) in cs.RULE_MAY:
+                assert cs.check(a, b, by="rule").who == "rule"
+            else:
+                with pytest.raises(cs.TransitionRefusedError, match="regla"):
+                    cs.check(a, b, by="rule")
+    assert not {b for _, b in cs.RULE_MAY} & {"PROMOTED", "REJECTED"}
+
+
 def test_the_system_moves_an_accepted_experiment_through_its_stages_but_never_promotes() -> None:
     for a, b in (("ACCEPTED", "RUNNING"), ("RUNNING", "SHADOW"), ("RUNNING", "DONE"), ("SHADOW", "DONE")):
         assert cs.check(a, b, by="system").who == "system"

@@ -387,6 +387,7 @@ def test_the_overview_reports_real_counts_and_withholds_what_does_not_exist(clie
 def test_quality_explains_every_null_it_reports(client: TestClient) -> None:
     body = get(client, "/api/v1/admin/health/quality")
     snap, why = body["data"]["snapshot"], body["data"]["explanations"]
+    assert len(body["data"]["notes_es"]) == len(snap["notes"]) and all(body["data"]["notes_es"]), "each note in Spanish too (IA-689)"
     for field in ("fixture_odds_coverage", "bookmaker_coverage", "market_coverage", "window_coverage_24h"):
         if snap[field] is None:
             assert field in why, f"{field} is null with no explanation for the tooltip"

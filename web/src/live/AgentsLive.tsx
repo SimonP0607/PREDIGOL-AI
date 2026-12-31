@@ -25,7 +25,7 @@ import type {
   SliceStat,
 } from "@/lib/api/v1/types_ai_agents";
 import { Block, Fact, Framed, Note, Notice, Stat, StatGrid } from "./AiBits";
-import { bogotaDateTime, dayShort, usd } from "./aiModel";
+import { agentName, bogotaDateTime, dayShort, familyName, modeWord, usd } from "./aiModel";
 import { durationMs } from "./format";
 import {
   AUDIT_TONE,
@@ -48,6 +48,7 @@ import {
   syncState,
   taskLine,
 } from "./agentsModel";
+import { plainWords } from "./intelText";
 
 /** What the owner should look at, most serious first - or, honestly, that there is nothing. */
 function AttentionLine({ o }: { o: AgentsOverview }) {
@@ -90,7 +91,8 @@ function PlanCell({ a }: { a: AgentView }) {
   }
   if (a.status === "planned") {
     if (a.phase !== null) lines.push(t("ai.agents.registry.phase", { n: a.phase }));
-    if (a.replaces !== null) lines.push(t("ai.agents.registry.replaces", { what: a.replaces }));
+    if (a.replaces !== null)
+      lines.push(t("ai.agents.registry.replaces", { what: agentName(a.replaces) }));
   }
   if (a.status === "postponed" && a.gate !== null) lines.push(a.gate);
   if (lines.length === 0) return <span className="text-muted-foreground">{DASH}</span>;
@@ -108,8 +110,10 @@ function RegistryRow({ a }: { a: AgentView }) {
   return (
     <TRow>
       <TD className="max-w-[22rem]">
-        <div className="font-medium">{a.agent}</div>
-        <div className="mt-0.5 text-xs text-muted-foreground">{a.purpose}</div>
+        <div className="font-medium">{agentName(a.agent)}</div>
+        <div className="mt-0.5 text-xs text-muted-foreground">
+          {translateOr(`ai.agents.registry.purpose.${a.agent}`, a.purpose)}
+        </div>
       </TD>
       <TD>
         <StatusBadge tone={STATUS_TONE[a.status]} dot={false}>
@@ -206,7 +210,7 @@ function EngineRow({ f }: { f: FamilyEngine }) {
   const { name, understood } = promotionLine(f);
   return (
     <TRow>
-      <TD className="font-medium">{f.family}</TD>
+      <TD className="font-medium">{familyName(f.family)}</TD>
       <TD>
         <StatusBadge tone={ENGINE_TONE[f.engine]} dot={false}>
           {t(`ai.agents.engines.engineName.${f.engine}`)}
@@ -235,7 +239,7 @@ function DecisionRow({ d }: { d: PromotionRow }) {
   return (
     <TRow>
       <TD className="whitespace-nowrap text-xs">{bogotaDateTime(d.at)}</TD>
-      <TD className="font-medium">{d.family ?? DASH}</TD>
+      <TD className="font-medium">{d.family ? familyName(d.family) : DASH}</TD>
       <TD className="numeric text-xs">{d.promotion ?? DASH}</TD>
       <TD className="numeric whitespace-nowrap text-xs">{decisionChange(d)}</TD>
       <TD>
@@ -244,7 +248,7 @@ function DecisionRow({ d }: { d: PromotionRow }) {
         </StatusBadge>
       </TD>
       <TD className="numeric text-xs">{d.gate_version}</TD>
-      <TD className="max-w-[24rem] break-words text-xs">{d.reason}</TD>
+      <TD className="max-w-[24rem] break-words text-xs">{plainWords(d.reason)}</TD>
     </TRow>
   );
 }
@@ -312,7 +316,7 @@ function SliceRow({ s }: { s: SliceStat }) {
   const share = capShare(s);
   return (
     <TRow>
-      <TD className="font-medium">{s.name}</TD>
+      <TD className="font-medium">{translateOr(`ai.agents.slice.${s.name}`, s.name)}</TD>
       <TD align="right">{localInt(s.states)}</TD>
       <TD align="right">{localInt(s.tokens_p50)}</TD>
       <TD align="right">{localInt(s.tokens_p95)}</TD>
@@ -404,7 +408,7 @@ function PackagePanel({ p, settings }: { p: PackageStats; settings: AgentsSettin
         <Stat
           label={t("ai.agents.package.stat.job")}
           value={switchedOff ? t("ai.agents.package.job.off") : t("ai.agents.package.job.on")}
-          hint={t("ai.agents.package.job.mode", { mode: settings.mode })}
+          hint={t("ai.agents.package.job.mode", { mode: modeWord(settings.mode) })}
           tone={switchedOff ? "warning" : "positive"}
         />
       </StatGrid>
@@ -545,7 +549,6 @@ function AuditRow({ r }: { r: AuditRule }) {
     <TRow>
       <TD>
         <div className="font-medium">{translateOr(`ai.agents.audit.rule.${r.rule}`, r.rule)}</div>
-        <div className="numeric text-caption text-muted-foreground">{r.rule}</div>
       </TD>
       <TD>
         <StatusBadge tone={AUDIT_TONE[verdict]} dot={false}>

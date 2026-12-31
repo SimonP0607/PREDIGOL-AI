@@ -121,7 +121,7 @@ SELECT DISTINCT ON (rule) day, rule, version, n_checked, n_violations
  ORDER BY rule, checked_at DESC, id DESC
 """
 """The newest row of each rule of the last night audited. The versions of a night write at the same moment, one after the other (``fbi.intel.cycle``): of a rule
-that a later version says again (IA-662: ``leak-audit-v11``), the last one written."""
+that a later version says again (IA-662: ``leak-audit-v11``; IA-686: ``leak-audit-v12``), the last one written."""
 REVISION_SQL: Final = """
 SELECT CASE WHEN to_regclass('public.alembic_version') IS NULL THEN NULL
             ELSE (SELECT string_agg(version_num, ',' ORDER BY version_num) FROM public.alembic_version) END AS revision

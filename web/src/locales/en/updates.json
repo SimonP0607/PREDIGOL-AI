@@ -1,5 +1,21 @@
 {
   "items": {
+    "roundRecap": {
+      "title": "How the round ended",
+      "body": "On each league’s page, “Overview” tells its last round: what we said and what happened in each match, the eleven with the best ratings, and who went up and who went down in the table."
+    },
+    "glance": {
+      "title": "The analysis of a match, at a glance",
+      "body": "Before a match, “Analysis” opens with what matters most, drawn: who wins, where they are in the table, their last matches, the chances they create and how they arrive. The full analysis is still there, in parts: open only the one you want to read."
+    },
+    "dayMatch": {
+      "title": "Home starts with a match",
+      "body": "On days without picks, the first thing you see is a match: what each team plays for, PrediGol's forecast and how often one like it comes true. If you follow a team, it is theirs. Under it, why there are no picks."
+    },
+    "forecasts": {
+      "title": "In Picks, the likeliest result of each match",
+      "body": "Now there is something to look at every day: the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. On days with picks, the picks come first."
+    },
     "ask": {
       "title": "Ask in your own words",
       "body": "In Help and in the magnifier at the top you can now write the way you talk: “I paid and I am not active”, “what time do the picks come out”. The magnifier also finds every page of PrediGol."
@@ -266,6 +282,7 @@
     "serves": "See what helps them",
     "myPicks": "Go to My picks",
     "matches": "See the matches",
+    "forecasts": "Go to Picks",
     "picks": "See the picks",
     "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",

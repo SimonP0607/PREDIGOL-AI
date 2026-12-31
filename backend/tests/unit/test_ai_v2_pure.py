@@ -12,7 +12,6 @@ from fbi.ai.brief import BriefOut, escalation, lenient, line_text, rules_brief, 
 from fbi.ai.collectors import query_for
 from fbi.ai.cycle import needs_llm, watch_candidate
 from fbi.ai.learning import notes_for
-from fbi.ai.patterns import loss_classes
 from fbi.ai.pick_postmortem import Facts, answers, classify, verdict_of, win_quality
 from fbi.ai.prompts import REVIEW_VERSION
 from fbi.ai.review import Candidate
@@ -211,19 +210,6 @@ def test_the_days_notes_count_and_cite_their_post_mortems() -> None:
     assert notes["rejected"].evidence == {"postmortems": [3, 4], "would_have_won": 1, "rejected_correctly": 1}
     assert "market" in notes and "model" in notes
     assert notes_for([], [], []) == []
-
-
-def test_a_class_of_losses_becomes_a_hypothesis_only_with_a_sample() -> None:
-    def ev(i: int, cls: str) -> dict[str, Any]:
-        return {"id": i, "kind": "pick_postmortem", "result": cls, "evidence": {}, "created_at": AT}
-    few = [ev(i, "MARKET_ERROR") for i in range(10)]
-    assert loss_classes(few) == [], "ten losses are not a sample"
-    many = [ev(i, "MARKET_ERROR") for i in range(12)] + [ev(100 + i, "MODEL_ERROR") for i in range(4)] + \
-        [ev(200 + i, "NORMAL_VARIANCE") for i in range(10)] + [ev(300 + i, "CONTEXT_ERROR") for i in range(4)]
-    found = loss_classes(many)
-    assert [f.key for f in found] == ["pattern:loss:MARKET_ERROR"], "12 of 20 classified losses"
-    assert found[0].target == "pick_engine" and found[0].evidence["n_matches"] == 20
-    assert "investigation_cost" in found[0].evidence and "impact" in found[0].evidence
 
 
 def test_nothing_here_moves_a_probability() -> None:

@@ -47,3 +47,15 @@ Una línea guardada solo se vuelve a escribir cuando se mueve medio punto. Por e
 - La lista del proveedor dice el 55 % de los minutos que de verdad van a faltar.
 - En tarjetas, amarillas y faltas saber quién falta no mejora la cifra: no se usa.
 - Los goles y el resultado no lo saben todavía. Medido en 3.018 partidos, con la alineación oficial mejora la del local (+3,3 milésimas, error 1,2) y la del visitante (+2,3, error 1,2). Se mide otra vez el 12-ene, con más partidos.
+
+## 6. Un hombre con dos números: medido, y no se aplica aquí (IA-680, 31-dic-2026)
+
+Quien juega con un número en la alineación oficial y tiene otro en sus cifras cuenta aquí como si faltara. Se probó a contarlo una sola vez, como en lo demás de la página, en los partidos que tenían a uno: primero en los de noviembre y diciembre y después, con la regla para decidir ya escrita, en los de octubre, que nadie había mirado.
+
+| Mejora (milésimas) | Noviembre y diciembre (210 partidos) | Octubre (130) | Todos (340) |
+|---|---|---|---|
+| Tiros | −3,1 ± 1,6 | −2,0 ± 1,6 | −2,6 ± 1,2 |
+| Tiros al arco | −3,6 ± 1,6 | −0,5 ± 1,5 | −2,4 ± 1,1 |
+| Córners | −0,2 ± 0,9 | −0,2 ± 1,1 | −0,2 ± 0,7 |
+
+No acierta más en ninguna de las dos muestras, así que la cifra no cambia: sigue mirando el número. En la probabilidad de cada titular sí acierta más, y ahí se aplica (`IA_584_LO_QUE_HACE_CADA_TITULAR.md`).

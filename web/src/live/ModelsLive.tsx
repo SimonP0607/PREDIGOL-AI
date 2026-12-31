@@ -4,7 +4,7 @@
  * betting performance are separate panels, and the betting one is labelled
  * hypothetical because it is a backtest simulation, not a record of bets.
  */
-import { t } from "./texts/research";
+import { t, translateOr } from "./texts/research";
 import { useMemo, useState } from "react";
 import { CalibrationChart, LinesChart } from "@/components/analytics/Charts";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -34,10 +34,11 @@ import type {
 } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
 import { dec, shortHash, utcDate, utcDateTime } from "./format";
-import { baselineLabel, seasonLabel } from "./labels";
+import { baselineLabel, devigLabel, seasonLabel } from "./labels";
 import { Fact } from "./shared";
 import { ResearchV2Panel } from "./ResearchV2Panel";
 import { localDecimalText, localFixed, localPct } from "@/lib/i18n/format";
+import { marketShort } from "@/product/shared/markets";
 
 /** Display name of a model; Poisson and Dixon-Coles are proper names in both languages. */
 function modelLabel(name: string): string {
@@ -180,7 +181,7 @@ export function ModelsLive() {
                         {t("research.models.baseline.consensusLine", {
                           count: b.fixtures_with_consensus,
                           n: int(b.fixtures_with_consensus),
-                          methods: b.methods.join(", "),
+                          methods: b.methods.map(devigLabel).join(", "),
                           when: utcDateTime(b.last_as_of),
                         })}
                       </span>
@@ -271,16 +272,16 @@ function BaselineTable({ rows }: { rows: BaselineScore[] }) {
           <MetricLabel term="sampleSize">{t("research.common.sample")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="logLoss">Log loss</MetricLabel>
+          <MetricLabel term="logLoss">{t("admin.metric.logLoss")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="brier">Brier</MetricLabel>
+          <MetricLabel term="brier">{t("admin.metric.brier")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="calibrationError">ECE</MetricLabel>
+          <MetricLabel term="calibrationError">{t("admin.metric.ece")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="overround">Overround</MetricLabel>
+          <MetricLabel term="overround">{t("admin.metric.overround")}</MetricLabel>
         </TH>
       </THead>
       <tbody>
@@ -297,9 +298,9 @@ function BaselineTable({ rows }: { rows: BaselineScore[] }) {
             <TD className="text-xs text-muted-foreground">
               {b.market_key === "OU"
                 ? t("research.models.overUnder", { line: Number(b.line) })
-                : b.market_key}
+                : marketShort(b.market_key)}
             </TD>
-            <TD className="text-xs text-muted-foreground">{b.source}</TD>
+            <TD className="text-xs text-muted-foreground">{t("admin.labels.historicalPrices")}</TD>
             <TD align="right">
               <Numeric>{int(b.n_samples)}</Numeric>
             </TD>
@@ -344,13 +345,13 @@ function Leaderboard({
           <MetricLabel term="sampleSize">{t("research.common.sample")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="logLoss">Log loss</MetricLabel>
+          <MetricLabel term="logLoss">{t("admin.metric.logLoss")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="brier">Brier</MetricLabel>
+          <MetricLabel term="brier">{t("admin.metric.brier")}</MetricLabel>
         </TH>
         <TH align="right">
-          <MetricLabel term="calibrationError">ECE</MetricLabel>
+          <MetricLabel term="calibrationError">{t("admin.metric.ece")}</MetricLabel>
         </TH>
         <TH align="right">
           <MetricLabel term="vsMarket">{t("research.models.leaderboard.vsMarket")}</MetricLabel>
@@ -386,7 +387,7 @@ function Leaderboard({
             <TD>
               <StatusBadge tone="brand">{t("research.models.leaderboard.baseline")}</StatusBadge>
             </TD>
-            <TD className="text-xs text-muted-foreground">{primary.source}</TD>
+            <TD className="text-xs text-muted-foreground">{t("admin.labels.historicalPrices")}</TD>
           </TRow>
         ) : null}
         {models.map((m) => {
@@ -397,7 +398,8 @@ function Leaderboard({
               <TD>
                 <div className="text-sm">{modelLabel(m.name)}</div>
                 <div className="text-caption text-subtle-foreground">
-                  {m.family} · {m.status}
+                  {translateOr(`research.models.family.${m.family}`, m.family)} ·{" "}
+                  {translateOr(`research.models.statusName.${m.status}`, m.status)}
                 </div>
               </TD>
               <TD align="right">
@@ -656,9 +658,9 @@ function ComparisonRows({ rows }: { rows: MarketComparison[] }) {
         <TH align="right">{t("research.common.model")}</TH>
         <TH align="right">{t("research.common.market")}</TH>
         <TH align="right">
-          <MetricLabel term="vsMarket">Δ log loss [95%]</MetricLabel>
+          <MetricLabel term="vsMarket">{t("research.models.comparison.errorDiff")}</MetricLabel>
         </TH>
-        <TH align="right">Δ Brier</TH>
+        <TH align="right">{t("research.models.comparison.brierDiff")}</TH>
         <TH>{t("research.common.verdict")}</TH>
       </THead>
       <tbody>
@@ -728,9 +730,9 @@ function MarketsView({ model }: { model: ModelVersionSummary }) {
         {bt.btts ? (
           <div className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-4">
             <KeyValue label={t("research.common.fixtures")} value={int(bt.btts.n)} />
-            <KeyValue label="Log loss" value={localFixed(bt.btts.log_loss, 4)} />
-            <KeyValue label="Brier" value={localFixed(bt.btts.brier, 4)} />
-            <KeyValue label="ECE" value={localFixed(bt.btts.ece, 4)} />
+            <KeyValue label={t("admin.metric.logLoss")} value={localFixed(bt.btts.log_loss, 4)} />
+            <KeyValue label={t("admin.metric.brier")} value={localFixed(bt.btts.brier, 4)} />
+            <KeyValue label={t("admin.metric.ece")} value={localFixed(bt.btts.ece, 4)} />
           </div>
         ) : null}
         <p className="mt-2 text-caption text-muted-foreground">
@@ -876,7 +878,7 @@ function BettingTable({ models }: { models: ModelVersionSummary[] }) {
           <TH align="right">{t("research.models.betting.bets")}</TH>
           <TH align="right">{t("research.models.betting.profit")}</TH>
           <TH align="right">
-            <MetricLabel term="roi">ROI</MetricLabel>
+            <MetricLabel term="roi">{t("admin.metric.roi")}</MetricLabel>
           </TH>
           <TH align="right">{t("research.models.betting.interval")}</TH>
           <TH align="right">

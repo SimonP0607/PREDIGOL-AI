@@ -51,12 +51,12 @@ def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
     assert set(answer.as_json()) == {"status", "league_id", "season", "version", "file", "sha256", "gaps", "reader"}
 
 
-IN_SHADOW = {714, 887, 589, 421, 497, 960, 629}
+IN_SHADOW = {714, 887, 421, 497, 960}
 """IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the official one (a sanction not read, a tie-break order
 during the season not written, a table not compared). IA-492 made the fourteen of that day active; what is left is Egypt's second division,
-whose regulation was read in a scanned copy. IA-610 (27-dic-2026): and one of the first batch of the prediction markets, with what it waits for. IA-644
-(30-dic-2026): 23 of the 24 of the second batch are active, their rounds compared with the provider's calendar and their tables with its own; the Campeonato Mineiro waits for
-the provider to have its season of 2027. And Aruba's first phase, the Japan Football League and the qualifiers of the European Championship."""
+whose regulation was read in a scanned copy. IA-610 (27-dic-2026) left one of the first batch of the prediction markets, Taiwan's, active since IA-677. IA-644
+(30-dic-2026): 23 of the 24 of the second batch are active, their rounds compared with the provider's calendar and their tables with its own; the Campeonato Mineiro, since
+the provider has its season of 2027 (IA-677, 31-dic-2026). And Aruba's first phase, the Japan Football League and the qualifiers of the European Championship."""
 
 
 def test_the_scenarios_and_the_profiles_read_them_and_the_shadow_versions_are_known() -> None:

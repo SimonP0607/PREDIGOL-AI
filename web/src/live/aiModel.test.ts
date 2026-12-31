@@ -248,7 +248,7 @@ describe("V2: labels of loss classes, verdicts, reasons, passes and questions", 
     setLocale("es");
     expect(reasonLabel("model_market_gap")).toBe("Brecha modelo-mercado");
     expect(reasonLabel("contradiction")).toBe("Fuentes contradictorias");
-    expect(passLabel("first")).toBe("Primera (00:05)");
+    expect(passLabel("first")).toBe("Primera (12:05 a. m.)");
     expect(passLabel("pre")).toBe("Previa");
     expect(passLabel("final")).toBe("Final");
   });
@@ -648,7 +648,7 @@ describe("the engines of a review (plan IA, phase 3)", () => {
 
   test("every engine has its name in both languages, and a shadow engine says so in it", () => {
     for (const [locale, marker] of [
-      ["es", "(sombra)"],
+      ["es", "(en prueba)"],
       ["en", "(shadow)"],
     ] as const) {
       const names = REVIEW_ENGINES.map((e) => {
@@ -664,9 +664,9 @@ describe("the engines of a review (plan IA, phase 3)", () => {
   test("the names of the three shadow engines", () => {
     setLocale("es");
     expect(SHADOW.map(engineLabel)).toEqual([
-      "Multiagente (sombra)",
-      "Multiagente + Council rápido (sombra)",
-      "Council solo (sombra)",
+      "Varios agentes (en prueba)",
+      "Varios agentes y segunda opinión rápida (en prueba)",
+      "Solo la segunda opinión (en prueba)",
     ]);
     expect(PRODUCTION.map(engineLabel)).toEqual(["Reglas", "Modelo de lenguaje", "Combinada"]);
     setLocale("en");

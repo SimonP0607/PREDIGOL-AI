@@ -103,7 +103,7 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
       ["today", "home-today", "home-upcoming"],
       ["results", "home-results"],
     ],
-    { coveredBy: "general", version: 2 },
+    { coveredBy: "general", version: 3 },
   ),
   matches: built(
     "matches",
@@ -136,11 +136,12 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     "/picks",
     "picks",
     [
-      // the day's picks, or why there are none; the filters come with a list long enough to need them (UX-510)
+      // every day has forecasts (UX-617); over them the day's picks, or why there are none; and the filters, with a list long enough to need them (UX-510)
+      ["forecasts", "picks-forecasts"],
       ["list", "picks-day"],
       ["filters", "picks-filters"],
     ],
-    { version: 2 },
+    { version: 3 },
   ),
   parlays: built(
     "parlays",

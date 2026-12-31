@@ -36,9 +36,25 @@ Ritmos de los 14 días anteriores a la firma:
 - **EXP-E11.** En las dos primeras semanas de diciembre hubo 40 pronósticos así, unos 3 al día. La muestra estará en unas ocho semanas. **La probabilidad publicada no se alejó del mercado más de 0,25 en ninguno de los 1.425 partidos**: la calibración ya contrae. Si el experimento termina en abandono, la respuesta será que lo que pide la hipótesis ya se hace.
 - **Ocho hipótesis aceptadas en octubre y noviembre siguen sin experimento:** 1, 2, 3, 4, 5, 19, 20 y 160. Algunas pueden estar respondidas por trabajo ya hecho; por ejemplo, la 2 por el consenso de cierre. Este PR no las toca: van al próximo triaje.
 
+## Las tres cuentas (IA-688, 31-dic-2026)
+
+**Estado: escritas y probadas con partidos inventados, cuya respuesta se conoce. No se ha mirado ningún resultado.** Sin ellas, una prueba con su muestra completa se quedaba esperando. El 30 de diciembre la de las ausencias llevaba 621 partidos de 1.500: los completa hacia mediados de enero.
+
+El protocolo de cada una es el que se firmó el 16 de diciembre, con la misma huella. Esto es lo que dejaba por decir, fijado hoy, antes de calcular nada:
+
+| Prueba | Qué se fija hoy |
+| --- | --- |
+| **EXP-E10 · ausencias no avisadas** | **Falta** quien no está en la lista oficial de su equipo, ni en el once ni en la banca, que es lo que llamó «ausencia no avisada» el estudio del que salió la hipótesis. Solo se pregunta a una lista vista antes del saque y completa (18 hombres o más). Quien está en ella con otro número no falta. **Avisada:** su baja o su duda estaba guardada antes de ver la lista, del proveedor o de la prensa. **La cifra que se corrige** es la del modelo de la página, antes de calibrar. Las dos versiones, con la variable y sin ella, se ajustan igual y con los mismos partidos anteriores a la firma |
+| **EXP-E9 · señales de la revisión** | **Tiene la señal** la selección a la que se la dio en contra la última revisión por reglas antes del saque. Un día en que todas la tienen no hay con quién compararla, y no cuenta |
+| **EXP-E11 · Menos de y Ambos No** | Se mide con el resultado de los 90 minutos. Una línea en la que los goles caen justos no cuenta |
+
+- **Se mira una vez.** Los tres protocolos dicen que la espera no se alarga: con la muestra completa, «no alcanza para decidir» también es una respuesta, y la prueba no se repite hasta que salga lo que uno quiere. Antes de tener la muestra completa no se calcula nada.
+- **Lo demás se cuenta aparte y nunca decide:** cuánto habría dado una unidad por selección, lo mismo con el precio de las casas en lugar del modelo, y si la variable acerca el modelo al cierre.
+- **EXP-E2 (bajas clave en la alineación oficial) reconoce ya a quien tiene dos números.** Contaba como baja a quien era titular con el otro. El 30 de diciembre llevaba 406 casos de 500 y los completa en la primera semana de enero: se corrige antes de que se mire.
+
 ## Qué no hace
 
-- **No calcula ningún resultado.** Los contadores cuentan días, partidos y pronósticos. Los corredores llegarán en su propio cambio, antes de que se alcance cada muestra, y sin ellos el lanzador nunca arranca un experimento.
+- **No da una respuesta antes de tiempo.** Los contadores cuentan días, partidos y pronósticos; el lanzador del servidor mira cada día si alguna muestra está completa.
 - **No cambia ninguna regla, ningún modelo ni ningún pick.** Un éxito solo propone; la decisión es del dueño.
 - **No cambia los ocho protocolos del plan.** Sus huellas siguen iguales y cuentan desde su propia firma (26-nov).
 
@@ -53,6 +69,7 @@ Ritmos de los 14 días anteriores a la firma:
   - un veredicto anterior a la firma se rechaza.
 - **De integración (`test_exp_triage_ia399.py`):**
   - con una base vacía, cada contador da 0 y ninguno toca;
+  - cada corredor lee lo que dice su protocolo: quién faltaba y qué se había dicho, el último pronóstico antes del saque, las señales de la última revisión (IA-688);
   - cada contador cuenta solo lo que nombra su protocolo, con seis casos de exclusión en EXP-E9, cuatro en EXP-E10 y siete en EXP-E11;
   - el monitor deja de contar una hipótesis cubierta y sigue contando una que no lo está.
 - **Pruebas existentes:** las que usaban «EXP-E9» como ejemplo de experimento sin protocolo pasan a usar «EXP-E12».

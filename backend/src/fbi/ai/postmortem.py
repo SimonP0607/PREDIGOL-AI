@@ -16,8 +16,7 @@ For every finished match the AI reviewed (rule ``pm-v1``):
 
 Each of these becomes memory events (``ai.memory_events``); the narrative, when a model is configured and
 the budget allows, is a short summary for the owner. Losses are studied as much as wins, but a single
-match never proposes a change: patterns over many matches do (``fbi.ai.patterns``), and only as
-hypotheses.
+match never proposes a change.
 """
 
 from __future__ import annotations

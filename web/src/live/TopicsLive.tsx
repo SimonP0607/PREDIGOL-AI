@@ -29,7 +29,7 @@ import type {
   TopicRow,
 } from "@/lib/api/v1/types_ai_research";
 import { Block, Fact, Framed, Note, Notice, Stat, StatGrid } from "./AiBits";
-import { bogotaDateTime, dayShort, usd } from "./aiModel";
+import { bogotaDateTime, callStatus, dayShort, usd } from "./aiModel";
 import { orderedCounts } from "./agentsModel";
 import {
   CLAIM_STATUSES,
@@ -105,7 +105,9 @@ function GateRowLine({ r }: { r: ResearchGateRow }) {
           {r.passed ? t("ai.topics.switch.history.passed") : t("ai.topics.switch.history.failed")}
         </StatusBadge>
       </TD>
-      <TD className="text-xs">{r.decided_by}</TD>
+      <TD className="text-xs">
+        {translateOr(`ai.agents.decisions.by.${r.decided_by}`, r.decided_by)}
+      </TD>
       <TD className="numeric text-xs">{r.code_version ?? DASH}</TD>
       <TD className="numeric text-caption text-muted-foreground">{r.evidence_hash.slice(0, 12)}</TD>
     </TRow>
@@ -127,10 +129,13 @@ function SwitchPanel({ s }: { s: ResearchSwitch }) {
       bodyClassName="space-y-4 p-4"
     >
       <StatGrid testId="topics-switch">
-        <Stat label={t("ai.topics.switch.asked")} value={s.asked} />
+        <Stat
+          label={t("ai.topics.switch.asked")}
+          value={translateOr(`ai.topics.switch.word.${s.asked}`, s.asked)}
+        />
         <Stat
           label={t("ai.topics.switch.mode")}
-          value={s.mode}
+          value={translateOr(`ai.topics.switch.word.${s.mode}`, s.mode)}
           tone={state === "held" ? "warning" : s.mode === "on" ? "positive" : "default"}
         />
         <Stat
@@ -200,7 +205,9 @@ function CheckRow({ c }: { c: GateCheckRow }) {
           <ul className="space-y-0.5">
             {pairs.map(([k, v]) => (
               <li key={k} className="break-words">
-                <span className="text-muted-foreground">{k}</span>{" "}
+                <span className="text-muted-foreground">
+                  {translateOr(`ai.topics.gate.preview.figure.${k}`, k)}
+                </span>{" "}
                 <span className="numeric">{v}</span>
               </li>
             ))}
@@ -375,7 +382,9 @@ function ComparisonBody({ c }: { c: ResearchComparison }) {
         <Stat
           label={t("ai.topics.comparison.stat.extractor")}
           value={localInt(c.extractor_calls)}
-          hint={statuses.map(([k, n]) => `${k} ${localInt(n)}`).join(" · ") || undefined}
+          hint={
+            statuses.map(([k, n]) => `${callStatus(k)} ${localInt(n)}`).join(" · ") || undefined
+          }
         />
         <Stat
           label={t("ai.topics.comparison.stat.invalid")}
@@ -626,15 +635,6 @@ function BreakdownTable({
                   <span className="font-medium">
                     {translateOr(`ai.topics.claims.${word}.${r.key}`, r.key)}
                   </span>
-                  {word === "class" ? (
-                    <StatusBadge
-                      tone={CLASS_TONE[r.key] ?? "neutral"}
-                      dot={false}
-                      className="ml-2 align-middle"
-                    >
-                      {r.key}
-                    </StatusBadge>
-                  ) : null}
                 </TD>
                 <TD align="right" className={r.total === 0 ? "text-muted-foreground" : ""}>
                   {localInt(r.total)}

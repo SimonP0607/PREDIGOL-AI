@@ -6,8 +6,9 @@
     intel_nightly  07:50 Bogotá, after the AI's own learning (07:35): outcomes and closing-line value of the
                    decisions, post-mortems pm-v5, the longitudinal memory of yesterday (with what the days before it
                    learned late booked inside), calibration (prospective evaluation, refits, promotions by the gates),
-                   the leakage audit of yesterday's decisions, the DAILY LEARNING REPORT, and the hypotheses the
-                   calibration experiment answers
+                   the leakage audit of yesterday's decisions, the hypotheses that wait, classified by the rule the
+                   owner approved (``fbi.research.triage``), the ones the calibration experiment answers, and the
+                   DAILY LEARNING REPORT
     intel_weekly   Monday 04:40 Bogotá: the market catalogue, the market discovery engine, the matrix of markets and - only when
                    ``FBI_PATTERN_SEARCH`` says so - the search for patterns in the settled decisions (``fbi.research.pattern_search``)
 
@@ -88,6 +89,7 @@ def versions() -> dict[str, str]:
         leakage,
         leakage_v10,
         leakage_v11,
+        leakage_v12,
         memory,
         outcomes,
         postmortem,
@@ -100,7 +102,8 @@ def versions() -> dict[str, str]:
             "calibration": calibration.VERSION, "calib_gate": calibration.GATE_VERSION,
             "edge_gate": calibration.EDGE_GATE_VERSION, "outcome": outcomes.VERSION, "postmortem": postmortem.VERSION,
             "memory": memory.VERSION, "report": report.VERSION, "discovery": discovery.VERSION,
-            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "leakage_v11": leakage_v11.VERSION, "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
+            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "leakage_v11": leakage_v11.VERSION, "leakage_v12": leakage_v12.VERSION,
+            "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
             "decision_families": DECISION_FAMILIES, "outcome_families": OUTCOME_FAMILIES,
             "postmortem_families": POSTMORTEM_FAMILIES, "memory_families": MEMORY_FAMILIES}
 
@@ -248,6 +251,8 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
     from fbi.intel.leakage import audit_day
     from fbi.intel.leakage_v10 import audit_day as audit_day_v10
     from fbi.intel.leakage_v11 import audit_day as audit_day_v11
+    from fbi.intel.leakage_v12 import audit_day as audit_day_v12
+    from fbi.intel.leakage_v12 import nights_due
     from fbi.intel.outcomes import settle_decisions
     from fbi.intel.report import days_to_report, write_report
     from fbi.market import closing_consensus
@@ -275,8 +280,20 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         out = audit_day_v11(conn, day=today - timedelta(days=1), at=at)
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
+    def _audit_v12() -> dict[str, Any]:
+        # IA-686: ``slice_known`` said again, for the matches the provider moves earlier; the last of the four, for Gate B reads the newest row of a night and rule
+        nights = {day: audit_day_v12(conn, day=day, at=at) for day in nights_due(conn, last=today - timedelta(days=1))}
+        out = nights[today - timedelta(days=1)]
+        return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values()), "nights": len(nights)}
+
     def _report() -> dict[str, Any]:
         return {d.isoformat(): write_report(conn, day=d, at=at) for d in days_to_report(at)}
+
+    def _triage() -> dict[str, Any]:
+        # IA-670: before the evidence of the night is added, so that what is put away does not go on growing
+        from fbi.research import triage
+
+        return triage.run(conn, at=at)
 
     def _hypotheses() -> int:
         return link_hypotheses(conn, at=at, calibration=calib)
@@ -290,6 +307,8 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         ("leakage_audit", _audit),
         ("leakage_audit_v10", _audit_v10),
         ("leakage_audit_v11", _audit_v11),
+        ("leakage_audit_v12", _audit_v12),
+        ("triage", _triage),
         ("hypotheses", _hypotheses),
         ("report", _report),
     ], after))

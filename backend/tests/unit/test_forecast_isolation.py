@@ -26,6 +26,8 @@ TABLE = re.compile(r"\bmodels\.match_forecasts\b|\bFROM\s+match_forecasts\b|\bJO
 NAMES_THE_TABLE = {
     "forecasting/match_forecast.py": "the writer: the only module that inserts, and the one that reads back its own rows",
     "api/services/market_probs.py": "C-14 (plan EA, EA-201): the published forecast's figure of an EVALUABLE market for the reader, and the figure of a model still in calibration for the owner only (decision D-EA-2); it reads, never writes, and nothing it serves feeds a pick or a decision",
+    "picks/ideas/criteria.py": "IA-679 (the criteria of the seventh axis, read only): since when a forecast was being written at the moment a pick was given, so that the pick is asked about the figure the page was still showing",
+    "chronicle/club_sheet_job.py": "IA-673 (the owner's eighth axis): of the matches a club has finished, how often what the page had seen likelier before each one happened, for the sheet the owner alone reads; it reads the last calibrated figure of before the kick-off, never writes, and nothing it makes feeds a forecast, a pick or a decision",
     "api/services/market_status.py": "AD-E01 (IA-070): the catalogue of market states asks whether a market has a model writing its forecast in the last 14 days (`models.match_forecasts`, counted, never its values); a state served to the contracts, never an input of a pick or a decision",
     "api/services/forecast.py": "the page of a match: the product's forecast (`forecast-v1`) and the Admin Console's preview, which also reads `family-v1` for a section of its own",
     "ai/packet.py": "the packet's `forecast` block: context a review or a brief may cite, never an input of a computation",
@@ -38,8 +40,9 @@ NAMES_THE_TABLE = {
     "familydecisions/decide.py": "the decision layer for a family (F11, shadow): reads the last `family-v1` forecast of each selection to see which the model finds valuable; "
                           "the rows it writes are research under their own decision version, and the pipeline's decision layer does not import it",
     "research/trace.py": "the trace of the model code's promotions (F12): counts the stored forecasts per model version to say which code production used; read-only, never an input",
-    "research/exp_e10.py": "IA-399 (EXP-E10): the sample of a preregistered experiment counts the finished matches that had a 1X2 forecast stored before "
-                           "kick-off (whether one exists, never its values); read-only, never an input of a pick or a decision",
+    "ai/exp_e10.py": "IA-399 and IA-688 (EXP-E10): a preregistered experiment counts the finished matches that had a 1X2 forecast stored before kick-off and, once "
+                     "its sample is there, judges after the matches whether counting the regular starters missing unannounced improves it; read-only, a measure of "
+                     "the research, never an input of a pick or a decision",
     "research/exp_e11.py": "IA-399 (EXP-E11): the sample of a preregistered experiment counts the last forecast before kick-off whose raw probability "
                            "strays from the market's it used; a measure of the research, read-only, never an input of a pick or a decision",
     "research/seal_b03.py": "IA-403 (AD-B03 v2): the stable seal judged after the matches - the readings of `forecast-v1-seal` in force at fixed "
@@ -125,8 +128,8 @@ def test_only_the_listed_files_import_the_module_that_writes_it() -> None:
         f"listed files that no longer do: {sorted(allowed - importing)}")
 
 
-PROOFS = {"intel/leakage.py", "intel/leakage_v11.py"}
-"""The nightly proofs that no packet read the future: they name the table to check what a packet says of it, and decide nothing."""
+PROOFS = {"intel/leakage.py", "intel/leakage_v11.py", "picks/ideas/criteria.py"}
+"""The nightly proofs that no packet read the future, and what the owner's seventh axis is closed with: they name the table to check what a packet or a pick says of it, and decide nothing."""
 
 
 def test_the_decision_layer_and_the_pick_engine_do_not_read_it() -> None:

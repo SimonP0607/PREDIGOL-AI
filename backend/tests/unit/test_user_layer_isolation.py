@@ -39,7 +39,7 @@ USER_ROUTERS = ("system", "auth", "account", "product", "records", "football", "
                 "forecast", "match_calendar", "knowledge", "postmatch", "reading", "today", "news", "customer", "messaging",
                 "events", "membership", "payment_requests", "transparency", "favorites", "guides", "support", "personal", "feedback", "push",
                 "explain", "odds_explorer", "stats", "availability", "calendar_feed", "period_stats", "wellbeing", "reader_odds",
-                "referee_block", "schedule_difficulty", "expected_table", "competition_format",
+                "referee_block", "schedule_difficulty", "expected_table", "competition_format", "round_recap",
                 "player_matches", "player_leaders", "streaks", "challenge", "votes", "team_needs", "starters", "exchanges",
                 "telegram", "pools")
 """``fbi.api.routers`` modules mounted on the public and app tiers by ``create_app`` (every other router is ``/admin``)."""
@@ -237,6 +237,8 @@ MAY_NAME_USER_AI = {
     "fbi.api.services.reading": "shows a reader the narrative of the reading beside it",
     "fbi.api.services.news": "shows a reader an item's headline and English summary",
     "fbi.api.services.ai_layer": "the Admin Console's view of the readers' AI beside Intelligence's",
+    "fbi.chronicle.account_job": "IA-672: after the match, counts how many chronicles had been written of it before and how many the checks refused, for the account the owner alone "
+                                 "sees; it judges none and nothing of Intelligence reads it",
     "fbi.chronicle.review": "after the match, judges the chronicle a reader was shown against who played (IA-022); nothing of Intelligence reads it",
     "fbi.chronicle.retire": "the preregistered comparison of the single chronicle with the readers' chronicle (IA-119, AD-F05): read-only, "
                             "it counts and decides nothing, and nothing of Intelligence imports it",

@@ -24,3 +24,11 @@ export function spokenReason(
   if (getLocale() === "en" || SPANISH.test(reason)) return reason;
   return spanish || null;
 }
+
+/**
+ * What an audit of the data wrote, in the reader's language: its Spanish when the API has it (`claim_es` beside `claim`, IA-689), and the text as it was
+ * written when it has none: an entry of the ledger is never left without words.
+ */
+export function auditText(written: string, spanish: string | null | undefined): string {
+  return getLocale() === "en" ? written : spanish || written;
+}

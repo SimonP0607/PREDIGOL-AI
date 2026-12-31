@@ -353,7 +353,7 @@ describe("the names of the cycle", () => {
       "Tarjetas",
       "Amarillas",
     ]);
-    expect(STEPS.map(stepName)).toEqual(["Decidir", "Liquidar", "Post-mortem", "Recordar"]);
+    expect(STEPS.map(stepName)).toEqual(["Decidir", "Cerrar resultados", "Repasar", "Recordar"]);
     expect(statusName("partial")).toBe("Parcial");
     expect(familyName("PENALTIES")).toBe("PENALTIES");
     setLocale("en");
@@ -406,7 +406,7 @@ describe("the names of the cycle", () => {
 
   test("the mode of the cycle and what to say when it is not in shadow", () => {
     setLocale("es");
-    expect(modeName("shadow")).toBe("En shadow");
+    expect(modeName("shadow")).toBe("En prueba");
     expect(modeName("off")).toBe("Apagado");
     expect(modeName(null)).toBe("Sin pasadas");
     expect(modeName("future")).toBe("future");
@@ -567,7 +567,7 @@ describe("what a decision did not know", () => {
     expect(sourceName("provider")).toBe("viene con los datos del partido");
     expect(factorName("rest_congestion")).toBe("Descanso y congestión");
     expect(factorStandingName("VALIDATED")).toBe("validado");
-    expect(unservedName("family_shadow")).toBe("No se sirve: las familias están en sombra");
+    expect(unservedName("family_shadow")).toBe("No se busca: las familias están en prueba");
     setLocale("en");
     expect(needName("referee")).toBe("The designated referee");
     expect(needStateName("MISSING")).toBe("missing");
@@ -594,10 +594,10 @@ describe("what a decision did not know", () => {
       "Sin búsquedas: viene con los datos del partido",
     );
     expect(searchesText(asked({ open: ["context"], searches: 1 }))).toBe(
-      "1 búsqueda si se sirviera",
+      "1 búsqueda, si se hiciera",
     );
     expect(searchesText(asked({ open: ["context"], searches: 3 }))).toBe(
-      "3 búsquedas si se sirviera",
+      "3 búsquedas, si se hicieran",
     );
     setLocale("en");
     expect(searchesText(asked({ open: ["context"], searches: 1 }))).toBe(

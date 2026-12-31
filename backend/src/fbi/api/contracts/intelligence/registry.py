@@ -15,11 +15,14 @@ from typing import Final
 from fbi.api.contracts.intelligence.alerts import AlertsContract
 from fbi.api.contracts.intelligence.availability import Availability, AvailabilityPrivate
 from fbi.api.contracts.intelligence.base import IntelligenceContract
+from fbi.api.contracts.intelligence.club_memory import ClubMemory, MatchMemory
 from fbi.api.contracts.intelligence.console import ConsoleContract
 from fbi.api.contracts.intelligence.featured import FeaturedAnalyses, FeaturedAnalysesPrivate
 from fbi.api.contracts.intelligence.idea_picks import IdeaPicks, IdeaPicksPrivate
+from fbi.api.contracts.intelligence.learning_report import LearningReport
 from fbi.api.contracts.intelligence.market_probs import MarketProbs, MarketProbsPrivate
 from fbi.api.contracts.intelligence.match import MatchIntelligence, MatchIntelligencePrivate
+from fbi.api.contracts.intelligence.match_account import MatchAccount
 from fbi.api.contracts.intelligence.match_v2 import MatchIntelligenceV2, MatchIntelligenceV2Private
 from fbi.api.contracts.intelligence.parlays import ParlaySetState, ParlaySetStatePrivate
 from fbi.api.contracts.intelligence.post_evaluation import PostMatchEvaluation
@@ -75,6 +78,14 @@ AVAILABILITY_PUBLIC_ROUTES: Final = ("/api/v1/availability/competitions", "/api/
 AVAILABILITY_PRIVATE_ROUTES: Final = ("/api/v1/admin/availability/matrix", "/api/v1/admin/availability/changes")
 IDEA_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/idea-picks", "/api/v1/admin/intelligence/matches/{fixture_id}/idea-picks")
 """C-19 (IA-635): 404 while FBI_PICK_IDEAS is off. No public route: a reader sees none of these picks until the owner decides it."""
+ACCOUNT_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/matches/{fixture_id}/account",)
+"""C-20 (IA-672): 404 until the match is over and its account made. No public route: the owner looks at a sample of twenty before any reader sees one."""
+MEMORY_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/teams/{team_id}/memory",)
+"""C-21 (IA-673): no public route; the owner looks at five sheets before anything of it reaches a reader."""
+MATCH_MEMORY_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/matches/{fixture_id}/memory",)
+"""C-22 (IA-673): what the memory of the two sides leaves for the chronicle of a match, in the owner's view."""
+LEARNING_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/learning",)
+"""C-23 (IA-674): the report of each Monday, for the owner alone."""
 PROFILE_PRIVATE_ROUTES: Final = ("/api/v1/admin/intelligence/teams/{team_id}/profile",
                                  "/api/v1/admin/intelligence/players/{player_id}/profile",
                                  "/api/v1/admin/intelligence/competitions/{competition_id}/profile")
@@ -111,9 +122,13 @@ CATALOGUE: Final[dict[str, Planned]] = {
     "C-17": Planned("Unidades (sin ruta: FBI_STAKES apagado)", "AP-K07", (), ()),
     "C-18": Planned("Tendencias (sin ruta: FBI_TREND_BUILDER apagado)", "AP-L02", (), ()),
     "C-19": Planned("Picks nacidos de la lectura del partido (sin ruta de lectores: novena decisión del dueño)", "IA-635", (), IDEA_PRIVATE_ROUTES),
+    "C-20": Planned("La cuenta del partido: lo esperado y lo observado (sin ruta de lectores hasta que el dueño revise una muestra)", "IA-672", (), ACCOUNT_PRIVATE_ROUTES),
+    "C-21": Planned("La memoria de un club: una hoja por competición y temporada (sin ruta de lectores)", "IA-673", (), MEMORY_PRIVATE_ROUTES),
+    "C-22": Planned("Lo que la memoria de los dos equipos deja para la crónica de un partido (sin ruta de lectores)", "IA-673", (), MATCH_MEMORY_PRIVATE_ROUTES),
+    "C-23": Planned("El informe de aprendizaje de los lunes (sin ruta de lectores)", "IA-674", (), LEARNING_PRIVATE_ROUTES),
 }
 """The twelve contracts of the plan and the reference one, C-13 and C-14 of plan EA, C-16 of plan PM (C-15 is reserved by plan EA),
-C-17 and C-18 of the plan of corrections UX/UI (contract and example only, no route until their switches), and C-19 of the owner's seventh axis.
+C-17 and C-18 of the plan of corrections UX/UI (contract and example only, no route until their switches), C-19 of the owner's seventh axis and C-20 to C-23 of his eighth.
 A private route is always under ``/api/v1/admin/``."""
 
 
@@ -193,6 +208,10 @@ CONTRACTS: Final[tuple[ContractSpec, ...]] = (
     ContractSpec(private=StakesPrivate, public=Stakes),
     ContractSpec(private=TrendsPrivate, public=Trends),
     ContractSpec(private=IdeaPicksPrivate, public=IdeaPicks, private_routes=IDEA_PRIVATE_ROUTES),
+    ContractSpec(private=MatchAccount, public=None, private_routes=ACCOUNT_PRIVATE_ROUTES),
+    ContractSpec(private=ClubMemory, public=None, private_routes=MEMORY_PRIVATE_ROUTES),
+    ContractSpec(private=MatchMemory, public=None, private_routes=MATCH_MEMORY_PRIVATE_ROUTES),
+    ContractSpec(private=LearningReport, public=None, private_routes=LEARNING_PRIVATE_ROUTES),
 )
 """Every Intelligence contract. A new one is added here in the PR that merges its models."""
 

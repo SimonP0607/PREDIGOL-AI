@@ -31,7 +31,7 @@
     "times_other": "{count} veces, la última el {date}"
   },
   "quality": {
-    "title": "Calidad de datos",
+    "title": "Calidad de los datos",
     "empty": "No hay nada por revisar.",
     "labels": {
       "open_critical_one": "{n} crítico",
@@ -131,7 +131,7 @@
       "jobs": "Tareas",
       "runs": "Ejecuciones de ingesta",
       "notes": "Notas",
-      "states": "Estado por dataset"
+      "states": "Estado de cada dato"
     },
     "cards": {
       "fixturesExpected": {
@@ -232,10 +232,10 @@
       "empty": "La captura no incluye ninguna nota."
     },
     "states": {
-      "title": "Estado de los datos por dataset",
-      "subtitle": "Seis respuestas por dataset: qué es válido, qué está atrasado, qué no pedimos, qué no tiene la fuente, qué pedimos y falló y qué tenemos pero no se pudo normalizar.",
-      "dataset": "Dataset",
-      "empty": "No hay registro de datasets todavía.",
+      "title": "Cómo está cada dato",
+      "subtitle": "Seis respuestas por dato: qué es válido, qué está atrasado, qué no pedimos, qué no tiene la fuente, qué pedimos y falló y qué tenemos pero no se pudo ordenar.",
+      "dataset": "Dato",
+      "empty": "Todavía no hay registro de los datos.",
       "headers": {
         "VALID": "Válido",
         "STALE": "Atrasado",
@@ -249,14 +249,14 @@
     "issueText": {
       "awaiting_result": {
         "title": "Partidos pasada la hora de inicio sin resultado y sin volver a preguntar",
-        "detail": "Siguen como programados o en juego después del inicio y no se han vuelto a pedir desde que el partido debió terminar: results_repair va atrasado."
+        "detail": "Siguen como programados o en juego después del inicio y no se han vuelto a pedir desde que el partido debió terminar: la tarea que los repasa va atrasada."
       },
       "awaiting_result_provider": {
         "title": "Partidos que la fuente aún no ha cerrado",
         "detail": "Se volvieron a pedir después de la hora de fin; la fuente sigue sin darlos por jugados. En algunas competiciones un resultado tarda hasta 48 h; no hay nada que arreglar de nuestro lado."
       },
       "stale_running_jobs": {
-        "title": "Ejecuciones atascadas en «running»",
+        "title": "Tareas que se quedaron a medias",
         "detail": "Abiertas más allá de su plazo: el proceso que las llevaba probablemente murió. El vigilante de ejecuciones las cierra en menos de cinco minutos; si una sigue aquí, el vigilante no está corriendo."
       },
       "failed_jobs_24h": {
@@ -289,8 +289,15 @@
       },
       "budget_exhausted": {
         "title": "Presupuesto diario de peticiones agotado",
-        "detail": "No se hará ninguna petición de datos hasta que cambie el día UTC."
+        "detail": "No se hará ninguna petición de datos hasta las 7:00 p. m., cuando empieza el día de la cuenta."
       }
+    },
+    "why": {
+      "fixture_odds_coverage": "No hay partidos por jugar de las competiciones seguidas en las próximas horas: no hay nada que cubrir.",
+      "fixture_odds_coverage_priced": "Ninguno de los próximos partidos tiene cuotas todavía.",
+      "window_coverage_24h": "Ningún partido seguido empezó en las últimas 24 horas, así que no tocaba capturar cuotas.",
+      "last_successful_capture": "Todavía no ha terminado ninguna captura de cuotas.",
+      "final_prematch_coverage": "Ningún partido seguido terminó en los últimos 7 días."
     }
   },
   "health": {

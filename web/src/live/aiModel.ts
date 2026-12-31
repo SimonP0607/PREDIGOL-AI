@@ -351,6 +351,73 @@ export function selectionText(
   return `${marketShort(market)} · ${label}`;
 }
 
+// ── codes in words ───────────────────────────────────────────────────────────
+
+/** An agent, a task, a family of markets and a call by the name the console gives them; one it does not know yet, as it comes. */
+export function agentName(agent: string): string {
+  return translateOr(`ai.agentRuns.agent.${agent}`, agent);
+}
+
+export function taskName(task: string): string {
+  return translateOr(`ai.agentRuns.task.${task}`, task);
+}
+
+export function familyName(family: string): string {
+  return translateOr(`ai.family.${family}`, family);
+}
+
+export function purposeName(purpose: string): string {
+  return translateOr(`ai.layer.purpose.${purpose}`, purpose);
+}
+
+export function callStatus(status: string): string {
+  return translateOr(`ai.layer.callStatus.${status}`, status);
+}
+
+/** How sure a report is, and what kind of place it came from. */
+export function evidenceStatus(status: string): string {
+  return translateOr(`ai.layer.evidenceStatus.${status}`, status);
+}
+
+export function sourceTier(tier: string): string {
+  return translateOr(`ai.layer.tierName.${tier}`, tier);
+}
+
+/** What moved an agent: a signal of its assessment, or one of the risks it named. */
+export function signalName(code: string): string {
+  return translateOr(
+    `ai.attribution.signal.${code}`,
+    translateOr(`ai.shadowFile.risk.${code}`, code),
+  );
+}
+
+/** How a switch of the AI stands: off, on trial or in use. */
+export function modeWord(mode: string): string {
+  return translateOr(`ai.topics.switch.word.${mode}`, translateOr(`ai.layer.mode.${mode}`, mode));
+}
+
+/** Why a match's state holds an agent back, or what its text was flagged for: «competition_score:PRODUCT_ONLY», «instruction_like:odds». */
+export function stateFlag(flag: string): string {
+  const [kind = "", what = ""] = flag.split(":");
+  return translateOr(
+    `ai.agents.flag.${kind}.${what}`,
+    translateOr(`ai.agents.flag.${kind}.any`, flag),
+  );
+}
+
+/** The prose of a hypothesis, where a model writes the code of a signal («si MARKET_MOVE es fuerte»): the signal by its name. */
+export function signalsInWords(prose: string): string {
+  return prose.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (code) => {
+    const name = signalName(code);
+    return name === code ? code : `«${name}»`;
+  });
+}
+
+/** «Equipo 529»: whom a note of the memory is about. */
+export function entityText(type: string, id: string | number): string {
+  return `${translateOr(`ai.layer.memoryEntity.${type}`, type)} ${id}`;
+}
+
 /** The model's edge over the market in percentage points ("ventaja pp"): edge, else model - market. */
 export function edgePoints(
   edge: number | string | null | undefined,

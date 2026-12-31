@@ -22,7 +22,7 @@ import {
   zoneName,
 } from "@/lib/time";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { daySummary, recentDays, summaryText } from "./days";
+import { daySummary, stripDays, summaryText } from "./days";
 
 const ZONE = "America/Bogota";
 
@@ -40,6 +40,7 @@ function weekday(day: string): string {
 function word(day: string, today: string): string | null {
   if (day === today) return t("records.dayNav.today");
   if (day === shiftDay(today, -1)) return t("records.dayNav.yesterday");
+  if (day === shiftDay(today, 1)) return t("records.dayNav.tomorrow");
   return null;
 }
 
@@ -47,30 +48,36 @@ export function DayStrip({
   day,
   today,
   onDay,
+  ahead = 0,
   className,
 }: {
   day: string;
   today: string;
   onDay: (day: string) => void;
+  /** How many days to come there are to look at: Picks has the forecasts of the next ones (UX-617). */
+  ahead?: number;
   className?: string | undefined;
 }) {
   const strip = useRef<HTMLUListElement>(null);
   useScrollCue(strip);
-  // The chosen day in sight (lámina K01): on a phone the seven tiles do not fit and «Hoy», the last, opened out of view.
+  // The chosen day in sight (lámina K01): on a phone the seven tiles do not fit and «Hoy», the last, opened out of view. With days to come
+  // it goes in the middle, so that tomorrow is in sight too (UX-617).
   useEffect(() => {
     const list = strip.current;
     const chosen = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!list || !chosen) return;
     const box = list.getBoundingClientRect();
     const tile = chosen.getBoundingClientRect();
-    if (tile.right > box.right) list.scrollLeft += tile.right - box.right + 4;
+    if (ahead > 0) {
+      list.scrollLeft += tile.left + tile.width / 2 - (box.left + box.width / 2);
+    } else if (tile.right > box.right) list.scrollLeft += tile.right - box.right + 4;
     else if (tile.left < box.left) list.scrollLeft -= box.left - tile.left + 4;
-  }, [day]);
+  }, [day, ahead]);
   const arrow =
     "tap relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-strong transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30";
-  // The last seven days as tiles, oldest first and today at the end (sheets K01 and K08): the word or the weekday over the
+  // Seven days as tiles, oldest first (sheets K01 and K08) - the last ones, or some gone by and some to come -: the word or the weekday over the
   // day's number. The whole date stays on each tile's name and over the set (DayFacts), never cut.
-  const days = recentDays(today).slice().reverse();
+  const days = stripDays(day, today, ahead);
   return (
     <nav aria-label={t("records.dayNav.label")} className={className} data-testid="daily-nav">
       <div className="flex items-center gap-1.5">
@@ -126,7 +133,7 @@ export function DayStrip({
           className={arrow}
           aria-label={t("records.dayNav.next")}
           onClick={() => onDay(shiftDay(day, 1))}
-          disabled={day >= today}
+          disabled={day >= shiftDay(today, ahead)}
           data-testid="daily-next"
         >
           <ChevronRight aria-hidden className="h-5 w-5" />

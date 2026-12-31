@@ -1,4 +1,7 @@
-"""Data truth in the Admin Console: the audit's matrix, live freshness, the tables, the model gate."""
+"""Data truth in the Admin Console: the audit's matrix, live freshness, the tables, the model gate.
+
+What an audit wrote is English and stays as it was written; beside it goes the same in Spanish (``…_es``, ``fbi.api.audit_words``, IA-689), null when there is
+none and in the same place of a list."""
 
 from __future__ import annotations
 
@@ -55,6 +58,7 @@ class FreshnessDataset(Contract):
     counts: dict[str, int]
     by_competition: list[dict[str, Any]]
     examples: dict[str, list[str]]
+    examples_es: dict[str, list[str | None]] = Field(default_factory=dict)
 
 
 class FreshnessReport(Contract):
@@ -73,6 +77,7 @@ class DatasetRegisterRow(Contract):
                                             "PrediGol's fault), UNKNOWN (nothing to measure now).")
     model: ModelEligibility
     model_reason: str
+    model_reason_es: str | None = None
     role: str = Field(description="The strongest need any model has for it: REQUIRED, OPTIONAL, NOT_USED.")
     endpoints: list[str]
     sla: str
@@ -86,7 +91,9 @@ class DatasetRegisterRow(Contract):
     failed_runs_24h: int
     open_findings: int
     blockers: list[str]
+    blockers_es: list[str | None] = Field(default_factory=list)
     notes: list[str]
+    notes_es: list[str | None] = Field(default_factory=list)
     states: dict[str, int] = Field(
         default_factory=dict,
         description="VALID, STALE, NOT_REQUESTED, PROVIDER_HAS_NO_DATA (entities); REQUEST_FAILED (failed or partial "
@@ -113,7 +120,7 @@ class GateFixture(Contract):
     provider_fixture_id: int
     competition: str
     kickoff_at: datetime
-    datasets: dict[str, dict[str, str]]
+    datasets: dict[str, dict[str, str | None]] = Field(description="Per dataset its state, why, and why_es: the reason in Spanish.")
     models: dict[str, bool]
 
 
@@ -144,6 +151,7 @@ class TruthFinding(Contract):
     api_value: str | None
     db_value: str | None
     note: str
+    note_es: str | None = None
 
 
 class StandingsAuditRow(Contract):
@@ -178,6 +186,7 @@ class DataRepair(Contract):
     before_value: str | None
     after_value: str | None
     reason: str
+    reason_es: str | None = None
 
 
 class CoverageCompetition(Contract):
@@ -275,6 +284,7 @@ class OddsCoverageReport(Contract):
     worker_down_hours: float
     critical: list[str] = Field(description="Our gaps: matches missed while the worker was running, knew "
                                             "about them in time and had their final kick-off.")
+    critical_es: list[str | None] = Field(default_factory=list)
     competitions: list[CoverageCompetition]
     bookmakers: list[CoverageBookmaker]
     markets: list[CoverageMarket]
@@ -350,11 +360,14 @@ class EvidenceEntry(Contract):
     at_fault: Literal["provider", "predigol", "none", "undetermined"]
     entity: str | None
     claim: str
+    claim_es: str | None = None
     api_evidence: dict[str, Any] | None
     db_evidence: dict[str, Any] | None
     external_evidence: dict[str, Any] | None
     root_cause: str | None
+    root_cause_es: str | None = None
     fix: str | None
+    fix_es: str | None = None
     test: str | None
     status: Literal["OPEN", "FIXED", "ACCEPTED", "MONITOR", "CLEARED"]
     first_seen_at: datetime

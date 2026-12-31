@@ -11,6 +11,9 @@ launches it, checked by arithmetic and never by a person's memory:
 * FOUR WEEKS. The same, when four weeks have passed and the sample has grown since.
 * NEW PROTOCOL. A decided verdict stands on one protocol (its fingerprint): a new version of the protocol makes the experiment due again.
 * A verdict of success or abandonment on the current protocol is final: the experiment is not due again.
+* ONE LOOK. The three protocols of the triage of 15-dec-2026 say that the wait is not stretched: with their whole sample looked at once, «insufficient» is their last
+  word too (``Spec.one_look``), and neither four weeks nor a new model code opens them again. A run that found its sample not whole yet computed nothing
+  (``population.looked`` false), and does not count as that look.
 
 An experiment says how it counts its sample and how it runs by REGISTERING itself (``register``): until it does, it is reported as «no counter» and is never launched,
 which is how the pieces RP-9.1 to RP-9.7 plug in one at a time. ``run`` calls the runner and writes the verdict only through ``fbi.research.verdicts.record``, i.e. only
@@ -59,25 +62,27 @@ class Spec:
     count: Counter
     required: int
     run: Runner | None = None
+    one_look: bool = False
+    """Its protocol is looked at once: with the whole sample there, «insufficient» is final."""
 
 
 _SPECS: dict[str, Spec] = {}
 
 
-def register(experiment: str, *, count: Counter, required: int | None = None, run: Runner | None = None) -> Spec:
+def register(experiment: str, *, count: Counter, required: int | None = None, run: Runner | None = None, one_look: bool = False) -> Spec:
     """An experiment says how it counts its sample and (optionally) how it runs. ``required`` defaults to the audit's fixed sample (``exp_protocol.THRESHOLDS``)."""
     if experiment not in EXPERIMENTS:
         raise NotRegisteredError(f"{experiment} no tiene protocolo registrado")
     n = required if required is not None else exp_protocol.THRESHOLDS.get(experiment, {}).get("n_required")
     if not isinstance(n, int) or n < 1:
         raise ValueError(f"{experiment}: falta la muestra fijada (required)")
-    spec = Spec(experiment, count, n, run)
+    spec = Spec(experiment, count, n, run, one_look)
     _SPECS[experiment] = spec
     return spec
 
 
 PLUGINS: Final[tuple[str, ...]] = ("fbi.research.exp_e1", "fbi.research.exp_e2", "fbi.research.exp_e3", "fbi.families.exp_e4", "fbi.research.exp_e6",
-                                   "fbi.families.exp_e7", "fbi.ai.exp_e8", "fbi.research.exp_e9", "fbi.research.exp_e10", "fbi.research.exp_e11")
+                                   "fbi.families.exp_e7", "fbi.ai.exp_e8", "fbi.research.exp_e9", "fbi.ai.exp_e10", "fbi.research.exp_e11")
 """The modules that say how an experiment counts and runs (each has a ``register()`` that calls ``register``). The pieces RP-9.1 to RP-9.7 add themselves here, one each;
 they are imported by name when asked (``load_plugins``), so this module imports none of them."""
 
@@ -133,6 +138,10 @@ def check(conn: psycopg.Connection[Any], experiment: str, *, at: datetime, model
         return Due(experiment, True, "new_protocol", "el protocolo tiene una versión nueva", sample, spec.required)
     if last.n < spec.required:
         return Due(experiment, True, "sample_reached", f"el último intento tenía {last.n}; ahora llegó a {sample}", sample, spec.required)
+    if spec.one_look:
+        if last.population.get("looked") is False:
+            return Due(experiment, True, "sample_reached", f"el último intento encontró la muestra incompleta ({last.reason})", sample, spec.required)
+        return Due(experiment, False, "looked_once", "se miró una vez con su muestra entera, como pide su protocolo, y no alcanza para decidir: no se vuelve a mirar", sample, spec.required)
     code = model_code if model_code is not None else model_code_version()
     if last.population.get("model_code") not in (None, code):
         return Due(experiment, True, "model_code_changed", "cambió el código de los modelos desde el último veredicto", sample, spec.required)

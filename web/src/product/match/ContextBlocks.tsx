@@ -180,7 +180,13 @@ export function FormBlock({ ctx }: { ctx: MatchCtx }) {
 // ── Table ───────────────────────────────────────────────────────────────────
 
 /** Which table the rows come from: "Tabla: Clausura", each team's group, and why for a knock-out round. */
-function TableCaption({ rows, competition }: { rows: StandingLine[]; competition: string | null }) {
+export function TableCaption({
+  rows,
+  competition,
+}: {
+  rows: StandingLine[];
+  competition: string | null;
+}) {
   const labels = captionLabels(rows, competition).map(tableLabel);
   if (labels.length === 0) return null;
   const first = rows.find((r) => r.table);
@@ -329,7 +335,7 @@ export function CompetitionTableLinkTo({
 }
 
 /** Behind `FBI_COMPETITION_PAGE`: without the competition's page there is nowhere to go, so nothing is drawn. */
-function CompetitionTableLink({ ctx }: { ctx: MatchCtx }) {
+export function CompetitionTableLink({ ctx }: { ctx: MatchCtx }) {
   const { competitionPage } = usePmReaderSwitches();
   if (!competitionPage) return null;
   const { id, name } = ctx.match.competition;
@@ -435,7 +441,7 @@ function StandingsTable({
 }
 
 /** "Tabla actualizada hace 2 h", and a plain note when it does not show the last match yet. */
-function TableFreshness({ rows }: { rows: StandingLine[] }) {
+export function TableFreshness({ rows }: { rows: StandingLine[] }) {
   const newest = rows.reduce<string | null>(
     (acc, r) => (acc === null || r.snapshot_at > acc ? r.snapshot_at : acc),
     null,

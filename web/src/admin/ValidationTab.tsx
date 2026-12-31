@@ -24,6 +24,7 @@ import { t, translateOr } from "@/live/texts/truth";
 import { localInt, localPct } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";
+import { matchStatus } from "@/live/labels";
 
 const CLASSES: DataClass[] = ["MODEL_READY", "PARTIAL", "PRODUCT_ONLY", "INSUFFICIENT"];
 const CLASS_TONE: Record<DataClass, BadgeTone> = {
@@ -320,7 +321,7 @@ function Quarantine() {
                     <TD className="text-sm">
                       {r.home} – {r.away}
                       <div className="text-caption text-subtle-foreground">
-                        #{r.provider_fixture_id} · {r.status_short}
+                        {matchStatus(r.status_short)}
                       </div>
                     </TD>
                     <TD className="text-xs">

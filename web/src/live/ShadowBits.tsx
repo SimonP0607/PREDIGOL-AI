@@ -6,7 +6,7 @@ import { t, translateOr } from "./texts/ai";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import type { ShadowSwitches } from "@/lib/api/v1/types_ai_shadow";
 import { Note } from "./AiBits";
-import { decisionLabel, decisionTone } from "./aiModel";
+import { decisionLabel, decisionTone, signalName } from "./aiModel";
 
 /**
  * "La sombra está apagada" with the switches' names, or - when the words are all on - that it has not written anything yet. It never shows a
@@ -62,7 +62,7 @@ export function Codes({ codes, prefix }: { codes: readonly string[]; prefix?: st
     <span className="inline-flex flex-wrap gap-1">
       {codes.map((c) => (
         <StatusBadge key={c} tone="neutral" dot={false}>
-          {prefix ? translateOr(`${prefix}.${c}`, c) : c}
+          {prefix ? translateOr(`${prefix}.${c}`, c) : signalName(c)}
         </StatusBadge>
       ))}
     </span>

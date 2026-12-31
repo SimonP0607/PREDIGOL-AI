@@ -469,6 +469,11 @@
         "replace_gain": "Minimum gain to replace the champion (log loss)",
         "refit_every_days": "Refit every (days)"
       }
+    },
+    "roles": {
+      "CHAMPION": "Champion",
+      "CHALLENGER": "Challenger",
+      "RETIRED": "Retired"
     }
   },
   "memory": {
@@ -593,7 +598,19 @@
       "unclassified": "New unclassified markets",
       "unclassifiedHelp": "We do not know these bet types yet. Nothing is lost: their odds are still kept.",
       "runs": "Latest job runs",
-      "rows": "Prices written"
+      "rows": "Prices written",
+      "schemaName": {
+        "ou": "Over or under",
+        "ou_half": "Over or under, half lines only",
+        "ah": "Handicap",
+        "hda": "Home, draw or away",
+        "ha": "Home or away",
+        "dc": "Double chance",
+        "oe": "Odd or even",
+        "yn": "Yes or no",
+        "text": "By its name",
+        "legacy": "As always"
+      }
     },
     "matrix": {
       "title": "Market matrix by family",
@@ -736,6 +753,88 @@
       "logit2": "Logistic with the market price",
       "platt": "Platt",
       "identity": "No correction"
+    },
+    "origin": {
+      "provider": "Data source",
+      "web": "Web",
+      "owner": "You",
+      "own_calc": "Own calculation"
+    },
+    "part": {
+      "ev": "Expected value",
+      "edge": "Edge",
+      "calibration": "Calibration",
+      "model_history": "Model history",
+      "data_quality": "Data quality",
+      "price_freshness": "Fresh price",
+      "market_quality": "Market quality",
+      "context_depth": "How much is known of the match",
+      "consensus": "Agreement between models",
+      "uncertainty": "Uncertainty",
+      "context_risk": "Context risk",
+      "clv_type": "This kind of pick, against the close"
+    },
+    "effect": {
+      "OK": "Yes",
+      "NO": "No"
+    },
+    "checkpoint": {
+      "hours": "{n} h before",
+      "minutes": "{n} min before",
+      "lineups": "with the line-ups"
+    },
+    "job": {
+      "decide": "Decide the picks",
+      "nightly": "Nightly close",
+      "weekly": "Weekly review",
+      "calibrate": "Calibrate",
+      "select": "Choose the day's picks",
+      "backfill": "Load the history",
+      "manual": "By hand"
+    },
+    "entity": {
+      "calibrator": "Calibrator",
+      "market_edge": "Edge of a market",
+      "agent": "Agent",
+      "ai_gate": "AI gate",
+      "goal_spec": "Goals model",
+      "model": "Model",
+      "neutral_rule": "Neutral ground rule",
+      "selection_rule": "Selection rule"
+    },
+    "rule": {
+      "known_before_kickoff": "Every decision was taken before kick-off",
+      "price_known": "Every price existed when it was used",
+      "pick_known": "Every pick used only what was known",
+      "calibrator_known": "Every calibrator was already trained",
+      "review_known": "Every review used only what was known",
+      "evidence_known": "Every report had been read",
+      "consensus_known": "The bookmakers' consensus existed",
+      "family_forecast_known": "The forecasts of corners and cards existed",
+      "family_price_known": "The prices of corners and cards existed",
+      "tie_legs_known": "The first leg had been played",
+      "referee_known": "The referee was known",
+      "national_known": "What is said of each national side was known",
+      "absences_known": "The absences were known",
+      "forecast_known": "The match forecast existed",
+      "calendar_known": "The calendar was known",
+      "h2h_known": "The head-to-heads had been played",
+      "scenarios_known": "What was at stake was known",
+      "tactics_known": "The tactics came from matches already played",
+      "factors_known": "Every factor was known",
+      "slice_known": "Every part knew only what was known then",
+      "agent_known": "Every agent knew only what was known then",
+      "shadow_review_known": "Every review on trial knew only what was known then",
+      "memory_known": "Every memory note knew only what was known then"
+    },
+    "run": {
+      "running": "running",
+      "ok": "fine",
+      "partial": "partial",
+      "failed": "failed",
+      "skipped": "not needed",
+      "aborted": "stopped",
+      "interrupted": "cut off"
     }
   }
 }
