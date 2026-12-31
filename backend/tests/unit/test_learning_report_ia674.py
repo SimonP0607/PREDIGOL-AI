@@ -31,11 +31,11 @@ RESULT = {"result": {"home": 1, "away": 2}}
 
 
 def account(n: int, *, days: float = 3.0, happened: bool = True, market: str = "BTTS", p: int = 6500, unexpected: bool | None = False, competition: int = 5, chronicle: bool = False,
-            until: datetime = UNTIL, **content: Any) -> learning.Account:
+            until: datetime = UNTIL, content_chronicle: Mapping[str, Any] | None = None, **content: Any) -> learning.Account:
     """A match with one thing told, ``days`` before the end of the week."""
     told = [{"market": market, "outcome": "yes", "line": None, "p": p, "happened": happened, "in_chronicle": chronicle}]
     return learning.Account(n, until - timedelta(days=days), competition, {
-        "expected": told, "reading": None, "played": None, "happened": RESULT,
+        "expected": told, "reading": None, "played": None, "happened": RESULT, "chronicle": content_chronicle,
         "surprise": None if unexpected is None else unexpected_block() if unexpected else {"unexpected": False, "least": None, "questions": questions()}, **content}, None)
 
 
@@ -68,12 +68,14 @@ def test_every_figure_of_a_match_is_read_in_its_groups() -> None:
                                                                                                                           "happened": None, "in_chronicle": False}],
         "reading": [{"idea": "superior", "side": "home", "held": True, "for": [fact, fact]}, {"idea": "abierto", "side": None, "held": False, "for": [fact]},
                     {"idea": "corners_altos", "side": None, "held": True, "for": [fact, fact]}],
-        "played": {"home": {"eleven": {"missed": [{"id": 2}]}}, "away": {"eleven": None}}, "surprise": unexpected_block()}
+        "played": {"home": {"eleven": {"missed": [{"id": 2}]}}, "away": {"eleven": None}}, "surprise": unexpected_block(),
+        "chronicle": {"by": "modelo", "with_line_ups": False, "with_news": 6}}
     seal = {"stated": [{"market": "1X2", "line": 0, "calibrated": True, "p": {"Home": 5500, "Draw": 2500, "Away": 2000}},
                        {"market": "OU", "line": 2.5, "calibrated": True, "p": {"Over": 6100, "Under": 3900}}],
             "line_ups": {"home": {"expected": {"eleven": [[1, 9500], [2, 7100]]}}, "away": {"expected": {"eleven": [[3, 9900]]}}}}
     rows = {(str(t.group), round(t.said, 4), t.happened) for t in learning.told(learning.Account(7, UNTIL, 5, content, seal))}
-    assert rows == {("tramo:OU:60-70", 0.61, 0.0), ("liga:5", 0.61, 0.0), ("cronica", 0.61, 0.0), ("idea:superior:con", 0.55, 1.0), ("idea:abierto:sin", 0.61, 0.0),
+    assert rows == {("tramo:OU:60-70", 0.61, 0.0), ("liga:5", 0.61, 0.0), ("cronica", 0.61, 0.0), ("cronica:alineacion:sin", 0.61, 0.0), ("cronica:noticias:con", 0.61, 0.0),
+                    ("cronica:autor:modelo", 0.61, 0.0), ("idea:superior:con", 0.55, 1.0), ("idea:abierto:sin", 0.61, 0.0),
                     ("once:90-100", 0.95, 1.0), ("once:70-90", 0.71, 0.0), ("inesperado", round(518 / 6301, 4), 1.0)}
     assert learning.told(learning.Account(8, UNTIL, 5, {"expected": None, "reading": None, "played": None, "surprise": None}, None)) == []
 
@@ -192,7 +194,10 @@ FIGURES = {"n": 900, "matches": 1234, "said": 0.612, "happened": 0.55}
     ("idea:superior:con", "Cuando la lectura tenía dos hechos o más a favor de que un equipo era mejor, pasó 55 de cada 100 veces; la cifra de la página decía 61,2."),
     ("idea:cerrado:sin", "Cuando la lectura no tenía dos hechos a favor de un partido con menos de tres goles, pasó 55 de cada 100 veces; la cifra de la página decía 61,2."),
     ("once:70-90", "De los jugadores a los que la página daba entre 70 y 90 % de ser titulares, lo fueron 55 de cada 100; decía 61,2."),
-    ("cronica", "Lo que la crónica anunció pasó 55 de cada 100 veces; decía 61,2."),
+    ("cronica", "Lo que anunció la crónica pasó 55 de cada 100 veces; decía 61,2."),
+    ("cronica:alineacion:sin", "Lo que anunció la crónica escrita antes de la alineación oficial pasó 55 de cada 100 veces; decía 61,2."),
+    ("cronica:noticias:con", "Lo que anunció la crónica con noticias del partido pasó 55 de cada 100 veces; decía 61,2."),
+    ("cronica:autor:codigo", "Lo que anunció la crónica escrita por reglas pasó 55 de cada 100 veces; decía 61,2."),
     ("inesperado", "Fueron inesperados 55 de cada 100 partidos; lo normal son 61,2.")])
 def test_every_group_is_said_in_plain_words(key: str, es: str) -> None:
     told = learning_say.group(key, FIGURES, NAMES)
@@ -245,9 +250,23 @@ def test_the_figures_of_every_group_looked_at_are_told_and_not_only_the_ones_tha
 @pytest.mark.parametrize(("key", "es"), [("tramo:1X2:0-50", "Resultado, menos de 50 %"), ("tramo:goals_1h:80-100", "Goles antes del descanso, 80 % o más"),
                                          ("idea:superior:con", "La lectura, con dos hechos o más a favor de que un equipo era mejor"), ("idea:cerrado:sin", "La lectura, sin dos hechos a favor de un partido con menos "
                                                                                                                                                             "de tres goles"),
-                                         ("once:90-100", "Titulares esperados, 90 % o más"), ("cronica", "Lo que anunció la crónica"), ("inesperado", "Partidos inesperados")])
+                                         ("once:90-100", "Titulares esperados, 90 % o más"), ("cronica", "Lo que anunció la crónica"),
+                                         ("cronica:alineacion:con", "Lo que anunció la crónica escrita con la alineación oficial"), ("inesperado", "Partidos inesperados")])
 def test_each_group_has_its_name(key: str, es: str) -> None:
     assert learning_say.name(key, NAMES)[0] == es and not say.causal(learning_say.name(key, NAMES)[1]) and learning_say.place(key) >= (0, 0)
+
+
+def test_how_a_chronicle_was_made_is_asked_apart_ia695() -> None:
+    """«Aprender acerca de cómo se hizo la crónica y qué resultados dio»: the same things it announced, by whether it had the line-ups, whether it had news and who wrote it."""
+    early = {"by": "modelo", "with_line_ups": False, "with_news": 0}
+    late = {"by": "codigo", "with_line_ups": True, "with_news": 3}
+    accounts = [*matches(120, 0.65, chronicle=True, unexpected=None, content_chronicle=early), *matches(120, 0.35, start=500, chronicle=True, unexpected=None, content_chronicle=late),
+                *matches(60, 0.65, start=900, unexpected=None, content_chronicle=early)]
+    rows = {r["key"]: r for r in learning.report(given(accounts))["figures"] if r["key"].startswith("cronica")}
+    assert list(rows) == ["cronica", "cronica:alineacion:con", "cronica:alineacion:sin", "cronica:noticias:con", "cronica:noticias:sin", "cronica:autor:modelo", "cronica:autor:codigo"]
+    assert rows["cronica"]["matches"] == 240 and {rows[k]["matches"] for k in list(rows)[1:]} == {120}, "a match whose chronicle announced nothing says nothing of how it was made"
+    assert rows["cronica:alineacion:con"]["away"] and not rows["cronica:alineacion:sin"]["away"]
+    assert learning.ways(None) == () and {k for way in (early, late) for k in learning.ways(way)} == {f"cronica:{k}" for k in learning_say.MADE}
 
 
 def test_the_studies_are_dated_and_told_whole_somewhere() -> None:

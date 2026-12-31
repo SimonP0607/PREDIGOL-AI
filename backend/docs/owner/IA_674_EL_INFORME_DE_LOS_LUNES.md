@@ -22,7 +22,7 @@ Quedaron escritas el 31 de diciembre, antes de la primera cuenta. De cada grupo 
 | Por liga | Todo eso junto, liga por liga |
 | La lectura | Cuando tenía dos hechos o más a favor de una idea, y cuando no: si la cifra de la página se quedaba corta o larga |
 | El once | De los que daba como titulares, cuántos lo fueron |
-| La crónica | De lo que anunció, cuánto pasó |
+| La crónica | De lo que anunció, cuánto pasó. Y aparte, según cómo se hizo: con la alineación oficial o antes de ella, con noticias del partido o sin ellas, y escrita por el modelo de lenguaje o por reglas (IA-695) |
 | Los inesperados | Cuántos hubo, contra lo normal |
 
 ## La escalera
