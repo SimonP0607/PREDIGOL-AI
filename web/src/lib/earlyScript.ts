@@ -8,7 +8,7 @@ import { READER_KEY } from "./early";
 const DAY = "/matches?kickoff_after={from}&kickoff_before={to}&order=asc&limit=200&offset=0";
 export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^\/home\/?$/, ["/home", "/today", "/today/news", "/me/today", "/daily"]],
-  [/^\/matches\/?$/, [DAY, "/me/favorites", "/live"]],
+  [/^\/matches\/?$/, [DAY, "/me/favorites"]],
   [
     /^\/matches\/(\d+)\/?(?:\?|$)/,
     ["/matches/$1", "/matches/$1/center", "/matches/$1/availability", "/matches/$1/news"],
@@ -57,7 +57,11 @@ export const EARLY_SCRIPT = `(function () {
   var asked = {}, api = location.origin + "/api/v1", reader = false;
   try { reader = localStorage.getItem("${READER_KEY}") === "1" && sessionStorage.getItem("predigol.shadowPreview") !== "1"; } catch (e) {}
   function ask(path) {
-    asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).catch(function () { return null; });
+    asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).then(whole).catch(function () { return null; });
+  }
+  // read to the end at once: one that nobody takes does not stay half way
+  function whole(answer) {
+    return answer.arrayBuffer().then(function (body) { return new Response(body, { status: answer.status, headers: answer.headers }); });
   }
   function midnight(days) {
     var at = new Date();

@@ -19,8 +19,10 @@ const real = {
 type Asked = { at: number; asked: Record<string, Promise<Response | null>> };
 
 /** Runs the script of the head at this address and gives back what it asked for, without the API's own prefix. */
-function run(address: string, { reader = true, shadow = false } = {}): string[] {
-  const window: { __early?: Asked } = {};
+function run(
+  address: string,
+  { reader = true, shadow = false, window = {} as { __early?: Asked } } = {},
+): string[] {
   const asked: string[] = [];
   const store = (value: string | null) => ({ getItem: () => value });
   const url = new URL(address, ORIGIN);
@@ -68,6 +70,14 @@ describe("what the head of a page asks for", () => {
     // a list with something chosen asks for other addresses
     expect(run("/matches?day=2026-12-31")).toEqual(["/auth/me"]);
     expect(run("/matches/7209762x")).toEqual(["/auth/me"]);
+  });
+
+  test("each answer is read to the end, and arrives as it was", async () => {
+    const window: { __early?: Asked } = {};
+    run("/home", { window });
+    const answer = await window.__early!.asked[`${ORIGIN}/api/v1/today`]!;
+    expect(answer!.status).toBe(200);
+    expect(await answer!.json()).toEqual({});
   });
 
   test("no page is asked for twice: the first that fits is the one", () => {
