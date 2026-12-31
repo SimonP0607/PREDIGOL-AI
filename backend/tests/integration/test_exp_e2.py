@@ -61,13 +61,17 @@ def test_a_regular_starter_listed_out_and_not_in_the_line_up_is_a_case_with_the_
     assert exp_e2.count(db, SINCE) == 1
 
 
-@pytest.mark.parametrize("what", ["questionable", "cleared", "starts_few", "in_the_line_up", "price_too_thin", "price_only_after", "before_signature"])
+@pytest.mark.parametrize("what", ["questionable", "cleared", "starts_few", "in_the_line_up", "in_the_line_up_by_another_number", "price_too_thin", "price_only_after", "before_signature"])
 def test_what_is_not_a_key_absence_confirmed_in_the_line_up_is_not_a_case(db: psycopg.Connection[Any], world: World, what: str) -> None:
     fid = match(world)
     absent(world, fid, 50, kind="Questionable" if what == "questionable" else "Missing Fixture", status="CLEARED" if what == "cleared" else "LISTED")
     stats(world, 50, 3 if what == "starts_few" else 20, "Defender")
     if what == "in_the_line_up":
         world.cur.execute("INSERT INTO core.fixture_lineup_players (fixture_id, team_side, source, provider_player_id, is_starter) VALUES (%s, 'home', 'api-football', 50, true)", (fid,))
+    if what == "in_the_line_up_by_another_number":
+        world.cur.execute("INSERT INTO core.fixture_lineup_players (fixture_id, team_side, source, provider_player_id, player_name, is_starter) VALUES (%s, 'home', 'api-football', 950, 'David Kamara', true)",
+                          (fid,))
+        world.cur.execute("UPDATE core.player_availability_obs SET player_name = 'D. Kamara' WHERE fixture_id = %s", (fid,))
     if what == "price_too_thin":
         world.cur.execute("UPDATE market.market_consensus SET n_bookmakers = 2 WHERE fixture_id = %s", (fid,))
     if what == "price_only_after":

@@ -21,7 +21,7 @@
           "flag_url": null
         },
         "season": 2026,
-        "version": "club-sheet-v1",
+        "version": "club-sheet-v2",
         "as_of": "2026-12-28T22:00:00Z",
         "made_at": "2026-12-29T14:00:00Z",
         "matches": 18,
@@ -454,8 +454,8 @@
                 {
                   "code": "con_el",
                   "label": {
-                    "es": "Con Olmo Rivas, desde el 3 oct 2026",
-                    "en": "With Olmo Rivas, since 3 Oct 2026"
+                    "es": "Con Olmo Rivas, desde el 3 oct 2026 en esta competición",
+                    "en": "With Olmo Rivas, in this competition since 3 Oct 2026"
                   },
                   "told": {
                     "es": "Ganó 5 y perdió 4: 1,67 puntos por partido. Crea ocasiones para 1,45 goles por partido y concede para 1,45.",

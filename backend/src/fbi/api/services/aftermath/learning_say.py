@@ -181,6 +181,34 @@ def after_facts(look: Mapping[str, Any], again: bool) -> Pair:
     return ("Se mira una vez más, con 9.000 partidos.", "It is looked at once more, with 9,000 matches.") if again else ("Queda cerrada: no se vuelve a mirar.", "It is closed: it is not looked at again.")
 
 
+def both(look: Mapping[str, Any]) -> Pair:
+    """What a look at both teams to score answered, with the matches where the page gave it most."""
+    high = look["high"]
+    told: Pair = ("", "")
+    if high:
+        (said_es, said_en), (was_es, was_en) = _hundred(high["said"]), _hundred(high["happened"])
+        told = (f" Cuando dio 65 % o más, decía {said_es} de cada 100 y pasó {was_es}.", f" When it gave 65% or more, it said {said_en} in 100 and {was_en} happened.")
+    es, en = {
+        "se_propone": ("«Ambos marcan» se sigue diciendo con más seguridad de la que tiene, y la corrección escrita en diciembre lo arregla en partidos nuevos.",
+                       "Both teams to score is still said with more confidence than it comes in, and the correction written in December puts it right in new matches."),
+        "no_la_arregla": ("«Ambos marcan» se sigue diciendo con más seguridad de la que tiene, y la corrección escrita en diciembre no lo arregla.",
+                          "Both teams to score is still said with more confidence than it comes in, and the correction written in December does not put it right."),
+        "se_queda": ("«Ambos marcan» cumple en los partidos nuevos: lo que exageraba en noviembre no se repitió.",
+                     "Both teams to score keeps its word in the new matches: what it exaggerated in November did not come again."),
+        "sin_respuesta": ("Todavía no se sabe si «ambos marcan» se dice con más seguridad de la que tiene.", "It is not known yet whether both teams to score is said with more confidence than it comes in."),
+    }[look["answer"]]
+    return es + told[0], en + told[1]
+
+
+def after_both(look: Mapping[str, Any]) -> Pair:
+    return {
+        "se_propone": ("Espera su sí para publicarse, con versión nueva.", "It waits for the owner's yes to be published, as a new version."),
+        "no_la_arregla": ("Queda cerrada. Otra corrección lleva su propia prueba.", "It is closed. Another correction takes a test of its own."),
+        "se_queda": ("Queda cerrada: la cifra de la página no cambia.", "It is closed: the page's figure does not change."),
+        "sin_respuesta": ("Se mira una vez más, con 5.000 partidos.", "It is looked at once more, with 5,000 matches."),
+    }[look["answer"]]
+
+
 def verdict(title: str, passed: bool) -> Pair:
     return (f"«{title}»: {'cumplió' if passed else 'no cumplió'} lo que pedía su prueba, escrita antes de mirar los datos.",
             f"«{title}»: it {'met' if passed else 'did not meet'} what its test asked, written before the data were looked at.")
@@ -255,5 +283,5 @@ def message(content: Mapping[str, Any]) -> tuple[str, str]:
     return "Informe de aprendizaje de la semana", "\n".join([*lines, *(["", tail[0]] if tail else [])])
 
 
-__all__ = ["ANSWERS", "FACTS", "FOLLOWS", "IDEAS", "KINDS", "NAMED", "NOTHING", "RUNGS", "THINGS", "after_facts", "after_verdict", "facts", "follows", "group", "head", "message", "moving", "name", "place",
+__all__ = ["ANSWERS", "FACTS", "FOLLOWS", "IDEAS", "KINDS", "NAMED", "NOTHING", "RUNGS", "THINGS", "after_both", "after_facts", "after_verdict", "both", "facts", "follows", "group", "head", "message", "moving", "name", "place",
            "sample", "verdict", "withdrawn"]

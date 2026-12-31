@@ -8,12 +8,13 @@ minutes and the statement timeout is raised for this request only).
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.api import audit_words
 from fbi.api.contracts.truth import (
     CompetitionScoreRow,
     CoverageBookmaker,
@@ -92,6 +93,15 @@ def _run(r: dict[str, Any]) -> TruthRun:
                     report_dir=r["report_dir"])
 
 
+def _freshness(d: Mapping[str, Any]) -> FreshnessDataset:
+    return FreshnessDataset(**d, examples_es={state: audit_words.each_in_spanish(said) for state, said in (d.get("examples") or {}).items()})
+
+
+def _entry(r: Mapping[str, Any]) -> EvidenceEntry:
+    return EvidenceEntry(**r, claim_es=audit_words.in_spanish(r["claim"]), root_cause_es=audit_words.in_spanish(r["root_cause"]),
+                         fix_es=audit_words.fix_in_spanish(r["fix"]))
+
+
 def runs(conn: psycopg.Connection[Any], *, limit: int) -> Envelope[list[TruthRun]]:
     rows = _rows(conn, RUNS_SQL + " ORDER BY r.id DESC LIMIT %s", (limit,))
     return listing([_run(r) for r in rows], empty_reason="No truth audit has been run yet "
@@ -109,7 +119,7 @@ def summary(conn: psycopg.Connection[Any], run_id: int | None) -> Envelope[Truth
     data = TruthSummary(
         run=_run(rows[0]),
         matrix=[TruthMatrixRow(**m) for m in raw.get("matrix", [])],
-        freshness=[FreshnessDataset(**f) for f in raw.get("freshness", [])],
+        freshness=[_freshness(f) for f in raw.get("freshness", [])],
         gate=raw.get("gate") or {},
         datasets=raw.get("datasets") or {},
         failures=list(raw.get("failures") or []),
@@ -132,7 +142,7 @@ def findings(conn: psycopg.Connection[Any], run_id: int, *, dataset: str | None,
          WHERE {where}
          ORDER BY array_position(ARRAY['critical','high','medium','low','info'], severity), dataset, id
          LIMIT %(limit)s OFFSET %(offset)s""", params)
-    return listing([TruthFinding(**r) for r in rows], empty_reason="No findings match this selection.",
+    return listing([TruthFinding(**r, note_es=audit_words.in_spanish(r["note"])) for r in rows], empty_reason="No findings match this selection.",
                    total=int(total), limit=limit, offset=offset)
 
 
@@ -140,7 +150,7 @@ def freshness(conn: psycopg.Connection[Any]) -> Envelope[FreshnessReport]:
     def compute() -> FreshnessReport:
         _slow(conn)
         at = now()
-        return FreshnessReport(measured_at=at, datasets=[FreshnessDataset(**d.as_dict()) for d in measure(conn, at=at)])
+        return FreshnessReport(measured_at=at, datasets=[_freshness(d.as_dict()) for d in measure(conn, at=at)])
 
     report = _cached("freshness", compute)
     return ok(report, data_as_of=report.measured_at)
@@ -160,7 +170,9 @@ def datasets(conn: psycopg.Connection[Any]) -> Envelope[DatasetRegister]:
                               "ORDER BY (status = 'MODEL_READY') DESC, (name = 'DATASET_V2') DESC LIMIT 1")
         return DatasetRegister(measured_at=at, dataset_version=version[0]["name"] if version else None,
                                dataset_version_status=version[0]["status"] if version else None,
-                               rows=[DatasetRegisterRow(**asdict(r)) for r in rows])
+                               rows=[DatasetRegisterRow(**asdict(r), model_reason_es=audit_words.in_spanish(r.model_reason),
+                                                        blockers_es=audit_words.each_in_spanish(r.blockers),
+                                                        notes_es=audit_words.each_in_spanish(r.notes)) for r in rows])
 
     report = _cached("datasets", compute)
     return ok(report, data_as_of=report.measured_at)
@@ -175,7 +187,8 @@ def gate(conn: psycopg.Connection[Any], *, horizon_hours: int) -> Envelope[GateR
                             needs={d: n.value for d, n in MODEL_NEEDS[m].items()}) for m, v in s.by_model.items()]
         sample = [GateFixture(provider_fixture_id=g.provider_fixture_id, competition=g.competition,
                               kickoff_at=g.kickoff_at,
-                              datasets={d: {"state": str(st), "why": why} for d, (st, why) in g.datasets.items()},
+                              datasets={d: {"state": str(st), "why": why, "why_es": audit_words.in_spanish(why)}
+                                        for d, (st, why) in g.datasets.items()},
                               models={m: g.passes(m)[0] for m in MODEL_NEEDS})
                   for g in fixtures[:300]]
         return GateReport(measured_at=at, horizon_hours=horizon_hours, fixtures=s.fixtures, models=models,
@@ -237,7 +250,8 @@ def standings(conn: psycopg.Connection[Any]) -> Envelope[list[StandingsAuditRow]
 def repairs(conn: psycopg.Connection[Any], *, limit: int) -> Envelope[list[DataRepair]]:
     rows = _rows(conn, "SELECT id, repaired_at, rule, entity, entity_id, provider_ref, field, before_value, "
                        "after_value, reason FROM audit.data_repairs ORDER BY id DESC LIMIT %s", (limit,))
-    return listing([DataRepair(**r) for r in rows], empty_reason="No stored value has been repaired.")
+    return listing([DataRepair(**r, reason_es=audit_words.reasons_in_spanish(r["reason"])) for r in rows],
+                   empty_reason="No stored value has been repaired.")
 
 
 def odds_coverage(conn: psycopg.Connection[Any], *, days: int) -> Envelope[OddsCoverageReport]:
@@ -245,10 +259,12 @@ def odds_coverage(conn: psycopg.Connection[Any], *, days: int) -> Envelope[OddsC
     def compute() -> OddsCoverageReport:
         _slow(conn)
         r = build_report(conn, at=now(), days=days)
+        critical = is_critical(r)
         return OddsCoverageReport(
             measured_at=r.measured_at, since=r.since, until=r.until, days=r.days, first_capture=r.first_capture,
             fixtures=r.fixtures, asked=r.asked, priced=r.priced, captured=r.captured, recovered=r.recovered,
-            misses=r.misses, worker_down_hours=round(r.worker_down_hours, 1), critical=is_critical(r),
+            misses=r.misses, worker_down_hours=round(r.worker_down_hours, 1), critical=critical,
+            critical_es=audit_words.each_in_spanish(critical),
             competitions=[CoverageCompetition(
                 competition_id=c.competition_id, competition=c.competition, country=c.country, season=c.season,
                 provider_league_id=c.provider_league_id, flag_odds=c.flag_odds, fixtures=c.fixtures, asked=c.asked,
@@ -403,7 +419,7 @@ def _small(summary: dict[str, Any]) -> dict[str, Any]:
 def v2_overview(conn: psycopg.Connection[Any], *, area: str | None, status: str | None,
                 limit: int) -> Envelope[TruthV2Overview]:
     runs = [TruthV2Run(**{**r, "summary": _small(r["summary"])}) for r in _rows(conn, V2_RUNS_SQL)]
-    ledger = [EvidenceEntry(**r) for r in _rows(conn, LEDGER_SQL, {"area": area, "status": status, "limit": limit})]
+    ledger = [_entry(r) for r in _rows(conn, LEDGER_SQL, {"area": area, "status": status, "limit": limit})]
     counts: dict[str, dict[str, int]] = {}
     for r in _rows(conn, "SELECT status, severity, count(*) AS n FROM audit.evidence_ledger GROUP BY 1, 2"):
         counts.setdefault(str(r["status"]), {})[str(r["severity"])] = int(r["n"])
@@ -431,4 +447,4 @@ def decide_evidence(code: str, decision: EvidenceDecision) -> Envelope[EvidenceE
             return unavailable(None, f"No evidence entry {code}.", status=DataStatus.EMPTY)
         rows = _rows(conn, LEDGER_SQL.replace("WHERE (", "WHERE code = %(code)s AND ("),
                      {"code": code, "area": None, "status": None, "limit": 1})
-    return ok(EvidenceEntry(**rows[0]))
+    return ok(_entry(rows[0]))

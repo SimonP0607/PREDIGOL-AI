@@ -19,6 +19,8 @@ from fbi.stats import club_lines as cl
 HALF_LIFE: Final = 182.6
 """Days."""
 NEW_MEN: Final = 0.5
+STAND_IN: Final = 2
+"""Matches in a row a man may sit for another who comes back without having been the coach."""
 MIN_CLUBS: Final = 8
 """A competition with fewer has no table to set a club against."""
 NAN: Final = float("nan")
@@ -116,7 +118,8 @@ def restarted(now: Season, before: Season, club: int) -> Restart | None:
     mine, old = now.rows_of(club), before.rows_of(club)
     if not mine.size or not old.size:
         return None
-    a, b = float(before.coach[old[-1]]), float(now.coach[mine[-1]])
+    charge = in_charge(np.concatenate([before.coach[old], now.coach[mine]]))
+    a, b = float(charge[old.size - 1]), float(charge[-1])
     if not (np.isnan(a) or np.isnan(b)) and a != b:
         return "tecnico"
     veterans = frozenset().union(*(before.men[i] for i in old))
@@ -124,6 +127,22 @@ def restarted(now: Season, before: Season, club: int) -> Restart | None:
     if veterans and told and sum(len(x - veterans) for x in told) / sum(len(x) for x in told) > NEW_MEN:
         return "jugadores"
     return None
+
+
+def in_charge(coach: cl.Arr) -> cl.Arr:
+    """Who was in charge of a club at each of its matches, in order: a man who sat ``STAND_IN`` matches or fewer between those of another stood in for him (a suspension, an illness)."""
+    out = coach.copy()
+    known = np.flatnonzero(~np.isnan(coach))
+    runs: list[list[int]] = []
+    for i in known:
+        if runs and coach[runs[-1][-1]] == coach[i]:
+            runs[-1].append(int(i))
+        else:
+            runs.append([int(i)])
+    for before, his, after in zip(runs, runs[1:], runs[2:], strict=False):
+        if len(his) <= STAND_IN and coach[before[-1]] == coach[after[0]]:
+            out[his] = coach[after[0]]
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,4 +178,4 @@ def placed(s: Season) -> Season:
     return replace(s, sides=cl.place(s.sides, cl.table(s.sides)))
 
 
-__all__ = ["HALF_LIFE", "MIN_CLUBS", "Played", "Restart", "Season", "Seen", "days_of", "join", "placed", "restarted", "season", "seen"]
+__all__ = ["HALF_LIFE", "MIN_CLUBS", "STAND_IN", "Played", "Restart", "Season", "Seen", "days_of", "in_charge", "join", "placed", "restarted", "season", "seen"]

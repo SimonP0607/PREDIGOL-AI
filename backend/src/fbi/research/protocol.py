@@ -2562,7 +2562,49 @@ SA_IA675: Final = Protocol(
     seed=20261231,
 )
 
-LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675)}
+SA_IA682: Final = Protocol(
+    "SA-IA682-AMBOS",
+    version="proto-sa-ia682-ambos-v1",
+    title="«Ambos marcan»: ¿la página lo sigue dando con más seguridad de la que tiene, y la corrección lo arregla?",
+    question=(
+        "La página lee «ambos marcan» de la cuenta de goles que dice su resultado y su total. En los 5.437 partidos del 26-oct al 31-dic-2026, cuando le daba 65 % o más decía 68,4 y pasó 63,0: la "
+        "pendiente entre lo dicho y lo ocurrido fue 0,70 con un error de 0,08, y en una cifra exacta es 1. Pero reajustada cada semana con lo que se sabía entonces la corrección no acertó más "
+        "que la página (3.773 partidos), y desde el 1-dic la pendiente fue 0,87 con un error de 0,13. ¿Sigue exagerando en partidos que nadie ha visto, y la corrección ya fijada lo arregla?"
+    ),
+    null="En los partidos nuevos la pendiente de la página es 1: la exageración era de aquellas semanas, y la cifra de hoy cumple.",
+    alternative="La pendiente es menor que 1, y con la corrección fijada deja de serlo sin decir peor los partidos.",
+    unit="Un partido: lo que la página daba a que marcaran los dos, y si marcaron los dos en los noventa minutos.",
+    data=(
+        "Todas las cuentas firmes, en la versión que esté en vigor, de los partidos con saque desde el 1-ene-2027 a las 05:00 UTC con cifra calibrada de «ambos marcan» en su sello (seal-v1) y "
+        "resultado oficial. La cifra la escribió el sello antes del saque."
+    ),
+    split=(
+        "El par se aprendió una sola vez con los 5.437 partidos de antes del registro (a = 0,045; b = 0,747) y no se vuelve a ajustar. Dos miradas, a los 2.000 y a los 5.000 partidos; si la primera "
+        "contesta, no hay segunda."
+    ),
+    primary_metric="La pendiente de la recta logística entre lo dicho por la página y lo ocurrido, con su error.",
+    pass_rule=(
+        "SE PROPONE si la pendiente de la página está por debajo de 1 en dos errores o más, la de la cifra corregida está a menos de dos errores de 1 y la corregida no dice peor los partidos por más de "
+        "un error (pérdida logarítmica). Pasar no publica nada: lleva la corrección al dueño, que decide."
+    ),
+    reject_rule=(
+        "NO LA ARREGLA si la página exagera en dos errores o más y la corregida no cumple lo anterior: queda dicho que exagera, y otra corrección lleva su propio protocolo. SE QUEDA la cifra de hoy si "
+        "tampoco en la segunda mirada exagera en dos errores. SIN RESPUESTA en la primera mirada, en otro caso."
+    ),
+    secondary=("De los partidos a los que la página dio 65 % o más: cuántos, qué decía, qué diría corregida y qué pasó.",),
+    min_sample="2.000 partidos con cifra y resultado para la primera mirada y 5.000 para la segunda.",
+    power_note=(
+        "Simulado con las cifras de esos 5.437 partidos: si la página es exacta se propone por azar 2 de cada 100 veces en cada mirada; si la pendiente sigue en 0,70, 55 de cada 100 en la "
+        "primera y 80 en la segunda; si es 0,87, 18 y 31."
+    ),
+    exclusions=("Partidos sin sello, sin cifra calibrada o sin resultado oficial.", "Las cuentas provisionales."),
+    stopping="Dos miradas y ninguna más. Las hace el informe del primer lunes que tenga los partidos, sin que nadie lo decida. Otro par de números u otra pregunta llevan su propio protocolo.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682)}
 """What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
 as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 

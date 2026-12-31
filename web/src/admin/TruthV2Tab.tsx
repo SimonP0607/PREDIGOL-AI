@@ -5,7 +5,7 @@
  * `audit_player_stats`, `audit_data_truth ...`); this page reads them and records the owner's verdict.
  */
 import { useMemo, useState } from "react";
-import { spokenReason } from "@/components/system/sectionCode";
+import { auditText, spokenReason } from "@/components/system/sectionCode";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
 import {
@@ -217,15 +217,16 @@ export function TruthV2Tab() {
                         </StatusBadge>
                       </TD>
                       <TD className="max-w-xl text-xs">
-                        <div>{whole(e.claim)}</div>
+                        <div>{whole(auditText(e.claim, e.claim_es))}</div>
                         {e.root_cause ? (
                           <div className="text-caption text-subtle-foreground">
-                            {t("truth.v2.ledger.cause")}: {whole(e.root_cause)}
+                            {t("truth.v2.ledger.cause")}:{" "}
+                            {whole(auditText(e.root_cause, e.root_cause_es))}
                           </div>
                         ) : null}
                         {e.fix ? (
                           <div className="text-caption text-subtle-foreground">
-                            {t("truth.v2.ledger.fix")}: {whole(e.fix)}
+                            {t("truth.v2.ledger.fix")}: {whole(auditText(e.fix, e.fix_es))}
                           </div>
                         ) : null}
                       </TD>

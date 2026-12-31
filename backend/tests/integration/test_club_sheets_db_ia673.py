@@ -38,6 +38,11 @@ SAID = ("INSERT INTO models.match_forecasts (version, known_at, fixture_id, fami
         "calibrator_id, basis, input_hash, code_version) VALUES (%s, %s, %s, 'GOALS', %s, %s, %s, 'dixon_coles', %s, %s, %s, %s, 'CALIBRATED', %s, 'champion', 'x', 'prueba')")
 
 
+def named(coach: int | None) -> str:
+    """A name of his own for each coach: on one bench, a shared surname is the same man (IA-691)."""
+    return f"Nombre{coach} Apellido{coach}"
+
+
 def moment(day: float) -> datetime:
     return datetime.fromtimestamp(round(day * 86400), UTC)
 
@@ -61,7 +66,7 @@ class League:
         if number is None:
             return None
         if number not in self.coaches:
-            self.coaches[number] = int(scalar(self.db.execute("INSERT INTO core.coaches (provider_coach_id, name) VALUES (%s, %s) RETURNING id", (5_670_000 + number, f"Técnico {number}"))))
+            self.coaches[number] = int(scalar(self.db.execute("INSERT INTO core.coaches (provider_coach_id, name) VALUES (%s, %s) RETURNING id", (5_670_000 + number, named(number)))))
         return self.coaches[number]
 
     def season(self, season: int) -> int:
@@ -83,7 +88,7 @@ class League:
             assert m.corners and m.cards and m.chances and m.reds
             for i, side in enumerate(("home", "away")):
                 stats.append((fid, side, m.corners[i], m.cards[i] - m.reds[i], m.reds[i] or None, m.chances[i], at))
-                sheets.append((fid, side, self.coach(m.coaches[i]), f"Técnico {m.coaches[i]}", at))
+                sheets.append((fid, side, self.coach(m.coaches[i]), named(m.coaches[i]), at))
                 men += [(fid, side, man, f"Hombre {man}") for man in m.starters[i]]
             if m.first is not None:
                 first, other = ("home", "away") if m.first == "home" else ("away", "home")
@@ -147,7 +152,21 @@ def test_the_sheets_are_the_ones_the_pure_part_makes(league: League) -> None:
         assert (got["lo_esperado"]["n"], got["lo_esperado"]["happened"], got["lo_esperado"]["favourite"]) == tuple(expected["lo_esperado"][k] for k in ("n", "happened", "favourite"))
     mine = kept(league, 11)
     assert mine["as_of"] == moment(max(m.day for m in NOW)) and mine["matches"] == 18 and mine["version"] == club_sheet.VERSION
-    assert mine["content"]["tecnico"]["name"] == "Técnico 111" and mine["content"]["ausencias"]["men"][0]["name"] == f"Hombre {cm.STAR}"
+    assert mine["content"]["tecnico"]["name"] == named(111) and mine["content"]["ausencias"]["men"][0]["name"] == f"Hombre {cm.STAR}"
+
+
+def test_a_coach_under_two_numbers_is_one_man(league: League) -> None:
+    """IA-691: in its last three matches the provider writes the coach of Costa Verde under another number and with an initial. He did not come in, and the season before still counts."""
+    a_pass(league)
+    before = kept(league, 11)["content"]
+    other = int(scalar(league.db.execute("INSERT INTO core.coaches (provider_coach_id, name) VALUES (5679999, 'N. Apellido111') RETURNING id")))
+    for m in sorted((m for m in NOW if 11 in m.clubs), key=lambda m: m.day)[-3:]:
+        league.db.execute("UPDATE core.fixture_lineups SET coach_id = %s, coach_name = 'N. Apellido111' WHERE fixture_id = %s AND team_side = %s",
+                          (other, league.fixtures[m.match], "home" if m.clubs[0] == 11 else "away"))
+    a_pass(league, END + timedelta(hours=1))
+    now = kept(league, 11)["content"]
+    assert now["tecnico"] == {**before["tecnico"], "id": other}, "only the number he goes by, which is the newest"
+    assert now["tecnico"]["came_in"] is False and now["tecnico"]["name"] == named(111) and now["before"] == before["before"] and now["before"]["counts"] is True
 
 
 def test_making_them_again_writes_only_what_changed(league: League) -> None:
