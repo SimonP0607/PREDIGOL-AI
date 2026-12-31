@@ -1212,17 +1212,6 @@ def _arbitrable(reviewed: Reviewed, *, use_llm: bool) -> bool:
 CORRELATION_EVERY = timedelta(days=7)
 CORRELATION_WINDOW = timedelta(days=730)
 
-PAID_TODAY_SQL = """
-SELECT count(*) FROM ai.usage WHERE purpose = %(purpose)s AND status = 'ok' AND at >= %(since)s
-"""
-
-
-def _paid_today(conn: psycopg.Connection[Any], purpose: str, *, at: datetime) -> bool:
-    with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(PAID_TODAY_SQL, {"purpose": purpose, "since": day_start(local_day(at))})
-        row = cur.fetchone()
-    return bool(row and row[0])
-
 
 def _isolated(conn: psycopg.Connection[Any], report: CycleReport, name: str, step: Callable[[], None]) -> int:
     """A step whose failure must not stop what the rest of the cycle learns: its error is recorded, what it had not committed is rolled
@@ -1343,9 +1332,10 @@ def run_learning_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
     """Daily (worker job ``ai_learn``, 07:35 Bogotá): what the finished matches taught, written down - the ONE
     post-mortem of every selection PrediGol looked at and of every match (plan F8, ``fbi.intel.postmortem``; the two
     first ones, pm-v1 and pm-v2, run again only with ``FBI_AI_LEGACY_POSTMORTEMS``), the narratives a model writes
-    for the ones that matter, yesterday's notes and lessons (QUÉ APRENDIÓ PREDIGOL HOY), the sources' day, patterns
+    for the ones that matter, yesterday's notes (QUÉ APRENDIÓ PREDIGOL HOY), the sources' day, patterns
     proposed as hypotheses (never applied), the parlays' dependence re-measured weekly, the AI's own shadow report,
-    the month's budget alerts - and tomorrow prepared without any model or search."""
+    the month's budget alerts - and tomorrow prepared without any model or search. Neither a note nor a hypothesis is
+    written by a language model (IA-666, the owner's axis 8)."""
     from fbi.ai.day import prepare_day
     from fbi.ai.learning import learn_day, refresh_source_stats
     from fbi.ai.patterns import run_patterns
@@ -1375,16 +1365,11 @@ def run_learning_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
         for d in (yesterday, today):
             report.counts["source_domains"] = refresh_source_stats(conn, day=d, at=at)
         conn.commit()
-        lr = learn_day(conn, day=yesterday, at=at, settings=settings, ledger=ledger, provider=provider,
-                       transport=transport, use_llm=not _paid_today(conn, "learning", at=at))
-        report.counts.update({"learning_notes": lr.notes, "lessons": lr.lessons})
+        report.counts["learning_notes"] = learn_day(conn, day=yesterday, at=at)
         conn.commit()
         steps += 1
-        pat = run_patterns(conn, at=at, settings=settings, ledger=ledger,
-                           use_llm=not _paid_today(conn, "pattern_review", at=at), provider=provider,
-                           transport=transport)
-        report.counts.update({"patterns_found": len(pat.found), "hypotheses_proposed": len(pat.proposed),
-                              "ai_hypotheses": len(pat.ai_proposed)})
+        pat = run_patterns(conn, at=at)
+        report.counts.update({"patterns_found": len(pat.found), "hypotheses_proposed": len(pat.proposed)})
         conn.commit()
         steps += 1
         with conn.cursor(row_factory=tuple_row) as cur:

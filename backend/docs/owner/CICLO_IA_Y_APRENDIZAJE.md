@@ -44,7 +44,9 @@ cierre del día los cuenta en apartados distintos.
 - **Observación:** un post-mortem o una nota del día.
 - **Repetición y patrón:** `fbi.ai.patterns` solo acepta un patrón a 3 o más errores típicos y con muestra mínima
   (30 informes de una fuente, 50 selecciones con una señal, 30 partidos de una liga, 20 pérdidas de una clase).
-- **Hipótesis:** estado `PROPOSED`. El dueño puede responder `REJECTED`, `INVESTIGATING` o `ACCEPTED`.
+- **Hipótesis:** estado `PROPOSED`. El dueño puede responder `REJECTED`, `INVESTIGATING` o `ACCEPTED`. **Desde el 31-dic-2026 (IA-666, eje 8, con su sí) ningún modelo de
+  lenguaje abre una hipótesis ni escribe una lección:** la abre una cuenta sobre muchos partidos. De las 50 que esperaban, 39 las había abierto un modelo, hasta dos
+  al día con lo visto en un solo día, y ninguna se había juzgado.
 - **Experimento, backtesting y sombra:** estados `RUNNING` → `SHADOW` → `DONE`, con su resultado (`gate_passed`).
 - **Promoción manual:** estado `PROMOTED`, solo a mano del dueño y solo si el experimento pasó la prueba
   (`fbi.research.evolution.promote`).
