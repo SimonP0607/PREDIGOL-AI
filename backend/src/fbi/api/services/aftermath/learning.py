@@ -7,7 +7,8 @@ THE QUESTIONS ARE ALWAYS THE SAME, and were written on 31 December 2026, before 
     liga        of each competition, all of those things together
     idea        where the reading had reasons for an idea and where it had none: whether the page's own figure was short or long there
     once        of the men it saw in the eleven, by how sure it was of them
-    cronica     of what «Qué puede esperarse» said
+    cronica     of what «Qué puede esperarse» said; and of that, apart, by how the chronicle had been made: with the official line-ups in or before them, with news of the match or
+                without, by the language model or by rules (IA-695, added that same night, before the first firm account: «cómo se hizo la crónica y qué resultados dio»)
     inesperado  how many matches were unexpected, against what is usual: 477 of 6,301
 
 A group is an OBSERVATION when over the last four weeks it is further from its word than chance explains once paid for every group looked at (``calibration_watch.by_group``, Holm) and by
@@ -92,6 +93,7 @@ def told(a: Account) -> list[cw.Told]:
     def add(group: Hashable, said: float, happened: bool) -> None:
         out.append(cw.Told(group, a.match, said, float(happened)))
 
+    made = ways(a.content.get("chronicle"))
     for e in a.content.get("expected") or ():
         if e["happened"] is None:
             continue
@@ -99,7 +101,8 @@ def told(a: Account) -> list[cw.Told]:
         add(f"tramo:{e['market']}:{band(p, BANDS)}", p, e["happened"])
         add(f"liga:{a.competition}", p, e["happened"])
         if e["in_chronicle"]:
-            add("cronica", p, e["happened"])
+            for group in ("cronica", *made):
+                add(group, p, e["happened"])
     stated = {} if a.seal is None else lines.stated(a.seal)
     for i in a.content.get("reading") or ():
         where = STATED.get((i["idea"], i["side"] or ""))
@@ -114,6 +117,14 @@ def told(a: Account) -> list[cw.Told]:
     if what is not None and what["unexpected"] is not None:
         add("inesperado", USUAL_UNEXPECTED, what["unexpected"])
     return out
+
+
+def ways(chronicle: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """How the chronicle that was on the page had been made, each way a group of its own; none of a match without one."""
+    if chronicle is None:
+        return ()
+    return (f"cronica:alineacion:{'con' if chronicle['with_line_ups'] else 'sin'}", f"cronica:noticias:{'con' if chronicle['with_news'] else 'sin'}",
+            f"cronica:autor:{chronicle['by']}")
 
 
 def elevens(a: Account) -> list[tuple[float, bool]]:
