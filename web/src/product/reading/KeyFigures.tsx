@@ -6,8 +6,8 @@
  */
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { hasKey, t } from "@/lib/i18n";
-import { localFixed, localInt } from "@/lib/i18n/format";
+import { t } from "@/lib/i18n";
+import { localFixed } from "@/lib/i18n/format";
 import {
   keyFigures,
   type FormLetter,
@@ -17,8 +17,8 @@ import {
 } from "./figuresModel";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
+import { distanceText, restText } from "./figuresText";
 import { NO_SPOTS, type SpotMap, type TablePlaces } from "./spots";
-import { placeKey } from "./places";
 
 interface Crests {
   homeLogo?: string | null | undefined;
@@ -55,27 +55,6 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
   );
 }
 
-/**
- * What a distance is counted from, with its preposition («de Europa League», «del descenso directo», «de la siguiente fase»), or null for
- * a zone the page does not know: never the raw code. First the concrete place of the reading (FBI_CONTEXT_PLACES on), then the one the
- * table names, and last the zone.
- */
-function from(place: string | null, spot: string | null, zone: string): string | null {
-  const key = placeKey(place, zone);
-  if (key && hasKey(`match.keyFigures.fromPlace.${key}`))
-    return t(`match.keyFigures.fromPlace.${key}`);
-  if (spot) return t("match.keyFigures.fromName", { name: spot });
-  return hasKey(`match.keyFigures.fromZone.${zone}`)
-    ? t(`match.keyFigures.fromZone.${zone}`)
-    : null;
-}
-
-/** Whole days, as the reader counts them and as the rest of the page says them (UX-505): «5 días», not «4,7 días». */
-function days(d: number): string {
-  const n = Math.round(d);
-  return t("match.keyFigures.days", { count: n, days: localInt(n) });
-}
-
 interface Row {
   key: string;
   label: string;
@@ -102,20 +81,7 @@ function rows(
     return place === null ? null : t("match.keyFigures.rankValue", { rank: place });
   };
   add("rank", t("match.keyFigures.rank"), rank(h.rank, places?.home), rank(a.rank, places?.away));
-  const gap = (s: SideFigures) => {
-    if (!s.gap) return null;
-    // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
-    const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
-    const where = from(s.gap.place, spot, s.gap.zone);
-    if (where === null) return null;
-    // UX-325: level on points, not «0 a título»
-    if (s.gap.points === 0) return t("match.keyFigures.gapTied", { from: where });
-    return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
-      count: s.gap.points,
-      from: where,
-    });
-  };
-  add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
+  add("gap", t("match.keyFigures.gap"), distanceText(h, spots), distanceText(a, spots));
   const form = (s: SideFigures) =>
     s.form ? (
       <span className="inline-flex flex-col items-center gap-0.5">
@@ -129,13 +95,7 @@ function rows(
   const xg = (s: SideFigures) =>
     s.xg ? `${localFixed(s.xg.for, 2)} / ${localFixed(s.xg.against, 2)}` : null;
   add("xg", t("match.keyFigures.xg"), xg(h), xg(a));
-  const rest = (s: SideFigures) =>
-    s.rest
-      ? s.rest.atMost
-        ? t("match.keyFigures.restAtMost", { days: days(s.rest.days) })
-        : days(s.rest.days)
-      : null;
-  add("rest", t("match.keyFigures.rest"), rest(h), rest(a));
+  add("rest", t("match.keyFigures.rest"), restText(h), restText(a));
   return out;
 }
 
@@ -225,15 +185,18 @@ const HALF = "max-[389px]:p-0";
 export function KeyFiguresView({
   reading,
   teams,
+  only,
 }: {
   reading: MatchReading;
   teams?: ({ home: string; away: string } & Crests) | undefined;
+  /** Under the match at a glance, which draws the figures (UX-623), only «Cómo quedaría la tabla», in a part that names it. */
+  only?: "table";
 }) {
   const figures = keyFigures(reading, teams);
   const titleId = useId();
   const tableId = useId();
   if (!figures) return null;
-  const list = rows(figures.home, figures.away, teams?.spots, teams?.places);
+  const list = only ? [] : rows(figures.home, figures.away, teams?.spots, teams?.places);
   return (
     <div className="space-y-3" data-testid="key-figures">
       {list.length ? (
@@ -278,7 +241,10 @@ export function KeyFiguresView({
         <section aria-labelledby={tableId} className="space-y-1.5" data-testid="key-figures-table">
           <h3
             id={tableId}
-            className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+            className={cn(
+              "text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground",
+              only && "sr-only",
+            )}
           >
             {t("match.keyFigures.tableTitle")}
           </h3>

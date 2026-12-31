@@ -468,7 +468,7 @@ test("a match's Noticias at every phone width: cards stacked, the status in word
 test("a match's chronicle (A11, UX-025) at every phone width: the lead first, one flowing paragraph per section, nothing sideways", async ({
   page,
 }) => {
-  // Plan UX, A11 and UX-025: a text read from top to bottom on a phone, no folds, no horizontal scroll at 320 px.
+  // Plan UX, A11 and UX-025: a text read from top to bottom on a phone, its parts behind their names since UX-623, no horizontal scroll at 320 px.
   test.setTimeout(180_000);
   const w = watch(page);
   const after = new Date().toISOString();
@@ -502,7 +502,8 @@ test("a match's chronicle (A11, UX-025) at every phone width: the lead first, on
       .first()
       .getAttribute("data-testid");
     expect(first, `${width} px: the lead first`).toBe("narrative-section-summary");
-    expect(await block.locator("details").count(), `${width} px: nothing folds`).toBe(0);
+    await expect(block.getByTestId("narrative-section-summary")).toBeVisible();
+    await block.getByTestId("reading-open-all").click();
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

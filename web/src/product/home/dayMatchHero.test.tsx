@@ -96,7 +96,7 @@ test("that there are no picks is the last line, once, with why behind it; while 
 });
 
 test("in «solo fútbol» or a pause the match and its forecast, and not a word of picks", async () => {
-  const html = await renderPage(<DayMatchHero of={OF} noPick={null} picks={false} />, (client) =>
+  const html = await renderPage(<DayMatchHero of={OF} noPick={null} />, (client) =>
     client.setQueryData(["auth", "me"], {
       id: 1,
       role: "USER",

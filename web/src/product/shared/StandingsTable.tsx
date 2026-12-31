@@ -8,6 +8,7 @@ import type { TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
 import { fmtInt, fmtLine } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
+import { Fragment } from "react";
 import { TableTeam } from "./TableTeam";
 import { dockedIn, rankedRows, type Split } from "./standings";
 import { marksIn } from "./zoneMarkModel";
@@ -73,6 +74,7 @@ export function FullTable({
   reviewed = false,
   opens = false,
   split = "all",
+  whole,
 }: {
   rows: TableRow[];
   mine: ReadonlySet<number>;
@@ -83,6 +85,8 @@ export function FullTable({
   opens?: boolean;
   /** The games it counts (UX-331): all, or the home or away ones ranked by points (zones belong to the whole table). */
   split?: Split;
+  /** The table `rows` are a part of, when only some of its places are drawn (UX-623): where some are missing, it shows. */
+  whole?: readonly TableRow[] | undefined;
 }) {
   const zoned = marks && split === "all";
   const legend = zoned ? marksIn(rows, reviewed) : [];
@@ -96,9 +100,10 @@ export function FullTable({
         reviewed={reviewed}
         opens={opens}
         split={split}
+        part={whole !== undefined}
       />
       <MarksLegend marks={legend} reviewed={reviewed} testId="table-marks" className="mt-2" />
-      {split === "all" ? <DockedNote rows={rows} className="mt-2" /> : null}
+      {split === "all" ? <DockedNote rows={rows} whole={whole ?? rows} className="mt-2" /> : null}
     </>
   );
 }
@@ -137,6 +142,7 @@ function FullTableBody({
   reviewed,
   opens,
   split,
+  part,
 }: {
   rows: TableRow[];
   mine: ReadonlySet<number>;
@@ -145,42 +151,50 @@ function FullTableBody({
   reviewed: boolean;
   opens: boolean;
   split: Split;
+  part: boolean;
 }) {
   return (
     <table className="w-full table-fixed text-xs">
       <caption className="sr-only">{label}</caption>
       <StandingsHead size="compact" />
       <tbody className="divide-y divide-border/40">
-        {rankedRows(rows, split).map(({ rank, row, figures: f }) => (
-          <tr
-            key={row.team_id}
-            className={cn(mine.has(row.team_id) && "bg-primary/8 font-semibold")}
-          >
-            <td className="numeric py-1 text-muted-foreground">
-              {marks ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <RowMark row={row} reviewed={reviewed} size="compact" />
-                  {rank}
-                </span>
-              ) : (
-                rank
-              )}
-            </td>
-            <td className="py-1 pr-2">
-              <TableTeam
-                id={row.team_id}
-                here={!opens}
-                name={row.team}
-                logo={row.team_logo}
-                size={16}
-                wrap
-                yields
-              />
-            </td>
-            <td className="numeric py-1 text-right text-muted-foreground">{f.played}</td>
-            <td className="numeric py-1 text-right">{fmtLine(f.goalDiff, true)}</td>
-            <td className="numeric py-1 text-right font-semibold">{f.points}</td>
-          </tr>
+        {rankedRows(rows, split).map(({ rank, row, figures: f }, i, all) => (
+          <Fragment key={row.team_id}>
+            {part && i > 0 && rank - (all[i - 1]?.rank ?? rank) > 1 ? (
+              <tr data-testid="table-gap">
+                <td colSpan={5} className="py-0.5 pl-0.5 text-muted-foreground">
+                  <span aria-hidden>⋯</span>
+                  <span className="sr-only">{t("match.glance.between")}</span>
+                </td>
+              </tr>
+            ) : null}
+            <tr className={cn(mine.has(row.team_id) && "bg-primary/8 font-semibold")}>
+              <td className="numeric py-1 text-muted-foreground">
+                {marks ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <RowMark row={row} reviewed={reviewed} size="compact" />
+                    {rank}
+                  </span>
+                ) : (
+                  rank
+                )}
+              </td>
+              <td className="py-1 pr-2">
+                <TableTeam
+                  id={row.team_id}
+                  here={!opens}
+                  name={row.team}
+                  logo={row.team_logo}
+                  size={16}
+                  wrap
+                  yields
+                />
+              </td>
+              <td className="numeric py-1 text-right text-muted-foreground">{f.played}</td>
+              <td className="numeric py-1 text-right">{fmtLine(f.goalDiff, true)}</td>
+              <td className="numeric py-1 text-right font-semibold">{f.points}</td>
+            </tr>
+          </Fragment>
         ))}
       </tbody>
     </table>
