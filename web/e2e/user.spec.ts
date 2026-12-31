@@ -299,13 +299,15 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/picks");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.picks);
-  // láminas K01/K08: the page's set is titled by its day, today's first
-  await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   const items = body.data.set?.items ?? [];
+  // láminas K01/K08: the page's set is titled by its day, today's first
+  if (items.length > 0)
+    await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   await expect(page.getByTestId("daily-item")).toHaveCount(items.length);
   if (items.length === 0) {
-    // plan UX, A9: today's empty set says why, as Inicio does
+    // plan UX, A9: today's empty set says why, as Inicio does - in one line, with the day's forecasts under it (UX-617)
     await expect(page.getByTestId("no-pick")).toBeVisible();
+    await expect(page.getByTestId("day-forecasts")).toBeVisible();
   }
   const started = items.filter((i) => Date.parse(i.match.kickoff_at) <= Date.now()).length;
   if (started > 0)
@@ -1700,6 +1702,7 @@ test("«Cómo le va a PrediGol» (A12, UX-516): every figure as the API counted 
   await open(page, w, "/picks");
   const empty = page.getByTestId("no-pick");
   if ((await empty.count()) > 0 && (await empty.getAttribute("data-state")) === "none") {
+    await empty.locator("summary").click();
     await empty.getByTestId("transparency-link").click();
     await expect(page).toHaveURL(/\/transparency$/);
     await settle(page);

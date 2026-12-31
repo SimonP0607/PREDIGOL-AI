@@ -39,7 +39,7 @@
     },
     "picks": {
       "title": "Picks",
-      "body": "Only the picks PrediGol recommends, with their odds and the reason. Save them or add them to your parlay."
+      "body": "At the top, on the days that have any, the picks we recommend: with their odds and the reason. Under them, every day, the likeliest result of each match."
     },
     "myPicks": {
       "title": "My picks",
@@ -115,6 +115,10 @@
     }
   },
   "picks": {
+    "forecasts": {
+      "title": "The likeliest result",
+      "body": "Each match says its likeliest result and how many times in 100 one like it comes true. Tap one to see why."
+    },
     "list": {
       "title": "Only what is recommended",
       "body": "A pick comes out only when it pays more than it is worth, according to PrediGol. If none does, there are no picks that day."

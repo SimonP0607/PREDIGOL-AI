@@ -39,7 +39,7 @@
     },
     "picks": {
       "title": "Picks",
-      "body": "Solo los picks que PrediGol recomienda, con su cuota y el porqué. Guárdalos o agrégalos a tu parlay."
+      "body": "Arriba, cuando los hay, los picks que recomendamos: con su cuota y el porqué. Debajo, todos los días, lo más probable de cada partido."
     },
     "myPicks": {
       "title": "Mis picks",
@@ -115,6 +115,10 @@
     }
   },
   "picks": {
+    "forecasts": {
+      "title": "Lo más probable",
+      "body": "Cada partido dice su resultado más probable y cuántas veces de cada 100 se cumple algo así. Toca uno para ver por qué."
+    },
     "list": {
       "title": "Solo lo recomendado",
       "body": "Un pick sale solo cuando su cuota paga más de lo que vale, según PrediGol. Si ninguna lo hace, ese día no hay picks."

@@ -408,13 +408,12 @@ export function usePmReaderSwitches(): {
 }
 
 /**
- * The switches of the plan de correcciones UX (23-nov-2026), all born off: Mercados como casa de apuestas, «Lo más interesante de hoy»,
- * «Mis casas», unidades y armador por tendencias. Safe outside the provider (a component drawn alone in a test): everything off.
+ * The switches of the plan de correcciones UX (23-nov-2026), all born off: Mercados como casa de apuestas, «Mis casas», unidades y armador
+ * por tendencias. Safe outside the provider (a component drawn alone in a test): everything off.
  * «Inicio único» (`home_unified`) is not one any more: since UX-506 there is only one Inicio.
  */
 export function useUxFixSwitches(): {
   marketsV3: boolean;
-  dayHighlights: boolean;
   myBooks: boolean;
   stakes: boolean;
   trendBuilder: boolean;
@@ -424,7 +423,6 @@ export function useUxFixSwitches(): {
   const u = useContext(AuthContext)?.user;
   return {
     marketsV3: u?.markets_v3 === true,
-    dayHighlights: u?.day_highlights === true,
     myBooks: u?.my_books === true,
     stakes: u?.stakes === true,
     trendBuilder: u?.trend_builder === true,

@@ -1,5 +1,9 @@
 {
   "items": {
+    "forecasts": {
+      "title": "In Picks, the likeliest result of each match",
+      "body": "Now there is something to look at every day: the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. On days with picks, the picks come first."
+    },
     "ask": {
       "title": "Ask in your own words",
       "body": "In Help and in the magnifier at the top you can now write the way you talk: “I paid and I am not active”, “what time do the picks come out”. The magnifier also finds every page of PrediGol."
@@ -266,6 +270,7 @@
     "serves": "See what helps them",
     "myPicks": "Go to My picks",
     "matches": "See the matches",
+    "forecasts": "Go to Picks",
     "picks": "See the picks",
     "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",

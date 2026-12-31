@@ -41,6 +41,17 @@ describe("the head of Picks", () => {
     expect(html).not.toContain("daily-summary");
   });
 
+  test("with days to come: today in the middle, tomorrow by its name, and nowhere to go after the last one (UX-617)", () => {
+    const strip = (day: string) =>
+      renderToStaticMarkup(<DayStrip day={day} today={TODAY} onDay={() => {}} ahead={3} />);
+    const html = strip(TODAY);
+    expect(html.match(/data-testid="daily-day"/g)).toHaveLength(7);
+    expect(html).toContain(">Mañana<");
+    const next = /<button[^>]*data-testid="daily-next"[^>]*>/;
+    expect(next.exec(html)?.[0]).not.toContain("disabled=");
+    expect(next.exec(strip("2026-12-09"))?.[0]).toContain("disabled=");
+  });
+
   test("the facts: the date under «Picks de hoy», only the weekday when the title says the date; no summary of an empty set", () => {
     const html = renderToStaticMarkup(<DayFacts day={TODAY} today={TODAY} items={[]} />);
     expect(html).toContain("domingo, 6 de diciembre");

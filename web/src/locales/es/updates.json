@@ -1,5 +1,9 @@
 {
   "items": {
+    "forecasts": {
+      "title": "En Picks, lo más probable de cada partido",
+      "body": "Ahora hay algo que mirar todos los días: lo más probable de cada partido, cuántas veces de cada 100 se cumple algo así y, en los que ya terminaron, si acertó. Los días con picks, los picks salen los primeros."
+    },
     "ask": {
       "title": "Pregunta con tus palabras",
       "body": "En Ayuda y en la lupa de arriba ya puedes escribir como hablas: «ya pagué y no me activan», «a qué hora salen los picks». La lupa encuentra también cada página de PrediGol."
@@ -266,6 +270,7 @@
     "serves": "Ver qué le sirve",
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
+    "forecasts": "Ir a Picks",
     "picks": "Ver los picks",
     "profile": "Ir a Equipos y ligas",
     "wellbeing": "Ir a tu perfil",

@@ -25,7 +25,15 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
   [/^\/live\/?$/, ["/live", "/picks/started"]],
   [
     /^\/picks\/?$/,
-    ["/picks?hours=24", "/daily", "/today/no-pick", "/picks/started", "/me/favorites"],
+    [
+      DAY,
+      "/daily",
+      "/transparency",
+      "/today/no-pick",
+      "/picks?hours=24",
+      "/picks/started",
+      "/me/favorites",
+    ],
   ],
   [/^\/news\/?$/, ["/news/v2", "/news?by=match&limit=10"]],
   [/^\/competitions\/?$/, ["/competitions?limit=200", "/me/favorites"]],
