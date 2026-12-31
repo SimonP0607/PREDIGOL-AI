@@ -9,6 +9,7 @@ import {
   moves,
   playedMatches,
   ratingOf,
+  feeLabel,
   transferType,
   trophyPlace,
   trophyRows,
@@ -200,6 +201,14 @@ describe("the provider's words", () => {
     expect(transferType("€ 3.5M")).toBe("fee");
     expect(transferType("N/A")).toBeNull();
     expect(transferType("Transfer")).toBeNull();
+  });
+
+  test("a fee is written as the reader writes it (UX-612)", () => {
+    expect(feeLabel("€ 3.5M", "es")).toBe("3,5\u00a0M\u00a0€");
+    expect(feeLabel("€ 222M", "es")).toBe("222\u00a0M\u00a0€");
+    expect(feeLabel("€ 800K", "es")).toBe("800\u00a0mil\u00a0€");
+    expect(feeLabel("€ 3.5M", "en")).toBe("€3.5M");
+    expect(feeLabel("$ 2M", "es")).toBe("$ 2M");
   });
 
   test("a move written twice within a month is one; a loan of the next season is another (UX-558)", () => {

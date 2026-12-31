@@ -68,8 +68,8 @@ export function LiveRow({
             live
             size={18}
             strong={false}
-            // «Descanso» goes under the names when it would leave them no room (UX-482)
-            className="min-w-0 flex-1 basis-36 font-medium"
+            // «Descanso» goes under the names when it would leave them no room (UX-482): the crest, the goals and «Mönchengladbach» are 176 px
+            className="min-w-0 flex-1 basis-44 font-medium"
           />
           <div className="shrink-0 pt-0.5" data-testid="live-clock">
             <MatchClock m={m} />
