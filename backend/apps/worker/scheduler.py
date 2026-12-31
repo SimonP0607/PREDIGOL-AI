@@ -2500,6 +2500,16 @@ async def _notify() -> None:
     await asyncio.to_thread(_notify_now)
 
 
+def _owner_bot(deaf: threading.Event) -> None:
+    """The owner's bot answers him (UX-603), on a thread of its own that waits for Telegram most of the time, until ``deaf``. Never raises: the worker starts without it."""
+    try:
+        from fbi.ownerbot import listen
+
+        listen.start(_connect, stop=deaf)
+    except Exception as exc:
+        log.error("owner_bot.not_started", error=type(exc).__name__)
+
+
 @_booked("ai_daily_report")
 def _ai_report_now() -> None:
     """Today's research report, once, after AI_REPORT_HOUR in Bogotá. Never raises."""
@@ -3961,11 +3971,8 @@ async def main() -> None:
     pulse = LivenessPulse(_connect, worker_id=default_worker_id(), loop=_main_loop,
                           healthy=lambda: _scheduler is not None and _scheduler.running)
     pulse.start()
-    # The owner's bot answers him (UX-603): on a thread of its own, which waits for Telegram most of the time.
-    from fbi.ownerbot import listen
-
     deaf = threading.Event()
-    listen.start(_connect, stop=deaf)
+    _owner_bot(deaf)
     log.info(
         "worker.started",
         tick_minutes=TICK_MINUTES,

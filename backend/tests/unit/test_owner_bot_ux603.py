@@ -257,6 +257,21 @@ def test_a_group_is_never_listened_to_and_without_a_key_there_is_no_bot(monkeypa
         assert listen.start(lambda: nullcontext(None), stop=threading.Event()) is None  # type: ignore[arg-type]
 
 
+def test_the_worker_starts_even_if_the_bot_cannot(monkeypatch: pytest.MonkeyPatch) -> None:
+    import apps.worker.scheduler as scheduler
+
+    tried: list[threading.Event] = []
+
+    def broken(connect: Any, *, stop: threading.Event) -> None:
+        tried.append(stop)
+        raise RuntimeError("no more threads")
+
+    monkeypatch.setattr(listen, "start", broken)
+    deaf = threading.Event()
+    scheduler._owner_bot(deaf)
+    assert tried == [deaf]
+
+
 # ── the long reports, in his words ───────────────────────────────────────────────────────────────────────────────────────
 
 OURS = ("sombra", "stake", "Kelly", "C-17", "D8", "sobre", "pasada", "nivel", "liquidad", "calibr", "Exa", "Claude", "v1")
