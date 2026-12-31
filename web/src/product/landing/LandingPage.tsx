@@ -525,9 +525,10 @@ export function LandingPage({ locale }: { locale: Locale }) {
             className="tongue"
             href={w.other.href}
             hrefLang={locale === "es" ? "en" : "es"}
-            aria-label={w.other.label}
+            lang={locale === "es" ? "en" : "es"}
           >
             {w.other.short}
+            <span className="sr"> {w.other.label}</span>
           </a>
           <a className="button no enter" href="/login">
             {w.signIn}

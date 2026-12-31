@@ -77,7 +77,7 @@
    {
     "id": "faq:create_account",
     "title": "¿Cómo creo mi cuenta?",
-    "text": "Desde la pantalla de entrar, en «Crea la tuya». Si no ves ese enlace, por ahora se entra con invitación: para pedir la tuya, {reach}.",
+    "text": "Desde la pantalla de entrar, en «Crea la tuya». Si dice «Pide la tuya», por ahora abrimos las cuentas una por una: para pedirla, {reach}.",
     "page": "/help#faq-create_account"
    },
    {
@@ -961,7 +961,7 @@
    {
     "id": "faq:create_account",
     "title": "How do I create my account?",
-    "text": "From the sign-in screen, in “Make yours”. If you do not see that link, for now it is by invitation only: to ask for yours, {reach}.",
+    "text": "From the sign-in screen, in “Make yours”. If it says “Ask for yours”, for now we open accounts one at a time: to ask for it, {reach}.",
     "page": "/help#faq-create_account"
    },
    {

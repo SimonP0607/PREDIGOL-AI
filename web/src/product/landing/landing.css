@@ -222,6 +222,7 @@ p {
   border-radius: 0.75rem;
 }
 .tongue {
+  position: relative;
   display: grid;
   place-items: center;
   min-width: 2.75rem;

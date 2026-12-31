@@ -49,7 +49,13 @@ function AskForAccount() {
     );
   return (
     <div className="space-y-3" data-testid="signup-ask">
-      <WhatsappLink digits={whatsapp} text={t("auth.signup.askText")} className={accountButton}>
+      <WhatsappLink
+        digits={whatsapp}
+        text={t("auth.signup.askText")}
+        code={false}
+        className={accountButton}
+        testId="signup-ask-whatsapp"
+      >
         <MessageCircle aria-hidden className="h-4 w-4" />
         {t("support.login.whatsapp")}
       </WhatsappLink>
