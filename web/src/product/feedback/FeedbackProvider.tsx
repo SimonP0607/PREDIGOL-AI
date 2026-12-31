@@ -9,7 +9,7 @@
  * another visit; answered or closed, the server keeps it away for 30 days. Nothing is asked before a useful moment, so
  * signing in never brings it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { live } from "@/lib/api/v1/queries";
@@ -21,9 +21,12 @@ import {
   mayOffer,
   wasOffered,
 } from "@/lib/feedback/session";
+import { lazily } from "@/lib/onDemand";
 import { useGuides } from "@/product/guides/context";
-import { CsatPrompt } from "./CsatPrompt";
 import { FeedbackContext, useFeedbackReader, type FeedbackValue } from "./moments";
+
+/** Its code comes with the card: most visits never see it (UX-620). */
+const CsatPrompt = lazily(() => import("./CsatPrompt").then((m) => ({ default: m.CsatPrompt })));
 
 interface Offer {
   trigger: FeedbackTrigger;
@@ -107,12 +110,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext.Provider value={value}>
       {children}
       {offer && reader ? (
-        <CsatPrompt
-          trigger={offer.trigger}
-          route={offer.route}
-          onEngage={() => setTouched(true)}
-          onDone={() => setOffer(null)}
-        />
+        <Suspense fallback={null}>
+          <CsatPrompt
+            trigger={offer.trigger}
+            route={offer.route}
+            onEngage={() => setTouched(true)}
+            onDone={() => setOffer(null)}
+          />
+        </Suspense>
       ) : null}
     </FeedbackContext.Provider>
   );

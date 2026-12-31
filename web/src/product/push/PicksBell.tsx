@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
