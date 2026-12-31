@@ -22,12 +22,24 @@ import { BINS, item, record } from "./fixtures";
 const ids = (list: ReadonlyArray<{ item: MatchItem }>) => list.map((f) => f.item.match.id);
 
 describe("how often a forecast like it comes true", () => {
-  test("the record's range that holds the share, as a whole number of a hundred", () => {
-    expect(happensOf(BINS, 0.638)).toBe(64);
-    expect(happensOf(BINS, 0.6)).toBe(64);
-    expect(happensOf(BINS, 0.5999)).toBe(54);
-    // the last range holds its own end
+  test("between what the record's two nearest ranges saw, as a whole number of a hundred", () => {
+    // 0.546 came true 0.541 and 0.647, 0.639: nothing jumps ten points where one range ends and the next begins
+    expect(happensOf(BINS, 0.546)).toBe(54);
+    expect(happensOf(BINS, 0.5999)).toBe(59);
+    expect(happensOf(BINS, 0.6)).toBe(59);
+    expect(happensOf(BINS, 0.638)).toBe(63);
+    expect(happensOf(BINS, 0.647)).toBe(64);
+    // past the last average, that range's own
+    expect(happensOf(BINS, 0.95)).toBe(94);
     expect(happensOf(BINS, 1)).toBe(94);
+  });
+
+  test("a range alone says its own: the one beside it is missing or was never seen", () => {
+    const alone = BINS.filter((b) => b.low === "0.6");
+    expect(happensOf(alone, 0.61)).toBe(64);
+    const blind = BINS.map((b) => (b.low === "0.5" ? { ...b, observed: null as never } : b));
+    expect(happensOf(blind, 0.61)).toBe(64);
+    expect(happensOf(blind, 0.55)).toBeNull();
   });
 
   test("a range the record does not have, or the record closed or not calibrated: nothing is said", () => {
@@ -58,7 +70,7 @@ describe("which matches have one", () => {
       BINS,
     );
     expect(ids(day)).toEqual([1, 6, 7, 8]);
-    expect(day[0]).toMatchObject({ top: "home", topPercent: 60, value: 0.6, happens: 64 });
+    expect(day[0]).toMatchObject({ top: "home", topPercent: 60, value: 0.6, happens: 59 });
   });
 
   test("it came true or not by the ninety minutes, and only once there is a result", () => {
