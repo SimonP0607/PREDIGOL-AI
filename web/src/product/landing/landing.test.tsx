@@ -16,12 +16,26 @@ const sheet = readFileSync(join(import.meta.dir, "landing.css"), "utf8");
 const program = readFileSync(join(import.meta.dir, "program.js"), "utf8");
 const page = (locale: "es" | "en") =>
   landingDocument(locale, "NUMBER", { sheet, program, titles: "/assets/titles.woff2" });
-const words = (html: string) =>
-  html
-    .replace(/<(style|script)[\s\S]*?<\/\1>/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;|\s+/g, " ")
-    .trim();
+/** The parts of a text between two marks. */
+const between = (text: string, from: string, to: string) =>
+  text
+    .split(from)
+    .slice(1)
+    .map((part) => part.slice(0, part.indexOf(to)));
+/** What the page says, without its style sheet, its programs and its marks. */
+function words(html: string): string {
+  let said = "";
+  new HTMLRewriter()
+    .on("body *", {
+      text(t) {
+        said += t.text;
+        if (t.lastInTextNode) said += " ";
+      },
+    })
+    .on("script, style", { element: (e) => void e.remove() })
+    .transform(html);
+  return said.replaceAll("&nbsp;", " ").replace(/\s+/g, " ").trim();
+}
 const request = (address: string, headers: Record<string, string> = {}) =>
   new Request(`https://predigolai.com${address}`, { headers });
 
@@ -166,9 +180,8 @@ describe("the page as a document", () => {
   test("its programs carry the number of that answer, and nothing else runs", () => {
     const html = page("es");
     expect(html.startsWith('<!DOCTYPE html><html lang="es">')).toBe(true);
-    const programs = html.match(/<script[^>]*>/g) ?? [];
-    expect(programs).toHaveLength(2);
-    for (const p of programs) expect(p).toBe('<script nonce="NUMBER">');
+    const programs = between(html, "<script", ">");
+    expect(programs).toEqual([' nonce="NUMBER"', ' nonce="NUMBER"']);
     expect(html).not.toMatch(/\son[a-z]+="/);
   });
 
@@ -220,7 +233,7 @@ describe("who sees it", () => {
   });
 
   test("whoever has been signed in here goes on to Inicio, unless they ask to see it", () => {
-    const first = page("es").match(/<script nonce="NUMBER">([\s\S]*?)<\/script>/)?.[1] ?? "";
+    const first = between(page("es"), '<script nonce="NUMBER">', "</script>")[0] ?? "";
     const goes = (mark: string | null, search: string): string | undefined => {
       const to: string[] = [];
       new Function("localStorage", "location", first)(
