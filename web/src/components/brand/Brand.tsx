@@ -15,7 +15,7 @@ export function BrandMark({
   first?: boolean;
 }) {
   return (
-    // The crest is in the header of every page: 12 KB on a phone instead of 33 (UX-370); a browser that cannot read AVIF takes
+    // The crest is in the header of every page: 6 KB on a phone instead of 33 (UX-370, UX-619); a browser that cannot read AVIF takes
     // the PNG. `contents` leaves the image where it was in its row, and the hidden source takes no place (nor a gap) in it.
     <picture className="contents">
       <source
@@ -87,13 +87,22 @@ export function BrandLogo({
   );
 }
 
-/** The large crest for the sign-in screen. */
-export function BrandCrest({ size = 168, className }: { size?: number; className?: string }) {
+/** The large crest for the sign-in screen. `alt`: empty in what is drawn while the app comes, where its name would bring the letters first. */
+export function BrandCrest({
+  size = 168,
+  className,
+  alt = "PrediGol",
+}: {
+  size?: number;
+  className?: string;
+  alt?: string;
+}) {
   return (
     <picture>
-      {/* one per kind of screen: 16, 34 or 50 KB instead of 74 for everybody (UX-370) */}
+      {/* 10 KB on a plain screen, 19 on a fine one, instead of 74 for everybody (UX-370, UX-619): at this size nobody tells a finer
+          one from it */}
       <source
-        srcSet="/brand/predigol-logo-192.avif 1x, /brand/predigol-logo-384.avif 2x, /brand/predigol-logo-512.avif 3x"
+        srcSet="/brand/predigol-logo-192.avif 1x, /brand/predigol-logo-384.avif 2x"
         type="image/avif"
       />
       <source srcSet="/brand/predigol-logo-512.webp" type="image/webp" />
@@ -101,7 +110,7 @@ export function BrandCrest({ size = 168, className }: { size?: number; className
         src="/brand/predigol-logo-256.png"
         width={size}
         height={size}
-        alt="PrediGol"
+        alt={alt}
         className={cn(
           "select-none object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.45)]",
           className,
