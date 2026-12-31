@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { noteRefreshing, REFRESHING } from "@/lib/api/freshen";
 import { takeEarly } from "@/lib/early";
 import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
@@ -597,7 +598,9 @@ async function request<T>(
       details,
     );
   }
-  return nationsInWords(parsed as T);
+  const answer = nationsInWords(parsed as T);
+  if (res.headers.has(REFRESHING)) noteRefreshing(answer); // the one there was: the page asks again in a moment
+  return answer;
 }
 
 /** Exported for the screens that keep their own fetchers in their lazy chunk (plan PM, UX-178: the first visit's JS cannot grow). */
