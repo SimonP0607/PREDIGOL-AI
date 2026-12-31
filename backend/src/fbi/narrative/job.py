@@ -606,6 +606,10 @@ class NarrativeInput:
     counts: tuple[count_words.Expected, ...] = ()
     """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
     (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
+    squads: bool = False
+    """IA-660: whether the official squads of the two sides were in when the match's data were read (``absence_word.Known.squad``, whole):
+    then the paragraph of what may be expected no longer ends saying that the line-ups can change it (``OUTLOOK_SQUADS_IN``). As
+    ``forecast``: never sent, never hashed."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -1581,7 +1585,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           cup=str(basis.fixture.get("competition_type") or "").strip().lower() == "cup",
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
-                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
+                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context,
+                          squads=all(len(known.squad.get(side, ())) >= WHOLE_LIST for side in ("home", "away")))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -4690,6 +4695,18 @@ OUTLOOK_NOT_SURE: Final = (
      "It is an expectation from today's data, not a promise: each side's line-up and the match itself have the last word."),
 )
 """How the paragraph ends, always: what it tells is the likeliest, never what will happen (the owner's 7.2)."""
+OUTLOOK_SQUADS_IN: Final = (
+    ("Es lo que PrediGol ve más probable con lo que se sabe hoy, no lo que va a pasar: el propio partido puede cambiarlo.",
+     "It is what PrediGol sees as likeliest with what is known today, not what will happen: the match itself can change it."),
+    ("Son probabilidades, no un resultado anunciado: lo que ocurra en el campo puede cambiarlas.",
+     "These are probabilities, not a result announced: what happens on the pitch can change them."),
+    ("Es una expectativa con los datos de hoy, no una promesa: el propio partido tiene la última palabra.",
+     "It is an expectation from today's data, not a promise: the match itself has the last word."),
+)
+"""IA-660: the same three ends once the official squads of the two sides are in (``NarrativeInput.squads``). The chronicle is written again with
+them twenty minutes before kick-off (IA-650) and went on ending «las alineaciones y lo que ocurra en el campo pueden cambiarlas», under the
+eleven that already was. They do not say that the figure counts the line-ups - it is the page's forecast, which does not -, only what can
+still change it. One by one with ``OUTLOOK_NOT_SURE``: the match keeps its variant."""
 OUTLOOK_REF: Final = "P:forecast.{market}"
 """What a sentence of the paragraph rests on: the reading's forecast of that market (``contracts.reading.NarrativeSentence.refs``)."""
 
@@ -4755,7 +4772,7 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
     counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
     if counts is not None:
         said.append((*counts[0], counts[1]))
-    es, en = _variant(OUTLOOK_NOT_SURE, seed)
+    es, en = _variant(OUTLOOK_SQUADS_IN if inp.squads else OUTLOOK_NOT_SURE, seed)
     said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
     return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
 

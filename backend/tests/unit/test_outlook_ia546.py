@@ -185,6 +185,22 @@ def test_it_always_ends_saying_it_is_no_certainty_and_never_reads_as_advice(swit
     assert len({un.outlook_told(inp(forecast=seen(), fixture_id=s))["es"][-1]["text"] for s in range(6)}) == len(un.OUTLOOK_NOT_SURE)  # type: ignore[index]
 
 
+def test_once_the_official_squads_are_in_it_no_longer_says_that_the_line_ups_can_change_it(switched_on: None) -> None:
+    """IA-660: the chronicle written again with the official eleven went on ending «las alineaciones… pueden cambiarlas»."""
+    assert len(un.OUTLOOK_SQUADS_IN) == len(un.OUTLOOK_NOT_SURE), "one by one: a match keeps its variant"
+    for seed in range(6):
+        before = un.outlook_told(inp(forecast=seen(), fixture_id=seed))
+        after = un.outlook_told(replace(inp(forecast=seen(), fixture_id=seed), squads=True))
+        assert before is not None and after is not None
+        for i, lang in enumerate(("es", "en")):
+            was, now = before[lang][-1], after[lang][-1]
+            assert was["text"] in [v[i] for v in un.OUTLOOK_NOT_SURE] and now["text"] in [v[i] for v in un.OUTLOOK_SQUADS_IN]
+            assert [v[i] for v in un.OUTLOOK_NOT_SURE].index(was["text"]) == [v[i] for v in un.OUTLOOK_SQUADS_IN].index(now["text"])
+            named = ("alineacion", " once ", "line-up")
+            assert any(w in un.fold(was["text"]) for w in named) and not any(w in un.fold(now["text"]) for w in named)
+            assert now["refs"] == was["refs"] and [x["text"] for x in after[lang][:-1]] == [x["text"] for x in before[lang][:-1]], "nothing else changes"
+
+
 def test_only_a_calibrated_forecast_the_reader_sees_is_told(switched_on: None) -> None:
     def fact(market: str, outcome: str, p: Any, *, calibrated: Any = True, line: str | None = None, code: str = "likely") -> ReadingFact:
         return ReadingFact(code=code, params={"market": market, "outcome": outcome, "team": None, "line": line, "probability": p,
