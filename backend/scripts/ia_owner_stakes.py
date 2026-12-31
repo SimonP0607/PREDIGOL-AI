@@ -2,7 +2,7 @@
 
     python -m scripts.ia_owner_stakes            # the report as the owner's chat gets it, printed here (writes nothing, sends nothing)
 
-The same text the worker's ``owner_stakes_weekly`` sends to the owner's Telegram (``fbi.ops.owner_stakes``). Exit status: 0.
+The figures the owner opens with a button of his bot (``fbi.ops.owner_stakes``, UX-603). Exit status: 0.
 """
 
 from __future__ import annotations

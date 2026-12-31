@@ -19,13 +19,13 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.ai import budget_v3, user_budget
+from fbi.ai import budget_v3, competition_watch, user_budget
 from fbi.notify import coherence, service, side, words
 from fbi.notify import morning as the_morning
 from fbi.notify import week as the_week
 from fbi.notify.words import listed, n
 from fbi.ops import owner_parlays
-from fbi.ownerbot import picks_day
+from fbi.ownerbot import picks_day, reports
 
 log = structlog.get_logger(__name__)
 
@@ -72,6 +72,12 @@ def _matches(conn: psycopg.Connection[Any], day: date, at: datetime) -> list[str
     return [] if seen.first is None else [f"{n(seen.priced, 'partido', 'partidos')} con cuotas. El primero, a {words.the_hour(seen.first)}"]
 
 
+def _readings(conn: psycopg.Connection[Any], at: datetime) -> list[str]:
+    """How many regulations have to be read from today on: the owner asked on 21 Dec 2026 to be told of each one from its day. Which ones, behind a button."""
+    due = reports.planned(competition_watch.watch_items(conn, at=at) or ())
+    return [f"Intelligence tiene {n(len(due), 'reglamento', 'reglamentos')} por leer"] if due else []
+
+
 def health(conn: psycopg.Connection[Any], at: datetime) -> list[str]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(service.REPEATED_FAILURES_SQL, (at,))
@@ -96,14 +102,17 @@ def morning(conn: psycopg.Connection[Any], payload: Mapping[str, Any], at: datet
     before = day - timedelta(days=1)
     picks = _read(conn, "picks", lambda: _picks(conn, before, at))
     state = " ".join([*_read(conn, "health", lambda: health(conn, at)), *_read(conn, "server", lambda: server(conn, at))])
+    due = _read(conn, "readings", lambda: _readings(conn, at))
     whole = {"needs": parts.get("needs", ()), "yesterday": [*picks, *parts.get("yesterday", ())],
-             "today": [*_read(conn, "matches", lambda: _matches(conn, day, at)), *parts.get("today", ())],
+             "today": [*_read(conn, "matches", lambda: _matches(conn, day, at)), *parts.get("today", ()), *due],
              "system": [*([state] if state else []), *_read(conn, "coherence", lambda: coherence.morning_line(conn, before)),
                         *_read(conn, "spend", lambda: user_budget.month_lines(conn, at))]}
-    asked = [["Ver lo analizado", f"{service.ASK}seen:{before.isoformat()}"]]
-    buttons = [*(row for row in payload.get("buttons", ()) if row != asked)]
+    asked, which = [["Ver lo analizado", f"{service.ASK}seen:{before.isoformat()}"]], [["Ver los reglamentos", f"{service.ASK}competitions"]]
+    buttons = [*(row for row in payload.get("buttons", ()) if row not in (asked, which))]
     if any(line.startswith(NO_PICKS) for line in picks):
         buttons.append(asked)
+    if due:
+        buttons.append(which)
     return the_morning.compose(whole), {**payload, "buttons": buttons}
 
 

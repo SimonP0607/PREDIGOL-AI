@@ -31,4 +31,4 @@ Para verlo en cualquier momento: `python -m scripts.ia_owner_stakes`.
 
 ## Despliegue
 
-Sin migración ni interruptor. El trabajo `owner_stakes_weekly` se programa al arrancar el worker.
+Sin migración ni interruptor. Desde UX-603 (30-dic-2026) no llega solo: se abre con el botón «Unidades de prueba» del mensaje del lunes.

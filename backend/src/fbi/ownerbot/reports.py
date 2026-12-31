@@ -4,6 +4,7 @@ to its parts. The owner, 30 Dec 2026: «ver también cómo se mejora eso para qu
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
 from datetime import date
@@ -104,10 +105,24 @@ def to_review(items: Sequence[WatchItem]) -> dict[str, int]:
     return {c: things[c] for c in sorted(things, key=lambda c: (c not in soon, -things[c], c))}
 
 
+PLANNED: Final = "Reglamentos por leer"
+A_DATE: Final = re.compile(r"(\d\d)-(\d\d)-(\d{4})")
+"""A day as the watch of the competitions writes it."""
+
+
+def planned(items: Sequence[WatchItem]) -> list[str]:
+    """The readings whose day has come, and by when each is needed: he asked on 21 Dec 2026 to be told of each one from its day."""
+    def by_when(detail: str) -> str:
+        return A_DATE.sub(lambda m: words.day(date(int(m[3]), int(m[2]), int(m[1]))), detail.partition(":")[0])
+
+    return [f"{w.name}, {by_when(w.detail)}" for w in items if w.finding == "review_planned"]
+
+
 def competitions(items: Sequence[WatchItem]) -> str:
-    found = to_review(items)
-    if not found:
+    dated, found = planned(items), to_review(items)
+    if not dated and not found:
         return "Ninguna competición por revisar."
     said = [f"• {c}{'' if many == 1 else f': {many} cosas'}" for c, many in list(found.items())[:LISTED]]
-    return "\n\n".join([f"{words.n(len(found), 'competición tiene', 'competiciones tienen')} algo de su reglamento o de su tabla por revisar, las que juegan antes primero.",
-                        "\n".join([*said, *([f"• Y {len(found) - LISTED} más"] if len(found) > LISTED else [])]), f"Es trabajo de Intelligence. {words.NOTHING_TO_DO}"])
+    return "\n\n".join([*(["\n".join([PLANNED, *(f"• {x}" for x in dated)])] if dated else []), *([
+        f"{words.n(len(found), 'competición tiene', 'competiciones tienen')} algo de su reglamento o de su tabla por revisar, las que juegan antes primero.",
+        "\n".join([*said, *([f"• Y {len(found) - LISTED} más"] if len(found) > LISTED else [])])] if found else []), f"Es trabajo de Intelligence. {words.NOTHING_TO_DO}"])

@@ -1,5 +1,7 @@
 # IA-396 · Informe semanal privado de tus parlays
 
+> **Desde UX-603 (30-dic-2026) no llega solo:** el mensaje del lunes trae tus parlays en dos líneas, y este informe se abre con su botón «Mis parlays, completo».
+
 **Estado (15-dic): probado en local. Sin migración ni interruptor. Decisión del dueño del 15-dic-2026: «Informe automático de tus parlays: … esto sería solamente para mi usuario y para nadie más y hacer un análisis respecto a ellos para que también veas qué puede aprender».**
 
 ## Qué hace

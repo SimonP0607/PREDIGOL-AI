@@ -307,3 +307,13 @@ def test_the_competitions_to_review_are_counted_by_name() -> None:
              WatchItem(239, "Primera A", "Colombia", "no_sheet", "", 3), WatchItem(0, "Lo que falta", None, "review_planned", "", 0)]
     assert reports.to_review(items) == {"Primera A (Colombia)": 2, "Premier League (Inglaterra)": 1}
     assert "• Primera A (Colombia): 2 cosas\n• Premier League (Inglaterra)\n\nEs trabajo de Intelligence. No tienes que hacer nada." in reports.competitions(items)
+
+
+def test_the_readings_with_a_date_are_told_from_their_day() -> None:
+    from fbi.competitions.card import WatchItem
+
+    dated = WatchItem(239, "Colombia, Liga BetPlay 2027", None, "review_planned", "hace falta antes del 22-01-2027: el reglamento, en la página de la Dimayor", 0)
+    assert reports.planned([dated]) == ["Colombia, Liga BetPlay 2027, hace falta antes del 22 de enero"], "what to read there is Intelligence's"
+    assert reports.competitions([dated]) == ("Reglamentos por leer\n• Colombia, Liga BetPlay 2027, hace falta antes del 22 de enero\n\n"
+                                             "Es trabajo de Intelligence. No tienes que hacer nada.")
+    assert reports.competitions([]) == "Ninguna competición por revisar."

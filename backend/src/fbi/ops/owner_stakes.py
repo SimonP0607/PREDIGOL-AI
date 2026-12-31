@@ -11,7 +11,7 @@ WHAT IT IS NOT. Units are not shown to any reader and no money moves: D8 stays p
 de unidades para lectores sigue sujeta a las puertas científicas y al estado de D8»). A handful of selections proves nothing (§21, rule 9):
 the report counts them and says so below ``MIN_LINES``.
 
-WHERE. The owner's Telegram chat (``fbi.notify.service.channel_from_env``), weekly with the worker's ``owner_stakes_weekly`` and on demand
+WHERE. The owner's Telegram chat, with a button of his Monday message (``fbi.ownerbot``, UX-603), and on demand
 with ``python -m scripts.ia_owner_stakes``. It reads ``intel.day_selections`` and the settled outcome of their decisions
 (``intel.decision_outcomes``); it writes nothing.
 """

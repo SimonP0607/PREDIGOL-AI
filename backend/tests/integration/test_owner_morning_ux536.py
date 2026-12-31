@@ -11,7 +11,8 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.ai import user_budget
+from fbi.ai import competition_watch, user_budget
+from fbi.competitions.card import WatchItem
 from fbi.customer import updates
 from fbi.messaging import notices
 from fbi.notify import morning, service, side, week
@@ -95,7 +96,8 @@ def test_the_whole_message_says_what_waits_what_happened_and_how_it_all_is(world
     assert draft.payload["not_before"] == "2031-03-05T07:00:00-05:00"
     said = json.dumps([draft.title, draft.body, draft.payload], ensure_ascii=False)
     assert not [s for s in SECRETS if s in said], "counts, never who"
-    # the worker's half
+    # the worker's half; the readings of the competitions' calendar have a test of their own
+    monkeypatch.setattr(competition_watch, "watch_items", lambda conn, *, at: [])
     side.keep(db, "server", {"backup_at": (AT - timedelta(hours=9)).isoformat()}, at=AT)
     db.execute("INSERT INTO ai.user_usage (at, purpose, tier, provider, model, cost_usd, status) VALUES (%s, 'user_narrative', 'bulk', 'anthropic', 'm', 14.6, 'ok')",
                (AT - timedelta(days=2),))
@@ -116,6 +118,18 @@ PrediGol
     assert payload["parts"] == draft.payload["parts"], "the messenger's half stays as it was"
     assert HANDS.finish[draft.kind](db, draft.payload, AT)[0] == body, "and it is what the worker hands to the notifier"
     assert finish.morning(db, payload, AT)[0] == body, "finished again, nothing is there twice"
+
+
+def test_the_regulations_to_read_are_told_from_their_day(world: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """He asked for it on 21 Dec 2026: how many in the message, and which ones behind its button."""
+    [draft] = notices.morning(world, at=AT)
+    due = [WatchItem(239, "Colombia, Liga BetPlay 2027", None, "review_planned", "hace falta antes del 22-01-2027: x", 0), WatchItem(39, "Premier League", "England", "entry_due", "", 0)]
+    monkeypatch.setattr(competition_watch, "watch_items", lambda conn, *, at: due)
+    body, payload = finish.morning(world, draft.payload, AT)
+    assert "Hoy\n• Intelligence tiene 1 reglamento por leer" in body and payload["buttons"][-1] == [["Ver los reglamentos", "ask:competitions"]]
+    assert finish.morning(world, payload, AT)[1]["buttons"] == payload["buttons"], "finished again, its button is there once"
+    monkeypatch.setattr(competition_watch, "watch_items", lambda conn, *, at: None)
+    assert "reglamento" not in finish.morning(world, payload, AT)[0], "and what cannot be read is not said"
 
 
 def test_a_morning_with_nothing_to_do_says_so(world: psycopg.Connection[Any]) -> None:

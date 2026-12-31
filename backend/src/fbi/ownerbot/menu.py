@@ -183,7 +183,7 @@ def _cut(conn: psycopg.Connection[Any], at: datetime) -> Answer:
 
 def _competitions(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     items = competition_watch.watch_items(conn, at=at)
-    return Answer("🏆 Competiciones por revisar", "Ahora mismo no se puede leer." if items is None else reports.competitions(items), [BACK])
+    return Answer("🏆 Competiciones por revisar", "Ahora mismo no se puede leer." if items is None else reports.competitions(items), [BACK], (reports.PLANNED,))
 
 
 def _hush(conn: psycopg.Connection[Any], at: datetime) -> Answer:

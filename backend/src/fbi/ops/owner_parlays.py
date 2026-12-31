@@ -13,7 +13,7 @@ by number of legs; the legs by market and by price, each against what its price 
 fell by a single leg. What can be learnt is said only of a group with ``MIN_LEGS`` legs or more; a smaller one is said to be small. Never a
 pattern out of a handful (rule 9 of the master plan's section 21), never a forecast and never advice to stake more.
 
-Pure: the reading is ``load``; the job is the worker's (``owner_parlays_weekly``).
+Pure: the reading is ``load``; the owner opens it with a button of his bot (``fbi.ownerbot``, UX-603).
 """
 
 from __future__ import annotations

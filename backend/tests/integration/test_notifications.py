@@ -14,6 +14,7 @@ from typing import Any
 import psycopg
 import pytest
 
+from fbi.ai import competition_watch
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.notify import service
 from fbi.notify.service import KINDS, Draft, run_notifier
@@ -357,6 +358,7 @@ def test_a_message_that_never_goes_through_does_not_hold_back_the_new_ones(conn:
 def test_the_morning_is_finished_as_it_is_sent_and_the_record_keeps_what_left(conn: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
     """UX-536: the messenger wrote the readers' half; the notifier adds PrediGol's, and the console shows the message the owner read."""
     monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
+    monkeypatch.setattr(competition_watch, "watch_items", lambda conn, *, at: None)  # the regulations to read have a test of their own
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     parts = {"needs": ["1 pago por confirmar"], "yesterday": ["Entraron 34 lectores"], "today": ["Termina la membresía de 2 lectores"]}
     buttons = [[["Confirmar el pago", "/admin/payments", service.DO]]]
