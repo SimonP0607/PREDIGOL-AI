@@ -693,7 +693,7 @@ class NarrativeInput:
     @property
     def names(self) -> tuple[str, ...]:
         """Every name the facts carry (teams, players, competitions): a name is never read as a number («Schalke 04»)."""
-        out = {self.home, self.away, *self.competitions}
+        out = {self.home, self.away, *self.competitions, *tie_names(self.tie)}
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
@@ -844,6 +844,25 @@ def round_told(tie: Mapping[str, Any] | None) -> round_words.RoundTold | None:
     """IA-504: what the competition's rules say the match's tie is; None when the provider's label says it."""
     told = (tie or {}).get("told")
     return told if isinstance(told, round_words.RoundTold) else None
+
+
+def tie_names(tie: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """IA-659: THE NAME THE RULES GIVE A TIE IS A NAME. The opening of a chronicle says it as the competition's words do («la primera ronda
+    nacional», «la final por uno de los cuatro trofeos», "the play-offs for the round of 16", "the play-off for the third promotion place"),
+    and the checks of a sentence read those words as the model's: a round the match is not («primera ronda»), a number no fact gives
+    («cuatro», «16»), the table («promotion place»). On 31-dic-2026 the words of 31 ties of the rulebooks in force were refused so in one
+    language or both, and a chronicle whose opening is refused is not shown: Cartaginés - Saprissa, the first leg of Costa Rica's Gran
+    Final, had none (its tie was called «la final de la segunda ronda»). The name, in both languages, with its article and - of more
+    than one word - without it: as any other name, it is never read as a number, a code or a round (``_strip_names``, ``_round_problem``)."""
+    told = round_told(tie)
+    if told is None or told.words is None:
+        return ()
+    out = [told.words.es, told.words.en]
+    out += [bare for name in out if " " in (bare := _TIE_ARTICLE.sub("", name))]  # «del Play-In de…»: a name of one word holds no number
+    return tuple(dict.fromkeys(out))
+
+
+_TIE_ARTICLE: Final = re.compile(r"^(?:el|la|los|las|the) ", re.IGNORECASE)
 
 
 def round_called(label: Any, tie: Mapping[str, Any] | None) -> tuple[str, str] | None:
@@ -8845,10 +8864,11 @@ def _own_and_next(cls: str) -> set[str]:
     return {cls}
 
 
-def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool) -> str | None:
+def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool, named: str | None = None) -> str | None:
     """IA-504: a sentence about a tie the competition's rules name, or nobody does. ``bare``: the folded sentence without the competition's
-    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says."""
-    words, said = told.words, _rounds_said(bare, lang)
+    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says.
+    ``named`` (IA-659): the same sentence without the tie's own name either - the rounds it names are read there (``tie_names``)."""
+    words, said = told.words, _rounds_said(bare if named is None else named, lang)
     by_size = _own_and_next(cls) if told.sized and (cls := round_class(label)) is not None else set()
     if words is None:
         if said:
@@ -8876,7 +8896,15 @@ def _round_problem(whole: str, lang: str, inp: NarrativeInput, *, lead: bool = T
     for name in sorted(inp.competitions, key=len, reverse=True):  # IA-549: by any of the names it is told by
         bare = bare.replace(fold(name), " ")
     if (told := round_told(inp.tie)) is not None:
-        return _round_by_rules_problem(bare, lang, told, label, lead=lead)
+        nameless = whole  # IA-659: the tie's own name first - it may hold the competition's («la final de la MLS Cup»)
+        if told.words is not None:  # as the rules write it, article and all: «los cuartos de final del playoff» is not «la final del playoff»
+            for name in (told.words.es, told.words.en):
+                nameless = nameless.replace(fold(name), " ")
+            if told.words.es.startswith("el "):
+                nameless = nameless.replace(fold(f"del {told.words.es[3:]}"), " de ")
+        for name in sorted(inp.competitions, key=len, reverse=True):
+            nameless = nameless.replace(fold(name), " ")
+        return _round_by_rules_problem(bare, lang, told, label, lead=lead, named=nameless)
     if not round_holds(label, size):
         said = _rounds_said(bare, lang)
         return (f"names a round ({said[0][1]!r}) when the provider files {size} matches under «{label}»: that is not the round's name"
