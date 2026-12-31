@@ -28,6 +28,13 @@ function brings(path: string): string[] {
   });
 }
 
+test("the icons that several screens draw come in one file (UX-621)", () => {
+  const icons = startupGroups.at(-1)!;
+  expect(icons).toMatchObject({ name: "icons", minShareCount: 2 });
+  expect(icons.test("/app/web/node_modules/lucide-react/dist/esm/icons/flag.js")).toBe(true);
+  expect(icons.test("/app/web/src/components/ui/button.tsx")).toBe(false);
+});
+
 describe("the first visit's pieces", () => {
   test("each module goes to its own", () => {
     const at = (path: string) => startupPiece(`/app/web/${path}`);
@@ -59,10 +66,10 @@ describe("the first visit's pieces", () => {
     expect(startupPiece("C:\\web\\src\\locales\\es\\nav.json")).toBe("words");
   });
 
-  test("the libraries are taken first, and only what the first visit brings is grouped", () => {
+  test("the libraries are taken first, and only what the first visit brings is grouped, but for the icons", () => {
     const order = [...startupGroups].sort((a, b) => b.priority - a.priority).map((g) => g.name);
-    expect(order).toEqual(["react", "libs", "words-match", "words-picks", "words", "app"]);
-    expect(startupGroups.every((g) => g.tags.includes("$initial"))).toBe(true);
+    expect(order).toEqual(["react", "libs", "words-match", "words-picks", "words", "app", "icons"]);
+    expect(startupGroups.filter((g) => !("tags" in g)).map((g) => g.name)).toEqual(["icons"]);
   });
 
   test("what every screen shares names neither the words nor the entry", () => {
