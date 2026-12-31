@@ -14,7 +14,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.profile import (
     BookQuote,
     CaptureSummary,
@@ -136,7 +136,7 @@ def _team(conn: Conn, team: int, fx: Row, competition: int | None) -> list[Row]:
     return fetch_all(conn, repo.TEAM_MATCHES, params)
 
 
-@shared(300)
+@shared(300, stale=STALE_DAY)
 def match_profile(conn: Conn, fixture_id: int) -> Envelope[MatchProfile | None]:
     fx = fetch_one(conn, repo.FIXTURE, {"f": fixture_id})
     if fx is None:

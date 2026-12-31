@@ -4,7 +4,8 @@
  * its ceiling (UX-139).
  */
 import { getJson } from "@/lib/api/v1/client";
-import type { Envelope, MatchSummary } from "@/lib/api/v1/types";
+import type { Envelope, MatchSummary, Section } from "@/lib/api/v1/types";
+import type { PlayerDetail } from "@/lib/api/v1/types_center";
 import { present, type Maybe } from "@/lib/api/v1/types_intelligence";
 
 export interface PlayerState {
@@ -16,9 +17,57 @@ export interface PlayerState {
   fixture_id: number;
 }
 
+/** Who he is, in the light answer. */
+export interface PlayerHeader {
+  id: number;
+  name: string;
+  age: Maybe<number>;
+  nationality: Maybe<string>;
+  position: Maybe<string>;
+  club: Maybe<{ id: number; name: string }>;
+}
+
 /** C-09, only what his page reads of it. */
 export interface PlayerProfileAnswer {
-  player: { availability: Maybe<PlayerState> } | null;
+  player: { availability: Maybe<PlayerState>; header?: PlayerHeader } | null;
+}
+
+const nothingYet = <T>(): Section<T[]> => ({ status: "empty", data: [], reason: null });
+
+/**
+ * Who he is, to draw his page's head while his matches are added up (UX-614): this answer takes a third of a second, and the whole one two
+ * to four when he has hundreds of matches and nobody had opened him in a while. His photo and his height come with the whole one.
+ */
+export function whoHeIs(h: PlayerHeader): { d: PlayerDetail; age: number | null } {
+  const club = present(h.club);
+  return {
+    age: present(h.age),
+    d: {
+      player: {
+        id: h.id,
+        provider_player_id: 0,
+        name: h.name,
+        nationality: present(h.nationality),
+        position: present(h.position),
+        birth_date: null,
+        team_id: club?.id ?? null,
+        team: club?.name ?? null,
+        apps: null,
+        minutes: null,
+        goals: null,
+        assists: null,
+        avg_rating: null,
+        last_played: null,
+      },
+      firstname: null,
+      lastname: null,
+      height_cm: null,
+      weight_kg: null,
+      seasons: nothingYet(),
+      matches: nothingYet(),
+      absences: nothingYet(),
+    },
+  };
 }
 
 export const playerNextApi = {

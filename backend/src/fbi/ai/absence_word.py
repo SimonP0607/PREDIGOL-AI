@@ -50,6 +50,7 @@ from fbi.ai.evidence import WHOLE_LIST
 from fbi.ai.gates import typed_visible
 from fbi.ai.source_record import MIN_JUDGED, MIN_RATE
 from fbi.people.identity.names import alias_key
+from fbi.people.two_numbers import in_match
 
 VERSION: Final = "absence-word-v1"
 NAMED_LEAST: Final = 3
@@ -95,16 +96,21 @@ class Known:
     """Which side each team with an official squad is, by PrediGol's own number of the team."""
     failed: frozenset[Kind] = frozenset()
     """What the record of the list fails in, in the match's competition."""
+    same: Mapping[int, int] = field(default_factory=dict)
+    """IA-679: the number the official squad has of a man the list reports under another one of the provider (``fbi.people.two_numbers``): he is in the squad."""
+
+    def has(self, player: int | None, side: str) -> bool:
+        """Whether a man is in the official squad of a side."""
+        return player is not None and self.same.get(player, player) in self.squad.get(side, frozenset())
 
 
 def word(player: int, name: str | None, side: str | None, reason: str | None, *, doubtful: bool, known: Known, over: bool = False) -> tuple[Word, Why]:
     """What a man on the list is, and why (see the module). ``doubtful``: the list itself has him in doubt. ``over``: the match has been played, and only the
     official squad says anything else than the list. Pure."""
     listed: Word = "doubtful" if doubtful else "out"
-    squad = known.squad.get(side or "", frozenset())
-    if player in squad:
+    if known.has(player, side or ""):
         return "plays", "official"
-    if len(squad) >= WHOLE_LIST:
+    if len(known.squad.get(side or "", ())) >= WHOLE_LIST:
         return "out", "official"
     if over:
         return listed, "listed"
@@ -138,7 +144,8 @@ SELECT CASE e.team_id WHEN f.home_team_id THEN 'home' WHEN f.away_team_id THEN '
 """
 SQUAD_SQL: Final = """
 SELECT lp.fixture_id, lp.team_side AS side, CASE lp.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team,
-       array_agg(DISTINCT lp.provider_player_id) AS players, array_agg(DISTINCT lp.player_name) AS names
+       array_agg(DISTINCT lp.provider_player_id) AS players, array_agg(DISTINCT lp.player_name) AS names,
+       jsonb_object_agg(lp.provider_player_id, lp.player_name) FILTER (WHERE lp.provider_player_id > 0) AS men
   FROM core.fixture_lineup_players_sided lp JOIN core.fixtures f ON f.id = lp.fixture_id
  WHERE lp.fixture_id = ANY(%(fixtures)s) AND lp.source = 'api-football'
    AND EXISTS (SELECT 1 FROM core.fixture_lineups l
@@ -146,6 +153,28 @@ SELECT lp.fixture_id, lp.team_side AS side, CASE lp.team_side WHEN 'home' THEN f
  GROUP BY 1, 2, 3
 """
 """The official squads of some matches, once PrediGol has seen them (``first_seen_at``: they are asked for again after it)."""
+REPORTED_SQL: Final = """
+SELECT o.fixture_id, o.provider_team_id = th.provider_team_id AS at_home, o.provider_player_id AS man, max(o.player_name) AS name
+  FROM core.player_availability_obs o JOIN core.fixtures f ON f.id = o.fixture_id JOIN core.teams th ON th.id = f.home_team_id
+ WHERE o.fixture_id = ANY(%(fixtures)s) AND o.observed_at <= %(at)s AND o.provider_player_id > 0 GROUP BY 1, 2, 3
+"""
+"""The men the list has reported of some matches."""
+SAID_SQL: Final = """
+SELECT e.fixture_id, CASE e.team_id WHEN f.home_team_id THEN 'home' WHEN f.away_team_id THEN 'away' END AS side,
+       coalesce(e.provider_player_id, CASE WHEN e.attributes->>'squad_player_id' ~ '^[0-9]{1,9}$' THEN (e.attributes->>'squad_player_id')::int END) AS man,
+       e.attributes->>'player_name' AS name, min(e.retrieved_at) AS at
+  FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
+ WHERE e.fixture_id = ANY(%(fixtures)s) AND (e.subject_type IS NULL OR %(typed)s) AND e.kind IN ('injury', 'suspension', 'doubtful')
+   AND coalesce(e.attributes->>'assertion', 'out') IN ('out', 'doubtful')
+ GROUP BY 1, 2, 3, 4
+UNION ALL
+SELECT o.fixture_id, CASE o.provider_team_id WHEN th.provider_team_id THEN 'home' WHEN ta.provider_team_id THEN 'away' END, o.provider_player_id, max(o.player_name), min(o.observed_at)
+  FROM core.player_availability_obs o JOIN core.fixtures f ON f.id = o.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+ WHERE o.fixture_id = ANY(%(fixtures)s) AND o.source = 'api-football' AND o.status = 'LISTED'
+ GROUP BY 1, 2, 3
+ ORDER BY 1, 5, 3
+"""
+"""The men the press or the list had out of some matches or in doubt for them, each with the hour it was first said. What was thought of a report later is not told: its status changes."""
 RECORD_SQL: Final = """
 WITH m AS MATERIALIZED (
   SELECT f.id, f.kickoff_at, th.provider_team_id AS home, ta.provider_team_id AS away
@@ -200,9 +229,26 @@ def squads_of(conn: psycopg.Connection[Any], fixtures: Collection[int], *, at: d
         found: dict[int, list[Mapping[str, Any]]] = {}
         for r in cur.fetchall():
             found.setdefault(int(r["fixture_id"]), []).append(r)
-    return {fid: Known(squad={str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in rows},
+        reported: dict[tuple[int, str], dict[int, str | None]] = {}
+        if found:
+            cur.execute(REPORTED_SQL, {"fixtures": sorted(found), "at": at})
+            for r in cur.fetchall():
+                reported.setdefault((int(r["fixture_id"]), "home" if r["at_home"] else "away"), {})[int(r["man"])] = r["name"]
+    same = {fid: {man: number for r in rows for number, man in in_match(conn, {int(k): v for k, v in (r["men"] or {}).items()}, reported.get((fid, str(r["side"])), {})).items()}
+            for fid, rows in found.items()}
+    return {fid: Known(same=same[fid], squad={str(r["side"]): frozenset(int(p) for p in r["players"] if p is not None) for r in rows},
                        called={str(r["side"]): frozenset(w for name in r["names"] for w in called(name)) for r in rows},
                        teams={int(r["team"]): str(r["side"]) for r in rows}) for fid, rows in found.items()}
+
+
+def said_out(conn: psycopg.Connection[Any], fixtures: Collection[int]) -> list[tuple[int, str | None, int | None, str | None, datetime]]:
+    """Of some matches, who was said to be out or in doubt: the match, his side, his number and his name when it was said with them, and when it was first said. For what is asked of
+    matches already played (EXP-E10): it is as true of them the day after as a year later."""
+    if not fixtures:
+        return []
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(SAID_SQL, {"fixtures": sorted(fixtures), "typed": typed_visible(conn)})
+        return [(int(r["fixture_id"]), r["side"], None if not r["man"] else int(r["man"]), r["name"], r["at"]) for r in cur.fetchall()]
 
 
 def known_of(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, failed: frozenset[Kind] = frozenset()) -> Known:
@@ -250,7 +296,7 @@ def agrees(assertion: str | None, player: int | None, name: str | None, side: st
     sides = (side,) if side in ("home", "away") else ("home", "away")
     squads = [known.squad.get(s, frozenset()) for s in sides]
     named = called(name) & frozenset(w for s in sides for w in known.called.get(s, ()))
-    if any(player in squad for squad in squads) if player is not None else bool(named):
+    if any(known.has(player, s) for s in sides) if player is not None else bool(named):
         return assertion == "available"
     if all(len(squad) >= WHOLE_LIST for squad in squads):
         return assertion == "out"
@@ -336,4 +382,4 @@ def read(rows: Collection[Mapping[str, Any]], known: Known, *, over: bool = Fals
 
 
 __all__ = ["DOUBT_TYPE", "NAMED_LEAST", "OUT_TYPE", "VERSION", "WINDOW", "Kind", "Known", "Why", "Word", "agrees", "answered", "called", "cited", "failed", "is_doubt",
-           "kind_of", "known_of", "listed_of", "not_told", "press_of", "read", "record", "squads_of", "told_type", "word"]
+           "kind_of", "known_of", "listed_of", "not_told", "press_of", "read", "record", "said_out", "squads_of", "told_type", "word"]

@@ -204,7 +204,7 @@ class Sheet:
         """The player of a side with the most goals in its last ten matches, as the chronicle names him (``reading.recent_scorer``)."""
         found = reading_service.recent_scorer(obj(obj(self.content.get("dossier")).get("players")).get(side))
         goals, matches = (None, None) if found is None else (whole(found.get("goals")), whole(found.get("apps")))
-        return None if found is None or goals is None or matches is None else Scorer(whole(found.get("id")), reading_service.spelled(found["name"]), goals, matches)
+        return None if found is None or goals is None or matches is None else Scorer(whole(found.get("id")) or None, reading_service.spelled(found["name"]), goals, matches)
 
     @property
     def neutral(self) -> bool:

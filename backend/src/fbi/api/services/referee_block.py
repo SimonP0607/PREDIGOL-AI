@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.referees import RefereeBlockOut
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
@@ -63,7 +63,7 @@ def match(conn: Conn, fixture_id: int) -> Envelope[RefereeBlockOut]:
     return _cached(conn, fixture_id)
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_LONG)
 def _cached(conn: Conn, fixture_id: int) -> Envelope[RefereeBlockOut]:
     block = block_of(conn, fixture_id, at=datetime.now(UTC))
     if block is None:

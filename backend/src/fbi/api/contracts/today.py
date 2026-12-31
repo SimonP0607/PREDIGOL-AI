@@ -22,6 +22,9 @@ class TodayForecast(Contract):
     outcome: Literal["home", "draw", "away"] = Field(description="The likely outcome of PrediGol's result forecast.")
     probability: Decimal = Field(description="Its probability, a share of one.")
     calibrated: bool = Field(description="False: the model's own number (labelled «sin calibrar»).")
+    home: Decimal = Field(description="The share of a home win in the same forecast (UX-618): the three add up to one, as on the match's page.")
+    draw: Decimal = Field(description="The share of a draw.")
+    away: Decimal = Field(description="The share of an away win.")
 
 
 class FollowReason(Contract):

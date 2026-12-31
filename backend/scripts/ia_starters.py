@@ -281,7 +281,7 @@ def show(conn: psycopg.Connection[Any], fixture_id: int, *, now: bool) -> int:
             print("sin las dos alineaciones oficiales")
             return CANNOT
         rows = starters_job.rows_of(found[fixture_id], men[fixture_id], sides=starters_job.side_counts(conn, [fixture_id], at)[fixture_id],
-                                    past=starters_job.past_of(conn, {x.id for x in men[fixture_id]}, at), known=starters.load(),
+                                    past=starters_job.past_of(conn, {n for x in men[fixture_id] for n in x.numbers}, at), known=starters.load(),
                                     shown=starters_job.shown_in(conn, {found[fixture_id].competition}, at).get(found[fixture_id].competition, frozenset()))
         for r in rows:
             said[int(r["man"])] |= {"side": r["side"], "position": r["position"], r["stat"]: json.loads(r["p_over"])}

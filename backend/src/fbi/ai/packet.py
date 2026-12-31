@@ -61,6 +61,7 @@ from fbi.core.env import environment
 from fbi.intel import factors, scenarios
 from fbi.intel.h2h import head_to_head
 from fbi.people.officials import referee_as_of
+from fbi.people.two_numbers import in_match
 from fbi.venues import trips
 
 PACKET_VERSION = "packet-v8"
@@ -431,6 +432,17 @@ SELECT l.provider_player_id, max(p.name) AS name, max(COALESCE(l.position, p.pos
 """
 
 
+def spoken_of(content: Mapping[str, Any]) -> dict[str, dict[int, str | None]]:
+    """The men the packet has something to say of before the official line-ups are in, by side and by their number: the ones who weighed
+    most in the last matches of the side and the ones who are out or in doubt."""
+    out: dict[str, dict[int, str | None]] = {}
+    for side in ("home", "away"):
+        weighed = ((content.get("dossier") or {}).get("players") or {}).get(side) or []
+        absent = ((content.get("absences") or {}).get(side) or {}).get("players") or []
+        out[side] = {int(n): p.get("name") for p, n in (*((p, p.get("id")) for p in weighed), *((p, p.get("player_id")) for p in absent)) if n}
+    return out
+
+
 def squad_of(rows: Iterable[Mapping[str, Any]]) -> list[ctx.PlayerSeason]:
     """The players of a side with their season (``SQUAD_STATS_SQL``), for ``ctx.importance``: who is a usual starter and who keeps its goal."""
     return [ctx.PlayerSeason(int(r["provider_player_id"]), r["name"], r["position"], int(r["minutes"] or 0), int(r["appearances"] or 0), int(r["goals"] or 0),
@@ -439,7 +451,8 @@ def squad_of(rows: Iterable[Mapping[str, Any]]) -> list[ctx.PlayerSeason]:
 
 LINEUPS_SQL = """
 SELECT l.team_side, l.formation, l.coach_name, l.fetched_at, l.payload_hash,
-       array_agg(lp.provider_player_id ORDER BY lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters
+       array_agg(lp.provider_player_id ORDER BY lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters,
+       jsonb_object_agg(lp.provider_player_id, lp.player_name) FILTER (WHERE lp.provider_player_id > 0) AS listed
   FROM core.fixture_lineups l
   LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
        AND lp.source = l.source
@@ -903,7 +916,7 @@ class PacketBuilder:
                 sources.append({"block": "absence_causes", "table": "ai.evidence", "as_of": _ts(at), "version": absence_cause.VERSION})
         except psycopg.Error as exc:  # what cannot be read is not told
             log.warning("packet.absence_causes_failed", fixture_id=fixture_id, error=type(exc).__name__)
-        content["lineups"] = self._lineups(fixture_id, at, sources, missing)
+        content["lineups"] = self._lineups(fixture_id, at, sources, missing, spoken_of(content))
         content["travel"] = ctx.travel(f["venue_city"], f["venue_country"], f["away_base_city"],
                                        f["away_base_country"], neutral=bool(f["is_neutral"]))
         content["market"] = self._market(fixture_id, at, extra_keys or [], sources, missing, kickoff=kickoff)
@@ -1302,19 +1315,26 @@ class PacketBuilder:
             log.warning("packet.absence_word_failed", fixture_id=f["id"], error=type(exc).__name__)
             return absence_word.Known()
 
-    def _lineups(self, fixture_id: int, at: datetime, sources: list[dict[str, Any]], missing: list[str]
-                 ) -> dict[str, Any]:
+    def _lineups(self, fixture_id: int, at: datetime, sources: list[dict[str, Any]], missing: list[str],
+                 known: Mapping[str, Mapping[int, str | None]]) -> dict[str, Any]:
+        """The official line-ups that are in. ``known``: the men the packet speaks of, by side; one of them whom the list has under
+        another number of the provider is written with the one he goes by here (IA-679), so that nobody who starts is told not to."""
         rows = _rows(self.conn, LINEUPS_SQL, {"fixture": fixture_id, "at": at})
         if not rows:
             missing.append("lineups")
             return {"confirmed": False}
         out: dict[str, Any] = {"confirmed": True}
+        renumbered: dict[str, dict[str, int]] = {}
         for r in rows:
+            goes_by = in_match(self.conn, {int(k): v for k, v in (r["listed"] or {}).items()}, known.get(r["team_side"], {}))
             out[r["team_side"]] = {"formation": r["formation"], "coach": r["coach_name"],
-                                   "starters": [int(x) for x in (r["starters"] or [])]}
+                                   "starters": [goes_by.get(int(x), int(x)) for x in (r["starters"] or [])]}
+            if goes_by:
+                renumbered[r["team_side"]] = {str(k): v for k, v in sorted(goes_by.items())}
         sources.append({"block": "lineups", "table": "core.fixture_lineups",
                         "as_of": _ts(max(r["fetched_at"] for r in rows)),
-                        "payload_hashes": sorted({r["payload_hash"] for r in rows if r["payload_hash"]})})
+                        "payload_hashes": sorted({r["payload_hash"] for r in rows if r["payload_hash"]})}
+                       | ({"renumbered": renumbered} if renumbered else {}))
         return out
 
     def _market(self, fixture_id: int, at: datetime, extra: list[tuple[str, str, Decimal]],

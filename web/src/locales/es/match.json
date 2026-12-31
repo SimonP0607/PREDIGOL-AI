@@ -2100,5 +2100,38 @@
         "No": "No marcaron los dos"
       }
     }
+  },
+  "glance": {
+    "title": "El partido en una mirada",
+    "winner": "Quién gana",
+    "table": "En la tabla",
+    "place_one": "{rank} · {count} punto",
+    "place_other": "{rank} · {count} puntos",
+    "form": "Los últimos {count}",
+    "formAny": "Los últimos partidos",
+    "formOf": "de {of} puntos",
+    "chances": "Ocasiones",
+    "chancesNote": "por partido",
+    "goals": "Goles",
+    "goalsNote": "por partido en la liga",
+    "makes": "Crea",
+    "allows": "Concede",
+    "scores": "Marca",
+    "concedes": "Recibe",
+    "arrive": "Cómo llegan",
+    "outNone": "Sin bajas conocidas",
+    "doubts_one": "{count} duda",
+    "doubts_other": "{count} dudas",
+    "rest": "{days} de descanso",
+    "whole": "El análisis completo",
+    "minutes": "{count} min de lectura",
+    "min": "{count} min",
+    "sec": "{count} s",
+    "openAll": "Leer todo",
+    "closeAll": "Cerrar todo",
+    "near": "La tabla, alrededor de los dos",
+    "nearAll": "Ver la tabla entera",
+    "nearLess": "Ver solo los de alrededor",
+    "between": "Puestos que no se muestran"
   }
 }

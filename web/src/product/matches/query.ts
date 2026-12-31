@@ -2,6 +2,7 @@
  * Every match of one local day. The API gives at most 200 rows a page, so a busy day is
  * read page by page (in parallel once the first page tells the total).
  */
+import { isOld, noteRefreshing } from "@/lib/api/freshen";
 import { v1 } from "@/lib/api/v1/client";
 import type { DataStatus, MatchSummary } from "@/lib/api/v1/types";
 import { dayBounds, todayKey } from "@/lib/time";
@@ -47,7 +48,10 @@ export async function fetchDay(from: string, to: string): Promise<DayMatches> {
       rows.push(m);
     }
   }
-  return { rows, total, status: first.status, generatedAt: first.meta.generated_at };
+  const day = { rows, total, status: first.status, generatedAt: first.meta.generated_at };
+  // what is made of an answer that is being made again is asked for again like it (UX-609)
+  if ([first, ...rest].some(isOld)) noteRefreshing(day);
+  return day;
 }
 
 /** The day is the reader's own: its bounds (and so the cache key) follow their time zone. */

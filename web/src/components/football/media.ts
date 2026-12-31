@@ -18,22 +18,40 @@ export function mediaPath(url: string | null | undefined): string | null {
   return path ? `/media/${path}` : null;
 }
 
+/**
+ * A flag is drawn 9 to 13 points high, and the server's is the country's whole drawing, with every feather of its coat of arms: Serbia's
+ * travelled as 185 KB and Bolivia's as 56, on pages with forty flags. These are the same ones at 64 × 48, 0.7 KB each, and come with the
+ * page (`public/flags-1`, UX-610). A country that is not among them takes the server's.
+ */
+export function lightFlag(path: string): string {
+  return path.replace(/^\/media\/flags\/(.+)\.svg$/, "/flags-1/$1.png");
+}
+
 /** A picture that did not come is not asked for again for a while: half the players have none, and a list is drawn many times. */
 const FORGET_AFTER = 10 * 60_000;
 const missing = new Map<string, number>();
 
-export function usePicture(url: string | null | undefined): {
+function gone(path: string): boolean {
+  const since = missing.get(path);
+  return since !== undefined && Date.now() - since < FORGET_AFTER;
+}
+
+/** Which picture to draw: `lighter` names the copy to ask for first, and without it, or when it does not come, the one the API names. */
+export function usePicture(
+  url: string | null | undefined,
+  lighter?: (path: string) => string,
+): {
   src: string | null;
   onError: () => void;
 } {
   const path = mediaPath(url);
   const [, redraw] = useState(0);
-  const since = path === null ? undefined : missing.get(path);
-  const gone = since !== undefined && Date.now() - since < FORGET_AFTER;
+  const from = path === null ? [] : lighter ? [lighter(path), path] : [path];
+  const src = from.find((p) => !gone(p)) ?? null;
   return {
-    src: gone ? null : path,
+    src,
     onError: () => {
-      if (path) missing.set(path, Date.now());
+      if (src) missing.set(src, Date.now());
       redraw((n) => n + 1);
     },
   };

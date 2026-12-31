@@ -433,9 +433,9 @@ describe("the matrix of markets", () => {
     expect(out).toContain(bogotaDateTime("2026-10-19T09:00:00Z"));
     expect(out).toContain("Versión matrix-v1 · taxonomía tax-v1");
     expect(out).toContain(`Claves en el catálogo ${localInt(62)} 21 seguidas, 5 modeladas`);
-    expect(out).toContain(`Reglas de liquidación ${localInt(21)} 18 pueden liquidar`);
+    expect(out).toContain(`Reglas de resultado ${localInt(21)} 18 saben decir si ganó`);
     expect(out).toContain(
-      `Tipos de apuesta ${localInt(338)} 41 con precio guardado, 120 con regla de liquidación`,
+      `Tipos de apuesta ${localInt(338)} 41 con precio guardado, 120 con regla de resultado`,
     );
   });
 
@@ -481,10 +481,10 @@ describe("the matrix of markets", () => {
   test("says why, in the reader's language", () => {
     setLocale("es");
     const d = matrix();
-    expect(cells(d, "corners.half")[2]).toBe("no hay dato por mitad: no se puede liquidar");
+    expect(cells(d, "corners.half")[2]).toBe("no hay dato por mitad: no se puede saber si ganó");
     expect(cells(d, "goals_half.over_under")[2]).toBe("con precio y resultados: se puede medir");
     expect(cells(d, "goals_half.result")[2]).toBe("se mide después del total");
-    expect(cells(d, "players")[2]).toBe("se liquida con datos de un jugador");
+    expect(cells(d, "players")[2]).toBe("se decide con datos de un jugador");
     expect(cells(d, "timing")[2]).toBe("fuera del plan (tiempo, especiales, otros deportes)");
     expect(cells(d, "shots.total")[2]).toBe("sin precios esta semana");
     expect(cells(d, "result.1x2")[2]).toBe("modelada, sin ventaja validada");
@@ -500,7 +500,9 @@ describe("the matrix of markets", () => {
   test("a verdict set by hand says so; one the data gave does not", () => {
     setLocale("es");
     const d = matrix();
-    expect(cells(d, "goals.team_total")[2]).toBe("rechazada por el backtest (fijado a mano)");
+    expect(cells(d, "goals.team_total")[2]).toBe(
+      "no pasó la prueba con partidos pasados (fijado a mano)",
+    );
     expect(cells(d, "futures")[2]).toBe("no hay cuotas de ella (fijado a mano)");
     expect(cells(d, "players")[2]).not.toContain("fijado a mano");
     setLocale("en");
@@ -672,8 +674,8 @@ describe("the matrix of markets", () => {
     setLocale("es");
     expect(render(matrix())).not.toContain("versión anterior");
     const old = render(matrix({ current_version: "matrix-v2" }));
-    expect(old).toContain("Matriz de una versión anterior (matrix-v1; la vigente es matrix-v2)");
-    expect(old).toContain("se renueva con la corrida semanal");
+    expect(old).toContain("Tabla de una versión anterior (matrix-v1; la vigente es matrix-v2)");
+    expect(old).toContain("se renueva cada semana");
     setLocale("en");
     expect(render(matrix({ current_version: "matrix-v2" }))).toContain(
       "Matrix from an earlier version (matrix-v1; the current one is matrix-v2)",
@@ -687,7 +689,7 @@ describe("the matrix of markets", () => {
     expect(empty).toContain('data-testid="intel-market-matrix-empty"');
     expect(empty).not.toContain("<table");
     expect(empty).not.toContain("intel-market-matrix-stats");
-    expect(text(empty)).toContain("Todavía no hay una matriz: se hace cada semana.");
+    expect(text(empty)).toContain("Todavía no hay una tabla: se hace cada semana.");
     setLocale("en");
     const en = render(matrix(NOTHING_STORED));
     expect(en).toContain("There is no matrix yet: one is made every week");
@@ -713,7 +715,7 @@ describe("the matrix of markets", () => {
     const out = text(page);
     expect(out).toContain("Las casas no cuentan las tarjetas igual");
     expect(out).toContain(
-      `se liquidaría distinto el ${norm(localPct(0.0732, 1))} de los ${localInt(4210)} partidos con eventos de tarjeta`,
+      `el resultado sería distinto en el ${norm(localPct(0.0732, 1))} de los ${localInt(4210)} partidos con eventos de tarjeta`,
     );
     expect(out).toContain(
       `coinciden en el ${norm(localPct(0.9412, 1))} de los ${localInt(3980)} partidos`,
@@ -799,7 +801,7 @@ describe("the matrix of markets", () => {
       }),
     );
     expect(out).toContain("Claves en el catálogo — — seguidas, — modeladas");
-    expect(out).toContain("Reglas de liquidación — — pueden liquidar");
+    expect(out).toContain("Reglas de resultado — — saben decir si ganó");
   });
 
   test("English reads in English: the kinds of bet, the groups, the verdicts and the columns", () => {

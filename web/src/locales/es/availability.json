@@ -133,23 +133,23 @@
     "catalogTab": "Catálogo",
     "tabsLabel": "Vista de competiciones",
     "title": "Disponibilidad",
-    "description": "Qué dato o mercado puede verse en cada competición. Se recalcula cada noche a las 08:00 UTC; esta consola solo lee.",
+    "description": "Qué dato o mercado puede verse en cada competición. Se recalcula cada noche a las 3:00 a. m.; esta página solo lee.",
     "private": "Privado · solo el dueño",
     "kpi": {
       "competitions": "Competiciones evaluadas",
       "competitionsHint": "{n} con cobertura A",
-      "visible": "Celdas visibles",
+      "visible": "Datos y mercados visibles",
       "visibleValue": "{v} de {t}",
       "visibleHint": "Dato o mercado en nivel A o B en la última temporada",
       "blocker": "Bloqueo más frecuente",
-      "blockerHint": "{n} celdas por debajo de B",
+      "blockerHint": "{n} por debajo de B",
       "blockerNone": "Ninguno",
       "changes": "Cambios en 7 días",
       "changesHint": "{up} suben · {down} bajan"
     },
     "matrix": {
-      "title": "Competición × familia",
-      "subtitle": "Nivel de cada familia en la última temporada con muestra. Elige una fila para ver sus datos y mercados.",
+      "title": "Cada competición, por tipo de dato",
+      "subtitle": "El nivel de cada tipo de dato en la última temporada con muestra. Elige una fila para ver sus datos y mercados.",
       "shown": "{shown} de {total} competiciones",
       "empty": "Ninguna competición cumple el filtro.",
       "none": "El recálculo aún no ha graduado ninguna competición.",
@@ -182,7 +182,7 @@
       "markets": "Mercados",
       "halves": "Estadísticas por mitad: el {pct} % de los partidos pedidos desde 2024 las trae ({n} de {asked}).",
       "halvesNone": "Estadísticas por mitad: sin pedir. Solo se piden donde los córners están en nivel A o B.",
-      "note": "Esta matriz no se edita a mano: se recalcula cada noche. Para cambiar un umbral o una regla se hace en `coverage-levels-v1` con su PR."
+      "note": "Esta tabla no se edita a mano: se recalcula cada noche. Un umbral o una regla se cambian en el código."
     },
     "changes": {
       "title": "Cambios de la última semana",
@@ -198,29 +198,29 @@
       "unknown": "Temporada {id}"
     },
     "shadow": {
-      "title": "Discrepancias de la sombra",
-      "subtitle": "Lo que un módulo enseña y la matriz no habría enseñado, o al revés (7 días).",
-      "empty": "Sin discrepancias en los últimos 7 días.",
+      "title": "Donde la página y esta tabla no coinciden",
+      "subtitle": "Lo que una parte de la página enseña y esta tabla no habría enseñado, o al revés. Últimos 7 días.",
+      "empty": "Ninguna diferencia en los últimos 7 días.",
       "day": "Día",
       "fixture": "Partido",
-      "module": "Módulo",
-      "key": "Sujeto",
-      "shown": "El módulo",
-      "matrix": "La matriz",
+      "module": "Parte",
+      "key": "Mercado",
+      "shown": "La página",
+      "matrix": "Esta tabla",
       "reason": "Motivo",
       "yes": "enseña",
       "no": "no enseña"
     },
     "match": {
-      "title": "Un partido · los siete estados",
+      "title": "Un partido, paso a paso",
       "subtitle": "Se evalúan en orden; tras el primer «No», los siguientes no se evalúan.",
-      "label": "Id del partido",
+      "label": "Número del partido",
       "go": "Ver",
-      "empty": "Escribe el id de un partido.",
+      "empty": "Escribe el número de un partido.",
       "market": "Mercado",
       "blocks": "Así lo vería un lector:",
       "allVisible": "Todo lo de este partido se puede enseñar."
     },
-    "off": "La matriz está apagada."
+    "off": "Esta tabla está apagada."
   }
 }

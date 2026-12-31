@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { BellOff, ChevronDown, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { Card, errorMessage } from "@/product/shared/States";

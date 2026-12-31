@@ -22,6 +22,21 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // The files leave the build already compressed, as small as they get: what every first visit waits for weighs a seventh less than
+  // compressed on the way, and the server does not compress them again for each reader (UX-609). Nitro's own option; the types of this
+  // package do not name it, and it is passed on as it is
+  // (scripts/bundle-budget.ts fails when the build leaves one of the first files without its compressed copy).
+  // The flags (UX-610) never change under the same name: another drawing goes in another folder, and a browser asks for each one once.
+  nitro: {
+    compressPublicAssets: { brotli: true, gzip: true },
+    routeRules: {
+      "/flags-1/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+      // the crest and the name, in every page: without this each visit asked again whether they had changed (UX-620)
+      "/brand/**": {
+        headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=2592000" },
+      },
+    },
+  } as { preset?: string },
   vite: {
     environments: {
       // the browser's build: the first visit's JS in pieces that a deploy leaves as they were (UX-366)

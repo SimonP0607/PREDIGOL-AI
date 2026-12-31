@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 import psycopg
@@ -31,6 +31,11 @@ Offset = Annotated[int, Query(ge=0, le=100_000)]
 StatusFilter = Literal["scheduled", "live", "finished", "cancelled", "postponed"]
 
 
+def _one_zone(instant: datetime | None) -> datetime | None:
+    """The same instant is the same question, however its zone is written: the answer made ready for it is found (``fbi.api.warm``, BE-162)."""
+    return instant.astimezone(UTC) if instant is not None and instant.tzinfo is not None else instant
+
+
 @router.get("/matches", response_model=Envelope[list[MatchSummary]])
 def get_matches(
     conn: Db,
@@ -48,7 +53,7 @@ def get_matches(
 ) -> Envelope[list[MatchSummary]]:
     flt = FixtureFilter(date_from=date_from, date_to=date_to, status=status,
                         competition_id=competition_id, team_id=team_id,
-                        kickoff_after=kickoff_after, kickoff_before=kickoff_before)
+                        kickoff_after=_one_zone(kickoff_after), kickoff_before=_one_zone(kickoff_before))
     return match_list.list_matches(conn, flt, limit=limit, offset=offset, order=order)
 
 

@@ -7,7 +7,7 @@
  * The owner decided to serve them from here on 23-dic-2026, with his lawyer's approval.
  */
 import { crestCode } from "./crestCode";
-import { usePicture } from "./media";
+import { lightFlag, usePicture } from "./media";
 import { GoalDigit } from "@/product/shared/GoalDigit";
 import { cn } from "@/lib/utils";
 import { competitionLabel, countryLabel } from "@/product/matches/country";
@@ -199,7 +199,7 @@ export function CountryFlag({
   height?: number;
   className?: string | undefined;
 }) {
-  const picture = usePicture(src);
+  const picture = usePicture(src, lightFlag);
   if (!picture.src || !name) return null;
   const width = Math.round((height * 4) / 3);
   return (

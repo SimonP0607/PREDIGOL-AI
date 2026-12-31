@@ -134,7 +134,8 @@ def names_conflict(a: str, b: str) -> bool:
     return not (is_extension(a, b) or is_spelling_variant(a, b))
 
 
-def _edit_distance_at_most(a: str, b: str, limit: int) -> bool:
+def edit_distance_at_most(a: str, b: str, limit: int) -> bool:
+    """Whether one word becomes the other by changing, adding or taking away ``limit`` letters or fewer."""
     if abs(len(a) - len(b)) > limit:
         return False
     prev = list(range(len(b) + 1))
@@ -158,4 +159,4 @@ def is_spelling_variant(a: str, b: str) -> bool:
     if len(diff) != 1:
         return False
     x, y = diff[0]
-    return x[0] == y[0] and min(len(x), len(y)) >= 4 and _edit_distance_at_most(x, y, 2)
+    return x[0] == y[0] and min(len(x), len(y)) >= 4 and edit_distance_at_most(x, y, 2)

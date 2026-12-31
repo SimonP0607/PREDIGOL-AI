@@ -13,7 +13,7 @@
     "performance": "Rendimiento",
     "odds": "Explorador de cuotas",
     "models": "Modelos",
-    "backtesting": "Backtesting",
+    "backtesting": "Pruebas",
     "analytics": "Analítica",
     "operation": "Operación",
     "learning": "Aprendizaje",
@@ -22,9 +22,9 @@
     "teams": "Equipos",
     "players": "Jugadores",
     "referees": "Árbitros",
-    "rankings": "Rankings",
-    "dataTruth": "Verdad de datos",
-    "dataQuality": "Calidad de datos",
+    "rankings": "Fuerza de los equipos",
+    "dataTruth": "Auditoría de los datos",
+    "dataQuality": "Calidad de los datos",
     "system": "Estado del sistema",
     "migration": "Carga del histórico",
     "users": "Usuarios",
@@ -43,11 +43,11 @@
     },
     "picks": {
       "title": "Picks (investigación)",
-      "description": "Candidatos, rechazos, shadow y calificados, con la regla que decidió cada uno."
+      "description": "Candidatos, rechazados, en evaluación y calificados, con la regla que decidió cada uno."
     },
     "performance": {
       "title": "Rendimiento",
-      "description": "Picks shadow liquidados al precio capturado. Sin dinero real: mide si la ventaja era real."
+      "description": "Picks en evaluación que ya terminaron, a la cuota que se leyó. Sin dinero real: mide si la ventaja era de verdad."
     },
     "odds": {
       "title": "Explorador de cuotas",
@@ -55,11 +55,11 @@
     },
     "models": {
       "title": "Modelos",
-      "description": "Versiones, calibración, backtests y su comparación con el mercado."
+      "description": "Versiones, calibración, pruebas con partidos pasados y cómo quedan frente al mercado."
     },
     "backtesting": {
-      "title": "Backtesting",
-      "description": "Sesiones walk-forward y sus resultados por mercado."
+      "title": "Pruebas con partidos pasados",
+      "description": "Cada prueba avanza día a día, sin ver lo que vino después, y da su resultado por mercado."
     },
     "analytics": {
       "title": "Analítica",
@@ -78,11 +78,11 @@
       "description": "Jugadores con estadísticas almacenadas."
     },
     "rankings": {
-      "title": "Rankings",
-      "description": "Elo actual por equipo a partir del historial de ratings."
+      "title": "Fuerza de los equipos",
+      "description": "El Elo de cada equipo hoy, con todos los partidos que ha jugado."
     },
     "dataQuality": {
-      "title": "Calidad de datos",
+      "title": "Calidad de los datos",
       "description": "Cobertura, incidencias registradas y comprobaciones."
     },
     "system": {
@@ -115,11 +115,11 @@
     },
     "operation": {
       "title": "Operación",
-      "description": "El día de PrediGol Intelligence y de la IA en un solo sitio: qué se analizó y qué se decidió, el dossier de cada partido, lo que hizo la IA con cada uno, los agentes y su estado, cuánto cuesta y qué se ejecutó. Todo en shadow: nada se publica ni se apuesta."
+      "description": "El día de PrediGol Intelligence y de la IA en un solo sitio: qué se analizó y qué se decidió, el expediente de cada partido, lo que hizo la IA con cada uno, los agentes y su estado, cuánto cuesta y qué se ejecutó. Todo está en evaluación: nada se publica ni se apuesta."
     },
     "learning": {
       "title": "Aprendizaje",
-      "description": "Lo que PrediGol aprende de sus resultados: el cierre de cada día, lo aprendido y lo que se propone, los post-mortems, la memoria, los experimentos y las promociones de código, la calibración, los mercados, las familias en shadow y la IA frente al modelo. Aquí nada cambia un pick, una probabilidad ni un modelo por sí solo: lo decide el dueño."
+      "description": "Lo que PrediGol aprende de sus resultados: el cierre de cada día, lo aprendido y lo que se propone, los repasos, la memoria, los experimentos y las promociones de código, la calibración, los mercados, las familias en prueba y la IA frente al modelo. Aquí nada cambia un pick, una probabilidad ni un modelo por sí solo: lo decide el dueño."
     },
     "customers": {
       "title": "Clientes"
@@ -703,7 +703,37 @@
     "marketAverage": "Promedio del mercado",
     "bestPrice": "Mejor precio",
     "preClosing": "pre-cierre",
-    "closing": "cierre"
+    "closing": "cierre",
+    "historicalPrices": "Cuotas históricas",
+    "minutesBefore": "{n} min antes",
+    "hoursBefore": "{n} h antes",
+    "matchStatus": {
+      "TBD": "Por definir",
+      "NS": "Sin empezar",
+      "1H": "Primer tiempo",
+      "HT": "Descanso",
+      "2H": "Segundo tiempo",
+      "ET": "Prórroga",
+      "BT": "Descanso de la prórroga",
+      "P": "Penaltis",
+      "SUSP": "Suspendido",
+      "INT": "Interrumpido",
+      "LIVE": "En juego",
+      "FT": "Terminado",
+      "AET": "Terminado en la prórroga",
+      "PEN": "Terminado en los penaltis",
+      "PST": "Aplazado",
+      "CANC": "Cancelado",
+      "ABD": "Abandonado",
+      "AWD": "Decidido en los despachos",
+      "WO": "Sin jugar, por incomparecencia"
+    },
+    "devig": {
+      "proportional": "proporcional",
+      "shin": "Shin",
+      "power": "potencias",
+      "logarithmic": "logarítmico"
+    }
   },
   "shell": {
     "demoData": "Datos demo",
@@ -772,14 +802,14 @@
     "model": {
       "market_baseline": "Referencia de mercado",
       "validated": "Validado",
-      "shadow": "Shadow",
+      "shadow": "En prueba",
       "research": "Investigación",
       "insufficient_data": "Datos insuficientes",
       "not_trained": "Sin entrenar"
     },
     "pick": {
       "candidate": "candidato",
-      "shadow": "shadow",
+      "shadow": "en evaluación",
       "qualified": "calificado",
       "published": "publicado",
       "settled": "liquidado",
@@ -840,20 +870,20 @@
   },
   "glossary": {
     "modelProbability": "Probabilidad que produce un modelo estadístico a partir de sus variables. No es un nivel de confianza y no se deriva de los precios.",
-    "marketProbability": "Probabilidad de consenso entre las casas seguidas, después de quitar el margen (overround). No es la probabilidad implícita bruta de un solo precio.",
+    "marketProbability": "Probabilidad de consenso entre las casas seguidas, después de quitarles su margen. No es la probabilidad implícita bruta de un solo precio.",
     "impliedProbability": "1 / cuota de un solo precio de una casa. Aún incluye el margen de la casa, así que en un mercado siempre suma más del 100 %.",
     "fairOdds": "Precio con el que una selección quedaría en equilibrio a la probabilidad del modelo: 1 / probabilidad del modelo. No es un precio disponible.",
     "bestOdds": "El precio más alto capturado ahora para la selección entre las casas seguidas.",
     "edge": "Probabilidad del modelo menos probabilidad del mercado, en puntos porcentuales. Requiere una probabilidad del modelo y un precio disponible.",
     "ev": "Valor esperado: probabilidad del modelo multiplicada por el precio disponible, menos uno. Es una propiedad aritmética de los datos, no una promesa de rentabilidad.",
-    "brier": "Brier multiclase: error cuadrático entre las probabilidades predichas y el resultado, sumado sobre los resultados y promediado sobre los partidos. Cuanto menor, mejor; 1/3 para local, empate y visitante da 0,667.",
-    "logLoss": "Log-verosimilitud negativa de los resultados observados bajo la distribución predicha. Castiga mucho los errores con exceso de confianza. Cuanto menor, mejor.",
+    "brier": "Error de Brier: el error al cuadrado entre las probabilidades del pronóstico y lo que pasó, sumado sobre los resultados y promediado sobre los partidos. Cuanto menor, mejor; dar 1/3 al local, al empate y al visitante da 0,667.",
+    "logLoss": "Cuánto se equivoca un pronóstico; su nombre técnico es «log loss». Castiga mucho fallar con exceso de confianza. Cuanto menor, mejor.",
     "calibration": "Concordancia entre la probabilidad predicha y la frecuencia observada. Un modelo perfectamente calibrado queda sobre la diagonal de la curva de fiabilidad.",
     "calibrationError": "Error de calibración esperado (ECE): la diferencia entre probabilidad predicha y frecuencia observada en diez tramos de probabilidad de igual ancho, ponderada por cuántas predicciones caen en cada tramo (cuenta cada resultado de cada partido).",
-    "vsMarket": "Log loss del modelo menos el log loss del mercado sin margen en los partidos que ambos cotizaron, con un intervalo bootstrap pareado del 95 %. Negativo significa que el modelo puntuó mejor. Solo se dice «mejor» cuando todo el intervalo está por debajo de cero.",
-    "hypotheticalBetting": "Una simulación de backtest: stakes planos de una unidad al precio de cierre de la fuente histórica, con una regla fijada antes de la temporada de prueba. No es un registro de apuestas ni una previsión de rentabilidad.",
+    "vsMarket": "El error del pronóstico del modelo menos el del mercado sin margen, en los partidos que los dos cotizaron, con un intervalo del 95 %. Negativo significa que el modelo se equivocó menos. Solo se dice «mejor» cuando todo el intervalo está por debajo de cero.",
+    "hypotheticalBetting": "Una simulación con partidos pasados: una unidad en cada apuesta, a la cuota de cierre de la serie histórica y con una regla fijada antes de la temporada de prueba. No es un registro de apuestas ni una previsión de rentabilidad.",
     "historicalClosing": "Precios de cierre y de pre-cierre de una serie histórica. PrediGol no los capturó y no tienen hora exacta.",
-    "nearClose": "Precio capturado cerca del inicio (T-12m). No está validado como precio de cierre oficial y no debe presentarse como valor frente a la línea de cierre (CLV).",
+    "nearClose": "Cuota leída unos 12 minutos antes del inicio. No está validada como cuota de cierre oficial y no debe presentarse como valor frente al cierre.",
     "pickLineValue": "Diferencia entre el precio registrado en un pick y un precio de referencia posterior. Requiere una captura cercana al cierre validada antes de poder reportarse.",
     "overround": "Suma de las probabilidades implícitas brutas de un mercado. Los valores por encima de 1 representan el margen de la casa.",
     "reliability": "Valoración cualitativa de cuánto peso justifican la muestra, la cobertura y el estado del modelo. No es una probabilidad.",
@@ -890,7 +920,7 @@
       "label": "Secciones de Aprendizaje",
       "close": "Cierre del día",
       "learned": "Lo aprendido",
-      "postmortems": "Post-mortems",
+      "postmortems": "Repasos",
       "memory": "Memoria",
       "experiments": "Experimentos",
       "calibration": "Calibración",
@@ -1234,12 +1264,12 @@
     "title": "Evaluación de los modelos (privado)",
     "notice": "No es una prueba de ventaja y no cambia picks, modelos ni probabilidades. «Insuficiente»: no hay muestra propia.",
     "empty": "Aún no hay informe semanal: se calcula los lunes con el interruptor encendido.",
-    "week": "Semana {from} a {to}",
+    "week": "Semana del {from} al {to}",
     "cumulative": "Desde {from}",
     "matches": "{n} partidos con pronóstico; {common} con todas las fuentes",
     "source": "Fuente",
     "n": "n",
-    "logLoss": "Log loss",
+    "logLoss": "Error del pronóstico",
     "brier": "Brier",
     "reliability": "Fiabilidad (menor es mejor)",
     "resolution": "Resolución (mayor es mejor)",
@@ -1250,7 +1280,7 @@
     "verdictLabel": "Lectura",
     "sources": {
       "modelo": "PrediGol",
-      "mercado": "Mercado (Shin)",
+      "mercado": "Mercado, sin margen",
       "proveedor": "Pronóstico externo"
     },
     "verdicts": {
@@ -1476,6 +1506,10 @@
     "context_facts": "Descanso, calendario y lo que se juega",
     "pick_explanations": "El porqué de los picks",
     "pick_ideas": "Picks nacidos de la lectura del partido",
+    "match_seal": "Lo que la página dice de cada partido, guardado antes del saque",
+    "match_account": "La cuenta de cada partido: lo esperado y lo que pasó",
+    "club_sheets": "La memoria de cada club, por competición y temporada",
+    "learning_report": "El informe de aprendizaje de los lunes",
     "parlay_explanations": "El porqué de los parlays",
     "parlay_lab": "Laboratorio de parlays",
     "player_forecast_shadow": "Pronóstico de jugadores (en prueba)",
@@ -1536,5 +1570,15 @@
     "window_probe": "Prueba de horarios",
     "half_probe": "Prueba de datos por tiempo",
     "odds_flag_probe": "Prueba de ligas con cuotas"
+  },
+  "metric": {
+    "logLoss": "Error",
+    "brier": "Brier",
+    "ece": "Calibración",
+    "overround": "Margen",
+    "roi": "Rentabilidad",
+    "btts": "Ambos marcan",
+    "stake": "Unidades",
+    "payload": "Huella de la respuesta"
   }
 }

@@ -34,6 +34,7 @@ import hashlib
 import html
 import json
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -185,11 +186,16 @@ def _int(x: Any) -> int | None:
         return None
 
 
+DOT: Final = re.compile(r"(?<![lL])\u00b7|\u00b7(?![lL])")
+"""A middle dot that is no Catalan double l."""
+
+
 def spelled(name: Any) -> str:
     """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
     «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
-    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name."""
-    return html.unescape(str(name)).strip()
+    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name.
+    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's."""
+    return " ".join(DOT.sub(" ", html.unescape(str(name))).split())
 
 
 SCORER_GOALS: Final = 2

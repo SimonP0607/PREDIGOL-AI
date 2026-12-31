@@ -27,9 +27,14 @@ THE GATES, fixed before any new result is seen (``calib-gate-v1``, ``edge-gate-v
 
 Roles live in ``intel.promotions`` (append-only). A champion is replaced by a refit or another method only when the new
 one passes the gate AND either improves the walk-forward log loss by >= 0.002 or the champion is more than seven days
-old (periodic re-estimation of the same validated method). A champion whose prospective evaluation fails (ECE > 0.05 or
-worse than the raw model over its last 14 days, >= 500 selections) is RETIRED: its market falls back to INVESTIGATION.
-Never because of one day's results.
+old (periodic re-estimation of the same validated method). A champion is RETIRED, and its market falls back to
+INVESTIGATION, when what the champions of its (market, model) said over the last 28 days, each selection by the one in
+force at its kick-off, does not keep its word by more than chance, or is worse than the raw model by more than its error
+(``fbi.intel.calibration_watch``, ``calib-watch-v1``, IA-669). Never because of one day's results.
+
+The rule before it (``calib-gate-v1``'s until 31 Dec 2026) read the CURRENT champion's days one by one and averaged their
+errors: it retired 74 champions and none of them was wrong. A champion is refitted every week, so judging it alone never
+gives it more than a week of matches: what is judged is the chain of them, which is what was told.
 """
 
 from __future__ import annotations
@@ -49,7 +54,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.ai.calendar import day_start, local_day
 from fbi.core.version import code_version
-from fbi.intel import stats
+from fbi.intel import calibration_watch, stats
 
 VERSION = "cal-logit2-v1"
 GATE_VERSION = "calib-gate-v1"
@@ -71,9 +76,8 @@ MIN_RULE_N = 300
 MIN_RULE_CLV = 0.0
 REPLACE_GAIN = 0.002
 REFIT_EVERY = timedelta(days=7)
-RETIRE_WINDOW_DAYS = 14
-RETIRE_MIN_N = 500
-RETIRE_ECE = 0.05
+RETIRE_WINDOW_DAYS = 28
+"""The matches the champions of a (market, model) are judged over, all together; what they need and what fails is ``calibration_watch``'s."""
 
 SETTLED_SQL = """
 WITH last AS (
@@ -509,11 +513,65 @@ def _r(x: float | None) -> Decimal | None:
     return Decimal(str(round(x, 6)))
 
 
-PROSPECTIVE_SQL = """
-SELECT sum(n) AS n, sum(n * logloss_cal) / NULLIF(sum(n), 0) AS ll_cal, sum(n * logloss_raw) / NULLIF(sum(n), 0) AS ll_raw,
-       sum(n * ece_cal) / NULLIF(sum(n), 0) AS ece_cal
-  FROM intel.calibrator_evaluations WHERE calibrator_id = %(id)s AND day >= %(since)s
+CHAIN_SQL = """
+SELECT p.market_key, p.model_name, p.at AS since, c.method, c.params,
+       (SELECT min(q.at) FROM intel.promotions q WHERE q.entity = 'calibrator' AND q.entity_id = p.entity_id AND q.to_role = 'RETIRED'
+           AND q.at >= p.at AND q.at <= %(at)s) AS until
+  FROM intel.promotions p JOIN intel.calibrators c ON c.id = p.entity_id
+ WHERE p.entity = 'calibrator' AND p.to_role = 'CHAMPION' AND p.at <= %(at)s
+ ORDER BY p.market_key, p.model_name, p.at, p.id
 """
+"""Every champion each (market, model) has had and while it was in force."""
+RESTART_SQL = """
+SELECT market_key, model_name, max(at) AS at FROM intel.promotions
+ WHERE entity = 'calibrator' AND to_role = 'RETIRED' AND gate_version = ANY(%(versions)s) AND at <= %(at)s GROUP BY 1, 2
+"""
+"""When the watch last retired one: what it was retired for is not held against the next."""
+
+
+@dataclass(frozen=True, slots=True)
+class Reign:
+    """A champion and while it was in force."""
+
+    since: datetime
+    until: datetime | None
+    method: str
+    params: dict[str, float]
+
+    def holds(self, o: Obs) -> bool:
+        return self.since <= o.kickoff_at and (self.until is None or o.kickoff_at < self.until)
+
+
+def chains(conn: psycopg.Connection[Any], *, at: datetime) -> dict[tuple[str, str], list[Reign]]:
+    out: dict[tuple[str, str], list[Reign]] = defaultdict(list)
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(CHAIN_SQL, {"at": at})
+        for r in cur.fetchall():
+            out[(str(r["market_key"]), str(r["model_name"]))].append(Reign(r["since"], r["until"], str(r["method"]), dict(r["params"] or {})))
+    return out
+
+
+def restarts(conn: psycopg.Connection[Any], *, at: datetime) -> dict[tuple[str, str], datetime]:
+    """When the watch last retired the champion of each (market, model)."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(RESTART_SQL, {"at": at, "versions": [calibration_watch.VERSION]})
+        return {(str(r["market_key"]), str(r["model_name"])): r["at"] for r in cur.fetchall()}
+
+
+def watched(xs: list[Obs], reigns: list[Reign], *, at: datetime, restart: datetime | None = None) -> calibration_watch.Watch | None:
+    """What the champions of a (market, model) said over the last ``RETIRE_WINDOW_DAYS`` whole days before ``at``, each selection by the one in force at its kick-off, against
+    what happened; None when none was. ``restart``: nothing of before is counted."""
+    today = local_day(at)
+    first = today - timedelta(days=RETIRE_WINDOW_DAYS)
+    kept: list[tuple[Obs, float]] = []
+    for o in xs:
+        if not first <= o.day < today or o.settled_at >= at or (restart is not None and o.kickoff_at < restart):
+            continue
+        reign = next((r for r in reversed(reigns) if r.holds(o)), None)
+        p = None if reign is None else apply_params(reign.method, reign.params, o.p_model, o.p_market)
+        if p is not None:
+            kept.append((o, p))
+    return calibration_watch.watch([p for _, p in kept], [o.y for o, _ in kept], [o.fixture_id for o, _ in kept], [o.p_model for o, _ in kept])
 
 
 def run_calibration(conn: psycopg.Connection[Any], *, at: datetime, markets: list[str] | None = None,
@@ -534,7 +592,7 @@ def run_calibration(conn: psycopg.Connection[Any], *, at: datetime, markets: lis
     for o in obs:
         if markets is None or o.market_key in markets:
             groups[(o.market_key, o.model_name)].append(o)
-    champions = _champion_rows(conn, at)
+    champions, reigns, restarted = _champion_rows(conn, at), chains(conn, at=at), restarts(conn, at=at)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(EDGE_SQL, {"at": at})
         edge_now = {(str(r["market_key"]), str(r["model_name"])): r["to_role"] for r in cur.fetchall()}
@@ -543,24 +601,18 @@ def run_calibration(conn: psycopg.Connection[Any], *, at: datetime, markets: lis
         train = train_set(xs, cutoff=at)
         champ = champions.get(key)
         summary: dict[str, Any] = {"n_obs": len(xs), "n_train": len(train)}
-        # retirement on prospective evidence
+        # retirement on what the champions said and what happened after it
         if champ is not None:
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(PROSPECTIVE_SQL, {"id": champ["entity_id"],
-                                              "since": local_day(at) - timedelta(days=RETIRE_WINDOW_DAYS)})
-                pr = cur.fetchone() or {}
-            n = int(pr.get("n") or 0)
-            if n >= RETIRE_MIN_N and pr.get("ll_cal") is not None and (
-                    float(pr["ece_cal"]) > RETIRE_ECE or float(pr["ll_cal"]) > float(pr["ll_raw"])):
-                promote(conn, at=at, entity="calibrator", market=market, model=model,
-                        entity_id=int(champ["entity_id"]), from_role="CHAMPION", to_role="RETIRED",
-                        gate_version=GATE_VERSION, criteria={"prospective": {k: (None if v is None else float(v))
-                                                                             for k, v in pr.items()}},
-                        reason=f"prospective evaluation over {RETIRE_WINDOW_DAYS} days failed "
-                               f"(n={n}, ECE={float(pr['ece_cal']):.4f}, log loss {float(pr['ll_cal']):.4f} "
-                               f"vs raw {float(pr['ll_raw']):.4f})")
-                report.retired.append(f"{market}/{model}")
-                champ = None
+            seen = watched(xs, reigns.get(key, []), at=at, restart=restarted.get(key))
+            if seen is not None:
+                summary["watch"] = seen.as_json()
+                if seen.fails:
+                    promote(conn, at=at, entity="calibrator", market=market, model=model,
+                            entity_id=int(champ["entity_id"]), from_role="CHAMPION", to_role="RETIRED",
+                            gate_version=calibration_watch.VERSION, criteria={"watch": seen.as_json() | {"days": RETIRE_WINDOW_DAYS}},
+                            reason=f"the champions of the last {RETIRE_WINDOW_DAYS} days do not keep their word: {seen.reason()}")
+                    report.retired.append(f"{market}/{model}")
+                    champ = None
         stale = champ is None or (at - champ["at"]) >= REFIT_EVERY
         if len(train) < MIN_TRAIN or not (stale or force_refit):
             summary["refit"] = False

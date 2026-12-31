@@ -82,12 +82,6 @@ SELECT kind, entity_type, hypothesis FROM ai.memory_events
 """
 """The AI's patterns and signals of the day, for its daily report - read by ``fbi.ai.daily_review``."""
 
-AI_WINDOW_EVENTS: Final = """
-SELECT id, kind, entity_type, entity_id, fixture_id, evidence, result, created_at
-  FROM ai.memory_events WHERE created_at >= %(since)s AND created_at <= %(until)s
-"""
-"""The events of a window, which patterns-v1 counts into hypotheses for the owner - read by ``fbi.ai.patterns``."""
-
 AI_CONSOLE_EVENTS: Final = """
 SELECT id, created_at, kind, entity_type, entity_id, fixture_id, hypothesis, evidence, result, confidence, version
   FROM ai.memory_events WHERE (%(kind)s::text IS NULL OR kind = %(kind)s)
@@ -172,7 +166,6 @@ class Statement:
 
 STATEMENTS: Final[tuple[Statement, ...]] = (
     Statement("AI_DAY_PATTERNS", "ai.memory_events", "fbi.ai.daily_review", AI_DAY_PATTERNS),
-    Statement("AI_WINDOW_EVENTS", "ai.memory_events", "fbi.ai.patterns", AI_WINDOW_EVENTS),
     Statement("AI_CONSOLE_EVENTS", "ai.memory_events", "fbi.api.services.ai_layer", AI_CONSOLE_EVENTS),
     Statement("AI_CONSOLE_FINDINGS", "ai.memory_events", "fbi.api.services.ai_layer", AI_CONSOLE_FINDINGS),
     Statement("AI_EVENTS_OF_BASE_FIXTURE", "ai.memory_events", "fbi.api.services.match_memory", AI_EVENTS_OF_BASE_FIXTURE),
@@ -201,7 +194,6 @@ __all__ = [
     "AI_CONSOLE_FINDINGS",
     "AI_DAY_PATTERNS",
     "AI_EVENTS_OF_BASE_FIXTURE",
-    "AI_WINDOW_EVENTS",
     "BY_NAME",
     "ENTITY_CONSOLE_HISTORY",
     "ENTITY_CONSOLE_LATEST",

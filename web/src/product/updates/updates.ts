@@ -53,6 +53,28 @@ export const UPDATES: readonly UpdateEntry[] = [
     go: "notices",
   },
   {
+    id: "2026-12-31-el-analisis-en-una-mirada",
+    key: "glance",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-31-inicio-empieza-por-un-partido",
+    key: "dayMatch",
+    kind: "improvement",
+    to: "/home",
+    go: "home",
+    priced: true,
+  },
+  {
+    id: "2026-12-31-lo-mas-probable-de-cada-partido",
+    key: "forecasts",
+    kind: "new",
+    to: "/picks",
+    go: "forecasts",
+  },
+  {
     id: "2026-12-30-pregunta-con-tus-palabras",
     key: "ask",
     kind: "improvement",

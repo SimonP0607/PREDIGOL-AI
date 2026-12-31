@@ -19,12 +19,14 @@ import { live } from "@/lib/api/v1/queries";
 import type { PickRow, PickStatus } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
 import { dec, decPct, shortHash, utcDateTime } from "./format";
-import { localFixed } from "@/lib/i18n/format";
+import { formatOdds, localFixed } from "@/lib/i18n/format";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
-import { rejectionReason } from "./labels";
+import { pickEventText, rejectionReason } from "./labels";
 import { FunnelPanel } from "./FunnelPanel";
 import { SettlementPanel } from "./SettlementPanel";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { modelLabel } from "@/product/match/forecast";
+import { familyName } from "./aiModel";
 
 const statusTone: Record<PickStatus, BadgeTone> = {
   shadow: "neutral",
@@ -135,11 +137,14 @@ export function PicksLive() {
             />
             <KeyValue
               label={t("ops.picks.rule.markets")}
-              value={(d.rule["markets"] as string[] | undefined)?.join(", ") ?? "—"}
+              value={(d.rule["markets"] as string[] | undefined)?.map(familyName).join(", ") ?? "—"}
             />
             <KeyValue
               label={t("ops.picks.rule.oddsRange")}
-              value={(d.rule["odds"] as string[] | undefined)?.join(" – ") ?? "—"}
+              value={
+                (d.rule["odds"] as string[] | undefined)?.map((x) => formatOdds(x)).join(" – ") ??
+                "—"
+              }
             />
             <KeyValue
               label={t("ops.picks.rule.minEv")}
@@ -149,7 +154,7 @@ export function PicksLive() {
               label={t("ops.picks.rule.minEdge")}
               value={`${localFixed(Number(d.rule["min_probability_edge"]) * 100, 0)} pp`}
             />
-            <KeyValue label="Stake" value={t("ops.picks.rule.stakeValue")} />
+            <KeyValue label={t("admin.metric.stake")} value={t("ops.picks.rule.stakeValue")} />
           </div>
           {Object.keys(d.rejection_reasons).length ? (
             <div className="mt-3">
@@ -234,7 +239,7 @@ export function PicksLive() {
                         <TD className="text-sm">
                           {marketShort(p.market_key)} · {selectionLabel(p)}
                         </TD>
-                        <TD className="text-xs text-muted-foreground">{p.model}</TD>
+                        <TD className="text-xs text-muted-foreground">{modelLabel(p.model)}</TD>
                         <TD align="right">
                           <Numeric>{dec(p.market_odds)}</Numeric>
                           <div className="text-caption text-subtle-foreground">{p.bookmaker}</div>
@@ -310,7 +315,7 @@ export function PicksLive() {
                         <TD className="text-sm">
                           {marketShort(c.market_key)} · {selectionLabel(c)}
                         </TD>
-                        <TD className="text-xs text-muted-foreground">{c.model}</TD>
+                        <TD className="text-xs text-muted-foreground">{modelLabel(c.model)}</TD>
                         <TD align="right">
                           <Nullable
                             value={dec(c.market_odds)}
@@ -336,7 +341,7 @@ export function PicksLive() {
                                 {t("ops.picks.decisionState.rejected")}
                               </StatusBadge>
                               <div className="mt-0.5 text-caption text-subtle-foreground">
-                                {c.rejection_reason}
+                                {c.rejection_reason ? rejectionReason(c.rejection_reason) : null}
                               </div>
                             </div>
                           )}
@@ -388,7 +393,7 @@ function PickLineage({ p }: { p: PickRow }) {
         <KeyValue label={t("ops.picks.lineage.bookmaker")} value={p.bookmaker} />
         <KeyValue label={t("ops.picks.lineage.odds")} value={dec(p.market_odds)} />
         <KeyValue label={t("ops.picks.lineage.captured")} value={utcDateTime(p.odds_captured_at)} />
-        <KeyValue label="Payload" value={shortHash(p.odds_payload_hash)} />
+        <KeyValue label={t("admin.metric.payload")} value={shortHash(p.odds_payload_hash)} />
         <KeyValue
           label={t("ops.picks.lineage.consensus")}
           value={`${p.consensus_method ?? "—"} · ${utcDateTime(p.consensus_as_of)}`}
@@ -406,7 +411,10 @@ function PickLineage({ p }: { p: PickRow }) {
         </div>
         <KeyValue label={t("ops.picks.lineage.rule")} value={p.decision_rule_version} />
         <KeyValue label={t("ops.picks.lineage.code")} value={shortHash(p.code_version)} />
-        <KeyValue label="Stake" value={`${dec(p.stake_units)} u · ${p.stake_policy}`} />
+        <KeyValue
+          label={t("admin.metric.stake")}
+          value={`${dec(p.stake_units)} u · ${p.stake_policy}`}
+        />
         <KeyValue label={t("ops.picks.lineage.kelly")} value={decPct(p.kelly_fraction)} />
         <KeyValue
           label={t("ops.picks.lineage.qualified")}
@@ -438,7 +446,8 @@ function PickLineage({ p }: { p: PickRow }) {
                 t("ops.picks.lineage.resettled", { reason: e.reason })
               ) : (
                 <>
-                  {e.from_status ?? "∅"} → {e.to_status} · {e.reason}
+                  {translateOr(`admin.status.pick.${e.to_status}`, e.to_status)} ·{" "}
+                  {pickEventText(e.reason)}
                 </>
               )}
             </li>

@@ -17,7 +17,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.player_career import CareerSeason, PlayerCareerOut
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
@@ -117,7 +117,7 @@ def joined(source: Iterable[CareerSeason], ours: Mapping[Key, CareerSeason]) -> 
     return sorted(rows, key=lambda r: (-r.season, r.national, r.friendly, -(r.appearances or 0), -(r.minutes or 0), r.competition or ""))
 
 
-@shared(CAREER_SECONDS)
+@shared(CAREER_SECONDS, stale=STALE_LONG)
 def build(conn: Conn, player_id: int, at: datetime | None = None) -> PlayerCareerOut:
     who = fetch_one(conn, PLAYER_SQL, {"id": player_id})
     if who is None:

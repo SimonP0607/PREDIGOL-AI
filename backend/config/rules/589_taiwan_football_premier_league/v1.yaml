@@ -6,8 +6,7 @@ league_id: 589
 competition: Taiwan Football Premier League
 country: Chinese Taipei
 version: 1
-state: shadow
-pending: "One result is missing in the stored matches: AC Taipei v Hang Yuen of round 5 (provider fixture 1639382), put off and still NS on 27-dec-2026. The provider's table and the CTFA's own count it, a 1-1, so the checker does not compare; with it put in, the table is the same (points, goals, order). To be made active when the result is read."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 provider_zones:

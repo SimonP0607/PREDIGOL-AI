@@ -31,6 +31,19 @@ export function hasSecondChance(): boolean {
   return again > 0;
 }
 
+/** Asks for a piece nobody is waiting for (UX-614): one that does not come changes nothing on the screen. Whether it came. */
+export async function quietly(ask: () => Promise<unknown> | undefined): Promise<boolean> {
+  again += 1;
+  try {
+    await ask();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    again -= 1;
+  }
+}
+
 /**
  * Asks for a piece of the app and, if it does not arrive, once more a moment later (UX-372): a hiccup of the server or of the
  * network is over by then, and the reader keeps the page as it was. The second failure is the real one: after a deploy the file is

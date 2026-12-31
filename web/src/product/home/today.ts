@@ -115,16 +115,26 @@ export interface MyMatches {
   next: NextFixture[];
 }
 
-/** «Tus partidos» (UX-506): today's and, when none of them is left to play, what comes next. */
-export function myMatches(today: Today, tz: string, now: number): MyMatches {
-  const rows = mineToday(today.matches.data, tz, now);
+/**
+ * «Tus partidos» (UX-506): today's and, when none of them is left to play, what comes next. The match Inicio opens with (`said`, UX-618) is
+ * not said again.
+ */
+export function myMatches(
+  today: Today,
+  tz: string,
+  now: number,
+  said: number | null = null,
+): MyMatches {
+  const rows = mineToday(today.matches.data, tz, now).filter((m) => m.fixture_id !== said);
   const left = rows.some((m) => !played(m, now));
   return {
     today: rows.slice(0, TODAY_ROWS),
     more: Math.max(0, rows.length - TODAY_ROWS),
     next: left
       ? []
-      : nextOfFavourites(today, now).slice(0, rows.length > 0 ? NEXT_AFTER : undefined),
+      : nextOfFavourites(today, now)
+          .filter((n) => n.fixture_id !== said)
+          .slice(0, rows.length > 0 ? NEXT_AFTER : undefined),
   };
 }
 

@@ -11,12 +11,13 @@ export function TeamInline({ team, size = 15 }: { team: Side; size?: number }) {
   return (
     <>
       <span className="whitespace-nowrap">
-        <TeamLogo
-          src={team.logo_url}
-          name={team.name}
-          size={size}
-          className="mr-1 inline-flex align-[-0.1875rem]"
-        />
+        {/* its own box: without a crest the shield stood on the foot of its initials, 4 px under the line of the name */}
+        <span
+          className="mr-1 inline-block overflow-hidden align-[-0.1875rem] leading-none"
+          style={{ width: size, height: size }}
+        >
+          <TeamLogo src={team.logo_url} name={team.name} size={size} className="flex" />
+        </span>
         {first}
       </span>
       {rest.length > 0 ? ` ${rest.join(" ")}` : ""}

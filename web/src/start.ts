@@ -1,7 +1,9 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { newNonce, pagePolicy } from "./lib/contentPolicy";
+import { EARLY_SCRIPT } from "./lib/earlyScript";
 import { renderErrorPage } from "./lib/error-page";
+import { firstInHead } from "./lib/firstInHead";
 import { localeFromAcceptLanguage } from "./lib/i18n/negotiate";
 
 // Every page leaves with a number of its own for its scripts (SEG-022): the router reads it from here (src/router.tsx). Not in development,
@@ -10,8 +12,11 @@ const policyMiddleware = createMiddleware().server(async ({ next }) => {
   const scriptNonce = newNonce();
   const result = await next({ context: { scriptNonce } });
   const { headers } = result.response;
-  if (import.meta.env.PROD && (headers.get("content-type") ?? "").includes("text/html"))
-    headers.set("content-security-policy", pagePolicy(scriptNonce));
+  const page = (headers.get("content-type") ?? "").includes("text/html");
+  if (import.meta.env.PROD && page) headers.set("content-security-policy", pagePolicy(scriptNonce));
+  // what the page shows is asked for before anything else in it (UX-609)
+  if (page && result.response.status === 200)
+    return { ...result, response: firstInHead(result.response, EARLY_SCRIPT, scriptNonce) };
   return result;
 });
 

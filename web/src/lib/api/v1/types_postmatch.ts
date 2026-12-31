@@ -59,6 +59,13 @@ export interface PostmatchPick {
   analysed_at: Iso | null;
   /** The facts behind the result, the most telling first; empty when nothing out of the ordinary happened. */
   causes: PostmatchCause[];
+  /**
+   * IA-665, of a pick born from the reading of its match: why there will be no facts of the match
+   * behind it. The match was read again after it ended and has neither events nor statistics, so
+   * nothing can be said of what happened in it. `analysed` stays false with it until this page has
+   * a sentence of its own for it.
+   */
+  reason?: "sin_datos_del_partido" | null;
 }
 
 export interface PostMatch {

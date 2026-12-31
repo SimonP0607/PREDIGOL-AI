@@ -181,7 +181,7 @@ def judge(rows: Sequence[Selection], *, after: date, required: int, thresholds: 
     series = series_of(scored)
     judgement, figures = judge_segments(series, names=tuple(FAMILIES), required=required, thresholds=thresholds, seed=seed,
                                         abandon_reason="solo iguala al mercado leyéndolo: el intervalo de cada familia queda por encima de +0,005")
-    population = {"families": figures, "not_scored_without_calibrator": skipped, "training_selections": len(rows), "comparator": "close_p_fair of the same line",
+    population = {"families": figures, "matches_judged": len({s.fixture for items in scored.values() for s, _ in items}), "not_scored_without_calibrator": skipped, "training_selections": len(rows), "comparator": "close_p_fair of the same line",
                   "calibration": "daily logistic on the log odds, fitted on earlier settled selections only", "holm_over": sorted(s for s, v in series.items() if len(v[0]) >= required)}
     return judgement, population
 

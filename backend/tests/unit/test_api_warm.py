@@ -4,17 +4,22 @@ renewed before it expires, a failure retried later and never raised."""
 from __future__ import annotations
 
 import threading
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import TypeAdapter
 
 from fbi.ai import outlet_sources
 from fbi.api import cache, warm
+from fbi.api.routers import football
 from fbi.api.services import (
     analytics,
     center,
     challenge_choice,
     explorer,
+    matches,
     odds,
     ops,
     pool_keeper,
@@ -60,11 +65,14 @@ def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
         "performance": analytics.PERFORMANCE_CACHE_SECONDS, "odds.intelligence": odds.INTELLIGENCE_SECONDS,
         "players.active": center.ACTIVE_SECONDS, "transparency.common": transparency.COMMON_SECONDS, "streaks": streaks.KEPT_SECONDS,
         "challenge": challenge_choice.KEPT_SECONDS, "pools": pool_keeper.KEPT_SECONDS,
+        # given at once for a while after they expire (UX-609): what matters is that there is always one at hand
+        "home.today": cache.STALE_DAY, "home.board": cache.STALE_DAY, "competitions": cache.STALE_LONG, "matches.today": cache.STALE_PRICE,
     }
     assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:
         assert 0 < job.every_s < kept[job.name]
-        assert hasattr(job.read, "recompute"), "an answer the API keeps"
+        # the day's matches ask with today's own dates: their answer is kept too (below)
+        assert hasattr(job.read, "recompute") or job.name == "matches.today", "an answer the API keeps"
 
 
 def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -106,6 +114,33 @@ def test_no_reader_of_transparency_waits_for_the_blocks_that_are_the_same_for_al
         page: Any = transparency.transparency(reader, tz=tz)
         assert page == (tz, "the common blocks")
     assert len(computed) == 1, "computed by the keeper, not by a reader"
+
+
+def test_who_opens_the_day_finds_its_matches_already_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-162: the keeper asks for the day in Colombia and the page finds that answer, whatever zone its dates are written in."""
+    monkeypatch.setenv("FBI_API_CACHE", "1")
+    monkeypatch.setattr(warm, "read_only_connection", FakeConn)
+    monkeypatch.setattr(warm, "now_utc", lambda: datetime(2026, 12, 31, 3, 0, tzinfo=UTC))
+    days: list[tuple[Any, Any]] = []
+
+    def page(conn: object, flt: Any, **asked: Any) -> str:
+        days.append((flt.kickoff_after, flt.kickoff_before))
+        return "the day"
+
+    monkeypatch.setattr(matches, "page", page)
+    warm.run_one(next(job for job in warm.JOBS if job.name == "matches.today"))
+    assert days == [(datetime(2026, 12, 30, 5, tzinfo=UTC), datetime(2026, 12, 31, 5, tzinfo=UTC))], "at 03:00 UTC it is still the 30th there"
+    reader: Any = object()
+    instant = TypeAdapter(datetime).validate_python  # as the route gets it from the address
+    for begins, ends in (("2026-12-30T05:00:00.000Z", "2026-12-31T05:00:00.000Z"), ("2026-12-30T00:00:00-05:00", "2026-12-31T00:00:00-05:00")):
+        answer: Any = football.get_matches(reader, kickoff_after=instant(begins), kickoff_before=instant(ends), order="asc", limit=200, offset=0)
+        assert answer == "the day"
+    assert len(days) == 1, "read by the keeper, not by a reader"
+
+
+def test_the_keeper_asks_for_the_day_word_for_word_as_the_page() -> None:
+    script = Path(__file__).resolve().parents[3] / "web/src/lib/earlyScript.ts"
+    assert '"/matches?kickoff_after={from}&kickoff_before={to}&order=asc&limit=200&offset=0"' in script.read_text(encoding="utf-8")
 
 
 def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising(

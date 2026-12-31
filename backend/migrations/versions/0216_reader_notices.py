@@ -34,7 +34,7 @@ Downgrade: only while no reader has chosen anything of this and no notice of the
 from alembic import op
 
 revision = "0216"
-down_revision = "0215"
+down_revision = "0219"
 branch_labels = None
 depends_on = None
 

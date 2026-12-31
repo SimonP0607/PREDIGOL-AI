@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { Check, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";

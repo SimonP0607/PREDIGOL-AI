@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { PlayerDetail } from "@/lib/api/v1/types_center";
+import { useAhead } from "@/lib/api/ahead";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale } from "@/lib/i18n";
 import { fmtInt, localFixed, localPct } from "@/lib/i18n/format";
@@ -43,6 +44,7 @@ import { Block } from "./ProfileBlock";
 import { ageOf } from "./model";
 import { t } from "./profileText";
 import {
+  feeLabel,
   formPoints,
   formSummary,
   heightLabel,
@@ -58,6 +60,7 @@ import {
 } from "./playerModel";
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import {
+  ALL_LIMIT,
   figureOf,
   mostSay,
   isAll,
@@ -68,6 +71,7 @@ import {
   shotSummary,
   splitOf,
 } from "./playerSheet";
+import { playerNextApi, whoHeIs } from "./playerNext";
 import { KeeperFormChart, SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { keeperText } from "./keeperText";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
@@ -84,11 +88,11 @@ function None({ text }: { text: string }) {
 }
 
 /** Lámina J02: initials, the position in the reader's language, the name, his club, then age, nationality and height. */
-function Header({ d }: { d: PlayerDetail }) {
+function Header({ d, age: said = null }: { d: PlayerDetail; age?: number | null }) {
   const p = d.player;
   const her = useOfWomen();
   const position = positionKey(p.position);
-  const age = ageOf(p.birth_date);
+  const age = ageOf(p.birth_date) ?? said;
   const nationality = countryFromEnglish(p.nationality);
   const height = heightLabel(d.height_cm, getLocale() === "en" ? "en" : "es");
   const facts = [
@@ -918,13 +922,19 @@ function StatsTab({
 }
 
 function Transfers({ d }: { d: PlayerDetail }) {
+  const locale = getLocale() === "en" ? "en" : "es";
   const rows = moves((d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out));
   if (rows.length === 0) return <None text={t("playerprofile.transfersNone")} />;
   return (
     <ol className="space-y-2.5" data-testid="player-transfers">
       {rows.slice(0, 12).map((x, i) => {
         const kind = transferType(x.type);
-        const how = kind === "fee" ? x.type : kind ? t(`playerprofile.transferType.${kind}`) : null;
+        const how =
+          kind === "fee" && x.type
+            ? feeLabel(x.type, locale)
+            : kind && kind !== "fee"
+              ? t(`playerprofile.transferType.${kind}`)
+              : null;
         return (
           <li key={`${x.transfer_date}-${i}`} className="text-sm">
             <span className="block font-semibold">
@@ -1045,14 +1055,27 @@ export function PlayerPage({ playerId }: { playerId: string }) {
     if (tab === "stats") bringAhead(PlayerStatsHub);
   }, [tab]);
   const q = useQuery({ ...live.player(playerId), enabled: open });
-  useNamedTab(q.data?.data?.player.name);
+  // what his Resumen draws besides, asked for with him and not after him
+  useAhead(
+    playerId,
+    [
+      live.playerMatches(playerId),
+      live.playerMatchesAll(playerId, ALL_LIMIT),
+      playerNextApi.profile(playerId),
+    ],
+    open && tab === "summary",
+  );
+  const light = useQuery({ ...playerNextApi.profile(playerId), enabled: open && q.isPending });
+  const header = q.isPending ? light.data?.data?.player?.header : undefined;
+  const who = header ? whoHeIs(header) : null;
+  useNamedTab(q.data?.data?.player.name ?? header?.name);
   if (!open)
     return (
       <Card className="p-4">
         <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
-  if (q.isPending) return <SkeletonCards count={3} />;
+  if (q.isPending && !who) return <SkeletonCards count={3} />;
   const none = (
     <MissingPage title={t("profiles.player.missing")} to="/teams" list={t("nav.teams")} />
   );
@@ -1064,7 +1087,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
-  const d = q.data.data;
+  const d = q.isPending ? who?.d : q.data.data;
   if (!d) return none;
   const go = (v: PlayerTab) =>
     void navigate({
@@ -1075,7 +1098,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
   return (
     <OfSide side={d.player.team}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="player-page">
-        <Header d={d} />
+        <Header d={d} age={who?.age ?? null} />
         <PlayerTabs value={tab} onChange={go} />
         <div
           id="player-tab-panel"
@@ -1084,7 +1107,9 @@ export function PlayerPage({ playerId }: { playerId: string }) {
           data-testid={`player-panel-${tab}`}
           className="min-w-0"
         >
-          {tab === "matches" ? (
+          {q.isPending ? (
+            <SkeletonCards count={2} />
+          ) : tab === "matches" ? (
             <MatchesTab d={d} playerId={playerId} />
           ) : tab === "stats" ? (
             <StatsTab d={d} playerId={playerId} statsV2={statsV2} />

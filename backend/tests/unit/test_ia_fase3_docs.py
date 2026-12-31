@@ -792,9 +792,9 @@ def test_the_console_lists_the_six_engines_and_names_the_shadow_ones() -> None:
     es = (MONOREPO / "web" / "src" / "locales" / "es" / "ai.json")
     if es.is_file():
         text = es.read_text(encoding="utf-8")
-        for label in ("Multiagente (sombra)", "Multiagente + Council rápido (sombra)", "Council solo (sombra)"):
+        for label in ("Varios agentes (en prueba)", "Varios agentes y segunda opinión rápida (en prueba)", "Solo la segunda opinión (en prueba)"):
             assert label in text and f"«{label}»" in sec
-        assert "Motor en sombra: sus revisiones se guardan para evaluarlo y nunca llegan a la capa de decisión ni a los usuarios." in text
+        assert "Motor en prueba: sus revisiones se guardan para evaluarlo y nunca llegan a la decisión ni a los lectores." in text
         admin = (MONOREPO / "web" / "src" / "locales" / "es" / "admin.json").read_text(encoding="utf-8")
         for tab in ("Trabajo de la IA", "Revisiones", "Agentes", "La IA frente al modelo"):
             assert f'"{tab}"' in admin, tab

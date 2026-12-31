@@ -37,9 +37,9 @@ def render(direction: str) -> list[str]:
     return recorder.statements
 
 
-def test_it_follows_0215_and_knows_every_category_of_the_code() -> None:
+def test_it_follows_0219_and_knows_every_category_of_the_code() -> None:
     m = load()
-    assert (m.revision, m.down_revision) == ("0216", "0215")
+    assert (m.revision, m.down_revision) == ("0216", "0219")
     assert set(m.LEFT) == set(push.CATEGORIES) and set(m.CATEGORIES) == set(get_args(push.Category))
     assert m.OF_A_TEAM == push.OF_A_TEAM
 
