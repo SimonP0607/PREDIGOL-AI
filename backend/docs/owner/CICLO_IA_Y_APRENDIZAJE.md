@@ -22,7 +22,7 @@ experimento, una prueba superada y la decisión explícita del dueño.
 | **SELECCIONAR** | Decide **APROBADO**, **CAUTELA**, **RECHAZADO** o **SIN JUICIO** | `fbi.ai.review` (motor `combined`) | `ai.pick_reviews` |
 | **MEDIR** | Compara la decisión con el resultado y con el cierre (un solo post-mortem por selección, `pm-v6`); contrasta la IA con el modelo y con el mercado en sombra | `fbi.intel.postmortem` (antes `fbi.ai.pick_postmortem`), `fbi.ai.shadow` | `intel.postmortems` (antes `ai.pick_postmortems`), `ai.shadow_reports` |
 | **APRENDER** | Escribe las notas del día, con la evidencia que las respalda, y la memoria con su confianza (`memory-v4`) | `fbi.ai.learning` (07:35 Bogotá), `fbi.intel.memory` (07:50) | `ai.learning_notes`, `intel.entity_memory` |
-| **PROPONER** | Convierte los patrones en hipótesis para el dueño; nunca en cambios | `fbi.ai.patterns`, `fbi.research.evolution` | `analytics.research_hypotheses` |
+| **PROPONER** | Lo que se repite en muestras distintas pasa a hipótesis; nunca a un cambio. Cada noche una regla clasifica las que esperan | `fbi.research.evolution`, `fbi.research.triage` | `analytics.research_hypotheses` |
 | **CERRAR EL DÍA** *(nuevo)* | A las 23:59 escribe el cierre del día y lo revisa mientras algo de ese día cambie | `fbi.ai.daily_review` | `ai.daily_reviews` |
 
 ## 2. Hechos, patrones e hipótesis, por separado (F13)
@@ -42,11 +42,13 @@ cierre del día los cuenta en apartados distintos.
 → promoción manual.**
 
 - **Observación:** un post-mortem o una nota del día.
-- **Repetición y patrón:** `fbi.ai.patterns` solo acepta un patrón a 3 o más errores típicos y con muestra mínima
-  (30 informes de una fuente, 50 selecciones con una señal, 30 partidos de una liga, 20 pérdidas de una clase).
+- **Repetición y patrón:** la misma observación en otra muestra: otras semanas u otras ligas. El buscador de patrones de antes
+  (`patterns-v1`) se retiró el 31-dic-2026 (IA-670): leía los picks y las pérdidas del método que usted reemplazó.
 - **Hipótesis:** estado `PROPOSED`. El dueño puede responder `REJECTED`, `INVESTIGATING` o `ACCEPTED`. **Desde el 31-dic-2026 (IA-666, eje 8, con su sí) ningún modelo de
   lenguaje abre una hipótesis ni escribe una lección:** la abre una cuenta sobre muchos partidos. De las 50 que esperaban, 39 las había abierto un modelo, hasta dos
   al día con lo visto en un solo día, y ninguna se había juzgado.
+- **Clasificación por regla (IA-670):** cada noche, sola. Las repetidas se juntan, la que no tiene 200 partidos detrás se archiva, y las del método
+  de antes se archivan. La que tiene su prueba escrita va a ella; la que no la tiene espera 31 días y no más. Lo que abre o reabre usted no lo toca.
 - **Experimento, backtesting y sombra:** estados `RUNNING` → `SHADOW` → `DONE`, con su resultado (`gate_passed`).
 - **Promoción manual:** estado `PROMOTED`, solo a mano del dueño y solo si el experimento pasó la prueba
   (`fbi.research.evolution.promote`).

@@ -8,7 +8,8 @@ A hypothesis is a line of ``analytics.research_hypotheses``; its ``status`` foll
         └──► REJECTED ◄┘              └────────────┴───────────┴──────────┴──► ARCHIVED ──► PROPOSED / INVESTIGATING (reopened)
 
 * WHO. The decisions that change what the system does (accept, reject, promote, archive, reopen) are the OWNER's. The movement of an accepted experiment
-  through its stages (RUNNING, SHADOW, DONE) is the SYSTEM's, and it never reaches PROMOTED on its own.
+  through its stages (RUNNING, SHADOW, DONE) is the SYSTEM's, and it never reaches PROMOTED on its own. Two of the owner's moves may also be made by the RULE he
+  approved once, on 31 December 2026 (``RULE_MAY``; ``fbi.research.triage``): to put away what waits, and to send to its test the one that has it written.
 * ARCHIVED is a state, not a deletion: the line, its evidence and its history stay, and a later decision may reopen it.
   The table says ``PROPOSED`` if and only if ``decided_at`` is empty: archiving stamps ``decided_at`` (the day it was put away) and REOPENING as PROPOSED must
   clear it again (the code of RP-8.2 does both in the same statement, with the reason in the history of stages).
@@ -24,7 +25,7 @@ from typing import Final, Literal
 
 VERSION: Final = "cycle-state-v1"
 
-Who = Literal["owner", "system"]
+Who = Literal["owner", "system", "rule"]
 
 PROPOSED: Final = "PROPOSED"
 INVESTIGATING: Final = "INVESTIGATING"
@@ -58,8 +59,11 @@ TRANSITIONS: Final[Mapping[str, Mapping[str, Who]]] = {
     PROMOTED: {},
 }
 
+RULE_MAY: Final[frozenset[tuple[str, str]]] = frozenset({(PROPOSED, ARCHIVED), (PROPOSED, ACCEPTED)})
+"""What the owner's standing rule may do without asking him each time. It neither promotes, nor rejects for good, nor takes anything out of the archive."""
+
 NEXT_STEP: Final[Mapping[str, str]] = {
-    PROPOSED: "Espera la decisión del dueño: rechazar, investigar más o aprobar el experimento; o archivarla si ya no aplica.",
+    PROPOSED: "La regla aprobada la clasifica cada noche: se junta con la que dice lo mismo, va a su prueba si la tiene escrita, o se archiva con su razón.",
     INVESTIGATING: "Se reúne más evidencia antes de decidir; después el dueño la aprueba, la rechaza o la archiva.",
     ACCEPTED: "El experimento está aprobado y espera su turno en la investigación (retrospectivo sobre datos ya vistos, con su protocolo).",
     RUNNING: "Corre el retrospectivo; al terminar pasa a la sombra prospectiva o se juzga.",
@@ -100,6 +104,10 @@ def check(source: str, target: str, *, by: Who) -> Move:
     who = TRANSITIONS[source].get(target)
     if who is None:
         raise TransitionRefusedError(f"de {source} no se pasa a {target}" + (" (estado final)" if source in FINAL else ""))
+    if by == "rule":
+        if (source, target) not in RULE_MAY:
+            raise TransitionRefusedError(f"de {source} a {target} decide el dueño, no la regla que aprobó")
+        return Move(source, target, "rule")
     if who == "owner" and by != "owner":
         raise TransitionRefusedError(f"de {source} a {target} decide el dueño, no el sistema")
     return Move(source, target, who)
@@ -125,6 +133,7 @@ __all__ = [
     "FINAL",
     "NEXT_STEP",
     "OPEN",
+    "RULE_MAY",
     "STATES",
     "TRANSITIONS",
     "VERSION",

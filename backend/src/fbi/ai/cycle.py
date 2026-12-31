@@ -1332,13 +1332,12 @@ def run_learning_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
     """Daily (worker job ``ai_learn``, 07:35 Bogotá): what the finished matches taught, written down - the ONE
     post-mortem of every selection PrediGol looked at and of every match (plan F8, ``fbi.intel.postmortem``; the two
     first ones, pm-v1 and pm-v2, run again only with ``FBI_AI_LEGACY_POSTMORTEMS``), the narratives a model writes
-    for the ones that matter, yesterday's notes (QUÉ APRENDIÓ PREDIGOL HOY), the sources' day, patterns
-    proposed as hypotheses (never applied), the parlays' dependence re-measured weekly, the AI's own shadow report,
-    the month's budget alerts - and tomorrow prepared without any model or search. Neither a note nor a hypothesis is
-    written by a language model (IA-666, the owner's axis 8)."""
+    for the ones that matter, yesterday's notes (QUÉ APRENDIÓ PREDIGOL HOY), the sources' day, the parlays'
+    dependence re-measured weekly, the AI's own shadow report, the month's budget alerts - and tomorrow prepared
+    without any model or search. No note is written by a language model (IA-666, the owner's axis 8) and no hypothesis
+    is opened here: the finder that opened them read the picks and the losses of the method he replaced (IA-670)."""
     from fbi.ai.day import prepare_day
     from fbi.ai.learning import learn_day, refresh_source_stats
-    from fbi.ai.patterns import run_patterns
     from fbi.ai.shadow import run_shadow
     from fbi.parlays import correlation
 
@@ -1366,10 +1365,6 @@ def run_learning_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
             report.counts["source_domains"] = refresh_source_stats(conn, day=d, at=at)
         conn.commit()
         report.counts["learning_notes"] = learn_day(conn, day=yesterday, at=at)
-        conn.commit()
-        steps += 1
-        pat = run_patterns(conn, at=at)
-        report.counts.update({"patterns_found": len(pat.found), "hypotheses_proposed": len(pat.proposed)})
         conn.commit()
         steps += 1
         with conn.cursor(row_factory=tuple_row) as cur:
