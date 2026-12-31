@@ -27,6 +27,12 @@ THINGS: Final[Mapping[str, Pair]] = {
     "goals_1h": ("a los goles de antes del descanso", "the goals before half-time")}
 KINDS: Final = ("tramo", "liga", "idea", "once", "cronica", "inesperado")
 """The six questions, in the order they are told."""
+MADE: Final[Mapping[str, Pair]] = {
+    "alineacion:con": ("escrita con la alineación oficial", "written with the official line-ups in"),
+    "alineacion:sin": ("escrita antes de la alineación oficial", "written before the official line-ups"),
+    "noticias:con": ("con noticias del partido", "with news of the match"), "noticias:sin": ("sin noticias del partido", "without news of the match"),
+    "autor:modelo": ("escrita por el modelo de lenguaje", "written by the language model"), "autor:codigo": ("escrita por reglas", "written by rules")}
+"""How a chronicle had been made."""
 NAMED: Final[Mapping[str, Pair]] = {
     "1X2": ("Resultado", "Result"), "OU": ("Goles", "Goals"), "BTTS": ("Marcan los dos, o no", "Both to score, or not"), "corners": ("Córners", "Corners"), "cards": ("Tarjetas", "Cards"),
     "goals_1h": ("Goles antes del descanso", "Goals before half-time")}
@@ -98,6 +104,8 @@ def place(key: str) -> tuple[int, int]:
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         return list(IDEAS).index(idea), int(reasons != "con")
+    if kind == "cronica":
+        return 0, 1 + list(MADE).index(rest) if rest else 0
     return 0, _edges(rest)[0] if kind == "once" else 0
 
 
@@ -115,7 +123,10 @@ def name(key: str, names: Mapping[int, str]) -> Pair:
         return f"La lectura, {with_es} a favor {IDEAS[idea][0]}", f"The reading, {with_en} for {IDEAS[idea][1]}"
     if kind == "once":
         return f"Titulares esperados, {_between(rest)[0]}", f"Expected starters, {_between(rest)[1]}"
-    return ("Lo que anunció la crónica", "What the chronicle announced") if kind == "cronica" else ("Partidos inesperados", "Unexpected matches")
+    if kind == "cronica":
+        es, en = MADE[rest] if rest else ("", "")
+        return f"Lo que anunció la crónica {es}".rstrip(), f"What the chronicle {en} announced".replace("  ", " ")
+    return "Partidos inesperados", "Unexpected matches"
 
 
 def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pair:
@@ -128,8 +139,8 @@ def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pai
         (thing_es, thing_en), (between_es, between_en) = THINGS[market], _between(edges)
         return f"Cuando la página daba {between_es} {thing_es}, {tail[0]}", f"When the page gave {between_en} to {thing_en}, {tail[1]}"
     if kind == "liga":
-        name = names.get(int(rest), "—")
-        return f"En {name}, lo que la página daba por más probable {tail[0]}", f"In {name}, what the page saw likeliest: {tail[1]}"
+        league = names.get(int(rest), "—")
+        return f"En {league}, lo que la página daba por más probable {tail[0]}", f"In {league}, what the page saw likeliest: {tail[1]}"
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         es, en = IDEAS[idea]
@@ -141,7 +152,8 @@ def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pai
         return (f"De los jugadores a los que la página daba {es} de ser titulares, lo fueron {was_es} de cada 100; decía {said_es}.",
                 f"Of the players the page gave {en} of starting, {was_en} in 100 did; it said {said_en}.")
     if kind == "cronica":
-        return f"Lo que la crónica anunció {tail[0]}", f"What the chronicle announced: {tail[1]}"
+        es, en = name(key, names)
+        return f"{es} {tail[0]}", f"{en}: {tail[1]}"
     return (f"Fueron inesperados {was_es} de cada 100 partidos; lo normal son {said_es}.", f"{was_en} matches in 100 were unexpected; {said_en} are usual.")
 
 
@@ -283,5 +295,5 @@ def message(content: Mapping[str, Any]) -> tuple[str, str]:
     return "Informe de aprendizaje de la semana", "\n".join([*lines, *(["", tail[0]] if tail else [])])
 
 
-__all__ = ["ANSWERS", "FACTS", "FOLLOWS", "IDEAS", "KINDS", "NAMED", "NOTHING", "RUNGS", "THINGS", "after_both", "after_facts", "after_verdict", "both", "facts", "follows", "group", "head", "message", "moving", "name", "place",
+__all__ = ["ANSWERS", "FACTS", "FOLLOWS", "IDEAS", "KINDS", "MADE", "NAMED", "NOTHING", "RUNGS", "THINGS", "after_both", "after_facts", "after_verdict", "both", "facts", "follows", "group", "head", "message", "moving", "name", "place",
            "sample", "verdict", "withdrawn"]
