@@ -7,6 +7,7 @@ import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { askAgainForTheOld } from "@/lib/api/freshen";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { addSpanish } from "@/lib/i18n/spanish";
+import { openFastTheFirst } from "@/lib/nextPages";
 import { openAtTop } from "@/lib/openAtTop";
 
 // The words, before anything is drawn (UX-366). Called by its name because the package says it has no side effects, and the build leaves
@@ -68,6 +69,7 @@ export const getRouter = () => {
     defaultViewTransition: true,
   });
   openAtTop(router);
+  openFastTheFirst(router);
 
   return router;
 };
