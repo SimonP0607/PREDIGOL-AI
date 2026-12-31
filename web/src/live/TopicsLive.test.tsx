@@ -560,7 +560,7 @@ describe("the gate", () => {
 
   test("a check shows its detail pairs and the switch that is rolled back when it fails", () => {
     const html = render(overview({ gate: { status: "ok", data: judged(), reason: null } }));
-    expect(html).toContain("facts_v1 61");
+    expect(html).toContain("Hechos de v1 61");
     expect(html).toContain("minimum_facts 50");
     expect(html).toContain("FBI_AI_RESEARCH_V2");
     expect(html).toContain("Si falla, se revierte");
@@ -690,7 +690,7 @@ describe("research v1 against v2", () => {
     expect(html).toContain("Gasto en búsquedas de v2");
     expect(html).toContain("12 búsquedas");
     expect(html).toContain("Llamadas del extractor 11");
-    expect(html).toContain("ok 10 · invalid_output 1");
+    expect(html).toContain("bien 10 · respuesta que no valía 1");
     expect(html).toContain("Salidas inválidas del extractor 9,1 %");
   });
 

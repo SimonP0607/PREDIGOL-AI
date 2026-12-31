@@ -391,6 +391,28 @@ export function signalName(code: string): string {
   );
 }
 
+/** How a switch of the AI stands: off, on trial or in use. */
+export function modeWord(mode: string): string {
+  return translateOr(`ai.topics.switch.word.${mode}`, translateOr(`ai.layer.mode.${mode}`, mode));
+}
+
+/** Why a match's state holds an agent back, or what its text was flagged for: «competition_score:PRODUCT_ONLY», «instruction_like:odds». */
+export function stateFlag(flag: string): string {
+  const [kind = "", what = ""] = flag.split(":");
+  return translateOr(
+    `ai.agents.flag.${kind}.${what}`,
+    translateOr(`ai.agents.flag.${kind}.any`, flag),
+  );
+}
+
+/** The prose of a hypothesis, where a model writes the code of a signal («si MARKET_MOVE es fuerte»): the signal by its name. */
+export function signalsInWords(prose: string): string {
+  return prose.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (code) => {
+    const name = signalName(code);
+    return name === code ? code : `«${name}»`;
+  });
+}
+
 /** «Equipo 529»: whom a note of the memory is about. */
 export function entityText(type: string, id: string | number): string {
   return `${translateOr(`ai.layer.memoryEntity.${type}`, type)} ${id}`;

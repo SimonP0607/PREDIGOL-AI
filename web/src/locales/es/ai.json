@@ -1428,7 +1428,7 @@
       "history": {
         "title": "Estados por los que pasó el partido",
         "current": "vivo",
-        "over": "{name} no cabe",
+        "over": "Demasiado largo: {name}",
         "col": {
           "pass": "Pase",
           "known": "Conocido hasta",
@@ -1498,6 +1498,19 @@
       "RETIRED": "retirado",
       "REJECTED": "rechazado",
       "CANDIDATE": "candidato"
+    },
+    "flag": {
+      "competition_score": {
+        "PRODUCT_ONLY": "los datos de la competición son solo para mostrar",
+        "INSUFFICIENT": "los datos de la competición no alcanzan",
+        "any": "los datos de la competición no alcanzan"
+      },
+      "fixture_validation": {
+        "any": "el partido está en cuarentena"
+      },
+      "instruction_like": {
+        "any": "un texto de fuera parecía una orden"
+      }
     },
     "slice": {
       "match": "El partido",
@@ -2047,7 +2060,7 @@
     },
     "assign": {
       "title": "Asignación de los partidos",
-      "hint": "Experimento {salt}: cada partido cae en un cubo fijo; el cubo decide si entra en la muestra.",
+      "hint": "Cada partido cae siempre en el mismo grupo, y el grupo decide si entra en la muestra ({salt}).",
       "assigned": "Asignados",
       "sampled": "En la muestra",
       "unsampled": "Fuera de la muestra",

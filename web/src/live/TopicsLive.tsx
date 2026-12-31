@@ -29,7 +29,7 @@ import type {
   TopicRow,
 } from "@/lib/api/v1/types_ai_research";
 import { Block, Fact, Framed, Note, Notice, Stat, StatGrid } from "./AiBits";
-import { bogotaDateTime, dayShort, usd } from "./aiModel";
+import { bogotaDateTime, callStatus, dayShort, usd } from "./aiModel";
 import { orderedCounts } from "./agentsModel";
 import {
   CLAIM_STATUSES,
@@ -205,7 +205,9 @@ function CheckRow({ c }: { c: GateCheckRow }) {
           <ul className="space-y-0.5">
             {pairs.map(([k, v]) => (
               <li key={k} className="break-words">
-                <span className="text-muted-foreground">{k}</span>{" "}
+                <span className="text-muted-foreground">
+                  {translateOr(`ai.topics.gate.preview.figure.${k}`, k)}
+                </span>{" "}
                 <span className="numeric">{v}</span>
               </li>
             ))}
@@ -380,7 +382,9 @@ function ComparisonBody({ c }: { c: ResearchComparison }) {
         <Stat
           label={t("ai.topics.comparison.stat.extractor")}
           value={localInt(c.extractor_calls)}
-          hint={statuses.map(([k, n]) => `${k} ${localInt(n)}`).join(" · ") || undefined}
+          hint={
+            statuses.map(([k, n]) => `${callStatus(k)} ${localInt(n)}`).join(" · ") || undefined
+          }
         />
         <Stat
           label={t("ai.topics.comparison.stat.invalid")}

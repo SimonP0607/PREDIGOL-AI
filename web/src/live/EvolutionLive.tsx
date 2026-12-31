@@ -43,6 +43,7 @@ import {
   promoteUnlocked,
   selectionText,
   signalName,
+  signalsInWords,
   usd,
 } from "./aiModel";
 import { utcDateTime } from "./format";
@@ -393,10 +394,11 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
         ) : null}
         <span className="text-caption text-subtle-foreground">{utcDateTime(h.created_at)}</span>
       </div>
-      <p className="text-sm font-medium">{h.title}</p>
-      <p className="text-xs text-muted-foreground">{h.hypothesis}</p>
+      <p className="text-sm font-medium">{signalsInWords(h.title)}</p>
+      <p className="text-xs text-muted-foreground">{signalsInWords(h.hypothesis)}</p>
       <p className="text-caption text-subtle-foreground">
-        <span className="font-medium">{t("ai.evolution.rationale")}:</span> {h.rationale}
+        <span className="font-medium">{t("ai.evolution.rationale")}:</span>{" "}
+        {signalsInWords(h.rationale)}
       </p>
       {Object.keys(h.evidence).length ? (
         <details className="text-caption text-subtle-foreground">

@@ -447,7 +447,7 @@ describe("a family that completed the cycle", () => {
     expect(verdicts).toContain("Suerte 1");
     expect(verdicts).toContain("Error 1");
     const rules = norm(text(block(corners, "families-card-rules")));
-    expect(rules).toContain("corners_ft@v1");
+    expect(rules).not.toContain("corners_ft@v1"); // its key says nothing to who reads: it is the row's title
     expect(rules).toContain("Córners del partido");
     expect(page).not.toContain("Sin decisiones en estos días.");
     // the families that did nothing say so
@@ -488,7 +488,7 @@ describe("a family that completed the cycle", () => {
     expect(first).toContain("Investigación");
     expect(first).toContain("Pronóstico preliminar");
     expect(first).not.toContain("Familia en investigación");
-    expect(first).toContain("corners_ft@v1");
+    expect(first).not.toContain("corners_ft@v1");
     expect(first).toContain("Ganada");
     expect(first).toContain("+0,95 u");
     expect(first).toContain(norm(`frente al cierre ${fmtSignedPct(0.0234)}`));

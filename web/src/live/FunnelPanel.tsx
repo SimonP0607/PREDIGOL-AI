@@ -21,6 +21,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { FunnelItem, FunnelStage, SelectionFunnel } from "@/lib/api/v1/types_funnel";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
+import { modeWord } from "./aiModel";
 
 type Source = "evaluation" | "qualified";
 const SOURCES: readonly Source[] = ["evaluation", "qualified"];
@@ -193,7 +194,7 @@ export function FunnelBody({ d }: { d: SelectionFunnel }) {
             risk: d.risk_version,
             max: formatOdds(d.max_odds),
             context: d.context_version,
-            mode: d.ai_mode,
+            mode: modeWord(d.ai_mode),
             enforced: d.ai_enforced ? t("ops.picks.funnel.enforced") : "",
           })}
         </p>

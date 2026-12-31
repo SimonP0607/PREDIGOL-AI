@@ -19,7 +19,7 @@ import type {
   PostmortemAttribution,
 } from "@/lib/api/v1/types_ai_attribution";
 import { Block, Fact, Framed, Note, Stat, StatGrid } from "./AiBits";
-import { agentName, bogotaDateTime, engineLabel, selectionText } from "./aiModel";
+import { agentName, bogotaDateTime, engineLabel, selectionText, signalsInWords } from "./aiModel";
 import { citedIds, coverageState, outcomeTone, sortedClasses } from "./attributionModel";
 
 const pct = (x: number | null) => (x === null ? DASH : localPct(x, 1));
@@ -252,10 +252,10 @@ function HypothesisCard({ h }: { h: AttributedHypothesis }) {
         <StatusBadge tone="neutral" dot={false}>
           {translateOr(`ai.attribution.hstatus.${h.status}`, h.status)}
         </StatusBadge>
-        <span className="font-medium">{h.title}</span>
+        <span className="font-medium">{signalsInWords(h.title)}</span>
       </div>
-      <p className="text-xs text-foreground/85">{h.hypothesis}</p>
-      <p className="text-xs text-muted-foreground">{h.rationale}</p>
+      <p className="text-xs text-foreground/85">{signalsInWords(h.hypothesis)}</p>
+      <p className="text-xs text-muted-foreground">{signalsInWords(h.rationale)}</p>
       <Fact
         label={t("ai.attribution.cites", { n: h.attribution_ids.length })}
         value={h.attribution_ids.length > 0 ? citedIds(h.attribution_ids) : DASH}

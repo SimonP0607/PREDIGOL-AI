@@ -244,8 +244,7 @@ function FamilyCard({ card, rules }: { card: FamiliesCard; rules: Record<string,
             if (!rule) return null;
             const note = ruleNote(rule);
             return (
-              <li key={key} className="text-xs">
-                <span className="mr-1.5 font-mono text-caption text-subtle-foreground">{key}</span>
+              <li key={key} className="text-xs" title={key}>
                 {ruleText(rule)}
                 {note ? <span className="text-subtle-foreground"> {note}</span> : null}
               </li>
@@ -462,9 +461,7 @@ function ItemRow({
       </TD>
       <TD className="align-top text-xs">
         {rule ? (
-          <span className="font-mono" title={ruleText(rule)}>
-            {rule.key}
-          </span>
+          <span title={rule.key}>{ruleText(rule).split(":")[0]}</span>
         ) : (
           <span className="text-subtle-foreground">{t("families.items.noRule")}</span>
         )}

@@ -19,7 +19,7 @@ import type {
   MatchStateRow,
 } from "@/lib/api/v1/types_ai_agents";
 import { Fact, Note, SubTitle } from "./AiBits";
-import { agentName, bogotaDateTime, taskName, usd } from "./aiModel";
+import { agentName, bogotaDateTime, stateFlag, taskName, usd } from "./aiModel";
 import { durationMs, shortHash } from "./format";
 import { slicesOver, totalTokens } from "./agentsModel";
 
@@ -44,7 +44,7 @@ function Words({ words, tone }: { words: string[]; tone: "warning" | "info" }) {
     <span className="flex flex-wrap justify-end gap-1">
       {words.map((w) => (
         <StatusBadge key={w} tone={tone} dot={false}>
-          {w}
+          {stateFlag(w)}
         </StatusBadge>
       ))}
     </span>
@@ -161,9 +161,13 @@ function History({ rows, currentId }: { rows: MatchStateRow[]; currentId: number
                   <TD align="right">{localInt(totalTokens(r))}</TD>
                   <TD className="text-xs">
                     {[
-                      ...over.map((n) => t("ai.agents.match.history.over", { name: n })),
-                      ...r.blocking,
-                      ...r.flags,
+                      ...over.map((n) =>
+                        t("ai.agents.match.history.over", {
+                          name: translateOr(`ai.agents.slice.${n}`, n),
+                        }),
+                      ),
+                      ...r.blocking.map(stateFlag),
+                      ...r.flags.map(stateFlag),
                     ].join(" · ") || DASH}
                   </TD>
                 </TRow>

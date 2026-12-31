@@ -1504,6 +1504,19 @@
       "stats": "The statistics",
       "player": "The players",
       "council_view": "What the second opinion reads"
+    },
+    "flag": {
+      "competition_score": {
+        "PRODUCT_ONLY": "the competition's data is for display only",
+        "INSUFFICIENT": "the competition's data is not enough",
+        "any": "the competition's data is not enough"
+      },
+      "fixture_validation": {
+        "any": "the match is quarantined"
+      },
+      "instruction_like": {
+        "any": "a text from outside looked like an order"
+      }
     }
   },
   "topics": {

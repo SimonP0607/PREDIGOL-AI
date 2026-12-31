@@ -25,7 +25,7 @@ import type {
   SliceStat,
 } from "@/lib/api/v1/types_ai_agents";
 import { Block, Fact, Framed, Note, Notice, Stat, StatGrid } from "./AiBits";
-import { agentName, bogotaDateTime, dayShort, familyName, usd } from "./aiModel";
+import { agentName, bogotaDateTime, dayShort, familyName, modeWord, usd } from "./aiModel";
 import { durationMs } from "./format";
 import {
   AUDIT_TONE,
@@ -408,7 +408,7 @@ function PackagePanel({ p, settings }: { p: PackageStats; settings: AgentsSettin
         <Stat
           label={t("ai.agents.package.stat.job")}
           value={switchedOff ? t("ai.agents.package.job.off") : t("ai.agents.package.job.on")}
-          hint={t("ai.agents.package.job.mode", { mode: settings.mode })}
+          hint={t("ai.agents.package.job.mode", { mode: modeWord(settings.mode) })}
           tone={switchedOff ? "warning" : "positive"}
         />
       </StatGrid>

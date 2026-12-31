@@ -470,7 +470,7 @@ describe("the states of the matches", () => {
 
   test("the job is on or off as the owner set it, with the mode of the layer", () => {
     expect(h()).toContain("Encendido");
-    expect(h()).toContain("Modo de la IA: shadow");
+    expect(h()).toContain("Modo de la IA: en prueba");
     const off = render(overview({ settings: { mode: "shadow", package: false } }));
     expect(off).toContain("Apagado");
   });
@@ -860,8 +860,8 @@ describe("the state of a match for the agents", () => {
 
   test("what blocks the agents and what was marked are named, and a state without them says none", () => {
     const html = renderState(file());
-    expect(html).toContain("competition_score:PRODUCT_ONLY");
-    expect(html).toContain("instruction_like:odds");
+    expect(html).toContain("los datos de la competición son solo para mostrar");
+    expect(html).toContain("un texto de fuera parecía una orden");
     const clean = renderState(file({ current: state(2, "pre"), history: [state(2, "pre")] }));
     expect(clean).toContain("ninguno");
   });
@@ -884,8 +884,8 @@ describe("the state of a match for the agents", () => {
     const history =
       html.split("Estados por los que pasó el partido")[1]?.split("Tareas de los agentes")[0] ?? "";
     expect(history.split(" vivo ").length - 1).toBe(1);
-    expect(html).toContain("stats no cabe");
-    expect(html).toContain("competition_score:PRODUCT_ONLY");
+    expect(html).toContain("Demasiado largo: Las estadísticas");
+    expect(html).toContain("los datos de la competición son solo para mostrar");
     expect(html).toContain(localInt(1100));
   });
 
