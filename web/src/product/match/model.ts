@@ -11,6 +11,7 @@ import type {
   LineupPlayer,
   LiveQuote,
   LiveState,
+  MatchCenter,
   MatchEvent,
   PlayerLine,
   Side,
@@ -23,6 +24,7 @@ import { intlTag, t } from "@/lib/i18n";
 import { fmtPct, toNumber } from "@/lib/i18n/format";
 import { MARKETS, selectionLabel } from "@/product/shared/markets";
 import { countryFromEnglish } from "@/product/matches/country";
+import { isInPlay } from "@/product/matches/status";
 import { isQuarterLine } from "@/product/records/model";
 import { plainName } from "@/lib/plainName";
 
@@ -67,6 +69,24 @@ export function matchPhase(
   if (m.status_group === "postponed") return "postponed";
   if (m.status_group === "cancelled") return "cancelled";
   return m.awaiting_result ? "awaiting" : "scheduled";
+}
+
+/** For how long what was last seen of a match says it is being played: the live board's own (``LIVE_BOARD``). */
+const SEEN_FOR = 5 * 60_000;
+
+/**
+ * The phase, with what was last seen of the match: its record is not read again while it is played where only the odds
+ * follow it, and its page said «HOY, 9:00 pm» at the 12th minute, and «Pendiente de resultado» from the 15th, with the
+ * score on Inicio (Cartaginés - Saprissa, the final of Costa Rica, 30 Dec 2026).
+ */
+export function phaseSeen(
+  m: Parameters<typeof matchPhase>[0],
+  seen: Pick<LiveSnapshot, "status" | "at"> | null,
+  now = Date.now(),
+): Phase {
+  const phase = matchPhase(m);
+  if (seen === null || (phase !== "scheduled" && phase !== "awaiting")) return phase;
+  return isInPlay(seen.status) && now - Date.parse(seen.at) < SEEN_FOR ? "live" : phase;
 }
 
 /** Not played to the end: nothing to show as a result, the bets void or wait for a human. */
@@ -163,6 +183,13 @@ export function liveSnapshot(states: readonly LiveState[]): LiveSnapshot | null 
         : null,
     at: newest.observed_at,
   };
+}
+
+/** What was last seen of the match, out of its detail. */
+export function lastSeen(
+  detail: Pick<MatchCenter, "live_states"> | null | undefined,
+): LiveSnapshot | null {
+  return detail?.live_states.status === "ok" ? liveSnapshot(detail.live_states.data) : null;
 }
 
 /** The score observed at half-time, when the in-play states caught it. */

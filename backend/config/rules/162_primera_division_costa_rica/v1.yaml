@@ -11,6 +11,7 @@ country: Costa-Rica
 version: 1
 state: coded
 seasons: [2026]
+valid_to: 2026-12-28  # IA-659: from the 29th the provider files the Gran Final under «Apertura - Final», the label of the final (version 2)
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: Unión de Clubes de Fútbol de la Primera División (UNAFUT)

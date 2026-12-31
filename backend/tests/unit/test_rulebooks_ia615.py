@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,9 @@ def test_guatemala_s_table_is_the_league_s_own_and_not_the_provider_s() -> None:
 
 
 def test_the_last_ties_have_their_name() -> None:
-    final, grand = rw.told(162, 2026, "Apertura - Final", kind="league"), rw.told(162, 2026, "Apertura - Gran Final", kind="league")
+    # IA-659: the provider files the Gran Final under the final's label, so each is read by the rules of its days; «segunda fase», as UNAFUT says
+    final = rw.told(162, 2026, "Apertura - Final", kind="league", on=date(2026, 12, 24))
+    grand = rw.told(162, 2026, "Apertura - Gran Final", kind="league")
     assert final is not None and grand is not None
-    assert "segunda ronda" in str(final) and "Gran Final" in str(grand)
+    assert "segunda fase" in str(final) and "Gran Final" in str(grand)
     assert isinstance(rl.rules_for(340, 2027), rl.Coded) and isinstance(rl.rules_for(340, 2026), rl.NotCoded)

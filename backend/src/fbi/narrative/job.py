@@ -606,6 +606,10 @@ class NarrativeInput:
     counts: tuple[count_words.Expected, ...] = ()
     """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
     (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
+    squads: bool = False
+    """IA-660: whether the official squads of the two sides were in when the match's data were read (``absence_word.Known.squad``, whole):
+    then the paragraph of what may be expected no longer ends saying that the line-ups can change it (``OUTLOOK_SQUADS_IN``). As
+    ``forecast``: never sent, never hashed."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -693,7 +697,7 @@ class NarrativeInput:
     @property
     def names(self) -> tuple[str, ...]:
         """Every name the facts carry (teams, players, competitions): a name is never read as a number («Schalke 04»)."""
-        out = {self.home, self.away, *self.competitions}
+        out = {self.home, self.away, *self.competitions, *tie_names(self.tie)}
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
@@ -844,6 +848,25 @@ def round_told(tie: Mapping[str, Any] | None) -> round_words.RoundTold | None:
     """IA-504: what the competition's rules say the match's tie is; None when the provider's label says it."""
     told = (tie or {}).get("told")
     return told if isinstance(told, round_words.RoundTold) else None
+
+
+def tie_names(tie: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """IA-659: THE NAME THE RULES GIVE A TIE IS A NAME. The opening of a chronicle says it as the competition's words do («la primera ronda
+    nacional», «la final por uno de los cuatro trofeos», "the play-offs for the round of 16", "the play-off for the third promotion place"),
+    and the checks of a sentence read those words as the model's: a round the match is not («primera ronda»), a number no fact gives
+    («cuatro», «16»), the table («promotion place»). On 31-dic-2026 the words of 31 ties of the rulebooks in force were refused so in one
+    language or both, and a chronicle whose opening is refused is not shown: Cartaginés - Saprissa, the first leg of Costa Rica's Gran
+    Final, had none (its tie was called «la final de la segunda ronda»). The name, in both languages, with its article and - of more
+    than one word - without it: as any other name, it is never read as a number, a code or a round (``_strip_names``, ``_round_problem``)."""
+    told = round_told(tie)
+    if told is None or told.words is None:
+        return ()
+    out = [told.words.es, told.words.en]
+    out += [bare for name in out if " " in (bare := _TIE_ARTICLE.sub("", name))]  # «del Play-In de…»: a name of one word holds no number
+    return tuple(dict.fromkeys(out))
+
+
+_TIE_ARTICLE: Final = re.compile(r"^(?:el|la|los|las|the) ", re.IGNORECASE)
 
 
 def round_called(label: Any, tie: Mapping[str, Any] | None) -> tuple[str, str] | None:
@@ -1562,7 +1585,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           cup=str(basis.fixture.get("competition_type") or "").strip().lower() == "cup",
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
-                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
+                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context,
+                          squads=all(len(known.squad.get(side, ())) >= WHOLE_LIST for side in ("home", "away")))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -4671,6 +4695,18 @@ OUTLOOK_NOT_SURE: Final = (
      "It is an expectation from today's data, not a promise: each side's line-up and the match itself have the last word."),
 )
 """How the paragraph ends, always: what it tells is the likeliest, never what will happen (the owner's 7.2)."""
+OUTLOOK_SQUADS_IN: Final = (
+    ("Es lo que PrediGol ve más probable con lo que se sabe hoy, no lo que va a pasar: el propio partido puede cambiarlo.",
+     "It is what PrediGol sees as likeliest with what is known today, not what will happen: the match itself can change it."),
+    ("Son probabilidades, no un resultado anunciado: lo que ocurra en el campo puede cambiarlas.",
+     "These are probabilities, not a result announced: what happens on the pitch can change them."),
+    ("Es una expectativa con los datos de hoy, no una promesa: el propio partido tiene la última palabra.",
+     "It is an expectation from today's data, not a promise: the match itself has the last word."),
+)
+"""IA-660: the same three ends once the official squads of the two sides are in (``NarrativeInput.squads``). The chronicle is written again with
+them twenty minutes before kick-off (IA-650) and went on ending «las alineaciones y lo que ocurra en el campo pueden cambiarlas», under the
+eleven that already was. They do not say that the figure counts the line-ups - it is the page's forecast, which does not -, only what can
+still change it. One by one with ``OUTLOOK_NOT_SURE``: the match keeps its variant."""
 OUTLOOK_REF: Final = "P:forecast.{market}"
 """What a sentence of the paragraph rests on: the reading's forecast of that market (``contracts.reading.NarrativeSentence.refs``)."""
 
@@ -4736,7 +4772,7 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
     counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
     if counts is not None:
         said.append((*counts[0], counts[1]))
-    es, en = _variant(OUTLOOK_NOT_SURE, seed)
+    es, en = _variant(OUTLOOK_SQUADS_IN if inp.squads else OUTLOOK_NOT_SURE, seed)
     said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
     return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
 
@@ -8845,10 +8881,11 @@ def _own_and_next(cls: str) -> set[str]:
     return {cls}
 
 
-def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool) -> str | None:
+def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool, named: str | None = None) -> str | None:
     """IA-504: a sentence about a tie the competition's rules name, or nobody does. ``bare``: the folded sentence without the competition's
-    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says."""
-    words, said = told.words, _rounds_said(bare, lang)
+    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says.
+    ``named`` (IA-659): the same sentence without the tie's own name either - the rounds it names are read there (``tie_names``)."""
+    words, said = told.words, _rounds_said(bare if named is None else named, lang)
     by_size = _own_and_next(cls) if told.sized and (cls := round_class(label)) is not None else set()
     if words is None:
         if said:
@@ -8876,7 +8913,15 @@ def _round_problem(whole: str, lang: str, inp: NarrativeInput, *, lead: bool = T
     for name in sorted(inp.competitions, key=len, reverse=True):  # IA-549: by any of the names it is told by
         bare = bare.replace(fold(name), " ")
     if (told := round_told(inp.tie)) is not None:
-        return _round_by_rules_problem(bare, lang, told, label, lead=lead)
+        nameless = whole  # IA-659: the tie's own name first - it may hold the competition's («la final de la MLS Cup»)
+        if told.words is not None:  # as the rules write it, article and all: «los cuartos de final del playoff» is not «la final del playoff»
+            for name in (told.words.es, told.words.en):
+                nameless = nameless.replace(fold(name), " ")
+            if told.words.es.startswith("el "):
+                nameless = nameless.replace(fold(f"del {told.words.es[3:]}"), " de ")
+        for name in sorted(inp.competitions, key=len, reverse=True):
+            nameless = nameless.replace(fold(name), " ")
+        return _round_by_rules_problem(bare, lang, told, label, lead=lead, named=nameless)
     if not round_holds(label, size):
         said = _rounds_said(bare, lang)
         return (f"names a round ({said[0][1]!r}) when the provider files {size} matches under «{label}»: that is not the round's name"

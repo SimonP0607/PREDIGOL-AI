@@ -787,7 +787,7 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, tuple[
                     with conn.cursor(row_factory=dict_row) as cur:
                         cur.execute(SHOWN_SQL, (fixture_id, STORED_AS, inp.story_hash))
                         last = cur.fetchone()
-                    story = f"{inp.story_hash}{packet[1]}"  # IA-546: the story, and the forecast told beside it
+                    story = f"{inp.story_hash}{packet[1]}{'+' if inp.squads else ''}"  # IA-546: the story, and the forecast told beside it; IA-660: and whether the squads are in
                     if last is None or memo is None or story not in _TOLD.get(fixture_id, ()):
                         # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
                         verdict = told(inp) if inp.insufficient is None else job.Verdict(
