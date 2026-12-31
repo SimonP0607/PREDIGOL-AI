@@ -7,6 +7,7 @@ import { Numeric } from "@/components/primitives/Indicators";
 import { SegmentedTabs } from "@/components/system/Filters";
 import { SeverityBadge } from "@/components/system/Timelines";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
+import { auditText } from "@/components/system/sectionCode";
 import { ApiErrorNotice, Nullable, StatusNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { QualitySnapshot } from "@/lib/api/v1/types";
@@ -440,8 +441,8 @@ export function DataQualityLive() {
         >
           {s && s.notes.length > 0 ? (
             <ul className="list-disc space-y-1.5 pl-5 text-xs text-muted-foreground">
-              {s.notes.map((n) => (
-                <li key={n}>{n}</li>
+              {s.notes.map((n, i) => (
+                <li key={n}>{auditText(n, quality.data?.data.notes_es?.[i])}</li>
               ))}
             </ul>
           ) : (

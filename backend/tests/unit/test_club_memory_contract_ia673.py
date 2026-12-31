@@ -152,7 +152,7 @@ def test_a_new_coach_says_since_when_and_what_there_was_before_him() -> None:
     (sheet,) = memory(22).sheets.items
     assert sheet.before.counts is False and sheet.before.text is not None and "cambió de técnico" in sheet.before.text.es
     coach = next(b for b in sheet.blocks if b.key == "tecnico")
-    assert [(r.code, r.label.es) for r in coach.lines.items] == [("con_el", "Con Olmo Rivas, desde el 3 oct 2026"), ("antes", "Antes de él")]
+    assert [(r.code, r.label.es) for r in coach.lines.items] == [("con_el", "Con Olmo Rivas, desde el 3 oct 2026 en esta competición"), ("antes", "Antes de él")]
     assert coach.note is not None and coach.note.es == "Cuenta esta temporada y la anterior."
     alone = service.sheet(row(22, {**SHEETS[22], "tecnico": {**SHEETS[22]["tecnico"], "old": 0}}), "Puerto Azul", {}, cm.CLUBS)
     assert next(b.note for b in alone.blocks if b.key == "tecnico") is None

@@ -105,6 +105,7 @@ class QualityReport(Contract):
     """
 
     snapshot: dict[str, Any]
+    notes_es: list[str | None] = Field(default_factory=list, description="The notes of the snapshot in Spanish, in their same places (IA-689).")
     explanations: dict[str, str]
 
 

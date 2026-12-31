@@ -50,8 +50,8 @@ reviews:
     before: 2027-01-12
     leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
     title: "Las 28 de la segunda tanda"
-    read: "Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin. Y qué decide un empate en los cuartos de la Players Cup femenina (13 de enero)."
-    known: "Los 24 reglamentos escritos el 28-dic-2026 (IA-620) están activos: sus rondas y sus tablas son las del proveedor (IA-644), y desde el 31-dic también el Mineiro de 2027, la Copa de Hong Kong y la supercopa de Catar y Emiratos (IA-677). Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata."
+    read: "Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin."
+    known: "Los 24 reglamentos escritos el 28-dic-2026 (IA-620) están activos: sus rondas y sus tablas son las del proveedor (IA-644), y desde el 31-dic también el Mineiro de 2027, la Copa de Hong Kong y la supercopa de Catar y Emiratos (IA-677). Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata. En la Players Cup femenina un empate va directo a penales tras los 90 minutos (regla 5.11), y así está escrito. El 31-dic-2026 no había documento nuevo de ninguna de las cuatro."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31

@@ -21,7 +21,7 @@
           "flag_url": null
         },
         "season": 2026,
-        "version": "club-sheet-v1",
+        "version": "club-sheet-v2",
         "as_of": "2026-12-28T22:00:00Z",
         "made_at": "2026-12-29T14:00:00Z",
         "matches": 18,
@@ -60,10 +60,10 @@
                     "en": "In their league, 0.89 points a match."
                   },
                   "sample": 4,
-                  "tag": "normal",
+                  "tag": "indicio",
                   "tag_text": {
-                    "es": "Lo normal",
-                    "en": "As usual"
+                    "es": "Indicio",
+                    "en": "Hint"
                   },
                   "proven": null
                 },
@@ -138,10 +138,10 @@
                     "en": "In their league, 1.68 points a match."
                   },
                   "sample": 9,
-                  "tag": "normal",
+                  "tag": "indicio",
                   "tag_text": {
-                    "es": "Lo normal",
-                    "en": "As usual"
+                    "es": "Indicio",
+                    "en": "Hint"
                   },
                   "proven": null
                 },

@@ -31,6 +31,7 @@ from typing import Any, Final, NamedTuple
 
 import numpy as np
 
+from fbi.people import one_coach
 from fbi.stats import club_history as history
 from fbi.stats import club_lines as cl
 
@@ -73,6 +74,14 @@ SELECT p.fixture_id, left(p.team_side, 1) AS s, string_agg(p.provider_player_id:
  GROUP BY 1, 2 HAVING count(*) = 11 ORDER BY 1, 2
 ) TO STDOUT WITH (FORMAT csv, HEADER true)
 """
+COACHES_SQL: Final = """
+COPY (
+SELECT c.id AS number, c.name, btrim(concat_ws(' ', c.firstname, c.lastname)) AS whole, c.birth_date AS born,
+       (SELECT string_agg(DISTINCT l.coach_name, '|') FROM core.fixture_lineups l WHERE l.coach_id = c.id AND btrim(coalesce(l.coach_name, '')) <> '') AS written
+  FROM core.coaches c ORDER BY c.id
+) TO STDOUT WITH (FORMAT csv, HEADER true)
+"""
+"""How each coach is written, so that one man with two numbers is one here too, as in the sheets (IA-691)."""
 
 
 class Line(NamedTuple):
@@ -116,8 +125,25 @@ def _id(text: str) -> int | None:
     return int(text) if text else None
 
 
+def _who(folder: Path) -> dict[tuple[int, int], int]:
+    """(club, number on its bench) -> the number that man goes by there. Without ``coaches.csv.gz`` - the export of 31 December has none - each number is a man."""
+    if not (folder / "coaches.csv.gz").exists():
+        return {}
+    with gzip.open(folder / "coaches.csv.gz", "rt") as fh:
+        known = [{**r, "born": date.fromisoformat(r["born"]) if r["born"] else None, "written": [x for x in r["written"].split("|") if x]} for r in csv.DictReader(fh)]
+    with gzip.open(folder / "matches.csv.gz", "rt") as fh:
+        rows = [{"home": int(r["home"]), "away": int(r["away"]), "kh": _id(r["kh"]), "ka": _id(r["ka"])} for r in csv.DictReader(fh)]
+    return one_coach.benches(rows, known)[0]
+
+
 def load(folder: Path) -> tuple[dict[tuple[int, int], tuple[str, list[history.Played]]], dict[int, list[float]]]:
     """The matches of each domestic league and season, and the days each club played, any competition."""
+    who = _who(folder)
+
+    def coach(club: int, text: str) -> int | None:
+        number = _id(text)
+        return None if number is None else who.get((club, number), number)
+
     men: dict[tuple[int, str], frozenset[int]] = {}
     with gzip.open(folder / "elevens.csv.gz", "rt") as fh:
         for r in csv.DictReader(fh):
@@ -135,7 +161,7 @@ def load(folder: Path) -> tuple[dict[tuple[int, int], tuple[str, list[history.Pl
             out.setdefault((int(r["league"]), int(r["season"])), (r["gender"], []))[1].append(history.Played(
                 fixture, day, clubs, (int(r["gh"]), int(r["ga"])), None if half is None else (int(half[0]), int(half[1])), _pair(r["ch"], r["ca"]),
                 None if yellow is None else (yellow[0] + reds[0], yellow[1] + reds[1]), _pair(r["xh"], r["xa"]), {"home": "home", "away": "away"}.get(r["g1s"]),  # type: ignore[arg-type]
-                None if yellow is None else reds, (_id(r["kh"]), _id(r["ka"])), (men.get((fixture, "h"), frozenset()), men.get((fixture, "a"), frozenset()))))
+                None if yellow is None else reds, (coach(clubs[0], r["kh"]), coach(clubs[1], r["ka"])), (men.get((fixture, "h"), frozenset()), men.get((fixture, "a"), frozenset()))))
     return out, history.days_of(days)
 
 
@@ -283,7 +309,7 @@ def export(out: Path, since: str) -> int:
     out.mkdir(parents=True, exist_ok=True)
     options = "-c TimeZone=UTC -c default_transaction_read_only=on -c statement_timeout=175000 -c work_mem=128MB"
     with psycopg.connect(settings.database.psycopg_url, options=options) as conn:
-        for name, sql in (("matches", MATCHES_SQL), ("elevens", ELEVENS_SQL)):
+        for name, sql in (("matches", MATCHES_SQL), ("elevens", ELEVENS_SQL), ("coaches", COACHES_SQL)):
             path = out / f"{name}.csv.gz"
             with gzip.open(path, "wb", 6) as fh, conn.cursor() as cur, cur.copy(sql.replace("{since}", since)) as rows:
                 for chunk in rows:

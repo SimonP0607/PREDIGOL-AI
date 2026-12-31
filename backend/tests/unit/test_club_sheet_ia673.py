@@ -28,7 +28,7 @@ def line(distance: float, error: float, halves: tuple[float, float] | None = Non
     ("xg_for", line(0.5, 0.1, (0.9, 0.1)), "indicio"),      # one half of its matches does not say so
     ("over_2_5", line(0.5, 0.1), "indicio"),                # its kind was not proved to go on
     ("without", line(-1.5, 0.3), "indicio"),
-    ("man_down", line(-1.5, 0.3), "indicio"),
+    ("when_man_down", line(-1.5, 0.3), "indicio"),
     ("xg_for", line(0.1, 0.1), "normal"),
     ("over_1_5", line(0.0, 0.0), "normal"),                 # the same in the whole league
     ("over_1_5", line(0.2, 0.0), "sin_muestra"),
@@ -44,6 +44,25 @@ def test_no_line_of_any_club_is_a_tendency_but_the_two_that_were_proved() -> Non
     assert [(MINE["ataque_defensa"][k]["tag"], SHEETS[99]["ataque_defensa"][k]["tag"], SHEETS[44]["ataque_defensa"][k]["tag"]) for k in ("chances", "allowed")] == [
         ("tendencia", "tendencia", "normal")] * 2
     assert MINE["ataque_defensa"]["chances"]["proven"] == list(cl.PROVEN["xg_for"]) and SHEETS[44]["ataque_defensa"]["chances"]["proven"] is None, "and it carries its proof"
+
+
+def test_the_word_of_a_record_says_what_its_two_figures_say() -> None:
+    """IA-690: the reader has the club's points in a case and its league's in the same one, and the word is of those two. Without the season before, which weighs in the word and is
+    not counted, a hint is 1.96 errors away or more and the usual thing is nearer than that."""
+    league = history.placed(history.season(NOW, cm.days(NOW))).sides
+    cases = {"alto": league.third == cl.TOP, "medio": league.third == cl.MIDDLE, "bajo": league.third == cl.BOTTOM, "casa": league.home, "fuera": ~league.home,
+             "scores_first": league.first == 1, "concedes_first": league.first == -1, "man_down": league.reds >= 1, "short_rest": league.rest <= cl.SHORT_REST}
+    words = set()
+    for sheet in club_sheet.sheets(NOW, [], cm.days(NOW), {}).values():
+        for r in (*sheet["rivales"], *sheet["casa_fuera"], *sheet["condiciones"]):
+            of_all = league.points[cases[r.get("third") or r.get("where") or r["key"]]]
+            words.add(r["tag"])
+            if r["n"] < 5 or r["tag"] == "sin_muestra":
+                assert r["tag"] == "sin_muestra" and r["n"] < 5
+                continue
+            errors = abs(r["points"] - r["usual"]) / (of_all.var() / r["n"]) ** 0.5
+            assert (r["tag"] == "indicio") == bool(errors >= cl.ERRORS), r
+    assert words == {"indicio", "normal", "sin_muestra"}
 
 
 # ── the blocks ────────────────────────────────────────────────────────────────────────────────────

@@ -101,7 +101,8 @@ def _coach(c: Mapping[str, Any] | None) -> Told:
     if c is None:
         return [], None
     since, name = club_say.day(c["since"]), c.get("name") or "—"
-    label = (f"Con {name}, desde el {since[0]}", f"With {name}, since {since[1]}") if c["came_in"] else (f"Con {name}", f"With {name}")
+    # a sheet is of one competition: he can have come in three days before in another one
+    label = (f"Con {name}, desde el {since[0]} en esta competición", f"With {name}, in this competition since {since[1]}") if c["came_in"] else (f"Con {name}", f"With {name}")
     out = [_line("con_el", label, _join(club_say.record(c["with_him"]), club_say.worth(c["with_him"]["chances"], c["with_him"]["allowed"])), c["with_him"]["n"])]
     if c["before"] is not None:
         out.append(_line("antes", ("Antes de él", "Before him"), _join(club_say.record(c["before"]), club_say.worth(c["before"]["chances"], c["before"]["allowed"])), c["before"]["n"]))

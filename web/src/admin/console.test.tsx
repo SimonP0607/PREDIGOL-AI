@@ -17,7 +17,7 @@ import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import en from "@/locales/en/admin.json";
 import es from "@/locales/es/admin.json";
-import { sectionCodeText, spokenReason } from "@/components/system/sectionCode";
+import { auditText, sectionCodeText, spokenReason } from "@/components/system/sectionCode";
 import { failuresOf } from "@/live/AdminLive";
 import { byDay } from "./AuditPage";
 import { failureText, PREVIEW_TEMPLATES } from "./messages";
@@ -304,6 +304,18 @@ describe("an empty answer, in the console's words", () => {
     setLocale("en");
     expect(spokenReason(reason, "Todavía no se ha hecho.")).toBe(reason);
     expect(sectionCodeText("a_code_of_tomorrow")).toBeNull();
+    setLocale("es");
+  });
+
+  test("what an audit wrote, in the reader's language, or as it was written when it has no Spanish (IA-689)", () => {
+    const claim = "3 tracked competitions: our country differs from the provider's";
+    const spanish = "Competiciones que seguimos: 3. El país que tenemos no es el que da la fuente.";
+    setLocale("es");
+    expect(auditText(claim, spanish)).toBe(spanish);
+    expect(auditText(claim, null)).toBe(claim);
+    expect(auditText(claim, undefined)).toBe(claim);
+    setLocale("en");
+    expect(auditText(claim, spanish)).toBe(claim);
     setLocale("es");
   });
 });

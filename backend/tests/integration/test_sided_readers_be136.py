@@ -16,7 +16,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.ai import absence_word, source_record, web_players
+from fbi.ai import absence_word, exp_e10, source_record, web_players
 from fbi.ai.evidence import EvidenceIn, store
 from fbi.api.repositories import center, profile, profiles
 from fbi.api.routers import favorites
@@ -191,6 +191,7 @@ def reads(pair: Pair) -> dict[str, Read]:
         "absence_word.SQUAD_SQL": Read(absence_word.SQUAD_SQL, {"fixtures": [fid], "at": now + timedelta(days=36_500)}),  # the sheets of this world are of today
         "source_record.LISTS_SQL": Read(source_record.LISTS_SQL, {"fixtures": [fid]}),
         "starters.SAID_SQL": Read(starters.SAID_SQL, {"f": fid, "version": starters.VERSION}),
+        "exp_e10.LISTS_SQL": Read(exp_e10.LISTS_SQL, {"fixtures": [fid]}, but=frozenset({K})),  # IA-688: the official lists EXP-E10 looks for the regular starters in
         "lab.SHEET_SQL": Read(lab.SHEET_SQL, one),
         "lab.STATS_SQL": Read(lab.STATS_SQL, one),
         "reader.EVENTS_SQL": Read(reader.EVENTS_SQL, some),
