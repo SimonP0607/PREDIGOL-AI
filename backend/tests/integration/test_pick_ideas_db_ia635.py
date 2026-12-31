@@ -544,6 +544,24 @@ def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> N
     assert tool._rows(match.db, tool.KEPT_SQL, asked | {"since": AT + timedelta(days=1)}) == []
 
 
+def state_again(match: Match, *, known_at: datetime, created_at: datetime, over: float) -> None:
+    """A second pass of the forecasts says another figure of over and under 2.5 goals: of the moment it began, written when it ended."""
+    for selection, p in (("Over", over), ("Under", 1 - over)):
+        match.db.execute(
+            "INSERT INTO models.match_forecasts (version, known_at, created_at, fixture_id, family, market_key, selection, line, model_name, model_version_id, data_cutoff_ts, p_model, p, "
+            "p_push, calibration, calibrator_id, basis, input_hash, code_version) SELECT version, %s, %s, fixture_id, family, market_key, selection, line, model_name, model_version_id, "
+            "%s, %s, %s, p_push, calibration, calibrator_id, basis, input_hash, code_version FROM models.match_forecasts "
+            "WHERE fixture_id = %s AND market_key = 'OU' AND line = 2.5 AND selection = %s ORDER BY known_at DESC, id DESC LIMIT 1",
+            (known_at, created_at, known_at, p, p, match.fid, selection))
+
+
+def kept_when(match: Match, known_at: str, created_at: str) -> None:
+    """The forecasts of the match as if they had been made and written at other moments: the table is append-only, and a test's are written by the clock of today."""
+    match.db.execute("SET session_replication_role = replica")
+    match.db.execute(f"UPDATE models.match_forecasts SET known_at = {known_at}, created_at = {created_at} WHERE fixture_id = %s", (match.fid,))
+    match.db.execute("SET session_replication_role = DEFAULT")
+
+
 def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
     match.run(AT)
     for side in ("home", "away"):
@@ -565,6 +583,13 @@ def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, s
     assert whole["met"] and {k: whole[k]["share"] for k in ("repeated", "page", "answers", "reasons", "lineups", "chronicle")} == {
         "repeated": 1.0, "page": 1.0, "answers": 1.0, "reasons": 1.0, "lineups": 1.0, "chronicle": None}, "there is no chronicle of this match to ask"
     assert (whole["picks"], whole["matches"], whole["page"]["of"]) == (2, 1, 2)
+    kept_when(match, "known_at - interval '1 hour'", "known_at - interval '1 hour'")
+    state_again(match, known_at=AT - timedelta(minutes=5), created_at=AT + timedelta(minutes=5), over=0.4)
+    written_later = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert written_later["page"] == {"of": 2, "right": 2, "share": 1.0, "wrong": []}, "a forecast that was still being written is not what the page showed"
+    kept_when(match, "known_at", "known_at")
+    another = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert another["page"]["right"] == 1 and "/ 0.4000" in another["page"]["wrong"][0] and not another["met"], "one the page did show, and the pick did not say"
 
     def expects_the_contrary(conn: object, basis: object, *, preview: bool) -> ReadingNarrative:
         said = NarrativeSection(key="outlook", sentences=[NarrativeSentence(text="Lo más probable es la victoria de Liverpool: unas 5 de cada 10 veces.", refs=["P:forecast.1X2"])])

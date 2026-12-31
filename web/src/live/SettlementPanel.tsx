@@ -14,6 +14,7 @@ import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import { waitText } from "./format";
+import { matchStatus } from "./labels";
 
 function when(iso: string | null | undefined): string {
   return iso ? formatDateTime(iso) : "—";
@@ -69,7 +70,7 @@ export function SettlementPanel() {
                       </Link>
                     </TD>
                     <TD>
-                      <StatusBadge tone="warning">{w.status_short}</StatusBadge>
+                      <StatusBadge tone="warning">{matchStatus(w.status_short)}</StatusBadge>
                     </TD>
                     <TD>
                       <Numeric muted>{when(w.ended_at)}</Numeric>
@@ -108,7 +109,7 @@ export function SettlementPanel() {
                         {r.home} – {r.away}
                       </Link>
                       <div className="text-xs text-muted-foreground">
-                        {r.competition} · {r.status_short}
+                        {r.competition} · {matchStatus(r.status_short)}
                       </div>
                     </TD>
                     <TD>

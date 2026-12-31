@@ -70,7 +70,7 @@ def test_both_jobs_accept_the_steps_and_the_names_the_worker_uses_are_steps_of_t
     cycle.run_decide(Conn(), at=at)  # type: ignore[arg-type]
     cycle.run_nightly(Conn(), at=at)  # type: ignore[arg-type]
     assert names(ran["decide"]) == ["decide", "select"]
-    assert names(ran["nightly"]) == ["outcomes", "real_close", "postmortems", "memory", "calibration", "leakage_audit", "leakage_audit_v10", "leakage_audit_v11", "hypotheses",
+    assert names(ran["nightly"]) == ["outcomes", "real_close", "postmortems", "memory", "calibration", "leakage_audit", "leakage_audit_v10", "leakage_audit_v11", "triage", "hypotheses",
                                      "report"]
 
     ran.clear()

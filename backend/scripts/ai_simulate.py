@@ -39,8 +39,7 @@ from fbi.ai.providers.fake import FakeProvider
 from fbi.ai.usage import UsageLedger, shared
 from fbi.analyst.search import SearchResult
 
-OUTPUT_TOKENS = {"pick_review": 1700, "evidence_extraction": 600, "postmortem": 450, "pattern_review": 900,
-                 "match_brief": 1100, "learning": 900}
+OUTPUT_TOKENS = {"pick_review": 1700, "evidence_extraction": 600, "postmortem": 450, "match_brief": 1100}
 """Planning output per call, thinking included (Claude 5.5 measured 8 Oct 2026: a review ~1,700 tokens out)."""
 """Planning output per call: a real answer is longer than the stand-in's (claims with references)."""
 STEP_MINUTES = 15
@@ -58,9 +57,7 @@ def answer(req: JsonRequest) -> dict[str, Any]:
                 "uncertainty": "medium", "contradiction": False, "escalate": False, "cards": []}
     if req.schema_name == "submit_postmortem":
         return {"summary": "simulación", "agrees_with_class": True, "lessons": []}
-    if req.schema_name == "submit_lessons":
-        return {"lessons": []}
-    return {"hypotheses": []}
+    raise ValueError(f"nothing in the layer asks for {req.schema_name!r}")
 
 
 def fake_search(query: str, at: datetime) -> list[SearchResult]:
@@ -181,8 +178,7 @@ def report(sim: dict[str, Any], settings: AiSettings) -> dict[str, Any]:
     # WORST CASE: every capped call at its daily cap; every uncapped one at 1.5 x the busiest day measured;
     # every prompt 1.5 x longer than measured.
     caps = {"pick_review:analysis": settings.max_llm_reviews_per_day - settings.max_deep_per_day,
-            "pick_review:final": settings.max_deep_per_day, "postmortem:bulk": 12, "postmortem:analysis": 3,
-            "pattern_review:analysis": 1, "learning:analysis": 1}
+            "pick_review:final": settings.max_deep_per_day, "postmortem:bulk": 12, "postmortem:analysis": 3}
     busiest = {k: max(int(d.get(k, {}).get("calls", 0)) for d in days.values()) for k in total}
     worst: dict[str, dict[str, Any]] = {}
     for k in set(total) | set(caps):

@@ -165,7 +165,7 @@ export function PriceClockBody({ d }: { d: IntelPriceClock }) {
                   <TD>{translateOr(`intel.markets.clock.familyName.${b.family}`, b.family)}</TD>
                   <TD>{translateOr(`intel.markets.clock.periodName.${b.period}`, b.period)}</TD>
                   <TD>{translateOr(`intel.markets.clock.subjectName.${b.subject}`, b.subject)}</TD>
-                  <TD className="font-mono text-caption">{b.schema}</TD>
+                  <TD>{translateOr(`intel.markets.clock.schemaName.${b.schema}`, b.schema)}</TD>
                   <TD>
                     <StatusBadge tone={MARKET_TONE[b.status] ?? "neutral"} dot={false}>
                       {translateOr(`intel.markets.status.${b.status}`, b.status)}

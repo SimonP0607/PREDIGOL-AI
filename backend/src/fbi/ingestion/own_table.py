@@ -14,7 +14,8 @@ The provider's snapshot is stored as it came, always. After it goes ONE MORE, ma
 * stranger      a row counts nothing and its club plays no match of the season: it goes.
 * knockouts     the rulebook ranks one phase and the table adds the matches of the ties that follow it.
 * decided       a result or some points were decided off the pitch, the document is on file (``config/rules/<league>/decisions/<season>.yaml``) and the
-                table does not count it. Only the figures of the clubs of that decision may change.
+                table does not count it. Only the figures of the clubs of that decision may change. While another club's result is not in, a rulebook cannot
+                say the whole table: the points taken from a club still are, and the others stay in the provider's order (IA-677).
 * withdrawn     the same for a club that left the season with its results annulled.
 
 WHOSE ORDER. With an active rulebook, the one it gives (``fbi.competitions.season_tables``, the function the daily check compares with every table the
@@ -383,7 +384,8 @@ def _case(given: Sequence[Row], s: _Season) -> Found | None:
     if not given or not played:
         return None
     look, tables = suspect(given), _by_label(given)
-    if len(tables) == 1 and len({stage_of(m.round) for m in played}) == 1:
+    alone = len(tables) == 1 and len({stage_of(m.round) for m in played}) == 1
+    if alone:
         said = tallies(played)
         if look == "unopened":
             return _opened(given, s, said)
@@ -397,7 +399,7 @@ def _case(given: Sequence[Row], s: _Season) -> Found | None:
     ties = _without_the_ties(tables, s, s.rules)
     off = {k: v for k, v in _decided(tables, s, s.rules).items() if k not in ties}
     if not ties and not off:
-        return None
+        return _docked(given, s) if alone else None
     return "knockouts" if ties else "decided", [r for label, rows in tables.items() for r in {**off, **ties}.get(label, rows)]
 
 

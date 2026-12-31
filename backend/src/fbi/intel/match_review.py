@@ -14,8 +14,8 @@ post-mortem of the system (``fbi.intel.postmortem`` writes the selections; this 
   difference is large.
 
 Each of these becomes memory events (``ai.memory_events``) under the SAME keys the first version used (``pm:pm-v1:<fixture>:...``): a
-match studied by pm-v1.1 before and by this module now is not counted twice - the patterns count events. A single match never
-proposes a change: patterns over many matches do (``fbi.ai.patterns``), and only as hypotheses.
+match studied by pm-v1.1 before and by this module now is not counted twice. A single match never
+proposes a change.
 
 ``analyse`` and ``write_events`` moved here from ``fbi.ai.postmortem`` (the frozen pm-v1.1 writer, which imports them back) so that
 the canonical module depends on nothing that is switched off.

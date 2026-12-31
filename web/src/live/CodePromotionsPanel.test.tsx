@@ -230,7 +230,9 @@ describe("the model code against its promotions", () => {
       "Ninguna decisión lo cubre: es el cambio que el plan dice que no debe ocurrir.",
     );
     expect(text(untraced)).toContain("Ninguna decisión registrada cubre este código.");
-    expect(text(untraced)).toContain("3 versiones de dixon_coles, elo_ologit, poisson");
+    expect(text(untraced)).toContain(
+      "3 versiones de modelo de goles con ajuste de marcadores bajos, modelo de fuerza de los equipos, modelo de goles",
+    );
     expect(text(untraced)).toContain(
       `predicciones ${localInt(98211)} · pronósticos ${localInt(6806)} · decisiones ${localInt(4375)}`,
     );
@@ -280,8 +282,8 @@ describe("the model code against its promotions", () => {
     for (const code of ["mc034f19d4a9", "mcec6b780838", "mc1f28a88360", "mc118f6f26d7"]) {
       expect(before).toContain(`code-fingerprint-${code}`);
     }
-    expect(beforeText).toContain("Versiones por commit (antes del 5 de octubre de 2026)");
-    expect(beforeText).toContain("195 versiones de dixon_coles, elo_ologit, poisson");
+    expect(beforeText).toContain("Versiones de antes del 5 de octubre de 2026");
+    expect(beforeText).toContain("195 versiones de modelo de goles con ajuste de marcadores bajos");
     // none of them is in the counted section, and none is called "sin promoción": they are not changes the plan counts
     const counted = between(html(d), "code-counted", "code-before");
     for (const code of ["legacy", "mc034f19d4a9", "mcec6b780838", "mc1f28a88360", "mc118f6f26d7"]) {

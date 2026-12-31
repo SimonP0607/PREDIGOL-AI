@@ -24,11 +24,11 @@ from fbi.competitions import table_check as tc
 ROOT = Path(__file__).resolve().parents[2]
 SEASONS: dict[str, Any] = json.loads((ROOT / "tests" / "fixtures" / "competitions" / "ia610_five_leagues.json").read_text(encoding="utf-8"))["seasons"]
 BATCH = {int(b["batch"]): b for b in yaml.safe_load((ROOT / "config" / "expansion.yaml").read_text(encoding="utf-8"))["batches"]}[10]
-CODED = {91, 110, 138, 142, 146, 162, 184, 190, 200, 202, 208, 234, 274, 275, 297, 310, 339, 340, 346, 368, 370, 373, 380, 382, 387, 418, 419, 435, 436, 492, 699,
+CODED = {91, 110, 138, 142, 146, 162, 184, 190, 200, 202, 208, 234, 274, 275, 297, 310, 339, 340, 346, 368, 370, 373, 380, 382, 387, 418, 419, 435, 436, 492, 494, 589, 699,
          942, 943}
-"""162, 339 and 340 since IA-615; 200, 202, 234, 370 and 380 since IA-618."""
-SHADOW = {589}
-UNREAD = {186, 278, 322, 398, 408, 417, 494, 588, 673}
+"""162, 339 and 340 since IA-615; 200, 202, 234, 370 and 380 since IA-618; 494 and 589 since IA-677."""
+SHADOW: set[int] = set()
+UNREAD = {186, 278, 322, 398, 408, 417, 588, 673}
 
 
 def test_every_league_of_the_batch_is_active_in_shadow_or_says_why_it_is_not() -> None:

@@ -1,10 +1,10 @@
 """Reads what is in force in every ledger of the registry and judges it with ``fbi.proposals.surveillance`` (RP-8.4, tranche 2). Reads only: no promotion is written.
 
-For each ``(entity type, key)`` of the registry whose current decision puts a version in force, a READER says what that version did in the last 14 days. A kind
+For each ``(entity type, key)`` of the registry whose current decision puts a version in force, a READER says what that version did in the last 28 days. A kind
 without a reader is listed as NOT watched (the honest figure of the indicator «promotions watched / promotions in force»), never as healthy. The readers that exist:
 
-* ``calibrator``: the prospective evaluation the nightly calibration already stores (``intel.calibrator_evaluations``): loss and calibration error of the calibrated
-  probability against the raw model's. The calibration step withdraws a failing calibrator by itself under this same rule, so its findings are marked automatic.
+* ``calibrator``: what the nightly calibration asks itself (``fbi.intel.calibration.watched``): what the champions of its (market, model) said, each match by the one in force
+  at its kick-off, against what happened and against the raw model's. The calibration step withdraws a failing one by itself, so its findings are marked automatic.
 
 More readers are added one by one with the metric of their kind and its minimum sample, written before they run (``READERS``)."""
 
@@ -16,36 +16,25 @@ from datetime import datetime, timedelta
 from typing import Any, Final
 
 import psycopg
-from psycopg.rows import dict_row
 
-from fbi.ai.calendar import local_day
 from fbi.governance import promotions as registry
+from fbi.intel import calibration
 from fbi.proposals import surveillance as rule
 
 Reader = Callable[[psycopg.Connection[Any], registry.Promotion, datetime], rule.Reading | None]
 
-PROSPECTIVE_SQL: Final = """
-SELECT sum(n) AS n, sum(n * logloss_cal) / NULLIF(sum(n), 0) AS ll_cal, sum(n * logloss_raw) / NULLIF(sum(n), 0) AS ll_raw,
-       sum(n * ece_cal) / NULLIF(sum(n), 0) AS ece_cal
-  FROM intel.calibrator_evaluations WHERE calibrator_id = %(id)s AND day >= %(since)s
-"""
-"""The same reading the calibration step takes before it retires a calibrator (``fbi.intel.calibration.PROSPECTIVE_SQL``)."""
 AUTOMATIC: Final = frozenset({"calibrator"})
 """The kinds whose ledger already withdraws a failing version by itself under this rule."""
 WATCHED_KINDS: Final = tuple(sorted(registry.BY_VERSION | registry.NEWEST))
 
 
-def _num(x: Any) -> float | None:
-    return None if x is None else float(x)
-
-
 def calibrator_reading(conn: psycopg.Connection[Any], promotion: registry.Promotion, at: datetime) -> rule.Reading | None:
     if promotion.version is None or not promotion.version.isdigit():
         return None
-    with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(PROSPECTIVE_SQL, {"id": int(promotion.version), "since": local_day(at) - timedelta(days=rule.WINDOW_DAYS)})
-        row = cur.fetchone() or {}
-    return rule.Reading(int(row.get("n") or 0), _num(row.get("ll_cal")), _num(row.get("ll_raw")), _num(row.get("ece_cal")))
+    market, _, model = promotion.entity_key.partition("/")
+    xs = [o for o in calibration.load_observations(conn, cutoff=at, market=market, history=timedelta(days=rule.WINDOW_DAYS + 2)) if o.model_name == model]
+    seen = calibration.watched(xs, calibration.chains(conn, at=at).get((market, model), []), at=at, restart=calibration.restarts(conn, at=at).get((market, model)))
+    return rule.Reading(0, None, None) if seen is None else rule.Reading(seen.n, seen.logloss, seen.logloss_other, seen)
 
 
 READERS: Final[dict[str, Reader]] = {"calibrator": calibrator_reading}
