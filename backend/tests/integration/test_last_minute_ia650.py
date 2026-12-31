@@ -133,6 +133,27 @@ def test_the_chronicle_is_written_again_in_the_same_run_without_waiting_two_hour
     assert (again.counts["packets_brought_up"], again.counts["due"], again.counts["ok"], len(model.asked)) == (0, 0, 0, 2), "once: the chronicle is from after them now"
 
 
+def test_the_two_elevens_are_the_official_line_ups_even_when_no_bench_comes(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:  # noqa: F811
+    """IA-667. Felgueiras - Estrela, 31 Dec 2026: the provider gave the two elevens twenty minutes before kick-off and no bench, and the chronicle went on ending «el
+    once de cada equipo… tienen la última palabra» under the eleven that already was. In 30 days, 164 of the 2.198 matches with both elevens had fewer than eighteen men."""
+    fid, _, _ = match(db, world, seed, ko=KO)
+
+    def in_(at: datetime) -> bool:
+        read = un.build_input(db, fid, at=at)
+        assert isinstance(read, un.NarrativeInput), read
+        return read.squads
+
+    after = IN + timedelta(minutes=2)
+    squads(db, seed, fid, IN)
+    assert not in_(after), "the packet is the one of before them"
+    assert last_minute.follow(db, SETTINGS, at=after) == {"packets_brought_up": 1}
+    assert in_(after), "the whole squads"
+    db.execute("DELETE FROM core.fixture_lineup_players WHERE fixture_id = %s AND NOT is_starter", (fid,))
+    assert in_(after), "the elevens alone"
+    db.execute("DELETE FROM core.fixture_lineup_players WHERE fixture_id = %s AND team_side = 'away' AND provider_player_id = 200", (fid,))
+    assert not in_(after), "ten men are not an official line-up: the sheet is still being filled in"
+
+
 def due(db: psycopg.Connection[Any], at: datetime) -> dict[int, bool]:
     from psycopg.rows import dict_row
 
