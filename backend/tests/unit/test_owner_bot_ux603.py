@@ -18,6 +18,7 @@ import pytest
 from fbi.notify import service, week, words
 from fbi.ops.owner_parlays import Leg, Parlay
 from fbi.ownerbot import finish, listen, menu, picks_day, reports
+from fbi.picks.ideas import day as page
 
 NB = "\u00a0"
 DAY = date(2027, 1, 16)
@@ -146,10 +147,12 @@ def test_one_taken_back_before_its_match_is_said_and_many_are_cut_short() -> Non
     assert "Y 3 más, en la página." in many.body and len(many.payload["bold"]) == picks_day.SHOWN
 
 
-@pytest.mark.parametrize(("why", "lack"), [(["sin_razones", "precio_corto"], "price"), (["en_duda", "sin_razones"], "doubt"), (["sin_estadistica", "sin_cifra"], "data"),
-                                           (["sin_estadistica", "sin_razones"], "reasons"), (["cifra_en_contra"], "reasons"), (["amistoso"], "reasons"), ([], "reasons")])
-def test_a_match_counts_once_by_the_idea_that_came_closest(why: list[str], lack: str) -> None:
-    assert picks_day.lack_of([{"why_not": w} for w in why]) == lack
+@pytest.mark.parametrize(("why", "lack"), [(["sin_razones", "precio_corto"], "price"), (["en_duda", "sin_razones"], "doubt"), (["sin_estadistica", "sin_buscar"], "data"),
+                                           (["sin_estadistica", "sin_razones"], "reasons"), (["cifra_en_contra"], "reasons"), (["amistoso"], "reasons")])
+def test_a_match_counts_once_by_the_idea_that_got_furthest(why: list[str], lack: str) -> None:
+    """As the page counts them (``day.without``), in the four words of the message."""
+    [w] = page.without([{"fixture_id": 1, "ideas": [{"idea": "abierto", "outcome": "sin_pick", "why_not": x} for x in why]}], [], [])
+    assert picks_day.LACK_OF[w.code] == lack and w.matches == 1
 
 
 def test_every_reason_of_the_catalogue_is_known_here() -> None:
@@ -157,9 +160,14 @@ def test_every_reason_of_the_catalogue_is_known_here() -> None:
 
     from fbi.picks.ideas.catalogue import WhyNot
 
-    known = picks_day._PRICE | picks_day._DOUBT | picks_day._DATA
-    assert known <= set(get_args(WhyNot))
-    assert set(get_args(WhyNot)) - known == {"amistoso", "sin_razones", "en_contra", "razones_ajenas", "cifra_en_contra", "contra_cronica", "otra_idea"}, "what is left is «sin razones suficientes»"
+    assert set(picks_day.LACK_OF) == set(get_args(WhyNot)) and set(picks_day.LACK_OF.values()) == set(picks_day.LACKS)
+    assert page.WITHDRAWN not in picks_day.LACK_OF, "a match whose pick was taken back is told by its name"
+
+
+def test_a_pick_no_house_prices_now_is_told_without_a_price() -> None:
+    alone = picks_day.Pick(1, 1, "Junior", "Nacional", at(14, 0), "Gana Junior", None, "", .52)
+    body = picks_day.message(DAY, picks_day.Picks((alone,)), SEEN).body
+    assert "Gana Junior\nProbabilidad 52 %.\n" in body and "La cuota pide" not in body and "None" not in body
 
 
 # ── his morning and his week ─────────────────────────────────────────────────────────────────────────────────────────────

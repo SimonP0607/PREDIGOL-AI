@@ -75,7 +75,7 @@ def _today(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     day = at.astimezone(words.ZONE).date()
     kept = side.read(conn, "readers", at=at)
     readers = {} if kept is None else kept.payload
-    found, seen = picks_day.picks(conn, day), picks_day.matches(conn, day, at=at)
+    found, seen = picks_day.picks(conn, day, at=at), picks_day.matches(conn, day, at=at)
     today = [f"{words.n(seen.priced, 'partido', 'partidos')} con cuotas, {seen.read} analizados"] if seen.priced else ["No hay partidos con cuotas"]
     today.append(finish.picks_word(found) if found.given else "Todavía no hay picks")
     system = [" ".join([*finish.health(conn, at), *finish.server(conn, at)]), *user_budget.month_lines(conn, at)]
@@ -138,7 +138,7 @@ def _week(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     today = at.astimezone(words.ZONE).date()
     first = today - timedelta(days=today.weekday())
     kept = side.read(conn, "readers", at=at)
-    whole = {"readers": [] if kept is None else kept.payload.get("week", ()), "picks": finish.picks_of(conn, first, today), "parlays": finish.parlays_of(conn, first, today, at),
+    whole = {"readers": [] if kept is None else kept.payload.get("week", ()), "picks": finish.picks_of(conn, first, today, at), "parlays": finish.parlays_of(conn, first, today, at),
              "system": finish.system_of(conn, first, at)}
     return Answer("📊 Esta semana, hasta hoy", week.compose(first, today, whole), [*finish.week_buttons(), BACK], tuple(week.HEADINGS.values()))
 

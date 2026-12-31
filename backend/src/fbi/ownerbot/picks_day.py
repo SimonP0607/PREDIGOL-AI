@@ -1,11 +1,12 @@
 """The picks of the day, told to the owner (UX-603): one message when the first one is there, which fills up by itself as they end; and what the rest of the day's
 matches lacked to give one.
 
-WHICH PICKS. The ones his page shows him. While ``FBI_PICK_IDEAS`` is ``on`` they are the ones born from the reading of a match (``fbi.picks.ideas``), in evaluation:
-no reader sees them, and the message says so. When PrediGol publishes picks to its readers (``picks.daily_shown``), those of the day are told first and as what they
-are. Nothing is computed here: a pick is told with the figure and the price it was given with, and how it ended is what was settled.
+WHICH PICKS. The ones his page shows him, told as it tells them. While ``FBI_PICK_IDEAS`` is ``on`` they are the ones born from the reading of a match, in evaluation: no
+reader sees them, and the message says so. They come from ``fbi.picks.ideas.day.told`` (IA-661), which serves the page too: nothing is read, worded or rounded a second time
+here, and what the page already shows withdrawn is not told as standing. When PrediGol publishes picks to its readers (``picks.daily_shown``), those of the day are told first
+and as what they are.
 
-WHY NOT. Of every match read that day, its last reading says why each idea gave no pick (``intel.pick_readings``); a match counts once, by the idea that came closest.
+WHY NOT. Of every match read that day with a price, by the idea that got furthest, as the page counts them (``day.without``), in the four words of the message.
 
 Everything here is read only."""
 
@@ -20,14 +21,14 @@ from typing import Any, Final, Literal
 
 import psycopg
 import structlog
-from psycopg.rows import dict_row, tuple_row
+from psycopg.rows import tuple_row
 
 from fbi.ai.day import universe
-from fbi.core import selection_words, side_names
+from fbi.api.repositories import fetch_all
+from fbi.core import selection_words
 from fbi.core.country_names import club_side, team_names
-from fbi.core.said_here import said_here
 from fbi.notify import service, words
-from fbi.picks.ideas.catalogue import VERSION
+from fbi.picks.ideas import day as page
 from fbi.picks.ideas.job import mode
 from fbi.picks.ideas.prices import least_odds
 
@@ -69,7 +70,8 @@ class Pick:
     away: str
     kickoff_at: datetime
     says: str
-    odds: Decimal
+    odds: Decimal | None
+    """The price of the last look, and of a match that began the one it was given at; None when no house has it now."""
     bookmaker: str
     page: float
     ended: str | None = None
@@ -85,25 +87,18 @@ class Pick:
         return self.match if self.score is None else f"{self.home} {self.score[0]}{words.DASH}{self.score[1]} {self.away}"
 
 
-IDEAS_SQL: Final = """
-SELECT p.id, p.fixture_id, p.market_key, p.selection, p.line, p.odds, p.bookmaker, p.p_page, p.content->'pick'->>'es' AS says, last.event,
-       f.kickoff_at, th.name AS home, th.is_national AS home_national, ta.name AS away, ta.is_national AS away_national,
-       res.status AS ended, r.reg_goals_home, r.reg_goals_away
-  FROM intel.idea_picks p
-  JOIN core.fixtures f ON f.id = p.fixture_id
+SIDES_SQL: Final = """
+SELECT f.id, th.name AS home, th.is_national AS home_national, ta.name AS away, ta.is_national AS away_national, r.reg_goals_home, r.reg_goals_away
+  FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
-  JOIN LATERAL (SELECT e.event FROM intel.idea_pick_events e WHERE e.pick_id = p.id ORDER BY e.at DESC, e.id DESC LIMIT 1) last ON true
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
-  LEFT JOIN LATERAL (SELECT x.status FROM intel.idea_pick_results x WHERE x.pick_id = p.id ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) res ON true
- WHERE p.scope = 'pick' AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
- ORDER BY p.version DESC, p.strength DESC, f.kickoff_at, p.id
+ WHERE f.id = ANY(%(ids)s)
 """
-"""The result and the goals first (``ideas-v1``), the counts after them, each in the order of their reasons: as his page has them."""
+"""Who plays each match, and how it ended."""
 
 READERS_SQL: Final = """
-SELECT i.pick_id AS id, i.fixture_id, i.market_key, i.selection, i.line, i.odds, coalesce(b.name, '') AS bookmaker, i.p_model AS p_page, NULL AS says,
-       'publicado' AS event, f.kickoff_at, th.name AS home, th.is_national AS home_national, ta.name AS away, ta.is_national AS away_national,
+SELECT i.pick_id AS id, i.fixture_id, i.market_key, i.selection, i.line, i.odds, coalesce(b.name, '') AS bookmaker, i.p_model AS p_page, f.kickoff_at, th.name AS home, th.is_national AS home_national, ta.name AS away, ta.is_national AS away_national,
        nullif(i.status, 'PENDING') AS ended, r.reg_goals_home, r.reg_goals_away
   FROM picks.daily_shown d
   JOIN picks.daily_sets s ON s.day = d.day AND s.source = 'qualified'
@@ -118,15 +113,36 @@ SELECT i.pick_id AS id, i.fixture_id, i.market_key, i.selection, i.line, i.odds,
 """
 
 
-def _pick(r: Mapping[str, Any]) -> Pick:
-    home, away = side(str(r["home"]), bool(r["home_national"])), side(str(r["away"]), bool(r["away_national"]))
-    if r["says"]:
-        says = said_here(side_names.told(str(r["says"]), side_names.marks(str(r["home"]), str(r["away"]), national=bool(r["home_national"])), spanish=True))
-    else:
-        says = selection_words.whole(str(r["market_key"]), str(r["selection"]), r["line"], home=home, away=away, lang="es")
-    score = None if r["reg_goals_home"] is None or r["reg_goals_away"] is None else (int(r["reg_goals_home"]), int(r["reg_goals_away"]))
+def _sides(r: Mapping[str, Any]) -> tuple[str, str]:
+    return side(str(r["home"]), bool(r["home_national"])), side(str(r["away"]), bool(r["away_national"]))
+
+
+def _score(r: Mapping[str, Any]) -> tuple[int, int] | None:
+    return None if r["reg_goals_home"] is None or r["reg_goals_away"] is None else (int(r["reg_goals_home"]), int(r["reg_goals_away"]))
+
+
+def _how(result: str | None) -> str | None:
+    """How a pick ended; None while it has not."""
+    return None if not result or result.upper() not in ENDINGS else result.upper()
+
+
+def _of_readers(r: Mapping[str, Any]) -> Pick:
+    """A pick PrediGol published."""
+    home, away = _sides(r)
+    says = selection_words.whole(str(r["market_key"]), str(r["selection"]), r["line"], home=home, away=away, lang="es")
     return Pick(int(r["id"]), int(r["fixture_id"]), home, away, r["kickoff_at"], says[:1].upper() + says[1:], Decimal(r["odds"]), str(r["bookmaker"]), float(r["p_page"]),
-                r["ended"] and str(r["ended"]).upper(), score)
+                _how(r["ended"]), _score(r))
+
+
+def _of_the_page(told_: page.Told, match: Mapping[str, Any]) -> Pick:
+    """A pick of his page: its words, its price and its figure are the ones it shows."""
+    says = told_.selection[0]
+    return Pick(told_.pick_id, told_.fixture_id, *_sides(match), told_.kickoff_at, says[:1].upper() + says[1:], None if told_.odds is None else Decimal(str(told_.odds)),
+                told_.bookmaker or "", (told_.pct or 0) / 100, _how(told_.result), _score(match))
+
+
+def _matches_of(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, dict[str, Any]]:
+    return {int(r["id"]): r for r in fetch_all(conn, SIDES_SQL, {"ids": sorted(set(ids))})} if ids else {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,18 +166,16 @@ class Picks:
                              *([f"{left} por terminar"] if left else [])])
 
 
-def picks(conn: psycopg.Connection[Any], day: date) -> Picks:
+def picks(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> Picks:
     """The day's picks: the readers' if there are any, and if not the owner's, in evaluation."""
-    start, end = bounds(day)
-    with conn.cursor(row_factory=dict_row) as cur:
-        shown = [_pick(r) for r in cur.execute(READERS_SQL, {"day": day}).fetchall()]
-        if shown or mode() != "on":
-            return Picks(tuple(shown))
-        rows = cur.execute(IDEAS_SQL, {"start": start, "end": end}).fetchall()
-    stands = [r for r in rows if r["event"] in ("publicado", "confirmado") or r["ended"]]
-    played = {r["fixture_id"] for r in stands}
-    back = {r["fixture_id"]: r for r in rows if r["event"] == "retirado" and r["fixture_id"] not in played}  # one that changed has another in its place
-    return Picks(tuple(_pick(r) for r in stands), tuple(_pick(r) for r in back.values()), evaluation=True)
+    shown = [_of_readers(r) for r in fetch_all(conn, READERS_SQL, {"day": day})]
+    if shown or mode() != "on":
+        return Picks(tuple(shown))
+    said = page.told(conn, day, moment=at)
+    of = _matches_of(conn, [x.fixture_id for x in (*said.standing, *said.moved)])
+    stands = {x.fixture_id for x in said.standing}
+    back = {x.fixture_id: x for x in said.moved if x.state == page.WITHDRAWN and x.fixture_id not in stands}  # one that changed has another in its place
+    return Picks(tuple(_of_the_page(x, of[x.fixture_id]) for x in said.standing), tuple(_of_the_page(x, of[x.fixture_id]) for x in back.values()), evaluation=True)
 
 
 # ── the day's matches, and why the others gave none ──────────────────────────────────────────────────────────────────────
@@ -188,16 +202,11 @@ LACKS: Final[Mapping[Lack, tuple[str, str]]] = {
     "price": ("no pagaba lo suficiente", "no pagaban lo suficiente"), "doubt": ("quedó en duda", "quedaron en duda"),
     "reasons": ("no tenía razones suficientes", "no tenían razones suficientes"), "data": ("no tenía datos", "no tenían datos")}
 """What a match lacked, the nearest to a pick first."""
-_PRICE: Final = frozenset({"sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio"})
-_DOUBT: Final = frozenset({"en_duda"})
-_DATA: Final = frozenset({"sin_estadistica", "sin_buscar", "sin_cifra"})
-
-
-def lack_of(ideas: Sequence[Mapping[str, Any]]) -> Lack:
-    """What a match lacked, by the idea that came closest: a clear reading at a short price, one that waits for a player, one without the reasons - or none could be
-    looked for, because the league brings no figures."""
-    why = {str(i["why_not"]) for i in ideas if i.get("why_not")}
-    return "price" if why & _PRICE else "doubt" if why & _DOUBT else "data" if why and why <= _DATA else "reasons"
+LACK_OF: Final[Mapping[str, Lack]] = {
+    **dict.fromkeys(("sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio"), "price"), "en_duda": "doubt",
+    **dict.fromkeys(("otra_idea", "amistoso", "sin_razones", "en_contra", "razones_ajenas", "cifra_en_contra", "contra_cronica"), "reasons"),
+    **dict.fromkeys(("sin_estadistica", "sin_buscar", "sin_cifra"), "data")}
+"""Each reason of the page in the words of the message. ``retirado`` has none: a match whose pick was taken back is told apart, by its name."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,55 +230,53 @@ class Matches:
         return words.listed([f"{self.lacks[k]} {one if self.lacks[k] == 1 else many}" for k, (one, many) in LACKS.items() if self.lacks[k]]) if self.lacks else ""
 
 
-READINGS_SQL: Final = """
-SELECT DISTINCT ON (r.fixture_id) r.fixture_id, r.ideas, th.name AS home, th.is_national AS home_national, ta.name AS away, ta.is_national AS away_national,
-       EXISTS (SELECT 1 FROM intel.idea_picks p WHERE p.fixture_id = r.fixture_id AND p.scope = 'pick') AS gave
-  FROM core.fixtures f
-  JOIN intel.pick_readings r ON r.fixture_id = f.id AND r.version = %(version)s
-  JOIN core.teams th ON th.id = f.home_team_id
-  JOIN core.teams ta ON ta.id = f.away_team_id
- WHERE f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
- ORDER BY r.fixture_id, r.known_at DESC
-"""
-
-
-def _nearest(rows: Sequence[Mapping[str, Any]]) -> list[Near]:
+def _nearest(conn: psycopg.Connection[Any], rows: Sequence[Mapping[str, Any]], *, limit: int) -> list[Near]:
     """The matches whose reading was clear and whose price fell short, the closest first, each by its best idea."""
-    best: dict[int, tuple[Decimal, Near]] = {}
+    best: dict[int, tuple[Decimal, Mapping[str, Any], Decimal, Decimal]] = {}
     for r in rows:
-        for i in r["ideas"]:
+        for i in r["ideas"] or ():
             price = i.get("price") or {}
             if i.get("why_not") != "precio_corto" or not price.get("page") or not price.get("odds"):
                 continue
-            home, away = side(str(r["home"]), bool(r["home_national"])), side(str(r["away"]), bool(r["away_national"]))
             paid, fair = Decimal(str(price["odds"])), least_odds(float(price["page"]))
-            near = Near(f"{home} {words.DASH} {away}", selection_words.whole(str(price["market"]), str(price["selection"]), Decimal(str(price["line"])), home=home, away=away, lang="es"),
-                        paid, fair)
             if int(r["fixture_id"]) not in best or paid / fair > best[int(r["fixture_id"])][0]:
-                best[int(r["fixture_id"])] = (paid / fair, near)
-    return [x for _, x in sorted(best.values(), key=lambda b: -b[0])]
+                best[int(r["fixture_id"])] = (paid / fair, price, paid, fair)
+    first = sorted(best.items(), key=lambda b: -b[1][0])[:limit]
+    of, out = _matches_of(conn, [f for f, _ in first]), []
+    for fixture, (_, price, paid, fair) in first:
+        home, away = _sides(of[fixture])
+        says = selection_words.whole(str(price["market"]), str(price["selection"]), Decimal(str(price["line"])), home=home, away=away, lang="es")
+        out.append(Near(f"{home} {words.DASH} {away}", says, paid, fair))
+    return out
 
 
 def _read(conn: psycopg.Connection[Any], day: date) -> list[dict[str, Any]]:
     start, end = bounds(day)
-    with conn.cursor(row_factory=dict_row) as cur:
-        return cur.execute(READINGS_SQL, {"start": start, "end": end, "version": VERSION}).fetchall()
+    return fetch_all(conn, page.READ_SQL, {"start": start, "end": end})
+
+
+def _gave(r: Mapping[str, Any]) -> bool:
+    return any(i.get("outcome") == "pick" for i in r["ideas"] or ())
 
 
 def closest(conn: psycopg.Connection[Any], day: date, *, limit: int = 5) -> list[Near]:
     """The matches of a day that came closest to a pick and gave none."""
-    return _nearest([r for r in _read(conn, day) if not r["gave"]])[:limit]
+    return _nearest(conn, [r for r in _read(conn, day) if not _gave(r)], limit=limit)
 
 
 def matches(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> Matches:
     """How many matches of the day had a price, how many were read and what the ones without a pick lacked."""
     every = [f for f in universe(conn, day=day, at=min(at, bounds(day)[1]), scheduled_only=False) if f.has_market]
-    rows = _read(conn, day)
     with_price = {f.fixture_id for f in every}
-    rows = [r for r in rows if int(r["fixture_id"]) in with_price]
-    none = [r for r in rows if not r["gave"]]
-    return Matches(priced=len(every), read=len(rows), gave=len(rows) - len(none), first=min((f.kickoff_at for f in every), default=None),
-                   lacks=Counter(lack_of(r["ideas"]) for r in none), near=next(iter(_nearest(none)), None))
+    rows = [r for r in _read(conn, day) if int(r["fixture_id"]) in with_price]
+    said = page.told(conn, day, moment=at)
+    stands = {x.fixture_id for x in said.standing}
+    lacks: Counter[Lack] = Counter()
+    for w in page.without(rows, said.standing, said.moved):
+        if w.code in LACK_OF:
+            lacks[LACK_OF[w.code]] += w.matches
+    return Matches(priced=len(every), read=len(rows), gave=sum(int(r["fixture_id"]) in stands for r in rows), first=min((f.kickoff_at for f in every), default=None), lacks=lacks,
+                   near=next(iter(_nearest(conn, [r for r in rows if not _gave(r)], limit=1)), None))
 
 
 # ── the message ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -278,9 +285,9 @@ def matches(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> Matche
 def _line(rank: int, p: Pick) -> tuple[str, str]:
     """A pick to be played, and what goes in bold of it."""
     head = f"{rank}. {p.match}"
-    price = f", a {words.number(p.odds)}" + (f" en {p.bookmaker}" if p.bookmaker else "")
-    return (f"{head}, {words.clock(p.kickoff_at)}\n{p.says}{price}\n"
-            f"Probabilidad {round(p.page * 100)} %. La cuota pide {round(100 / float(p.odds))} %."), head
+    price = "" if p.odds is None else f", a {words.number(p.odds)}" + (f" en {p.bookmaker}" if p.bookmaker else "")
+    asks = "" if p.odds is None else f" La cuota pide {round(100 / float(p.odds))} %."
+    return f"{head}, {words.clock(p.kickoff_at)}\n{p.says}{price}\nProbabilidad {round(p.page * 100)} %.{asks}", head
 
 
 def _ended(p: Pick) -> str:
@@ -319,7 +326,7 @@ def message(day: date, found: Picks, seen: Matches) -> service.Draft:
 
 def told(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> service.Draft | None:
     """The message of a day as it is now; None when the day has no pick, neither standing nor played."""
-    found = picks(conn, day)
+    found = picks(conn, day, at=at)
     return message(day, found, matches(conn, day, at=at)) if found.given else None
 
 

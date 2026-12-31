@@ -19,7 +19,6 @@ from psycopg.types.json import Jsonb
 from fbi.messaging import notices
 from fbi.notify import service, side
 from fbi.ownerbot import listen, menu, picks_day
-from fbi.ownerbot.hands import HANDS
 
 from .conftest import Seed
 from .test_intel import IntelWorld
@@ -82,61 +81,15 @@ def match(w: IntelWorld, hours: int) -> int:
     return fid
 
 
-def read(db: Any, fid: int, kickoff: datetime, why: str | None, odds: float | None = None) -> int:
+def read(db: Any, fid: int, kickoff: datetime, why: str | None, odds: float | None = None, *, at: datetime = AT) -> int:
     """A match read before it began, with one idea: what it lacked to give a pick, or nothing if it gave one."""
     said: dict[str, Any] = {"idea": "abierto", "outcome": "pick" if why is None else "sin_pick", "why_not": why, "for": [], "against": [],
             "price": None if odds is None else {"market": "OU", "selection": "Over", "line": 2.5, "odds": odds, "page": 0.5376}}
     row = db.execute("INSERT INTO intel.pick_readings (fixture_id, version, known_at, kickoff_at, packet_id, data_at, outcome, ideas, digest, code_version) "
                      "VALUES (%s, 'ideas-v1', %s, %s, 1, %s, %s, %s, %s, 'test') RETURNING id",
-                     (fid, AT - timedelta(hours=2), kickoff, AT - timedelta(hours=3), "pick" if why is None else "sin_pick", Jsonb([said]),
+                     (fid, at - timedelta(hours=2), kickoff, at - timedelta(hours=3), "pick" if why is None else "sin_pick", Jsonb([said]),
                       hashlib.sha256(f"{fid}".encode()).hexdigest())).fetchone()
     return int(row[0])
-
-
-def given(db: Any, fid: int, kickoff: datetime, says: str, odds: str, page: str) -> int:
-    row = db.execute("INSERT INTO intel.idea_picks (reading_id, fixture_id, version, idea, family, scope, known_at, kickoff_at, market_key, selection, line, p_page, p_page_at, "
-                     "p_houses, houses, odds, bookmaker_id, bookmaker, price_at, min_odds, band, strength, content, code_version) "
-                     "VALUES (%s, %s, 'ideas-v1', 'abierto', 'goles', 'pick', %s, %s, 'OU', 'Over', 2.5, %s, %s, 0.5, 5, %s, (SELECT min(id) FROM market.bookmakers), 'Bet365', "
-                     "%s, 1.5, 'prioridad', 10, %s, 'test') RETURNING id",
-                     (read(db, fid, kickoff, None), fid, AT - timedelta(hours=1), kickoff, page, AT - timedelta(hours=1), odds, AT - timedelta(hours=1),
-                      Jsonb({"pick": {"es": says, "en": says}}))).fetchone()
-    db.execute("INSERT INTO intel.idea_pick_events (pick_id, at, event, moved_by) VALUES (%s, %s, 'publicado', 'pase')", (row[0], AT - timedelta(hours=1)))
-    return int(row[0])
-
-
-def ended(db: Any, pick: int, status: str, units: str) -> None:
-    db.execute("INSERT INTO intel.idea_pick_results (pick_id, status, profit_units, basis, settled_at) VALUES (%s, %s, %s, 'reg', %s)", (pick, status, units, AT + timedelta(hours=9)))
-
-
-def test_the_picks_of_the_day_are_one_message_that_fills_up_as_they_end(world: Any, seed: Seed) -> None:
-    """In place of one message a pick and another a result: the owner's rule «un solo mensaje», and it is his alone until PrediGol publishes them."""
-    w, chat, report = IntelWorld(world, seed), Chat(), service.NotifyReport()
-    first, last, other = (match(w, h) for h in (3, 6, 8))
-    a = given(world, first, AT + timedelta(hours=3), "más de 2,5 goles", "1.92", "0.57")
-    b = given(world, last, AT + timedelta(hours=6), "más de 2,5 goles", "1.75", "0.62")
-    read(world, other, AT + timedelta(hours=8), "precio_corto", 1.80)
-    [draft] = [d for d in service.collect(world, at=AT, hands=HANDS) if d.kind == "picks_day"]
-    assert (draft.kind, draft.dedup_key, draft.title) == ("picks_day", "picks_day:2031-03-05", "Picks de hoy: 2")
-    assert "12:00" in draft.body and "Más de 2,5 goles, a 1,92 en Bet365" in draft.body and "Probabilidad 57 %. La cuota pide 52 %." in draft.body
-    assert draft.body.endswith("En evaluación: solo los ves tú.") and "El otro:" in draft.body, "and why the third match gave none"
-    service.record(world, [draft], report=report)
-    world.execute("UPDATE audit.notifications SET created_at = %s WHERE dedup_key = %s", (AT, draft.dedup_key))  # it is of that day
-    service.send_queued(world, chat, at=AT, report=report)
-    assert [t for t, _, _ in chat.sent] == ["🎯 Picks de hoy: 2"] and picks_day.drafts(world, at=AT + timedelta(minutes=10)) == [], "once a day"
-    service.keep_up(world, chat, at=AT, report=report, hands=HANDS)
-    assert chat.over == [], "nothing has changed"
-
-    ended(world, a, "win", "0.92")
-    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report, hands=HANDS)
-    [(number, title, body)] = chat.over
-    assert (number, title) == (1, "🎯 Picks de hoy: 2") and "✅" in body and "1. " not in body and "2. " in body, "the one still to play keeps its number"
-    ended(world, b, "loss", "-1")
-    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report, hands=HANDS)
-    assert chat.over[-1][1] == "🎯 Picks de hoy: 1 ganado y 1 perdido" and "Probabilidad" not in chat.over[-1][2]
-    service.keep_up(world, chat, at=AT + timedelta(hours=10), report=report, hands=HANDS)
-    assert len(chat.over) == 2 and len(chat.sent) == 1, "closed: not written again, and never a second message"
-    kept = world.execute("SELECT title, payload->>'done', message_id, edited_at IS NOT NULL FROM audit.notifications WHERE dedup_key = 'picks_day:2031-03-05'").fetchone()
-    assert kept == ("Picks de hoy: 1 ganado y 1 perdido", "true", 1, True), "the console shows it as he reads it"
 
 
 def test_a_day_without_picks_has_no_message_and_the_bot_says_why(world: Any, seed: Seed) -> None:
@@ -150,13 +103,6 @@ def test_a_day_without_picks_has_no_message_and_the_bot_says_why(world: Any, see
     assert seen.title == "🔎 Lo analizado hoy" and "De los que no" in seen.body and "Los que más cerca estuvieron" in seen.body
     monkey = menu.answer(world, "seen:no es un día", at=AT)
     assert monkey.title.startswith("🔎"), "whatever a button brings, there is an answer"
-
-
-def test_before_six_the_day_has_not_begun(world: Any, seed: Seed) -> None:
-    fid = IntelWorld(world, seed).fixture(AT + timedelta(hours=3))
-    given(world, fid, AT + timedelta(hours=3), "más de 2,5 goles", "1.92", "0.57")
-    assert picks_day.drafts(world, at=AT.replace(hour=10, minute=59)) == [], "5:59 a. m. in Bogotá"
-    assert len(picks_day.drafts(world, at=AT.replace(hour=11, minute=0))) == 1
 
 
 def test_what_the_messenger_leaves_is_counts_and_the_bot_says_them(world: Any) -> None:

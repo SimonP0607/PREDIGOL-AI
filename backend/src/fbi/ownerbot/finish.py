@@ -63,7 +63,7 @@ def picks_lines(found: picks_day.Picks, seen: picks_day.Matches) -> list[str]:
 
 
 def _picks(conn: psycopg.Connection[Any], day: date, at: datetime) -> list[str]:
-    return picks_lines(picks_day.picks(conn, day), picks_day.matches(conn, day, at=at))
+    return picks_lines(picks_day.picks(conn, day, at=at), picks_day.matches(conn, day, at=at))
 
 
 def _matches(conn: psycopg.Connection[Any], day: date, at: datetime) -> list[str]:
@@ -135,12 +135,13 @@ def week_picks(days: Sequence[picks_day.Picks]) -> list[str]:
 
 def _unit(p: picks_day.Pick) -> Decimal:
     """What a unit on a pick gave: the price less the unit, half of it when half came back, nothing for one returned."""
-    gain = {"WIN": p.odds - 1, "HALF_WIN": (p.odds - 1) / 2, "HALF_LOSS": Decimal("-0.5"), "LOSS": Decimal(-1)}
+    won = (p.odds or Decimal(1)) - 1
+    gain = {"WIN": won, "HALF_WIN": won / 2, "HALF_LOSS": Decimal("-0.5"), "LOSS": Decimal(-1)}
     return Decimal(gain.get(str(p.ended), 0))
 
 
-def picks_of(conn: psycopg.Connection[Any], first: date, last: date) -> list[str]:
-    return week_picks([picks_day.picks(conn, first + timedelta(days=i)) for i in range((last - first).days + 1)])
+def picks_of(conn: psycopg.Connection[Any], first: date, last: date, at: datetime) -> list[str]:
+    return week_picks([picks_day.picks(conn, first + timedelta(days=i), at=at) for i in range((last - first).days + 1)])
 
 
 def parlay_lines(parlays: Sequence[owner_parlays.Parlay], first: date, last: date) -> list[str]:
@@ -192,6 +193,6 @@ def system_of(conn: psycopg.Connection[Any], first: date, at: datetime) -> list[
 def week(conn: psycopg.Connection[Any], payload: Mapping[str, Any], at: datetime) -> tuple[str, dict[str, Any]]:
     """The whole text, with the worker's half added, and what the message carries."""
     first, last = (date.fromisoformat(x) for x in payload["week"])
-    whole = {"readers": payload["parts"].get("readers", ()), "picks": _read(conn, "week_picks", lambda: picks_of(conn, first, last)),
+    whole = {"readers": payload["parts"].get("readers", ()), "picks": _read(conn, "week_picks", lambda: picks_of(conn, first, last, at)),
              "parlays": _read(conn, "week_parlays", lambda: parlays_of(conn, first, last, at)), "system": _read(conn, "week_system", lambda: system_of(conn, first, at))}
     return the_week.compose(first, last, whole), {**payload, "buttons": week_buttons(), "bold": list(the_week.HEADINGS.values())}

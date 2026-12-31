@@ -41,6 +41,7 @@ def test_the_message_tells_the_picks_of_picks_with_their_words_their_price_and_t
     for t, p in zip(told.standing, shown, strict=True):
         mine = sheet[t.pick_id]
         assert (t.odds, t.pct) == (round(float(p.best_odds), 3), int(fx.half_up(float(p.p_model) * 100)))
+        assert t.bookmaker == mine.selection.bookmaker, "whose price it is, as its card says"
         assert t.selection == (mine.selection.label.es, mine.selection.label.en) and (t.home, t.away) == (mine.match.home.name, mine.match.away.name)
         assert (t.fixture_id, t.kickoff_at, t.state, t.front, t.apart, t.result) == (picks.fid, KO, "a_la_espera", True, False, None)
         assert t.note == next((s.es, s.en) for s in mine.text if s.role == "depends")
