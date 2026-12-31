@@ -111,16 +111,29 @@ export function firstOf(
   };
 }
 
-/** The matches that are not over, by the hour, and the ones that are: the last to end first. */
+const LEFT: ReadonlySet<MatchItem["group"]> = new Set(["scheduled", "live"]);
+
+/** The matches still to be played or being played, by the hour, and the rest - one whose result nobody has said yet too -: the last first. */
 export function halves(all: readonly DayForecast[]): { left: DayForecast[]; over: DayForecast[] } {
   return {
-    left: all.filter((f) => f.item.group !== "finished"),
-    over: all.filter((f) => f.item.group === "finished").reverse(),
+    left: all.filter((f) => LEFT.has(f.item.group)),
+    over: all.filter((f) => !LEFT.has(f.item.group)).reverse(),
   };
 }
 
-/** What they came to: of the ones with their result, in how many the likeliest outcome was the one. */
-export function dayHits(all: readonly DayForecast[]): { hits: number; count: number } {
+/**
+ * What they came to: of the ones with their result, in how many the likeliest outcome was the one, and in how many it was to be expected. What
+ * is said at 52 % fails almost as often as it comes true: 25 of 50 says nothing without the 26 it had to be.
+ */
+export function dayHits(all: readonly DayForecast[]): {
+  hits: number;
+  count: number;
+  expected: number;
+} {
   const over = all.filter((f) => f.hit !== null);
-  return { hits: over.filter((f) => f.hit).length, count: over.length };
+  return {
+    hits: over.filter((f) => f.hit).length,
+    count: over.length,
+    expected: Math.round(over.reduce((sum, f) => sum + f.value, 0)),
+  };
 }

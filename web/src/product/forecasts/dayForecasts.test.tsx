@@ -81,6 +81,11 @@ describe("a match", () => {
     const wrong = await draw([item(1, "60/25/15", { group: "finished", score: [0, 0] })]);
     expect(wrong).toContain('data-hit="false"');
     expect(text(wrong)).toContain("falló");
+    // it began, and nobody has said how it ended
+    const stuck = text(await draw([item(1, "60/25/15", { group: "awaiting" })]));
+    expect(stuck).toContain("Pendiente de resultado");
+    expect(stuck).not.toContain("de 100");
+    expect(stuck).not.toContain("Por jugar");
   });
 
   test("the match of a pick carries its mark", async () => {
@@ -129,7 +134,8 @@ describe("a day", () => {
     }));
     const html = await draw([...over, ...many(20)]);
     expect(html).not.toContain('data-testid="forecast-hit"');
-    expect(text(html)).toContain("Lo más probable acertó en 10 de 10.");
+    // five said at 60 % and five at 36 %: of ten, five were to be expected
+    expect(text(html)).toContain("Lo más probable acertó en 10 de 10; esperábamos 5.");
     // two matches say nothing of how a day goes
     expect(text(await draw([...over.slice(0, 2), ...many(20)]))).not.toContain("acertó en");
   });

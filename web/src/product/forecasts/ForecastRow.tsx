@@ -91,9 +91,11 @@ export function ForecastRow({ forecast, league }: { forecast: DayForecast; leagu
       ? t(hit ? "picks.forecasts.hit" : "picks.forecasts.missed")
       : item.group === "live"
         ? t("picks.forecasts.before")
-        : happens === null
-          ? null
-          : t("picks.forecasts.happens", { n: happens });
+        : item.group !== "scheduled"
+          ? t("common.status.awaiting")
+          : happens === null
+            ? null
+            : t("picks.forecasts.happens", { n: happens });
   return (
     <Link
       to="/matches/$fixtureId"
