@@ -213,9 +213,8 @@ export function taskLine(
   t: Pick<AgentTaskView, "task" | "prompt_version" | "model" | "tier" | "effort">,
 ): string {
   const effort = t.effort ? translateOr(`ai.agentRuns.effort.${t.effort}`, t.effort) : null;
-  return [taskName(t.task), t.prompt_version, t.model ?? t.tier, effort]
-    .filter((x) => x)
-    .join(" · ");
+  const tier = t.tier ? translateOr(`ai.agentRuns.tier.${t.tier}`, t.tier) : null;
+  return [taskName(t.task), t.prompt_version, t.model ?? tier, effort].filter((x) => x).join(" · ");
 }
 
 /**

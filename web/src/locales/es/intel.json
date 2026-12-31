@@ -598,7 +598,19 @@
       "unclassified": "Mercados nuevos sin clasificar",
       "unclassifiedHelp": "Todavía no conocemos estos tipos de apuesta. No se pierde nada: sus cuotas siguen guardadas.",
       "runs": "Últimas ejecuciones del trabajo",
-      "rows": "Cuotas escritas"
+      "rows": "Cuotas escritas",
+      "schemaName": {
+        "ou": "Más o menos",
+        "ou_half": "Más o menos, solo líneas y media",
+        "ah": "Hándicap",
+        "hda": "Local, empate o visitante",
+        "ha": "Local o visitante",
+        "dc": "Doble oportunidad",
+        "oe": "Par o impar",
+        "yn": "Sí o no",
+        "text": "Por su nombre",
+        "legacy": "Como siempre"
+      }
     },
     "matrix": {
       "title": "Qué mercados podríamos cubrir",

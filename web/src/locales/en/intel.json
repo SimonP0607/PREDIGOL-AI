@@ -598,7 +598,19 @@
       "unclassified": "New unclassified markets",
       "unclassifiedHelp": "We do not know these bet types yet. Nothing is lost: their odds are still kept.",
       "runs": "Latest job runs",
-      "rows": "Prices written"
+      "rows": "Prices written",
+      "schemaName": {
+        "ou": "Over or under",
+        "ou_half": "Over or under, half lines only",
+        "ah": "Handicap",
+        "hda": "Home, draw or away",
+        "ha": "Home or away",
+        "dc": "Double chance",
+        "oe": "Odd or even",
+        "yn": "Yes or no",
+        "text": "By its name",
+        "legacy": "As always"
+      }
     },
     "matrix": {
       "title": "Market matrix by family",

@@ -462,7 +462,7 @@
       "armLabel": "Grupo",
       "hit": "Acierto",
       "logloss": "Error del pronóstico, modelo / mercado",
-      "drawdown": "Drawdown",
+      "drawdown": "Mayor caída",
       "arm": {
         "model": "Modelo solo",
         "model_ai": "Modelo + IA",
@@ -2226,6 +2226,11 @@
       "latency": "Latencia",
       "rule": "Regla",
       "ruleHint": "La regla que mandó la tarea al modelo de alta calidad (E1 a E7)"
+    },
+    "tier": {
+      "bulk": "modelo de todos los días",
+      "analysis": "modelo de análisis",
+      "final": "modelo de la decisión final"
     },
     "effort": {
       "low": "esfuerzo bajo",

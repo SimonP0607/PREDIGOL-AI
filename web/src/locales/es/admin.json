@@ -1254,7 +1254,7 @@
     "title": "Evaluación de los modelos (privado)",
     "notice": "No es una prueba de ventaja y no cambia picks, modelos ni probabilidades. «Insuficiente»: no hay muestra propia.",
     "empty": "Aún no hay informe semanal: se calcula los lunes con el interruptor encendido.",
-    "week": "Semana {from} a {to}",
+    "week": "Semana del {from} al {to}",
     "cumulative": "Desde {from}",
     "matches": "{n} partidos con pronóstico; {common} con todas las fuentes",
     "source": "Fuente",

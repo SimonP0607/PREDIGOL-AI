@@ -20,6 +20,7 @@ import type {
 } from "@/lib/api/v1/types_evaluation_board";
 import { t } from "@/lib/i18n";
 import { localFixed } from "@/lib/i18n/format";
+import { formatDay } from "@/lib/time";
 
 function marketLabel(market: string): string {
   return t(`admin.evaluationBoard.markets.${market}`);
@@ -159,6 +160,9 @@ function Competitions({ s }: { s: EvalSegmentsSummary }) {
   );
 }
 
+/** "9 nov" for a day key ("2026-11-09"): a day of the board is a date, never an hour of a zone. */
+const shortDay = (key: string) => formatDay(`${key}T12:00:00Z`, "UTC");
+
 /** The board, given its answer (pure: what the tests render). */
 export function EvaluationBoardView({ board }: { board: EvaluationBoard }) {
   const w = board.weekly;
@@ -172,11 +176,16 @@ export function EvaluationBoardView({ board }: { board: EvaluationBoard }) {
                 <h3 className="text-sm font-semibold">{marketLabel(m.market)}</h3>
                 <WindowTable
                   w={m.week}
-                  title={t("admin.evaluationBoard.week", { from: m.week.from, to: m.week.to })}
+                  title={t("admin.evaluationBoard.week", {
+                    from: shortDay(m.week.from),
+                    to: shortDay(m.week.to),
+                  })}
                 />
                 <WindowTable
                   w={m.cumulative}
-                  title={t("admin.evaluationBoard.cumulative", { from: m.cumulative.from })}
+                  title={t("admin.evaluationBoard.cumulative", {
+                    from: shortDay(m.cumulative.from),
+                  })}
                 />
               </div>
             ))}

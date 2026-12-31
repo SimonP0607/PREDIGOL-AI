@@ -325,7 +325,7 @@ describe("the registry", () => {
   });
 
   test("the task of an agent is one line: its name, its prompt, what it runs on and its effort", () => {
-    expect(html()).toContain("Revisión · review-v2 · analysis · esfuerzo bajo");
+    expect(html()).toContain("Revisión · review-v2 · modelo de análisis · esfuerzo bajo");
   });
 
   test("the plan of each agent: the baseline, when it retires and what follows, the phase that builds it, what it replaces, the gate that wakes it", () => {

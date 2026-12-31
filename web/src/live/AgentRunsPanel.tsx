@@ -14,7 +14,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { AgentRunItem, AgentRuns } from "@/lib/api/v1/types_ai_shadow";
 import { Block, Choice, DayInput, Framed, Note, Stat, StatGrid, Toolbar } from "./AiBits";
-import { agentName, AI_TZ, bogotaTime, callStatus, taskName, usd } from "./aiModel";
+import { agentName, AI_TZ, bogotaTime, callStatus, dayLabel, taskName, usd } from "./aiModel";
 import { durationMs } from "./format";
 import { ShadowOffNotice } from "./ShadowBits";
 import {
@@ -85,7 +85,10 @@ function RunRow({ r }: { r: AgentRunItem }) {
 function OpusCard({ o }: { o: AgentRuns["opus"] }) {
   const level = opusLevel(o);
   return (
-    <Block title={t("ai.agentRuns.opus.title", { day: o.day })} hint={t("ai.agentRuns.opus.hint")}>
+    <Block
+      title={t("ai.agentRuns.opus.title", { day: dayLabel(o.day) })}
+      hint={t("ai.agentRuns.opus.hint")}
+    >
       <StatGrid testId="agent-runs-opus">
         <Stat
           label={t("ai.agentRuns.opus.calls")}

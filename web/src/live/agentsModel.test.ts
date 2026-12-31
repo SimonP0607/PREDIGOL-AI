@@ -419,7 +419,7 @@ describe("a task and a promotion on one line", () => {
   });
 
   test("a task says its name, its prompt, what it runs on and its effort", () => {
-    expect(taskLine(task())).toBe("Revisión · review-v2 · analysis · esfuerzo bajo");
+    expect(taskLine(task())).toBe("Revisión · review-v2 · modelo de análisis · esfuerzo bajo");
   });
 
   test("a task that pins a model shows the model and not the tier of the old route", () => {

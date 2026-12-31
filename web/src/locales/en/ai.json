@@ -2231,6 +2231,11 @@
       "low": "low effort",
       "medium": "medium effort",
       "high": "high effort"
+    },
+    "tier": {
+      "bulk": "everyday model",
+      "analysis": "analysis model",
+      "final": "final decision model"
     }
   },
   "shadowFile": {
