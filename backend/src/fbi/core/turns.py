@@ -1,4 +1,4 @@
-"""Taking turns inside one process (BE-160, BE-163).
+"""Taking turns inside one process (BE-160, BE-163, BE-164).
 
 Python runs one thread at a time, and the worker and the API have many: a job that computes for minutes beside the live, which sends hundreds of short
 orders to the database; the keeper of the console's heavy answers beside a reader who opens a match. Three things make the others wait:
@@ -13,12 +13,18 @@ orders to the database; the keeper of the console's heavy answers beside a reade
 
 Measured on the server on 31 Dec 2026, reading the 322,000 matches of the history and their shots, as the picks do: nine stops of more than a tenth of a
 second, the longest of 0.86, became one of 0.17, and the reading itself went from 10.5 seconds to 7.3.
+
+And one job goes before the others: the one that reads the matches in play. Storing 123 of them sends 2,700 orders, it waits for a turn in each, and with
+several jobs computing at once the turn comes round to it after all of them. While it works (``shortest_turns``) the turn is ten times shorter still.
 """
 
 from __future__ import annotations
 
 import gc
 import sys
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Final
 
 import psycopg
@@ -26,6 +32,8 @@ from psycopg.rows import Row
 
 TURN_SECONDS: Final = 0.001
 """How long a thread that computes keeps the interpreter while another one waits for it."""
+SHORTEST_TURN_SECONDS: Final = 0.0001
+"""The same inside ``shortest_turns``. Not for ever: with four jobs computing, turns this short all day would cost each of them a third of its pace."""
 ROWS_A_TURN: Final = 500
 """Rows turned into Python's in one go: two or three thousandths of a second."""
 SWEEP_EVERY: Final = 10_000
@@ -37,6 +45,27 @@ def take_short_turns() -> None:
     """For this whole process, from here on."""
     sys.setswitchinterval(TURN_SECONDS)
     gc.set_threshold(SWEEP_EVERY, 10, 10)
+
+
+_lock: Final = threading.Lock()
+_turn_before: list[float] = []
+"""One entry for each ``shortest_turns`` that is running. The first is the turn there was, and it is the last one out."""
+
+
+@contextmanager
+def shortest_turns() -> Iterator[None]:
+    """While the block runs, a thread that waits has the interpreter in a tenth of ``TURN_SECONDS``. The turn is the whole process's, so when two blocks
+    overlap it goes back to what it was with the last one that ends."""
+    with _lock:
+        _turn_before.append(sys.getswitchinterval())
+        sys.setswitchinterval(SHORTEST_TURN_SECONDS)
+    try:
+        yield
+    finally:
+        with _lock:
+            before = _turn_before.pop()
+            if not _turn_before:
+                sys.setswitchinterval(before)
 
 
 class InTurns(psycopg.Cursor[Row]):

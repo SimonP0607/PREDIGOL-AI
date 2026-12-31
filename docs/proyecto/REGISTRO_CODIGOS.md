@@ -1527,6 +1527,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`. Cad
 | BE-161 | El directo no decide otra vez si el campo es neutral (sigue a BE-153 y BE-160). El 30-dic-2026, con los turnos cortos ya en producción, uno de los 2,6 segundos de cada lectura se iba en eso: con un solo partido de copa o continental en la tanda, contaba los estadios de los 237.000 partidos de liga jugados. Se decide días antes, al cargar el calendario, y se revisa con el resultado final: de las decisiones escritas en doce días, solo dos son de un partido en juego. Ahora el directo decide únicamente la del partido que no la tenga | en curso | este PR | BE-160 |
 | BE-162 | «Partidos» se abre con la lista del día ya hecha (lo pidió UX el 31-dic-2026). La API la guarda 15 segundos y la da hasta cinco minutos después mientras hace otra (UX-609), pero con pocos lectores casi nunca había una a mano: tardaba 0,3 segundos de mediana, uno en una de cada diez visitas, y 30 para quien entró a las 10:39 UTC de ese día, mientras un despliegue arrancaba la API. Ahora la prepara la propia API cada cuatro minutos, con el día de Colombia y la misma pregunta que hace la página (`fbi/api/warm.py`). Una hora escrita con otra zona encuentra la misma respuesta | en curso | este PR | UX-609, BE-150 |
 | BE-163 | Un trabajo que lee mucho ya no para el directo ni la página (sigue a BE-160). El 31-dic-2026, con 8 partidos en juego, una lectura tardó 9 segundos con el worker entero parado: convertir de golpe las 322.000 filas de la historia que leen los picks, y el repaso de memoria de Python que saltaba detrás, son dos cosas que no se pueden interrumpir. Ahora las filas van de 500 en 500 (`InTurns`, el cursor de todas las conexiones del worker y de la API) y el repaso es menos frecuente. Medido en el servidor con esa misma lectura: de nueve paradas de más de una décima, la peor de 0,86 segundos, a una de 0,17; la lectura baja de 10,5 a 7,3 segundos. En la API, `/health` tardaba hasta 7,9 segundos mientras preparaba la consola | en curso | este PR | BE-160, BE-162 |
+| BE-164 | Mientras se leen los partidos en juego, el directo pasa antes que los demás trabajos del worker (sigue a BE-160 y BE-163). Guardar 123 partidos, los que coinciden el 2 de enero, son 2.700 órdenes a la base, y en cada una espera su turno: el 31-dic-2026, con cinco trabajos a la vez, seis partidos tardaron 1,9 segundos, y a ese paso 123 no caben en los 20 que hay entre dos miradas a la lista. Mientras dura la lectura, y solo entonces, los demás ceden a la décima de milésima (`shortest_turns`). En la nube, con 123 partidos: de 8,9 segundos a 2,6 con un trabajo al lado y de 41 a 11 con cuatro, que en el mismo rato hacen lo mismo que antes | en curso | este PR | BE-160, BE-163 |
 
 ## Otras áreas
 
@@ -1589,7 +1590,7 @@ SEG-050
 
 UX-622
 
-BE-164
+BE-165
 
 FE-015
 

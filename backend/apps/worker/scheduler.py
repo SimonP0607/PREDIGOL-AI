@@ -249,7 +249,7 @@ from fbi.core.config import settings
 from fbi.core.deadline import run_in_own_loop, run_with_deadline
 from fbi.core.logging import configure as configure_logging
 from fbi.core.logging import new_run_id
-from fbi.core.turns import InTurns, take_short_turns
+from fbi.core.turns import InTurns, shortest_turns, take_short_turns
 from fbi.core.version import code_version
 from fbi.odds.horizons import DEFAULT_HORIZON_DAYS
 from fbi.odds.live_cadence import (
@@ -602,7 +602,7 @@ async def _live_tick() -> None:
 
 async def _live_match_tick() -> None:
     """Follow tracked matches in play. Spends nothing when none is. With FBI_LIVE_SCORE it wakes three times a minute, and between two whole
-    passes only reads the matches where something moved."""
+    passes only reads the matches where something moved. It goes before the other jobs for as long as it lasts (BE-164)."""
     from scripts.capture_odds import _client
 
     from fbi.ingestion import live_score
@@ -616,7 +616,7 @@ async def _live_match_tick() -> None:
     from fbi.providers.quota import read_usage
 
     cfg = settings.api_football
-    with _connect() as conn:
+    with shortest_turns(), _connect() as conn:
         moment = now()
         matches = fixtures_to_follow(conn, at=moment)
         whole = not LIVE_SCORE or live_score.MEMORY.whole_due(moment, every=timedelta(seconds=LIVE_MATCH_SECONDS))
