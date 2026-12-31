@@ -105,6 +105,11 @@ El 30 de diciembre, a una hora de empezar, la ida de la Gran Final de Costa Rica
 - **Qué cambia.** El nombre que el reglamento da a una eliminatoria cuenta como nombre, igual que el de un equipo: no se lee como otra ronda, ni como un número, ni como la tabla. Una prueba recorre todas las eliminatorias de todos los reglamentos y falla si la primera frase de alguna no pasa: encontró 31 que no pasaban en algún idioma (la A-League, la Copa de Israel, la Supercopa Emiratos-Catar, la Sudamericana, la Copa Colombia, la Copa de Brasil, la Libertadores…). Ninguna tenía partido estos días.
 - **La revisión de cada media hora pregunta una cosa más:** ¿este partido tiene sus datos y no tiene crónica a la vista? Si dura, le llega el aviso por Telegram, como cualquier otra diferencia.
 
+### 10. Dos frases que no seguían a lo demás (IA-660)
+
+- **«Qué puede esperarse», con la alineación ya puesta.** El párrafo cerraba «las alineaciones y lo que ocurra en el campo pueden cambiarlas» también cuando la alineación oficial ya había salido y la crónica se había vuelto a escribir con ella. Ahora, con las dos convocatorias puestas, cierra con la misma frase sin las alineaciones: «Son probabilidades, no un resultado anunciado: lo que ocurra en el campo puede cambiarlas». No dice que la cifra cuente la alineación, porque no la cuenta.
+- **El título de los primeros picks.** Cinco de los doce picks del primer día guardaron «Al-Hilal Saudi FC es superior» encima de un texto que abre «La lectura del partido favorece a Al-Hilal Saudi FC». Lo guardado no se toca; al enseñarlos, el título dice lo que abre su texto.
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.

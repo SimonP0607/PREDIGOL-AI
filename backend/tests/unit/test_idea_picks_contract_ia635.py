@@ -216,6 +216,20 @@ def test_a_pick_is_headed_as_its_own_text_names_its_idea() -> None:
     assert [p.idea.label.es for p in made.picks.items] == ["Puerto Azul es superior", "partido con goles"]
 
 
+def test_a_pick_kept_with_another_name_is_headed_as_its_text_opens() -> None:
+    """IA-660: five of the first twelve picks (30 Dec 2026, before IA-649) kept «… es superior» beside a text that opens «La lectura del partido favorece a …»."""
+    assert any(es.startswith(service.FAVOURED) for es, _en in answers._LEAD["superior"]), "the opening the service looks for is one the text has"
+    row = {"idea": "superior:away", "home_name": "Al-Nassr", "away_name": "Al-Hilal Saudi FC"}
+    kept = {"idea": {"name": "superior:away", "es": "Al-Hilal Saudi FC es superior", "en": "Al-Hilal Saudi FC are the better side"},
+            "text": [{"role": "idea", "es": "La lectura del partido favorece a Al-Hilal Saudi FC: crea ocasiones para 2,61 goles por partido.", "en": "…"}]}
+    headed = service.headed(kept, row)
+    assert (headed["es"], headed["en"], headed["name"]) == ("el partido favorece a Al-Hilal Saudi FC", "the match favours Al-Hilal Saudi FC", "superior:away")
+    as_it_says = {**kept, "text": [{"role": "idea", "es": "Vemos a Al-Hilal Saudi FC superior: ganó 7 de 9.", "en": "…"}]}
+    assert service.headed(as_it_says, row) == kept["idea"], "a text that calls it the better side keeps its name"
+    goals = {"idea": {"es": "partido con goles", "en": "a match with goals"}, "text": [{"role": "idea", "es": "La lectura apunta a un partido con goles: …", "en": "…"}]}
+    assert service.headed(goals, {"idea": "abierto", "home_name": "A", "away_name": "B"}) == goals["idea"]
+
+
 @pytest.mark.parametrize(("args", "es"), [
     (("publicado", "pase", None, 1.86, 1.82, False), "Publicado, a la espera de la alineación oficial."),
     (("confirmado", "alineacion", None, 1.80, 1.82, True), "Confirmado con la alineación oficial."),
