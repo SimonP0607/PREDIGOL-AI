@@ -324,7 +324,7 @@ const es: Words = {
       "La mejor cuota de cada partido",
       "Las noticias de tus equipos",
       "La polla y el reto del día",
-      "Avisos en el teléfono y en Telegram",
+      "Avisos en el teléfono y ayuda en Telegram",
     ],
     stub: [
       ["Tribuna", "La que quieras"],
@@ -581,7 +581,7 @@ const en: Words = {
       "The best odds of every match",
       "The news of your teams",
       "The score pool and the daily challenge",
-      "Notices on your phone and on Telegram",
+      "Notices on your phone and help on Telegram",
     ],
     stub: [
       ["Stand", "Any you like"],
