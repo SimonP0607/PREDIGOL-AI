@@ -580,7 +580,6 @@ export function MatchesPage() {
       {/* Lámina P01 (390 y escritorio): «Filtros» beside the title at every width - the search, the country, the category
           and the competition in its sheet (P02) - and the bar below keeps the days and the states. */}
       <PageTitle
-        quiet
         guide="matches"
         title={t("nav.matches")}
         subtitle={
