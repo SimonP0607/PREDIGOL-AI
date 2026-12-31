@@ -329,7 +329,7 @@ def test_turning_on_the_topics_changes_its_number_and_taking_the_bot_out_is_told
 def test_who_has_a_membership_goes_in_and_who_has_not_is_told_what_is_missing(ready: FakeGroup, database: str) -> None:  # noqa: F811
     told(asks(NOBODY))
     [hello] = ready.said(NOBODY)
-    assert hello["text"].startswith("¡Hola, Andrés! Pediste entrar al grupo de PrediGol.") and keys(hello) == {"Conectar mi cuenta": "/profile#notifications"}
+    assert hello["text"].startswith("¡Hola, Andrés! Pediste entrar al grupo de PrediGol.") and keys(hello) == {"Conectar mi cuenta": "/help#telegram"}
     assert ready.did("approveChatJoinRequest") == [] and state(database, NOBODY) == "asked"
     told(asks(LAURA))
     ready.said(LAURA)
