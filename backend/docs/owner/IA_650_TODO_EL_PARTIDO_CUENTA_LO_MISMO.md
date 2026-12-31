@@ -110,6 +110,15 @@ El 30 de diciembre, a una hora de empezar, la ida de la Gran Final de Costa Rica
 - **«Qué puede esperarse», con la alineación ya puesta.** El párrafo cerraba «las alineaciones y lo que ocurra en el campo pueden cambiarlas» también cuando la alineación oficial ya había salido y la crónica se había vuelto a escribir con ella. Ahora, con las dos convocatorias puestas, cierra con la misma frase sin las alineaciones: «Son probabilidades, no un resultado anunciado: lo que ocurra en el campo puede cambiarlas». No dice que la cifra cuente la alineación, porque no la cuenta.
 - **El título de los primeros picks.** Cinco de los doce picks del primer día guardaron «Al-Hilal Saudi FC es superior» encima de un texto que abre «La lectura del partido favorece a Al-Hilal Saudi FC». Lo guardado no se toca; al enseñarlos, el título dice lo que abre su texto.
 
+### 11. El mensaje del día dice los picks como los dice la página (IA-661)
+
+UX va a poner «Picks de hoy» en su mensaje de las 7:00. Para que el mensaje y la página de Picks no puedan decir cosas distintas, el mensaje no lee las tablas: recibe los picks ya dichos como los dice la página.
+
+- **Qué recibe.** De los partidos del día: los picks que siguen en pie (partido, hora, la selección con las mismas palabras de la página, la cuota y la cifra de la última mirada, y si espera la alineación oficial o ya se confirmó con ella); los retirados o cambiados, con su porqué; cuántos quedaron en estudio por pagar más de 3,00; y, de los partidos que se leyeron y no dieron pick, cuántos y por qué.
+- **El porqué de un partido sin pick** es el de la idea que llegó más lejos. «Lectura clara, sin pick: la mejor cuota no llega a lo justo» dice más de ese partido que la idea por la que nada hablaba.
+- **La revisión de cada media hora compara el mensaje con Picks:** los mismos picks en pie, con la misma cuota y la misma cifra. Si no coinciden y dura, le llega el aviso.
+- **Y la vigilancia de cada día mira una cosa más.** Lo de la Gran Final de Costa Rica (punto 9) se encontró mirando el partido. Ahora lo busca sola: una fase de eliminación directa con más clubes de los que tiene —tres en una final de dos— y con algún partido de estos días le llega con las competiciones por revisar: «dos series guardadas con el mismo nombre».
+
 ## Qué no cambia
 
 - El método de los picks, sus probabilidades y sus cuotas. La revisión no toca ninguna página, no pregunta a ningún proveedor y no usa inteligencia artificial.
