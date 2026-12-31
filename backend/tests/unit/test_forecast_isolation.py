@@ -31,6 +31,8 @@ NAMES_THE_TABLE = {
     "ai/packet.py": "the packet's `forecast` block: context a review or a brief may cite, never an input of a computation",
     "ai/package.py": "the `families` block of the `mcp-v1` package (IA phase 1): the forecasts of the counts (`family-v1`), read as of the pass's moment, that the Statistics Agent may cite in shadow - context, never an input of a computation",
     "intel/leakage.py": "the nightly proof (`forecast_known`) that no packet cited a forecast from after its moment",
+    "intel/leakage_v11.py": "the nightly proof, said again (IA-663): the same rule, with a newer forecast explained when the pass that stated it had not closed at the "
+                            "packet's moment; it reads when a forecast is known and whether one is there, never its values",
     "familylevel/match_job.py": "IA-578: which matches have both line-ups in and have not been stated with them yet (read-only: the rows are written by the writer), never an input",
     "families/score.py": "the scoreboard of the family forecasts (`family-v1`) after the matches: read-only, a measure of the research, never an input",
     "familydecisions/decide.py": "the decision layer for a family (F11, shadow): reads the last `family-v1` forecast of each selection to see which the model finds valuable; "
@@ -123,9 +125,13 @@ def test_only_the_listed_files_import_the_module_that_writes_it() -> None:
         f"listed files that no longer do: {sorted(allowed - importing)}")
 
 
+PROOFS = {"intel/leakage.py", "intel/leakage_v11.py"}
+"""The nightly proofs that no packet read the future: they name the table to check what a packet says of it, and decide nothing."""
+
+
 def test_the_decision_layer_and_the_pick_engine_do_not_read_it() -> None:
     """The names, in words: whatever else changes, these never appear in a file that decides."""
-    deciding = [p for p in python_files(SRC) if rel(p).split("/")[0] in {"intel", "picks", "domain"} and rel(p) != "intel/leakage.py"]
+    deciding = [p for p in python_files(SRC) if rel(p).split("/")[0] in {"intel", "picks", "domain"} and rel(p) not in PROOFS]
     assert deciding, "the decision layer and the pick engine are where the test looks"
     for path in deciding:
         text = path.read_text(encoding="utf-8")
