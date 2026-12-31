@@ -12,6 +12,7 @@ import type {
   LineupPlayer,
   LiveQuote,
   LiveState,
+  MatchCenter,
   MatchEvent,
   TeamLineup,
 } from "@/lib/api/v1/types_center";
@@ -26,9 +27,11 @@ import {
   keyAbsences,
   lastFive,
   liveMarkets,
+  lastSeen,
   liveSnapshot,
   marketBoards,
   matchPhase,
+  phaseSeen,
   normalizeStatus,
   pitchMinHeight,
   pitchSpots,
@@ -122,6 +125,38 @@ describe("phase and live state", () => {
     expect(matchPhase({ status_group: "live", awaiting_result: true, phase: "awaiting" })).toBe(
       "awaiting",
     );
+  });
+
+  test("a match seen in play is live, though its record has not been read again since it began", () => {
+    // 30 Dec, the final of Costa Rica: 12 minutes played, «NS» on its record and only the odds following it.
+    const now = Date.parse("2026-12-31T02:13:20Z");
+    const seen = (status: string, at = "2026-12-31T02:13:12Z") =>
+      lastSeen({
+        live_states: {
+          status: "ok",
+          data: [
+            state({ observed_at: at, source: "odds_feed", status, elapsed: 12 }),
+            state({ observed_at: "2026-12-31T00:32:09Z", status: "NS", elapsed: null }),
+          ],
+        } as MatchCenter["live_states"],
+      });
+    const record = { status_group: "scheduled", awaiting_result: false } as const;
+    expect(phaseSeen({ ...record, phase: "scheduled" }, seen("First Half"), now)).toBe("live");
+    expect(phaseSeen({ ...record, phase: "awaiting" }, seen("Halftime"), now)).toBe("live");
+    // over, not begun, or seen too long ago: what its record says
+    expect(phaseSeen({ ...record, phase: "awaiting" }, seen("Match Finished"), now)).toBe(
+      "awaiting",
+    );
+    expect(phaseSeen({ ...record, phase: "scheduled" }, seen("Not Started"), now)).toBe(
+      "scheduled",
+    );
+    const old = seen("Second Half", "2026-12-31T02:08:00Z");
+    expect(phaseSeen({ ...record, phase: "awaiting" }, old, now)).toBe("awaiting");
+    // and what its record already knows is not undone
+    expect(phaseSeen({ ...record, phase: "finished" }, seen("Second Half"), now)).toBe("finished");
+    expect(phaseSeen({ ...record, phase: "postponed" }, seen("First Half"), now)).toBe("postponed");
+    expect(phaseSeen({ ...record, phase: "scheduled" }, null, now)).toBe("scheduled");
+    expect(lastSeen(null)).toBeNull();
   });
 
   test("the odds feed's spelled-out states map to the short codes", () => {
