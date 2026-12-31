@@ -53,8 +53,9 @@ import {
 import { ClubAbsences, LeaguesWon } from "./ClubBlocks";
 import { clubExtras, clubProfileApi, type ClubExtras } from "./clubProfile";
 import { matchday, matchHead } from "./matchHead";
+import { LiveMinute } from "@/product/shared/Bits";
 import { PlayingNow } from "./PlayingNow";
-import { usePlayingNow } from "./playing";
+import { usePlayingNow, type Playing } from "./playing";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
 import { DockedNote } from "@/product/shared/StandingsTable";
@@ -144,9 +145,20 @@ function When({ m: { kickoff_at: at, hour_unsaid } }: { m: MatchSummary }) {
   );
 }
 
-function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
+function MatchLine({
+  m,
+  teamId,
+  playing = null,
+}: {
+  m: MatchSummary;
+  teamId: number;
+  /** The one the club is playing now: its line says the minute, and the score as it goes (UX-608). */
+  playing?: Playing | null;
+}) {
   const home = m.home.id === teamId;
   const rival = home ? m.away : m.home;
+  const now = playing?.match.id === m.id ? playing : null;
+  const score = now ? now.score : m.score;
   return (
     <Link
       to="/matches/$fixtureId"
@@ -164,14 +176,22 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
         </span>
         <span className="block text-caption text-muted-foreground">{m.competition.name}</span>
       </span>
-      {m.score ? (
+      {now ? (
+        <LiveMinute
+          status={now.seen.status}
+          elapsed={now.seen.elapsed}
+          extra={now.seen.extra}
+          className="shrink-0"
+        />
+      ) : null}
+      {score ? (
         <span className="numeric shrink-0 text-sm font-semibold">
-          {home ? `${m.score.home}–${m.score.away}` : `${m.score.away}–${m.score.home}`}
+          {home ? `${score.home}–${score.away}` : `${score.away}–${score.home}`}
         </span>
       ) : null}
       <ChevronRight
         aria-hidden
-        className={cn("h-4 w-4 shrink-0 text-subtle-foreground", m.score && "hidden sm:block")}
+        className={cn("h-4 w-4 shrink-0 text-subtle-foreground", score && "hidden sm:block")}
       />
     </Link>
   );
@@ -657,8 +677,9 @@ function Body({
   const difficulty = useScheduleDifficulty(id, tab === "summary");
   // UX-532: what its next league match does to its place; nothing for a cup or a club whose league has not begun
   const serves = useQuery({ ...live.teamNeeds(id), enabled: tab === "summary" }).data?.data ?? null;
-  const next = detail.upcoming[0];
-  const playing = usePlayingNow(detail, tab === "summary");
+  const playing = usePlayingNow(detail, tab === "summary" || tab === "matches");
+  const coming = detail.upcoming.filter((m) => m.id !== playing?.match.id);
+  const next = coming[0];
   const form = formOf(detail.recent, id);
   const competition = tableCompetition(detail);
   if (tab === "matches")
@@ -670,7 +691,7 @@ function Body({
           ) : (
             <div className="divide-y divide-border">
               {detail.upcoming.map((m) => (
-                <MatchLine key={m.id} m={m} teamId={id} />
+                <MatchLine key={m.id} m={m} teamId={id} playing={playing} />
               ))}
             </div>
           )}
@@ -681,7 +702,7 @@ function Body({
           ) : (
             <div className="divide-y divide-border">
               {detail.recent.map((m) => (
-                <MatchLine key={m.id} m={m} teamId={id} />
+                <MatchLine key={m.id} m={m} teamId={id} playing={playing} />
               ))}
             </div>
           )}
@@ -801,7 +822,7 @@ function Body({
       key: "calendar",
       order: 7,
       node:
-        detail.upcoming.length > 1 ? (
+        coming.length > 1 ? (
           <Section
             title={t("profiles.calendar")}
             testId="profile-calendar"
@@ -819,7 +840,7 @@ function Body({
           >
             <Card className="px-4 py-1 sm:px-5">
               <div className="divide-y divide-border">
-                {detail.upcoming.slice(1, 4).map((m) => (
+                {coming.slice(1, 4).map((m) => (
                   <MatchLine key={m.id} m={m} teamId={id} />
                 ))}
               </div>

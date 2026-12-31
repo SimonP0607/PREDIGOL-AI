@@ -47,10 +47,11 @@ export interface Playing {
  * follow it, once it has been seen in play. Null when there is none, or nothing is known of it.
  */
 export function usePlayingNow(
-  detail: Pick<TeamDetail, "recent"> | null | undefined,
+  detail: Pick<TeamDetail, "recent" | "upcoming"> | null | undefined,
   enabled: boolean,
 ): Playing | null {
-  const match = mayBePlaying(detail?.recent ?? []);
+  // a page opened before kick-off still has it among the ones to come
+  const match = mayBePlaying([...(detail?.recent ?? []), ...(detail?.upcoming ?? [])]);
   const center = useQuery({
     ...live.center(String(match?.id ?? "")),
     enabled: enabled && match !== null,

@@ -40,25 +40,34 @@ const seen = (status: string, elapsed: number | null) => ({
   goals_away: 0,
 });
 
-const page = (recent: MatchSummary[], states: unknown[] | null) =>
-  renderPage(<TeamPage teamId="5" />, (c) => {
-    c.setQueryData(["auth", "me"], { id: 1, role: "USER", profiles: true });
-    c.setQueryData(["v1", "team", "5"], {
-      status: "ok",
-      data: {
-        team: { id: 5, provider_team_id: 5, name: "Cordillera", country: "Colombia" },
-        venue: null,
-        record: { status: "empty", data: null, reason: null },
-        recent,
-        upcoming: [match({ id: 71, kickoff_at: ago(-5000), phase: "scheduled" })],
-      } as unknown as TeamDetail,
-    });
-    if (states)
-      c.setQueryData(["v1", "center", "70"], {
+const page = (
+  recent: MatchSummary[],
+  states: unknown[] | null,
+  upcoming = [match({ id: 71, kickoff_at: ago(-5000), phase: "scheduled" })],
+  tab = "summary",
+) =>
+  renderPage(
+    <TeamPage teamId="5" />,
+    (c) => {
+      c.setQueryData(["auth", "me"], { id: 1, role: "USER", profiles: true });
+      c.setQueryData(["v1", "team", "5"], {
         status: "ok",
-        data: { status_group: "scheduled", live_states: { status: "ok", data: states } },
+        data: {
+          team: { id: 5, provider_team_id: 5, name: "Cordillera", country: "Colombia" },
+          venue: null,
+          record: { status: "empty", data: null, reason: null },
+          recent,
+          upcoming,
+        } as unknown as TeamDetail,
       });
-  });
+      if (states)
+        c.setQueryData(["v1", "center", "70"], {
+          status: "ok",
+          data: { status_group: "scheduled", live_states: { status: "ok", data: states } },
+        });
+    },
+    `/?tab=${tab}`,
+  );
 
 describe("the match a club is playing", () => {
   test("may be the one that kicked off up to three and a half hours ago, while nothing says it is over", () => {
@@ -80,6 +89,27 @@ describe("the match a club is playing", () => {
     expect(block).toContain("40&#x27;");
     expect(block).toContain('href="/matches/70"');
     expect(html.indexOf("profile-playing-block")).toBeLessThan(html.indexOf("profile-next-card"));
+  });
+
+  test("a page opened before kick-off, with it still among the ones to come, does not say it twice", async () => {
+    const html = await page(
+      [],
+      [seen("First Half", 40)],
+      [match({}), match({ id: 71, kickoff_at: ago(-5000), phase: "scheduled" })],
+    );
+    expect(html).toContain('data-testid="profile-playing"');
+    const next = html.slice(html.indexOf('data-testid="profile-next-card"'));
+    expect(next).toContain('href="/matches/71');
+    expect(next).not.toContain('href="/matches/70');
+  });
+
+  test("in its list of matches, that line says the minute and the score as it goes", async () => {
+    const html = await page([match({})], [seen("First Half", 40)], undefined, "matches");
+    const line = html.slice(html.indexOf('href="/matches/70"'));
+    expect(line.slice(0, line.indexOf("</a>"))).toContain("40&#x27;");
+    expect(line.slice(0, line.indexOf("</a>"))).toContain("1–0");
+    const next = html.slice(html.indexOf('href="/matches/71"'));
+    expect(next.slice(0, next.indexOf("</a>"))).not.toContain("40&#x27;");
   });
 
   test("a match its record says is being played is told before its minute is known", async () => {
