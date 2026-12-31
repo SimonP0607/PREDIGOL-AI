@@ -5,6 +5,7 @@
     "allTile": "See all picks"
   },
   "parlaysNone": "PrediGol has no parlay today: it is built from the day's picks, and there is nothing to build it with.",
+  "parlaysEvaluation": "No parlay today: the picks under evaluation are not put together in one.",
   "parlaysLink": "See parlays",
   "parlays": {
     "seeDetail": "See details"

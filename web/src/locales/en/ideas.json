@@ -93,8 +93,8 @@
   "owner": {
     "title": "Only you see this",
     "strength": "Strength of the reasons",
-    "for": "Parts in favour",
-    "against": "Parts against",
+    "for": "Parts that weigh in favour",
+    "against": "Parts that weigh against",
     "nothing": "None",
     "second": "Second best odds",
     "closing": "Against the last odds"

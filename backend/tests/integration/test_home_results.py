@@ -49,9 +49,10 @@ def test_the_last_24_hours_newest_first(db: psycopg.Connection[Any], world: Worl
     assert old not in shown(db)
 
 
-def test_six_at_most_the_most_recent_six(db: psycopg.Connection[Any], world: World) -> None:
-    made = [over(db, world, TEAMS[i % 4], TEAMS[(i + 1) % 4], 2 + i) for i in range(8)]
-    assert shown(db) == made[:6]
+def test_the_six_most_recent_and_then_the_next_ones(db: psycopg.Connection[Any], world: World) -> None:
+    made = [over(db, world, TEAMS[i % 4], TEAMS[(i + 1) % 4], 1 + i) for i in range(20)]
+    assert shown(db)[:home_board.RESULTS_MAX] == made[:6]
+    assert shown(db) == made[:home_board.RESULTS_SENT]
 
 
 def test_the_leagues_that_matter_come_before_the_latest_ones(db: psycopg.Connection[Any], world: World) -> None:
@@ -61,7 +62,7 @@ def test_the_leagues_that_matter_come_before_the_latest_ones(db: psycopg.Connect
     small = [over(db, world, TEAMS[i % 4], TEAMS[(i + 1) % 4], 2 + i) for i in range(7)]
     morning = add_fixture(db, world, season, "Blues", "Greens", NOW - timedelta(hours=12), round_="Regular Season - 18",
                           venue=None, score=(2, 1))
-    assert shown(db) == [*small[:5], morning]
+    assert shown(db) == [*small[:5], morning, *small[5:]]
 
 
 def test_a_match_not_over_is_not_a_result(db: psycopg.Connection[Any], world: World) -> None:
