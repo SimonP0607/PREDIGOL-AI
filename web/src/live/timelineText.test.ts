@@ -18,8 +18,8 @@ describe("Cronología", () => {
   afterAll(() => setLocale("es"));
 
   test("a capture window is labelled by hours or minutes", () => {
-    expect(windowLabel("1440")).toBe("24h");
-    expect(windowLabel("30")).toBe("30m");
+    expect(windowLabel("1440")).toBe("24 h");
+    expect(windowLabel("30")).toBe("30 min");
     expect(windowLabel(undefined)).toBe("");
   });
 
@@ -32,9 +32,9 @@ describe("Cronología", () => {
       code: "window_provider_empty",
       vars: { window: "1440", minutes: "1438" },
     };
-    expect(timelineLabel(e)).toBe("Cuotas T-24h");
+    expect(timelineLabel(e)).toBe("Cuotas, 24 h antes");
     expect(timelineDetail(e)).toBe(
-      "Consultado a T-1438 min: todavía no había cuotas de este partido",
+      "Consultado 1438 min antes: todavía no había cuotas de este partido",
     );
   });
 

@@ -15,7 +15,7 @@ import { BrandLogo } from "@/components/brand/Brand";
 import { StatusBarSpace } from "@/components/layout/StatusBarSpace";
 import { DataSourcesProvider } from "@/components/system/DataSources";
 import { Disclaimer } from "@/components/system/Disclaimer";
-import { Toaster } from "@/components/ui/sonner";
+import { Notices } from "@/components/system/Notices";
 import { SlipProvider } from "@/product/records/slip";
 import { SlipButton } from "@/product/records/SlipButton";
 import { SlipSheet } from "@/product/records/SlipSheet";
@@ -180,7 +180,7 @@ export function UserShell({
               ) : null}
               <SlipButton />
               <SlipSheet />
-              <Toaster theme="dark" position="top-center" visibleToasts={phone ? 1 : 3} />
+              <Notices atOnce={phone ? 1 : 3} />
             </div>
           </PushProvider>
         </FeedbackProvider>

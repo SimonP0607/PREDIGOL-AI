@@ -257,6 +257,7 @@ def test_the_admin_reads_the_ledger_and_records_a_verdict(migrated_database: str
                     "('owner-truth-v2@test.local', 'Owner', '$argon2id$x') RETURNING id")
         user = scalar(cur)
         code = record(conn, ev("test:api:a", "a table five days behind"), at=NOW)
+        said = record(conn, ev("test:api:b", "2 groups of tracked competitions share a name and country"), at=NOW)
         run = V2Run(conn, None, "standings", NOW)
         run.finish({"seasons": 3, "verdicts": {"ok": 3}, "by_season": [{"x": 1}]})
     mp = pytest.MonkeyPatch()
@@ -267,7 +268,9 @@ def test_the_admin_reads_the_ledger_and_records_a_verdict(migrated_database: str
         body = owner.get("/api/v1/admin/truth/v2").json()
         assert body["status"] == "ok"
         assert any(r["kind"] == "standings" and "by_season" not in r["summary"] for r in body["data"]["runs"])
-        assert any(e["code"] == code and e["status"] == "OPEN" for e in body["data"]["ledger"])
+        ledger = {e["code"]: e for e in body["data"]["ledger"]}
+        assert ledger[code]["status"] == "OPEN" and ledger[code]["claim_es"] is None, "nobody has said it in Spanish: the English stays alone"
+        assert ledger[said]["claim_es"] == "Hay grupos de competiciones que seguimos con el mismo nombre y país (2)."
         res = owner.post(f"/api/v1/admin/truth/v2/ledger/{code}", json={"status": "ACCEPTED", "note": "provider rule"})
         assert res.status_code == 200 and res.json()["data"]["status"] == "ACCEPTED"
         assert owner.post("/api/v1/admin/truth/v2/ledger/E-99999", json={"status": "FIXED"}).json()["status"] == "empty"

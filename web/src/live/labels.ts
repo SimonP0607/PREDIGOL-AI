@@ -25,11 +25,28 @@ export function baselineLabel(key: string): string {
       : kind === "closing"
         ? t("admin.labels.closing")
         : (kind ?? "");
-  return `${book} · ${when}${method ? ` · ${method}` : ""}`;
+  return `${book} · ${when}${method ? ` · ${devigLabel(method)}` : ""}`;
 }
 
 function titleCase(s: string): string {
   return s.length ? s[0]!.toUpperCase() + s.slice(1) : s;
+}
+
+/** How long before kick-off a price was read: "45 min antes", "36 h antes". */
+export function beforeText(minutes: number): string {
+  return minutes >= 120
+    ? t("admin.labels.hoursBefore", { n: Math.round(minutes / 60) })
+    : t("admin.labels.minutesBefore", { n: Math.round(minutes) });
+}
+
+/** What a match's short status says ("FT"): in words, for the pages of the console that show the record as it was read. */
+export function matchStatus(short: string): string {
+  return translateOr(`admin.labels.matchStatus.${short}`, short);
+}
+
+/** How the margin was taken out of a price, by its name. */
+export function devigLabel(method: string): string {
+  return translateOr(`admin.labels.devig.${method}`, method);
 }
 
 /** 2024 -> "2024/25", the way API-Football labels a season. */
@@ -95,6 +112,25 @@ export function rejectionReason(why: string): string {
   for (const [re, key] of REJECTIONS) {
     const m = re.exec(why);
     if (m) return translateOr(`ops.picks.rejection.${key}`, why, { a: m[1] ?? "", b: m[2] ?? "" });
+  }
+  return why;
+}
+
+const EVENTS: [RegExp, string][] = [
+  [/^selected by (.+)$/, "selected"],
+  [/^the model version beat the market in its backtest$/, "beatMarket"],
+  [/^(\w+) on .+$/, "settled"],
+];
+
+/** Why a pick changed of status («selected by value-v3», «win on regulation_90»), in the reader's language. */
+export function pickEventText(why: string): string {
+  for (const [re, key] of EVENTS) {
+    const m = re.exec(why);
+    if (!m) continue;
+    const what = m[1] ?? "";
+    return translateOr(`ops.picks.event.${key}`, why, {
+      what: key === "settled" ? translateOr(`admin.status.result.${what}`, what) : what,
+    });
   }
   return why;
 }

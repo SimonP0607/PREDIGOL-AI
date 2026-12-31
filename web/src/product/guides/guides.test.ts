@@ -368,6 +368,7 @@ describe("the guides of the screens", () => {
     const src = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
     const code = [
       "home/HomeHero.tsx",
+      "home/DayMatchHero.tsx",
       "home/TodayBlocks.tsx",
       "home/UpcomingBlock.tsx",
       "home/ResultsBlock.tsx",
@@ -380,6 +381,7 @@ describe("the guides of the screens", () => {
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
       "picks/MorePicks.tsx",
+      "forecasts/DayForecasts.tsx",
       "parlays/OursBlock.tsx",
       "parlays/OwnBlock.tsx",
       "parlays/BuilderSheet.tsx",

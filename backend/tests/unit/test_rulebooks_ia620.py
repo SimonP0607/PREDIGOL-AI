@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BATCH = {int(b["batch"]): b for b in yaml.safe_load((ROOT / "config" / "expansion.yaml").read_text(encoding="utf-8"))["batches"]}[11]
 WRITTEN = {199, 298, 375, 384, 385, 420, 421, 544, 629, 659, 680, 697, 702, 703, 708, 716, 720, 732, 871, 1039, 1123, 1129, 1171, 1191, 1254}
 """Written from the document before their matches came in."""
-WAITING = {421, 629}
+WAITING = {421}
 """IA-644 (30-dic-2026): the others are active, their rounds the ones of the provider's calendar and, of the three with a table, the table too (31, 17 and 8 clubs).
-Aruba's play-offs are in no document of the season, and the provider does not have the Campeonato Mineiro of 2027 yet."""
+The Campeonato Mineiro since IA-677, when the provider had its 2027. Aruba's play-offs are in no document of the season."""
 UNREAD = {811, 891, 1049}
 BY_THE_YEAR = {544, 629, 720, 1123}
 """The provider files these under 2027."""
@@ -46,10 +46,11 @@ def test_every_competition_of_the_batch_is_active_or_says_what_it_waits_for() ->
     (384, "liga_leumit_round", ("Round of 64",)), (385, "group_stage", ("Regular season - 5",)), (385, "european_ties", ("Qualification - Play Offs",)),
     (680, "second_round", ("Round of 128",)), (702, "league", ("Regular Season", "Regular Season - 21")), (703, "league", ("Regular Season",)),
     (716, "first_round", ("Round of 16",)), (732, "preliminary", ("Round of 64",)), (871, "group_stage", ("Group Stage", "Group Stage - 6")),
+    (544, "first_round", ("Round of 16",)), (629, "fase_classificatoria", ("Regular Season - 1", "Regular Season - 6")), (1123, "finals", ("Qatar - Final",)),
     (1039, "group_stage", ("Group Stage",)), (1191, "qualifying_first", ("1st Qualifying Round - Semi-Finals",)),
     (1191, "qualifying_second", ("1st Qualifying Round - Finals",)), (1254, "league", ("Regular season",))])
 def test_a_round_is_called_as_the_provider_calls_it(league: int, phase: str, labels: tuple[str, ...]) -> None:
-    """Seen on 30 Dec 2026, with their matches in. Those of the UEFA Europa Cup are told by their matches: 24, the twelve ties of its first qualifying round, and 32."""
+    """Seen on 30 and 31 Dec 2026, with their matches in. Those of the UEFA Europa Cup are told by their matches: 24, the twelve ties of its first qualifying round, and 32."""
     rules = files()[league].rules
     for label in labels:
         assert [p.key for _t, p in rules.phases() if p.covers(label)] == [phase], (league, label)

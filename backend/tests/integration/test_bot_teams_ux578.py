@@ -215,7 +215,7 @@ def test_a_match_of_two(laura: FakeTelegram, football: Football) -> None:
         match = football.first("nacional", "junior")
         assert keys(said) == {"Ver el partido": f"/matches/{match}", "Dónde lo dan": f"g.v:{match}", "Quién no juega": f"g.q:{match}", "Entre ellos": f"g.h:{match}", "↩ Menú": "m"}
     assert ask(laura, "nacional vs boca") == "<b>Atlético Nacional \u2013 Boca Juniors: no hay ninguno programado</b>"
-    assert "No doy pronósticos" in ask(laura, "quién gana, nacional o junior?"), "who wins is not said"
+    assert "no doy pronósticos" in ask(laura, "quién gana, nacional o junior?"), "who wins is not said"
 
 
 def test_nobody_of_that_name(laura: FakeTelegram) -> None:

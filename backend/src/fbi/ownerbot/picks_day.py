@@ -21,10 +21,9 @@ from typing import Any, Final, Literal
 
 import psycopg
 import structlog
-from psycopg.rows import tuple_row
+from psycopg.rows import dict_row, tuple_row
 
 from fbi.ai.day import universe
-from fbi.api.repositories import fetch_all
 from fbi.core import selection_words
 from fbi.core.country_names import club_side, team_names
 from fbi.notify import service, words
@@ -44,6 +43,12 @@ ENDINGS: Final[Mapping[str, tuple[str, str, str]]] = {
     "WIN": ("✅", "ganado", "ganados"), "HALF_WIN": ("✅", "medio ganado", "medio ganados"), "LOSS": ("❌", "perdido", "perdidos"),
     "HALF_LOSS": ("❌", "medio perdido", "medio perdidos"), "PUSH": ("↩️", "devuelto", "devueltos"), "VOID": ("↩️", "anulado", "anulados")}
 """How a pick ended: its drawing and its word, one and several."""
+
+
+def _rows(conn: psycopg.Connection[Any], sql: str, params: Mapping[str, Any]) -> list[dict[str, Any]]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, params)
+        return [dict(r) for r in cur.fetchall()]
 
 
 def key(day: date) -> str:
@@ -142,7 +147,7 @@ def _of_the_page(told_: page.Told, match: Mapping[str, Any]) -> Pick:
 
 
 def _matches_of(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, dict[str, Any]]:
-    return {int(r["id"]): r for r in fetch_all(conn, SIDES_SQL, {"ids": sorted(set(ids))})} if ids else {}
+    return {int(r["id"]): r for r in _rows(conn, SIDES_SQL, {"ids": sorted(set(ids))})} if ids else {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,7 +173,7 @@ class Picks:
 
 def picks(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> Picks:
     """The day's picks: the readers' if there are any, and if not the owner's, in evaluation."""
-    shown = [_of_readers(r) for r in fetch_all(conn, READERS_SQL, {"day": day})]
+    shown = [_of_readers(r) for r in _rows(conn, READERS_SQL, {"day": day})]
     if shown or mode() != "on":
         return Picks(tuple(shown))
     said = page.told(conn, day, moment=at)
@@ -252,7 +257,7 @@ def _nearest(conn: psycopg.Connection[Any], rows: Sequence[Mapping[str, Any]], *
 
 def _read(conn: psycopg.Connection[Any], day: date) -> list[dict[str, Any]]:
     start, end = bounds(day)
-    return fetch_all(conn, page.READ_SQL, {"start": start, "end": end})
+    return _rows(conn, page.READ_SQL, {"start": start, "end": end})
 
 
 def _gave(r: Mapping[str, Any]) -> bool:

@@ -167,7 +167,8 @@ function RootComponent() {
       ),
     [],
   );
-  if (!mounted) return <Splash />;
+  const signIn = useAtSignIn();
+  if (!mounted) return <Splash signIn={signIn} />;
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -241,8 +242,14 @@ function UpdateToast() {
   );
 }
 
+/** The page asked for is the sign-in: while the app comes, its own frame (UX-619). */
+function useAtSignIn(): boolean {
+  return useRouterState({ select: (s) => /^\/login\/?$/.test(s.location.pathname) });
+}
+
 function Localized({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const signIn = useAtSignIn();
   setTimeZone(auth.timeZone);
   const router = useRouter();
   const locale = useLoadedLocale(auth.locale);
@@ -253,7 +260,7 @@ function Localized({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
     void router.invalidate();
   }, [locale, router]);
-  if (!locale) return <Splash />;
+  if (!locale) return <Splash signIn={signIn} />;
   return <I18nProvider locale={locale}>{children}</I18nProvider>;
 }
 
@@ -443,7 +450,12 @@ function Gate() {
   }, [owed, asked, path, navigate]);
 
   const frame = frameOf(reader, shown);
-  if (frame === "splash") return <Opening />;
+  // The bars drawn while the app came have done their part (UX-616): what waits from here on is inside the real ones, or is another page's
+  const opened = frame !== "splash";
+  useEffect(() => {
+    if (opened) document.documentElement.removeAttribute("data-frame");
+  }, [opened]);
+  if (frame === "splash") return <Opening signIn={onLogin} />;
   if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
   if (frame === "bare") return <Outlet />;
   if (frame === "step") return <SecurityStep />;

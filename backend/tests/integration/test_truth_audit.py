@@ -196,6 +196,8 @@ def _read_back(client: Any, run_id: int) -> None:
                       params={"dataset": "fixtures", "limit": 5}).json()
     assert page["status"] == "ok" and page["meta"]["total"] >= 3 and len(page["data"]) <= 5
     assert page["data"][0]["severity"] in ("critical", "high"), "worst first"
+    every = client.get(f"/api/v1/admin/truth/runs/{run_id}/findings", params={"limit": 500}).json()["data"]
+    assert [f["note"] for f in every if f["note"] and not f["note_es"]] == [], "each note has its Spanish beside it (IA-689)"
     assert client.get("/api/v1/admin/truth/runs").json()["data"][0]["id"] == run_id
     fresh = client.get("/api/v1/admin/data/freshness").json()
     assert fresh["status"] == "ok" and {d["dataset"] for d in fresh["data"]["datasets"]} >= {"standings", "results"}
@@ -205,6 +207,11 @@ def _read_back(client: Any, run_id: int) -> None:
     assert all(r["klass"] in ("FRESH", "STALE", "INCOMPLETE", "INVALID", "UNKNOWN") for r in rows.values())
     assert rows["teams"]["model"] == "NOT_USED" and rows["odds_prematch"]["role"] == "REQUIRED"
     assert rows["fixtures"]["model"] in ("MODEL_READY", "NOT_MODEL_READY") and rows["fixtures"]["model_reason"]
+    for r in rows.values():
+        assert r["model_reason_es"] and all(r["blockers_es"]) and all(r["notes_es"]), "in Spanish too"
+        assert (len(r["blockers_es"]), len(r["notes_es"])) == (len(r["blockers"]), len(r["notes"]))
+    for d in fresh["data"]["datasets"]:
+        assert {k: len(v) for k, v in d["examples_es"].items()} == {k: len(v) for k, v in d["examples"].items()}
     assert set(rows["fixtures"]["states"]) == {"VALID", "STALE", "NOT_REQUESTED", "PROVIDER_HAS_NO_DATA",
                                                "REQUEST_FAILED", "NORMALIZATION_FAILED"}, "the six answers, per dataset"
     tables = client.get("/api/v1/admin/data/standings").json()
@@ -212,6 +219,7 @@ def _read_back(client: Any, run_id: int) -> None:
     assert mine and mine[0]["status"] in ("STALE", "FRESH", "UNAVAILABLE", "UNKNOWN") and mine[0]["reason"]
     gate = client.get("/api/v1/admin/data/gate").json()
     assert gate["status"] in ("ok", "empty") and {m["model"] for m in gate["data"]["models"]} == set(MODEL_NEEDS)
+    assert [d for f in gate["data"]["sample"] for d in f["datasets"].values() if d["why"] and not d["why_es"]] == []
     assert client.get("/api/v1/admin/data/repairs").json()["status"] in ("ok", "empty")
 
 

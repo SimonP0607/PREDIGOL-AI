@@ -1,0 +1,447 @@
+{
+  "contract": "C-20",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-30T00:27:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "match": {
+    "fixture_id": 4242,
+    "kickoff_at": "2026-12-28T22:00:00Z",
+    "competition": {
+      "id": 3,
+      "name": "Liga del Litoral",
+      "country": "Litoral",
+      "flag_url": null
+    },
+    "home": {
+      "id": 11,
+      "name": "Costa Verde"
+    },
+    "away": {
+      "id": 22,
+      "name": "Puerto Azul"
+    }
+  },
+  "stage": "firme",
+  "version": "account-v2",
+  "made_at": "2026-12-30T00:22:00Z",
+  "data_at": "2026-12-30T00:01:00Z",
+  "firm_at": null,
+  "seal": {
+    "missing_reason": "sin_datos"
+  },
+  "happened": {
+    "result": {
+      "score": {
+        "home": 2,
+        "away": 1
+      },
+      "winner": "home",
+      "half_time": {
+        "home": 1,
+        "away": 0
+      },
+      "decided_by": "regulation",
+      "after_extra_time": null,
+      "shootout": null
+    },
+    "figures": {
+      "items": [
+        {
+          "key": "shots",
+          "home": 7.0,
+          "away": 18.0
+        },
+        {
+          "key": "on_target",
+          "home": 3.0,
+          "away": 5.0
+        },
+        {
+          "key": "xg",
+          "home": 0.9,
+          "away": 2.1
+        },
+        {
+          "key": "possession",
+          "home": 38.0,
+          "away": 62.0
+        },
+        {
+          "key": "corners",
+          "home": 2.0,
+          "away": 9.0
+        },
+        {
+          "key": "fouls",
+          "home": 14.0,
+          "away": 10.0
+        },
+        {
+          "key": "offsides",
+          "home": 1.0,
+          "away": 3.0
+        },
+        {
+          "key": "yellow",
+          "home": 3.0,
+          "away": 1.0
+        },
+        {
+          "key": "red",
+          "home": 0.0,
+          "away": 1.0
+        },
+        {
+          "key": "saves",
+          "home": 5.0,
+          "away": 1.0
+        }
+      ]
+    },
+    "story": {
+      "home_ahead": 81,
+      "level": 9,
+      "away_ahead": 0,
+      "first_goal": {
+        "minute": 9,
+        "side": "home"
+      }
+    },
+    "events": {
+      "items": [
+        {
+          "kind": "goal",
+          "minute": 9,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "other": {
+            "id": 5008,
+            "name": "Bruno Oca"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "sub",
+          "minute": 20,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": null,
+            "name": "Elías Norte"
+          },
+          "other": {
+            "id": 5033,
+            "name": "Beto Lira"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "penalty_missed",
+          "minute": 34,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": 5007,
+            "name": "Iván Ferro"
+          },
+          "other": null,
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "red",
+          "minute": 58,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": 5036,
+            "name": "Dani Cruz"
+          },
+          "other": null,
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "sub",
+          "minute": 61,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "other": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "goal",
+          "minute": 77,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "other": null,
+          "score": {
+            "home": 2,
+            "away": 0
+          }
+        },
+        {
+          "kind": "own_goal",
+          "minute": 90,
+          "extra": 3,
+          "side": "away",
+          "player": {
+            "id": 5004,
+            "name": "Lino Vara"
+          },
+          "other": null,
+          "score": {
+            "home": 2,
+            "away": 1
+          }
+        }
+      ]
+    },
+    "home_men": {
+      "items": [
+        {
+          "player": {
+            "id": 5008,
+            "name": "Bruno Oca"
+          },
+          "started": true,
+          "minutes": 90,
+          "goals": null,
+          "assists": 1,
+          "shots": null,
+          "on_target": null,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 7.1
+        },
+        {
+          "player": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "started": true,
+          "minutes": 61,
+          "goals": 1,
+          "assists": null,
+          "shots": 2,
+          "on_target": 2,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 7.8
+        },
+        {
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "started": false,
+          "minutes": 29,
+          "goals": 1,
+          "assists": null,
+          "shots": 1,
+          "on_target": 1,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": null
+        }
+      ]
+    },
+    "away_men": {
+      "items": [
+        {
+          "player": {
+            "id": 5007,
+            "name": "Iván Ferro"
+          },
+          "started": true,
+          "minutes": 90,
+          "goals": null,
+          "assists": null,
+          "shots": 6,
+          "on_target": 3,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 6.2
+        },
+        {
+          "player": {
+            "id": 5036,
+            "name": "Dani Cruz"
+          },
+          "started": true,
+          "minutes": 58,
+          "goals": null,
+          "assists": null,
+          "shots": null,
+          "on_target": null,
+          "fouls": 3,
+          "yellow": null,
+          "red": 1,
+          "saves": null,
+          "rating": null
+        },
+        {
+          "player": {
+            "id": null,
+            "name": "Elías Norte"
+          },
+          "started": false,
+          "minutes": 70,
+          "goals": null,
+          "assists": null,
+          "shots": 2,
+          "on_target": null,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": null
+        }
+      ]
+    }
+  },
+  "expected": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "lines": {
+    "missing_reason": "sin_datos"
+  },
+  "reading": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "picks": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "chronicle": {
+    "missing_reason": "sin_datos"
+  },
+  "played": {
+    "home": {
+      "official": true,
+      "eleven": {
+        "missing_reason": "sin_datos"
+      },
+      "unannounced": {
+        "items": [],
+        "missing_reason": "sin_datos"
+      },
+      "changes": {
+        "items": [
+          {
+            "minute": 61,
+            "extra": null,
+            "on": {
+              "id": 5014,
+              "name": "Nico Faro"
+            },
+            "off": {
+              "id": 5009,
+              "name": "Teo Rial"
+            },
+            "score": {
+              "home": 1,
+              "away": 0
+            }
+          }
+        ]
+      }
+    },
+    "away": {
+      "official": true,
+      "eleven": {
+        "missing_reason": "sin_datos"
+      },
+      "unannounced": {
+        "items": [],
+        "missing_reason": "sin_datos"
+      },
+      "changes": {
+        "items": [
+          {
+            "minute": 20,
+            "extra": null,
+            "on": {
+              "id": null,
+              "name": "Elías Norte"
+            },
+            "off": {
+              "id": 5033,
+              "name": "Beto Lira"
+            },
+            "score": {
+              "home": 1,
+              "away": 0
+            }
+          }
+        ]
+      }
+    },
+    "absences": {
+      "items": [],
+      "missing_reason": "sin_datos"
+    },
+    "goals_by_substitutes": {
+      "items": [
+        {
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "minute": 77,
+          "came_on": 61
+        }
+      ]
+    }
+  },
+  "surprise": {
+    "missing_reason": "sin_datos"
+  },
+  "changes": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  }
+}

@@ -6,8 +6,9 @@
     intel_nightly  07:50 Bogotá, after the AI's own learning (07:35): outcomes and closing-line value of the
                    decisions, post-mortems pm-v5, the longitudinal memory of yesterday (with what the days before it
                    learned late booked inside), calibration (prospective evaluation, refits, promotions by the gates),
-                   the leakage audit of yesterday's decisions, the DAILY LEARNING REPORT, and the hypotheses the
-                   calibration experiment answers
+                   the leakage audit of yesterday's decisions, the hypotheses that wait, classified by the rule the
+                   owner approved (``fbi.research.triage``), the ones the calibration experiment answers, and the
+                   DAILY LEARNING REPORT
     intel_weekly   Monday 04:40 Bogotá: the market catalogue, the market discovery engine, the matrix of markets and - only when
                    ``FBI_PATTERN_SEARCH`` says so - the search for patterns in the settled decisions (``fbi.research.pattern_search``)
 
@@ -271,12 +272,18 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
     def _audit_v11() -> dict[str, Any]:
-        # IA-662: two rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
+        # IA-662 and IA-663: four rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
         out = audit_day_v11(conn, day=today - timedelta(days=1), at=at)
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
     def _report() -> dict[str, Any]:
         return {d.isoformat(): write_report(conn, day=d, at=at) for d in days_to_report(at)}
+
+    def _triage() -> dict[str, Any]:
+        # IA-670: before the evidence of the night is added, so that what is put away does not go on growing
+        from fbi.research import triage
+
+        return triage.run(conn, at=at)
 
     def _hypotheses() -> int:
         return link_hypotheses(conn, at=at, calibration=calib)
@@ -290,6 +297,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         ("leakage_audit", _audit),
         ("leakage_audit_v10", _audit_v10),
         ("leakage_audit_v11", _audit_v11),
+        ("triage", _triage),
         ("hypotheses", _hypotheses),
         ("report", _report),
     ], after))

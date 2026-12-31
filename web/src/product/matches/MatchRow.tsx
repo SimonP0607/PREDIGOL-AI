@@ -56,7 +56,8 @@ export function RowClock({
   );
 }
 
-function TimeCell({ item }: { item: MatchItem }) {
+/** The hour of a match, its minute or that it is over: the first column of a row. */
+export function TimeCell({ item }: { item: MatchItem }) {
   const { match, group, live } = item;
   if (group === "live") {
     return (

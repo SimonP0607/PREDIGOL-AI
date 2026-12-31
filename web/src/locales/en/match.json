@@ -2100,5 +2100,38 @@
         "No": "Not both scored"
       }
     }
+  },
+  "glance": {
+    "title": "The match at a glance",
+    "winner": "Who wins",
+    "table": "In the table",
+    "place_one": "{rank} · {count} point",
+    "place_other": "{rank} · {count} points",
+    "form": "The last {count}",
+    "formAny": "The last matches",
+    "formOf": "of {of} points",
+    "chances": "Chances",
+    "chancesNote": "per match",
+    "goals": "Goals",
+    "goalsNote": "per match in the league",
+    "makes": "Creates",
+    "allows": "Allows",
+    "scores": "Scores",
+    "concedes": "Concedes",
+    "arrive": "How they arrive",
+    "outNone": "No known absences",
+    "doubts_one": "{count} doubt",
+    "doubts_other": "{count} doubts",
+    "rest": "{days} of rest",
+    "whole": "The whole analysis",
+    "minutes": "{count} min read",
+    "min": "{count} min",
+    "sec": "{count} s",
+    "openAll": "Read it all",
+    "closeAll": "Close it all",
+    "near": "The table, around the two",
+    "nearAll": "See the whole table",
+    "nearLess": "See only the ones around",
+    "between": "Places not shown"
   }
 }

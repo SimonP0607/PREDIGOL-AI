@@ -83,7 +83,7 @@ export default defineConfig({
     { name: "setup", testMatch: /global\.setup\.ts/ },
     {
       name: "anon",
-      testMatch: /(auth|rbac|serverfn)\.spec\.ts/,
+      testMatch: /(auth|rbac|serverfn|visitors)\.spec\.ts/,
       use: desktop,
       dependencies: ["setup"],
     },

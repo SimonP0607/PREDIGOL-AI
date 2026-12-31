@@ -1,7 +1,7 @@
 {
   "title": "Parlays",
   "description": "El laboratorio de combinaciones de Inteligencia: cuántas se registran cada día, cómo se liquidan y qué tan bien calibrada está su probabilidad conjunta.",
-  "internal": "Laboratorio interno y en sombra: no se publica ni se aconseja nada, no hay dinero de por medio y el retorno es hipotético por unidad nominal.",
+  "internal": "Laboratorio interno y en prueba: no se publica ni se aconseja nada, no hay dinero de por medio y el retorno es hipotético por unidad nominal.",
   "forbidden": "Solo el dueño puede ver el laboratorio.",
   "tabs": {
     "label": "Vistas del laboratorio",
@@ -20,7 +20,7 @@
   },
   "mode": {
     "off": "Apagado",
-    "shadow": "En sombra",
+    "shadow": "En prueba",
     "on": "Encendido",
     "unknown": "Sin estado"
   },
@@ -109,15 +109,15 @@
   },
   "generation": {
     "title": "Oleadas de generación",
-    "hint": "El laboratorio genera en cuatro oleadas al día (05, 11, 17 y 23 UTC). Cada una declara su presupuesto y por qué se detuvo.",
+    "hint": "El laboratorio genera cuatro veces al día: a medianoche, a las 6:00 a. m., al mediodía y a las 6:00 p. m. Cada vez dice su presupuesto y por qué se detuvo.",
     "day": "Día",
     "latest": "Las últimas oleadas",
     "slot": "Oleada {n}",
     "at": "Generada {when}",
     "funnel": "Embudo de la oleada",
     "fixtures": "Partidos",
-    "pool": "Pool de selecciones",
-    "used": "Pool usado",
+    "pool": "Selecciones disponibles",
+    "used": "Selecciones usadas",
     "combos": "Combinaciones",
     "eligible": "Elegibles",
     "seconds": "Segundos",
@@ -166,7 +166,7 @@
     "id": "Combinación",
     "legs": "Sel.",
     "odds": "Cuota",
-    "ev": "EV",
+    "ev": "Valor esperado",
     "result": "Resultado",
     "known": "Registrada",
     "kind": "Tipo",

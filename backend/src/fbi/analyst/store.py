@@ -142,19 +142,6 @@ class AiStore:
         assert row is not None
         return int(row[0])
 
-    def hypotheses(self, items: list[dict[str, Any]], *, run_id: int, at: datetime) -> list[int]:
-        """Research proposals from a run, for the owner to accept or reject (``fbi.research.evolution``)."""
-        from fbi.research.evolution import propose
-
-        out: list[int] = []
-        with self._connect() as conn:
-            for h in items:
-                hid = propose(conn, title=h["title"], hypothesis=h["hypothesis"], rationale=h["rationale"],
-                              evidence={"ai_run": run_id}, proposed_by="ai", at=at)
-                if hid is not None:
-                    out.append(hid)
-        return out
-
     def flags(self, run_id: int, flags: list[FlagRow], *, at: datetime) -> int:
         with self._connect() as conn, conn.cursor() as cur:
             for f in flags:

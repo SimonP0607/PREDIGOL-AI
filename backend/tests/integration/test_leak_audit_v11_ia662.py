@@ -1,4 +1,4 @@
-"""``leak-audit-v11`` (IA-662) on a real database: its two rules catch everything v9's catch, in the same number of checks, and explain the two things v9 takes for a leak
+"""``leak-audit-v11`` (IA-662) on a real database: its rules of the table and of the profile catch everything v9's catch, in the same number of checks, and explain the two things v9 takes for a leak
 that are not one - the place of a club among those level on points with it, and a match read again by a job that is not the post-match one when its details were in the
 store by the packet's moment. v9's rows stay v9's. The transaction is rolled back."""
 
@@ -37,7 +37,7 @@ from tests.integration.test_tactics_in_the_packet import (  # noqa: F401  (the f
 
 pytestmark = pytest.mark.integration
 
-TABLE, TABLE_EXPLAINED, PROFILE, PROFILE_EXPLAINED = v11.RULE_NAMES
+TABLE, TABLE_EXPLAINED, PROFILE, PROFILE_EXPLAINED, _PROFILE_HALF_TIME, FORECAST, _FORECAST_EXPLAINED, MEETINGS, _MEETINGS_EXPLAINED = v11.RULE_NAMES
 
 
 def both(db: psycopg.Connection[Any], at: datetime, run: int = 0) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
@@ -60,8 +60,8 @@ def test_an_honest_table_passes_the_same_checks_as_in_v9_and_each_version_keeps_
     old, new = both(db, at)
     assert old[TABLE] == new[TABLE] == nothing(3) and new[TABLE_EXPLAINED] == nothing(0)
     rows = db.execute("SELECT version, rule FROM intel.audit_checks WHERE rule = ANY(%s) ORDER BY id", (list(v11.RULE_NAMES),)).fetchall()
-    assert [r for r in rows if r[0] == leakage.VERSION] == [(leakage.VERSION, TABLE), (leakage.VERSION, PROFILE)], "v9 wrote its two, once"
-    assert [r[1] for r in rows if r[0] == v11.VERSION] == list(v11.RULE_NAMES) and rows[-1][0] == v11.VERSION, "and v11 its four, after them"
+    assert sorted(r[1] for r in rows if r[0] == leakage.VERSION) == sorted([TABLE, PROFILE, FORECAST, MEETINGS]), "v9 wrote its four, once"
+    assert [r[1] for r in rows if r[0] == v11.VERSION] == list(v11.RULE_NAMES) and rows[-1][0] == v11.VERSION, "and v11 its nine, after them"
 
 
 def test_a_place_among_clubs_level_on_points_is_explained_and_one_the_points_do_not_give_is_not(db: psycopg.Connection[Any], seed: Seed) -> None:

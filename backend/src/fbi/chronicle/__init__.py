@@ -11,6 +11,8 @@
     repetition  stock phrases and repetitions, a rule of the verifier (IA-117, AD-F04, ``repeat-check-v1``, ``FBI_CHRONICLE_REPEAT``): pure
     update    the paragraph after the official line-up and the why of each selection, by template (IA-116, AD-F03): pure
     update_job  their new version of the chronicle in shadow (``FBI_CHRONICLE_LINEUP``, off by default), after each E3
+    seal_job  what the page of a match said at the last look before it, kept in one sheet that nothing changes afterwards (IA-668, ``seal-v1``)
+    account_job  what was expected of a match beside what happened, an hour after it and the next day (IA-672, ``account-v2``)
     review_v2 the factual review of the single chronicle on its cited facts (IA-118, AD-F06, ``chronicle-review-v2``, ``FBI_CHRONICLE_REVIEW_V2``)
     protocol  the preregistered, unsigned protocol of the human review by sample (IA-118, ``chronicle-protocol-v1``): pure
     retire    the preregistered comparison and the steps of the retirement of the duplicated texts (IA-119, AD-F05, ``retire-compare-v1``)

@@ -86,7 +86,7 @@ describe("the panel", () => {
     expect(html).toContain("2 h 20 min");
     expect(html).toContain("Ninguno");
     expect(html).toContain("2 partidos");
-    expect(html).toContain("Ninguna fila en las particiones DEFAULT");
+    expect(html).toContain("Ninguna: cada cuota está en el mes que le toca.");
   });
 
   test("the provider silent today, the extractor behind, rows in a DEFAULT partition", () => {
@@ -105,6 +105,6 @@ describe("the panel", () => {
     expect(html).toContain(
       '<p class="text-sm text-negative" data-testid="odds-health-partitions">',
     );
-    expect(html).toContain("3 filas en las particiones DEFAULT");
+    expect(html).toContain("3 filas fuera de su mes");
   });
 });

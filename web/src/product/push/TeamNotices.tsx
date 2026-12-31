@@ -8,7 +8,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, BellRing, ChevronRight } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { TeamLogo } from "@/components/football/Logos";
 import { Sheet } from "@/components/ui/sheet";
 import { v1 } from "@/lib/api/v1/client";

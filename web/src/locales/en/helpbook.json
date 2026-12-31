@@ -223,7 +223,7 @@
       "how": "How PrediGol works"
     },
     "none": "I did not find “{q}” in the help. Tell a person: what you wrote goes in the message.",
-    "blocked": "I give no forecasts or betting advice. PrediGol's picks are in Picks, and they are the same for everyone.",
+    "blocked": "I give no forecasts or betting advice here. PrediGol's are in Picks, and they are the same for everyone.",
     "crisis": "If you are thinking of hurting yourself, you do not have to face it alone. In Colombia, call 106 now: it is free and open 24 hours. If you are in danger, call 123. Anywhere else, call your local emergency number. And tell someone you trust.",
     "call106": "Call 106",
     "call123": "Call 123",
@@ -318,9 +318,9 @@
     "cards": {
       "home": {
         "title": "Home",
-        "what": "Your summary of today: the picks or why there are none, your teams' matches, what is live and the news.",
+        "what": "Your summary of today: the picks or, if there are none, a match with its forecast; your teams' matches, what is live and the news.",
         "read": "Each match appears only once. If a part has nothing to show, it is not there.",
-        "example": "A day without picks is not a failure: no option met everything we ask for. The reason is under “See why”."
+        "example": "A day without picks is not a failure: no option met everything we ask for. The reason is under “Why”."
       },
       "matches": {
         "title": "Matches",
@@ -330,8 +330,8 @@
       },
       "picks": {
         "title": "Picks",
-        "what": "What we recommend: options whose odds pay more than they are worth. If none meets everything, there are none that day.",
-        "read": "Each pick says what to choose, the odds, who pays them and why. Tap the odds to add them to your parlay.",
+        "what": "What we recommend: options whose odds pay more than they are worth. If none meets everything, there are none that day. And under them, every day, the likeliest result of each match.",
+        "read": "Each pick says what to choose, the odds, who pays them and why; tap the odds to add them to your parlay. Each forecast, how many times in 100 one like it comes true.",
         "example": "We give the home side 55%, and that is worth odds of 1.82 (1 ÷ 0.55). At 2.00 it pays more and there is value; at 1.70, no."
       },
       "parlays": {

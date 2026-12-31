@@ -13,7 +13,7 @@ import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { MatchDetail, PredictionRow } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, translateOr } from "@/lib/i18n";
 import { dec, decPct, relative, shortHash, utcDateTime } from "./format";
 import { AuditTrail } from "./AuditTrail";
 import { resultWaitText, resultWaitTone, timelineDetail, timelineLabel } from "./timelineText";
@@ -31,6 +31,8 @@ import {
   WithCenter,
 } from "./MatchCenterExtra";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { beforeText } from "./labels";
+import { marketName, selectionLabel } from "@/product/shared/markets";
 
 const tabs = [
   "Overview",
@@ -360,11 +362,8 @@ function MarketsTab({ d }: { d: MatchDetail }) {
               <tbody>
                 {quotes.map((qt) => (
                   <TRow key={`${qt.bookmaker_id}-${qt.market_key}-${qt.selection}-${qt.line}`}>
-                    <TD className="text-xs">
-                      {qt.market_key}
-                      {Number(qt.line) !== 0 ? ` ${dec(qt.line, 2)}` : ""}
-                    </TD>
-                    <TD className="text-sm">{qt.selection}</TD>
+                    <TD className="text-xs">{marketName(qt.market_key)}</TD>
+                    <TD className="text-sm">{selectionLabel(qt, true)}</TD>
                     <TD className="text-xs text-muted-foreground">{qt.bookmaker}</TD>
                     <TD align="right">
                       <Numeric>{dec(qt.odds_decimal, 2)}</Numeric>
@@ -373,14 +372,14 @@ function MarketsTab({ d }: { d: MatchDetail }) {
                       <Numeric muted>{decPct(qt.implied_probability)}</Numeric>
                     </TD>
                     <TD>
-                      <span className="numeric text-xs">T-{qt.minutes_to_ko} min</span>
+                      <span className="numeric text-xs">{beforeText(qt.minutes_to_ko)}</span>
                       <div className="text-caption text-subtle-foreground">
                         {utcDateTime(qt.captured_at)}
                       </div>
                     </TD>
                     <TD>
                       <StatusBadge tone={qt.source === "live" ? "brand" : "neutral"}>
-                        {qt.source}
+                        {translateOr(`center.feedName.${qt.source}`, qt.source)}
                       </StatusBadge>
                     </TD>
                   </TRow>
@@ -414,7 +413,7 @@ function MarketsTab({ d }: { d: MatchDetail }) {
 const SELECTIONS_1X2 = ["Home", "Draw", "Away"] as const;
 
 /** Column header for a 1X2 selection; the selection itself stays the API's value. */
-function selectionLabel(s: (typeof SELECTIONS_1X2)[number]): string {
+function columnOf(s: (typeof SELECTIONS_1X2)[number]): string {
   switch (s) {
     case "Home":
       return t("center.columns.home");
@@ -468,7 +467,7 @@ function ModelsTab({ d }: { d: MatchDetail }) {
                   <TH>{t("center.columns.model")}</TH>
                   {SELECTIONS_1X2.map((s) => (
                     <TH key={s} align="right" className={outcome === s ? "text-positive" : ""}>
-                      {selectionLabel(s)}
+                      {columnOf(s)}
                       {outcome === s ? " ✓" : ""}
                     </TH>
                   ))}
@@ -513,7 +512,7 @@ function ModelsTab({ d }: { d: MatchDetail }) {
                           <div className="flex items-center gap-2 text-sm">
                             {modelName(first.model)}
                             <StatusBadge tone={first.kind === "backtest" ? "neutral" : "brand"}>
-                              {first.kind}
+                              {translateOr(`center.models.kind.${first.kind}`, first.kind)}
                             </StatusBadge>
                           </div>
                           <div

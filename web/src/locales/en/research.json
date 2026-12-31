@@ -111,7 +111,9 @@
     },
     "comparison": {
       "against": "Against",
-      "commonFixtures": "Common fixtures"
+      "commonFixtures": "Common fixtures",
+      "errorDiff": "Error difference (95%)",
+      "brierDiff": "Brier difference"
     },
     "markets": {
       "oneXTwoOnly": "{model} prices 1X2 only: it has no goal distribution.",
@@ -151,6 +153,20 @@
       "settled_one": "{count} settled at the captured price: ROI",
       "settled_other": "{count} settled at the captured price: ROI",
       "hitRate": "hit rate {hitRate}%. Not a betting record; the breakdown by model is in Performance."
+    },
+    "family": {
+      "baseline": "Baseline",
+      "rating": "Team strength",
+      "goals": "Goals",
+      "ml": "Machine learning",
+      "ensemble": "Blend of models",
+      "counts": "Corners and cards"
+    },
+    "statusName": {
+      "experimental": "experimental",
+      "shadow": "on trial",
+      "champion": "in use",
+      "retired": "retired"
     }
   },
   "backtesting": {

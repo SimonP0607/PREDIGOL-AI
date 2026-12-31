@@ -78,6 +78,7 @@ const draw = (
   day = TODAY,
   picked = 0,
   evaluation_mode = false,
+  over: Partial<ComponentProps<typeof PicksSide>> = {},
 ) =>
   renderPage(
     <SlipContext.Provider value={slip(picked)}>
@@ -90,6 +91,7 @@ const draw = (
             data: { data: { evaluation_mode, daily_parlay } },
           } as unknown as ComponentProps<typeof PicksSide>["board"]
         }
+        {...over}
       />
     </SlipContext.Provider>,
   );
@@ -163,5 +165,25 @@ describe("«Mi parlay» beside the picks", () => {
     expect(count(list, 'data-testid="slip-card-leg"')).toBe(7);
     expect(list).not.toContain('data-testid="slip-card-save"');
     expect(html).toContain('data-testid="slip-card-save"');
+  });
+
+  test("without a price on the page, or anything in it, it is not there, nor a parlay to miss: only what the forecasts came to (UX-617)", async () => {
+    const check = <p data-testid="the-check">¿Se cumplen?</p>;
+    const html = await draw(null, TODAY, 0, false, { prices: false, check });
+    expect(html).not.toContain('data-testid="slip-card"');
+    expect(html).not.toContain("Parlay del día");
+    expect(html).toContain('data-testid="the-check"');
+    // something in it stays with the reader on any day, and a parlay that was built is told
+    expect(await draw(null, TODAY, 2, false, { prices: false, check })).toContain(
+      'data-testid="slip-card"',
+    );
+    const built = parlay("READY", ["PENDING", "PENDING"]);
+    expect(await draw(built, TODAY, 0, false, { prices: false, check })).toContain("Ver detalle");
+    // with prices, both are over the check
+    const priced = await draw(null, TODAY, 0, false, { check });
+    expect(priced.indexOf('data-testid="slip-card"')).toBeLessThan(priced.indexOf("the-check"));
+    expect(priced.indexOf("Hoy PrediGol no tiene parlay")).toBeLessThan(
+      priced.indexOf("the-check"),
+    );
   });
 });

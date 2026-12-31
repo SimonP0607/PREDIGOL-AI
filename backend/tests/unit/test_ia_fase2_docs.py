@@ -3272,7 +3272,7 @@ def test_what_to_look_at_is_the_eight_notices_of_the_guide_most_serious_first() 
     assert set(es) == set(en) == {*codes, "title", "none"}
     assert (
         "presupuesto o caída de la búsqueda" in es["v2_cut"]
-        and "«on»" in es["held_as_shadow"]
+        and "ponerla en uso" in es["held_as_shadow"]
         and es["none"]
     )
     assert "ai.topics.attention.none" in web_source("src", "live", "TopicsLive.tsx"), (

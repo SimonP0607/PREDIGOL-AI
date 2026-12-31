@@ -24,9 +24,9 @@ import psycopg
 from fbi.ops.job_book import job_type_of
 
 JOBS: Final = frozenset({
-    "competition_structure_sweep", "referee_identity_sweep", "player_history_sweep", "match_knowledge_sweep",  # everything, once a day; again is harmless
+    "competition_structure_sweep", "referee_identity_sweep", "player_history_sweep", "match_knowledge_sweep", "club_sheets",  # everything, once a day; again is harmless
     "outcome_cal_fit", "ai_day_start", "ai_learn", "research_monitor", "intel_nightly", "intel_weekly",
-    "coverage_check",  # of the day before
+    "coverage_check", "learning_report",  # of the day or the week before
 })
 FIRST: Final = timedelta(minutes=20)
 """After the first passes of a start, which are the heaviest minutes of the worker."""

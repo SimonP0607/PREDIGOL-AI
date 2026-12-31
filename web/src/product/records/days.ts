@@ -9,6 +9,17 @@ export function recentDays(today: string, count = 7): string[] {
   return Array.from({ length: count }, (_, i) => shiftDay(today, -i));
 }
 
+/**
+ * The seven days of the strip, oldest first. With days to come, the two before today, today and the four after it; the chosen one is always
+ * among them, so a day further back brings the week it opens.
+ */
+export function stripDays(day: string, today: string, ahead: number, count = 7): string[] {
+  if (ahead === 0) return recentDays(today, count).reverse();
+  const from = shiftDay(today, ahead - (count - 1));
+  const first = day < from ? day : from;
+  return Array.from({ length: count }, (_, i) => shiftDay(first, i));
+}
+
 export interface DaySummary {
   count: number;
   /** Won, half wins included (they are also counted in ``halfWon``). */

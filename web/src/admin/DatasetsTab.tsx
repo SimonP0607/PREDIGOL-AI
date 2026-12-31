@@ -5,6 +5,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { Panel } from "@/components/primitives/Panel";
+import { auditText } from "@/components/system/sectionCode";
 import { TableShell, TableSkeleton, TD, TH, THead, TRow } from "@/components/primitives/DataTable";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
 import { live } from "@/lib/api/v1/queries";
@@ -73,7 +74,7 @@ export function DatasetsTab() {
                 </StatusBadge>
               </TD>
               <TD>
-                <span title={r.model_reason}>
+                <span title={auditText(r.model_reason, r.model_reason_es)}>
                   <StatusBadge tone={MODEL_TONE[r.model]} dot={false}>
                     {t(`truth.register.models.${r.model}`)}
                   </StatusBadge>
@@ -116,16 +117,16 @@ export function DatasetsTab() {
               <TD className="max-w-[18rem] text-xs">
                 {r.blockers.length ? (
                   <ul className="list-disc space-y-0.5 pl-4">
-                    {r.blockers.map((b) => (
-                      <li key={b}>{b}</li>
+                    {r.blockers.map((b, i) => (
+                      <li key={b}>{auditText(b, r.blockers_es?.[i])}</li>
                     ))}
                   </ul>
                 ) : (
                   <span className="text-subtle-foreground">—</span>
                 )}
-                {r.notes.map((n) => (
+                {r.notes.map((n, i) => (
                   <div key={n} className="mt-1 text-caption text-subtle-foreground">
-                    {n}
+                    {auditText(n, r.notes_es?.[i])}
                   </div>
                 ))}
               </TD>
