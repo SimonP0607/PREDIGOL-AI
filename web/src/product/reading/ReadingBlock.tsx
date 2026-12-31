@@ -97,19 +97,44 @@ function writtenWith(how: "ai" | "data", iso: string | null | undefined): string
     : t(`match.readingBlock.written.${how}AtDay`, { date: formatDateTime(iso) });
 }
 
+/** How much later than a chronicle its match must have been looked at again for it to be said. */
+const LATER_MS = 3_600_000;
+
+/** «Revisado hoy a las 2:59 pm: sigue igual»: the data of a chronicle written days ago are the same today, and nobody rewrote it for that (UX-602). */
+function stillTheSame(
+  narrative: ReadingNarrative,
+  lookedAt: string | null | undefined,
+): string | null {
+  if (!lookedAt || narrative.refreshing || narrative.kept_from_before_kickoff) return null;
+  if (!(Date.parse(lookedAt) - Date.parse(narrative.data_at) >= LATER_MS)) return null;
+  return relativeDay(lookedAt) === "today"
+    ? t("match.readingBlock.written.sameAt", { time: formatTime(lookedAt) })
+    : t("match.readingBlock.written.sameAtDay", { date: formatDateTime(lookedAt) });
+}
+
 /**
  * How a chronicle was written and with data of when, under the title. IA-343: one the code wrote from the match's data
  * (`level: "basic"`) does not carry the AI's spark: only the AI's own chronicle is «Escrita con IA».
  */
-export function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+export function NarrativeLabel({
+  narrative,
+  lookedAt = null,
+}: {
+  narrative: ReadingNarrative;
+  /** When the match was last looked at, before it starts. */
+  lookedAt?: string | null | undefined;
+}) {
   // IA-589: for the minutes in which the match already knows something this chronicle does not tell, it says that the next one is on its way (UX-539)
   const next = narrative.refreshing ? (
     <span data-testid="narrative-refreshing">. {t("match.readingBlock.refreshing")}</span>
   ) : null;
+  const same = stillTheSame(narrative, lookedAt);
+  const checked = same ? <span data-testid="narrative-checked">. {whole(same)}</span> : null;
   if (narrative.level === "basic")
     return (
       <span data-level="basic">
         {whole(writtenWith("data", narrative.data_at))}
+        {checked}
         {next}
       </span>
     );
@@ -118,6 +143,7 @@ export function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
       <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
       <span>
         {whole(writtenWith("ai", narrative.data_at))}
+        {checked}
         {next}
       </span>
     </span>
@@ -752,7 +778,10 @@ export function ReadingView({
       (s) => s.key === "market" || (s.key === "conclusion" && !told),
     );
     return (
-      <Frame titleId={titleId} label={<NarrativeLabel narrative={narrative} />}>
+      <Frame
+        titleId={titleId}
+        label={<NarrativeLabel narrative={narrative} lookedAt={played ? null : reading.data_at} />}
+      >
         <KeyFiguresView reading={reading} teams={teams} />
         <NarrativeBody narrative={narrative} teams={teams} />
         <Closing sections={apart} />

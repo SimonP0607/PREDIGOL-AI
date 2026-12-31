@@ -60,7 +60,7 @@
     }
   },
   "live": "being played",
-  "foot": "Worked out from today's points; it is not a forecast.",
+  "foot": "Depending on how the round's other matches end. Worked out from the points; it is not a forecast.",
   "home": {
     "text": "{team}: with a win, {range}",
     "when": "{place} today · plays at {time}",

@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
-import { ReadingLeadView, ReadingView, shortLead } from "./ReadingBlock";
+import { NarrativeLabel, ReadingLeadView, ReadingView, shortLead } from "./ReadingBlock";
 import type { ReadingLoad } from "./useReading";
 
 setLocale("es");
@@ -239,6 +239,30 @@ const NARRATIVE: MatchReading["narrative"] = {
   sources: [{ name: "Win Sports" }, { name: "rumores.example" }],
 };
 const TEAMS = { home: "Nacional", away: "Millonarios" };
+
+describe("a chronicle that is still the same (UX-602)", () => {
+  const label = (over: object = {}, lookedAt: string | null = "2026-10-27T19:59:00Z") =>
+    renderToStaticMarkup(
+      <NarrativeLabel narrative={{ ...NARRATIVE!, ...over }} lookedAt={lookedAt} />,
+    ).replace(/[\u00a0\u202f]/g, " ");
+
+  test("says when the match was last looked at, after the hour of its data", () => {
+    expect(label()).toMatch(/PrediGol del 25 oct.*\. .*Revisado el 27 oct.*: sigue igual/);
+    expect(label({ level: "basic" })).toContain("Revisado el 27 oct");
+    const now = new Date().toISOString();
+    expect(label({}, now)).toContain("Revisado hoy, ");
+  });
+
+  test("nothing within the hour, while the next one is written, or for one kept from before the match", () => {
+    for (const html of [
+      label({}, "2026-10-25T11:00:00Z"),
+      label({}, null),
+      label({ refreshing: true }),
+      label({ kept_from_before_kickoff: true }),
+    ])
+      expect(html).not.toContain("sigue igual");
+  });
+});
 
 describe("the chronicle (A11, UX-025)", () => {
   test("shown first, labelled as written with AI and checked, with the time of its data", () => {

@@ -74,6 +74,10 @@
     "by3": "{team} gana por tres goles o más",
     "by4": "{team} gana por cuatro goles o más"
   },
+  "most": {
+    "corners_1x2": "{team} saca más córners",
+    "yellow_cards_1x2": "{team} ve más amarillas"
+  },
   "gate": {
     "not_qualified": "Su pronóstico todavía no les ha ganado a las casas en partidos pasados",
     "model_retired": "Viene de un pronóstico que ya no usamos",

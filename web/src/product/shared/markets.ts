@@ -139,6 +139,14 @@ function handicapInWords(q: Chosen): string | null {
   return team && words ? t(`markets.handicap.${words}`, { team }) : null;
 }
 
+/** «West Brom saca más córners», for «Más córners (1X2): West Brom» (UX-602): as the page of the pick says it. Null for a draw and for a half. */
+function mostInWords(q: Chosen): string | null {
+  const [code = "", period, subject] = q.market_key.split(".");
+  const team = q.selection === "Home" ? q.home : q.selection === "Away" ? q.away : undefined;
+  if (period !== "FT" || subject !== "match" || !team) return null;
+  return translateOr(`markets.most.${code}`, "", { team }) || null;
+}
+
 /**
  * What heads a pick PrediGol gives: its market and what was chosen, in the words of the pick's own page (UX-597). The line of a handicap goes
  * then beside the market, which is how a bookmaker lists it. A price of a market keeps its notation: it is what its reader looks for there.
@@ -146,13 +154,13 @@ function handicapInWords(q: Chosen): string | null {
 export function pickHeading(q: Chosen): { market: string; choice: string } {
   const words = handicapInWords(q);
   return words === null
-    ? { market: marketName(q.market_key), choice: selectionLabel(q) }
+    ? { market: marketName(q.market_key), choice: mostInWords(q) ?? selectionLabel(q) }
     : { market: `${marketName(q.market_key)} ${lineText(q.market_key, q.line)}`, choice: words };
 }
 
 /** The same in a line of a list, where nothing names its market. */
 export function pickAlone(q: Chosen): string {
-  return handicapInWords(q) ?? selectionAlone(q);
+  return handicapInWords(q) ?? mostInWords(q) ?? selectionAlone(q);
 }
 
 /** Why a selection did not pass the value gate. */
