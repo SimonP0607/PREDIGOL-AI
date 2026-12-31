@@ -16,6 +16,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import { Choice, Note, Toolbar } from "./AiBits";
 import { utcDateTime } from "./format";
+import { entityText } from "./aiModel";
 
 const { t, translateOr } = textsOf({ ...AI_TEXTS, ...MEMORY_TEXTS });
 
@@ -68,11 +69,11 @@ export function LearningNotes() {
                   <StatusBadge tone="neutral">
                     {translateOr(`ai.layer.memoryKind.${m.kind}`, m.kind)}
                   </StatusBadge>
-                  <span>
-                    {m.entity_type}:{m.entity_id}
-                  </span>
+                  <span>{entityText(m.entity_type, m.entity_id)}</span>
                   <span>· {utcDateTime(m.created_at)}</span>
-                  {m.result ? <span>· {m.result}</span> : null}
+                  {m.result ? (
+                    <span>· {translateOr(`ai.v2.settled.${m.result}`, m.result)}</span>
+                  ) : null}
                   <span>· {m.version}</span>
                 </div>
                 {m.hypothesis ? <p className="text-muted-foreground">{m.hypothesis}</p> : null}

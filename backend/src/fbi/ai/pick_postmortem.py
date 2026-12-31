@@ -27,8 +27,7 @@ MODEL_ERROR (the model 8 points or more above the closing market) - NORMAL_VARIA
 market, or the price beat the close) - UNKNOWN (no closing price to judge by). Measured on a copy (3-6 Oct 2026):
 with the information first, half the losses were "context" - mostly a price that had already moved.
 
-A post-mortem is written once (``ai.pick_postmortems``), never acted on: patterns over many become hypotheses
-(``fbi.ai.patterns``), never a change. A short narrative, when a model is configured and the budget allows, is
+A post-mortem is written once (``ai.pick_postmortems``), never acted on. A short narrative, when a model is configured and the budget allows, is
 written for the losses that matter most (the picks of the day first).
 
 TWO PRICE NUMBERS, TWO NAMES (plan F0, defect 7). "The market moved against the price" is judged by the PRICE MOVE: the

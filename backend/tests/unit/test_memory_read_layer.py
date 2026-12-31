@@ -9,14 +9,13 @@ import hashlib
 from pathlib import Path
 
 from fbi import memoryread
-from fbi.ai import daily_review, patterns
+from fbi.ai import daily_review
 from fbi.api.services import ai_layer, families, knowledge, match_memory
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "fbi"
 
 BEFORE: dict[str, str] = {
     "AI_DAY_PATTERNS": "4ec11fb6e770ebdebc009dc8a71161ca550255f6aa91c810ff58caa588630bcc",
-    "AI_WINDOW_EVENTS": "6579fcb9f4a7d783a97f63979664ae03d1a565420a917822f243001d3f313876",
     "AI_CONSOLE_EVENTS": "2fd140b5ed508a0c7bd068c1c4867ef05e47a6e5108947fd40aa386bc85c1a4c",
     "AI_CONSOLE_FINDINGS": "dad4517b42cb3f3f84452333b21098609ded4672fbd29c8d2cf4f39b811bc92d",
     "AI_EVENTS_OF_BASE_FIXTURE": "77414ce8571a6f3123ced46ddec7179e069ba8263d43132644075e8169867547",
@@ -67,7 +66,6 @@ def test_the_guard_sees_a_statement_that_reads_a_store() -> None:
 
 def test_the_readers_run_the_layers_statements() -> None:
     assert daily_review.PATTERNS_SQL is memoryread.AI_DAY_PATTERNS
-    assert patterns.MEMORY_SQL is memoryread.AI_WINDOW_EVENTS
     assert ai_layer.MEMORY_SQL is memoryread.AI_CONSOLE_EVENTS and ai_layer.FINDINGS_SQL is memoryread.AI_CONSOLE_FINDINGS
     assert families.MEMORY_SQL is memoryread.FAMILY_CONSOLE_NEWEST
     assert knowledge.ROW_SQL is memoryread.KNOWLEDGE_ROW and knowledge.CHAIN_SQL is memoryread.KNOWLEDGE_CHAIN

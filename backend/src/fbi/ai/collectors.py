@@ -61,6 +61,7 @@ from fbi.ai.usage import budget as budget_of
 from fbi.analyst.search import DEFAULT_PLAN, Priced, SearchPlan, SearchResult
 from fbi.core import sided
 from fbi.core.env import environment
+from fbi.people.two_numbers import in_match
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
 
@@ -76,7 +77,8 @@ SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name,
 LINEUPS_SQL = """
 SELECT l.team_side, l.formation, l.coach_name, l.payload_hash, l.fetched_at,
        array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters,
-       array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter) AS bench
+       array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter) AS bench,
+       jsonb_object_agg(lp.provider_player_id, lp.player_name) FILTER (WHERE lp.provider_player_id > 0) AS listed
   FROM core.fixture_lineups l
   LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
        AND lp.source = l.source
@@ -178,7 +180,9 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
         team_id = f["home_team_id"] if lu["team_side"] == "home" else f["away_team_id"]
         ids = {int(x) for x in (lu["starters"] or []) if x is not None}
         starters[team_id] = ids
-        sheets[team_id] = Sheet(frozenset(ids), frozenset(int(x) for x in (lu["bench"] or []) if x is not None) - ids)  # IA-554
+        reported = {int(a["provider_player_id"]): a["player_name"] for a in absences if team_of.get(a["provider_team_id"], (None,))[0] == team_id}
+        same = {man: number for number, man in in_match(conn, {int(k): v for k, v in (lu["listed"] or {}).items()}, reported).items()}
+        sheets[team_id] = Sheet(frozenset(ids), frozenset(int(x) for x in (lu["bench"] or []) if x is not None) - ids, same)  # IA-554
         name = f["home_name"] if lu["team_side"] == "home" else f["away_name"]
         item = EvidenceIn(
             fixture_id=fixture_id, team_id=team_id, kind="lineup",

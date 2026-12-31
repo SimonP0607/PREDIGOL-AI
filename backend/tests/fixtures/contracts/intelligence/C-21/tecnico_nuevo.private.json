@@ -1,0 +1,727 @@
+{
+  "contract": "C-21",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-29T14:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "team": {
+    "id": 22,
+    "name": "Puerto Azul"
+  },
+  "sheets": {
+    "items": [
+      {
+        "competition": {
+          "id": 3,
+          "name": "Liga del Litoral",
+          "country": "Litoral",
+          "flag_url": null
+        },
+        "season": 2026,
+        "version": "club-sheet-v1",
+        "as_of": "2026-12-28T22:00:00Z",
+        "made_at": "2026-12-29T14:00:00Z",
+        "matches": 18,
+        "record": {
+          "es": "Ganó 8, empató 5 y perdió 5: 1,61 puntos por partido.",
+          "en": "Won 8, drew 5 and lost 5: 1.61 points a match."
+        },
+        "before": {
+          "season": 2025,
+          "matches": 18,
+          "counts": false,
+          "text": {
+            "es": "La temporada anterior no cuenta: cambió de técnico.",
+            "en": "Last season does not count: they changed their coach."
+          }
+        },
+        "blocks": [
+          {
+            "key": "rivales",
+            "title": {
+              "es": "Rivales, según su puesto en la tabla",
+              "en": "Rivals, by their place in the table"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "tercio_alto",
+                  "label": {
+                    "es": "Contra el tercio alto",
+                    "en": "Against the top third"
+                  },
+                  "told": {
+                    "es": "Ganó 2, empató 1 y perdió 3: 1,17 puntos por partido.",
+                    "en": "Won 2, drew 1 and lost 3: 1.17 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 0,89 puntos por partido.",
+                    "en": "In their league, 0.89 points a match."
+                  },
+                  "sample": 6,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "tercio_medio",
+                  "label": {
+                    "es": "Contra el tercio medio",
+                    "en": "Against the middle third"
+                  },
+                  "told": {
+                    "es": "Ganó 2, empató 2 y perdió 2: 1,33 puntos por partido.",
+                    "en": "Won 2, drew 2 and lost 2: 1.33 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,22 puntos por partido.",
+                    "en": "In their league, 1.22 points a match."
+                  },
+                  "sample": 6,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "tercio_bajo",
+                  "label": {
+                    "es": "Contra el tercio bajo",
+                    "en": "Against the bottom third"
+                  },
+                  "told": {
+                    "es": "Ganó 4, empató 2 y no perdió: 2,33 puntos por partido.",
+                    "en": "Won 4, drew 2 and lost none: 2.33 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,96 puntos por partido.",
+                    "en": "In their league, 1.96 points a match."
+                  },
+                  "sample": 6,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "casa_fuera",
+            "title": {
+              "es": "En casa y fuera",
+              "en": "Home and away"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "casa",
+                  "label": {
+                    "es": "En casa",
+                    "en": "At home"
+                  },
+                  "told": {
+                    "es": "Ganó 5, empató 2 y perdió 2: 1,89 puntos por partido. Crea ocasiones para 1,61 goles por partido y concede para 1,28.",
+                    "en": "Won 5, drew 2 and lost 2: 1.89 points a match. They make chances worth 1.61 goals a match and allow 1.28."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,68 puntos por partido.",
+                    "en": "In their league, 1.68 points a match."
+                  },
+                  "sample": 9,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "fuera",
+                  "label": {
+                    "es": "Fuera",
+                    "en": "Away"
+                  },
+                  "told": {
+                    "es": "Ganó 3, empató 3 y perdió 3: 1,33 puntos por partido. Crea ocasiones para 1,23 goles por partido y concede para 1,55.",
+                    "en": "Won 3, drew 3 and lost 3: 1.33 points a match. They make chances worth 1.23 goals a match and allow 1.55."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,01 puntos por partido.",
+                    "en": "In their league, 1.01 points a match."
+                  },
+                  "sample": 9,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "mercados",
+            "title": {
+              "es": "Cuántas veces pasó en sus partidos",
+              "en": "How often it happened in their matches"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "over_1_5",
+                  "label": {
+                    "es": "Más de 1,5 goles",
+                    "en": "Over 1.5 goals"
+                  },
+                  "told": {
+                    "es": "En los 18 partidos.",
+                    "en": "In all 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 87 de cada 100.",
+                    "en": "In their league, 87 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "over_2_5",
+                  "label": {
+                    "es": "Más de 2,5 goles",
+                    "en": "Over 2.5 goals"
+                  },
+                  "told": {
+                    "es": "En 16 de 18 partidos.",
+                    "en": "In 16 of 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 71 de cada 100.",
+                    "en": "In their league, 71 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "over_3_5",
+                  "label": {
+                    "es": "Más de 3,5 goles",
+                    "en": "Over 3.5 goals"
+                  },
+                  "told": {
+                    "es": "En 7 de 18 partidos.",
+                    "en": "In 7 of 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 34 de cada 100.",
+                    "en": "In their league, 34 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "both_score",
+                  "label": {
+                    "es": "Marcan los dos",
+                    "en": "Both score"
+                  },
+                  "told": {
+                    "es": "En 16 de 18 partidos.",
+                    "en": "In 16 of 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 72 de cada 100.",
+                    "en": "In their league, 72 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "first_half_goal",
+                  "label": {
+                    "es": "Gol antes del descanso",
+                    "en": "A goal before half-time"
+                  },
+                  "told": {
+                    "es": "En los 18 partidos.",
+                    "en": "In all 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 79 de cada 100.",
+                    "en": "In their league, 79 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "indicio",
+                  "tag_text": {
+                    "es": "Indicio",
+                    "en": "Hint"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "corners_high",
+                  "label": {
+                    "es": "Más de 11 córners",
+                    "en": "More than 11 corners"
+                  },
+                  "told": {
+                    "es": "En 9 de 18 partidos.",
+                    "en": "In 9 of 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 47 de cada 100.",
+                    "en": "In their league, 47 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "cards_high",
+                  "label": {
+                    "es": "Más de 4 tarjetas",
+                    "en": "More than 4 cards"
+                  },
+                  "told": {
+                    "es": "En 8 de 18 partidos.",
+                    "en": "In 8 of 18 matches."
+                  },
+                  "usual": {
+                    "es": "En su liga, 49 de cada 100.",
+                    "en": "In their league, 49 in every 100."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "condiciones",
+            "title": {
+              "es": "Según cómo va el partido",
+              "en": "By how the match goes"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "scores_first",
+                  "label": {
+                    "es": "Cuando marca primero",
+                    "en": "When they score first"
+                  },
+                  "told": {
+                    "es": "Ganó 6, empató 1 y perdió 3: 1,9 puntos por partido.",
+                    "en": "Won 6, drew 1 and lost 3: 1.9 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,68 puntos por partido.",
+                    "en": "In their league, 1.68 points a match."
+                  },
+                  "sample": 10,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "concedes_first",
+                  "label": {
+                    "es": "Cuando recibe primero",
+                    "en": "When they concede first"
+                  },
+                  "told": {
+                    "es": "Ganó 2, empató 4 y perdió 2: 1,25 puntos por partido.",
+                    "en": "Won 2, drew 4 and lost 2: 1.25 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,05 puntos por partido.",
+                    "en": "In their league, 1.05 points a match."
+                  },
+                  "sample": 8,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "man_down",
+                  "label": {
+                    "es": "Con un hombre menos",
+                    "en": "With a man sent off"
+                  },
+                  "told": {
+                    "es": "Ningún partido todavía.",
+                    "en": "No match yet."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,78 puntos por partido.",
+                    "en": "In their league, 1.78 points a match."
+                  },
+                  "sample": 0,
+                  "tag": "sin_muestra",
+                  "tag_text": {
+                    "es": "Sin muestra",
+                    "en": "Too few matches"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "short_rest",
+                  "label": {
+                    "es": "Con tres días de descanso o menos",
+                    "en": "On three days' rest or fewer"
+                  },
+                  "told": {
+                    "es": "Ganó 3, empató 1 y perdió 2: 1,67 puntos por partido.",
+                    "en": "Won 3, drew 1 and lost 2: 1.67 points a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, 1,35 puntos por partido.",
+                    "en": "In their league, 1.35 points a match."
+                  },
+                  "sample": 6,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "tecnico",
+            "title": {
+              "es": "El técnico",
+              "en": "The coach"
+            },
+            "note": {
+              "es": "Cuenta esta temporada y la anterior.",
+              "en": "It counts this season and the one before."
+            },
+            "lines": {
+              "items": [
+                {
+                  "code": "con_el",
+                  "label": {
+                    "es": "Con Olmo Rivas, desde el 3 oct 2026",
+                    "en": "With Olmo Rivas, since 3 Oct 2026"
+                  },
+                  "told": {
+                    "es": "Ganó 5 y perdió 4: 1,67 puntos por partido. Crea ocasiones para 1,45 goles por partido y concede para 1,45.",
+                    "en": "Won 5 and lost 4: 1.67 points a match. They make chances worth 1.45 goals a match and allow 1.45."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 9,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "antes",
+                  "label": {
+                    "es": "Antes de él",
+                    "en": "Before him"
+                  },
+                  "told": {
+                    "es": "Ganó 11, empató 10 y perdió 6: 1,59 puntos por partido. Crea ocasiones para 1,41 goles por partido y concede para 1,40.",
+                    "en": "Won 11, drew 10 and lost 6: 1.59 points a match. They make chances worth 1.41 goals a match and allow 1.40."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 27,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "ataque_defensa",
+            "title": {
+              "es": "Ocasiones a favor y en contra",
+              "en": "Chances for and against"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "chances",
+                  "label": {
+                    "es": "Ocasiones que crea",
+                    "en": "Chances they make"
+                  },
+                  "told": {
+                    "es": "Crea ocasiones para 1,42 goles por partido.",
+                    "en": "They make chances worth 1.42 goals a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, para 1,44.",
+                    "en": "In their league, 1.44."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "allowed",
+                  "label": {
+                    "es": "Ocasiones que concede",
+                    "en": "Chances they allow"
+                  },
+                  "told": {
+                    "es": "Concede ocasiones para 1,42 goles por partido.",
+                    "en": "They allow chances worth 1.42 goals a match."
+                  },
+                  "usual": {
+                    "es": "En su liga, para 1,44.",
+                    "en": "In their league, 1.44."
+                  },
+                  "sample": 18,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Lo normal",
+                    "en": "As usual"
+                  },
+                  "proven": null
+                },
+                {
+                  "code": "tramo_1",
+                  "label": {
+                    "es": "1 ago 2026 a 12 ago 2026",
+                    "en": "1 Aug 2026 to 12 Aug 2026"
+                  },
+                  "told": {
+                    "es": "Ganó 2, empató 1 y no perdió: 2,33 puntos por partido. Crea ocasiones para 1,85 goles por partido y concede para 1,41.",
+                    "en": "Won 2, drew 1 and lost none: 2.33 points a match. They make chances worth 1.85 goals a match and allow 1.41."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 3,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "tramo_2",
+                  "label": {
+                    "es": "22 ago 2026 a 19 sep 2026",
+                    "en": "22 Aug 2026 to 19 Sep 2026"
+                  },
+                  "told": {
+                    "es": "Ganó 1, empató 4 y no perdió: 1,4 puntos por partido. Crea ocasiones para 1,21 goles por partido y concede para 1,29.",
+                    "en": "Won 1, drew 4 and lost none: 1.4 points a match. They make chances worth 1.21 goals a match and allow 1.29."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 5,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "tramo_3",
+                  "label": {
+                    "es": "23 sep 2026 a 24 oct 2026",
+                    "en": "23 Sep 2026 to 24 Oct 2026"
+                  },
+                  "told": {
+                    "es": "Ganó 4 y perdió 1: 2,4 puntos por partido. Crea ocasiones para 1,56 goles por partido y concede para 1,60.",
+                    "en": "Won 4 and lost 1: 2.4 points a match. They make chances worth 1.56 goals a match and allow 1.60."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 5,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "tramo_4",
+                  "label": {
+                    "es": "31 oct 2026 a 25 nov 2026",
+                    "en": "31 Oct 2026 to 25 Nov 2026"
+                  },
+                  "told": {
+                    "es": "Ganó 1 y perdió 4: 0,6 puntos por partido. Crea ocasiones para 1,24 goles por partido y concede para 1,37.",
+                    "en": "Won 1 and lost 4: 0.6 points a match. They make chances worth 1.24 goals a match and allow 1.37."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 5,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "ausencias",
+            "title": {
+              "es": "Con cada titular habitual y sin él",
+              "en": "With each regular and without him"
+            },
+            "note": {
+              "es": "Otros 10 titulares habituales han faltado muy pocas veces para contarlo.",
+              "en": "Another 10 regulars have missed too few matches to tell."
+            },
+            "lines": {
+              "items": [
+                {
+                  "code": "sin_2201",
+                  "label": {
+                    "es": "Sin Iván Ferro",
+                    "en": "Without Iván Ferro"
+                  },
+                  "told": {
+                    "es": "Ganó 1, empató 2 y perdió 1: 1,25 puntos por partido. Con él: ganó 7, empató 3 y perdió 4: 1,71 puntos por partido.",
+                    "en": "Won 1, drew 2 and lost 1: 1.25 points a match. With him: won 7, drew 3 and lost 4: 1.71 points a match."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 4,
+                  "tag": "normal",
+                  "tag_text": {
+                    "es": "Sin diferencia clara",
+                    "en": "No clear difference"
+                  },
+                  "proven": null
+                }
+              ]
+            }
+          },
+          {
+            "key": "lo_esperado",
+            "title": {
+              "es": "Lo que la página esperaba",
+              "en": "What the page expected"
+            },
+            "note": null,
+            "lines": {
+              "items": [
+                {
+                  "code": "lo_mas_probable",
+                  "label": {
+                    "es": "Lo más probable, según la página",
+                    "en": "The likeliest, by the page"
+                  },
+                  "told": {
+                    "es": "Se dio en 8 de 18 partidos.",
+                    "en": "It happened in 8 of 18 matches."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 18,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "favorito",
+                  "label": {
+                    "es": "Cuando era favorito",
+                    "en": "When they were the favourites"
+                  },
+                  "told": {
+                    "es": "Ganó los 2. La página le daba un 61 % en promedio.",
+                    "en": "Won all 2. The page gave them 61% on average."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 2,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                },
+                {
+                  "code": "inesperado_2026170",
+                  "label": {
+                    "es": "25 nov 2026, Costa Verde",
+                    "en": "25 Nov 2026, Costa Verde"
+                  },
+                  "told": {
+                    "es": "Terminó 2-1 en casa. La página le daba un 18 % a «gana Puerto Azul».",
+                    "en": "It ended 2-1 at home. The page gave 18% to «Puerto Azul to win»."
+                  },
+                  "usual": {
+                    "missing_reason": "sin_datos"
+                  },
+                  "sample": 1,
+                  "tag": null,
+                  "tag_text": null,
+                  "proven": null
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

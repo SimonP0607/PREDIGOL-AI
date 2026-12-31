@@ -31,10 +31,18 @@ import {
   statusText,
 } from "./codeModel";
 import { utcDateTime } from "./format";
+import { modelLabel } from "@/product/match/forecast";
 
 const DASH = "—";
 /** What the server calls the versions keyed by a repository commit (before 5 Oct 2026). */
 const LEGACY = "legacy";
+/** «modelo de goles, modelo de fuerza de los equipos»: the models of a piece of code, inside a sentence. */
+const modelsText = (models: readonly string[]) =>
+  models
+    .map(modelLabel)
+    .map((name) => name.charAt(0).toLowerCase() + name.slice(1))
+    .join(", ");
+
 const STATUS_TONE: Record<CodeStatus, BadgeTone> = {
   BASELINE: "info",
   PROMOTED: "positive",
@@ -102,8 +110,11 @@ function FingerprintCard({ f, running }: { f: CodeFingerprint; running: string }
         {t("ai.evolution.code.lastUse", { when: utcDateTime(f.last_use) })}
       </p>
       <p className="text-caption text-subtle-foreground">
-        {t("ai.evolution.code.versions", { count: f.versions, models: f.models.join(", ") })} ·{" "}
-        {producedText(f.rows)}
+        {t("ai.evolution.code.versions", {
+          count: f.versions,
+          models: modelsText(f.models),
+        })}{" "}
+        · {producedText(f.rows)}
       </p>
       {help ? <p className="text-caption text-muted-foreground">{help}</p> : null}
       {legacy ? (

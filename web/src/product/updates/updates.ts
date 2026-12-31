@@ -54,7 +54,7 @@ export const UPDATES: readonly UpdateEntry[] = [
     priced: true,
   },
   {
-    id: "2026-12-31-pronosticos-de-cada-partido",
+    id: "2026-12-31-lo-mas-probable-de-cada-partido",
     key: "forecasts",
     kind: "new",
     to: "/picks",

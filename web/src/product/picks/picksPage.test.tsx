@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /**
- * «Pronósticos» (UX-617; Picks, UX-510): each pick is on the page once - the day's are not said again in the lists under them -; with nothing in the next 24
+ * Picks (UX-510, UX-617): each pick is on the page once - the day's are not said again in the lists under them -; with nothing in the next 24
  * hours it looks at the next seven days and says so; a list with nothing to show is not there; and it opens on the reader's own only
  * when there are some.
  */

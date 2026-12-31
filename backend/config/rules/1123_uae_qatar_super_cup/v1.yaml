@@ -49,7 +49,7 @@ tournaments:
       - key: finals
         name: Challenge Shield, Super Shield, Challenge Cup and Super Cup
         format: knockout
-        rounds: ["Final", "Challenge Shield", "Super Shield", "Challenge Cup", "Super Cup"]
+        rounds: ["Final", "Qatar - Final", "Challenge Shield", "Super Shield", "Challenge Cup", "Super Cup"]
         teams: 8
         schedule: ties
         knockout:
@@ -57,7 +57,7 @@ tournaments:
           pairing: bracket
           level: [penalties]
           seeding: "No draw: by what each club won. The two league runners-up (Challenge Shield), the two league champions (Super Shield), the winner of the ADIB Cup v the club of the Qatar Cup (Challenge Cup), the club of the President's Cup v the winner of the Amir Cup (Super Cup)."
-        note: "4 matches, 17, 18, 19 and 20 December 2026: the first and the third in Qatar, the others in the UAE. Art. 11 of the regulations, as told by the committee: penalties at once. Labels expected: one for the four matches, or the name of each trophy."
+        note: "4 matches, 17, 18, 19 and 20 December 2026: the first and the third in Qatar, the others in the UAE. Art. 11 of the regulations, as told by the committee: penalties at once. The provider files the four as «Qatar - Final» (31-dec-2026)."
 gaps:
   - topic: format
     reason: "The regulations were not read, only the committee's notices. The rule for a level match is told for the two matches played in the UAE, once as art. 11 of the competition's regulations; no notice read says it of the two played in Qatar. Each match gives its own trophy: there is no overall champion, and the winner of one is not the winner of the competition."

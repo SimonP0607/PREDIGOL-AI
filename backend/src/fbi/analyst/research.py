@@ -238,18 +238,10 @@ class ClaimOut(BaseModel):
     team_id: int | None = None
 
 
-class HypothesisOut(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    title: str = Field(min_length=5, max_length=160)
-    hypothesis: str = Field(min_length=5, max_length=600)
-    rationale: str = Field(min_length=5, max_length=1000)
-
-
 class ReportOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     summary: str = Field(min_length=1, max_length=6000)
     claims: list[ClaimOut] = Field(default_factory=list, max_length=40)
-    hypotheses: list[HypothesisOut] = Field(default_factory=list, max_length=2)
 
 
 SUBMIT_REPORT = OutputTool(
@@ -269,12 +261,7 @@ SUBMIT_REPORT = OutputTool(
                                 "items": {"type": "string", "pattern": "^S[0-9]{1,3}$"}},
                  "confidence": {"type": "string", "enum": ["CONFIRMED", "REPORTED", "RUMOR"]},
                  "fixture_id": {"type": "integer"},
-                 "team_id": {"type": "integer"}}}},
-         "hypotheses": {"type": "array", "maxItems": 2, "items": {
-             "type": "object", "additionalProperties": False, "required": ["title", "hypothesis", "rationale"],
-             "properties": {"title": {"type": "string", "maxLength": 160},
-                            "hypothesis": {"type": "string", "maxLength": 600},
-                            "rationale": {"type": "string", "maxLength": 1000}}}}}},
+                 "team_id": {"type": "integer"}}}}}},
     ReportOut)
 
 RESEARCH_PROMPT = SYSTEM_PROMPT + """
@@ -286,9 +273,8 @@ motivation, weather, a changed kick-off. Use web_research with short queries (te
 checkable statement about a team or player, cites 1-3 source ids, and carries the fixture_id and/or team_id it is
 about. Grade it CONFIRMED only for an official club, league or federation source, REPORTED for a reputable outlet,
 RUMOR otherwise - the server will lower a grade the sources do not support. Do not restate the picks' numbers, do
-not say whether to bet. Write the summary in Spanish, at most 12 bullet points. You may propose up to two research
-hypotheses (an experiment worth running, never a change to a rule: the owner decides). Finish by calling
-submit_report."""
+not say whether to bet. Write the summary in Spanish, at most 12 bullet points. Finish by calling submit_report."""
+"""No hypothesis is asked of it: since 31 Dec 2026 no language model opens one (IA-670, the owner's axis 8)."""
 
 _URL = re.compile(r"https?://\S+")
 
@@ -364,7 +350,6 @@ def run_daily_report(conn: Conn, *, at: datetime | None = None, day: date | None
     claims: list[Claim] = []
     rejected: list[Rejected] = []
     ids: dict[str, int] = {}
-    proposed: list[int] = []
     summary = ""
     try:
         answer = loop.run(content)
@@ -374,7 +359,6 @@ def run_daily_report(conn: Conn, *, at: datetime | None = None, day: date | None
                                              fixture_ids={fx.fixture_id for fx in scope},
                                              team_ids={t for fx in scope for t in (fx.home_id, fx.away_id)})
             ids = store.claims(run_id, claims)
-            proposed = store.hypotheses([h.model_dump() for h in out.hypotheses], run_id=run_id, at=at)
             summary = _URL.sub("[enlace omitido: cite una fuente por su id]", out.summary)
             if answer.unverified_figures:
                 summary += ("\n\n*Cifras sin respaldo en una herramienta (no confiar): "
@@ -390,8 +374,7 @@ def run_daily_report(conn: Conn, *, at: datetime | None = None, day: date | None
     answer = loop.answer
     store.finish(run_id, status=status, at=now(), model=model, usage=answer.usage, tool_calls=len(answer.calls),
                  detail={"rounds": answer.rounds, "claims": len(claims), "rejected": [r.ref for r in rejected],
-                         "sources": len(ctx.registry.sources), "unverified": answer.unverified_figures,
-                         "hypotheses": proposed},
+                         "sources": len(ctx.registry.sources), "unverified": answer.unverified_figures},
                  error=error)
     research = ["## Investigación (IA)", ""]
     if status == "ok":

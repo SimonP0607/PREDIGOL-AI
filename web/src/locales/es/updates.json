@@ -5,8 +5,8 @@
       "body": "Los días sin picks, lo primero que ves es un partido: qué se juega cada equipo, el pronóstico de PrediGol y cuántas veces se cumple uno así. Si sigues a un equipo, es el suyo. Debajo está el porqué de que no haya picks."
     },
     "forecasts": {
-      "title": "Pronósticos: lo más probable de cada partido",
-      "body": "Picks ahora se llama Pronósticos. Cada día ves lo más probable de cada partido, cuántas veces de cada 100 se cumple algo así y, en los que ya terminaron, si acertó. Los picks siguen ahí: los días que hay, salen los primeros."
+      "title": "En Picks, lo más probable de cada partido",
+      "body": "Ahora hay algo que mirar todos los días: lo más probable de cada partido, cuántas veces de cada 100 se cumple algo así y, en los que ya terminaron, si acertó. Los días con picks, los picks salen los primeros."
     },
     "ask": {
       "title": "Pregunta con tus palabras",
@@ -274,7 +274,7 @@
     "serves": "Ver qué le sirve",
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
-    "forecasts": "Ver los pronósticos",
+    "forecasts": "Ir a Picks",
     "picks": "Ver los picks",
     "profile": "Ir a Equipos y ligas",
     "wellbeing": "Ir a tu perfil",

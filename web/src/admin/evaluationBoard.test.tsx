@@ -119,12 +119,12 @@ describe("the evaluation board", () => {
     const html = renderToStaticMarkup(<EvaluationBoardView board={board} />);
     expect(html).toContain("Evaluación de los modelos (privado)");
     expect(html).toContain("No es una prueba de ventaja");
-    expect(html).toContain("Semana 2026-11-09 a 2026-11-15");
+    expect(html).toContain("Semana del 9 nov al 15 nov");
     expect(html).toContain("412 partidos con pronóstico; 360 con todas las fuentes");
     expect(html).toContain("Fiabilidad (menor es mejor)");
     expect(html).toContain("Resolución (mayor es mejor)");
     expect(html).toContain("0,0123 [0,0080; 0,0200]");
-    expect(html).toContain("Mercado (Shin)");
+    expect(html).toContain("Mercado, sin margen");
     expect(html).toContain("el modelo puntúa peor");
     expect(html).toContain("indistinguible");
     expect(html).toContain("Primera A");

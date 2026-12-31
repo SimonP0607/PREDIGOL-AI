@@ -40,7 +40,7 @@
     "draw": "Empate",
     "away": "Visitante",
     "over25": "Más de 2,5",
-    "bttsYes": "BTTS sí",
+    "bttsYes": "Ambos marcan",
     "dataCutoff": "Corte de datos",
     "player": "Jugador",
     "position": "Pos.",
@@ -75,7 +75,8 @@
     "record": "Registro",
     "when": "Cuándo",
     "facts": "Datos",
-    "computedFrom": "Calculado a partir de"
+    "computedFrom": "Calculado a partir de",
+    "delta": "Diferencia"
   },
   "overview": {
     "result": {
@@ -116,7 +117,7 @@
   "markets": {
     "captured": {
       "title": "Precios capturados",
-      "subtitle": "Último precio por casa que capturó ESTA plataforma. La probabilidad implícita es 1/cuota: todavía incluye el margen de la casa."
+      "subtitle": "La última cuota de cada casa que leyó PrediGol. La probabilidad implícita es 1/cuota: todavía incluye el margen de la casa."
     },
     "historical": {
       "title": "Mercado histórico",
@@ -126,36 +127,43 @@
   "models": {
     "title": "Predicciones de los modelos",
     "subtitle": "Probabilidades con su corte de datos. La probabilidad no es confianza; el intervalo es la incertidumbre de los parámetros del propio modelo (90 %, Laplace).",
-    "backtest": "Reproducción de backtest",
-    "backtestNote": "Las generó el backtest walk-forward, usando solo resultados públicos antes de cada corte. No son pronósticos publicados antes del partido.",
-    "market": "Mercado · cierre de Pinnacle · Shin",
+    "backtest": "De una prueba con partidos pasados",
+    "backtestNote": "Salieron de una prueba con partidos pasados, que solo usa lo que era público antes de cada corte. No son pronósticos publicados antes del partido.",
+    "market": "Mercado, al cierre y sin margen",
     "marketNote": "sin margen, segunda fuente",
     "only1x2": "Aquí solo se muestra la referencia 1X2.",
-    "noBtts": "La fuente no publica precios de BTTS.",
+    "noBtts": "La fuente no publica cuotas de «ambos marcan».",
     "atKickoff": "al inicio",
     "notPriced": "Este modelo no cubre este mercado.",
     "noInterval": "No se calculó un intervalo para esta predicción.",
     "names": {
       "poisson": "Poisson",
       "dixonColes": "Dixon-Coles",
-      "eloOlogit": "Elo + logit ordenado",
+      "eloOlogit": "Elo y regresión ordenada",
       "baseRates": "Tasas base de la liga",
-      "mnlogit": "Logit multinomial"
+      "mnlogit": "Regresión multinomial"
+    },
+    "kind": {
+      "backtest": "prueba con partidos pasados",
+      "live": "antes del partido",
+      "forecast": "antes del partido",
+      "prematch": "antes del partido",
+      "shadow": "en prueba"
     }
   },
   "timeline": {
     "title": "Cronología",
     "subtitle": "Lo que el sistema observó de este partido, en orden. Las ventanas que el plan no cubre se marcan; no cuentan como perdidas.",
     "code": {
-      "discovered": "Partido descubierto (fixture {provider_fixture_id})",
-      "window_done": "{quotes} cotizaciones capturadas a T-{minutes} min",
+      "discovered": "Partido descubierto (n.º {provider_fixture_id})",
+      "window_done": "{quotes} cuotas leídas {minutes} min antes",
       "window_free_plan": "Fuera del alcance del plan gratuito",
       "window_scheduled": "Programada",
-      "window_provider_empty": "Consultado a T-{minutes} min: todavía no había cuotas de este partido",
+      "window_provider_empty": "Consultado {minutes} min antes: todavía no había cuotas de este partido",
       "window_missed": "La ventana pasó sin captura",
-      "extra_capture": "{quotes} cotizaciones capturadas a T-{minutes} min (fuera de las ventanas)",
+      "extra_capture": "{quotes} cuotas leídas {minutes} min antes (fuera de su hora)",
       "extra_more": "{count} capturas más fuera de las ventanas",
-      "near_close_done": "Capturada a T-{minutes} min (no es una línea de cierre validada)",
+      "near_close_done": "Leída {minutes} min antes (no es una cuota de cierre validada)",
       "near_close_off": "Desactivada por diseño: la referencia de cierre es la última cuota prepartido, leída después del partido",
       "near_close_scheduled": "Programada",
       "near_close_missed": "No se hizo la captura cercana al cierre",
@@ -180,7 +188,7 @@
     },
     "label": {
       "discovered": "Partido descubierto",
-      "window": "Cuotas T-{window}",
+      "window": "Cuotas, {window} antes",
       "extra": "Captura de cuotas",
       "near_close": "Captura cercana al cierre",
       "kickoff": "Inicio",
@@ -196,7 +204,7 @@
   },
   "lineage": {
     "title": "Linaje",
-    "subtitle": "De los bytes recibidos a la fila en pantalla",
+    "subtitle": "De lo que se recibió a lo que se ve en la pantalla",
     "provider": "Fuente de datos",
     "providerDetail": "Partido {id} según lo identifica la fuente.",
     "providerRef": "partido {id}",
@@ -280,7 +288,12 @@
       "subtitle": "Los últimos seis partidos terminados antes de este, en cualquier competición.",
       "home": "vs {opponent}",
       "away": "@ {opponent}",
-      "none": "No hay ningún partido terminado guardado."
+      "none": "No hay ningún partido terminado guardado.",
+      "result": {
+        "W": "G",
+        "D": "E",
+        "L": "P"
+      }
     },
     "h2h": {
       "title": "Enfrentamientos directos",
@@ -305,7 +318,7 @@
     }
   },
   "live": {
-    "note": "Los datos en vivo son un sistema aparte de los precios previos al partido: nunca se usan para evaluar, entrenar ni hacer backtest de un modelo prepartido, y el último precio en vivo no es una línea de cierre. Las cuotas en vivo se muestran mientras se juega el partido y no se guardan después.",
+    "note": "Los datos en vivo van aparte de las cuotas de antes del partido: nunca se usan para evaluar, entrenar ni probar un modelo, y la última cuota en vivo no es una cuota de cierre. Las cuotas en vivo se muestran mientras se juega el partido y no se guardan después.",
     "states": {
       "title": "Evolución del estado del partido",
       "subtitle": "Cada cambio de estado, minuto o marcador de la fuente de partidos, y el estado actual de la fuente de cuotas mientras el partido está en juego.",
@@ -325,7 +338,15 @@
     },
     "movement": {
       "title": "Movimiento de precios",
-      "subtitle": "El último cambio de cada selección de nuestros mercados mientras se juega el partido, del más reciente al más antiguo: movimientos y suspensiones."
+      "subtitle": "El último cambio de cada selección de nuestros mercados mientras se juega el partido, del más reciente al más antiguo: movimientos y suspensiones.",
+      "kind": {
+        "moved": "cambió",
+        "withdrawn": "retirada",
+        "offered": "ofrecida",
+        "suspended": "suspendida",
+        "available": "abierta",
+        "other": "otro"
+      }
     },
     "score": {
       "halfTime": "descanso",
@@ -348,5 +369,9 @@
     },
     "showFewer": "Mostrar menos",
     "showAll": "Mostrar los {n} registros"
+  },
+  "feedName": {
+    "prematch": "Antes del partido",
+    "live": "En juego"
   }
 }

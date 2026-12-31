@@ -56,7 +56,7 @@ import {
   marketUnavailable,
   type StepResult,
 } from "@/product/shared/availabilityState";
-import { t } from "@/product/shared/availabilityText";
+import { t, translateOr } from "@/product/shared/availabilityText";
 import {
   FAMILIES,
   LEVELS,
@@ -70,6 +70,7 @@ import {
   type MatrixRow,
   type PrivateCompetition,
 } from "./availabilityMatrix";
+import { marketName } from "@/product/shared/markets";
 
 /** The level tag lives in `product/shared/CoverageLevel.tsx` (shared with the readers' pages of plan PM); re-exported here. */
 export { LevelBadge };
@@ -439,11 +440,17 @@ function ShadowPanel({ matrix }: { matrix: AvailabilityPrivate }) {
                     <TD align="right" className="numeric text-xs">
                       {d.fixture_id}
                     </TD>
-                    <TD className="text-xs">{d.module}</TD>
-                    <TD className="break-all text-xs">{d.key}</TD>
+                    <TD className="text-xs">
+                      {translateOr(`availability.module.${d.module}`, d.module)}
+                    </TD>
+                    <TD className="text-xs">
+                      <span title={d.key}>{marketName(d.key)}</span>
+                    </TD>
                     <TD className="text-xs">{shows(d.shown)}</TD>
                     <TD className="text-xs">{shows(d.matrix)}</TD>
-                    <TD className="text-xs text-muted-foreground">{d.reason}</TD>
+                    <TD className="text-xs text-muted-foreground">
+                      {d.reason ? translateOr(`availability.reason.${d.reason}`, d.reason) : null}
+                    </TD>
                   </TRow>
                 ))}
               </tbody>
@@ -460,7 +467,12 @@ function MarketStateRow({ market }: { market: MarketAvailability }) {
   const state = marketUnavailable(market);
   return (
     <TRow>
-      <TD className="break-all text-xs font-semibold">{market.key}</TD>
+      <TD className="text-xs font-semibold">
+        {marketName(market.key)}
+        <div className="break-all text-caption font-normal text-subtle-foreground">
+          {market.key}
+        </div>
+      </TD>
       {AVAILABILITY_STEPS.map((s) => (
         <TD key={s} align="center">
           <StepCell result={steps[s]} />

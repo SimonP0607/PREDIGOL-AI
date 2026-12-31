@@ -25,8 +25,7 @@ For each one (the questions are in ``fbi.intel.pm_questions``; the facts it star
   referee usually shows, and what the expected goals say the match deserved.
 * THE QUESTIONS, answered only from stored numbers: the ten of the AI (expected, happened, model, information, ignored signal, odds moved, key
   absence, line-up changed, uncertainty, variance) and the eight of the decision layer (probability, price, market, unseen, context, luck or
-  decision, learning, change). One result never changes anything: it goes to memory (``fbi.intel.memory``) and only patterns over many
-  reach a hypothesis (``fbi.ai.patterns``).
+  decision, learning, change). One result never changes anything: it goes to memory (``fbi.intel.memory``).
 
 History: pm-v3 .. pm-v5 judged decisions only (pm-v5: the referee is a person, ``fbi.people``; pm-v4: a shoot-out is not the match) and their rows
 stay as written; pm-v2 and pm-v1.1 (``ai.pick_postmortems``, ``ai.postmortems``) are frozen behind ``FBI_AI_LEGACY_POSTMORTEMS``. The readers take the

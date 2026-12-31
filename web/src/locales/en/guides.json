@@ -17,7 +17,7 @@
     "matches": "Matches",
     "live": "Live",
     "match": "A match's page",
-    "picks": "Forecasts",
+    "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Odds",
     "my_picks": "My picks",
@@ -38,8 +38,8 @@
       "body": "All of the day's matches by league, with their forecast. From the Matches tab you reach Live and each match's analysis."
     },
     "picks": {
-      "title": "Forecasts",
-      "body": "The likeliest result of each match. And over them, on the days that have any, the picks we recommend: with their odds and the reason."
+      "title": "Picks",
+      "body": "At the top, on the days that have any, the picks we recommend: with their odds and the reason. Under them, every day, the likeliest result of each match."
     },
     "myPicks": {
       "title": "My picks",

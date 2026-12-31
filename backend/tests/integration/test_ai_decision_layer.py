@@ -402,31 +402,6 @@ def test_the_owner_decides_investigates_approves_and_only_a_passed_gate_can_be_p
     assert history is not None and [h["to"] for h in history[0]] == ["ACCEPTED", "SHADOW", "DONE", "PROMOTED"]
 
 
-def test_a_model_may_propose_but_a_hypothesis_without_memory_references_is_refused(db: psycopg.Connection[Any],
-                                                                                    world: World) -> None:
-    from fbi.ai.patterns import run_patterns
-
-    db.execute("INSERT INTO ai.memory_events (created_at, kind, entity_type, entity_id, evidence, version, dedup_key) "
-               "VALUES (%s, 'pick_result', 'pick', '1', '{}', 'pm-v1', 'k1') RETURNING id", (AT,))
-    mem = db.execute("SELECT id FROM ai.memory_events WHERE dedup_key = 'k1'").fetchone()
-    assert mem is not None
-
-    def answer(r: JsonRequest) -> dict[str, Any]:
-        return {"hypotheses": [
-            {"title": "Ligas con poca liquidez", "hypothesis": "Exigir más casas", "rationale": "Pocas casas fallan",
-             "target": "decision_rules",
-             "memory_refs": [mem[0]]},
-            {"title": "Inventada sin memoria", "hypothesis": "Cambiar el modelo", "rationale": "Porque sí, sin datos",
-             "target": "models",
-             "memory_refs": [999999]}]}
-    report = run_patterns(db, at=AT + timedelta(minutes=1), settings=SHADOW, use_llm=True,
-                          ledger=UsageLedger(shared(db)), provider=(FakeProvider(answer, name="anthropic"), "m"))
-    assert len(report.ai_proposed) == 1 and report.ai_rejected == ["Inventada sin memoria"]
-    row = db.execute("SELECT status, proposed_by, target FROM analytics.research_hypotheses WHERE id = %s",
-                     (report.ai_proposed[0],)).fetchone()
-    assert row == ("PROPOSED", "ai", "decision_rules"), "a proposal, never a change"
-
-
 def test_the_correlation_estimate_and_the_parlay_rule_version(db: psycopg.Connection[Any], world: World) -> None:
     from fbi.parlays import correlation
     from fbi.parlays.persist import RULE_VERSION, build_parlays

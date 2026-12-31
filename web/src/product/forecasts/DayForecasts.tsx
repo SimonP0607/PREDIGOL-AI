@@ -1,10 +1,10 @@
 /**
- * The forecasts of a day (UX-617): what «Pronósticos» shows every day, with or without picks. It opens with the ones that say most: the
- * matches with a clear favourite and the ones anybody can win, of what is still to be played. The whole day by the hour, the main leagues and
+ * The forecasts of a day (UX-617): what Picks shows every day, with or without picks, under a title of its own - they are not picks. It opens
+ * with the ones that say most: the matches with a clear favourite and the ones anybody can win, of what is still to be played. The whole day by the hour, the main leagues and
  * the reader's own are one tap away. A short day needs no lists: it is read whole. Of what is over, in how many the likeliest outcome was
  * the one. The matches are the list of Partidos, which the reader has already brought or will.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { ChipChoice } from "@/components/ui/ChipChoice";
@@ -16,7 +16,7 @@ import { followSet, reasonOf } from "@/product/favorites/follow";
 import { competitionLabel } from "@/product/matches/country";
 import { toItems, wantsLiveBoard } from "@/product/matches/model";
 import { dayMatchesQuery, type DayMatches } from "@/product/matches/query";
-import { Card, EmptyState, ErrorState, LoadingBlock } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, LoadingBlock, SectionHeader } from "@/product/shared/States";
 import { ForecastRow } from "./ForecastRow";
 import {
   CLEAR_FIRST,
@@ -60,7 +60,7 @@ function List({
       className="card-surface min-w-0 overflow-hidden"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-4 pb-1 pt-4 sm:px-5">
-        <h2 className="text-title">{title}</h2>
+        <h3 className="text-title">{title}</h3>
         {note ? <span className="text-caption text-muted-foreground">{note}</span> : null}
       </div>
       <ul className="divide-y divide-border">
@@ -161,7 +161,8 @@ function Best({ all }: { all: readonly DayForecast[] }) {
   );
 }
 
-export function DayForecastsBody({
+/** What is said of a day, under its title: a list, or why there is none. */
+function Told({
   query,
   waiting = false,
   all,
@@ -171,7 +172,7 @@ export function DayForecastsBody({
 }: {
   query: Pick<UseQueryResult<DayMatches>, "isPending" | "isError" | "error" | "refetch">;
   /** What the rows say is still on its way: they come whole, each of the height it keeps. */
-  waiting?: boolean;
+  waiting?: boolean | undefined;
   all: readonly DayForecast[];
   /** The reader's own of them; null while they follow nobody. */
   mine: readonly DayForecast[] | null;
@@ -247,6 +248,16 @@ export function DayForecastsBody({
       )}
       <p className="text-caption text-muted-foreground">{t("home.forecastNote")}</p>
     </div>
+  );
+}
+
+/** The title is there from the start: what comes under it moves nothing. */
+export function DayForecastsBody(props: ComponentProps<typeof Told>) {
+  return (
+    <section className="space-y-4" aria-label={t("picks.forecasts.title")}>
+      <SectionHeader title={t("picks.forecasts.title")} />
+      <Told {...props} />
+    </section>
   );
 }
 

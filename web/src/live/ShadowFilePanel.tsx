@@ -21,7 +21,7 @@ import type {
   ShadowFile,
 } from "@/lib/api/v1/types_ai_shadow";
 import { Block, Choice, Fact, Framed, Note, Stat, StatGrid, Toolbar } from "./AiBits";
-import { bogotaDateTime, engineLabel, usd } from "./aiModel";
+import { bogotaDateTime, engineLabel, familyName, signalName, usd } from "./aiModel";
 import { marketText, pickText } from "./familiesText";
 import { durationMs } from "./format";
 import { Codes, Refs, ShadowOffNotice, VerdictBadge } from "./ShadowBits";
@@ -54,7 +54,7 @@ function CandidatesTable({ rows }: { rows: FileCandidate[] }) {
               <TD className="min-w-[10rem]">
                 {candidateName(c)}
                 {c.family ? (
-                  <div className="numeric text-caption text-muted-foreground">{c.family}</div>
+                  <div className="text-caption text-muted-foreground">{familyName(c.family)}</div>
                 ) : null}
               </TD>
               <TD align="right" className="numeric">
@@ -115,7 +115,7 @@ function AssessmentCard({ a }: { a: FileAssessment }) {
         <ul className="space-y-0.5 text-xs" data-testid="file-signals">
           {a.signals.map((s, i) => (
             <li key={`${s.code}-${i}`} className="flex flex-wrap items-center gap-2">
-              <span className="numeric">{s.code}</span>
+              <span>{signalName(s.code)}</span>
               <span className="text-muted-foreground">
                 {translateOr(`ai.shadowFile.direction.${s.direction}`, s.direction)} ·{" "}
                 {translateOr(`ai.shadowFile.level.${s.strength}`, s.strength)}
@@ -179,7 +179,9 @@ function VerdictCell({ c, vs }: { c: Cell | undefined; vs: string | null }) {
       ) : null}
       <Codes codes={c.drivers} />
       <Codes codes={c.risks} />
-      {c.contradictions.length > 0 ? <Codes codes={c.contradictions} /> : null}
+      {c.contradictions.length > 0 ? (
+        <Codes codes={c.contradictions} prefix="ai.contra.code" />
+      ) : null}
       {c.escalation ? (
         <div className="numeric text-caption text-muted-foreground">
           {ruleLine(c.escalation.rule, [])}

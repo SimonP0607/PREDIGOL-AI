@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /**
- * «Pronósticos» (UX-617): each match says its likeliest result, how often one like it comes true and, once over, whether it did; a big day
+ * The forecasts of Picks (UX-617): each match says its likeliest result, how often one like it comes true and, once over, whether it did; a big day
  * opens with a few and a short one is read whole; what is left goes before what is over; and it never passes for a recommendation.
  */
 import { afterEach, describe, expect, test } from "bun:test";
@@ -159,7 +159,7 @@ describe("a day", () => {
 
   test("a day without any says it as its day: today, gone by or to come; and a failure is told as one", async () => {
     expect(text(await draw([]))).toBe(
-      "Hoy no hay pronósticos Ningún partido de hoy tiene los datos para hacer uno.",
+      "Lo más probable de cada partido Hoy no hay pronósticos Ningún partido de hoy tiene los datos para hacer uno.",
     );
     expect(text(await draw([], { day: "2026-12-29" }))).toContain("Ese día no tiene pronósticos");
     expect(text(await draw([], { day: "2027-01-03" }))).toContain(

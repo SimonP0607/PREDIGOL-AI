@@ -137,7 +137,7 @@ def test_every_schema_is_closed_and_every_free_text_has_a_coverage(surface: outp
 def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None:
     prints = [outputs.fingerprint(s.schema()) for s in outputs.SURFACES]
     assert len(prints) == len(set(prints))
-    from fbi.ai import lab, patterns, prompts
+    from fbi.ai import lab, prompts
     from fbi.chronicle import analysis as chronicle_analysis
     from fbi.chronicle import writer as chronicle_writer
     from fbi.narrative import job
@@ -145,7 +145,7 @@ def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None
     from fbi.news import general as news_general
     from fbi.news import writer as news_writer
     codes = {v for k, v in vars(prompts).items() if k.endswith("_VERSION") and isinstance(v, str)}
-    codes |= {patterns.VERSION, job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
+    codes |= {job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
               news_writer.PROMPT_VERSION, news_general.VERSION, news_general.CHECK_VERSION, chronicle_writer.PROMPT_VERSION, chronicle_analysis.PROMPT_VERSION,
               chronicle_analysis.TRANSLATION_VERSION}
     for s in outputs.SURFACES:
@@ -157,8 +157,7 @@ def test_the_coverage_is_honest_about_what_has_no_support_but_its_shape() -> Non
     shape_only = sorted(f"{s.name}:{p}" for s in outputs.SURFACES for p, c in s.texts.items() if c == "shape")
     assert shape_only == sorted([
         "brief-v8:summary", "extract-v1:items[].claim", "la-v1:hypotheses[].hypothesis",
-        "la-v1:hypotheses[].rationale", "la-v1:hypotheses[].title", "learning-v2:lessons[].body", "learning-v2:lessons[].title",
-        "patterns-v1:hypotheses[].hypothesis", "patterns-v1:hypotheses[].rationale", "patterns-v1:hypotheses[].title",
+        "la-v1:hypotheses[].rationale", "la-v1:hypotheses[].title",  # off. IA-666: no lesson of the day nor hypothesis of the patterns since 31 Dec 2026
         "news-items-v1:items[].claim",  # IA-555: indirect speech, never a quote; the server checks who speaks and of whom against the page
         # IA-585: PrediGol's own headline and sentence; the server checks numbers and names against the page, and that they are no copy of it
         "news-general-v1:entries[].claim", "news-general-v1:entries[].headline", "news-general-v1:entries[].claim_en",
@@ -173,7 +172,7 @@ def test_the_coverage_is_honest_about_what_has_no_support_but_its_shape() -> Non
         "pick-postmortem-v4:lessons[]", "pick-postmortem-v4:summary", "pmr-v1:narrative", "postmortem-v3:lessons[]",
         "postmortem-v3:summary", "review-v2:reason"])
     assert [s.name for s in outputs.SURFACES if s.reader] == [
-        "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative",
+        "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "narrative",
         "narrative-news-en", "pick-why-v1", "news-general-v1", "news-general-check-v3"]
 
 

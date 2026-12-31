@@ -32,6 +32,7 @@ import {
   tacticsRows,
   tieView,
 } from "./intelMatch";
+import { plainWords } from "./intelText";
 
 /** DESCRIPTIVE (grey) or VALIDATED (green): the two things a context factor can be. */
 export function FactorBadge({ status }: { status: IntelFactorStatus }) {
@@ -387,7 +388,7 @@ export function FactorsBody({
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 break-words text-foreground/85">{d.reason}</p>
+                  <p className="mt-1 break-words text-foreground/85">{plainWords(d.reason)}</p>
                 </li>
               ))}
             </ul>
