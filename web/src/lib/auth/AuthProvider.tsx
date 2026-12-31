@@ -28,6 +28,7 @@ import type {
   PreferencesIn,
 } from "@/lib/api/v1/types_auth";
 import { browserLocale, isLocale, rememberLocale, type Locale } from "@/lib/i18n";
+import { forgetEarly, rememberReader } from "@/lib/early";
 import { setObservedUser } from "@/lib/observability";
 import { detectTimeZone, isValidTimeZone } from "@/lib/time";
 
@@ -112,10 +113,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : error && error.status !== 401
         ? "error"
         : "anonymous";
+  // The next visit asks ahead for the first answers of its page, or only for who is reading (UX-609)
+  useEffect(() => {
+    if (status === "signed-in" || status === "anonymous") rememberReader(status === "signed-in");
+  }, [status]);
 
   useEffect(() => {
     function onUnauthenticated() {
       setSessionExpired(true);
+      forgetEarly();
       queryClient.setQueryData(["auth", "me"], null);
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
     }
@@ -143,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const completeStep = useCallback(
     (who: Me) => {
       // A new session (each step issues one): nothing cached under the old one is kept.
+      forgetEarly();
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       queryClient.setQueryData(["auth", "me"], who);
       setSessionExpired(false);
@@ -164,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await v1.logout();
     } finally {
+      forgetEarly();
       setPreviewAsUser(false);
       setSessionExpired(false);
       queryClient.clear();

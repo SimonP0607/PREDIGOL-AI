@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { takeEarly } from "@/lib/early";
 import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
@@ -536,12 +537,14 @@ async function request<T>(
   if (body !== undefined) headers["content-type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(url, {
-      method,
-      headers,
-      credentials: "same-origin",
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+    res =
+      (method === "GET" ? await takeEarly(url.href) : null) ??
+      (await fetch(url, {
+        method,
+        headers,
+        credentials: "same-origin",
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      }));
   } catch {
     markTrouble(); // plan UX, B6: no survey after the API was out of reach
     throw new LiveApiError("The API is not reachable.", 0, "unreachable", null);
