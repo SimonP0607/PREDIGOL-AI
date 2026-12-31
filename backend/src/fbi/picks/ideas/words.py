@@ -369,7 +369,8 @@ CONDITIONS: Final[dict[str, Pair]] = {
     "valor": ("una cifra tres puntos sobre las casas y una cuota 2 % sobre lo justo", "a figure three points over the houses and a price 2% over fair")}
 _WHY_NOT: Final[dict[str, Pair]] = {
     "amistoso": ("Es un amistoso, y de los amistosos no damos picks.", "It is a friendly, and we give no picks of friendlies."),
-    "sin_estadistica": ("La liga no trae estadísticas de los partidos, y sin ellas no hay pick.", "The league comes without match statistics, and without them there is no pick."),
+    "sin_estadistica": ("De los partidos de esta liga no tenemos tiros ni ocasiones, y sin esos datos no hay pick.",
+                        "We do not have the shots or the chances of this league's matches, and without them there is no pick."),
     "sin_buscar": ("Todavía falta información para leer el partido.", "There is not enough information yet to read the match."),
     "sin_razones": ("No hay dos razones de distinto tipo a favor.", "There are not two reasons of different kinds for it."),
     "en_contra": ("Hay tanto en contra como a favor.", "There is as much against it as for it."),

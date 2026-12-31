@@ -208,6 +208,14 @@ def test_why_there_is_no_pick_is_said_in_words(code: str, price_: dict[str, Any]
     assert told[0] == es and "{" not in told[1]
 
 
+def test_a_pick_is_headed_as_its_own_text_names_its_idea() -> None:
+    """IA-658: «Bournemouth es superior» was over «La lectura del partido favorece a Bournemouth», and over the 27 % of a match that is only studied."""
+    made = after_the_match()
+    studied, = made.studied.items
+    assert studied.idea.label.es == "el partido favorece a Puerto Azul" and studied.text[0].es.startswith("La lectura del partido favorece a Puerto Azul: ")
+    assert [p.idea.label.es for p in made.picks.items] == ["Puerto Azul es superior", "partido con goles"]
+
+
 @pytest.mark.parametrize(("args", "es"), [
     (("publicado", "pase", None, 1.86, 1.82, False), "Publicado, a la espera de la alineación oficial."),
     (("confirmado", "alineacion", None, 1.80, 1.82, True), "Confirmado con la alineación oficial."),

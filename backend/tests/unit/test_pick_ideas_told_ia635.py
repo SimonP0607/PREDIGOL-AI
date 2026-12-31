@@ -175,6 +175,7 @@ def test_one_kept_to_be_studied_says_so_and_waits_for_nothing() -> None:
     kept = answers.content(c, sheet)
     assert c.outcome == "estudio" and kept["text"][-1]["es"] == "Paga más de 3,00: queda en estudio, para medirlo, y no sale como pick."
     assert not answers.unbacked(kept) and 4 <= len(kept["text"]) <= 6
+    assert kept["idea"]["es"].startswith("el partido favorece a ") and "superior" not in " ".join(s["es"] for s in kept["text"]), "28 % of a side is not called the better one (IA-658)"
 
 
 # ── «¿Por qué este pick?», in the shape the page draws ───────────────────────
