@@ -11,7 +11,14 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
   [/^\/matches\/?$/, [DAY, "/me/favorites"]],
   [
     /^\/matches\/(\d+)\/?(?:\?|$)/,
-    ["/matches/$1", "/matches/$1/center", "/matches/$1/availability", "/matches/$1/news"],
+    [
+      "/matches/$1",
+      "/matches/$1/center",
+      "/matches/$1/availability",
+      "/matches/$1/news",
+      "/matches/$1/forecast",
+      "/matches/$1/reading",
+    ],
   ],
   [/^\/live\/?$/, ["/live", "/picks/started"]],
   [
@@ -30,7 +37,17 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
     ],
   ],
   [/^\/(?:teams|nations)\/(\d+)\/?(?:\?|$)/, ["/teams/$1", "/teams/$1/profile"]],
-  [/^\/players\/(\d+)\/?(?:\?|$)/, ["/players/$1"]],
+  [
+    /^\/players\/(\d+)\/?$/,
+    [
+      "/players/$1",
+      "/players/$1/matches",
+      "/players/$1/matches?scope=all&limit=20",
+      "/players/$1/profile",
+    ],
+  ],
+  // on another tab, only who he is: each asks for its own
+  [/^\/players\/(\d+)\/?\?.*$/, ["/players/$1"]],
   [
     /^\/my-picks\/?$/,
     [

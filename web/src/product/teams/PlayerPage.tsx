@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { PlayerDetail } from "@/lib/api/v1/types_center";
+import { useAhead } from "@/lib/api/ahead";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale } from "@/lib/i18n";
 import { fmtInt, localFixed, localPct } from "@/lib/i18n/format";
@@ -59,6 +60,7 @@ import {
 } from "./playerModel";
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import {
+  ALL_LIMIT,
   figureOf,
   mostSay,
   isAll,
@@ -69,6 +71,7 @@ import {
   shotSummary,
   splitOf,
 } from "./playerSheet";
+import { playerNextApi } from "./playerNext";
 import { KeeperFormChart, SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { keeperText } from "./keeperText";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
@@ -1052,6 +1055,16 @@ export function PlayerPage({ playerId }: { playerId: string }) {
     if (tab === "stats") bringAhead(PlayerStatsHub);
   }, [tab]);
   const q = useQuery({ ...live.player(playerId), enabled: open });
+  // what his Resumen draws besides, asked for with him and not after him
+  useAhead(
+    playerId,
+    [
+      live.playerMatches(playerId),
+      live.playerMatchesAll(playerId, ALL_LIMIT),
+      playerNextApi.profile(playerId),
+    ],
+    open && tab === "summary",
+  );
   useNamedTab(q.data?.data?.player.name);
   if (!open)
     return (

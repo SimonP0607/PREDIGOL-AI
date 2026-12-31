@@ -4,7 +4,8 @@ Two real cases put a match that was not in play on the board: a match the fixtur
 the odds feed still listed it for a few minutes, and a match the odds feed listed as "Not Started" before its kick-off.
 Both read as "En vivo" on Inicio. The fixture feed's final word wins, and an odds-feed-only row needs a kick-off that
 has already come. A third case (UX-080): the fixture itself is postponed (PST in ``core.fixtures``) with no live state
-at all while the odds feed still prices it - the provider's fixture data wins over the odds feed. Every test runs in a transaction that is rolled back."""
+at all while the odds feed still prices it - the provider's fixture data wins over the odds feed. A fourth (UX-613): the odds feed never closes a
+match nobody else follows, and its last minute stays on the board for hours. Every test runs in a transaction that is rolled back."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import psycopg
 import pytest
 
 from fbi.api.services import center
+from fbi.core import match_state
 from tests.integration.conftest import Seed
 from tests.integration.neutral_world import World, add_fixture, make_world
 
@@ -50,6 +52,12 @@ def odds_say(db: psycopg.Connection[Any], seed: Seed, fid: int, status_long: str
                "score_home, score_away, status_long, is_finished, markets_offered, payload_hash) "
                "VALUES (%s, %s, %s, %s, 0, 0, %s, %s, 12, %s)",
                (fid, at - timedelta(minutes=5), at, minute, status_long, finished, seed.payload_hash))
+
+
+def a_price_moved(db: psycopg.Connection[Any], fid: int, *, minutes_ago: float) -> None:
+    at = NOW - timedelta(minutes=minutes_ago)
+    db.execute("INSERT INTO market.live_odds_current (fixture_id, provider_bet_id, market_key, selection, line, odds_decimal, change_kind, changed_at, first_seen_at) "
+               "VALUES (%s, 59, '1X2', 'Draw', 0, 1.02, 'offered', %s, %s)", (fid, at, at))
 
 
 def on_the_board(db: psycopg.Connection[Any]) -> set[int]:
@@ -126,3 +134,38 @@ def test_a_scheduled_fixture_the_odds_feed_prices_in_play_stays_on_the_board(
     fid = fixture_at(db, world, "Blues", "Reds", NOW - timedelta(minutes=20))
     odds_say(db, seed, fid, "First Half", minute=20, minutes_ago=0.5)
     assert on_the_board(db) == {fid}, "NS in core.fixtures is not a closing status"
+
+
+def test_a_match_the_odds_feed_never_closes_leaves_the_board_when_its_prices_stop(
+        db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+    """Cartaginés - Saprissa, 31 Dec 2026: at the 99th minute, read again every few seconds, and no price had moved for 52 minutes."""
+    fid = fixture_at(db, world, "Blues", "Reds", NOW - timedelta(minutes=170))
+    odds_say(db, seed, fid, "Second Half", minute=99, minutes_ago=0.3)
+    a_price_moved(db, fid, minutes_ago=52)
+    assert on_the_board(db) == set()
+
+
+def test_a_match_that_goes_on_past_the_ninetieth_minute_stays_while_its_prices_move(
+        db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+    fid = fixture_at(db, world, "Blues", "Reds", NOW - timedelta(minutes=118))
+    odds_say(db, seed, fid, "Second Half", minute=97, minutes_ago=0.3)
+    assert on_the_board(db) == {fid}, "of one without prices nobody can say so"
+    a_price_moved(db, fid, minutes_ago=6)
+    assert on_the_board(db) == {fid}
+
+
+@pytest.mark.parametrize(("says", "minute"), [("Extra Time", 104), ("Halftime", 45), ("Second Half", 71)])
+def test_a_quiet_book_says_nothing_before_the_last_minutes_nor_in_extra_time(
+        db: psycopg.Connection[Any], world: World, seed: Seed, says: str, minute: int) -> None:
+    fid = fixture_at(db, world, "Blues", "Reds", NOW - timedelta(minutes=140))
+    odds_say(db, seed, fid, says, minute=minute, minutes_ago=0.3)
+    a_price_moved(db, fid, minutes_ago=30)
+    assert on_the_board(db) == {fid}
+
+
+def test_no_match_of_the_odds_feed_lasts_longer_than_a_match_can(
+        db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+    fid = fixture_at(db, world, "Blues", "Reds", NOW - match_state.LIVE_STALE_AFTER - timedelta(minutes=1))
+    odds_say(db, seed, fid, "Extra Time", minute=118, minutes_ago=0.3)
+    a_price_moved(db, fid, minutes_ago=1)
+    assert on_the_board(db) == set()

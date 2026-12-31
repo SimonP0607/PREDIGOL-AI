@@ -176,9 +176,11 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     if fx is None:
         return unavailable(None, f"No fixture {fixture_id} is stored.", status=DataStatus.EMPTY)
     f = {"f": fixture_id}
-    states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
+    seen = fetch_all(conn, repo.LIVE_STATES, {**f, "at": now()})
     # its record says «scheduled» to the end where only the odds follow the match: a minute seen says that it began (UX-607)
-    played = fx["status_group"] in ("live", "finished") or any(s.elapsed for s in states)
+    played = fx["status_group"] in ("live", "finished") or any(r["elapsed"] for r in seen)
+    # and one that nobody can believe any more does not say that it goes on (UX-613)
+    states = [LiveState(**_clean(r, ("holds",))) for r in seen if r["holds"]]
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
     stats = [TeamStatLine(**_clean(r, ("goals_prevented", "source"))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
