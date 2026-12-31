@@ -86,6 +86,12 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
 export const FRAME_ASKED: readonly string[] = ["/me/inbox/unread", "/announcements/active"];
 /** The addresses drawn without the product's bars whoever reads them: signing in, the pages of an account, the welcome and the console, which has its own. */
 export const NOT_FRAMED: readonly string[] = ["/login", "/welcome", "/admin", ...ACCOUNT_PATHS];
+/** The addresses anyone opens, with an account or without one (gate.ts): the sign-in, an account's pages, the legal texts and the link of a «polla». */
+export const OPEN_TO_ALL = new RegExp(
+  `^(?:${["/login", ...ACCOUNT_PATHS].join("|")})/?$|^/legal/|^/polla/i/[^/]+/?$`,
+);
+/** What the sign-in asks for: whether an account can be opened and a password recovered. */
+export const SIGN_IN_ASKED = "/auth/options";
 /** What the app has from the page before, whichever it was. */
 const KNOWN_INSIDE = "/me/favorites";
 
@@ -97,13 +103,20 @@ const KNOWN_INSIDE = "/me/favorites";
  * come yet (UX-614, nextPages.ts). The bell and the teams they follow are already known by then.
  *
  * And before anything is painted it says on `<html>` whether the page is one of the product's for somebody who has been in (`data-frame`): they
- * see its bars while the app comes, and not the crest alone (UX-616, Splash.tsx).
+ * see its bars while the app comes, and not the crest alone (UX-616, Splash.tsx). On the sign-in, for whoever has not been in.
+ *
+ * Where nobody has signed in, a page of the product is a longer way to the sign-in: its code came whole, only to be left. On an ordinary phone
+ * who opened predigolai.com for the first time waited five seconds for the form, twice what the form itself takes. They go there at once, and
+ * come back after it to what they opened (UX-619). A browser that does not say goes the way of always: the gate sends them.
  */
 export const EARLY_SCRIPT = `(function () {
   var pages = ${JSON.stringify(FIRST_ASKED.map(([address, asked]) => [address.source, asked]))}, frame = ${JSON.stringify(FRAME_ASKED)};
   var api = location.origin + "/api/v1", early = { at: Date.now(), asked: {}, open: open };
   function reader() {
     try { return localStorage.getItem("${READER_KEY}") === "1" && sessionStorage.getItem("predigol.shadowPreview") !== "1"; } catch (e) { return false; }
+  }
+  function nobody() {
+    try { return localStorage.getItem("${READER_KEY}") === null; } catch (e) { return false; }
   }
   function ask(path) {
     early.asked[api + path] = fetch(api + path, { headers: { accept: "application/json", "x-requested-with": "predigol" }, credentials: "same-origin" }).then(whole).catch(function () { return null; });
@@ -130,10 +143,15 @@ export const EARLY_SCRIPT = `(function () {
       return;
     }
   }
+  var path = location.pathname, asked = path + location.search + location.hash, framed = reader(), signIn = /^\\/login\\/?$/.test(path);
+  if (nobody() && !new RegExp(${JSON.stringify(OPEN_TO_ALL.source)}).test(path)) {
+    location.replace("/login?next=" + encodeURIComponent(asked));
+    return;
+  }
   window.__early = early;
-  var path = location.pathname, framed = reader();
   ${JSON.stringify(NOT_FRAMED)}.forEach(function (other) { if (path === other || path.indexOf(other + "/") === 0) framed = false; });
-  if (framed) document.documentElement.setAttribute("data-frame", "");
+  if (framed || (signIn && nobody())) document.documentElement.setAttribute("data-frame", "");
   ask("/auth/me");
+  if (signIn) ask("${SIGN_IN_ASKED}");
   open(location.pathname + location.search);
 })()`;

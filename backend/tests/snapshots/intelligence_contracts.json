@@ -1722,7 +1722,7 @@
    ]
   },
   "C-01": {
-   "version": "2.1.0",
+   "version": "2.2.0",
    "public": [
     "$ :: object",
     "$.availability",
@@ -3742,6 +3742,8 @@
     "$.reader_chronicle|ReaderChronicle.en[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.en[].sentences",
@@ -3758,6 +3760,8 @@
     "$.reader_chronicle|ReaderChronicle.es[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.es[].sentences",
@@ -5553,6 +5557,8 @@
     "$.chronicle_preview|ReaderChronicle.en[].key = \"away\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"h2h\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"home\"",
+    "$.chronicle_preview|ReaderChronicle.en[].key = \"markets\"",
+    "$.chronicle_preview|ReaderChronicle.en[].key = \"outlook\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"risks\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"summary\"",
     "$.chronicle_preview|ReaderChronicle.en[].sentences",
@@ -5569,6 +5575,8 @@
     "$.chronicle_preview|ReaderChronicle.es[].key = \"away\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"h2h\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"home\"",
+    "$.chronicle_preview|ReaderChronicle.es[].key = \"markets\"",
+    "$.chronicle_preview|ReaderChronicle.es[].key = \"outlook\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"risks\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"summary\"",
     "$.chronicle_preview|ReaderChronicle.es[].sentences",
@@ -8678,6 +8686,8 @@
     "$.reader_chronicle|ReaderChronicle.en[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.en[].sentences",
@@ -8694,6 +8704,8 @@
     "$.reader_chronicle|ReaderChronicle.es[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.es[].sentences",
@@ -12125,7 +12137,7 @@
    ]
   },
   "C-01@1": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "public": [
     "$ :: object",
     "$.chronicle",
@@ -13665,6 +13677,8 @@
     "$.reader_chronicle|ReaderChronicle.en[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.en[].sentences",
@@ -13681,6 +13695,8 @@
     "$.reader_chronicle|ReaderChronicle.es[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.es[].sentences",
@@ -14266,6 +14282,8 @@
     "$.chronicle_preview|ReaderChronicle.en[].key = \"away\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"h2h\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"home\"",
+    "$.chronicle_preview|ReaderChronicle.en[].key = \"markets\"",
+    "$.chronicle_preview|ReaderChronicle.en[].key = \"outlook\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"risks\"",
     "$.chronicle_preview|ReaderChronicle.en[].key = \"summary\"",
     "$.chronicle_preview|ReaderChronicle.en[].sentences",
@@ -14282,6 +14300,8 @@
     "$.chronicle_preview|ReaderChronicle.es[].key = \"away\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"h2h\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"home\"",
+    "$.chronicle_preview|ReaderChronicle.es[].key = \"markets\"",
+    "$.chronicle_preview|ReaderChronicle.es[].key = \"outlook\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"risks\"",
     "$.chronicle_preview|ReaderChronicle.es[].key = \"summary\"",
     "$.chronicle_preview|ReaderChronicle.es[].sentences",
@@ -16170,6 +16190,8 @@
     "$.reader_chronicle|ReaderChronicle.en[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.en[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.en[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.en[].sentences",
@@ -16186,6 +16208,8 @@
     "$.reader_chronicle|ReaderChronicle.es[].key = \"away\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"h2h\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"home\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"markets\"",
+    "$.reader_chronicle|ReaderChronicle.es[].key = \"outlook\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"risks\"",
     "$.reader_chronicle|ReaderChronicle.es[].key = \"summary\"",
     "$.reader_chronicle|ReaderChronicle.es[].sentences",
@@ -65745,6 +65769,10 @@
   {
    "date": "2026-12-29",
    "reason": "IA-638: C-10 says the reader's country and puts its teams first (1.2.0), asked by UX on 28-dic-2026"
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "IA-664: C-01 1.2.0 y 2.2.0 - la crónica del lector trae también «markets» y «outlook» (la lista de la lectura)"
   }
  ]
 }

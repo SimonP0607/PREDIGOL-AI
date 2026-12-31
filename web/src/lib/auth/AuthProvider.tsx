@@ -113,10 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : error && error.status !== 401
         ? "error"
         : "anonymous";
-  // The next visit asks ahead for the first answers of its page, or only for who is reading (UX-609)
-  const reads = status === "signed-in" && opensFor(user);
+  // The next visit asks ahead for the first answers of its page, only for who is reading (UX-609), or goes to the sign-in (UX-619)
+  const reads = opensFor(user);
   useEffect(() => {
-    if (status === "signed-in" || status === "anonymous") rememberReader(reads);
+    if (status === "signed-in") rememberReader(reads);
+    else if (status === "anonymous") rememberReader(null);
   }, [status, reads]);
 
   useEffect(() => {

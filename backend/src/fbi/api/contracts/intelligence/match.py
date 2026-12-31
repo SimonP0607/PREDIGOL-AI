@@ -51,6 +51,7 @@ from fbi.api.contracts.intelligence.vocab import (
     PublicState,
     StoryWarning,
 )
+from fbi.api.contracts.reading import NarrativeKey
 
 FORECAST_ORIGIN: Final = "forecast-v1"
 FIGURE_ORIGIN: Final = "forecast-v2"
@@ -80,7 +81,11 @@ DecisionState = Literal["RECHAZADO", "INVESTIGACION", "CAUTELA", "APROBADO", "PI
                         "PICK_PREMIUM"]
 """The decision layer's state of a selection (``decision-v1``, in the shadow). Private: never a reader's word."""
 
-ChronicleKey = Literal["summary", "home", "away", "h2h", "risks"]
+ChronicleKey = NarrativeKey
+"""The sections of the reader's chronicle: the reading's own list (``fbi.api.contracts.reading.NarrativeKey``), so that a section the
+chronicle gains is a section this contract has. Until 1.1.0 this was a list of its own, with five of them; the chronicle gained
+``markets`` on 23 Dec 2026 and ``outlook`` on the 24th, and the private projection - which carries the chronicle whatever its switch -
+answered 500 for every match that had one of them (IA-664)."""
 
 
 # ── the match ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -323,7 +328,7 @@ class MatchIntelligence(IntelligenceContract):
     """C-01, public projection (``GET /api/v1/matches/{fixture_id}/intelligence``, behind ``FBI_MATCH_INTELLIGENCE``)."""
 
     CONTRACT_ID: ClassVar[str] = "C-01"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
 
     match: MatchInfo
     probabilities: ItemList[OutcomeFigure] = Field(description="One figure per outcome: the one the decision reads.")
