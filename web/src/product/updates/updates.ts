@@ -78,7 +78,7 @@ export const UPDATES: readonly UpdateEntry[] = [
     id: "2026-12-29-predigol-en-telegram",
     key: "telegram",
     kind: "new",
-    to: "/profile#notifications",
+    to: "/help#telegram",
     go: "telegram",
   },
   {
