@@ -8,7 +8,7 @@ import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
 import { FixtureLine } from "@/product/matches/FixtureLine";
 import { RowClock } from "@/product/matches/MatchRow";
-import { liveLabel, phaseOf, shortStatus } from "@/product/matches/status";
+import { phaseOf, rowClock, shortStatus } from "@/product/matches/status";
 import { Hour } from "@/product/shared/Hour";
 
 /**
@@ -44,13 +44,13 @@ export function LiveRow({ m, picks }: { m: LiveMatch; picks: number }) {
       data-testid="live-row"
       className="flex min-h-[3.25rem] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-elevated/60 focus-visible:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-11 sm:gap-3 sm:py-2"
     >
-      <span className="flex w-[3.25rem] shrink-0 flex-col items-start gap-1 sm:w-14">
+      <span className="flex w-[3.25rem] shrink-0 flex-col items-start gap-1 min-[360px]:w-14">
         {pre ? (
           <span className="numeric text-xs font-medium text-muted-foreground">
             <Hour at={m.kickoff_at} />
           </span>
         ) : (
-          <RowClock label={liveLabel(m.status, m.elapsed, m.extra)} />
+          <RowClock {...rowClock(m.status, m.elapsed, m.extra)} />
         )}
         {picks > 0 ? <PicksMark count={picks} /> : null}
       </span>

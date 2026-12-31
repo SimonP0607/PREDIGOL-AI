@@ -368,7 +368,7 @@ function LastThings() {
               <span className="min-w-0 break-words">
                 {actionLabel(e.action)}
                 {(e.target_email ?? e.actor_email ?? e.email) ? (
-                  <span className="block text-caption text-muted-foreground">
+                  <span className="block text-caption text-muted-foreground [overflow-wrap:anywhere]">
                     {e.target_email ?? e.actor_email ?? e.email}
                   </span>
                 ) : null}

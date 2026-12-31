@@ -43,6 +43,7 @@ import { Block } from "./ProfileBlock";
 import { ageOf } from "./model";
 import { t } from "./profileText";
 import {
+  feeLabel,
   formPoints,
   formSummary,
   heightLabel,
@@ -918,13 +919,19 @@ function StatsTab({
 }
 
 function Transfers({ d }: { d: PlayerDetail }) {
+  const locale = getLocale() === "en" ? "en" : "es";
   const rows = moves((d.transfers?.data ?? []).filter((x) => x.team_in || x.team_out));
   if (rows.length === 0) return <None text={t("playerprofile.transfersNone")} />;
   return (
     <ol className="space-y-2.5" data-testid="player-transfers">
       {rows.slice(0, 12).map((x, i) => {
         const kind = transferType(x.type);
-        const how = kind === "fee" ? x.type : kind ? t(`playerprofile.transferType.${kind}`) : null;
+        const how =
+          kind === "fee" && x.type
+            ? feeLabel(x.type, locale)
+            : kind && kind !== "fee"
+              ? t(`playerprofile.transferType.${kind}`)
+              : null;
         return (
           <li key={`${x.transfer_date}-${i}`} className="text-sm">
             <span className="block font-semibold">
