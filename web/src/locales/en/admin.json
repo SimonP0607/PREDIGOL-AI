@@ -1466,6 +1466,8 @@
     "context_facts": "Rest, calendar and what is at stake",
     "pick_explanations": "The why of the picks",
     "pick_ideas": "Picks born from the reading of the match",
+    "match_seal": "What the page says of each match, kept before kick-off",
+    "match_account": "The account of each match: what was expected and what happened",
     "parlay_explanations": "The why of the parlays",
     "parlay_lab": "Parlay laboratory",
     "player_forecast_shadow": "Forecast of players (trial)",

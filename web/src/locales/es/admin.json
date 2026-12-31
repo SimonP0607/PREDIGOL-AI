@@ -1466,6 +1466,8 @@
     "context_facts": "Descanso, calendario y lo que se juega",
     "pick_explanations": "El porqué de los picks",
     "pick_ideas": "Picks nacidos de la lectura del partido",
+    "match_seal": "Lo que la página dice de cada partido, guardado antes del saque",
+    "match_account": "La cuenta de cada partido: lo esperado y lo que pasó",
     "parlay_explanations": "El porqué de los parlays",
     "parlay_lab": "Laboratorio de parlays",
     "player_forecast_shadow": "Pronóstico de jugadores (en prueba)",

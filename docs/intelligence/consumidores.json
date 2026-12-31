@@ -1193,7 +1193,7 @@
    "sin_pruebas": 10
   },
   "user_narrative": {
-   "archivos": 30,
+   "archivos": 32,
    "consumidores": [
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
@@ -1225,7 +1225,7 @@
    },
    "por_clase": {
     "módulo": 7,
-    "prueba": 15,
+    "prueba": 17,
     "ruta": 4,
     "trabajo": 1,
     "web": 3

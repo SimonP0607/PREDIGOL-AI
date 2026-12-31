@@ -15,7 +15,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 40 | 25 | 2 | 3 | 1 | 1 | 3 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 250 | 136 | 2 | 20 | 4 | 1 | 7 |
-| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 30 | 15 | 0 | 4 | 1 | 3 | 0 |
+| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 32 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 29 | 16 | 0 | 0 | 0 | 0 | 1 |

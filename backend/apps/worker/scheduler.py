@@ -73,6 +73,11 @@ at worst, and a duplicated tick costs nothing at all.
     from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
     (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
     only, and no language model.
+  * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
+    sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.
+  * ``match_account``  every 5 min, unless ``FBI_MATCH_ACCOUNT`` is off: whether some match that is over asks for its account; and only then what was expected beside what
+    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.api.services.aftermath_job``, IA-672, ``account-v1``). In a process of its own
+    (``scripts.match_account``). Database only. No reader is shown it.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -1376,6 +1381,87 @@ def _pick_ideas_now() -> None:
 async def _pick_ideas() -> None:
     new_run_id()
     await asyncio.to_thread(_pick_ideas_now)
+
+
+MATCH_SEAL_TIMEOUT = 4 * 60.0
+"""The most the worker waits for a pass of the seals: a pass leaves the rest to the next one after a hundred seconds, and less than its deadline (5 minutes)."""
+
+
+@_booked("match_seal")
+def _match_seal_now() -> None:
+    """START a pass that seals the matches about to start (IA-668), in a process of its own (``scripts.match_seal``): PM-13-05. Never raises; a match that fails is counted,
+    asked for again two minutes later while it has not started, and does not stop the others."""
+    done = _own_process("match_seal", "match_seal", ["scripts.match_seal", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=MATCH_SEAL_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed") or done.get("holes"):
+        log.error("match_seal.incomplete", **done)
+    else:
+        log.info("match_seal.pass", **done)
+
+
+def _match_seal_due_now() -> None:
+    """Asks the database whether some match wants its seal, a few milliseconds, and only then starts the process: a pass every two minutes with nothing to do is no row of
+    the ledger."""
+    from fbi.chronicle import seal_job
+
+    try:
+        with _connect() as conn:
+            asked = seal_job.due(conn, now())
+    except psycopg.Error as exc:
+        log.error("match_seal.due_failed", error=str(exc)[:200])
+        return
+    if asked:
+        _match_seal_now()
+
+
+async def _match_seal() -> None:
+    new_run_id()
+    await asyncio.to_thread(_match_seal_due_now)
+
+
+MATCH_ACCOUNT_TIMEOUT = 5 * 60.0
+"""The most the worker waits for a pass of the accounts: a pass leaves the rest to the next one after a hundred and fifty seconds, and less than its deadline (6 minutes)."""
+
+
+@_booked("match_account")
+def _match_account_now() -> None:
+    """START a pass that makes the account of the matches that are over (IA-672), in a process of its own (``scripts.match_account``): PM-13-05. Never raises; a match that fails is
+    counted, asked for again an hour later and does not stop the others."""
+    done = _own_process("match_account", "match_account", ["scripts.match_account", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=MATCH_ACCOUNT_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed"):
+        log.error("match_account.incomplete", **done)
+    else:
+        log.info("match_account.pass", **done)
+
+
+def _match_account_due_now() -> None:
+    """Asks the database whether some match wants its account, a few milliseconds, and only then starts the process: a pass with nothing to do is no row of the ledger."""
+    from fbi.chronicle import account_job
+
+    try:
+        with _connect() as conn:
+            asked = account_job.due(conn, now())
+    except psycopg.Error as exc:
+        log.error("match_account.due_failed", error=str(exc)[:200])
+        return
+    if asked:
+        _match_account_now()
+
+
+async def _match_account() -> None:
+    new_run_id()
+    await asyncio.to_thread(_match_account_due_now)
 
 
 @_booked("prediction_markets")
@@ -3008,7 +3094,7 @@ WORKER_JOB_TYPES = frozenset({
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
-    "exchange_prices", "pick_ideas",
+    "exchange_prices", "pick_ideas", "match_seal", "match_account",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3699,6 +3785,20 @@ async def main() -> None:
                           max_instances=1, coalesce=True, misfire_grace_time=ideas_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=8))
     else:
         log.info("worker.pick_ideas_off", hint="FBI_PICK_IDEAS off: no pick is born from the reading of its match (IA-635)")
+    from fbi.chronicle import seal_job
+
+    if seal_job.mode() != "off":
+        scheduler.add_job(_deadline("match_seal", "match_seal", _match_seal), "interval", minutes=seal_job.EVERY_MINUTES, id="match_seal",
+                          max_instances=1, coalesce=True, misfire_grace_time=seal_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(seconds=45))
+    else:
+        log.warning("worker.match_seal_off", hint="FBI_MATCH_SEAL off: what the page of a match says before it is not being sealed (IA-668)")
+    from fbi.chronicle import account_job
+
+    if account_job.mode() != "off":
+        scheduler.add_job(_deadline("match_account", "match_account", _match_account), "interval", minutes=account_job.EVERY_MINUTES, id="match_account",
+                          max_instances=1, coalesce=True, misfire_grace_time=account_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=3))
+    else:
+        log.warning("worker.match_account_off", hint="FBI_MATCH_ACCOUNT off: nobody sets what happened in a match beside what was expected (IA-672)")
     from fbi.ingestion import prediction_markets as pm_job
 
     if pm_job.mode() != "off":

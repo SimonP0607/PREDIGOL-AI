@@ -272,6 +272,12 @@ def load() -> Gate:
     return parse(json.loads(FILE.read_text(encoding="utf-8")))
 
 
+@lru_cache(maxsize=1)
+def measured_at() -> str:
+    """When the measurement in force was made: beside ``VERSION``, what says WHICH one a figure was read with (IA-668, the seal of a match)."""
+    return str(json.loads(FILE.read_text(encoding="utf-8"))["measured_at"])
+
+
 # -- a line -----------------------------------------------------------------------------------------------------------------------------------
 
 def legs(line: Decimal) -> tuple[Decimal, ...]:
@@ -374,4 +380,4 @@ class Result:
 
 
 __all__ = ["CLIP", "ENDS", "END_LIMIT", "END_PRICE", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape",
-           "beside", "combine", "decided", "ends_hold", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]
+           "beside", "combine", "decided", "ends_hold", "is_half", "ladder", "legs", "line_of", "load", "measured_at", "out_of_step", "parse", "passes", "sayable"]
