@@ -9,7 +9,6 @@ from typing import Any
 import numpy as np
 import pytest
 
-from fbi.chronicle import club_sheet_job as job
 from fbi.people import one_coach
 from fbi.stats import club_history as history
 from fbi.stats import club_sheet
@@ -86,10 +85,10 @@ def test_the_season_before_still_counts_when_its_last_match_was_sat_by_another()
     assert history.restarted(now, before, 11) is None and history.restarted(now, changed, 11) == "tecnico"
 
 
-def test_the_pass_reads_each_bench_with_its_own_names() -> None:
+def test_each_bench_is_read_with_its_own_names() -> None:
     rows: list[dict[str, Any]] = [{"home": 1, "away": 2, "kh": 10, "ka": 20}, {"home": 2, "away": 1, "kh": 21, "ka": 11}, {"home": 1, "away": 3, "kh": 11, "ka": None}]
     known = [{"number": n, "name": name, "whole": None, "born": None, "written": written} for n, name, written in (
         (10, "M. Rose", ["M. Rose"]), (11, "Marco Rose", ["M. Rose", "Marco Rose"]), (20, "A. Rose", ["A. Rose"]), (21, "Ion Vidal", ["Ion Vidal"]))]
-    who, called = job.benches(rows, known)
+    who, called = one_coach.benches(rows, known)
     assert who == {(1, 10): 11, (1, 11): 11, (2, 20): 20, (2, 21): 21}, "A. Rose sits on another bench: he is himself"
     assert called == {11: "Marco Rose", 20: "A. Rose", 21: "Ion Vidal"}

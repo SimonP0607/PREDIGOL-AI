@@ -31,7 +31,7 @@ from typing import Any, Final, NamedTuple
 
 import numpy as np
 
-from fbi.chronicle import club_sheet_job
+from fbi.people import one_coach
 from fbi.stats import club_history as history
 from fbi.stats import club_lines as cl
 
@@ -133,7 +133,7 @@ def _who(folder: Path) -> dict[tuple[int, int], int]:
         known = [{**r, "born": date.fromisoformat(r["born"]) if r["born"] else None, "written": [x for x in r["written"].split("|") if x]} for r in csv.DictReader(fh)]
     with gzip.open(folder / "matches.csv.gz", "rt") as fh:
         rows = [{"home": int(r["home"]), "away": int(r["away"]), "kh": _id(r["kh"]), "ka": _id(r["ka"])} for r in csv.DictReader(fh)]
-    return club_sheet_job.benches(rows, known)[0]
+    return one_coach.benches(rows, known)[0]
 
 
 def load(folder: Path) -> tuple[dict[tuple[int, int], tuple[str, list[history.Played]]], dict[int, list[float]]]:

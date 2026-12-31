@@ -130,34 +130,7 @@ def _two(a: Any, b: Any) -> history.Two | None:
     return None if a is None or b is None else (float(a), float(b))
 
 
-Benches = Mapping[tuple[int, int], int]
-"""(club, number on its bench) -> the number that man goes by there (``fbi.people.one_coach``)."""
-
-
-def benches(rows: Sequence[Mapping[str, Any]], known: Iterable[Mapping[str, Any]]) -> tuple[dict[tuple[int, int], int], dict[int, str]]:
-    """Who sat on each bench, a man by one number, and how each is called. ``rows``: the matches in order of time; ``known``: the rows of ``BENCHES_SQL``."""
-    names, ways, born = {}, {}, {}
-    for r in known:
-        number = int(r["number"])
-        ways[number] = {str(x) for x in (r["name"], *r["written"]) if x}
-        names[number] = ways[number] | ({str(r["whole"])} if r["whole"] else set())
-        if r["born"] is not None:
-            born[number] = r["born"]
-    sat: dict[int, list[int]] = defaultdict(list)
-    for r in reversed(rows):
-        for club, number in ((r["home"], r["kh"]), (r["away"], r["ka"])):
-            if number is not None:
-                sat[int(club)].append(int(number))
-    who: dict[tuple[int, int], int] = {}
-    called: dict[int, set[str]] = defaultdict(set)
-    for club, numbers in sat.items():
-        for number, his in one_coach.each_once(numbers, names, born).items():
-            who[(club, number)] = his
-            called[his] |= ways.get(number, set())
-    return who, {number: name for number, said in called.items() if (name := one_coach.called(said)) is not None}
-
-
-def played(rows: Iterable[Mapping[str, Any]], starters: Mapping[tuple[int, str], frozenset[int]], who: Benches) -> list[history.Played]:
+def played(rows: Iterable[Mapping[str, Any]], starters: Mapping[tuple[int, str], frozenset[int]], who: one_coach.Benches) -> list[history.Played]:
     """The rows of ``MATCHES_SQL`` as the lines of a club need them. The provider says no red card with a blank: with the yellow ones told, a blank red is none."""
     out = []
     for r in rows:
@@ -218,7 +191,7 @@ def read(conn: psycopg.Connection[Any], competition: int, season: int, at: datet
     said: dict[int, dict[str, dict[str, float]]] = defaultdict(lambda: defaultdict(dict))
     for r in _rows(conn, SAID_SQL, {"ids": [int(r["fixture_id"]) for r in now_rows], "version": forecast.VERSION}):
         said[int(r["fixture_id"])][str(r["market"])][str(r["selection"])] = float(r["p"])
-    who, coaches = benches(rows, _rows(conn, BENCHES_SQL, {"numbers": sorted({int(r[k]) for r in rows for k in ("kh", "ka") if r[k] is not None})}))
+    who, coaches = one_coach.benches(rows, _rows(conn, BENCHES_SQL, {"numbers": sorted({int(r[k]) for r in rows for k in ("kh", "ka") if r[k] is not None})}))
     sheets = club_sheet.sheets(played(now_rows, starters, who), played([r for r in rows if r["season"] != season], starters, who), days, said, table=league)
     told = sorted({int(m["id"]) for content in sheets.values() for m in content["ausencias"]["men"]})
     men = {int(r["man"]): str(r["name"]) for r in _rows(conn, MEN_SQL, {"ids": ids, "men": told})} if told else {}

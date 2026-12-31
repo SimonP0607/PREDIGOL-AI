@@ -11,9 +11,10 @@ surname away («Khaled Al Atwi» and «Khaled Al Atawi»). A number that fits tw
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date
-from typing import Final
+from typing import Any, Final
 
 from fbi.people.current_coach import same_person_by_names
 from fbi.people.identity.names import person_words
@@ -73,4 +74,32 @@ def called(names: Iterable[str]) -> str | None:
     return None if found is None else _turned(found, written)
 
 
-__all__ = ["RULE", "called", "each_once"]
+Benches = Mapping[tuple[int, int], int]
+"""(club, number on its bench) -> the number that man goes by there (``each_once``)."""
+
+
+def benches(rows: Sequence[Mapping[str, Any]], known: Iterable[Mapping[str, Any]]) -> tuple[dict[tuple[int, int], int], dict[int, str]]:
+    """Who sat on each bench, a man by one number, and how each is called. ``rows``: the matches in order of time; ``known``: how each number is written (``number``, ``name``,
+    ``whole``, ``born``, ``written``)."""
+    names, ways, born = {}, {}, {}
+    for r in known:
+        number = int(r["number"])
+        ways[number] = {str(x) for x in (r["name"], *r["written"]) if x}
+        names[number] = ways[number] | ({str(r["whole"])} if r["whole"] else set())
+        if r["born"] is not None:
+            born[number] = r["born"]
+    sat: dict[int, list[int]] = defaultdict(list)
+    for r in reversed(rows):
+        for club, number in ((r["home"], r["kh"]), (r["away"], r["ka"])):
+            if number is not None:
+                sat[int(club)].append(int(number))
+    who: dict[tuple[int, int], int] = {}
+    his_ways: dict[int, set[str]] = defaultdict(set)
+    for club, numbers in sat.items():
+        for number, his in each_once(numbers, names, born).items():
+            who[(club, number)] = his
+            his_ways[his] |= ways.get(number, set())
+    return who, {number: name for number, said in his_ways.items() if (name := called(said)) is not None}
+
+
+__all__ = ["RULE", "Benches", "benches", "called", "each_once"]
