@@ -42,6 +42,22 @@ Es el primer candidato de la escalera que usted aprobó. Un pick se apoya en hec
 - Contesta clase por clase: dice algo más, no añade nada, pasa menos de lo que decía la cifra, o todavía no se sabe.
 - No cambia ningún pick. Si una clase no añade nada, le llega como propuesta: seguir contándola en la crónica y que deje de sumar para un pick. Eso lo decide usted.
 
+## La segunda prueba que corre sola: «ambos marcan» (IA-682)
+
+Entre el 26 de octubre y el 31 de diciembre, cuando la página daba 65 % o más a «ambos marcan» decía 68,4 y pasó 63,0 (584 partidos). La corrección que parecía arreglarlo no aguantó la prueba:
+
+| Cuando la página daba 65 % o más | Partidos | Decía | Pasó |
+|---|---:|---:|---:|
+| Antes del 1 de diciembre | 393 | 68,7 | 62,1 |
+| Desde el 1 de diciembre | 191 | 67,9 | 64,9 |
+
+Ajustada cada semana solo con lo anterior, en 3.773 partidos no acertó más que la cifra de hoy. Por eso no se publicó. La misma pregunta se hace otra vez con partidos que nadie ha visto:
+
+- Quedó escrita el 31 de diciembre, con los dos números de la corrección ya fijados. Cuentan los partidos del 1 de enero en adelante.
+- Se mira dos veces y ninguna más: a los 2.000 partidos (hacia finales de enero) y, si no hay respuesta, a los 5.000. Lo hace solo el informe del lunes que los tenga.
+- Contesta una de tres cosas: la página sigue exagerando y la corrección lo arregla (le llega como propuesta, y decide usted); sigue exagerando y esta corrección no lo arregla; o la cifra de hoy cumple y se queda.
+- Mientras tanto nadie la ve y no cambia nada.
+
 ## Qué no hace
 
 No cambia una probabilidad, un umbral ni un pick, y ninguna frase dice por qué pasó algo: hay una prueba que las revisa una por una. El informe queda guardado y no se reescribe.

@@ -25,6 +25,8 @@ from psycopg.rows import tuple_row
 
 from fbi.people.identity.names import PARTICLES, names_agree, person_words
 
+RULE: Final = "two-numbers-v1"
+"""How a figure that rests on it says who is who."""
 APART_SQL: Final = """
 SELECT p.a, p.b,
        EXISTS (SELECT 1 FROM core.fixture_lineup_players x JOIN core.fixture_lineup_players y ON y.fixture_id = x.fixture_id AND y.source = x.source
@@ -91,4 +93,4 @@ def in_match(conn: psycopg.Connection[Any], listed: Mapping[int, str | None], kn
     return {int(a): int(b) for a, b, together, other_day in asked if not together and (not other_day or same_in_full(listed[int(a)], known[int(b)]))}
 
 
-__all__ = ["in_match", "known_as", "number_in", "same_in_full", "same_name"]
+__all__ = ["RULE", "in_match", "known_as", "number_in", "same_in_full", "same_name"]

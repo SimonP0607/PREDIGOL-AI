@@ -15,7 +15,7 @@ DAY0 = date(2026, 11, 27)
 
 def row(fixture: int, side: str, margin: int, q: float | None, positions: list[str], day: int = 0) -> dict[str, object]:
     return {"fixture_id": fixture, "team_side": side, "kickoff_at": datetime(2026, 11, 27, 18, tzinfo=UTC) + timedelta(days=day), "margin": margin, "q_win": q,
-            "positions": positions}
+            "eleven": {"1": "Uno Primero", "2": "David Kamara"}, "absent": [{"man": 50 + i, "name": f"Hombre {'ABC'[i]}lonso", "position": p} for i, p in enumerate(positions)]}
 
 
 def world(n: int, shift: float, seed: int = 3) -> list[exp_e2.Case]:
@@ -36,6 +36,14 @@ def test_a_row_with_no_prior_price_is_not_a_case_and_the_types_come_from_the_pos
     assert [c.fixture for c in found] == [1, 3]
     assert found[0].types == (exp_e2.GOALKEEPER, exp_e2.FORWARD) and found[1].types == (), "an unknown position counts in the sample, in no type"
     assert found[0].residual == pytest.approx(0.5) and found[1].residual == pytest.approx(-0.3)
+
+
+def test_a_man_who_starts_under_another_number_is_not_absent() -> None:
+    one = row(1, "home", 1, 0.5, ["Goalkeeper", "Attacker"])
+    one["absent"] = [{"man": 90, "name": "D. Kamara", "position": "Goalkeeper"}]
+    two = row(2, "home", 1, 0.5, [])
+    two["absent"] = [{"man": 90, "name": "D. Kamara", "position": "Goalkeeper"}, {"man": 91, "name": "Pedro Rojas", "position": "Attacker"}]
+    assert [(c.fixture, c.types) for c in exp_e2.cases_of([one, two])] == [(2, (exp_e2.FORWARD,))]
 
 
 def test_below_the_fixed_sample_nothing_is_declared() -> None:

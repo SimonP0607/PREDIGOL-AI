@@ -20,7 +20,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from fbi.api.services.aftermath import account, facts, learning, seal
+from fbi.api.services.aftermath import account, both, facts, learning, seal
 from fbi.core.calendar import day_start, local_day
 from fbi.intel import calibration_watch
 from fbi.research import cycle_state, exp_protocol, learned
@@ -45,8 +45,10 @@ SELECT DISTINCT ON (a.fixture_id) a.fixture_id, a.kickoff_at, cs.competition_id,
 """The newest firm account of each match, and of its seal what was said."""
 NAMES_SQL: Final = "SELECT id, name, country FROM core.competitions WHERE id = ANY(%(ids)s::bigint[])"
 VERDICTS_SQL: Final = """
-SELECT v.id, v.experiment, v.verdict, v.n, v.mean, v.low, v.high, v.recorded_at AS at FROM analytics.experiment_verdicts v WHERE v.recorded_at >= %(since)s AND v.recorded_at < %(at)s ORDER BY v.id
+SELECT v.id, v.experiment, v.verdict, coalesce((v.population->>'matches_judged')::int, v.n) AS n, v.mean, v.low, v.high, v.recorded_at AS at
+  FROM analytics.experiment_verdicts v WHERE v.recorded_at >= %(since)s AND v.recorded_at < %(at)s ORDER BY v.id
 """
+"""The verdicts of the week. The report says how many matches there are behind each: a sample of selections, of cases or of days says them apart (``matches_judged``)."""
 WITHDRAWN_SQL: Final = """
 SELECT p.id, p.market_key AS market, p.criteria->'watch' AS criteria FROM intel.promotions p
  WHERE p.entity = 'calibrator' AND p.gate_version = %(alarm)s AND p.to_role = 'RETIRED' AND p.criteria ? 'watch' AND p.at >= %(since)s AND p.at < %(at)s ORDER BY p.id
@@ -116,7 +118,7 @@ def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.G
     until, began = ends(week), day_start(BEGAN)
     earlier = [r["content"] for r in _rows(conn, EARLIER_SQL, {"version": learning.VERSION}) if r["week"] < week]
     waiting, _ = learning.standing(earlier, until)
-    asking = facts.looked(earlier)[0] < len(facts.LOOKS)  # while the facts of the reading are being asked about, every match counts
+    asking = facts.looked(earlier)[0] < len(facts.LOOKS) or not both.looked(earlier)[1]  # while a test of its own is being asked, every match counts
     since = began if asking else max(began, min([until - learning.WINDOW, *(o.until for o in waiting)]))
     held = accounts(conn, since, until)
     titles = {key: p.title for key, p in exp_protocol.EXPERIMENTS.items()}

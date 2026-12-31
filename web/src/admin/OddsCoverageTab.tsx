@@ -4,7 +4,7 @@
  * price source evaluated. Read-only; measured by the API (two-minute cache).
  */
 import { useQuery } from "@tanstack/react-query";
-import { spokenReason } from "@/components/system/sectionCode";
+import { auditText, spokenReason } from "@/components/system/sectionCode";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
 import {
   LimitedRows,
@@ -104,7 +104,7 @@ export function OddsCoverageTab() {
         })}
       </p>
       <Cards r={r} />
-      <Critical items={r.critical} />
+      <Critical items={r.critical.map((c, i) => auditText(c, r.critical_es?.[i]))} />
       <Bookmakers r={r} />
       <Competitions r={r} />
       <div className="grid gap-4 xl:grid-cols-2">

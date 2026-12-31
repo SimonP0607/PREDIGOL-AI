@@ -12,7 +12,7 @@ Una hoja por club, competición y temporada. Se rehace entera cada mañana a las
 | En casa y fuera | Resultados y ocasiones de cada lado |
 | Mercados | Cuántas veces hubo más de 1,5, 2,5 y 3,5 goles, marcaron los dos, hubo gol antes del descanso, y más córners y tarjetas que la mitad de los partidos de su liga |
 | Según cómo va el partido | Cuando marca primero, cuando recibe primero, con un hombre menos y con tres días de descanso o menos |
-| El técnico | Desde cuándo está, y los números de antes de él y con él |
+| El técnico | Desde cuándo está en esa competición, y los números de antes de él y con él. Quien lo reemplazó uno o dos partidos no cuenta como técnico nuevo |
 | Ocasiones a favor y en contra | Cuántos goles valen las ocasiones que crea y las que concede, de cinco en cinco partidos |
 | Titulares | Cómo le va con cada titular habitual y sin él |
 | Lo que la página esperaba | Cuántas veces se dio lo más probable, cómo le fue de favorito, y sus partidos inesperados uno por uno |
@@ -25,6 +25,8 @@ Cada línea lleva **cuántos partidos tiene detrás**, **lo normal en su liga** 
 - **Indicio**: se aparta, pero esa clase de línea no se mantiene, o solo lo dice una mitad. Se cuenta tal como es («10 de 24 partidos»).
 - **Lo normal**: no se aparta.
 - **Sin muestra**: pocos partidos para decirlo.
+
+La palabra habla siempre de las dos cifras que tiene al lado, la del club y la de su liga en ese mismo caso. En la primera versión no era así contra los rivales, en casa y fuera y según cómo va el partido: comparaba con lo que el club hace en todos sus partidos, y podía decir «indicio» con dos cifras casi iguales. Corregido antes de su revisión del 22 de enero (IA-690).
 
 ## Qué puede llamarse tendencia
 

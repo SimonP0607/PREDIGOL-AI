@@ -9,7 +9,8 @@ THE DEFINITIONS THE PROTOCOL LEFT TO THE CODE, fixed here before any residual wa
   KEY absentee. A match can give two cases (one per team); the interval resamples whole days, so the two are not counted as independent.
 * A KEY ABSENTEE is a player the provider had LISTED as missing (not «Questionable») in the last answer we had at the moment the line-up was seen, who is NOT among
   the starters of that line-up, and who had started ``KEY_STARTS`` matches or more for that team (``core.player_season_stats.lineups``, the last observation at or
-  before that moment): a regular starter. Ten, not «a star»: a looser or a tighter rule would be another experiment.
+  before that moment): a regular starter. Ten, not «a star»: a looser or a tighter rule would be another experiment. A man the provider reports under one number and
+  has in the eleven under another is among the starters (IA-688, before any residual was computed: ``fbi.people.two_numbers``, by his name inside that eleven).
 * The PRIOR PRICE is the last Shin consensus of the 1X2 (three books or more) before the moment the line-up was seen: the price that did not know it.
 * The RESIDUAL of a case is «the team won in 90 minutes» (1 or 0) minus the fair probability of its win in that price. Above zero: the team did better than that price
   said; below zero, worse.
@@ -32,6 +33,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.people.two_numbers import number_in
 from fbi.research import exp_conditions, exp_protocol
 from fbi.research.exp_protocol import ALPHA, Judgement
 
@@ -66,10 +68,12 @@ SELECT x.fixture_id, x.kickoff_at, x.team_side, x.margin,
        (SELECT c.p_fair::float8 FROM market.market_consensus c
          WHERE c.fixture_id = x.fixture_id AND c.market_key = '1X2' AND c.selection = x.selection AND c.devig_method = 'shin' AND c.line = 0
            AND c.as_of < x.at AND c.n_bookmakers >= %(books)s ORDER BY c.as_of DESC LIMIT 1) AS q_win,
-       array_agg(DISTINCT coalesce(a.position, '')) AS positions
+       (SELECT jsonb_object_agg(lp.provider_player_id, lp.player_name) FROM core.fixture_lineup_players lp
+         WHERE lp.fixture_id = x.fixture_id AND lp.team_side = x.team_side AND lp.source = 'api-football' AND lp.is_starter) AS eleven,
+       jsonb_agg(jsonb_build_object('man', a.provider_player_id, 'name', a.player_name, 'position', coalesce(a.position, '')) ORDER BY a.provider_player_id) AS absent
   FROM sides x
   JOIN LATERAL (
-        SELECT o.provider_player_id,
+        SELECT o.provider_player_id, o.player_name,
                (SELECT st.position FROM core.player_season_stats st WHERE st.provider_player_id = o.provider_player_id AND st.provider_team_id = x.provider_team_id
                    AND st.observed_at <= x.at AND st.lineups >= %(starts)s ORDER BY st.observed_at DESC LIMIT 1) AS position,
                (SELECT st.lineups FROM core.player_season_stats st WHERE st.provider_player_id = o.provider_player_id AND st.provider_team_id = x.provider_team_id
@@ -85,7 +89,7 @@ SELECT x.fixture_id, x.kickoff_at, x.team_side, x.margin,
  ORDER BY x.kickoff_at, x.fixture_id, x.team_side
 """
 """Every team of a finished match, from the signature on, with a key absentee in the line-up that was seen before kick-off, its margin in 90 minutes, the last Shin
-consensus of its win before the line-up was seen (NULL when it has none) and the positions of its key absentees."""
+consensus of its win before the line-up was seen (NULL when it has none), its eleven and its key absentees with their positions."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,12 +108,15 @@ def residual(margin: int, q_win: float) -> float:
 
 
 def cases_of(rows: Sequence[Mapping[str, Any]]) -> list[Case]:
-    """The cases of the rows ``CASES_SQL`` returns: a row with no prior price is not a case (nothing to measure the residual against)."""
+    """The cases of the rows ``CASES_SQL`` returns: a row with no prior price is not a case (nothing to measure the residual against), nor one whose absentees are all in
+    the eleven under another number."""
     out: list[Case] = []
     for r in rows:
-        if r["q_win"] is None:
+        eleven = {int(number): name for number, name in (r["eleven"] or {}).items()}
+        absent = [a for a in r["absent"] if number_in(eleven, int(a["man"]), a["name"]) is None]
+        if r["q_win"] is None or not absent:
             continue
-        types = tuple(sorted({TYPE_OF_POSITION[p] for p in r["positions"] if p in TYPE_OF_POSITION}, key=TYPES.index))
+        types = tuple(sorted({TYPE_OF_POSITION[a["position"]] for a in absent if a["position"] in TYPE_OF_POSITION}, key=TYPES.index))
         out.append(Case(int(r["fixture_id"]), str(r["team_side"]), r["kickoff_at"].date(), types, residual(int(r["margin"]), float(r["q_win"]))))
     return out
 
@@ -141,7 +148,7 @@ def judge(found: Sequence[Case], *, required: int = REQUIRED, seed: int) -> tupl
     """The verdict over all the cases together and the figures behind it (and the description by type)."""
     values, days = [c.residual for c in found], [c.day for c in found]
     n = len(values)
-    figures: dict[str, Any] = {"n": n, "types": describe(found)}
+    figures: dict[str, Any] = {"n": n, "matches_judged": len({c.fixture for c in found}), "types": describe(found)}
     if n < required:
         return Judgement("insuficiente", f"muestra {n} de {required}", NAN, NAN, NAN, n), figures
     mean, low, high = exp_protocol.day_bootstrap_ci(values, days, seed=seed)
