@@ -30,6 +30,7 @@ from pydantic import BaseModel
 from fbi.ai import source_policy
 from fbi.analyst import search as web
 from fbi.analyst.provenance import SourceRegistry
+from fbi.api import cache
 from fbi.api.envelope import Envelope
 from fbi.api.repositories import Conn
 from fbi.api.repositories.fixtures import FixtureFilter
@@ -386,7 +387,8 @@ def run_tool(conn: Conn | ToolContext, name: str, args: dict[str, Any]) -> dict[
     if tool is None:
         raise ToolError(f"unknown tool {name!r}")
     try:
-        result = tool.fn(ctx, args)
+        with cache.up_to_date():  # it is told once: never the answer a page would show while another is made (UX-609)
+            result = tool.fn(ctx, args)
     except HTTPException as exc:
         raise ToolError(str(exc.detail)) from exc
     payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result

@@ -52,7 +52,7 @@ from typing import Any, Final, Literal, get_args
 
 import numpy as np
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.transparency import (
     CalibrationBin,
     Definition,
@@ -579,7 +579,7 @@ def common_now(conn: Conn) -> Common:
     return common(conn, at=now())
 
 
-@shared(600)
+@shared(600, stale=STALE_LONG)
 def transparency(conn: Conn, *, tz: str) -> Transparency:
     """The page for a reader in ``tz``, kept ten minutes per time zone (the common blocks, ``COMMON_SECONDS`` for all)."""
     return assemble(conn, tz=tz, at=now(), base=common_now(conn))

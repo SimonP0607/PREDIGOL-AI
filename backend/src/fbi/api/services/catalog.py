@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, STALE_LONG, shared
 from fbi.api.contracts.catalog import (
     CompetitionDetail,
     CompetitionSummary,
@@ -40,8 +40,8 @@ def _summary(row: dict[str, Any]) -> CompetitionSummary:
     return CompetitionSummary(**row, priority_group=group_of(row["provider_league_id"]))
 
 
-@shared(300)
-def _competitions(conn: Conn, *, tracked: bool | None, q: str | None) -> list[CompetitionSummary]:
+@shared(300, stale=STALE_LONG)
+def every_competition(conn: Conn, *, tracked: bool | None, q: str | None) -> list[CompetitionSummary]:
     since, until = _today()
     return [_summary(r) for r in repo.list_competitions(conn, tracked=tracked, q=q, since=since, until=until)]
 
@@ -50,7 +50,7 @@ def list_competitions(
     conn: Conn, *, tracked: bool | None, q: str | None, limit: int, offset: int
 ) -> Envelope[list[CompetitionSummary]]:
     """A page of the list, which is read and kept whole: a reader's page asks for all of it, 200 at a time."""
-    found = _competitions(conn, tracked=tracked, q=q)
+    found = every_competition(conn, tracked=tracked, q=q)
     return listing(
         found[offset:offset + limit],
         empty_reason="No competition matches these filters." if (tracked is not None or q) else "The catalogue is empty.",
@@ -58,7 +58,7 @@ def list_competitions(
     )
 
 
-@shared(300)
+@shared(300, stale=STALE_LONG)
 def competition_detail(conn: Conn, competition_id: int) -> Envelope[CompetitionDetail]:
     since, until = _today()
     rows = repo.list_competitions(conn, tracked=None, q=None, since=since, until=until, competition_id=competition_id)
@@ -71,7 +71,7 @@ def competition_detail(conn: Conn, competition_id: int) -> Envelope[CompetitionD
     ))
 
 
-@shared(300)
+@shared(300, stale=STALE_LONG)
 def list_teams(
     conn: Conn, *, q: str | None, competition_id: int | None, limit: int, offset: int
 ) -> Envelope[list[TeamSummary]]:
@@ -84,7 +84,7 @@ def list_teams(
     )
 
 
-@shared(120)
+@shared(120, stale=STALE_DAY)
 def team_detail(conn: Conn, team_id: int) -> Envelope[TeamDetail]:
     rows = repo.list_teams(conn, q=None, competition_id=None, limit=1, offset=0, team_id=team_id)
     if not rows:

@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 from fbi.api.contracts.today import (
@@ -216,7 +216,7 @@ def deepest(stages: Sequence[funnel.Stage]) -> tuple[str | None, str | None]:
     return None, None
 
 
-@shared(300)
+@shared(300, stale=STALE_DAY)
 def no_pick(conn: Conn, *, at: datetime | None = None) -> Section[NoPick]:
     """Why the day has no published pick - or that it has some. Kept five minutes: it reruns the published set's funnel."""
     moment = at or now()
@@ -240,7 +240,7 @@ def no_pick(conn: Conn, *, at: datetime | None = None) -> Section[NoPick]:
     return section(NoPick(day=day, state="none", stage=stage, reason=reason, matches=matches))
 
 
-@shared(60)
+@shared(60, stale=STALE_DAY)
 def today(conn: Conn, *, at: datetime | None = None) -> Envelope[Today]:
     moment = at or now()
     rows = fetch_all(conn, MATCHES_SQL, {"since": moment - WINDOW_BEFORE, "until": moment + WINDOW_AFTER,
@@ -308,7 +308,7 @@ def _next_of(r: dict[str, Any]) -> NextFixture:
         away=TeamBadge(id=int(r["away_team_id"]), name=r["away_name"], logo_url=r["away_logo"]))
 
 
-@shared(300)
+@shared(300, stale=STALE_DAY)
 def following(conn: Conn, follows: Follows, *, at: datetime | None = None) -> Following:
     """The reader's leagues and teams with their badges and the next match of each - kept five minutes per set of favourites
     (the readers who follow the same ones share it; while they chose none, every one of them does)."""

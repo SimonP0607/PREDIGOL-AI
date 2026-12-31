@@ -12,7 +12,7 @@ import type { MatchSummary } from "@/lib/api/v1/types";
 import { setLocale } from "@/lib/i18n";
 import { matchHead, matchday } from "./matchHead";
 import { NextMatchCard, StateTile } from "./PlayerNextMatch";
-import { nextOf, stateFor, type PlayerState } from "./playerNext";
+import { nextOf, stateFor, whoHeIs, type PlayerState } from "./playerNext";
 
 beforeAll(() => setLocale("es"));
 
@@ -129,5 +129,51 @@ describe("the card", () => {
     expect(ten).toContain("Ver el partido");
     expect(ten).not.toContain("%");
     expect(await some(2, 3)).not.toContain("Titular en");
+  });
+});
+
+describe("who he is, before the count of his matches (UX-614)", () => {
+  test("what the light answer says of him, and nothing it does not", () => {
+    const { d, age } = whoHeIs({
+      id: 4168,
+      name: "R. Durán",
+      age: 23,
+      nationality: "Colombia",
+      position: "attacker",
+      club: { id: 13, name: "Aston Villa" },
+    });
+    expect(age).toBe(23);
+    expect(d.player).toMatchObject({
+      id: 4168,
+      name: "R. Durán",
+      nationality: "Colombia",
+      position: "attacker",
+      team_id: 13,
+      team: "Aston Villa",
+      goals: null,
+      apps: null,
+    });
+    expect(d.player.photo_url).toBeUndefined();
+    expect([d.height_cm, d.seasons.data, d.matches.data, d.absences.data]).toEqual([
+      null,
+      [],
+      [],
+      [],
+    ]);
+  });
+
+  test("a figure that is missing is left out, not written", () => {
+    const missing = { missing_reason: "sin_datos" } as const;
+    const { d, age } = whoHeIs({
+      id: 7,
+      name: "Mono",
+      age: missing,
+      nationality: missing,
+      position: missing,
+      club: missing,
+    });
+    expect([age, d.player.nationality, d.player.position, d.player.team, d.player.team_id]).toEqual(
+      [null, null, null, null, null],
+    );
   });
 });
