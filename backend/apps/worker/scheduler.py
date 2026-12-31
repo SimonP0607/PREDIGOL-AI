@@ -249,6 +249,7 @@ from fbi.core.config import settings
 from fbi.core.deadline import run_in_own_loop, run_with_deadline
 from fbi.core.logging import configure as configure_logging
 from fbi.core.logging import new_run_id
+from fbi.core.turns import InTurns, take_short_turns
 from fbi.core.version import code_version
 from fbi.odds.horizons import DEFAULT_HORIZON_DAYS
 from fbi.odds.live_cadence import (
@@ -3083,10 +3084,6 @@ _main_loop: asyncio.AbstractEventLoop | None = None
 EXIT_ANOTHER_WORKER = 75
 """EX_TEMPFAIL: not an error in this worker, and worth trying again later."""
 
-TURN_SECONDS = 0.001
-"""How long a job that computes keeps the interpreter while another one waits for it (BE-160). Python's own is five times that, and the live sends hundreds
-of short orders to the database and waits for its turn after each: on 30 Dec 2026, beside a busy job, twenty matches took 3.7 seconds to be kept, not 0.3."""
-
 
 WORKER_JOB_TYPES = frozenset({
     "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill", "player_careers",
@@ -3437,7 +3434,8 @@ def _deadline(job_id: str, job_type: str, fn: Any) -> Any:
 
 
 def _connect() -> psycopg.Connection:
-    return psycopg.connect(settings.database.psycopg_url, connect_timeout=5)
+    """What every job reads and writes with. A job that reads a hundred thousand rows takes turns with the others while they arrive (BE-163)."""
+    return psycopg.connect(settings.database.psycopg_url, connect_timeout=5, cursor_factory=InTurns)
 
 
 def _writer(conn: psycopg.Connection) -> HeartbeatWriter:
@@ -3556,7 +3554,7 @@ def _on_done(event: JobEvent) -> None:
 async def main() -> None:
     global _scheduler, _lock, _stop, _main_loop
     configure_logging(settings.runtime.log_level)
-    sys.setswitchinterval(TURN_SECONDS)
+    take_short_turns()
     # One worker per database, host or container: the second one leaves at once.
     _lock = WorkerLock.acquire(settings.database.psycopg_url)
     if _lock is None:

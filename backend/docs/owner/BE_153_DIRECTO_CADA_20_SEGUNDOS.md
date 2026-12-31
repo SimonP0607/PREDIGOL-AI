@@ -53,6 +53,20 @@ campo es neutral: con un solo partido de copa o continental en la tanda, contaba
 decisión se toma días antes y se revisa con el resultado final: de las que se escribieron en doce días, solo dos son de un partido en juego. Ahora el
 directo decide únicamente la del partido que no la tenga.
 
+## Nadie retiene el programa (BE-163)
+
+El 31-dic-2026, con 8 partidos en juego, una lectura tardó 9 segundos. No era la base: el worker entero estuvo parado. Había dos causas que los turnos
+cortos no arreglan, porque Python no puede interrumpirlas:
+
+* **Leer muchas filas de golpe.** Los picks leen la historia entera, 322.000 partidos. Convertir esas filas paraba todo casi un segundo. Ahora van de 500
+  en 500 y entre tanda y tanda corren los demás.
+* **El repaso de la memoria.** Python busca de vez en cuando objetos que ya no usa nadie, y para hacerlo se detiene entero, de 0,2 a 0,5 segundos en el
+  servidor. Saltaba tres veces en cada lectura grande. Ahora repasa con menos frecuencia.
+
+Medido en el servidor con esa misma lectura: de nueve paradas de más de una décima, la peor de 0,86 segundos, a una de 0,17. La lectura baja de 10,5
+segundos a 7,3. Vale para todos los trabajos del worker y también para la API, que prepara las páginas pesadas de la consola mientras alguien abre un
+partido. Está en `fbi/core/turns.py`.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.

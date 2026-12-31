@@ -14,6 +14,7 @@ from psycopg.rows import tuple_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 from fbi.core.config import settings
+from fbi.core.turns import InTurns
 
 READ_ONLY_OPTIONS = "-c default_transaction_read_only=on -c statement_timeout=10000 -c TimeZone=UTC"
 
@@ -29,7 +30,7 @@ def read_only_connection() -> psycopg.Connection[Any]:
     has no business writing, and this makes that a property rather than a
     promise.
     """
-    return psycopg.connect(settings.database.psycopg_url, connect_timeout=3, options=READ_ONLY_OPTIONS)
+    return psycopg.connect(settings.database.psycopg_url, connect_timeout=3, options=READ_ONLY_OPTIONS, cursor_factory=InTurns)
 
 
 # One pool per process and database URL (uvicorn runs several processes). FBI_API_DB_POOL_MAX bounds the queries
@@ -57,7 +58,7 @@ def read_pool() -> ConnectionPool[psycopg.Connection[Any]] | None:
                 pool = ConnectionPool(
                     url, min_size=min(size, int(os.environ.get("FBI_API_DB_POOL_MIN", "1"))), max_size=size,
                     timeout=float(os.environ.get("FBI_API_DB_POOL_TIMEOUT", "10")), max_idle=300.0,
-                    max_lifetime=3600.0, kwargs={"connect_timeout": 3, "options": READ_ONLY_OPTIONS},
+                    max_lifetime=3600.0, kwargs={"connect_timeout": 3, "options": READ_ONLY_OPTIONS, "cursor_factory": InTurns},
                     reset=_reset, name="api-read", open=True,
                 )
                 _POOLS[url] = pool

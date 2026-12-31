@@ -103,6 +103,7 @@ from fbi.auth.settings import session_settings
 from fbi.core import sentry
 from fbi.core.config import settings
 from fbi.core.logging import configure, error_summary, error_trace
+from fbi.core.turns import take_short_turns
 
 log = structlog.get_logger("api")
 
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure(settings.runtime.log_level)
+        take_short_turns()  # a reader does not wait behind an answer of the console that is being computed (BE-163)
         keeper = warm.start()  # the heavy admin reads are computed in the background, not by the first reader (AP-A06)
         try:
             yield
