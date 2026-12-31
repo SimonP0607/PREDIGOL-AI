@@ -12,7 +12,7 @@ import { clubProfileApi } from "@/product/teams/clubProfile";
 import { playerNextApi } from "@/product/teams/playerNext";
 import { ALL_LIMIT } from "@/product/teams/playerSheet";
 import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
-import { forgetEarly, READER_KEY, takeEarly } from "./early";
+import { forgetEarly, opensFor, READER_KEY, takeEarly } from "./early";
 import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED } from "./earlyScript";
 import { firstInHead } from "./firstInHead";
 
@@ -248,6 +248,14 @@ describe("the app takes them", () => {
     const provider = await Bun.file(new URL("./auth/AuthProvider.tsx", import.meta.url)).text();
     // signing in, signing out and a session that ended
     expect(provider.match(/forgetEarly\(\);/g)).toHaveLength(3);
+  });
+
+  test("nothing is asked ahead for an account the product is still closed to", () => {
+    expect(opensFor(null)).toBe(false);
+    expect(opensFor({})).toBe(true); // an API before the memberships
+    expect(opensFor({ consents_due: [], membership: { limited: false } })).toBe(true);
+    expect(opensFor({ consents_due: ["terms"] })).toBe(false);
+    expect(opensFor({ consents_due: [], membership: { limited: true } })).toBe(false);
   });
 
   test("it keeps one word of whoever reads here, and no more", () => {
