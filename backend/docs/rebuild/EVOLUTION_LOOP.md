@@ -28,11 +28,15 @@ probability changed by the LLM, a losing model hidden, negative research deleted
 | Job | When (Bogotá) | Does | Cost |
 |---|---|---|---|
 | `research_monitor` | daily 07:05 (and at start-up if the last success is > 26 h old) | E0 audit of the settled shadow picks + prospective evaluation → memory + proposals | seconds of DB reads, 0 requests |
-| `research_v2_weekly` | Monday 04:20 | `scripts/research_v2.py --apply` in its own process, **only if** the code changed since the last run or it is 4 weeks old (`v2_due`) → roles stored, memory + proposals | ~5 min CPU, 0 requests |
+| `learning_report` | Monday 07:15 | what the accounts of the week's matches leave to learn: at most five conclusions, each with its sample and its test (IA-674) | DB only, 0 requests |
 | `ai_daily_report` | from 06:00, once a day | research report (data always; web research with provenance when keys exist); may carry ≤ 2 AI proposals | LLM/search only if configured, inside the monthly cap |
 | `ai_pick_review` | hourly | flags only on today's/tomorrow's sets | rules: DB only; model: only on changes |
 
 All jobs catch their own errors: research never stops the worker or the odds capture.
+
+The weekly research V2 (`research_v2_weekly`, `scripts/research_v2.py`) was retired in January 2027 (IA-684): since 4 October 2026 it refused to
+store anything, for no season is proven enough to learn from, and what the owner approved in its place is measured forward, on matches nobody has
+seen (`fbi/research/protocol.py`), and told each Monday. What it stored stays readable in *Admin → Modelos → Investigación V2*.
 
 ## The forecast spec in force (plan F0, defect 2 - 22 October 2026)
 

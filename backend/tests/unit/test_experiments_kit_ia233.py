@@ -55,7 +55,6 @@ def test_the_script_runs_the_listed_job_in_that_container_and_never_during_a_dep
     assert "\nops python" not in code and "predigol-worker" not in code, "neither the plain operations container nor the worker"
     assert "exclusive experiments" in code, "one at a time on the host too"
     assert code.index("if deploying; then") < code.index("experiments python"), "a deploy in course: nothing starts"
-    assert "exclusive experiments" in code and "exclusive research" not in code, "its own lock: the weekly research's is the database's"
     lib = (VPS / "bin" / "lib.sh").read_text(encoding="utf-8")
     assert re.search(r"^experiments\(\) \{\n  compose --profile ops run --rm --no-deps -T experiments ", lib, flags=re.M)
 
@@ -63,8 +62,8 @@ def test_the_script_runs_the_listed_job_in_that_container_and_never_during_a_dep
 def test_the_timer_fires_once_a_day_away_from_the_fixed_passes() -> None:
     timer = (VPS / "systemd" / "predigol-experiments.timer").read_text(encoding="utf-8")
     assert re.search(r"^OnCalendar=\*-\*-\* 09:40:00 UTC$", timer, flags=re.M)
-    busy = {"03:30", "04:15", "05:30", "05:44", "06:00", "07:20", "08:00", "08:30", "09:20", "10:58"}
-    assert "09:40" not in busy, "pitr, backup, maintenance, the worker's morning passes, the weekly research and the fixtures sync"
+    busy = {"03:30", "04:15", "05:30", "05:44", "06:00", "07:20", "08:00", "08:30", "10:58"}
+    assert "09:40" not in busy, "pitr, backup, maintenance, the worker's morning passes and the fixtures sync"
     service = (VPS / "systemd" / "predigol-experiments.service").read_text(encoding="utf-8")
     seconds = int(re.search(r"^TimeoutStartSec=(\d+)$", service, flags=re.M).group(1))  # type: ignore[union-attr]
     assert seconds > launcher.JOBS["experiments_due"].timeout_s, "systemd waits longer than the launcher's own ceiling of time"
@@ -79,32 +78,33 @@ def test_a_deploy_waits_for_a_running_experiment_but_not_for_its_daily_timer() -
     assert "experiments" in locks.group(1).split(), "the lock bin/experiments-run.sh holds while it runs"
     assert "predigol-experiments" not in services.group(1).split(), \
         "a timer that elapses every day must not make every deploy of that hour wait: the lock is what is watched"
-    assert "predigol-research" in services.group(1).split(), "the weekly research keeps its place"
 
 
 def test_the_owner_has_the_command_and_the_order_of_activation() -> None:
     ctl = (VPS / "bin" / "predigolctl").read_text(encoding="utf-8")
     assert re.search(r'^\s+experiments\) shift; exec "\$BIN/experiments-run\.sh" "\$@" ;;$', ctl, flags=re.M)
     doc = (BACKEND / "docs" / "owner" / "IA_173_LANZADOR_EXPERIMENTOS.md").read_text(encoding="utf-8")
-    for word in (launcher.RUNNER_SWITCH, "predigol-experiments.timer", "predigol-research.timer", launcher.DELEGATED, "Vuelta atrás"):
+    for word in ("predigolctl experiments --dry-run", "systemctl enable --now predigol-experiments.timer", "Vuelta atrás"):
         assert word in doc, word
-    assert doc.index(f"`{launcher.RUNNER_SWITCH}=ops` con el kit auditado") < doc.index("systemctl enable --now predigol-research.timer`."), \
-        "the switch first, the weekly timer after: the two never run the same research"
 
 
-def test_seg010_the_experiments_and_the_weekly_research_connect_as_the_worker_never_as_the_owner() -> None:
+def test_nothing_of_the_weekly_research_is_left_in_the_kit() -> None:
+    """It was retired in January 2027 (IA-684): no script, no timer, no lock a deploy waits for, no command."""
+    assert not list((VPS / "bin").glob("research*")) and not list((VPS / "systemd").glob("*research*"))
+    for p in (QUIET, VPS / "bin" / "predigolctl", VPS / "bin" / "install.sh"):
+        text = p.read_text(encoding="utf-8")
+        assert "predigol-research" not in text and "research-run" not in text, p.name
+    locks = re.search(r'^HEAVY_LOCKS="([^"]+)"$', QUIET.read_text(encoding="utf-8"), flags=re.M)
+    assert locks is not None and "research" not in locks.group(1).split()
+
+
+def test_seg010_the_experiments_connect_as_the_worker_never_as_the_owner() -> None:
     """H-NEW-02: the container runs code of analysis every day (pandas, statsmodels, the experiments): it connects with the worker's role,
     whose privileges are what the experiments use (tests/integration/test_db_roles.py), and never with the owner's. ``ops`` keeps the owner
-    for migrations and maintenance, and the weekly research no longer runs there."""
+    for migrations and maintenance."""
     services = compose()["services"]
     mine, ops, worker = services["experiments"], services["ops"], services["worker"]
     assert mine["environment"]["FBI_DATABASE_URL"] == worker["environment"]["FBI_DATABASE_URL"] == \
         "postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi"
     assert "://fbi:" not in mine["environment"]["FBI_DATABASE_URL"] and "${POSTGRES_PASSWORD}" not in mine["environment"]["FBI_DATABASE_URL"]
     assert ops["environment"]["FBI_DATABASE_URL"].startswith("postgresql+psycopg://fbi:"), "operations is still the owner's"
-    research = (VPS / "bin" / "research-run.sh").read_text(encoding="utf-8")
-    code = "\n".join(line for line in research.splitlines() if not line.lstrip().startswith("#"))
-    assert re.search(r'^experiments python -m scripts\.experiment_run "\$JOB" --memory-mb 1536 "\$@"', code, flags=re.M)
-    assert "\nops " not in code, "never the owner's container"
-    limit = int(default_of(mine["mem_limit"])[:-1])
-    assert limit > 1536, "the launcher ends the research first (its own 2048 MB would be over the container's limit), and says why"

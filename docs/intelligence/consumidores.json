@@ -926,12 +926,11 @@
    "sin_pruebas": 47
   },
   "hgb": {
-   "archivos": 7,
+   "archivos": 5,
    "consumidores": [
     "backend/src/fbi/api/contracts/intelligence/selection.py",
     "backend/src/fbi/backtesting/persist.py",
-    "backend/src/fbi/research/v2_models.py",
-    "backend/src/fbi/research/v2_record.py"
+    "backend/src/fbi/research/v2_models.py"
    ],
    "destino": "retirar",
    "escriben": [],
@@ -939,14 +938,14 @@
    "paquetes": {
     "api": 1,
     "backtesting": 1,
-    "research": 2
+    "research": 1
    },
    "por_clase": {
-    "módulo": 3,
-    "prueba": 3,
+    "módulo": 2,
+    "prueba": 2,
     "ruta": 1
    },
-   "sin_pruebas": 4
+   "sin_pruebas": 3
   },
   "lifecycle": {
    "archivos": 25,

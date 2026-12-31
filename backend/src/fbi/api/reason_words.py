@@ -90,7 +90,7 @@ SAID: Final[tuple[tuple[str, str], ...]] = (
     ("The session priced no fixture with a historical market.", "En esa prueba ningún partido tenía cuotas históricas."),
     ("No model has been trained and registered yet.", "Todavía no hay ningún modelo entrenado."),
     (r"No experiment has been recorded yet \(python -m scripts\.run_backtest --apply\)\.", "Todavía no hay ningún experimento registrado."),
-    (r"no research-V2 run has been stored yet \(python -m scripts\.research_v2 --apply\)", "Todavía no hay ninguna prueba guardada."),
+    ("no research-V2 run is stored", "No hay ninguna prueba guardada."),
     (r"No Elo history has been computed: run scripts\.build_features --apply\.", "Todavía no se ha calculado la historia de la fuerza de los equipos."),
     # the matches, the teams and the competitions
     ("No competition matches these filters.", "Ninguna competición cumple esos filtros."),

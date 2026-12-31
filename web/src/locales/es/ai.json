@@ -47,7 +47,7 @@
     "lastV2": "Última investigación V2",
     "never": "Nunca",
     "due": "La investigación semanal correría ahora: {reason}.",
-    "notDue": "La investigación semanal no hace falta: mismo código y menos de 4 semanas.",
+    "notDue": "La investigación semanal se retiró en enero de 2027: lo que cambia se mide hacia adelante, con partidos nuevos, y se cuenta en el informe de los lunes.",
     "counts": "{proposed} por decidir · {decided} decididas",
     "today": {
       "title": "Qué es esto hoy",

@@ -94,12 +94,12 @@ def test_a_launch_is_booked_opened_and_closed_and_a_failure_says_why(db: Any) ->
 
 def test_a_job_that_is_not_due_is_skipped_with_its_reason_and_force_overrides(db: Any) -> None:
     connect, conn = db
-    gate = lambda _c, _at, _j: "same model code, last run under four weeks old"  # noqa: E731
+    gate = lambda _c, _at, _j: "no experiment of the plan is due"  # noqa: E731
     out = launcher.launch("tl_ok", connect=connect, at=AT, gate=gate)
     assert out.status == "skipped" and out.ok
     forced = launcher.launch("tl_ok", connect=connect, at=AT, gate=gate, force=True)
     assert forced.status == "completed"
-    assert next(r[2].get("skipped") for r in rows(conn)).startswith("same model code")
+    assert next(r[2].get("skipped") for r in rows(conn)).startswith("no experiment of the plan is due")
 
 
 def test_a_dry_run_runs_nothing_and_books_nothing(db: Any) -> None:
@@ -108,45 +108,15 @@ def test_a_dry_run_runs_nothing_and_books_nothing(db: Any) -> None:
     assert out.status == "skipped" and "dry run" in out.reason and rows(conn) == []
 
 
-# ── one owner of the weekly research (RP-1.6, IA-233) ────────────────────────────────────────────────────────────────
-
-
-def test_the_launcher_refuses_the_research_the_worker_runs_and_says_so_in_the_book(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    """With ``FBI_RESEARCH_RUNNER`` unset the worker's weekly job is the runner: the timer, if it is installed first, runs nothing and its
-    row says why. No child process is started."""
+def test_the_retired_weekly_research_cannot_be_launched(db: Any) -> None:
+    """IA-684: an old command, or an old timer left on a server, finds no such job and touches nothing."""
     connect, conn = db
-
-    def never(*a: object, **k: object) -> launcher.Outcome:
-        raise AssertionError("nothing must be launched")
-
-    monkeypatch.setattr(launcher, "supervise", never)
-    for env in ({}, {launcher.RUNNER_SWITCH: "worker"}, {launcher.RUNNER_SWITCH: "opps"}):
-        out = launcher.launch("research_v2", connect=connect, at=AT, allow_match_hours=True, force=True, env=env)
-        assert out.refused and launcher.RUNNER_SWITCH in out.reason
-    got = rows(conn)
-    assert len(got) == 3
-    assert all(status == "completed" and closed and params["job"] == "research_v2" and "is not ops" in params["skipped"]
-               for status, closed, params, _ in got)
+    out = launcher.launch("research_v2", connect=connect, at=AT, allow_match_hours=True, force=True)
+    assert out.refused and "research_v2" in out.reason and rows(conn) == []
 
 
-def test_with_the_switch_on_ops_the_launcher_runs_the_research(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    connect, conn = db
-    seen: list[list[str]] = []
-
-    def fake(argv: list[str], **k: object) -> launcher.Outcome:
-        seen.append(argv)
-        return launcher.Outcome("completed", "exit 0", 0, 120, 1.0)
-
-    monkeypatch.setattr(launcher, "supervise", fake)
-    out = launcher.launch("research_v2", connect=connect, at=AT, allow_match_hours=True, force=True, env={launcher.RUNNER_SWITCH: " OPS "})
-    assert out.status == "completed" and len(seen) == 1 and seen[0][1:] == ["-m", "scripts.research_v2", "--apply"]
-    (row,) = rows(conn)
-    assert row[0] == "completed" and row[2]["job"] == "research_v2" and "skipped" not in row[2], "a run the weekly stage counts"
-
-
-def test_the_experiments_of_the_plan_never_depend_on_that_switch(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Only the worker's own job has two possible runners: ``experiments_due`` is the launcher's alone."""
+def test_the_experiments_of_the_plan_are_launched_by_their_name(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     connect, _ = db
     monkeypatch.setattr(launcher, "supervise", lambda argv, **k: launcher.Outcome("completed", "exit 0", 0, 90, 1.0))
-    out = launcher.launch("experiments_due", connect=connect, at=AT, allow_match_hours=True, force=True, env={})
+    out = launcher.launch("experiments_due", connect=connect, at=AT, allow_match_hours=True, force=True)
     assert out.status == "completed"

@@ -31,7 +31,6 @@ SCHEDULE = {
     "daily_report": "every day at 06:00 Bogotá (and on demand)",
     "pick_review": "every hour for today's and tomorrow's sets (rules always; the model when configured)",
     "research_monitor": "every day at 07:00 Bogotá: prospective evaluation, pick audit, memory, hypotheses",
-    "research_v2": "weekly (Monday 04:00 Bogotá) when the code changed or the last run is 4+ weeks old",
 }
 
 REPORT_SQL = """

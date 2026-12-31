@@ -20,7 +20,6 @@ from fbi.research.evolution import (
     DecisionError,
     decide,
     learn_from_audit,
-    learn_from_v2,
     propose,
     remember,
 )
@@ -91,22 +90,6 @@ def test_the_audit_becomes_memory_and_two_proposals_once(db: psycopg.Connection[
     assert quiet.proposals == [] and len(quiet.memory) == 1, "a new finding is remembered; no proposal without z"
 
 
-def test_a_run_without_a_challenger_proposes_the_plan(db: psycopg.Connection[Any], seed: Seed) -> None:
-    roles = {"poisson": ("REJECTED", "worse than the champion"), "elo_ologit": ("RESEARCH", "cannot tell")}
-    learned = learn_from_v2(db, run="research-v2-test", champion="pinnacle/closing/power", roles=roles, at=AT)
-    keys = {r[0] for r in db.execute("SELECT dedup_key FROM analytics.research_hypotheses WHERE id = ANY(%s)",
-                                     (learned.proposals,)).fetchall()}
-    assert keys == {"plan:E4:shots", "plan:E6:lineups", "plan:totals_history"}
-    assert len(learned.memory) == 3, "the champion and each model's role"
-    challenger = learn_from_v2(db, run="research-v2-test-2", champion="pinnacle/closing/power",
-                               roles={"hgb": ("CHALLENGER", "beats the close")}, at=AT)
-    keys = {r[0] for r in db.execute("SELECT dedup_key FROM analytics.research_hypotheses WHERE id = ANY(%s)",
-                                     (challenger.proposals,)).fetchall()}
-    assert keys == {"v2:challenger:hgb:research-v2-test-2"}, "a challenger is proposed for review, never promoted"
-    assert db.execute("SELECT count(*) FROM analytics.experiments WHERE research_status = 'PRODUCTION'"
-                      ).fetchone() == (0,)
-
-
 @pytest.fixture()
 def owner_api(migrated_database: str, seed: Seed) -> Iterator[tuple[TestClient, int]]:
     with psycopg.connect(migrated_database, autocommit=True) as conn, conn.cursor() as cur:
@@ -130,8 +113,8 @@ def test_the_owner_proposes_and_decides_over_http(owner_api: tuple[TestClient, i
     overview = c.get("/api/v1/admin/evolution").json()
     assert overview["status"] == "ok" and len(overview["data"]["loop"]) == 8
     assert overview["data"]["loop"][-1].startswith("PROMOTION")
-    assert overview["data"]["v2_due"] == "no research-V2 run is stored"
-    assert overview["data"]["v2_due_code"] == "no_run" and overview["data"]["v2_due_vars"] == {}
+    assert overview["data"]["v2_due"] is None and overview["data"]["v2_due_code"] is None and overview["data"]["v2_due_vars"] == {}, \
+        "the weekly research was retired (IA-684): the page never says one is due"
     assert "research_frozen" in overview["data"], "frozen or not, the page is told (null when not frozen)"
     made = c.post("/api/v1/admin/evolution/hypotheses",
                   json={"title": "API test: a proposal", "hypothesis": "something", "rationale": "because"})
@@ -205,7 +188,7 @@ def test_the_code_of_the_models_is_the_owners_to_read_and_the_server_runs_the_co
 
 
 def test_the_daily_monitor_commits_whole_and_records_its_run(migrated_database: str, seed: Seed) -> None:
-    from fbi.research.loop import run_monitor, v2_due
+    from fbi.research.loop import latest_v2, run_monitor
 
     with psycopg.connect(migrated_database) as conn:
         r = run_monitor(conn, at=AT)
@@ -213,7 +196,7 @@ def test_the_daily_monitor_commits_whole_and_records_its_run(migrated_database: 
                            "ORDER BY id DESC LIMIT 1").fetchone()
         assert run is not None and run[0] == "completed" and "0 requests" in run[1]
         assert r.prospective_played >= 0 and r.settled_picks >= 0
-        assert v2_due(conn, at=AT, version="abc") == "no research-V2 run is stored"
+        assert latest_v2(conn) is None, "no research-V2 run is stored here"
         conn.execute("DELETE FROM analytics.research_hypotheses WHERE id = ANY(%s)", (r.proposals,))
         conn.execute("UPDATE analytics.research_memory SET superseded_by = NULL WHERE superseded_by = ANY(%s)",
                      (r.memory,))

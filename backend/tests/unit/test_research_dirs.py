@@ -50,6 +50,6 @@ def test_can_write_looks_at_the_nearest_existing_folder_and_creates_nothing(tmp_
 
 def test_the_research_scripts_no_longer_name_a_fixed_folder() -> None:
     root = Path(dirs.__file__).resolve().parents[3]
-    for rel in ("scripts/research_v2.py", "scripts/run_backtest.py", "src/fbi/research/experiments.py"):
+    for rel in ("scripts/run_backtest.py", "src/fbi/research/experiments.py"):
         text = (root / rel).read_text(encoding="utf-8")
         assert "writable(" in text, rel

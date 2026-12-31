@@ -20,7 +20,7 @@ def _traps() -> list[tuple[str, str]]:
 
 
 def test_the_scripts_that_tell_him_are_found() -> None:
-    assert {name for name, _ in _traps()} >= {"backup.sh", "experiments-run.sh", "maint.sh", "pitr.sh", "research-run.sh"}
+    assert {name for name, _ in _traps()} >= {"backup.sh", "experiments-run.sh", "maint.sh", "pitr.sh"}
 
 
 @pytest.mark.parametrize(("name", "body"), _traps(), ids=lambda v: v if v.endswith(".sh") else "")

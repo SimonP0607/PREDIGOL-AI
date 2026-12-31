@@ -1,7 +1,7 @@
 """C-11 1.1 (plan de correcciones UX/UI, AP-A04, AP-A05): the reason of a research role as a code the console translates.
 
-``fbi.research.roles.model_role`` and ``fbi.research.v2_record`` write each role's reason as an English sentence with its
-figures (``analytics.experiments.role_reason``); the console showed it as it came. Here the sentence is read back to one code
+``fbi.research.roles.model_role`` writes each role's reason as an English sentence with its figures
+(``analytics.experiments.role_reason``), and so did the weekly research until it was retired (IA-684); the console showed it as it came. Here the sentence is read back to one code
 by how it starts - the sentence and its figures stay as they are, nothing is re-run or re-written, and the figures behind
 each code travel in the entry's ``metrics`` (``vs_champion``, ``blend``, ``segments``). A sentence this list does not know
 (an older or a newer one) has no code: never a guess. Standard library only: the API reads it.

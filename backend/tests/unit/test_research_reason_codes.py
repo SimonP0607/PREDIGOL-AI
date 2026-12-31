@@ -1,6 +1,6 @@
-"""C-11 1.1 (AP-A04, AP-A05): every reason the research writes has its code, read from the very sentences
-``fbi.research.roles.model_role`` and ``fbi.research.v2_record`` produce - so a change of wording that loses a code fails
-here, not in the console. An unknown sentence has no code."""
+"""C-11 1.1 (AP-A04, AP-A05): every reason the research writes has its code, read from the very sentences ``fbi.research.roles.model_role`` produces - so a
+change of wording that loses a code fails here, not in the console - and from the sentences the weekly research left stored (retired, IA-684): those are
+kept here word for word, for the console still reads those rows. An unknown sentence has no code."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import pytest
 from fbi.api.contracts.research import ResearchEntry
 from fbi.research.reason_codes import CODES, ReasonCode, reason_code
 from fbi.research.roles import model_role
-from fbi.research.v2_record import prospective_role
 
 
 def comparison(mean: float, lo: float, hi: float, n: int = 1700, blocks: int = 60) -> Any:
@@ -40,21 +39,16 @@ def test_each_role_of_a_model_has_its_code(vs: Any, bl: Any, role: str, code: st
     assert (r.role, reason_code(r.reason)) == (role, code)
 
 
-def segment(n: int, c: Any, w: tuple[float, float, float] | None, *, judged: bool) -> Any:
-    return SimpleNamespace(comparison=c, judged=judged, n_common=n, w=w)
-
-
-@pytest.mark.parametrize(("seg", "role", "code"), [
-    (segment(12, comparison(0.0, -0.1, 0.1, n=12, blocks=3), None, judged=False), "RESEARCH", "muestra_insuficiente"),
-    (segment(0, None, None, judged=False), "RESEARCH", "muestra_insuficiente"),
-    (segment(400, comparison(-0.02, -0.03, -0.01, n=400), None, judged=True), "CHALLENGER", "mejor_que_mercado"),
-    (segment(400, comparison(0.02, 0.01, 0.03, n=400), (0.0, -0.1, 0.1), judged=True), "REJECTED",
-     "rechazado_peor_que_mercado"),
-    (segment(400, comparison(0.0, -0.01, 0.01, n=400), None, judged=True), "RESEARCH", "evidencia_insuficiente"),
+@pytest.mark.parametrize(("stored", "code"), [
+    ("12 matches with a forecast and a closing price on 3 days: fewer than 50 matches or 5 days, not judged", "muestra_insuficiente"),
+    ("0 matches with a forecast and a closing price on 0 days: fewer than 50 matches or 5 days, not judged", "muestra_insuficiente"),
+    ("beats the closing consensus prospectively: log loss vs the close -0.0200 [-0.0300, -0.0100] on 400 matches; no blend weight", "mejor_que_mercado"),
+    ("worse than the closing consensus and adds nothing to it: log loss vs the close +0.0200 [+0.0100, +0.0300] on 400 matches; "
+     "blend weight +0.000 [-0.100, +0.100]", "rechazado_peor_que_mercado"),
+    ("the evidence cannot tell: log loss vs the close +0.0000 [-0.0100, +0.0100] on 400 matches; no blend weight", "evidencia_insuficiente"),
 ])
-def test_each_role_of_a_prospective_segment_has_its_code(seg: Any, role: str, code: str) -> None:
-    got_role, reason = prospective_role(cast(Any, seg))
-    assert (got_role, reason_code(reason)) == (role, code)
+def test_the_reasons_the_weekly_research_left_stored_keep_their_codes(stored: str, code: str) -> None:
+    assert reason_code(stored) == code
 
 
 def test_the_two_market_reasons_have_their_codes() -> None:

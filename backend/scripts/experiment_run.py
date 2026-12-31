@@ -1,9 +1,9 @@
 """Launch an experiment in the operations container (RP-1.6): one at a time, under a ceiling of memory and of time, with its row in the book.
 
-    python -m scripts.experiment_run research_v2                   # when it is due, outside match hours, 2048 MB, 2 h
-    python -m scripts.experiment_run research_v2 --dry-run         # say what it would do
-    python -m scripts.experiment_run research_v2 --force           # ignore "not due" (the freeze still holds), still under the guards
-    python -m scripts.experiment_run research_v2 --allow-match-hours --memory-mb 1536 --timeout-s 3600
+    python -m scripts.experiment_run experiments_due                   # when one is due, outside match hours, 1536 MB, 1 h
+    python -m scripts.experiment_run experiments_due --dry-run         # say what it would do
+    python -m scripts.experiment_run experiments_due --force           # ignore "not due" (the freeze still holds), still under the guards
+    python -m scripts.experiment_run experiments_due --allow-match-hours --memory-mb 1536 --timeout-s 3600
 
 Only the jobs listed in ``fbi.research.launcher.JOBS`` can be launched. Exit status: 0 completed or skipped (not due), 1 the experiment failed
 (error, memory ceiling or time ceiling), 3 refused (another experiment runs, or match hours), 2 usage error. ``--dsn`` overrides the database
@@ -46,7 +46,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     def connect() -> psycopg.Connection[Any]:
         return psycopg.connect(dsn, options="-c TimeZone=UTC")
 
-    gate = {"research_v2": launcher.research_gate, "experiments_due": launcher.experiments_gate}.get(launcher.JOBS[args.job].gate or "")
+    gate = {"experiments_due": launcher.experiments_gate}.get(launcher.JOBS[args.job].gate or "")
     out = launcher.launch(args.job, connect=connect, at=now(), memory_mb=args.memory_mb, timeout_s=args.timeout_s,
                           allow_match_hours=args.allow_match_hours, force=args.force, dry_run=args.dry_run, gate=gate)
     sys.stdout.write(f"{args.job}: {out.status} - {out.reason} (peak {out.peak_mb} MB, {out.seconds:.0f} s)\n")

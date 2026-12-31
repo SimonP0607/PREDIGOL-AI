@@ -41,7 +41,7 @@ BOOKED_JOB_TYPES: Final = (
     "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "channel_daily", "club_sheets", "context_facts", "council_reduced_shadow", "coverage_check",
     "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "exa_cut_check", "exchange_prices", "exa_day_report", "family_match", "intel_decide", "intel_nightly", "intel_weekly",
     "ladder_shadow", "last_news", "learning_report", "lifecycle_shadow", "lineup_estimate_shadow", "match_account", "match_seal", "news_stories", "notifier", "outcome_cal_fit", "parlay_v6_shadow",
-    "pick_ideas", "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "prediction_markets", "research_v2_weekly", "run_watchdog", "scenarios_shadow",
+    "pick_ideas", "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "prediction_markets", "run_watchdog", "scenarios_shadow",
     "selection_eval_shadow", "selection_settle_shadow",
     "signals_ingest", "source_credibility_shadow", "stall_check", "stats_documents",
 )

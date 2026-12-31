@@ -73,7 +73,7 @@ def overview(conn: Conn) -> Envelope[ResearchOverview]:
         body = ResearchOverview(run=None, finished_at=None, data_as_of=None, feature_version=None, champion=None,
                                 qualified_models=int(promoted["n"]) if promoted else 0, challengers=0, models=[],
                                 markets=[], prospective=[], audit=None, legacy=legacy)
-        return unavailable(body, "no research-V2 run has been stored yet (python -m scripts.research_v2 --apply)",
+        return unavailable(body, "no research-V2 run is stored",
                            status=DataStatus.NOT_AVAILABLE)
     rows = fetch_all(conn, ROWS_SQL, {"run": latest["run"]})
     entries = [_entry(r) for r in rows]

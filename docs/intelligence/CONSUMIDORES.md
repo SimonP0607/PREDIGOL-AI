@@ -25,7 +25,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |
 | informe diario ai.shadow_reports (filas not_configured) (`shadow_reports`) | retirar | 10 | 6 | 1 | 2 | 0 | 0 | 0 |
 | revisiones del modelo de lenguaje sobre candidatos (`pick_reviews`) | retirar | 111 | 60 | 2 | 11 | 0 | 2 | 3 |
-| modelos experimentales hgb y hgb_market (`hgb`) | retirar | 7 | 4 | 0 | 1 | 0 | 0 | 0 |
+| modelos experimentales hgb y hgb_market (`hgb`) | retirar | 5 | 3 | 0 | 1 | 0 | 0 | 0 |
 
 ## decision-v1 (referencia estable) (`decision_v1`) — conservar
 
@@ -143,6 +143,6 @@ Escriben: `backend/src/fbi/ai/orchestrator_store.py`, `backend/src/fbi/ai/review
 
 ## modelos experimentales hgb y hgb_market (`hgb`) — retirar
 
-Paquetes: `api` (1), `backtesting` (1), `research` (2).
+Paquetes: `api` (1), `backtesting` (1), `research` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).

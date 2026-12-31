@@ -143,6 +143,9 @@ and is not judged. The prospective result agrees with the backtest: no model bea
 
 ## 5. How to run and where results live
 
+**Retired in January 2027 (IA-684):** `scripts.research_v2` and its modules are out of the repository; the last commit that has them is the one before
+that change. Models are still walked forward with `scripts.run_backtest`. What follows is how the runs stored until October 2026 were made.
+
 ```
 python -m scripts.research_v2                # dry run: report written, nothing stored
 python -m scripts.research_v2 --apply        # store (refuses on uncommitted code)

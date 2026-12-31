@@ -117,7 +117,7 @@ the API contract (0 missing endpoints; 4 partial - a note), research freeze (a n
 reference tables (19:31: 320 leader rows, 2,581 trophies ... - growing with every `reference_refresh` run).
 
 **No version is MODEL_READY.** A build is CANDIDATE or VALIDATED, never more; only a person promotes a VALIDATED
-version (`promote --by NAME --confirm`), and promotion is refused while research is frozen. `scripts.research_v2
---apply` and `scripts.run_backtest --apply` refuse to store anything without a MODEL_READY version (exit 4), so models
+version (`promote --by NAME --confirm`), and promotion is refused while research is frozen. `scripts.run_backtest --apply` refuses to
+store anything without a MODEL_READY version (exit 4), and so did `scripts.research_v2` until it was retired (IA-684), so models
 learn only from a dataset someone declared fit for it (`tests/unit/test_model_guard.py`,
 `tests/integration/test_dataset_versions.py`).
