@@ -117,6 +117,13 @@ def band(market: str, p: float) -> dict[str, int] | None:
     return None if row is None or row[0] < LEAST_MATCHES else {"matches": int(row[0]), "happened": int(row[1])}
 
 
+def measured(market: str) -> list[dict[str, float]]:
+    """The ranges of a market as they were measured, for whoever reads between two of them (IA-693): from where to where, what was said on average, how often it happened and in how
+    many. The last one goes from 80 up."""
+    return [{"low": float(k), "high": 1.0 if k == "0.8" else round(float(k) + 0.1, 1), "said": float(said), "happened": round(came / n, 4), "n": int(n)}
+            for k, (n, came, said) in rates()["bands"].get(market, {}).items() if n >= LEAST_MATCHES]
+
+
 # ── the eight questions ───────────────────────────────────────────────────────────────────────────
 
 def _sent_off(m: Match, _side: str) -> dict[str, Any]:
@@ -308,4 +315,4 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]
