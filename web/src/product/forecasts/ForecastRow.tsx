@@ -1,5 +1,5 @@
 /**
- * A match of «Pronósticos» (UX-617): when it is, who plays and, at its right, the likeliest of its three outcomes, the three as a bar and how
+ * A match of the forecasts of Picks (UX-617): when it is, who plays and, at its right, the likeliest of its three outcomes, the three as a bar and how
  * many of a hundred forecasts like it have come true. While it is played, that it was said before; once it is over, its goals and whether that
  * outcome was the one. The whole row is one link, to the match; a screen reader gets the three shares in words.
  */

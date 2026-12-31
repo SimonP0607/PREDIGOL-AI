@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { t, translateOr } from "./texts/research";
-import { localFixed, localPct } from "@/lib/i18n/format";
+import { localFixed, localInt, localPct } from "@/lib/i18n/format";
 import { KeyValue, Panel, WarningBanner } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
@@ -205,7 +205,7 @@ function ProspectiveTable({ entries }: { entries: ResearchEntry[] }) {
             </TD>
             <TD className="text-sm">{modelName(r.model)}</TD>
             <TD align="right">
-              <Numeric muted={!r.judged}>{r.with_market}</Numeric>
+              <Numeric muted={!r.judged}>{localInt(r.with_market)}</Numeric>
             </TD>
             <TD align="right">
               <Numeric>{num(r.model_logloss)}</Numeric>
@@ -269,7 +269,7 @@ function AuditTable({ audit }: { audit: ResearchEntry }) {
               <Numeric>{label}</Numeric>
             </TD>
             <TD align="right">
-              <Numeric>{g.n}</Numeric>
+              <Numeric>{localInt(g.n)}</Numeric>
             </TD>
             <TD align="right">
               <Numeric className="text-xs">{pctSe(g.roi, g.roi_se)}</Numeric>

@@ -173,7 +173,7 @@
       "how": "Tap the odds you like and they come together here.",
       "odds": "The best odds of each match",
       "match": "Open one and choose in “Markets”",
-      "picks": "Today's likeliest results, and what we recommend",
+      "picks": "What we recommend today, and what is likeliest",
       "rules": "You can add from {min} to {max} selections, one per match. If you choose another one of the same match, it replaces the first. It can be saved until the first one begins."
     },
     "error": {

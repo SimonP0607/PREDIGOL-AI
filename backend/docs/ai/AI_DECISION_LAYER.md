@@ -35,7 +35,7 @@ abstenerse** sobre lo que el pipeline ya eligió. No crea picks, no sube probabi
 |---|---|---|
 | `ai_cycle` | cada 15 min (`FBI_AI_CYCLE_MINUTES`) | **gratis** para 4 días: evidencias del proveedor (48 h), shortlist con el filtro de valor (72 h), paquetes, reglas, análisis; **pagado** solo en los pasos debidos de los partidos de hoy con mercado |
 | `ai_day_start` | 00:05 Bogotá | abre el día (`ai.day_plans`, etapa `opened`, con su presupuesto) y corre los primeros pasos |
-| `ai_learn` | 07:35 Bogotá (+ recuperación si pasaron > 26 h) | el post-mortem único de cada selección y de cada partido (`pm-v6`, por reglas, sin modelo; si el paso nocturno de la capa PI ya lo escribió, lo encuentra hecho), las narrativas opcionales (con modelo, máx. 12), notas del día anterior, estadísticas de fuentes, patrones → hipótesis (con modelo, máx. 2 al día), correlación semanal, shadow, alertas de presupuesto y **mañana preparado** (sin modelo ni búsqueda) |
+| `ai_learn` | 07:35 Bogotá (+ recuperación si pasaron > 26 h) | el post-mortem único de cada selección y de cada partido (`pm-v6`, por reglas, sin modelo; si el paso nocturno de la capa PI ya lo escribió, lo encuentra hecho), las narrativas opcionales (con modelo, máx. 12), notas del día anterior, estadísticas de fuentes, patrones → hipótesis (por la cuenta, sin modelo; IA-666), correlación semanal, shadow, alertas de presupuesto y **mañana preparado** (sin modelo ni búsqueda) |
 | `ai_requests` | cada 2 min | ejecuta el «ejecutar ahora» del dueño (máx. 5 en cola); un partido de hoy se analiza como un paso |
 
 **Los tres pasos** (`fbi.ai.day.due_pass`, una vez por partido y día, `ai.fixture_passes`):
@@ -185,7 +185,8 @@ MERCADO → APROBACIÓN DEL DUEÑO. Nada aquí ejecuta `adjust_weights` ni cambi
 * **Notas del día (`ai.learning_notes`, QUÉ APRENDIÓ PREDIGOL HOY, `learning-v1.2`):** resumen, aprobadas perdidas por
   clase, rechazos (acertados / habrían ganado), contexto que falló, noticias confirmadas o desmentidas por la
   alineación, bajas, mercado (CLV medio de las aprobadas, y aparte cuántas selecciones vieron su cuota moverse en
-  contra), modelo frente al cierre, fuentes; y hasta 3 lecciones de Sonnet que citan las notas. Hasta `learning-v1`
+  contra), modelo frente al cierre, fuentes. Hasta el 31-dic-2026 un modelo añadía hasta 3 lecciones al día citando las notas; **ya no: ningún modelo de lenguaje escribe una
+  lección ni abre una hipótesis (IA-666, eje 8, con el sí del dueño)**. Hasta `learning-v1`
   la nota de mercado promediaba el movimiento de precio y lo llamaba «CLV medio» (unos 4 pts más favorable que el real).
   Desde `learning-v1.2` (F8) las notas se leen del post-mortem único (`intel.selection_postmortems` e
   `intel.match_postmortems`) y no de los dos de la IA: las mismas selecciones (las que la IA estudió: los `roles` `daily_pick`,
@@ -193,7 +194,7 @@ MERCADO → APROBACIÓN DEL DUEÑO. Nada aquí ejecuta `adjust_weights` ni cambi
   palabras; los ids de la evidencia de una nota escrita desde `v1.2` son ids de `intel.postmortems`.
 * **Patrones → hipótesis:** fiabilidad por nivel de fuente, señales de revisión, ligas (z ≥ 3) y, en V2, clases
   de pérdida (≥ 20 pérdidas, z ≥ 2 frente a un reparto parejo); cada propuesta lleva nº de partidos, impacto
-  potencial y costo de investigarla. Una hipótesis de la IA sin referencias a la memoria se rechaza. Promover
+  potencial y costo de investigarla. Las abre solo la cuenta: hasta el 31-dic-2026 un modelo añadía hasta dos al día (IA-666). Promover
   exige `DONE` con `gate_passed=true` y la palabra escrita por el dueño.
 
 ## 6. Evaluación shadow de la IA (`ai-gate-v2`)

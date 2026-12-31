@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from fbi.ai import patterns, prompts
+from fbi.ai import prompts
 from fbi.ai.claims import REVIEW_SCHEMA
 from fbi.ai.contracts import schema_of
 from fbi.ai.contracts.base import CLAIM
@@ -28,7 +28,7 @@ from fbi.ai.providers.base import JsonRequest
 EVERY_SCHEMA: dict[str, dict[str, Any]] = {
     "review": REVIEW_SCHEMA, "extract (v1)": prompts.EXTRACT_SCHEMA, "brief": prompts.BRIEF_SCHEMA,
     "postmortem": prompts.POSTMORTEM_SCHEMA, "pick postmortem": prompts.PICK_PM_SCHEMA, "learning": prompts.LEARNING_SCHEMA,
-    "patterns": patterns.AI_SCHEMA, "probe": PROBE_SCHEMA, "claims (research v2)": schema_of(CLAIM),
+    "probe": PROBE_SCHEMA, "claims (research v2)": schema_of(CLAIM),
 }
 
 

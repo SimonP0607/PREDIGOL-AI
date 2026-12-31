@@ -56,7 +56,7 @@ export function HistoricalMarketTables({ market }: { market: HistoricalMarket })
           <TH align="right">{t("analytics.common.draw")}</TH>
           <TH align="right">{t("analytics.common.away")}</TH>
           <TH align="right">
-            <MetricLabel term="overround">Overround</MetricLabel>
+            <MetricLabel term="overround">{t("admin.metric.overround")}</MetricLabel>
           </TH>
           <TH align="right">
             <MetricLabel term="marketProbability">
@@ -125,7 +125,7 @@ export function HistoricalMarketTables({ market }: { market: HistoricalMarket })
             <TH align="right">{t("analytics.historicalTables.over")}</TH>
             <TH align="right">{t("analytics.historicalTables.under")}</TH>
             <TH align="right">
-              <MetricLabel term="overround">Overround</MetricLabel>
+              <MetricLabel term="overround">{t("admin.metric.overround")}</MetricLabel>
             </TH>
           </THead>
           <tbody>

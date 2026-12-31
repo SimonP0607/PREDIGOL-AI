@@ -205,7 +205,7 @@ describe("the phone's bar", () => {
   test("in English too, five labels", async () => {
     setLocale("en");
     const out = await html(<BottomBar pathname="/home" moreOpen={false} onMore={() => {}} />);
-    for (const word of ["Home", "Matches", "Forecasts", "My picks", "More"])
+    for (const word of ["Home", "Matches", "Picks", "My picks", "More"])
       expect(out).toContain(`>${word}<`);
     setLocale("es");
   });

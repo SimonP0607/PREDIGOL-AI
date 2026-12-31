@@ -163,7 +163,8 @@
   "edge_one": "{count} point above the bookmakers",
   "edge_other": "{count} points above the bookmakers",
   "forecasts": {
-    "subtitle": "The likeliest result of each match, and how often it comes true.",
+    "subtitle": "What we recommend each day, and the likeliest result of each match.",
+    "title": "The likeliest result of each match",
     "noPicks": "No picks today.",
     "noPicksBody": "When there are, they come first, right here.",
     "reviewing": "We are going through today's matches.",

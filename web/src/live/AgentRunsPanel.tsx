@@ -14,7 +14,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { AgentRunItem, AgentRuns } from "@/lib/api/v1/types_ai_shadow";
 import { Block, Choice, DayInput, Framed, Note, Stat, StatGrid, Toolbar } from "./AiBits";
-import { AI_TZ, bogotaTime, usd } from "./aiModel";
+import { agentName, AI_TZ, bogotaTime, callStatus, dayLabel, taskName, usd } from "./aiModel";
 import { durationMs } from "./format";
 import { ShadowOffNotice } from "./ShadowBits";
 import {
@@ -37,10 +37,10 @@ function RunRow({ r }: { r: AgentRunItem }) {
     <TRow data-testid="agent-run">
       <TD className="numeric whitespace-nowrap text-xs">{bogotaTime(r.started_at)}</TD>
       <TD className="min-w-[8rem]">
-        <div className="font-medium">{translateOr(`ai.agentRuns.agent.${r.agent}`, r.agent)}</div>
+        <div className="font-medium">{agentName(r.agent)}</div>
         <div className="numeric text-caption text-muted-foreground">{r.agent_version}</div>
       </TD>
-      <TD>{translateOr(`ai.agentRuns.task.${r.task_kind}`, r.task_kind)}</TD>
+      <TD>{taskName(r.task_kind)}</TD>
       <TD className="min-w-[8rem]">
         {r.match ?? (r.fixture_id === null ? DASH : `#${r.fixture_id}`)}
         <div className="text-caption text-muted-foreground">
@@ -49,14 +49,18 @@ function RunRow({ r }: { r: AgentRunItem }) {
       </TD>
       <TD className="numeric text-xs">
         {r.model ?? DASH}
-        {r.effort ? <div className="text-caption text-muted-foreground">{r.effort}</div> : null}
+        {r.effort ? (
+          <div className="text-caption text-muted-foreground">
+            {translateOr(`ai.agentRuns.effort.${r.effort}`, r.effort)}
+          </div>
+        ) : null}
       </TD>
       <TD>
         <StatusBadge tone={RUN_TONE[r.status] ?? "neutral"} dot={false}>
           {translateOr(`ai.agentRuns.status.${r.status}`, r.status)}
         </StatusBadge>
         {r.error ? (
-          <div className="numeric mt-0.5 text-caption text-negative">{r.error}</div>
+          <div className="mt-0.5 text-caption text-negative">{callStatus(r.error)}</div>
         ) : null}
       </TD>
       <TD align="right" className="numeric text-xs">
@@ -81,7 +85,10 @@ function RunRow({ r }: { r: AgentRunItem }) {
 function OpusCard({ o }: { o: AgentRuns["opus"] }) {
   const level = opusLevel(o);
   return (
-    <Block title={t("ai.agentRuns.opus.title", { day: o.day })} hint={t("ai.agentRuns.opus.hint")}>
+    <Block
+      title={t("ai.agentRuns.opus.title", { day: dayLabel(o.day) })}
+      hint={t("ai.agentRuns.opus.hint")}
+    >
       <StatGrid testId="agent-runs-opus">
         <Stat
           label={t("ai.agentRuns.opus.calls")}

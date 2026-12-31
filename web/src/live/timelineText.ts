@@ -10,11 +10,11 @@ function known(key: string): boolean {
   return hasKey(key) || hasKey(key, "en");
 }
 
-/** A capture window as the label shows it: 1440 → "24h", 30 → "30m". */
+/** A capture window as the label shows it: 1440 → "24 h", 30 → "30 min". */
 export function windowLabel(minutes: string | undefined): string {
   const w = Number(minutes);
   if (!minutes || !Number.isFinite(w)) return minutes ?? "";
-  return w % 60 === 0 ? `${w / 60}h` : `${w}m`;
+  return w % 60 === 0 ? `${w / 60} h` : `${w} min`;
 }
 
 /** Which label an event key takes: odds_1440 → window, extra_35 / extra_more → extra. */

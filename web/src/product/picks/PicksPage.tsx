@@ -1,8 +1,8 @@
 /**
- * «Pronósticos» (UX-617; «Picks» until then, UX-510): the likeliest result of each match of a day and how often one like it comes true, and
- * over them, on the days that have any, the day's picks as PrediGol recorded them - up to five, frozen when chosen, kept after kick-off
- * with their results - and, today only, what else has value and what already started. Each pick is on the page once: the day's set is left out
- * of the two lists under it. A forecast is not a recommendation, and a day without picks says so and why: its forecasts never stand in for them.
+ * Picks (UX-510, UX-617): the day's picks as PrediGol recorded them - up to five, frozen when chosen, kept after kick-off with their results -
+ * and, today only, what else has value and what already started; and under them, every day, the likeliest result of each match and how often
+ * one like it comes true. Each pick is on the page once: the day's set is left out of the two lists under it. A forecast is not a
+ * recommendation, and a day without picks says so and why: its forecasts never stand in for them.
  *
  * Another day is that day alone: its picks and its forecasts, and how they ended. The next days have forecasts, and no picks yet.
  */

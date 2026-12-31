@@ -54,7 +54,7 @@ export function DayStrip({
   day: string;
   today: string;
   onDay: (day: string) => void;
-  /** How many days to come there are to look at: «Pronósticos» has the next ones (UX-617). */
+  /** How many days to come there are to look at: Picks has the forecasts of the next ones (UX-617). */
   ahead?: number;
   className?: string | undefined;
 }) {

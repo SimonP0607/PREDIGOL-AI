@@ -44,7 +44,7 @@ export interface NavItem {
 
 /** A destination of the desk's bar: a 40 px pill, 44 px to the finger of a touch laptop. */
 export const NAV_PILL =
-  "tap-y motion-press relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary xl:px-2.5";
+  "tap-y motion-press relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
  * The way back at the top of a page («Noche de partido», the system's sheet 5): it says where it goes («Partidos», never

@@ -93,7 +93,7 @@ TOLD: dict[int, dict[int, tuple[str, str]]] = {
     184: places((UP, 1, 1), (PLAYS_UP, 2, 4), (STAYS, 10, 10)), 208: places((UP, 1, 1), (PLAYS_UP, 2, 2), (DOWN, 10, 10)),
     297: places((UP, 1, 2), (PLAYS_UP, 3, 6), (DOWN, 16, 18)),
     435: PRIMERA_FEDERACION, 436: PRIMERA_FEDERACION, 138: SERIE_C, 942: SERIE_C, 943: SERIE_C,
-    589: {}, 494: {}, 340: {},  # not told, or no words at all
+    494: {}, 340: {},  # not told, or no words at all
     339: places((NEXT, 1, 6)),  # IA-615: its rulebook
     380: places((TITLE, 1, 1), (DOWN, 11, 11)), 234: places((NEXT, 1, 6), (STAYS, 12, 12)),  # IA-618: their rulebooks
     # IA-610: the ones whose rulebook says what each place gives, and not the provider's words
@@ -101,7 +101,7 @@ TOLD: dict[int, dict[int, tuple[str, str]]] = {
     382: places((NEXT, 1, 8), (STAYS, 14, 14), (DOWN, 15, 16)), 146: places((TITLE, 1, 1), (NEXT, 2, 4)),
     142: places((TITLE, 1, 1), (CL["UEFA"], 2, 3), (DOWN, 15, 16)), 91: places((TITLE, 1, 1), (CL["UEFA"], 2, 2)),
     373: places((TITLE, 1, 1), (("europe", "uecl"), 2, 3), (STAYS, 9, 9), (DOWN, 10, 10)), 368: places((TITLE, 1, 1)), 492: places((TITLE, 1, 1)),
-    387: places((TITLE, 1, 1), (DOWN, 9, 10)), 699: places((UP, 1, 1), (PLAYS_UP, 2, 3), (DOWN, 11, 12)),
+    387: places((TITLE, 1, 1), (DOWN, 9, 10)), 699: places((UP, 1, 1), (PLAYS_UP, 2, 3), (DOWN, 11, 12)), 589: places((TITLE, 1, 1)),  # IA-677: Taiwan, active
 }
 
 

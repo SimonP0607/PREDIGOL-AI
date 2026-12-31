@@ -135,15 +135,96 @@ export function secondLegText(value: unknown): string {
 
 // ── codes ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type CodeKind = "verdict" | "quality" | "method" | "result";
+export type CodeKind =
+  | "verdict"
+  | "quality"
+  | "method"
+  | "result"
+  | "origin"
+  | "part"
+  | "effect"
+  | "job"
+  | "entity"
+  | "rule"
+  | "run";
 
 /**
  * A code of the post-mortem (its verdict and the quality of the decision), of a calibrator (its method) or of an outcome (win,
- * half_win...) in the reader's language; a code nobody has named yet comes back as it is, and nothing at all is a dash.
+ * half_win...), of where a report came from, of a part of the score, of a job or of a rule of the audit, in the reader's
+ * language; a code nobody has named yet comes back as it is, and nothing at all is a dash.
  */
 export function codeText(kind: CodeKind, code: unknown): string {
   if (code === null || code === undefined || code === "") return DASH;
   const raw = String(code);
   const key = kind === "result" ? `admin.status.result.${raw}` : `intel.codes.${kind}.${raw}`;
   return translateOr(key, raw);
+}
+
+/** "T-36h" -> "36 h antes", "T-90m" -> "90 min antes", "lineups" -> "con la alineación": when a selection was decided. */
+export function checkpointText(checkpoint: string): string {
+  const m = /^T-(\d+)(h|m)$/.exec(checkpoint);
+  if (m)
+    return t(`intel.codes.checkpoint.${m[2] === "h" ? "hours" : "minutes"}`, { n: m[1] ?? "" });
+  return translateOr(`intel.codes.checkpoint.${checkpoint}`, checkpoint);
+}
+
+// ── the sentences of the server ──────────────────────────────────────────────────────────────────────────────────────
+
+/** One word of the engine on its own: not a piece of a name («edge» of «edge-gate-v1» stays). */
+const alone = (word: string) => new RegExp(`(^|[^\\w=-])(?:${word})(?![\\w-])`, "g");
+
+/**
+ * What the engine calls things in the sentences it writes for the owner, and how the console says them. The server writes those
+ * sentences in Spanish whatever the language of the page, so these words are Spanish and not texts of the catalog.
+ */
+const ENGINE_WORDS: ReadonlyArray<readonly [RegExp, string]> = (
+  [
+    ["EV calibrado|EV", "valor esperado"],
+    ["edge validado", "ventaja validada"],
+    ["edge calibrado|edge", "ventaja"],
+    ["ECE", "error de calibración"],
+    ["CLV", "valor frente al cierre"],
+    ["log-?\\s?loss", "error"],
+    ["score", "puntaje"],
+    ["shadow", "prueba"],
+    ["gate", "prueba"],
+    ["backtest", "prueba con partidos pasados"],
+    ["features?", "variables"],
+    ["bankroll", "dinero para apostar"],
+    ["overround", "margen"],
+    ["ROI", "rentabilidad"],
+    ["LAB", "laboratorio"],
+    ["LLM", "IA"],
+    ["post-?mortems", "repasos"],
+    ["post-?mortem", "repaso"],
+    ["CHAMPION", "en uso"],
+    ["CHALLENGER", "aspirante"],
+    ["FULL", "completo"],
+    ["PARTIAL", "parcial"],
+    ["LIMITED", "limitado"],
+    ["PENDING", "pendiente"],
+    ["AI_OFF", "sin la IA"],
+    ["APPROVE", "aprobada"],
+    ["DOWNGRADE", "con cautela"],
+    ["REJECT", "rechazada"],
+    ["ABSTAIN", "sin juicio"],
+    ["MODEL_READY", "listos para el modelo"],
+    ["PRODUCT_ONLY", "solo para mostrar"],
+    ["INSUFFICIENT", "insuficientes"],
+  ] as const
+).map(([word, plain]) => [alone(word), plain] as const);
+
+/** The name of a version between brackets: «(edge-gate-v1)». It says nothing to who reads the sentence. */
+const VERSION = / ?\((?:[a-z0-9]+-)+v\d+\)/g;
+
+/** A sentence in English, by its small words: some still come so, and those are left as they are. */
+const ENGLISH = /\b(?:the|of|with|and|is|was|its|for|at|to|by|from|after|before|has|have)\b/i;
+
+/** «el mercado no tiene edge validado fuera de muestra (edge-gate-v1)» -> «el mercado no tiene ventaja validada fuera de muestra». */
+export function plainWords(text: string): string {
+  if (ENGLISH.test(text)) return text;
+  return ENGINE_WORDS.reduce(
+    (out, [word, plain]) => out.replace(word, (_, before: string) => `${before}${plain}`),
+    text.replace(VERSION, ""),
+  );
 }

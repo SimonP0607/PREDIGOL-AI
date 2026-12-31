@@ -4,7 +4,7 @@
  * through this `t`, which adds the namespace before the first lookup: a call, not an import for its side effect, so the bundler
  * cannot drop it.
  */
-import { addCatalog, t as translate } from "@/lib/i18n";
+import { addCatalog, t as translate, translateOr as orElse } from "@/lib/i18n";
 import es from "@/locales/es/availability.json";
 import en from "@/locales/en/availability.json";
 
@@ -22,3 +22,9 @@ export function t(key: string, vars?: Parameters<typeof translate>[1]): string {
 }
 
 addCatalog("availability", AVAILABILITY_CATALOG);
+
+/** `translateOr` of `@/lib/i18n`, with the `availability` namespace loaded: for a word this catalog may not know. */
+export function translateOr(key: string, fallback: string): string {
+  if (!added) t("availability.notesLabel");
+  return orElse(key, fallback);
+}

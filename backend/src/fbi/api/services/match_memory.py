@@ -9,9 +9,8 @@ records themselves, read together, so nothing can drift out of sync):
   AFTER   the 90-minute score, how the picks settled (won, lost, P&L), the post-mortems' classes and how the wins
           were judged (earned or lucky), the memory events written about it.
 
-What is a FACT (a stored record), a STATISTICAL PATTERN (``ai.memory_events`` / ``fbi.ai.patterns``, three standard
-errors and a minimum sample) and an AI HYPOTHESIS (``analytics.research_hypotheses``) is kept apart: this view
-returns facts; the patterns and hypotheses live in their own tables and screens.
+What is a FACT (a stored record) and what is a HYPOTHESIS (``analytics.research_hypotheses``) are kept apart: this view
+returns facts; the hypotheses live in their own table and screen.
 """
 
 from __future__ import annotations

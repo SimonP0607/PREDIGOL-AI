@@ -11,12 +11,12 @@
       }
     },
     {
-      "id": "2026-12-31-pronosticos-de-cada-partido",
+      "id": "2026-12-31-lo-mas-probable-de-cada-partido",
       "key": "forecasts",
       "kind": "new",
       "title": {
-        "es": "Pronósticos: lo más probable de cada partido",
-        "en": "Forecasts: the likeliest result of each match"
+        "es": "En Picks, lo más probable de cada partido",
+        "en": "In Picks, the likeliest result of each match"
       }
     },
     {

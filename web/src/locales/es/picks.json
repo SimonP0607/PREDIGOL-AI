@@ -163,7 +163,8 @@
   "edge_one": "{count} punto más que las casas",
   "edge_other": "{count} puntos más que las casas",
   "forecasts": {
-    "subtitle": "Lo más probable de cada partido, y cuántas veces se cumple.",
+    "subtitle": "Lo que recomendamos cada día, y lo más probable de cada partido.",
+    "title": "Lo más probable de cada partido",
     "noPicks": "Hoy no hay picks.",
     "noPicksBody": "Cuando los haya, salen aquí, los primeros.",
     "reviewing": "Estamos revisando los partidos de hoy.",

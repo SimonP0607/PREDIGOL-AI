@@ -47,6 +47,7 @@ from fbi.competitions import rivalries
 from fbi.core import sided
 from fbi.intel import national, tactics
 from fbi.intel.h2h import NOTE_HIGH, NOTE_LOW, HeadToHead
+from fbi.people.identity.names import alias_key
 
 VERSION = "dossier-v4"
 """v4 (plan F6): ``h2h`` is read from the weighted head-to-head (``fbi.intel.h2h``) the packet carries: ``n`` is the number of
@@ -334,14 +335,18 @@ def team_profile(conn: psycopg.Connection[Any], team: int, *, kickoff: datetime,
 
 def players_profile(conn: psycopg.Connection[Any], fids: list[int], side_of_fixture: dict[int, str], *,
                     at: datetime, kickoff: datetime, absent: dict[int, str]) -> list[dict[str, Any]]:
+    """The six men of a side who weighed most in its last matches. One the provider gives no number to is known by his name (IA-679): under the 0 it writes, the goals and the minutes of
+    everybody without one would be added up as one man's; and he has no ``id``, so nobody looks for him in a list by it."""
     if not fids:
         return []
-    acc: dict[int, dict[str, Any]] = {}
+    acc: dict[int | str, dict[str, Any]] = {}
     for r in _rows(conn, PLAYERS_SQL, {"fixtures": fids, "at": at}):
         if side_of_fixture.get(int(r["fixture_id"])) != r["team_side"]:
             continue
-        pid = int(r["provider_player_id"])
-        a = acc.setdefault(pid, {"id": pid, "name": r["name"], "apps": 0, "starts": 0, "minutes": 0, "goals": 0,
+        pid, named = int(r["provider_player_id"]), alias_key(r["name"] or "")
+        if pid <= 0 and not named:
+            continue
+        a = acc.setdefault(pid if pid > 0 else named, {"id": pid if pid > 0 else None, "name": r["name"], "apps": 0, "starts": 0, "minutes": 0, "goals": 0,
                                  "assists": 0, "shots": 0, "sot": 0, "fouls": 0, "cards": 0, "saves": 0,
                                  "ratings": [], "minutes_14d": 0})
         mins = int(r["minutes"] or 0)

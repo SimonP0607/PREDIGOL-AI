@@ -130,7 +130,7 @@ describe("the owner's selection funnel (REVIEW B1)", () => {
 
   test("daily-set-v5: whether PrediGol Intelligence has read the day, and each candidate's pass and news search", async () => {
     const read = await render(<FunnelBody d={funnel} />);
-    expect(read).toContain("Día leído por PrediGol Intelligence: 2026-10-11");
+    expect(read).toContain("Día leído por PrediGol Intelligence: domingo, 11 de octubre");
     expect(read).toContain("pasada del día");
     expect(read).toContain("noticias buscadas");
     expect(read).toContain("sin búsqueda de noticias");

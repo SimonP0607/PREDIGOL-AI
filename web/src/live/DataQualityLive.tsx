@@ -80,6 +80,12 @@ function Metric({
   );
 }
 
+/** Why a figure is missing, in the reader's language; a reason this catalogue does not know is said as the API gave it. */
+function whyText(why: Record<string, string>, key: string): string | undefined {
+  const given = why[key];
+  return given === undefined ? undefined : translateOr(`system.dataQuality.why.${key}`, given);
+}
+
 function Cards({ s, why }: { s: QualitySnapshot; why: Record<string, string> }) {
   const warn = (n: number) => (n > 0 ? "warning" : "default");
   return (
@@ -100,7 +106,7 @@ function Cards({ s, why }: { s: QualitySnapshot; why: Record<string, string> }) 
       <Metric
         label={t("system.dataQuality.cards.oddsCoverage.label")}
         value={ratio(s.fixture_odds_coverage_priced ?? s.fixture_odds_coverage)}
-        why={why["fixture_odds_coverage_priced"] ?? why["fixture_odds_coverage"]}
+        why={whyText(why, "fixture_odds_coverage_priced") ?? whyText(why, "fixture_odds_coverage")}
         hint={t("system.dataQuality.cards.oddsCoverage.hint", {
           all: ratio(s.fixture_odds_coverage) ?? "—",
         })}
@@ -108,7 +114,7 @@ function Cards({ s, why }: { s: QualitySnapshot; why: Record<string, string> }) 
       <Metric
         label={t("system.dataQuality.cards.finalPrematch.label")}
         value={ratio(s.final_prematch_coverage ?? null)}
-        why={why["final_prematch_coverage"]}
+        why={whyText(why, "final_prematch_coverage")}
         hint={t("system.dataQuality.cards.finalPrematch.hint", {
           priced: int(s.final_prematch_priced ?? 0),
           finished: int(s.final_prematch_finished_7d ?? 0),
@@ -123,7 +129,7 @@ function Cards({ s, why }: { s: QualitySnapshot; why: Record<string, string> }) 
       <Metric
         label={t("system.dataQuality.cards.captureWindows.label")}
         value={ratio(s.window_coverage_24h)}
-        why={why["window_coverage_24h"]}
+        why={whyText(why, "window_coverage_24h")}
         hint={t("system.dataQuality.cards.captureWindows.hint", {
           captured: s.windows_captured_24h,
           expected: s.windows_expected_24h,
@@ -153,7 +159,7 @@ function Cards({ s, why }: { s: QualitySnapshot; why: Record<string, string> }) 
             ? t("system.dataQuality.cards.snapshots.hint", {
                 when: relative(s.last_successful_capture),
               })
-            : (why["last_successful_capture"] ?? "")
+            : (whyText(why, "last_successful_capture") ?? "")
         }
         tone={s.snapshots_24h === 0 ? "muted" : "default"}
       />
