@@ -56,6 +56,8 @@ export interface FreshnessDataset {
   counts: Record<FreshnessState, number>;
   by_competition: Array<{ competition: string } & Record<FreshnessState, number>>;
   examples: Partial<Record<FreshnessState, string[]>>;
+  /** The same in Spanish, in the same places (IA-689); null for one with none. So every `_es` of this file. */
+  examples_es?: Partial<Record<FreshnessState, Array<string | null>>>;
 }
 
 export interface FreshnessReport {
@@ -72,6 +74,7 @@ export interface DatasetRegisterRow {
   klass: DatasetClass;
   model: ModelEligibility;
   model_reason: string;
+  model_reason_es?: string | null;
   role: string;
   endpoints: string[];
   sla: string;
@@ -87,7 +90,9 @@ export interface DatasetRegisterRow {
   failed_runs_24h: number;
   open_findings: number;
   blockers: string[];
+  blockers_es?: Array<string | null>;
   notes: string[];
+  notes_es?: Array<string | null>;
   /** The six answers per dataset; entity counts except REQUEST_FAILED (runs, 24 h) and NORMALIZATION_FAILED (issues). */
   states?: Partial<Record<DatasetState, number>>;
 }
@@ -121,7 +126,7 @@ export interface GateFixture {
   provider_fixture_id: number;
   competition: string;
   kickoff_at: string;
-  datasets: Record<string, { state: string; why: string }>;
+  datasets: Record<string, { state: string; why: string; why_es?: string | null }>;
   models: Record<string, boolean>;
 }
 
@@ -173,6 +178,7 @@ export interface TruthFinding {
   api_value: string | null;
   db_value: string | null;
   note: string;
+  note_es?: string | null;
 }
 
 export type TableReason =
@@ -214,6 +220,7 @@ export interface DataRepair {
   before_value: string | null;
   after_value: string | null;
   reason: string;
+  reason_es?: string | null;
 }
 
 export interface FindingsQuery {
@@ -327,6 +334,7 @@ export interface OddsCoverageReport {
   misses: Partial<Record<MissCause, number>>;
   worker_down_hours: number;
   critical: string[];
+  critical_es?: Array<string | null>;
   competitions: CoverageCompetition[];
   bookmakers: CoverageBookmaker[];
   markets: CoverageMarket[];
@@ -417,11 +425,14 @@ export interface EvidenceEntry {
   at_fault: EvidenceFault;
   entity: string | null;
   claim: string;
+  claim_es?: string | null;
   api_evidence: Record<string, unknown> | null;
   db_evidence: Record<string, unknown> | null;
   external_evidence: Record<string, unknown> | null;
   root_cause: string | null;
+  root_cause_es?: string | null;
   fix: string | null;
+  fix_es?: string | null;
   test: string | null;
   status: EvidenceStatus;
   first_seen_at: string;

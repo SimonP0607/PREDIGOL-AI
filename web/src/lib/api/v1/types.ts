@@ -677,6 +677,8 @@ export interface QualitySnapshot {
 
 export interface QualityReport {
   snapshot: QualitySnapshot;
+  /** The notes of the snapshot in Spanish, in the same places (IA-689); null for one with none. */
+  notes_es?: Array<string | null>;
   explanations: Record<string, string>;
 }
 
