@@ -134,6 +134,9 @@ IMPORTS: dict[str, dict[str, str]] = {
                                          "the causes and the queries of the events, the statistics and the referee's average - not by copies of them",
         "observability/trace.py": "the trace asks the post-mortem's own rules (universe, SETTLE_DELAY, LOOKBACK) whether a selection's post-mortem is due, "
                                   "instead of copying them; it reads, it never calls study",
+        "api/services/postmatch.py": "the Postpartido of a pick born from the reading of its match (IA-662): the post-mortem judges the selections of the method of "
+                                     "before and never these, so the facts of the match behind one - a man sent off, a penalty, an early goal - are found by the "
+                                     "post-mortem's own rule and reads (match_causes) and not by a copy of them; a finished match, read only, and no judgement",
     },
     "fbi.intel.match_review": {
         "intel/cycle.py": "the nightly: the post-mortems step reviews the matches after the selections",

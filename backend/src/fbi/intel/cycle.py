@@ -87,6 +87,7 @@ def versions() -> dict[str, str]:
         discovery,
         leakage,
         leakage_v10,
+        leakage_v11,
         memory,
         outcomes,
         postmortem,
@@ -99,7 +100,7 @@ def versions() -> dict[str, str]:
             "calibration": calibration.VERSION, "calib_gate": calibration.GATE_VERSION,
             "edge_gate": calibration.EDGE_GATE_VERSION, "outcome": outcomes.VERSION, "postmortem": postmortem.VERSION,
             "memory": memory.VERSION, "report": report.VERSION, "discovery": discovery.VERSION,
-            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
+            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "leakage_v11": leakage_v11.VERSION, "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
             "decision_families": DECISION_FAMILIES, "outcome_families": OUTCOME_FAMILIES,
             "postmortem_families": POSTMORTEM_FAMILIES, "memory_families": MEMORY_FAMILIES}
 
@@ -246,6 +247,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
     from fbi.intel.calibration import run_calibration
     from fbi.intel.leakage import audit_day
     from fbi.intel.leakage_v10 import audit_day as audit_day_v10
+    from fbi.intel.leakage_v11 import audit_day as audit_day_v11
     from fbi.intel.outcomes import settle_decisions
     from fbi.intel.report import days_to_report, write_report
     from fbi.market import closing_consensus
@@ -268,6 +270,11 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         out = audit_day_v10(conn, day=today - timedelta(days=1), at=at)
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
+    def _audit_v11() -> dict[str, Any]:
+        # IA-662: two rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
+        out = audit_day_v11(conn, day=today - timedelta(days=1), at=at)
+        return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
+
     def _report() -> dict[str, Any]:
         return {d.isoformat(): write_report(conn, day=d, at=at) for d in days_to_report(at)}
 
@@ -282,6 +289,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         ("calibration", _calibration),
         ("leakage_audit", _audit),
         ("leakage_audit_v10", _audit_v10),
+        ("leakage_audit_v11", _audit_v11),
         ("hypotheses", _hypotheses),
         ("report", _report),
     ], after))

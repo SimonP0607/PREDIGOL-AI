@@ -118,8 +118,10 @@ WORKER_SQL: Final = "SELECT id, at, evidence FROM ai.feature_gates WHERE gate = 
 AUDIT_SQL: Final = """
 SELECT DISTINCT ON (rule) day, rule, version, n_checked, n_violations
   FROM intel.audit_checks WHERE version LIKE 'leak-audit-%%' AND day = (SELECT max(day) FROM intel.audit_checks WHERE version LIKE 'leak-audit-%%')
- ORDER BY rule, checked_at DESC
+ ORDER BY rule, checked_at DESC, id DESC
 """
+"""The newest row of each rule of the last night audited. The versions of a night write at the same moment, one after the other (``fbi.intel.cycle``): of a rule
+that a later version says again (IA-662: ``leak-audit-v11``), the last one written."""
 REVISION_SQL: Final = """
 SELECT CASE WHEN to_regclass('public.alembic_version') IS NULL THEN NULL
             ELSE (SELECT string_agg(version_num, ',' ORDER BY version_num) FROM public.alembic_version) END AS revision
