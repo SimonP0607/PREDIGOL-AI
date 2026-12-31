@@ -3,7 +3,7 @@
   "description": "Lo que la fuente dice hoy frente a lo que guardamos: cada diferencia con los dos valores, qué tan al día está cada dato y si un modelo puede usarlo.",
   "breadcrumb": "Auditoría de los datos",
   "tabs": {
-    "matrix": "Matriz",
+    "matrix": "Comparación",
     "freshness": "Frescura",
     "standings": "Tablas",
     "gate": "Datos para los modelos",
@@ -83,7 +83,7 @@
   },
   "kinds": {
     "mismatch": "discrepancia",
-    "missing_in_db": "falta en BD",
+    "missing_in_db": "falta en la base",
     "missing_in_api": "falta en API",
     "not_stored": "no se guarda",
     "stale": "desactualizado",
@@ -144,7 +144,7 @@
     },
     "sla": {
       "fixtures": "La lista de partidos de cada temporada actual se leyó en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
-      "results": "Un partido 3 h después del inicio tiene estado final; si lo releímos y la fuente sigue en NS, es su retraso.",
+      "results": "Un partido 3 h después del inicio tiene estado final; si lo volvimos a leer y la fuente sigue diciendo que no ha empezado, el retraso es suyo.",
       "live": "Un partido en juego se leyó en los últimos 3 minutos (seguimiento cada 60 s).",
       "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); preguntada después y sin cambios = retraso de la fuente.",
       "injuries": "Una temporada con partidos en las próximas 48 h leyó su lista en las últimas 6 h (la fuente actualiza cada 4 h).",
@@ -153,10 +153,10 @@
       "odds_prematch": "Un partido de las próximas 72 h tiene la cuota de la última lectura que le tocaba (a 72, 48, 24, 12, 6 y 3 horas del inicio, según se actualiza la fuente cada 3 h).",
       "elo": "Cada partido terminado en los últimos 30 días cuenta en el Elo tras el siguiente recálculo (cada 6 h); un partido sin marcador guardado no puede contar.",
       "teams": "La identidad (país, estadio, escudo) se leyó en los últimos 120 días.",
-      "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
+      "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (se repasan todos cada mes).",
       "coaches": "Hay perfil de cada técnico que figuró en una alineación en los últimos 365 días.",
       "coverage": "Las banderas de cobertura de cada temporada actual se leyeron en los últimos 8 días.",
-      "squads": "La nómina de cada equipo de una temporada actual se leyó en los últimos 8 días (ronda semanal de /players/squads)."
+      "squads": "La nómina de cada equipo de una temporada actual se leyó en los últimos 8 días (se repasan todas cada semana)."
     }
   },
   "standings": {
@@ -483,7 +483,7 @@
       "low": "Abiertas bajas"
     },
     "runs": {
-      "title": "Últimas corridas por auditoría",
+      "title": "La última vuelta de cada auditoría",
       "subtitle": "Cada respuesta nueva se guarda aparte: no cambia nada de lo que ya teníamos.",
       "kind": "Auditoría",
       "when": "Cuándo",
@@ -584,7 +584,7 @@
   },
   "sla": {
     "fixtures": "El calendario de cada temporada en curso, leído en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
-    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y la fuente sigue diciendo NS, el retraso es suyo.",
+    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y la fuente sigue diciendo que no ha empezado, el retraso es suyo.",
     "live": "Un partido en juego leído en los últimos 3 minutos (seguimiento cada 60 s).",
     "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); pedida después y sin cambios = retraso de la fuente.",
     "injuries": "Una temporada que juega en las próximas 48 h tiene su lista leída en las últimas 6 h (la fuente actualiza cada 4 h).",
@@ -593,9 +593,9 @@
     "odds_prematch": "Un partido de las próximas 72 h tiene cuota en la última lectura que le tocaba (a 72, 48, 24, 12, 6 y 3 horas del inicio, según se actualiza la fuente cada 3 h).",
     "elo": "Todo partido terminado en los últimos 30 días cuenta en el Elo tras el siguiente recálculo de 6 h; un partido sin marcador guardado no se puede valorar.",
     "teams": "Identidad (país, estadio, escudo) leída en los últimos 120 días.",
-    "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
-    "squads": "Cada equipo de una temporada en curso tiene su nómina leída en los últimos 8 días (ronda semanal de /players/squads).",
-    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad; /coachs semanal por equipo seguido) para cada técnico que apareció en una alineación en los últimos 365 días.",
+    "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (se repasan todos cada mes).",
+    "squads": "Cada equipo de una temporada en curso tiene su nómina leída en los últimos 8 días (se repasan todas cada semana).",
+    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad) para cada técnico que apareció en una alineación en los últimos 365 días.",
     "coverage": "Las marcas de cobertura de la fuente para cada temporada en curso, leídas en los últimos 8 días."
   },
   "oddsHealth": {
@@ -611,7 +611,7 @@
       "book": "Libro vigente",
       "bookValue": "{rows} filas",
       "bookHint": "{mb} MB. Se rehace cada 10 min.",
-      "quotes": "odds_quotes frente a su freno",
+      "quotes": "La tabla de cuotas, frente a su tope",
       "quotesHint": "Deja de crecer al llegar a su tope."
     },
     "horizon": {

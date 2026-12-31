@@ -19,7 +19,7 @@ import type {
   MatchStateRow,
 } from "@/lib/api/v1/types_ai_agents";
 import { Fact, Note, SubTitle } from "./AiBits";
-import { bogotaDateTime, usd } from "./aiModel";
+import { agentName, bogotaDateTime, taskName, usd } from "./aiModel";
 import { durationMs, shortHash } from "./format";
 import { slicesOver, totalTokens } from "./agentsModel";
 
@@ -105,7 +105,7 @@ function CurrentState({ row }: { row: MatchStateRow }) {
           <tbody>
             {row.slices.map((s) => (
               <TRow key={s.name}>
-                <TD className="font-medium">{s.name}</TD>
+                <TD className="font-medium">{translateOr(`ai.agents.slice.${s.name}`, s.name)}</TD>
                 <TD align="right">{localInt(s.tokens)}</TD>
                 <TD align="right">{localInt(s.cap)}</TD>
                 <TD>
@@ -146,7 +146,7 @@ function History({ rows, currentId }: { rows: MatchStateRow[]; currentId: number
                     {pass(r.pass_kind)}
                     {r.run_kind === "live" ? null : (
                       <span className="ml-1.5 text-caption text-muted-foreground">
-                        {r.run_kind}
+                        {translateOr(`ai.agents.match.runKind.${r.run_kind}`, r.run_kind)}
                       </span>
                     )}
                     {r.id === currentId ? (
@@ -198,12 +198,12 @@ function Tasks({ rows }: { rows: AgentTaskRow[] }) {
               {rows.map((r) => (
                 <TRow key={r.id}>
                   <TD>
-                    <div className="font-medium">{r.agent}</div>
+                    <div className="font-medium">{agentName(r.agent)}</div>
                     <div className="numeric text-caption text-muted-foreground">
                       {r.agent_version}
                     </div>
                   </TD>
-                  <TD className="numeric text-xs">{r.task_kind}</TD>
+                  <TD className="text-xs">{taskName(r.task_kind)}</TD>
                   <TD>{pass(r.pass_kind)}</TD>
                   <TD>{translateOr(`ai.agents.match.state.${r.state}`, r.state)}</TD>
                   <TD align="right">{localInt(r.priority)}</TD>
@@ -242,15 +242,17 @@ function Runs({ rows }: { rows: AgentRunRow[] }) {
               {rows.map((r) => (
                 <TRow key={r.id}>
                   <TD>
-                    <div className="font-medium">{r.agent}</div>
+                    <div className="font-medium">{agentName(r.agent)}</div>
                     <div className="numeric text-caption text-muted-foreground">
                       {r.agent_version}
                     </div>
                   </TD>
-                  <TD className="numeric text-xs">{r.task_kind}</TD>
+                  <TD className="text-xs">{taskName(r.task_kind)}</TD>
                   <TD>{translateOr(`ai.agents.match.status.${r.status}`, r.status)}</TD>
                   <TD className="numeric text-xs">{r.model ?? DASH}</TD>
-                  <TD className="text-xs">{r.verdict ?? DASH}</TD>
+                  <TD className="text-xs">
+                    {r.verdict ? translateOr(`ai.layer.decision.${r.verdict}`, r.verdict) : DASH}
+                  </TD>
                   <TD className="whitespace-nowrap text-xs">{bogotaDateTime(r.started_at)}</TD>
                   <TD align="right">{usd(r.cost_usd)}</TD>
                   <TD className="max-w-[20rem] break-words text-xs">{r.reason}</TD>

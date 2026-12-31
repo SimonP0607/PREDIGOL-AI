@@ -13,6 +13,8 @@ import type {
   PromotionRow,
   SliceStat,
 } from "@/lib/api/v1/types_ai_agents";
+import { taskName } from "./aiModel";
+import { translateOr } from "./texts/ai";
 
 /** The states of a task, in the order of its life (the vocabulary of ai.agent_tasks). */
 export const TASK_STATES = [
@@ -189,7 +191,8 @@ export function attention(o: AgentsOverview): Attention[] {
 
 /** What a decision changed: "CHAMPION → RETIRED"; a first role has no origin. */
 export function decisionChange(d: Pick<PromotionRow, "from_role" | "to_role">): string {
-  return `${d.from_role ?? "—"} → ${d.to_role}`;
+  const role = (r: string) => translateOr(`ai.agents.role.${r}`, r);
+  return `${d.from_role ? role(d.from_role) : "—"} → ${role(d.to_role)}`;
 }
 
 /** The tokens of every slice of a state, added up. */
@@ -209,7 +212,10 @@ export function slicesOver(row: Pick<MatchStateRow, "slices">): string[] {
 export function taskLine(
   t: Pick<AgentTaskView, "task" | "prompt_version" | "model" | "tier" | "effort">,
 ): string {
-  return [t.task, t.prompt_version, t.model ?? t.tier, t.effort].filter((x) => x).join(" · ");
+  const effort = t.effort ? translateOr(`ai.agentRuns.effort.${t.effort}`, t.effort) : null;
+  return [taskName(t.task), t.prompt_version, t.model ?? t.tier, effort]
+    .filter((x) => x)
+    .join(" · ");
 }
 
 /**

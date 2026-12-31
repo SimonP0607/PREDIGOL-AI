@@ -75,7 +75,8 @@
     "record": "Registro",
     "when": "Cuándo",
     "facts": "Datos",
-    "computedFrom": "Calculado a partir de"
+    "computedFrom": "Calculado a partir de",
+    "delta": "Diferencia"
   },
   "overview": {
     "result": {
@@ -128,7 +129,7 @@
     "subtitle": "Probabilidades con su corte de datos. La probabilidad no es confianza; el intervalo es la incertidumbre de los parámetros del propio modelo (90 %, Laplace).",
     "backtest": "De una prueba con partidos pasados",
     "backtestNote": "Salieron de una prueba con partidos pasados, que solo usa lo que era público antes de cada corte. No son pronósticos publicados antes del partido.",
-    "market": "Mercado · cierre de Pinnacle · Shin",
+    "market": "Mercado, al cierre y sin margen",
     "marketNote": "sin margen, segunda fuente",
     "only1x2": "Aquí solo se muestra la referencia 1X2.",
     "noBtts": "La fuente no publica cuotas de «ambos marcan».",
@@ -141,6 +142,13 @@
       "eloOlogit": "Elo y regresión ordenada",
       "baseRates": "Tasas base de la liga",
       "mnlogit": "Regresión multinomial"
+    },
+    "kind": {
+      "backtest": "prueba con partidos pasados",
+      "live": "antes del partido",
+      "forecast": "antes del partido",
+      "prematch": "antes del partido",
+      "shadow": "en prueba"
     }
   },
   "timeline": {
@@ -180,7 +188,7 @@
     },
     "label": {
       "discovered": "Partido descubierto",
-      "window": "Cuotas T-{window}",
+      "window": "Cuotas, {window} antes",
       "extra": "Captura de cuotas",
       "near_close": "Captura cercana al cierre",
       "kickoff": "Inicio",
@@ -196,7 +204,7 @@
   },
   "lineage": {
     "title": "Linaje",
-    "subtitle": "De los bytes recibidos a la fila en pantalla",
+    "subtitle": "De lo que se recibió a lo que se ve en la pantalla",
     "provider": "Fuente de datos",
     "providerDetail": "Partido {id} según lo identifica la fuente.",
     "providerRef": "partido {id}",
@@ -280,7 +288,12 @@
       "subtitle": "Los últimos seis partidos terminados antes de este, en cualquier competición.",
       "home": "vs {opponent}",
       "away": "@ {opponent}",
-      "none": "No hay ningún partido terminado guardado."
+      "none": "No hay ningún partido terminado guardado.",
+      "result": {
+        "W": "G",
+        "D": "E",
+        "L": "P"
+      }
     },
     "h2h": {
       "title": "Enfrentamientos directos",
@@ -325,7 +338,15 @@
     },
     "movement": {
       "title": "Movimiento de precios",
-      "subtitle": "El último cambio de cada selección de nuestros mercados mientras se juega el partido, del más reciente al más antiguo: movimientos y suspensiones."
+      "subtitle": "El último cambio de cada selección de nuestros mercados mientras se juega el partido, del más reciente al más antiguo: movimientos y suspensiones.",
+      "kind": {
+        "moved": "cambió",
+        "withdrawn": "retirada",
+        "offered": "ofrecida",
+        "suspended": "suspendida",
+        "available": "abierta",
+        "other": "otro"
+      }
     },
     "score": {
       "halfTime": "descanso",
@@ -348,5 +369,9 @@
     },
     "showFewer": "Mostrar menos",
     "showAll": "Mostrar los {n} registros"
+  },
+  "feedName": {
+    "prematch": "Antes del partido",
+    "live": "En juego"
   }
 }

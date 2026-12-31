@@ -519,7 +519,7 @@
     "proposal": "Propuesta",
     "fixtures": "Partidos",
     "books": "Casas (mediana)",
-    "empty": "El Market Discovery Engine corre cada lunes a las 04:40 (Bogotá).",
+    "empty": "La búsqueda de mercados nuevos corre cada lunes a las 4:40 a. m.",
     "never": "Nunca activa un mercado: propone investigación.",
     "market": "Mercado",
     "clock": {
@@ -601,11 +601,11 @@
       "rows": "Cuotas escritas"
     },
     "matrix": {
-      "title": "Matriz de mercados por familia",
-      "subtitle": "Qué puede llegar a ser cada tipo de apuesta: su precio, sus resultados, su modelo y el veredicto",
-      "explain": "Para cada tipo de apuesta: si hay cuotas de ella, si guardamos su precio y el dato que dice si ganó, si ya hay un modelo y el veredicto que eso merece. Se lee de la última matriz guardada, tal como se midió en el momento que indica. Es solo lectura: no cambia ningún pick ni ninguna probabilidad, y todo sigue en evaluación.",
-      "empty": "Todavía no hay una matriz: se hace cada semana.",
-      "stale": "Matriz de una versión anterior ({version}; la vigente es {current}): se renueva con la corrida semanal.",
+      "title": "Qué mercados podríamos cubrir",
+      "subtitle": "Qué puede llegar a ser cada tipo de apuesta: su precio, sus resultados, su modelo y el veredicto.",
+      "explain": "Para cada tipo de apuesta: si hay cuotas de ella, si guardamos su precio y el dato que dice si ganó, si ya hay un modelo y el veredicto que eso merece. Se lee de la última tabla guardada, tal como se midió en el momento que indica. Es solo lectura: no cambia ningún pick ni ninguna probabilidad, y todo sigue en evaluación.",
+      "empty": "Todavía no hay una tabla: se hace cada semana.",
+      "stale": "Tabla de una versión anterior ({version}; la vigente es {current}): se renueva cada semana.",
       "generated": "Generada (hora de Bogotá)",
       "generatedHint": "Versión {version} · taxonomía {taxonomy}",
       "keys": "Claves en el catálogo",
@@ -657,7 +657,7 @@
         "share": "Del total"
       },
       "estimated": "estimado",
-      "estimatedHint": "Cifra del descubrimiento semanal: la plataforma aún no guarda los precios de este mercado.",
+      "estimatedHint": "Cifra de la búsqueda semanal: PrediGol aún no guarda los precios de este mercado.",
       "curated": "fijado a mano",
       "curatedHint": "Veredicto de un juicio documentado: los datos por sí solos no lo dan.",
       "model": {
@@ -741,6 +741,88 @@
       "logit2": "Logística con el precio del mercado",
       "platt": "Platt",
       "identity": "Sin corrección"
+    },
+    "origin": {
+      "provider": "Fuente de datos",
+      "web": "Web",
+      "owner": "Tú",
+      "own_calc": "Cálculo propio"
+    },
+    "part": {
+      "ev": "Valor esperado",
+      "edge": "Ventaja",
+      "calibration": "Calibración",
+      "model_history": "Historial del modelo",
+      "data_quality": "Calidad de los datos",
+      "price_freshness": "Cuota reciente",
+      "market_quality": "Calidad del mercado",
+      "context_depth": "Cuánto se sabe del partido",
+      "consensus": "Acuerdo entre modelos",
+      "uncertainty": "Incertidumbre",
+      "context_risk": "Riesgo del contexto",
+      "clv_type": "Este tipo de pick, frente al cierre"
+    },
+    "run": {
+      "running": "en curso",
+      "ok": "bien",
+      "partial": "a medias",
+      "failed": "falló",
+      "skipped": "no hacía falta",
+      "aborted": "se detuvo",
+      "interrupted": "se cortó"
+    },
+    "effect": {
+      "OK": "Sí",
+      "NO": "No"
+    },
+    "checkpoint": {
+      "hours": "{n} h antes",
+      "minutes": "{n} min antes",
+      "lineups": "con la alineación"
+    },
+    "job": {
+      "decide": "Decidir los picks",
+      "nightly": "Cierre de la noche",
+      "weekly": "Revisión de la semana",
+      "calibrate": "Calibrar",
+      "select": "Elegir los del día",
+      "backfill": "Cargar el histórico",
+      "manual": "A mano"
+    },
+    "entity": {
+      "calibrator": "Calibrador",
+      "market_edge": "Ventaja de un mercado",
+      "agent": "Agente",
+      "ai_gate": "Prueba de la IA",
+      "goal_spec": "Modelo de goles",
+      "model": "Modelo",
+      "neutral_rule": "Regla de campo neutral",
+      "selection_rule": "Regla de selección"
+    },
+    "rule": {
+      "known_before_kickoff": "Cada decisión se tomó antes del saque",
+      "price_known": "Cada cuota ya existía cuando se usó",
+      "pick_known": "Cada pick usó solo lo que ya se sabía",
+      "calibrator_known": "Cada calibrador ya estaba entrenado",
+      "review_known": "Cada revisión usó solo lo que ya se sabía",
+      "evidence_known": "Cada noticia ya se había leído",
+      "consensus_known": "El consenso de las casas ya existía",
+      "family_forecast_known": "Los pronósticos de córners y tarjetas ya existían",
+      "family_price_known": "Las cuotas de córners y tarjetas ya existían",
+      "tie_legs_known": "El partido de ida ya se había jugado",
+      "referee_known": "El árbitro ya se conocía",
+      "national_known": "Lo de cada selección nacional ya se sabía",
+      "absences_known": "Las bajas ya se sabían",
+      "forecast_known": "El pronóstico del partido ya existía",
+      "calendar_known": "El calendario ya se conocía",
+      "h2h_known": "Los enfrentamientos ya se habían jugado",
+      "scenarios_known": "Lo que se jugaba ya se sabía",
+      "tactics_known": "La táctica salió de partidos ya jugados",
+      "factors_known": "Cada factor ya se conocía",
+      "slice_known": "Cada parte sabía solo lo de su momento",
+      "agent_known": "Cada agente sabía solo lo de su momento",
+      "shadow_review_known": "Cada revisión en prueba sabía solo lo de su momento",
+      "memory_known": "Cada nota de memoria sabía solo lo de su momento"
     }
   }
 }

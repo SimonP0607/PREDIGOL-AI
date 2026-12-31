@@ -124,7 +124,7 @@ describe("the evaluation board", () => {
     expect(html).toContain("Fiabilidad (menor es mejor)");
     expect(html).toContain("Resolución (mayor es mejor)");
     expect(html).toContain("0,0123 [0,0080; 0,0200]");
-    expect(html).toContain("Mercado (Shin)");
+    expect(html).toContain("Mercado, sin margen");
     expect(html).toContain("el modelo puntúa peor");
     expect(html).toContain("indistinguible");
     expect(html).toContain("Primera A");

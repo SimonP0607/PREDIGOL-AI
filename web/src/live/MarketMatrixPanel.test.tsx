@@ -500,7 +500,9 @@ describe("the matrix of markets", () => {
   test("a verdict set by hand says so; one the data gave does not", () => {
     setLocale("es");
     const d = matrix();
-    expect(cells(d, "goals.team_total")[2]).toBe("no pasó la prueba con partidos pasados (fijado a mano)");
+    expect(cells(d, "goals.team_total")[2]).toBe(
+      "no pasó la prueba con partidos pasados (fijado a mano)",
+    );
     expect(cells(d, "futures")[2]).toBe("no hay cuotas de ella (fijado a mano)");
     expect(cells(d, "players")[2]).not.toContain("fijado a mano");
     setLocale("en");
@@ -672,7 +674,7 @@ describe("the matrix of markets", () => {
     setLocale("es");
     expect(render(matrix())).not.toContain("versión anterior");
     const old = render(matrix({ current_version: "matrix-v2" }));
-    expect(old).toContain("Matriz de una versión anterior (matrix-v1; la vigente es matrix-v2)");
+    expect(old).toContain("Tabla de una versión anterior (matrix-v1; la vigente es matrix-v2)");
     expect(old).toContain("se renueva con la corrida semanal");
     setLocale("en");
     expect(render(matrix({ current_version: "matrix-v2" }))).toContain(
@@ -687,7 +689,7 @@ describe("the matrix of markets", () => {
     expect(empty).toContain('data-testid="intel-market-matrix-empty"');
     expect(empty).not.toContain("<table");
     expect(empty).not.toContain("intel-market-matrix-stats");
-    expect(text(empty)).toContain("Todavía no hay una matriz: se hace cada semana.");
+    expect(text(empty)).toContain("Todavía no hay una tabla: se hace cada semana.");
     setLocale("en");
     const en = render(matrix(NOTHING_STORED));
     expect(en).toContain("There is no matrix yet: one is made every week");

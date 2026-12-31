@@ -429,8 +429,8 @@ describe("the switch", () => {
   test("in shadow: what was asked, what is in force, that the typed claims are hidden and that the gate was never recorded", () => {
     const html = render(quiet());
     expect(html).toContain("Interruptor de la investigación v2");
-    expect(html).toContain("Pedido shadow");
-    expect(html).toContain("En vigor shadow");
+    expect(html).toContain("Pedido en prueba");
+    expect(html).toContain("En vigor en prueba");
     expect(html).toContain("Ocultas: solo se miden");
     expect(html).toContain("Nunca se registró");
     expect(html).toContain("En prueba: v2 corre junto a v1 y nadie lee lo suyo");
@@ -549,7 +549,7 @@ describe("the gate", () => {
       "Cobertura de las evidencias de v1 (≥ 95 %)",
       "Cobertura de quién puede jugar (≥ 95 %)",
       "Mientras está en prueba, nada cita a v2",
-      "Auditoría nocturna «evidence_known» sin violaciones",
+      "La revisión de cada noche no encontró nada que se usara antes de saberse",
       "Muestra suficiente de partidos y hechos",
     ].map((line) => html.indexOf(line));
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -903,13 +903,13 @@ describe("the claims", () => {
     expect(html).not.toContain("Desactualizadas · ");
   });
 
-  test("by class of source: each in the reader's word with its code, the totals, and only the states anybody used as columns", () => {
+  test("by class of source: each in the reader's word and never its code, the totals, and only the states anybody used as columns", () => {
     const html = render(quiet());
     expect(html).toContain("Por clase de fuente");
     expect(html).toContain("Oficial");
     expect(html).toContain("Medio fiable");
     expect(html).toContain("Red social");
-    expect(html).toContain("RELIABLE_MEDIA");
+    expect(html).not.toContain("RELIABLE_MEDIA");
     const head = html.slice(html.indexOf("Clase de fuente"), html.indexOf("Clase de fuente") + 120);
     expect(head).toContain("Total");
     expect(head).toContain("Vigentes");

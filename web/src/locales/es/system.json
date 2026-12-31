@@ -249,14 +249,14 @@
     "issueText": {
       "awaiting_result": {
         "title": "Partidos pasada la hora de inicio sin resultado y sin volver a preguntar",
-        "detail": "Siguen como programados o en juego después del inicio y no se han vuelto a pedir desde que el partido debió terminar: results_repair va atrasado."
+        "detail": "Siguen como programados o en juego después del inicio y no se han vuelto a pedir desde que el partido debió terminar: la tarea que los repasa va atrasada."
       },
       "awaiting_result_provider": {
         "title": "Partidos que la fuente aún no ha cerrado",
         "detail": "Se volvieron a pedir después de la hora de fin; la fuente sigue sin darlos por jugados. En algunas competiciones un resultado tarda hasta 48 h; no hay nada que arreglar de nuestro lado."
       },
       "stale_running_jobs": {
-        "title": "Ejecuciones atascadas en «running»",
+        "title": "Tareas que se quedaron a medias",
         "detail": "Abiertas más allá de su plazo: el proceso que las llevaba probablemente murió. El vigilante de ejecuciones las cierra en menos de cinco minutos; si una sigue aquí, el vigilante no está corriendo."
       },
       "failed_jobs_24h": {
@@ -289,7 +289,7 @@
       },
       "budget_exhausted": {
         "title": "Presupuesto diario de peticiones agotado",
-        "detail": "No se hará ninguna petición de datos hasta que cambie el día UTC."
+        "detail": "No se hará ninguna petición de datos hasta las 7:00 p. m., cuando empieza el día de la cuenta."
       }
     }
   },

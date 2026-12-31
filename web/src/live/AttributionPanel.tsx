@@ -19,7 +19,7 @@ import type {
   PostmortemAttribution,
 } from "@/lib/api/v1/types_ai_attribution";
 import { Block, Fact, Framed, Note, Stat, StatGrid } from "./AiBits";
-import { bogotaDateTime } from "./aiModel";
+import { agentName, bogotaDateTime, engineLabel, selectionText } from "./aiModel";
 import { citedIds, coverageState, outcomeTone, sortedClasses } from "./attributionModel";
 
 const pct = (x: number | null) => (x === null ? DASH : localPct(x, 1));
@@ -101,12 +101,12 @@ function Scoreboard({ d }: { d: AttributionOverview }) {
               {d.scoreboard.map((r) => (
                 <TRow key={`${r.engine}-${r.agent}-${r.agent_version}`} data-testid="score-row">
                   <TD>
-                    <span className="font-medium">{r.agent}</span>{" "}
+                    <span className="font-medium">{agentName(r.agent)}</span>{" "}
                     <span className="numeric text-caption text-muted-foreground">
                       {r.agent_version}
                     </span>
                   </TD>
-                  <TD className="numeric">{r.engine}</TD>
+                  <TD>{engineLabel(r.engine)}</TD>
                   <TD align="right">{localInt(r.hits)}</TD>
                   <TD align="right">{localInt(r.misses)}</TD>
                   <TD align="right">{localInt(r.voids)}</TD>
@@ -137,7 +137,8 @@ function Classes({ d }: { d: AttributionOverview }) {
             {sortedClasses(d.classes).map((r) => (
               <TRow key={`${r.agent}-${r.agent_version}-${r.error_class}`} data-testid="class-row">
                 <TD>
-                  {r.agent} <span className="numeric text-caption">{r.agent_version}</span>
+                  {agentName(r.agent)}{" "}
+                  <span className="numeric text-caption">{r.agent_version}</span>
                 </TD>
                 <TD>{klass(r.error_class)}</TD>
                 <TD align="right">{localInt(r.n)}</TD>
@@ -155,9 +156,9 @@ function LineRow({ l }: { l: AttributionLine }) {
   return (
     <TRow data-testid="attribution-line">
       <TD>
-        {l.agent}{" "}
+        {agentName(l.agent)}{" "}
         <span className="numeric text-caption text-muted-foreground">{l.agent_version}</span>
-        <div className="numeric text-caption text-muted-foreground">{l.engine}</div>
+        <div className="text-caption text-muted-foreground">{engineLabel(l.engine)}</div>
       </TD>
       <TD>{translateOr(`ai.attribution.signal.${l.signal}`, l.signal)}</TD>
       <TD>{translateOr(`ai.attribution.stance.${l.stance}`, l.stance)}</TD>
@@ -193,8 +194,7 @@ function PostmortemCard({ p }: { p: PostmortemAttribution }) {
         <span className="font-medium">{p.match}</span>
         <span className="text-xs text-muted-foreground">{bogotaDateTime(p.kickoff_at)}</span>
         <span className="numeric text-xs">
-          {p.market_key} · {p.selection}
-          {p.line !== 0 ? ` ${p.line}` : ""}
+          {selectionText(p.market_key, p.selection, p.line, p.match)}
         </span>
         <StatusBadge tone="neutral" dot={false}>
           {translateOr(`ai.attribution.settled.${p.settled}`, p.settled)}
@@ -247,7 +247,7 @@ function HypothesisCard({ h }: { h: AttributedHypothesis }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="brand" dot={false}>
-          {h.agent} · {h.agent_version}
+          {agentName(h.agent)} · {h.agent_version}
         </StatusBadge>
         <StatusBadge tone="neutral" dot={false}>
           {translateOr(`ai.attribution.hstatus.${h.status}`, h.status)}
@@ -313,7 +313,8 @@ export function AttributionBody({ d }: { d: AttributionOverview }) {
                 {d.hypothesis_counts.map((c) => (
                   <TRow key={`${c.agent}-${c.agent_version}`} data-testid="hypothesis-count">
                     <TD>
-                      {c.agent} <span className="numeric text-caption">{c.agent_version}</span>
+                      {agentName(c.agent)}{" "}
+                      <span className="numeric text-caption">{c.agent_version}</span>
                     </TD>
                     <TD align="right">{localInt(c.proposed)}</TD>
                     <TD align="right">{localInt(c.accepted)}</TD>

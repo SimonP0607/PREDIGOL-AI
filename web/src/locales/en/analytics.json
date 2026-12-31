@@ -120,6 +120,16 @@
       "CANDIDATE": "Candidate",
       "PRODUCTION": "Production",
       "RETIRED": "Retired"
+    },
+    "verdictName": {
+      "better": "Beats the market",
+      "worse": "Worse than the market",
+      "indistinguishable": "No clear difference"
+    },
+    "evidenceName": {
+      "sufficient": "sufficient",
+      "equivalent": "they are equivalent",
+      "insufficient": "insufficient"
     }
   },
   "market": {

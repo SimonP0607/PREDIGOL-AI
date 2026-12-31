@@ -257,7 +257,7 @@ describe("the optimisations and the evidence they rest on", () => {
     expect(page).toContain(
       "Activa por defecto: cambia lo que se factura o se reutiliza, nunca un veredicto.",
     );
-    expect(page).toContain("Lotes (Batch)");
+    expect(page).toContain("Lotes");
     expect(page).toContain("Espera la evidencia de su prueba real.");
     expect(page).toContain("Bloque compartido del partido");
     expect(page).toContain("necesita su propia prueba de equivalencia");

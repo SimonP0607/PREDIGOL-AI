@@ -282,11 +282,11 @@ describe("Contradicciones", () => {
     expect(t).toContain("sin veredicto 2");
   });
 
-  test("the recent list: match, candidates by name with the server's id, confirmation, refs - and a link only when given a way to open", () => {
+  test("the recent list: match, candidates by name, confirmation, refs - and a link only when given a way to open", () => {
     const html = renderToStaticMarkup(<ContradictionsBody d={contradictions(true)} />);
     const t = text(html);
     expect(t).toContain("Alfa - Beta");
-    expect(t).toContain("c1");
+    expect(t).not.toMatch(/\bc1\b/); // the server's id of a candidate says nothing to who reads
     expect(t).toContain("Confirmada");
     expect(t).toContain("P:market");
     expect(html).not.toContain("<button");

@@ -207,6 +207,11 @@
     "decisionState": {
       "selected": "seleccionado",
       "rejected": "rechazado"
+    },
+    "event": {
+      "selected": "lo eligió la regla {what}",
+      "beatMarket": "esa versión del modelo superó al mercado en su prueba",
+      "settled": "resultado: {what}"
     }
   }
 }

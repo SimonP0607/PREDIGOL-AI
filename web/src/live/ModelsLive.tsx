@@ -4,7 +4,7 @@
  * betting performance are separate panels, and the betting one is labelled
  * hypothetical because it is a backtest simulation, not a record of bets.
  */
-import { t } from "./texts/research";
+import { t, translateOr } from "./texts/research";
 import { useMemo, useState } from "react";
 import { CalibrationChart, LinesChart } from "@/components/analytics/Charts";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -38,6 +38,7 @@ import { baselineLabel, seasonLabel } from "./labels";
 import { Fact } from "./shared";
 import { ResearchV2Panel } from "./ResearchV2Panel";
 import { localDecimalText, localFixed, localPct } from "@/lib/i18n/format";
+import { marketShort } from "@/product/shared/markets";
 
 /** Display name of a model; Poisson and Dixon-Coles are proper names in both languages. */
 function modelLabel(name: string): string {
@@ -297,9 +298,9 @@ function BaselineTable({ rows }: { rows: BaselineScore[] }) {
             <TD className="text-xs text-muted-foreground">
               {b.market_key === "OU"
                 ? t("research.models.overUnder", { line: Number(b.line) })
-                : b.market_key}
+                : marketShort(b.market_key)}
             </TD>
-            <TD className="text-xs text-muted-foreground">{b.source}</TD>
+            <TD className="text-xs text-muted-foreground">{t("admin.labels.historicalPrices")}</TD>
             <TD align="right">
               <Numeric>{int(b.n_samples)}</Numeric>
             </TD>
@@ -386,7 +387,7 @@ function Leaderboard({
             <TD>
               <StatusBadge tone="brand">{t("research.models.leaderboard.baseline")}</StatusBadge>
             </TD>
-            <TD className="text-xs text-muted-foreground">{primary.source}</TD>
+            <TD className="text-xs text-muted-foreground">{t("admin.labels.historicalPrices")}</TD>
           </TRow>
         ) : null}
         {models.map((m) => {
@@ -397,7 +398,8 @@ function Leaderboard({
               <TD>
                 <div className="text-sm">{modelLabel(m.name)}</div>
                 <div className="text-caption text-subtle-foreground">
-                  {m.family} · {m.status}
+                  {translateOr(`research.models.family.${m.family}`, m.family)} ·{" "}
+                  {translateOr(`research.models.statusName.${m.status}`, m.status)}
                 </div>
               </TD>
               <TD align="right">
@@ -656,9 +658,9 @@ function ComparisonRows({ rows }: { rows: MarketComparison[] }) {
         <TH align="right">{t("research.common.model")}</TH>
         <TH align="right">{t("research.common.market")}</TH>
         <TH align="right">
-          <MetricLabel term="vsMarket">Δ log loss [95%]</MetricLabel>
+          <MetricLabel term="vsMarket">{t("research.models.comparison.errorDiff")}</MetricLabel>
         </TH>
-        <TH align="right">Δ Brier</TH>
+        <TH align="right">{t("research.models.comparison.brierDiff")}</TH>
         <TH>{t("research.common.verdict")}</TH>
       </THead>
       <tbody>

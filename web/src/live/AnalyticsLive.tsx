@@ -30,6 +30,7 @@ import { countryLabel } from "@/product/matches/country";
 import { ratio, shortHash, utcDate, utcDateTime } from "./format";
 import { localFixed, localPct } from "@/lib/i18n/format";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { modelLabel } from "@/product/match/forecast";
 
 const tabs = ["Competitions", "Teams", "Models", "Market", "Coverage", "Migration"] as const;
 type Tab = (typeof tabs)[number];
@@ -515,7 +516,7 @@ function ModelsTab() {
                   {rows.map((e) => (
                     <TRow key={e.id}>
                       <TD>
-                        <div className="text-sm">{e.model_family}</div>
+                        <div className="text-sm">{modelLabel(e.model_family)}</div>
                         <div className="numeric text-caption text-subtle-foreground">
                           #{e.id} ·{" "}
                           {t("analytics.models.session", { id: e.backtest_session_id ?? "—" })} ·{" "}
@@ -546,9 +547,20 @@ function ModelsTab() {
                         </div>
                       </TD>
                       <TD>
-                        <span className="text-xs">{e.verdict ?? "—"}</span>
+                        <span className="text-xs">
+                          {e.verdict
+                            ? translateOr(`analytics.models.verdictName.${e.verdict}`, e.verdict)
+                            : "—"}
+                        </span>
                         <div className="text-caption text-subtle-foreground">
-                          {t("analytics.models.evidence", { value: e.evidence ?? "—" })}
+                          {t("analytics.models.evidence", {
+                            value: e.evidence
+                              ? translateOr(
+                                  `analytics.models.evidenceName.${e.evidence}`,
+                                  e.evidence,
+                                )
+                              : "—",
+                          })}
                         </div>
                       </TD>
                       <TD>

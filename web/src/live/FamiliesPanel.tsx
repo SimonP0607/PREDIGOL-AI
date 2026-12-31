@@ -75,6 +75,7 @@ import {
   verdictTone,
 } from "./familiesText";
 import { stateName, verdictName } from "./familiesStates";
+import { checkpointText } from "./intelText";
 
 const STATES = ["INVESTIGACION", "RECHAZADO"] as const;
 const DEFAULT_DAYS = 14;
@@ -421,7 +422,7 @@ function ItemRow({
       <TD className="max-w-[14rem] align-top">
         <div className="break-words text-sm">{x.match}</div>
         <div className="text-caption text-muted-foreground">
-          {x.competition} · {bogotaDateTime(x.kickoff_at)} · {x.checkpoint}
+          {x.competition} · {bogotaDateTime(x.kickoff_at)} · {checkpointText(x.checkpoint)}
         </div>
       </TD>
       <TD className="max-w-[16rem] align-top">

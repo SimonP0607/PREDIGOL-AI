@@ -66,7 +66,7 @@
     },
     "noAuto": "Nada cambia un modelo ni una regla por sí solo: cada propuesta necesita un experimento, la prueba con partidos pasados, un tiempo en prueba y tu aprobación.",
     "dashboard": {
-      "title": "El día en PrediGol AI",
+      "title": "El día en PrediGol Intelligence",
       "subtitle": "Lo que la capa de decisión hizo este día (hora de Bogotá), también sobre partidos de los días siguientes. «Con mercado» son los partidos del día con cuotas cuando se abrió el día.",
       "day": "Día",
       "counts": {
@@ -603,7 +603,7 @@
       "refused": "No mostradas hoy",
       "refusedHint": "Rechazadas por los controles o sin respuesta del modelo: el lector ve la lectura estructurada",
       "translations": "Noticias traducidas hoy",
-      "apart": "Este gasto se registra aparte y nunca cuenta en el presupuesto de Intelligence de arriba. Con el presupuesto en 0 no se gasta nada (lo aprueba el dueño: P8).",
+      "apart": "Este gasto se registra aparte y nunca cuenta en el presupuesto de Intelligence de arriba. Con el presupuesto en 0 no se gasta nada: lo apruebas tú.",
       "state": {
         "none": "Sin presupuesto: no gasta",
         "NORMAL": "Dentro del presupuesto",
@@ -682,7 +682,7 @@
         "cache": "Instrucciones ya leídas (caché)",
         "brief_material": "Resumen solo si cambia lo material",
         "budget_v3": "Presupuesto adaptativo v3",
-        "batch": "Lotes (Batch)",
+        "batch": "Lotes",
         "native_schema": "Salidas estructuradas nativas",
         "cache_layout": "Bloque compartido del partido"
       },
@@ -698,6 +698,43 @@
       "passedOn": "pasó el {date}",
       "failedOn": "no pasó ({date})",
       "none": "todavía sin evidencia"
+    },
+    "purpose": {
+      "evidence_extraction": "Leer noticias",
+      "pick_review": "Revisar una selección",
+      "match_analysis": "Analizar un partido",
+      "match_brief": "Resumir un partido",
+      "postmortem": "Repasar un resultado",
+      "pattern_review": "Buscar patrones",
+      "web_search": "Buscar en la web",
+      "daily_report": "Informe del día",
+      "ask": "Responder una pregunta",
+      "learning": "Sacar lecciones",
+      "other": "Otra"
+    },
+    "callStatus": {
+      "ok": "bien",
+      "rejected": "rechazada",
+      "failed": "falló",
+      "timeout": "no respondió a tiempo",
+      "refused": "se negó a contestar",
+      "over_budget": "sin presupuesto",
+      "invalid_output": "respuesta que no valía"
+    },
+    "memoryEntity": {
+      "team": "Equipo",
+      "league": "Liga",
+      "competition": "Liga",
+      "player": "Jugador",
+      "market": "Mercado",
+      "fixture": "Partido",
+      "match": "Partido",
+      "referee": "Árbitro",
+      "coach": "Técnico",
+      "model": "Modelo",
+      "pick": "Selección",
+      "source": "Fuente",
+      "system": "Sistema"
     }
   },
   "v2": {
@@ -727,7 +764,7 @@
       "rejected_correctly": "Rechazada con acierto",
       "unreviewed_won": "Sin revisión, ganó",
       "unreviewed_lost": "Sin revisión, perdió",
-      "push": "Devuelta (push)"
+      "push": "Devuelta"
     },
     "reason": {
       "candidate": "Candidato",
@@ -1157,7 +1194,25 @@
       "retires": "Se retira en la fase {n}",
       "next": "Después: {version} (fase {n})",
       "phase": "Se construye en la fase {n}",
-      "replaces": "Reemplaza a {what}"
+      "replaces": "Reemplaza a {what}",
+      "purpose": {
+        "brief": "La primera lectura de un partido con mercado: qué importa, quién falta, qué cambió y qué conviene mirar.",
+        "reviewer": "Revisa una selección candidata: la aprueba, la deja con cautela, la rechaza o no opina.",
+        "extractor": "Saca de las páginas de una búsqueda quién puede jugar y quién no, con su fecha.",
+        "claim_extractor": "El lector de bajas de la nueva forma de investigar. Corre al lado del de ahora y solo lo sustituye si tú lo firmas.",
+        "quarantine_extractor": "Lee una página por llamada, sin herramientas, y comprueba que cada cita está en la página. En prueba: no guarda nada.",
+        "news_extractor": "Lee en las mismas páginas lo que no trata de quién juega: declaraciones, cambios de técnico, fichajes y contratos.",
+        "spanish_extractor": "El lector de bajas, escribiendo su frase en español sea cual sea el idioma de la página.",
+        "postmortem": "Cuenta para ti, en un párrafo, qué pasó en un partido terminado.",
+        "post_match_reviewer": "Cuenta para ti por qué se ganó o se perdió una selección.",
+        "learning_analyst": "Saca cada semana las lecciones de los repasos.",
+        "match": "Da señales y una opinión por candidato en goles y resultado.",
+        "stats": "Da una opinión por candidato en córners y tarjetas. En prueba: no decide nada.",
+        "player": "Da su postura por candidato según quién juega: alineaciones, bajas e historial. Apagado salvo que se encienda.",
+        "council": "Da el veredicto de cada selección con lo que dijeron los demás agentes, las contradicciones y las evidencias.",
+        "pmr": "Después del resultado, explica las pérdidas que el código no supo clasificar. Corre al lado del repaso de ahora.",
+        "la": "Propone como mucho cinco hipótesis por semana, cada una con lo que la apoya. Solo propone."
+      }
     },
     "engines": {
       "title": "Motor de cada familia",
@@ -1222,7 +1277,7 @@
         "refused": "Rechazados",
         "failed": "Fallidos",
         "deferred": "Aplazados",
-        "build_ms": "Tiempo de armado (ms)",
+        "build_ms": "Tiempo de armado (milisegundos)",
         "tokens_max": "Parte más grande (tokens)"
       },
       "byPass": "Estados por pase",
@@ -1241,7 +1296,7 @@
           "states": "Estados",
           "max": "Máx.",
           "cap": "Tope",
-          "share": "p95 / tope",
+          "share": "95 de cada 100, sobre el tope",
           "trimmed": "Recortados",
           "over": "Sin caber",
           "level": "Veredicto"
@@ -1428,7 +1483,27 @@
         "skipped": "Omitido",
         "expired": "Vencido",
         "budget_skip": "Sin presupuesto"
+      },
+      "runKind": {
+        "shadow": "en prueba",
+        "replay": "repetición",
+        "battery": "banco de pruebas"
       }
+    },
+    "role": {
+      "CHAMPION": "en uso",
+      "CHALLENGER": "aspirante",
+      "RESEARCH": "en investigación",
+      "SHADOW": "en prueba",
+      "RETIRED": "retirado",
+      "REJECTED": "rechazado",
+      "CANDIDATE": "candidato"
+    },
+    "slice": {
+      "match": "El partido",
+      "stats": "Las estadísticas",
+      "player": "Los jugadores",
+      "council_view": "Lo que lee la segunda opinión"
     }
   },
   "topics": {
@@ -1478,6 +1553,11 @@
           "version": "Versión del código",
           "hash": "Huella de la evidencia"
         }
+      },
+      "word": {
+        "off": "apagada",
+        "shadow": "en prueba",
+        "on": "en uso"
       }
     },
     "gate": {
@@ -1511,7 +1591,7 @@
         "coverage": "Cobertura de las evidencias de v1 (≥ 95 %)",
         "coverage_players": "Cobertura de quién puede jugar (≥ 95 %)",
         "shadow_invisible": "Mientras está en prueba, nada cita a v2",
-        "evidence_known": "Auditoría nocturna «evidence_known» sin violaciones",
+        "evidence_known": "La revisión de cada noche no encontró nada que se usara antes de saberse",
         "sample": "Muestra suficiente de partidos y hechos"
       },
       "mark": {
@@ -1563,7 +1643,7 @@
         "exaSearches": "{n} búsquedas",
         "extractor": "Llamadas del extractor",
         "invalid": "Salidas inválidas del extractor",
-        "invalidHint": "Respuestas del modelo que no cumplían el contrato claim-v1"
+        "invalidHint": "Respuestas del modelo con un formato que no valía"
       },
       "missed": {
         "title": "Hechos de v1 que v2 no encontró",
@@ -1817,7 +1897,21 @@
       "NONE": "Sin postura"
     },
     "signal": {
-      "VERDICT": "Veredicto"
+      "VERDICT": "Veredicto",
+      "ABSENCES": "Bajas",
+      "LINEUP": "Alineación",
+      "SCHEDULE": "Calendario y descanso",
+      "STAKES": "Lo que se juega",
+      "FORM": "Forma",
+      "H2H": "Enfrentamientos",
+      "TACTICS": "Táctica",
+      "VENUE": "Estadio y viaje",
+      "REFEREE": "Árbitro",
+      "MARKET_MOVE": "Movimiento de la cuota",
+      "MODEL_MARKET_GAP": "Modelo contra mercado",
+      "NEWS": "Noticias",
+      "RATE": "Promedio",
+      "DATA_QUALITY": "Calidad de los datos"
     },
     "settled": {
       "won": "Ganada",
@@ -1865,9 +1959,9 @@
     "experiment": "Experimento propuesto (borrador, no ejecutado)"
   },
   "arms": {
-    "title": "Sombra con brazos",
-    "subtitle": "Los siete brazos del experimento sobre las mismas selecciones. Solo lectura.",
-    "intro": "Cada brazo revisa las mismas selecciones. Las cifras son conteos del servidor; alcanzar los umbrales solo dice que hay datos suficientes para mirar, nunca que algún brazo pasó.",
+    "title": "Siete formas de revisar, comparadas",
+    "subtitle": "Las siete revisan las mismas selecciones. Solo lectura.",
+    "intro": "Las cifras son cuentas del servidor. Llegar a los umbrales solo dice que hay datos suficientes para mirar, nunca que una forma sea mejor.",
     "noDecisions": "Sin decisiones propias",
     "arm": {
       "model": "Modelo solo",
@@ -1881,7 +1975,7 @@
     "kind": {
       "derived": "Derivado",
       "production": "Producción",
-      "shadow": "Sombra"
+      "shadow": "En prueba"
     },
     "status": {
       "ok": "Correctas",
@@ -1910,11 +2004,11 @@
       "allocation_spent": "Asignación gastada"
     },
     "table": {
-      "title": "Los siete brazos, últimos {days} días",
-      "hint": "Los porcentajes son sobre las selecciones que también revisó el motor en prueba (la misma base para todos). La tasa de inválidas y el costo son de cada brazo; el costo es el del laboratorio, del libro de gasto."
+      "title": "Las siete, últimos {days} días",
+      "hint": "Los porcentajes son sobre las selecciones que también revisó el motor en prueba (la misma base para todas). La parte de inválidas y el costo son de cada una; el costo es el del laboratorio."
     },
     "col": {
-      "arm": "Brazo",
+      "arm": "Forma de revisar",
       "reviews": "Revisiones",
       "onSample": "En la muestra",
       "approved": "Aprobadas",
@@ -1923,7 +2017,7 @@
       "abstained": "Abstenciones",
       "invalid": "Inválidas",
       "cost": "Costo del laboratorio",
-      "p95": "Latencia p95",
+      "p95": "Lo que tarda (95 de cada 100)",
       "selectionsN": "{n} selecciones",
       "ledger": "{v} en {n} llamadas"
     },
@@ -1986,8 +2080,8 @@
   },
   "contra": {
     "title": "Contradicciones",
-    "subtitle": "Lo que contra-v1 encontró entre los números de un partido y lo que el estado dice de él.",
-    "intro": "Ocho códigos, C01 a C08. Se muestran códigos y cifras, nunca el texto del modelo. Qué hizo la segunda opinión con cada candidato afectado: lo mantuvo, lo rebajó, se abstuvo o no dio veredicto.",
+    "subtitle": "Dónde los números de un partido y lo que se sabe de él no dicen lo mismo.",
+    "intro": "Hay ocho clases de contradicción. Aquí salen la clase y las cifras, nunca el texto del modelo, y qué hizo la segunda opinión con cada candidato: lo mantuvo, lo rebajó, se abstuvo o no dio veredicto.",
     "code": {
       "C01": "Jugador clave ausente",
       "C02": "Arquero titular ausente",
@@ -2045,13 +2139,34 @@
     "subtitle": "Las llamadas recientes del Orquestador, con lo que costaron y la regla que las mandó al modelo de alta calidad.",
     "agent": {
       "match": "Agente de partido",
-      "council": "Segunda opinión"
+      "council": "Segunda opinión",
+      "brief": "Resumen del partido",
+      "reviewer": "Revisor de selecciones",
+      "extractor": "Lector de bajas",
+      "claim_extractor": "Lector de bajas, segunda versión",
+      "quarantine_extractor": "Lector en cuarentena",
+      "news_extractor": "Lector de noticias",
+      "spanish_extractor": "Lector que escribe en español",
+      "postmortem": "Repaso de un partido",
+      "post_match_reviewer": "Repaso de una selección",
+      "learning_analyst": "Lecciones de la semana",
+      "stats": "Agente de estadísticas",
+      "player": "Agente de jugadores",
+      "pmr": "Repaso, por agentes",
+      "la": "Lecciones de la semana, por agentes"
     },
     "task": {
       "context": "Contexto",
       "evaluation": "Evaluación",
       "council": "Segunda opinión",
-      "escalation": "Escalada"
+      "escalation": "Escalada",
+      "extraction": "Leer páginas",
+      "narrative": "Redactar",
+      "analyst": "Lecciones de la semana",
+      "loss_review": "Repasar una pérdida",
+      "review_analysis": "Revisión",
+      "review_final": "Revisión final",
+      "owner_research": "Investigación tuya"
     },
     "status": {
       "ok": "Correcta",
@@ -2097,7 +2212,12 @@
       "cost": "Costo",
       "latency": "Latencia",
       "rule": "Regla",
-      "ruleHint": "La regla de router-v1 (E1 a E7) que mandó la tarea al modelo de alta calidad"
+      "ruleHint": "La regla que mandó la tarea al modelo de alta calidad (E1 a E7)"
+    },
+    "effort": {
+      "low": "esfuerzo bajo",
+      "medium": "esfuerzo medio",
+      "high": "esfuerzo alto"
     }
   },
   "shadowFile": {
@@ -2157,7 +2277,7 @@
     },
     "candidates": {
       "title": "Candidatos",
-      "hint": "Con los nombres c1..cN y las cifras del servidor. Los modelos no ven cifras que el servidor no calculó."
+      "hint": "Con las cifras que calculó el servidor. Los modelos no ven ninguna otra."
     },
     "col": {
       "key": "Id",
@@ -2193,6 +2313,29 @@
       "title": "Llamadas",
       "n": "Llamadas",
       "cost": "Costo"
+    },
+    "risk": {
+      "LINEUP_UNCONFIRMED": "Alineación sin confirmar",
+      "KEY_ABSENCE_OPEN": "Baja importante sin aclarar",
+      "CONTRADICTORY_NEWS": "Noticias que se contradicen",
+      "RUMOUR_ONLY": "Solo rumores",
+      "STALE_PRICE": "Cuota vieja",
+      "THIN_MARKET": "Pocas casas",
+      "MODEL_UNCALIBRATED": "Modelo sin calibrar",
+      "WIDE_INTERVAL": "Margen de error amplio",
+      "LOW_STAKES": "Poco en juego",
+      "ROTATION": "Rotación",
+      "LATE_CHANGE": "Cambio de última hora",
+      "DATA_GAP": "Faltan datos"
     }
+  },
+  "family": {
+    "1X2": "Resultado",
+    "DC": "Doble oportunidad",
+    "AH": "Hándicap",
+    "OU": "Total de goles",
+    "BTTS": "Ambos marcan",
+    "CORNERS": "Córners",
+    "CARDS": "Tarjetas"
   }
 }

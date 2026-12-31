@@ -353,12 +353,7 @@ describe("the names of the cycle", () => {
       "Tarjetas",
       "Amarillas",
     ]);
-    expect(STEPS.map(stepName)).toEqual([
-      "Decidir",
-      "Cerrar resultados",
-      "Repasar",
-      "Recordar",
-    ]);
+    expect(STEPS.map(stepName)).toEqual(["Decidir", "Cerrar resultados", "Repasar", "Recordar"]);
     expect(statusName("partial")).toBe("Parcial");
     expect(familyName("PENALTIES")).toBe("PENALTIES");
     setLocale("en");

@@ -693,7 +693,37 @@
     "marketAverage": "Market average",
     "bestPrice": "Best price",
     "preClosing": "pre-closing",
-    "closing": "closing"
+    "closing": "closing",
+    "historicalPrices": "Historical prices",
+    "minutesBefore": "{n} min before",
+    "hoursBefore": "{n} h before",
+    "devig": {
+      "proportional": "proportional",
+      "shin": "Shin",
+      "power": "power",
+      "logarithmic": "logarithmic"
+    },
+    "matchStatus": {
+      "TBD": "To be defined",
+      "NS": "Not started",
+      "1H": "First half",
+      "HT": "Half-time",
+      "2H": "Second half",
+      "ET": "Extra time",
+      "BT": "Extra-time break",
+      "P": "Penalties",
+      "SUSP": "Suspended",
+      "INT": "Interrupted",
+      "LIVE": "In play",
+      "FT": "Finished",
+      "AET": "Finished after extra time",
+      "PEN": "Finished on penalties",
+      "PST": "Postponed",
+      "CANC": "Cancelled",
+      "ABD": "Abandoned",
+      "AWD": "Awarded",
+      "WO": "Walkover"
+    }
   },
   "shell": {
     "demoData": "Demo data",

@@ -377,10 +377,11 @@ describe("what the owner should look at", () => {
 
 describe("a decision and a state of a match", () => {
   test("a decision says what it changed; a first role has no origin", () => {
-    expect(decisionChange({ from_role: "CHAMPION", to_role: "RETIRED" })).toBe(
-      "CHAMPION → RETIRED",
+    expect(decisionChange({ from_role: "CHAMPION", to_role: "RETIRED" })).toBe("en uso → retirado");
+    expect(decisionChange({ from_role: null, to_role: "CHALLENGER" })).toBe("— → aspirante");
+    expect(decisionChange({ from_role: "NEW_ROLE", to_role: "RETIRED" })).toBe(
+      "NEW_ROLE → retirado",
     );
-    expect(decisionChange({ from_role: null, to_role: "CHALLENGER" })).toBe("— → CHALLENGER");
   });
 
   const row = (slices: MatchStateRow["slices"]): Pick<MatchStateRow, "slices"> => ({ slices });
@@ -418,18 +419,18 @@ describe("a task and a promotion on one line", () => {
   });
 
   test("a task says its name, its prompt, what it runs on and its effort", () => {
-    expect(taskLine(task())).toBe("review_analysis · review-v2 · analysis · low");
+    expect(taskLine(task())).toBe("Revisión · review-v2 · analysis · esfuerzo bajo");
   });
 
   test("a task that pins a model shows the model and not the tier of the old route", () => {
     expect(taskLine(task({ task: "council", model: "claude-sonnet-5-5", effort: "high" }))).toBe(
-      "council · review-v2 · claude-sonnet-5-5 · high",
+      "Segunda opinión · review-v2 · claude-sonnet-5-5 · esfuerzo alto",
     );
   });
 
   test("a part the registry does not have is left out, with no empty place in the line", () => {
-    expect(taskLine(task({ tier: null }))).toBe("review_analysis · review-v2 · low");
-    expect(taskLine(task({ tier: null, effort: "" }))).toBe("review_analysis · review-v2");
+    expect(taskLine(task({ tier: null }))).toBe("Revisión · review-v2 · esfuerzo bajo");
+    expect(taskLine(task({ tier: null, effort: "" }))).toBe("Revisión · review-v2");
   });
 
   test("a family that reads the language model names no promotion", () => {

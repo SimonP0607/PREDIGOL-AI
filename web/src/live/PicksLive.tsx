@@ -21,10 +21,11 @@ import { int } from "@/lib/format";
 import { dec, decPct, shortHash, utcDateTime } from "./format";
 import { localFixed } from "@/lib/i18n/format";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
-import { rejectionReason } from "./labels";
+import { pickEventText, rejectionReason } from "./labels";
 import { FunnelPanel } from "./FunnelPanel";
 import { SettlementPanel } from "./SettlementPanel";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { modelLabel } from "@/product/match/forecast";
 
 const statusTone: Record<PickStatus, BadgeTone> = {
   shadow: "neutral",
@@ -234,7 +235,7 @@ export function PicksLive() {
                         <TD className="text-sm">
                           {marketShort(p.market_key)} · {selectionLabel(p)}
                         </TD>
-                        <TD className="text-xs text-muted-foreground">{p.model}</TD>
+                        <TD className="text-xs text-muted-foreground">{modelLabel(p.model)}</TD>
                         <TD align="right">
                           <Numeric>{dec(p.market_odds)}</Numeric>
                           <div className="text-caption text-subtle-foreground">{p.bookmaker}</div>
@@ -310,7 +311,7 @@ export function PicksLive() {
                         <TD className="text-sm">
                           {marketShort(c.market_key)} · {selectionLabel(c)}
                         </TD>
-                        <TD className="text-xs text-muted-foreground">{c.model}</TD>
+                        <TD className="text-xs text-muted-foreground">{modelLabel(c.model)}</TD>
                         <TD align="right">
                           <Nullable
                             value={dec(c.market_odds)}
@@ -336,7 +337,7 @@ export function PicksLive() {
                                 {t("ops.picks.decisionState.rejected")}
                               </StatusBadge>
                               <div className="mt-0.5 text-caption text-subtle-foreground">
-                                {c.rejection_reason}
+                                {c.rejection_reason ? rejectionReason(c.rejection_reason) : null}
                               </div>
                             </div>
                           )}
@@ -441,7 +442,8 @@ function PickLineage({ p }: { p: PickRow }) {
                 t("ops.picks.lineage.resettled", { reason: e.reason })
               ) : (
                 <>
-                  {e.from_status ?? "∅"} → {e.to_status} · {e.reason}
+                  {translateOr(`admin.status.pick.${e.to_status}`, e.to_status)} ·{" "}
+                  {pickEventText(e.reason)}
                 </>
               )}
             </li>

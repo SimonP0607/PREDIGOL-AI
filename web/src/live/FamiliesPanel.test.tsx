@@ -477,7 +477,7 @@ describe("a family that completed the cycle", () => {
     expect(lost).toBeDefined();
     const first = norm(won?.text ?? "");
     expect(first).toContain("Barcelona - Real Madrid");
-    expect(first).toContain(`LaLiga · ${bogotaDateTime("2026-10-23T19:00:00+00:00")} · T-24h`);
+    expect(first).toContain(`LaLiga · ${bogotaDateTime("2026-10-23T19:00:00+00:00")} · 24 h antes`);
     expect(first).toContain("Córners · más/menos");
     expect(first).toContain("Más de 10,5");
     expect(first).toContain("Córners");

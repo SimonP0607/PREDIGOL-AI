@@ -111,7 +111,9 @@
     },
     "comparison": {
       "against": "Frente a",
-      "commonFixtures": "Partidos en común"
+      "commonFixtures": "Partidos en común",
+      "errorDiff": "Diferencia de error (95 %)",
+      "brierDiff": "Diferencia de Brier"
     },
     "markets": {
       "oneXTwoOnly": "{model} solo cotiza 1X2: no tiene distribución de goles.",
@@ -151,6 +153,20 @@
       "settled_one": "{count} terminado, a la cuota que se leyó: rentabilidad",
       "settled_other": "{count} terminados, a la cuota que se leyó: rentabilidad",
       "hitRate": "tasa de acierto {hitRate}%. No es un historial de apuestas; el desglose por modelo está en Rendimiento."
+    },
+    "family": {
+      "baseline": "Referencia",
+      "rating": "Fuerza de los equipos",
+      "goals": "Goles",
+      "ml": "Aprendizaje automático",
+      "ensemble": "Mezcla de modelos",
+      "counts": "Córners y tarjetas"
+    },
+    "statusName": {
+      "experimental": "experimental",
+      "shadow": "en prueba",
+      "champion": "en uso",
+      "retired": "retirado"
     }
   },
   "backtesting": {
@@ -207,7 +223,7 @@
     "poolNote": "Hombres, mujeres y juveniles nunca juegan entre sí: sus Elo salen de recorridos separados y no se comparan en una misma lista."
   },
   "v2": {
-    "title": "Investigación V2 - roles frente al mercado",
+    "title": "Qué papel tiene cada modelo frente al mercado",
     "subtitle": "La última ejecución sobre el histórico validado: el rol de cada pronóstico, con la evidencia de la que se leyó. Nada se promociona automáticamente.",
     "noRun": "Todavía no se ha guardado ninguna ejecución de la investigación V2.",
     "noneBeats": "Ningún modelo supera al mercado ni le aporta información: los picks calificados siguen en 0 y todo pick sigue en evaluación.",

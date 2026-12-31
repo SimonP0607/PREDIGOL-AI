@@ -225,8 +225,8 @@ describe("the page of a review", () => {
       />,
     );
     expect(html).not.toContain("ai-engine-tag");
-    expect(text(html)).toContain("rules · rules-review-v1 · — ·");
-    expect(text(html)).toContain("llm · review-v2 · claude-haiku-5-5 ·");
+    expect(text(html)).toContain("Reglas · rules-review-v1 · — ·");
+    expect(text(html)).toContain("Modelo de lenguaje · review-v2 · claude-haiku-5-5 ·");
   });
 
   test("a component that is a shadow engine is named as one", () => {

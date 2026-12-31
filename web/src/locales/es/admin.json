@@ -693,7 +693,37 @@
     "marketAverage": "Promedio del mercado",
     "bestPrice": "Mejor precio",
     "preClosing": "pre-cierre",
-    "closing": "cierre"
+    "closing": "cierre",
+    "historicalPrices": "Cuotas históricas",
+    "minutesBefore": "{n} min antes",
+    "hoursBefore": "{n} h antes",
+    "matchStatus": {
+      "TBD": "Por definir",
+      "NS": "Sin empezar",
+      "1H": "Primer tiempo",
+      "HT": "Descanso",
+      "2H": "Segundo tiempo",
+      "ET": "Prórroga",
+      "BT": "Descanso de la prórroga",
+      "P": "Penaltis",
+      "SUSP": "Suspendido",
+      "INT": "Interrumpido",
+      "LIVE": "En juego",
+      "FT": "Terminado",
+      "AET": "Terminado en la prórroga",
+      "PEN": "Terminado en los penaltis",
+      "PST": "Aplazado",
+      "CANC": "Cancelado",
+      "ABD": "Abandonado",
+      "AWD": "Decidido en los despachos",
+      "WO": "Sin jugar, por incomparecencia"
+    },
+    "devig": {
+      "proportional": "proporcional",
+      "shin": "Shin",
+      "power": "potencias",
+      "logarithmic": "logarítmico"
+    }
   },
   "shell": {
     "demoData": "Datos demo",
@@ -1240,7 +1270,7 @@
     "verdictLabel": "Lectura",
     "sources": {
       "modelo": "PrediGol",
-      "mercado": "Mercado (Shin)",
+      "mercado": "Mercado, sin margen",
       "proveedor": "Pronóstico externo"
     },
     "verdicts": {

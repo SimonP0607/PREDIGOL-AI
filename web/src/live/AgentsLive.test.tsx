@@ -298,12 +298,12 @@ describe("the registry", () => {
   test("every agent is named with what it is for and its state", () => {
     const h = html();
     for (const word of [
-      "brief",
-      "reviewer",
-      "match",
-      "player",
-      "Reviews a pick",
-      "Assesses a match",
+      "Resumen del partido",
+      "Revisor de selecciones",
+      "Agente de partido",
+      "Agente de jugadores",
+      "La primera lectura de un partido con mercado",
+      "Da señales y una opinión por candidato",
     ]) {
       expect(h).toContain(word);
     }
@@ -325,7 +325,7 @@ describe("the registry", () => {
   });
 
   test("the task of an agent is one line: its name, its prompt, what it runs on and its effort", () => {
-    expect(html()).toContain("review_analysis · review-v2 · analysis · low");
+    expect(html()).toContain("Revisión · review-v2 · analysis · esfuerzo bajo");
   });
 
   test("the plan of each agent: the baseline, when it retires and what follows, the phase that builds it, what it replaces, the gate that wakes it", () => {
@@ -445,8 +445,8 @@ describe("the engine of each family and the decisions", () => {
     });
     const h = render(o);
     expect(h).not.toContain("Ningún agente ha sido promovido");
-    expect(h).toContain("CHAMPION → RETIRED");
-    expect(h).toContain("— → CHAMPION");
+    expect(h).toContain("en uso → retirado");
+    expect(h).toContain("— → en uso");
     expect(h).toContain("Sistema (reversión)");
     expect(h).toContain("Propietario");
     expect(h).toContain("ma-gate-v1");
@@ -894,7 +894,7 @@ describe("the state of a match for the agents", () => {
     const html = renderState(
       file({ history: [replay, state(2, "pre")], current: state(2, "pre") }),
     );
-    expect(html).toContain("replay");
+    expect(html).toContain("repetición");
   });
 
   test("with no task and no attempt the page says the Orchestrator arrives in phase 3", () => {

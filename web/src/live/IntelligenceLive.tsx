@@ -33,18 +33,35 @@ import type {
   IntelTeamProfile,
 } from "@/lib/api/v1/types_intel";
 import { Note, Stat, StatGrid, SubTitle } from "./AiBits";
-import { bogotaDateTime, dayLabel, selectionText, toNum, usd } from "./aiModel";
+import {
+  bogotaDateTime,
+  dayLabel,
+  evidenceStatus,
+  familyName,
+  selectionText,
+  sourceTier,
+  toNum,
+  usd,
+} from "./aiModel";
 import { BriefPanel, RefusedPanel, ResearchPanel } from "./IntelAiPanels";
 import { MatchPicker } from "./IntelMatchPicker";
 import { MatchStatePanel } from "./MatchStatePanel";
 import { ShadowFilePanel } from "./ShadowFilePanel";
 import { FactorsPanel, H2hPanel, ScenariosPanel, TacticsPanel } from "./IntelMatchPanels";
 import { hasScenarios } from "./intelMatch";
-import { calibratorParamsText, codeText, gateGroups, secondLegText } from "./intelText";
+import {
+  calibratorParamsText,
+  checkpointText,
+  codeText,
+  gateGroups,
+  plainWords,
+  secondLegText,
+} from "./intelText";
 import { Markdown } from "./Markdown";
 import { MarketMatrixPanel } from "./MarketMatrixPanel";
 import { PriceClockPanel } from "./PriceClockPanel";
 import { durationMs } from "./format";
+import { modelLabel } from "@/product/match/forecast";
 
 const { t, translateOr } = textsOf({ ...AI_TEXTS, ...INTEL_TEXTS });
 
@@ -303,9 +320,9 @@ export function DayView({ onOpen }: { onOpen: (id: number) => void }) {
             <tbody>
               {d.sources.slice(0, 16).map((x) => (
                 <TRow key={`${x.origin}-${x.status}-${x.source_tier}`}>
-                  <TD>{x.origin}</TD>
-                  <TD>{x.status}</TD>
-                  <TD>{x.source_tier}</TD>
+                  <TD>{codeText("origin", x.origin)}</TD>
+                  <TD>{evidenceStatus(x.status)}</TD>
+                  <TD>{sourceTier(x.source_tier)}</TD>
                   <TD align="right">{localInt(x.n)}</TD>
                 </TRow>
               ))}
@@ -338,8 +355,10 @@ function CalibrationTable({ rows }: { rows: IntelCalibrationRow[] }) {
         {rows.map((r) => (
           <TRow key={`${r.market_key}-${r.model_name}`}>
             <TD>
-              {r.market_key} · {r.model_name}{" "}
-              <span className="text-caption text-muted-foreground">({r.method})</span>
+              {familyName(r.market_key)} · {modelLabel(r.model_name)}
+              <div className="text-caption text-muted-foreground">
+                {codeText("method", r.method)}
+              </div>
             </TD>
             <TD>
               <StatusBadge
@@ -429,7 +448,8 @@ export function DecisionsView({ onOpen }: { onOpen: (id: number) => void }) {
                   <TD className="max-w-[14rem]">
                     <div className="break-words text-sm">{x.match}</div>
                     <div className="text-caption text-muted-foreground">
-                      {x.competition} · {bogotaDateTime(x.kickoff_at)} · {x.checkpoint}
+                      {x.competition} · {bogotaDateTime(x.kickoff_at)} ·{" "}
+                      {checkpointText(x.checkpoint)}
                     </div>
                   </TD>
                   <TD>{selectionText(x.market_key, x.selection, x.line, x.match)}</TD>
@@ -446,7 +466,7 @@ export function DecisionsView({ onOpen }: { onOpen: (id: number) => void }) {
                     <ContextBadge status={x.context_status} />
                   </TD>
                   <TD align="right">{fixed(x.stake_units, 2)}</TD>
-                  <TD>{x.result_status ?? DASH}</TD>
+                  <TD>{codeText("result", x.result_status)}</TD>
                   <TD align="right">{fmtSignedPct(x.clv)}</TD>
                 </TRow>
               ))}
@@ -475,11 +495,11 @@ function FilterList({ filters }: { filters: IntelFilter[] }) {
             }
             dot={false}
           >
-            {f.ok === null ? "?" : f.ok ? "OK" : (f.effect ?? "NO")}
+            {f.ok === null ? "?" : codeText("effect", f.ok ? "OK" : (f.effect ?? "NO"))}
           </StatusBadge>
           <span className="min-w-0">
             <span className="font-medium">{translateOr(`intel.filter.${f.key}`, f.key)}</span>
-            <span className="text-muted-foreground"> — {f.why}</span>
+            <span className="text-muted-foreground"> — {plainWords(f.why)}</span>
           </span>
         </li>
       ))}
@@ -566,8 +586,10 @@ export function DecisionDetail({
                   {x.score_components.map((c) => (
                     <TRow key={c.key}>
                       <TD>
-                        <div className="text-xs font-medium">{c.key}</div>
-                        <div className="text-caption text-muted-foreground">{c.detail}</div>
+                        <div className="text-xs font-medium">{codeText("part", c.key)}</div>
+                        <div className="text-caption text-muted-foreground">
+                          {plainWords(c.detail)}
+                        </div>
                       </TD>
                       <TD align="right">{c.weight}</TD>
                       <TD align="right">{localFixed(c.points, 1)}</TD>
@@ -1109,10 +1131,18 @@ export function CalibrationView() {
               <TRow key={String(p["id"])}>
                 <TD className="whitespace-nowrap">{bogotaDateTime(String(p["at"]))}</TD>
                 <TD>
-                  {String(p["entity"])} · {String(p["market_key"])}/{String(p["model_name"])}
+                  {codeText("entity", p["entity"])} · {familyName(String(p["market_key"]))} ·{" "}
+                  {modelLabel(String(p["model_name"]))}
                 </TD>
-                <TD>{String(p["to_role"])}</TD>
-                <TD className="max-w-[28rem] break-words text-xs">{String(p["reason"])}</TD>
+                <TD>
+                  {translateOr(
+                    `intel.calibration.roles.${String(p["to_role"])}`,
+                    String(p["to_role"]),
+                  )}
+                </TD>
+                <TD className="max-w-[28rem] break-words text-xs">
+                  {plainWords(String(p["reason"]))}
+                </TD>
               </TRow>
             ))}
           </tbody>
@@ -1135,7 +1165,10 @@ export function CalibrationView() {
               <TRow key={i}>
                 <TD className="whitespace-nowrap">{String(e["day"])}</TD>
                 <TD>
-                  {String(e["market_key"])}/{String(e["model_name"])} ({String(e["method"])})
+                  {familyName(String(e["market_key"]))} · {modelLabel(String(e["model_name"]))}
+                  <div className="text-caption text-muted-foreground">
+                    {codeText("method", e["method"])}
+                  </div>
                 </TD>
                 <TD align="right">{String(e["n"])}</TD>
                 <TD align="right">{fixed(e["logloss_cal"], 4)}</TD>
@@ -1225,7 +1258,9 @@ function DiscoveryView() {
                       {m.criteria[c]?.ok ? "✓" : "·"}
                     </TD>
                   ))}
-                  <TD className="max-w-[20rem] break-words text-xs">{m.proposal ?? DASH}</TD>
+                  <TD className="max-w-[20rem] break-words text-xs">
+                    {m.proposal ? plainWords(m.proposal) : DASH}
+                  </TD>
                 </TRow>
               ))}
             </tbody>
@@ -1262,7 +1297,7 @@ export function RunsView() {
                 <tbody>
                   {runs.leakage_audit.map((a) => (
                     <TRow key={a.rule}>
-                      <TD>{a.rule}</TD>
+                      <TD>{codeText("rule", a.rule)}</TD>
                       <TD align="right">{localInt(a.n_checked)}</TD>
                       <TD align="right" className={a.n_violations ? "text-negative" : ""}>
                         {localInt(a.n_violations)}
@@ -1286,7 +1321,7 @@ export function RunsView() {
               <tbody>
                 {runs.items.map((x) => (
                   <TRow key={x.id}>
-                    <TD>{x.job}</TD>
+                    <TD>{codeText("job", x.job)}</TD>
                     <TD className="whitespace-nowrap">{bogotaDateTime(x.started_at)}</TD>
                     <TD align="right">{durationMs(x.duration_ms)}</TD>
                     <TD>
@@ -1302,7 +1337,7 @@ export function RunsView() {
                         }
                         dot={false}
                       >
-                        {x.status}
+                        {codeText("run", x.status)}
                       </StatusBadge>
                     </TD>
                     <TD className="max-w-[24rem] break-words text-xs">

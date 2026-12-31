@@ -212,7 +212,7 @@ describe("the page", () => {
   test("a hypothesis shows its agent, its version, the ids it cites and the experiment as a draft", () => {
     const html = render(FULL);
     const t = text(html);
-    expect(t).toContain("council · council-v1");
+    expect(t).toContain("Segunda opinión · council-v1");
     expect(t).toContain("Atribuciones citadas (3)");
     expect(t).toContain("#4, #9, #12");
     expect(t).toContain("borrador, no ejecutado");
