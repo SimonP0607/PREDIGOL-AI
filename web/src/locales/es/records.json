@@ -173,7 +173,7 @@
       "how": "Toca las cuotas que te gusten y se juntan aquí.",
       "odds": "Las mejores cuotas de cada partido",
       "match": "Entra en uno y elige en «Mercados»",
-      "picks": "Lo que PrediGol recomienda hoy",
+      "picks": "Lo que recomendamos hoy, y lo más probable",
       "rules": "Puedes sumar de {min} a {max} selecciones, una por partido. Si eliges otra de un mismo partido, cambia la anterior. Se puede guardar hasta que empiece el primero."
     },
     "error": {
@@ -417,6 +417,7 @@
     "next": "Día siguiente",
     "today": "Hoy",
     "yesterday": "Ayer",
+    "tomorrow": "Mañana",
     "jump": "Ir a",
     "parts": {
       "picks_one": "{count} pick",

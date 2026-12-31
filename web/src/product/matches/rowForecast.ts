@@ -2,6 +2,8 @@
  * The forecast and the pick of a row of the list (lámina P01, UX-254; contract IA-231). Apart from model.ts on purpose:
  * only the row draws them, and model.ts travels in the first visit's JS.
  */
+import type { MatchSummary } from "@/lib/api/v1/types";
+import type { ForecastMarket } from "@/lib/api/v1/types_forecast";
 import type { MatchItem } from "./model";
 
 export interface RowForecast {
@@ -17,13 +19,13 @@ export interface RowForecast {
 }
 
 /**
- * The forecast of a row (lámina P01, UX-254): only of a match still to be played, and only a whole one - three finite
- * shares whose sum is one (within a rounding), never a bar made of what is missing. Nothing is computed beyond the
- * most probable outcome: the numbers are the ones the match's own page shows (IA-231).
+ * The three shares of a match as the API gave them: only a whole set - three finite shares whose sum is one (within a rounding), never one
+ * made of what is missing. Nothing is computed beyond the most probable outcome: the numbers are the ones the match's own page shows
+ * (IA-231). Of a match that began, the last one said before its kick-off.
  */
-export function rowForecast(item: MatchItem): RowForecast | null {
-  const f = item.match.forecast;
-  if (!f || item.group !== "scheduled") return null;
+export function sharesOf(match: Pick<MatchSummary, "forecast">): RowForecast | null {
+  const f = match.forecast;
+  if (!f) return null;
   const home = Number(f.home);
   const draw = Number(f.draw);
   const away = Number(f.away);
@@ -41,6 +43,24 @@ export function rowForecast(item: MatchItem): RowForecast | null {
     topPercent: Math.round(value * 100),
     preliminary: f.calibration === "UNCALIBRATED",
   };
+}
+
+/** The same of a match's own forecast, which comes market by market: «quién gana» (UX-623). */
+export function sharesOfMarket(
+  market: Pick<ForecastMarket, "outcomes" | "calibration" | "known_at"> | undefined,
+): RowForecast | null {
+  if (!market) return null;
+  const of = (selection: string) =>
+    market.outcomes.find((o) => o.selection === selection)?.probability;
+  const [home, draw, away] = [of("Home"), of("Draw"), of("Away")];
+  if (home === undefined || draw === undefined || away === undefined) return null;
+  const { calibration, known_at } = market;
+  return sharesOf({ forecast: { home, draw, away, calibration, known_at } });
+}
+
+/** The forecast of a row (lámina P01, UX-254): only of a match still to be played. */
+export function rowForecast(item: MatchItem): RowForecast | null {
+  return item.group === "scheduled" ? sharesOf(item.match) : null;
 }
 
 /** The «Pick» mark: PrediGol's Picks tab shows this match a pick now (IA-231), only while it is still to be played. */

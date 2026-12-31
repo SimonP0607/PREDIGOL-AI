@@ -13,7 +13,7 @@ from typing import Any, Final, cast
 
 from fbi.ai import absence_cause
 from fbi.ai import context as ctx
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, STALE_LONG, shared
 from fbi.api.contracts.center import (
     Absence,
     AbsenceCause,
@@ -176,7 +176,11 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     if fx is None:
         return unavailable(None, f"No fixture {fixture_id} is stored.", status=DataStatus.EMPTY)
     f = {"f": fixture_id}
-    played = fx["status_group"] in ("live", "finished")
+    seen = fetch_all(conn, repo.LIVE_STATES, {**f, "at": now()})
+    # its record says «scheduled» to the end where only the odds follow the match: a minute seen says that it began (UX-607)
+    played = fx["status_group"] in ("live", "finished") or any(r["elapsed"] for r in seen)
+    # and one that nobody can believe any more does not say that it goes on (UX-613)
+    states = [LiveState(**_clean(r, ("holds",))) for r in seen if r["holds"]]
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
     stats = [TeamStatLine(**_clean(r, ("goals_prevented", "source"))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
@@ -216,7 +220,6 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         competition_id=sit.get("competition_id"), competition_kind=sit.get("competition_kind"),
         provider_league_id=sit.get("provider_league_id"), neutral=bool(sit.get("is_neutral")), rule=rule)
     h2h = [H2HMatch(**r) for r in head.as_api()]
-    states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
     lines = player_lines(fetch_all(conn, repo.PLAYER_STATS, f), fixture_id=fixture_id, kickoff_at=fx["kickoff_at"],
                          score=_score(fx, states))
     since = fx["kickoff_at"] - timedelta(minutes=30)
@@ -226,7 +229,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
 
     no_detail = ("No detail payload for this match yet: it arrives while the match is played "
                  "(live follow) or with the post-match detail backfill.")
-    lineups_why, lineups_code = lineups_reason(fx["kickoff_at"], fx["status_group"], now())
+    lineups_why, lineups_code = lineups_reason(fx["kickoff_at"], "live" if played else fx["status_group"], now())
     pre = None if played else "not_started"
     body = MatchCenter(
         fixture_id=fixture_id,
@@ -577,7 +580,7 @@ def most_active(conn: Conn, at: datetime | None = None) -> list[Row]:
 SQUAD_SECONDS: Final = 300
 
 
-@shared(SQUAD_SECONDS)
+@shared(SQUAD_SECONDS, stale=STALE_LONG)
 def _squad(conn: Conn, team_id: int, at: datetime | None) -> list[Row]:
     """A club's squad now with what each man has done for it in its current season (``repo.TEAM_LIST_MATCHES``), with the provider's sheets
     or without them (``fbi.api.services.player_appearances``); the ones with most minutes first. Where too many of its matches do not tell who
@@ -735,7 +738,7 @@ LEADER_FIGURE: Final[dict[season_leaders.Kind, str]] = {
     "topscorers": "goals", "topassists": "assists", "topyellowcards": "yellow_cards", "topredcards": "red_cards"}
 
 
-@shared(LEADERS_SECONDS)
+@shared(LEADERS_SECONDS, stale=STALE_LONG)
 def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     """The lists of a season counted from its matches (``fbi.knowledge.season_leaders``, IA-503): only the ones its matches record. What the
     count does not have - the matches, the minutes, the rating - comes from the provider's row of the same man, when it has the same
@@ -952,7 +955,7 @@ def _matchdays(conn: Conn, cs_id: int) -> dict[str, StageMatchday]:
             for stage, m in stage_matchdays(calendar, current).items()}
 
 
-@shared(60)
+@shared(60, stale=STALE_DAY)
 def competition_table(conn: Conn, competition_id: int, *, season: int | None = None) -> Envelope[CompetitionTable | None]:
     """A competition season's tables, each kept apart and mapped to the stage it ranks (its newest
     season with a table, or the season asked): Apertura and Clausura, groups, conferences, a ranking

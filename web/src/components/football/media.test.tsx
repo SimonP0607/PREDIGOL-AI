@@ -3,7 +3,9 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CompetitionLogo, CountryFlag, PlayerPhoto, TeamLogo } from "./Logos";
-import { mediaPath } from "./media";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { lightFlag, mediaPath } from "./media";
 
 const FROM = "https://media.api-sports.io";
 
@@ -48,6 +50,44 @@ describe("where a picture is", () => {
   });
 });
 
+// UX-610: a flag is drawn 9 to 13 points high, and the server's weighed up to 185 KB.
+describe("the light flags", () => {
+  const FOLDER = join(import.meta.dir, "../../../public/flags-1");
+  const flags = readdirSync(FOLDER).filter((name) => name.endsWith(".png"));
+
+  test("a flag has its light copy; a crest, a badge or a photo stay where they are", () => {
+    expect(lightFlag("/media/flags/rs.svg")).toBe("/flags-1/rs.png");
+    expect(lightFlag("/media/flags/gb-eng.svg")).toBe("/flags-1/gb-eng.png");
+    for (const path of ["football/teams/16.png", "football/leagues/239.png"])
+      expect(lightFlag(`/media/${path}`)).toBe(`/media/${path}`);
+  });
+
+  test("the four of the United Kingdom, Kosovo and every country of the leagues we carry are there", () => {
+    const codes =
+      "ae al am ar at au az ba be bg bo br by ca ch ci cl cn co cr cy cz de dk do dz ec ee eg es fi fo fr gb gb-eng gb-nir gb-sct gb-wls ge gh gr gt hk hn hr hu id ie il in iq ir is it jm jo jp ke kr kw kz lt lu lv ma md me mk mt mx my ng ni nl no nz pa pe pl pt py qa ro rs ru sa se sg si sk sm sn sv th tn tr tt ua us uy uz ve vn xk za";
+    const missing = codes.split(" ").filter((code) => !flags.includes(`${code}.png`));
+    expect(missing).toEqual([]);
+  });
+
+  test("each one is a picture of 64 x 48 that weighs next to nothing", () => {
+    expect(flags.length).toBeGreaterThan(250);
+    for (const name of flags) {
+      expect(name).toMatch(/^[a-z]{2}(-[a-z]{2,3})?\.png$/);
+      const file = readFileSync(join(FOLDER, name));
+      expect([name, file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([name, 64, 48]);
+      expect(file.length).toBeLessThan(2200);
+    }
+  });
+
+  test("their licence travels with them, and a browser asks for each one once", () => {
+    expect(readFileSync(join(FOLDER, "LICENSE.txt"), "utf8")).toContain("The MIT License");
+    const config = readFileSync(join(import.meta.dir, "../../../vite.config.ts"), "utf8");
+    expect(config).toContain(
+      '"/flags-1/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } }',
+    );
+  });
+});
+
 describe("what the page asks for", () => {
   const src = (html: string) => /<img src="([^"]+)"/.exec(html)?.[1] ?? null;
 
@@ -60,7 +100,7 @@ describe("what the page asks for", () => {
       "/media/football/teams/16.png",
       "/media/football/leagues/39.png",
       "/media/football/players/1100.png",
-      "/media/flags/gb-eng.svg",
+      "/flags-1/gb-eng.png",
     ]);
   });
 

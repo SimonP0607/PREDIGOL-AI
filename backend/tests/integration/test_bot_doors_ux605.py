@@ -166,7 +166,7 @@ HELPED = [
     ("por q no hay picks hoy", "Hoy no hay picks"), ("hay picks hoy?", "Hoy no hay picks"), ("como voy", "Todavía no has guardado nada"), ("mis picks", "Todavía no has guardado nada"),
     ("como voy en la polla", "Todavía no estás en ninguna polla"), ("el reto", "Hoy no hay reto. Mañana sí."), ("el gol de junior no fue de moreno", "Atlético Nacional 1\u20132 Junior, el martes 3 de noviembre"),
     ("el marcador de millonarios esta mal", "¿De qué partido es?"), ("no me llegan los avisos", "Ningún dispositivo tuyo recibe avisos"), ("activar notificaciones", "¿Qué teléfono tienes?"),
-    ("alguien entro a mi cuenta", "Haz esto ahora, en este orden"), ("no carga la pagina", "Prueba esto:"), ("se cayo predigol?", "Prueba esto:"), ("dame una fija", "No doy pronósticos ni consejos de apuesta."),
+    ("alguien entro a mi cuenta", "Haz esto ahora, en este orden"), ("no carga la pagina", "Prueba esto:"), ("se cayo predigol?", "Prueba esto:"), ("dame una fija", "Aquí no doy pronósticos ni consejos de apuesta."),
     ("perdi mucha plata y no puedo parar", "Gracias por contarlo"), ("ya no aguanto mas", "Si estás pensando en hacerte daño"), ("quiero hacer una pausa", "Una pausa de PrediGol"),
     ("quiero autoexcluirme", "Gracias por contarlo"), ("que es un parlay", "Parlay"), ("quiero aprender", "Aprende en cinco pasos"), ("diccionario", "El diccionario:"),
     ("que hay de nuevo", "Lo último que cambió"), ("mis dispositivos", "Tu cuenta está abierta en:"), ("mi cuenta", "Tu cuenta"), ("quien eres", "Soy tu ayuda en PrediGol."),

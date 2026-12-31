@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.common import TeamRef
 from fbi.api.contracts.schedule_difficulty import (
     NOTE_ES,
@@ -98,7 +98,7 @@ def team(conn: Conn, team_id: int) -> Envelope[ScheduleDifficultyOut]:
     return _cached(conn, team_id)
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_LONG)
 def _cached(conn: Conn, team_id: int) -> Envelope[ScheduleDifficultyOut]:
     if fetch_one(conn, TEAM_SQL, {"team": team_id}) is None:
         raise ApiError(404, "not_found", "not found")

@@ -1,0 +1,82 @@
+# Super League 2 of Greece (provider league 494), season 2026/27 (provider season key 2026) - IA-677. The league's own notice of the season
+# was approved (its board on 15-07-2026, the EPO on 21-07-2026) and is not published on either site on 31-dec-2026. What is coded comes from
+# the documents that are: the match regulation of the EPO (KAP), whose art. 20 orders every championship in Greece, the B teams regulation and
+# the notice of the third division. Parameters only; the text is not reproduced.
+# Art. 20.11 a) lets a professional league set other criteria for play-offs and play-outs alone, and this season has neither.
+# NOT CODED: how many clubs go up and down. No official document that says it was found (see `gaps`).
+# No sha256 in `sources`: the documents were read as text through a page reader and their files not kept.
+# With four points taken from Panserraikos (decisions/2026.yaml, IA-618).
+schema: competition-rules/1
+league_id: 494
+competition: Super League 2
+country: Greece
+version: 1
+state: coded
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Hellenic Football Federation (EPO)
+    title: Κανονισμός Αγώνων Ποδοσφαίρου (ΚΑΠ) 2026
+    url: https://www.epo.gr/sites/default/files/file-content-card/2026-06/%CE%9A%CE%91%CE%A0%202026%2030.06.2026%20final.pdf
+    published: 2026-06-30
+    checked_at: 2026-12-31
+    applies_to: every championship of 2026/27 in Greece, until replaced
+    articles: art. 20, paragraphs 1, 4-7, 9 and 11
+    edition: 30.06.2026
+  - publisher: Super League 2
+    title: Αποφάσεις Δ.Σ. της 15ης Ιουλίου 2026
+    url: https://sl2.gr/?p=10299
+    published: 2026-07-15
+    checked_at: 2026-12-31
+    applies_to: season 2026/27 (no play-offs, no play-outs)
+  - publisher: Hellenic Football Federation (EPO)
+    title: Αποφάσεις Εκτελεστικής Επιτροπής
+    url: https://www.epo.gr/el/arthra/apofaseis-ektelestikis-epitropis-51
+    published: 2026-07-21
+    checked_at: 2026-12-31
+    applies_to: season 2026/27 (the league's notice, approved)
+  - publisher: Hellenic Football Federation (EPO)
+    title: Κανονισμός Β' Ομάδων ΠΑΕ 2026
+    url: https://www.epo.gr/sites/default/files/file-content-card/2026-07/%CE%9A%CE%91%CE%9D%CE%9F%CE%9D%CE%99%CE%A3%CE%9C%CE%9F%CE%A3%20%CE%92'%20%CE%9F%CE%9C%CE%91%CE%94%CE%A9%CE%9D%20%CE%A0%CE%91%CE%95%20%202026.pdf
+    checked_at: 2026-12-31
+    applies_to: season 2026/27 (the three B teams)
+    articles: arts. 2.2, 2.4 and 3.5
+  - publisher: Hellenic Football Federation (EPO)
+    title: Προκήρυξη αγώνων πρωταθλήματος Γ' Εθνικής Κατηγορίας 2026-2027
+    url: https://www.epo.gr/sites/default/files/advanced-content-card/2026-06/Prokirixi_G.pdf
+    checked_at: 2026-12-31
+    applies_to: season 2026/27 of the third division (how many clubs come up from it)
+    articles: arts. 15.1 and 16
+tournaments:
+  - key: season
+    name: Super League 2
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "KAP art. 20.5 i"}
+            - {criterion: h2h_goal_difference, note: "art. 20.5 ii, between the clubs still level"}
+            - {criterion: goal_difference, note: "art. 20.5 iii, every match of the league"}
+            - {criterion: goals_for, note: "art. 20.5 iv"}
+            - {criterion: wins, note: "art. 20.5 v"}
+            - {criterion: away_goals_for, note: "art. 20.5 vi"}
+            - {criterion: away_wins, note: "art. 20.5 vii"}
+            - {criterion: playoff, note: "art. 20.6: one match on neutral ground, or one each when they are three or more, for a place that decides something; for any other place, lots drawn by the league (art. 20.7)"}
+          h2h: {mode: restart, requires_all_played: true}
+          note: "Art. 20.5: the matches between the clubs count only when they play each other twice; each criterion is looked at among the clubs still level after the one before."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "KAP art. 20.4 a)"}
+        note: "16 clubs, home and away, 30 rounds. The B teams of PAOK, Olympiacos and Asteras Tripolis can never go up and do go down (B teams regulation, arts. 2.2, 2.4 and 3.5)."
+gaps:
+  - topic: promotion
+    reason: "No official document found says how many go up to Super League 1 (31-dec-2026). The press gives two, without play-offs (Sport FM, July 2026). No place is coded as promoted."
+  - topic: relegation
+    reason: "No official document found says how many go down. The third division's notice has four clubs coming up (art. 15.1) and lets it change if the leagues are resized (art. 16); the press gives four going down (Sport FM, July 2026). No place is coded as relegated."
+  - topic: tiebreak
+    reason: "Art. 20 says nothing about the table while the season is played; the same order is used, with the matches between clubs waiting for both of them. A league may set another system in its notice (art. 20.9), and that of this season is not published."

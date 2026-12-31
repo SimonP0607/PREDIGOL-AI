@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.houses import (
     DayHouses,
     ExchangePrice,
@@ -55,7 +55,7 @@ SELECT b.fixture_id, array_agg(DISTINCT k.key::int ORDER BY k.key::int) AS books
 """
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_PRICE)
 def of_day(conn: Conn, after: datetime, until: datetime, *, at: datetime | None = None) -> Envelope[DayHouses]:
     """The houses and the markets of each match still to start between two instants."""
     moment = at or clock_now()

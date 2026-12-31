@@ -56,7 +56,7 @@ function nextDay(at: string, now: number): string {
   return isFar(at, now) ? formatDate(at) : `${formatDate(at)} · ${formatTime(at)}`;
 }
 
-/** A favourite's next match (beyond today's board too): when, who, where, and whose next it is. */
+/** A favourite's next match (beyond today's board too): when, who, where, and whose next it is - a league's, its own name already says it (UX-618). */
 export function NextRow({ n, now = Date.now() }: { n: NextFixture; now?: number }) {
   return (
     <Link
@@ -88,13 +88,15 @@ export function NextRow({ n, now = Date.now() }: { n: NextFixture; now?: number 
             size={12}
             className="min-w-0"
           />
-          <span
-            data-testid="today-next-of"
-            className="flex min-w-0 max-w-full items-center gap-1 truncate rounded-full border border-primary/30 bg-primary/10 px-2 py-px font-medium text-primary"
-          >
-            <Star aria-hidden className="h-3 w-3 shrink-0" />
-            {t("home.today.nextOf", { name: namesText(n.followed.names) })}
-          </span>
+          {n.followed.kind === "team" ? (
+            <span
+              data-testid="today-next-of"
+              className="flex min-w-0 max-w-full items-center gap-1 truncate rounded-full border border-primary/30 bg-primary/10 px-2 py-px font-medium text-primary"
+            >
+              <Star aria-hidden className="h-3 w-3 shrink-0" />
+              {t("home.today.nextOf", { name: namesText(n.followed.names) })}
+            </span>
+          ) : null}
         </div>
       </div>
     </Link>

@@ -201,7 +201,9 @@ function Endpoints({ usage }: { usage: ProviderUsage }) {
                 {shown.map((e) => (
                   <TRow key={`${e.endpoint}-${e.lane}`} data-testid="usage-endpoint">
                     <TD className="break-all font-mono text-xs">{e.endpoint}</TD>
-                    <TD className="text-xs text-muted-foreground">{e.lane}</TD>
+                    <TD className="text-xs text-muted-foreground">
+                      {usage.lanes.find((l) => l.lane === e.lane)?.label ?? e.lane}
+                    </TD>
                     <TD align="right" className="numeric text-sm">
                       {int(e.today)}
                     </TD>

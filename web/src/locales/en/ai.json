@@ -698,6 +698,43 @@
       "passedOn": "passed on {date}",
       "failedOn": "did not pass ({date})",
       "none": "no evidence yet"
+    },
+    "purpose": {
+      "evidence_extraction": "Read news",
+      "pick_review": "Review a selection",
+      "match_analysis": "Analyse a match",
+      "match_brief": "Summarise a match",
+      "postmortem": "Review a result",
+      "pattern_review": "Look for patterns",
+      "web_search": "Search the web",
+      "daily_report": "Report of the day",
+      "ask": "Answer a question",
+      "learning": "Draw lessons",
+      "other": "Other"
+    },
+    "callStatus": {
+      "ok": "fine",
+      "rejected": "rejected",
+      "failed": "failed",
+      "timeout": "timed out",
+      "refused": "refused to answer",
+      "over_budget": "over budget",
+      "invalid_output": "invalid answer"
+    },
+    "memoryEntity": {
+      "team": "Team",
+      "league": "League",
+      "competition": "League",
+      "player": "Player",
+      "market": "Market",
+      "fixture": "Match",
+      "match": "Match",
+      "referee": "Referee",
+      "coach": "Coach",
+      "model": "Model",
+      "pick": "Selection",
+      "source": "Source",
+      "system": "System"
     }
   },
   "v2": {
@@ -1157,7 +1194,25 @@
       "retires": "Retired in phase {n}",
       "next": "Next: {version} (phase {n})",
       "phase": "Built in phase {n}",
-      "replaces": "Replaces {what}"
+      "replaces": "Replaces {what}",
+      "purpose": {
+        "brief": "The first reading of a match that has a market: what matters, who is out, what changed and what to look into.",
+        "reviewer": "Reviews one candidate selection: approves it, marks it with caution, rejects it or abstains.",
+        "extractor": "Takes from the pages of a search who can and cannot play, with the date.",
+        "claim_extractor": "The absence reader of the new way of researching. It runs beside today's and replaces it only if you sign it.",
+        "quarantine_extractor": "Reads one page per call, with no tools, and checks that every quote is on the page. On trial: it stores nothing.",
+        "news_extractor": "Reads in the same pages what is not about who plays: statements, changes of coach, signings and contracts.",
+        "spanish_extractor": "The absence reader, writing its sentence in Spanish whatever the language of the page.",
+        "postmortem": "Tells you, in one paragraph, what happened in a finished match.",
+        "post_match_reviewer": "Tells you why a selection was won or lost.",
+        "learning_analyst": "Draws the lessons of the post-mortems every week.",
+        "match": "Gives signals and an opinion per candidate on goals and result.",
+        "stats": "Gives an opinion per candidate on corners and cards. On trial: it decides nothing.",
+        "player": "Takes a position per candidate from who plays: line-ups, absences and history. Off unless it is switched on.",
+        "council": "Gives the verdict of each selection from what the other agents said, the contradictions and the evidence.",
+        "pmr": "After the result, explains the losses the code could not classify. It runs beside today's review.",
+        "la": "Proposes at most five hypotheses a week, each with what it rests on. It only proposes."
+      }
     },
     "engines": {
       "title": "Engine of each family",
@@ -1428,6 +1483,39 @@
         "skipped": "Skipped",
         "expired": "Expired",
         "budget_skip": "No budget"
+      },
+      "runKind": {
+        "shadow": "on trial",
+        "replay": "replay",
+        "battery": "test bench"
+      }
+    },
+    "role": {
+      "CHAMPION": "in use",
+      "CHALLENGER": "challenger",
+      "RESEARCH": "in research",
+      "SHADOW": "on trial",
+      "RETIRED": "retired",
+      "REJECTED": "rejected",
+      "CANDIDATE": "candidate"
+    },
+    "slice": {
+      "match": "The match",
+      "stats": "The statistics",
+      "player": "The players",
+      "council_view": "What the second opinion reads"
+    },
+    "flag": {
+      "competition_score": {
+        "PRODUCT_ONLY": "the competition's data is for display only",
+        "INSUFFICIENT": "the competition's data is not enough",
+        "any": "the competition's data is not enough"
+      },
+      "fixture_validation": {
+        "any": "the match is quarantined"
+      },
+      "instruction_like": {
+        "any": "a text from outside looked like an order"
       }
     }
   },
@@ -1478,6 +1566,11 @@
           "version": "Code version",
           "hash": "Evidence fingerprint"
         }
+      },
+      "word": {
+        "off": "off",
+        "shadow": "on trial",
+        "on": "in use"
       }
     },
     "gate": {
@@ -1817,7 +1910,21 @@
       "NONE": "No stance"
     },
     "signal": {
-      "VERDICT": "Verdict"
+      "VERDICT": "Verdict",
+      "ABSENCES": "Absences",
+      "LINEUP": "Line-up",
+      "SCHEDULE": "Schedule and rest",
+      "STAKES": "What is at stake",
+      "FORM": "Form",
+      "H2H": "Head-to-head",
+      "TACTICS": "Tactics",
+      "VENUE": "Ground and trip",
+      "REFEREE": "Referee",
+      "MARKET_MOVE": "Odds movement",
+      "MODEL_MARKET_GAP": "Model against market",
+      "NEWS": "News",
+      "RATE": "Rate",
+      "DATA_QUALITY": "Data quality"
     },
     "settled": {
       "won": "Won",
@@ -2045,13 +2152,34 @@
     "subtitle": "The Orchestrator's recent calls, with what they cost and the rule that sent them to the high-quality model.",
     "agent": {
       "match": "Match agent",
-      "council": "Council"
+      "council": "Council",
+      "brief": "Match summary",
+      "reviewer": "Selection reviewer",
+      "extractor": "Absence reader",
+      "claim_extractor": "Absence reader, second version",
+      "quarantine_extractor": "Quarantined reader",
+      "news_extractor": "News reader",
+      "spanish_extractor": "Reader that writes in Spanish",
+      "postmortem": "Match post-mortem",
+      "post_match_reviewer": "Selection post-mortem",
+      "learning_analyst": "Lessons of the week",
+      "stats": "Statistics agent",
+      "player": "Player agent",
+      "pmr": "Post-match review by agents",
+      "la": "Lessons of the week, by agents"
     },
     "task": {
       "context": "Context",
       "evaluation": "Evaluation",
       "council": "Council",
-      "escalation": "Escalation"
+      "escalation": "Escalation",
+      "extraction": "Read pages",
+      "narrative": "Write",
+      "analyst": "Lessons of the week",
+      "loss_review": "Review a loss",
+      "review_analysis": "Review",
+      "review_final": "Final review",
+      "owner_research": "Your research"
     },
     "status": {
       "ok": "Correct",
@@ -2098,6 +2226,16 @@
       "latency": "Latency",
       "rule": "Rule",
       "ruleHint": "The router-v1 rule (E1 to E7) that sent the task to the high-quality model"
+    },
+    "effort": {
+      "low": "low effort",
+      "medium": "medium effort",
+      "high": "high effort"
+    },
+    "tier": {
+      "bulk": "everyday model",
+      "analysis": "analysis model",
+      "final": "final decision model"
     }
   },
   "shadowFile": {
@@ -2193,6 +2331,29 @@
       "title": "Calls",
       "n": "Calls",
       "cost": "Cost"
+    },
+    "risk": {
+      "LINEUP_UNCONFIRMED": "Line-up not confirmed",
+      "KEY_ABSENCE_OPEN": "Key absence unsettled",
+      "CONTRADICTORY_NEWS": "Contradictory news",
+      "RUMOUR_ONLY": "Rumours only",
+      "STALE_PRICE": "Old price",
+      "THIN_MARKET": "Few bookmakers",
+      "MODEL_UNCALIBRATED": "Uncalibrated model",
+      "WIDE_INTERVAL": "Wide interval",
+      "LOW_STAKES": "Little at stake",
+      "ROTATION": "Rotation",
+      "LATE_CHANGE": "Late change",
+      "DATA_GAP": "Missing data"
     }
+  },
+  "family": {
+    "1X2": "Result",
+    "DC": "Double chance",
+    "AH": "Handicap",
+    "OU": "Total goals",
+    "BTTS": "Both teams to score",
+    "CORNERS": "Corners",
+    "CARDS": "Cards"
   }
 }

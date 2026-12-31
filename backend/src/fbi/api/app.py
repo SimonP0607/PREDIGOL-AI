@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from fbi.api import errors, warm
+from fbi.api import cache, errors, warm
 from fbi.api.limits import BodyLimit, SlidingWindow
 from fbi.api.routers import (
     account,
@@ -29,6 +29,7 @@ from fbi.api.routers import (
     calendar_feed,
     center,
     challenge,
+    club_memory,
     competition_format,
     customer,
     events,
@@ -45,7 +46,9 @@ from fbi.api.routers import (
     idea_picks,
     intelligence,
     knowledge,
+    learning_report,
     market,
+    match_account,
     match_calendar,
     membership,
     messaging,
@@ -102,6 +105,7 @@ from fbi.auth.settings import session_settings
 from fbi.core import sentry
 from fbi.core.config import settings
 from fbi.core.logging import configure, error_summary, error_trace
+from fbi.core.turns import take_short_turns
 
 log = structlog.get_logger("api")
 
@@ -129,6 +133,7 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure(settings.runtime.log_level)
+        take_short_turns()  # a reader does not wait behind an answer of the console that is being computed (BE-163)
         keeper = warm.start()  # the heavy admin reads are computed in the background, not by the first reader (AP-A06)
         try:
             yield
@@ -227,7 +232,8 @@ def create_app() -> FastAPI:
                 status_code=429, headers={"retry-after": "10", "x-request-id": rid},
             )
         started = time.monotonic()
-        response = await call_next(request)
+        with cache.noting() as refreshing:
+            response = await call_next(request)
         elapsed_ms = int((time.monotonic() - started) * 1000)
         principal = getattr(request.state, "principal", None)
         if (request.method not in SAFE_METHODS and path.startswith("/api/v1/admin/")
@@ -241,6 +247,8 @@ def create_app() -> FastAPI:
         response.headers["x-content-type-options"] = "nosniff"
         response.headers["referrer-policy"] = "no-referrer"
         response.headers["cache-control"] = share.cache_control(request.url.path, response.status_code)
+        if refreshing:  # the answer there was, while another is made: the page asks again in a moment (UX-609)
+            response.headers[cache.REFRESHING] = "1"
         log.info("api.request", method=request.method, path=calendar_feed.redact(request.url.path), status=response.status_code,
                  ms=elapsed_ms, request_id=rid)
         return response
@@ -299,7 +307,7 @@ def create_app() -> FastAPI:
               evolution.router, ai_layer.admin_router, intelligence.router, referees.router,
               monitoring.admin_router, announcements.admin_router, admin_customers.router, admin_customers.audit_router, customer.admin_router, messaging.admin_router, events.admin_router,
               membership.admin_router, membership.coupons_router, payment_requests.admin_router, support.admin_router, admin_support.router, feedback.admin_router, push.admin_router,
-              news.admin_router, odds_explorer.admin_router, news_moderation.router, stats.admin_router, availability.admin_router, idea_picks.admin_router):
+              news.admin_router, odds_explorer.admin_router, news_moderation.router, stats.admin_router, availability.admin_router, idea_picks.admin_router, match_account.admin_router, club_memory.admin_router, learning_report.admin_router):
         app.include_router(r, prefix="/api/v1/admin", dependencies=admin_tier)
     # The original unversioned health endpoint stays where monitors expect it.
     app.add_api_route("/health", system.get_health, methods=["GET"], include_in_schema=False)

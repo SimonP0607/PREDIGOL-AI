@@ -5,6 +5,7 @@ never from evaluation picks. The transaction is rolled back."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -86,7 +87,10 @@ def test_the_matches_around_today_with_the_forecast_labelled_a_line_of_the_readi
     assert {upcoming, finished, elsewhere} <= set(matches)
     up = matches[upcoming]
     assert up["suggested"] is True, "the Premier League is one of the suggested leagues"
-    assert up["forecast"] == {"outcome": "home", "probability": "0.500000", "calibrated": True}
+    said = up["forecast"]
+    assert (said["outcome"], said["probability"], said["calibrated"]) == ("home", "0.500000", True)
+    # the three outcomes of the same forecast, as the match's own page has them (UX-618)
+    assert said["home"] == said["probability"] and sum(Decimal(said[side]) for side in ("home", "draw", "away")) == 1
     assert up["has_reading"] is True
     assert up["headline"]["code"] == "stakes_pressure" and up["headline"]["params"]["pressure"] == "title"
     assert up["headline"]["params"]["team"] == "Liverpool" and up["headline"]["ref"] == "packet:stakes.away"

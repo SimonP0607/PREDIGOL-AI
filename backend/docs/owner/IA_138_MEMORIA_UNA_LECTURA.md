@@ -21,8 +21,8 @@ Lo que podría dejar de escribirse queda como **borrador de propuesta** en el re
 | Propuesta | Evidencia | Estado |
 | --- | --- | --- |
 | Dejar de escribir las **tarjetas de análisis** (`fbi.ai.analysis`, `match-analysis-v1`) | 79.336 filas en 14 días para 1.382 partidos (57 por partido); ≈ 215 k filas; repiten las del brief; **un lector aún las lee** (`picks.user_status`) | paridad pendiente |
-| Dejar de llamar a **patrones con modelo** (`patterns-v1`) | US$ 0,81 del 1 al 15-nov; ninguna hipótesis llegó a regla | paridad pendiente |
-| Dejar las **notas diarias de aprendizaje** (`learning-v1.2`) | US$ 0,18 del 1 al 15-nov; la evaluación posterior única y el tablero cubren la pregunta | paridad pendiente |
+| Dejar de llamar a **patrones con modelo** (`patterns-v1`) | US$ 0,81 del 1 al 15-nov; ninguna hipótesis llegó a regla | retirado el 31-dic-2026 con su sí al eje 8 (IA-666 e IA-670) |
+| Dejar las **notas diarias de aprendizaje** (`learning-v1.2`) | US$ 0,18 del 1 al 15-nov; la evaluación posterior única y el tablero cubren la pregunta | sin modelo desde el 31-dic-2026 (IA-666); las notas de reglas siguen |
 
 Una retirada **no se puede firmar** hasta que se compare lo que leen sus lectores antes y después (`parity = igual`). Las tablas se conservan siempre; la fecha de cierre de un almacén solo se anota cuando usted firma su retirada.
 

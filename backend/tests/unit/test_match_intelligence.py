@@ -20,15 +20,21 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from fastapi.testclient import TestClient
 
 from fbi.api.contracts.intelligence.base import Missing, Probability
-from fbi.api.contracts.intelligence.match import MatchIntelligence, MatchIntelligencePrivate
+from fbi.api.contracts.intelligence.match import (
+    ChronicleKey,
+    MatchIntelligence,
+    MatchIntelligencePrivate,
+    ReaderChronicle,
+)
 from fbi.api.contracts.intelligence.projection import leaks, to_public
 from fbi.api.contracts.reading import (
+    NarrativeKey,
     NarrativeSection,
     NarrativeSentence,
     NarrativeSource,
@@ -127,13 +133,31 @@ NEWS = [
              "diario-ejemplo.invalid", kind="doubtful", published=AT - timedelta(hours=5)),
 ]
 
+def _told(lines: dict[str, tuple[str, str]]) -> list[NarrativeSection]:
+    return [NarrativeSection(key=key, sentences=[NarrativeSentence(text=text, refs=[ref])]) for key, (text, ref) in lines.items()]  # type: ignore[arg-type]
+
+
 NARRATIVE = ReadingNarrative(
     version="user-narrative-v3", written_at=AT - timedelta(hours=1), data_at=AT - timedelta(hours=1, minutes=10),
-    es=[NarrativeSection(key="summary", sentences=[NarrativeSentence(
-        text="El líder del grupo recibe al tercero con la final en juego.", refs=["P:stakes.home"])])],
-    en=[NarrativeSection(key="summary", sentences=[NarrativeSentence(
-        text="The group leader hosts the third side with the final at stake.", refs=["P:stakes.home"])])],
+    es=_told({
+        "summary": ("El líder del grupo recibe al tercero con la final en juego.", "P:stakes.home"),
+        "home": ("Club Ejemplo Norte ganó cuatro de sus cinco últimos partidos.", "P:form.home"),
+        "away": ("Club Ejemplo Sur llega con dos derrotas seguidas fuera de casa.", "P:form.away"),
+        "h2h": ("En los tres últimos cruces ganó dos veces el local.", "P:h2h"),
+        "markets": ("En 7 de los 10 últimos partidos de Club Ejemplo Norte hubo más de 2,5 goles.", "P:markets.home"),
+        "outlook": ("PrediGol espera que gane Club Ejemplo Norte: pasa casi 6 de cada 10 veces. No es una certeza.", "P:forecast.1X2"),
+        "risks": ("La alineación oficial todavía no ha salido.", "P:lineups")}),
+    en=_told({
+        "summary": ("The group leader hosts the third side with the final at stake.", "P:stakes.home"),
+        "home": ("Club Ejemplo Norte won four of their last five matches.", "P:form.home"),
+        "away": ("Club Ejemplo Sur arrive after two away defeats in a row.", "P:form.away"),
+        "h2h": ("The hosts won two of the last three meetings.", "P:h2h"),
+        "markets": ("7 of Club Ejemplo Norte's last 10 matches had more than 2.5 goals.", "P:markets.home"),
+        "outlook": ("PrediGol expects Club Ejemplo Norte to win: it happens almost 6 times in 10. It is no certainty.", "P:forecast.1X2"),
+        "risks": ("The official line-up is not out yet.", "P:lineups")}),
     sources=[NarrativeSource(name="club-ejemplo-norte.invalid")])
+"""The chronicle a reader reads today, with every section it can have (``fbi.api.contracts.reading.NarrativeKey``; a test below holds it to the list): until IA-664
+the example told the lead alone, and the contract went eight days answering 500 for every match whose chronicle had the two newest sections."""
 
 BRIEF = {"created_at": AT - timedelta(hours=1), "pass": "day", "version": "brief-v4", "engine": "llm",
          "model": "modelo-ejemplo", "status": "ok", "escalate": False, "reasons": ["lineup_pending"],
@@ -203,6 +227,21 @@ def test_each_example_is_what_the_builder_makes_of_its_case(case: str) -> None:
     for name, model in (("private", private), ("public", public)):
         stored = json.loads((EXAMPLES / f"{case}.{name}.json").read_text(encoding="utf-8"))
         assert dumped(model) == stored, f"{case}.{name}.json is stale: rewrite it with write_examples()"
+
+
+def test_the_chronicle_of_the_contract_has_every_section_the_readers_chronicle_can_have() -> None:
+    """IA-664: from 23 to 31 Dec 2026 the private routes answered 500 for every match, because the chronicle had gained ``markets`` and ``outlook`` and this
+    contract kept a list of its own. The list is the reading's now, and the example tells every section of it: a section the chronicle gains fails here until the
+    example carries it - and with it, the contract."""
+    assert get_args(ChronicleKey) == get_args(NarrativeKey)
+    assert [s.key for s in NARRATIVE.es] == [s.key for s in NARRATIVE.en] == list(get_args(NarrativeKey))
+    told = mi.chronicle_of(NARRATIVE)
+    assert isinstance(told, ReaderChronicle)
+    assert [s.key for s in told.es] == [s.key for s in told.en] == list(get_args(NarrativeKey))
+    assert told.es[4].sentences == ["En 7 de los 10 últimos partidos de Club Ejemplo Norte hubo más de 2,5 goles."]
+    private = mi.assemble(inputs("antes_del_partido"))
+    assert isinstance(private.reader_chronicle, ReaderChronicle) and len(private.reader_chronicle.es) == 7
+    assert isinstance(private.chronicle_preview, ReaderChronicle) and private.chronicle_preview.es[5].key == "outlook"
 
 
 @pytest.mark.parametrize("case", CASES)

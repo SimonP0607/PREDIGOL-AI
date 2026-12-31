@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.product import TeamBadge
 from fbi.api.contracts.streaks import (
     MatchStreaks,
@@ -272,7 +272,7 @@ def detail(conn: Conn, team_id: int, key: rules.Key) -> Envelope[StreakDetail]:
         scored_first=m.scored_first, conceded_first=m.conceded_first, corners=m.corners, happened=kind.happened(m)) for m in shown]))
 
 
-@shared(KEPT_SECONDS)
+@shared(KEPT_SECONDS, stale=STALE_DAY)
 def of_match(conn: Conn, fixture_id: int) -> Envelope[MatchStreaks]:
     """What the two teams of a match arrive with (or arrived with: for one already played, up to the match before it)."""
     with conn.cursor(row_factory=dict_row) as cur:

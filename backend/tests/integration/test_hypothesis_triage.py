@@ -1,24 +1,26 @@
-"""RP-8.2 on a real database: the proposal reads only what is waiting; applying needs the owner, his fingerprint and every hypothesis still waiting; it approves,
-archives with the rule and the merge, notes the ones kept (so they stop counting as waiting), and a plan that no longer matches is refused whole."""
+"""IA-670 on a real database: the rule reads what waits and what is being tested, puts away what it says with its reason and whose rule it was, leaves the owner's alone, writes
+what does not change once and not every night, and what is put away comes back when the owner asks."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import psycopg
 import pytest
 
-from fbi.research import evolution
+from fbi.research import cycle_state, evolution
 from fbi.research import triage as tr
 
 pytestmark = pytest.mark.integration
 
-NOW = datetime(2026, 12, 1, 12, tzinfo=UTC)
+NOW = datetime(2026, 12, 31, 13, tzinfo=UTC)
 
 
-def propose(db: psycopg.Connection[Any], title: str, n: int | None = None, key: str | None = None) -> int:
-    hid = evolution.propose(db, title=title, hypothesis="h", rationale="r", evidence={} if n is None else {"n_matches": n}, proposed_by="owner", at=NOW, key=key)
+def propose(db: psycopg.Connection[Any], title: str, n: int | None = None, *, key: str | None = None, by: str = "system", refs: list[int] | None = None,
+            finder: str | None = None, at: datetime = NOW) -> int:
+    evidence = {k: v for k, v in (("n_matches", n), ("memory_refs", refs), ("pattern_version", finder)) if v is not None}
+    hid = evolution.propose(db, title=title, hypothesis="h", rationale="r", evidence=evidence, proposed_by=by, at=at, key=key or f"test:{title}")
     assert hid is not None
     return hid
 
@@ -29,68 +31,71 @@ def owner(db: psycopg.Connection[Any]) -> int:
     return int(row[0])
 
 
-def waiting(db: psycopg.Connection[Any]) -> list[tr.Item]:
-    return [i for i in tr.read(db) if i.title.startswith("T·")]
+def line(db: psycopg.Connection[Any], hid: int) -> tuple[Any, ...]:
+    row = db.execute("SELECT status, decided_at, decided_by, decision_note, stage_history FROM analytics.research_hypotheses WHERE id = %s", (hid,)).fetchone()
+    assert row is not None
+    return tuple(row)
 
 
-def test_the_proposal_reads_only_what_is_waiting_with_its_matches(db: psycopg.Connection[Any]) -> None:
-    a = propose(db, "T· Sobreestimación de empate en 1X2", 900)
-    b = propose(db, "T· Calibrar empate frente al cierre", 100)
-    done = propose(db, "T· Empate ya decidido")
+def test_the_rule_reads_what_waits_and_what_is_being_tested(db: psycopg.Connection[Any]) -> None:
+    a = propose(db, "Sobreestimación de empate en 1X2", 18, refs=[5, 6, 7], finder="patterns-v1", by="ai")
+    b = propose(db, "Calibrar empate frente al cierre")
+    done = propose(db, "Empate ya decidido", 100)
     db.execute("UPDATE analytics.research_hypotheses SET status = 'REJECTED', decided_at = now() WHERE id = %s", (done,))
-    items = {i.id: i for i in waiting(db)}
-    assert set(items) == {a, b} and items[a].n_matches == 900 and items[b].n_matches == 100
+    db.execute("UPDATE analytics.research_hypotheses SET status = 'ACCEPTED', decided_at = now() WHERE id = %s", (b,))
+    items = {i.id: i for i in tr.read(db)}
+    assert set(items) == {a, b}
+    assert (items[a].n_matches, items[a].seen, items[a].finder, items[a].of_before, items[a].since) == (18, frozenset({5, 6, 7}), "patterns-v1", True, NOW)
+    assert (items[b].status, items[b].n_matches, items[b].noted, items[b].reopened) == ("ACCEPTED", None, None, False)
 
 
-def test_applying_approves_archives_with_its_reason_and_notes_the_ones_kept(db: psycopg.Connection[Any]) -> None:
-    uid = owner(db)
-    rep = propose(db, "T· Sobreestimación de empate en 1X2", 900)
-    dup = propose(db, "T· Calibrar empate frente al cierre", 100)
-    weather = propose(db, "T· El clima como feature de goles")
-    odd = propose(db, "T· Algo que ninguna regla lee")
+def test_a_night_puts_away_what_the_rule_says_with_its_reason_and_whose_rule_it_was(db: psycopg.Connection[Any]) -> None:
+    rep = propose(db, "Sobreestimación de empate en 1X2", 900)
+    dup = propose(db, "Calibrar empate frente al cierre", 100)
+    few = propose(db, "El modelo es peor que el mercado en Serie A", 47, finder="patterns-v1")
+    tested = propose(db, "Las ausencias no reportadas como feature", 900, key="ai:485bcb5f89c0c1013829f3b2")
+    his = propose(db, "El clima como feature de goles", by="owner")
     before = tr.untriaged(db)
-    decisions = [d for d in tr.propose(waiting(db)) if d.id in (rep, dup, weather, odd)]
-    assert {d.id: d.destination for d in decisions} == {rep: "experiment", dup: "archive", weather: "archive", odd: "keep"}
-    done = tr.apply(db, decisions, claimed_fingerprint=tr.plan_fingerprint(decisions), user_id=uid, at=NOW, confirmed_by_owner=True)
-    assert done == {"experiment": 1, "keep": 1, "archive": 2}
-    rows = {r[0]: r[1:] for r in db.execute("SELECT id, status, decided_by, decision_note, stage_history FROM analytics.research_hypotheses WHERE id = ANY(%s)",
-                                            ([rep, dup, weather, odd],)).fetchall()}
-    assert rows[rep][0] == "ACCEPTED" and rows[rep][1] == uid
-    assert rows[dup][0] == "ARCHIVED" and f"#{rep}" in rows[dup][2]
-    assert rows[dup][3][-1]["triage"]["merged_into"] == rep and rows[dup][3][-1]["triage"]["rule"] == "duplicada"
-    assert rows[weather][0] == "ARCHIVED" and rows[weather][3][-1]["triage"]["rule"] == "no_comprobable"
-    assert rows[odd][0] == "PROPOSED" and rows[odd][3][-1]["triage"]["destination"] == "keep"
-    assert before == 4 and tr.untriaged(db) == 0, "the three decided ones leave the count and the one kept carries its triage"
+    done = tr.run(db, at=NOW)
+    assert done == {"experiment": 1, "keep": 2, "archive": 2, "by_rule": {"duplicada": 1, "sin_muestra": 1}}
+    status, at, who, note, history = line(db, dup)
+    assert (status, at, who) == ("ARCHIVED", NOW, None) and note.startswith("Por la regla que usted aprobó el 31/12/2026: ") and str(rep) in note
+    assert history[-1]["by"] == "rule" and history[-1]["triage"] == {"version": "triage-v2", "destination": "archive", "group": "p_model_draw",
+                                                                     "direction": "encoger_hacia_el_mercado", "rule": "duplicada", "merged_into": rep, "sample": 100}
+    assert line(db, few)[0] == "ARCHIVED" and line(db, tested)[0] == "ACCEPTED" and "EXP-E10" in line(db, tested)[3]
+    for hid in (rep, his):
+        assert line(db, hid)[:3] == ("PROPOSED", None, None) and line(db, hid)[4][-1]["triage"]["destination"] == "keep"
+    assert before == 5 and tr.untriaged(db) == 0
 
 
-def test_a_plan_without_the_owner_or_with_another_fingerprint_writes_nothing(db: psycopg.Connection[Any]) -> None:
+def test_what_does_not_change_is_written_once_and_not_every_night(db: psycopg.Connection[Any]) -> None:
+    rep = propose(db, "Sobreestimación de empate en 1X2", 900)
+    for night in range(3):
+        assert tr.run(db, at=NOW + timedelta(days=night))["keep"] == 1
+    assert len(line(db, rep)[4]) == 1
+    assert tr.run(db, at=NOW + timedelta(days=32))["by_rule"] == {"sin_prueba": 1} and line(db, rep)[0] == "ARCHIVED"
+
+
+def test_one_the_owner_decides_on_a_moment_before_is_left_as_he_left_it(db: psycopg.Connection[Any]) -> None:
     uid = owner(db)
-    a = propose(db, "T· Sobreestimación de empate en 1X2", 10)
-    decisions = [d for d in tr.propose(waiting(db)) if d.id == a]
-    with pytest.raises(tr.PlanRefusedError, match="dueño"):
-        tr.apply(db, decisions, claimed_fingerprint=tr.plan_fingerprint(decisions), user_id=uid, at=NOW, confirmed_by_owner=False)
-    with pytest.raises(tr.PlanRefusedError, match="huella"):
-        tr.apply(db, decisions, claimed_fingerprint="0" * 64, user_id=uid, at=NOW, confirmed_by_owner=True)
-    assert db.execute("SELECT status FROM analytics.research_hypotheses WHERE id = %s", (a,)).fetchone() == ("PROPOSED",)
+    a = propose(db, "El modelo es peor que el mercado en Serie A", 47)
+    items = tr.read(db)
+    decisions = tr.propose(items, at=NOW)
+    evolution.decide(db, a, decision="investigate", user_id=uid, note="la miro yo", at=NOW)
+    assert tr.apply(db, items, decisions, at=NOW)["archive"] == 0
+    assert line(db, a)[0] == "INVESTIGATING" and line(db, a)[3] == "la miro yo"
 
 
-def test_a_plan_whose_hypothesis_is_no_longer_waiting_is_refused_whole(db: psycopg.Connection[Any]) -> None:
+def test_what_is_put_away_comes_back_when_the_owner_asks_and_the_rule_leaves_it(db: psycopg.Connection[Any]) -> None:
     uid = owner(db)
-    a = propose(db, "T· Sobreestimación de empate en 1X2", 10)
-    b = propose(db, "T· Cuotas altas: encoger p_model hacia el mercado", 20)
-    decisions = [d for d in tr.propose(waiting(db)) if d.id in (a, b)]
-    db.execute("UPDATE analytics.research_hypotheses SET status = 'REJECTED', decided_at = now() WHERE id = %s", (b,))
-    with pytest.raises(tr.PlanRefusedError, match="ya no está en espera"):
-        tr.apply(db, decisions, claimed_fingerprint=tr.plan_fingerprint(decisions), user_id=uid, at=NOW, confirmed_by_owner=True)
-    assert db.execute("SELECT status FROM analytics.research_hypotheses WHERE id = %s", (a,)).fetchone() == ("PROPOSED",), "all or nothing"
-
-
-def test_an_archived_hypothesis_keeps_its_line_and_can_be_reopened_by_the_graph(db: psycopg.Connection[Any]) -> None:
-    from fbi.research import cycle_state
-
-    uid = owner(db)
-    a = propose(db, "T· El clima como feature de goles")
-    decisions = [d for d in tr.propose(waiting(db)) if d.id == a]
-    tr.apply(db, decisions, claimed_fingerprint=tr.plan_fingerprint(decisions), user_id=uid, at=NOW, confirmed_by_owner=True)
-    assert db.execute("SELECT title, evidence FROM analytics.research_hypotheses WHERE id = %s", (a,)).fetchone() is not None
-    assert cycle_state.check("ARCHIVED", "PROPOSED", by="owner").target == "PROPOSED"
+    a = propose(db, "El modelo es peor que el mercado en Serie A", 47)
+    tr.run(db, at=NOW)
+    assert line(db, a)[0] == "ARCHIVED"
+    tr.reopen(db, a, user_id=uid, note="quiero verla con más partidos", at=NOW + timedelta(days=1))
+    status, at, who, note, history = line(db, a)
+    assert (status, at, who, note) == ("PROPOSED", None, None, None) and history[-1]["by"] == uid and history[-1]["from"] == "ARCHIVED"
+    for night in (1, 90):
+        assert tr.run(db, at=NOW + timedelta(days=night))["archive"] == 0
+    assert line(db, a)[0] == "PROPOSED"
+    with pytest.raises(cycle_state.TransitionRefusedError, match="archivo"):
+        tr.reopen(db, a, user_id=uid, note="otra vez", at=NOW)

@@ -746,6 +746,9 @@ competitions:
     rounds:
       first_national_round/Round of 128: {es: la primera ronda nacional, en: the first national round, title: true}
       liga_leumit_round/Round of 64: {es: la segunda ronda nacional, en: the second national round, title: true}
+  544:  # FA Cup of Hong Kong: the provider's «Round of 16» has the three ties of its first round
+    rounds:
+      first_round/Round of 16: {es: la primera ronda, en: the first round, title: true}
   716:  # Senior Shield: the provider's «Round of 16» has three ties
     rounds:
       first_round/Round of 16: {es: la primera ronda, en: the first round, title: true}

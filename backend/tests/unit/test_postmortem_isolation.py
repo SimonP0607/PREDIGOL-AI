@@ -65,7 +65,6 @@ NAMES_IT: dict[str, str] = {
     "ai/memory.py": "the writer of the AI's memory events (ai.memory_events), the log the patterns count",
     "ai/learning.py": "the learning cycle: reads the day's post-mortems and writes the notes (ai.learning_notes); the frozen tables are named "
                       "for the history before plan F8",
-    "ai/patterns.py": "the patterns over the memory events and the post-mortems of the matches: hypotheses for the owner, never a rule",
     "memoryread/__init__.py": "the one read layer of the memories (IA-138, AD-K06): every statement that reads a memory, moved byte for byte from "
                               "the module that runs it; strings only, it reads and writes nothing itself",
     "proposals/drafts.py": "the retirements of AD-K06 as proposals for the owner (IA-138/IA-139): names the notes and the memory events it "
@@ -134,13 +133,15 @@ IMPORTS: dict[str, dict[str, str]] = {
                                          "the causes and the queries of the events, the statistics and the referee's average - not by copies of them",
         "observability/trace.py": "the trace asks the post-mortem's own rules (universe, SETTLE_DELAY, LOOKBACK) whether a selection's post-mortem is due, "
                                   "instead of copying them; it reads, it never calls study",
+        "api/services/postmatch.py": "the Postpartido of a pick born from the reading of its match (IA-662): the post-mortem judges the selections of the method of "
+                                     "before and never these, so the facts of the match behind one - a man sent off, a penalty, an early goal - are found by the "
+                                     "post-mortem's own rule and reads (match_causes) and not by a copy of them; a finished match, read only, and no judgement",
     },
     "fbi.intel.match_review": {
         "intel/cycle.py": "the nightly: the post-mortems step reviews the matches after the selections",
         "intel/postmortem.py": "the analysis of a match is the base of the post-mortem of its selections",
         "ai/cycle.py": "the learning cycle: the same functions",
         "ai/learning.py": "the notes name the version of the match review they read",
-        "ai/patterns.py": "the patterns name the version of the match review they count",
         "ai/postmortem.py": "pm-v1.1, frozen: it still writes its events with the match review's analysis",
         "scripts/postmortems.py": "the owner's command: build, status and coverage of the post-mortem by match",
     },
@@ -185,9 +186,6 @@ IMPORTS: dict[str, dict[str, str]] = {
     },
     "fbi.ai.learning": {
         "ai/cycle.py": "the learning cycle: the notes of the day",
-    },
-    "fbi.ai.patterns": {
-        "ai/cycle.py": "the learning cycle: the patterns that become hypotheses",
     },
     "fbi.ai.daily_review": {
         "apps/worker/scheduler.py": "the clock: the close of the day at 23:59 Bogotá and the revisions that follow",
@@ -234,7 +232,6 @@ WRITERS: dict[str, set[str]] = {
     "intel/report.py": {"intel.daily_reports"},
     "familydecisions/postmortem.py": {"intel.family_postmortems"},
     "familydecisions/memory.py": {"intel.family_memory"},
-    "ai/patterns.py": set(),
     "intel/pm_facts.py": set(),
     "intel/pm_questions.py": set(),
 }
@@ -249,7 +246,7 @@ CYCLES: dict[str, dict[str, set[str]]] = {
     "ai/cycle.py": {
         "_postmortems": {"fbi.ai.pm_narratives", "fbi.intel.match_review", "fbi.intel.postmortem"},
         "_legacy_postmortems": {"fbi.ai.pick_postmortem", "fbi.ai.postmortem"},
-        "run_learning_cycle": {"fbi.ai.learning", "fbi.ai.patterns"},
+        "run_learning_cycle": {"fbi.ai.learning"},
     },
     "intel/cycle.py": {
         "versions": {"fbi.intel.memory", "fbi.intel.postmortem", "fbi.intel.report"},

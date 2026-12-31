@@ -1,6 +1,6 @@
 # IA-620 · Los reglamentos de la segunda tanda
 
-**Estado (30-dic-2026): 23 activos y 1 en espera (IA-644). Sin interruptor ni migración.**
+**Estado (31-dic-2026): los 24 activos (IA-644 e IA-677). Sin interruptor ni migración.**
 
 Las 28 competiciones de la segunda tanda entran con sus partidos el 28-dic por la noche. Sus reglamentos se leyeron antes, para que solo falte compararlos.
 
@@ -10,10 +10,10 @@ Con sus partidos ya cargados, cada reglamento se comparó con el calendario y la
 
 | Qué | Cómo salió |
 |---|---|
-| Rondas | Las de los 23 activos quedan cubiertas, todas. En 12 el proveedor las llama de otra manera (la fase de liga de la Copa de Grecia es «Greek Cup - 1»; la primera ronda nacional de Israel, «Round of 128»), y el reglamento ya conoce esos nombres |
+| Rondas | Las de los 24 quedan cubiertas, todas. En 12 el proveedor las llama de otra manera (la fase de liga de la Copa de Grecia es «Greek Cup - 1»; la primera ronda nacional de Israel, «Round of 128»), y el reglamento ya conoce esos nombres |
 | Tablas | Tres las tienen: Premier League 2 (31 clubes), Professional Development League (17) y Premier League 2 de Singapur (8). Puntos, goles y orden, iguales |
-| Copa de Hong Kong, Copa del Emir de Kuwait y supercopa de Catar y Emiratos | Su edición de 2027 no está todavía: se compararon con las dos anteriores |
-| Campeonato Mineiro 2027 | En espera: el proveedor no tiene esa temporada y la de 2026 se jugó de otra forma |
+| Copa de Hong Kong, Copa del Emir de Kuwait y supercopa de Catar y Emiratos | Su edición de 2027 llegó el 31 de diciembre y coincide: tres partidos de primera ronda en Hong Kong, siete octavos en Kuwait y las cuatro finales de la supercopa |
+| Campeonato Mineiro 2027 | Activo desde el 31 de diciembre: los 36 partidos, las seis fechas y los dos grupos de seis son los del reglamento. Empieza el 3 de enero; su tabla se compara desde la primera fecha |
 
 Desde hoy, en esas competiciones la página dice a cuántos partidos es cada eliminatoria, qué pasa si empatan y qué gana el campeón con lo que dice su reglamento.
 
@@ -38,5 +38,4 @@ Las fichas de doce competiciones dicen lo que dice su reglamento, y no lo que de
 
 ## Qué falta
 
-- El Mineiro, cuando el proveedor tenga la temporada de 2027 (empieza el 3-ene).
 - Los cuatro sin documento, y el orden de los empatados en las cuatro juveniles inglesas: sus páginas no lo dicen. Fecha en `review_calendar.yaml`: antes del 12-ene.

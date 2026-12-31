@@ -8,6 +8,7 @@ from typing import Any
 
 import psycopg
 
+from fbi.api import audit_words
 from fbi.api.cache import shared
 from fbi.api.contracts.common import RunSummary
 from fbi.api.contracts.ops import (
@@ -156,7 +157,8 @@ def _snapshot(conn: Conn) -> QualitySnapshot:
 
 def quality(conn: Conn) -> Envelope[QualityReport]:
     snap = _snapshot(conn)
-    return ok(QualityReport(snapshot=snap.as_dict(), explanations=_explain(snap)), data_as_of=snap.computed_at)
+    return ok(QualityReport(snapshot=snap.as_dict(), notes_es=audit_words.each_in_spanish(snap.notes), explanations=_explain(snap)),
+              data_as_of=snap.computed_at)
 
 
 def coverage(conn: Conn) -> Envelope[list[CoverageRow]]:

@@ -268,8 +268,8 @@ describe("what to look at", () => {
       "Violaciones de la auditoría de fugas: 2",
       "Agentes cuyo código no es el registrado: 1",
       "Hallazgos del registro frente al código: 1",
-      "Slices que no caben en su tope en algún estado: 1",
-      "El último ciclo del job de estados terminó a medias",
+      "Partes que no caben en su tope en algún estado: 1",
+      "La última vuelta de la tarea de estados terminó a medias",
       "La tarea de estados está apagada",
     ].map((line) => html.indexOf(line));
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -298,12 +298,12 @@ describe("the registry", () => {
   test("every agent is named with what it is for and its state", () => {
     const h = html();
     for (const word of [
-      "brief",
-      "reviewer",
-      "match",
-      "player",
-      "Reviews a pick",
-      "Assesses a match",
+      "Resumen del partido",
+      "Revisor de selecciones",
+      "Agente de partido",
+      "Agente de jugadores",
+      "La primera lectura de un partido con mercado",
+      "Da señales y una opinión por candidato",
     ]) {
       expect(h).toContain(word);
     }
@@ -325,7 +325,7 @@ describe("the registry", () => {
   });
 
   test("the task of an agent is one line: its name, its prompt, what it runs on and its effort", () => {
-    expect(html()).toContain("review_analysis · review-v2 · analysis · low");
+    expect(html()).toContain("Revisión · review-v2 · modelo de análisis · esfuerzo bajo");
   });
 
   test("the plan of each agent: the baseline, when it retires and what follows, the phase that builds it, what it replaces, the gate that wakes it", () => {
@@ -445,8 +445,8 @@ describe("the engine of each family and the decisions", () => {
     });
     const h = render(o);
     expect(h).not.toContain("Ningún agente ha sido promovido");
-    expect(h).toContain("CHAMPION → RETIRED");
-    expect(h).toContain("— → CHAMPION");
+    expect(h).toContain("en uso → retirado");
+    expect(h).toContain("— → en uso");
     expect(h).toContain("Sistema (reversión)");
     expect(h).toContain("Propietario");
     expect(h).toContain("ma-gate-v1");
@@ -460,7 +460,7 @@ describe("the states of the matches", () => {
   test("the figures of the window: states, matches, what blocks, how long it took, how the job fared", () => {
     const html = h();
     expect(html).toContain("Estados de partido");
-    expect(html).toContain("Lo que escribió el job de estados en los últimos 7 días");
+    expect(html).toContain("Lo que escribió la tarea de estados en los últimos 7 días");
     expect(html).toContain("Estados escritos 40");
     expect(html).toContain("Partidos 20");
     expect(html).toContain("Con algo que bloquea a un agente 3");
@@ -470,14 +470,14 @@ describe("the states of the matches", () => {
 
   test("the job is on or off as the owner set it, with the mode of the layer", () => {
     expect(h()).toContain("Encendido");
-    expect(h()).toContain("Modo de la IA: shadow");
+    expect(h()).toContain("Modo de la IA: en prueba");
     const off = render(overview({ settings: { mode: "shadow", package: false } }));
     expect(off).toContain("Apagado");
   });
 
   test("the last run of the job: when, how it ended and what it counted", () => {
     const html = h();
-    expect(html).toContain("Último ciclo del job");
+    expect(html).toContain("Última vuelta de la tarea");
     expect(html).toContain("parcial");
     expect(html).toContain("Pases por armar 5");
     expect(html).toContain("Armados 3");
@@ -485,7 +485,7 @@ describe("the states of the matches", () => {
   });
 
   test("a job that has not run says so", () => {
-    expect(render(quiet())).toContain("El job todavía no ha corrido en esta ventana.");
+    expect(render(quiet())).toContain("La tarea todavía no ha corrido en estos días.");
   });
 
   test("the states by pass come in the order of the day, whatever order the server sent", () => {
@@ -522,7 +522,7 @@ describe("the states of the matches", () => {
       build_ms: { p50: null, p95: null, max: null },
     };
     const html = render(o);
-    expect(html).toContain("Todavía no hay estados en la ventana");
+    expect(html).toContain("Todavía no hay estados en estos días");
     expect(html).toContain("Sin estados en la ventana.");
     expect(html).not.toContain("Estados por pase");
   });
@@ -623,7 +623,7 @@ describe("the audit", () => {
     expect(html).toContain("Sin auditar");
     expect(html).toContain("Limpia");
     expect(html).toContain("Con violaciones");
-    expect(html).toContain("Cada slice sabía solo lo de su momento");
+    expect(html).toContain("Cada parte sabía solo lo de su momento");
   });
 
   test("the days with violations show what was found", () => {
@@ -843,7 +843,7 @@ describe("the state of a match for the agents", () => {
       tasks: [],
       runs: [],
     });
-    expect(html).toContain("Este partido todavía no tiene estado vivo");
+    expect(html).toContain("Este partido todavía no tiene estado:");
     expect(html).not.toContain("Estado vivo");
     expect(html).not.toContain("Estados por los que pasó el partido");
   });
@@ -860,8 +860,8 @@ describe("the state of a match for the agents", () => {
 
   test("what blocks the agents and what was marked are named, and a state without them says none", () => {
     const html = renderState(file());
-    expect(html).toContain("competition_score:PRODUCT_ONLY");
-    expect(html).toContain("instruction_like:odds");
+    expect(html).toContain("los datos de la competición son solo para mostrar");
+    expect(html).toContain("un texto de fuera parecía una orden");
     const clean = renderState(file({ current: state(2, "pre"), history: [state(2, "pre")] }));
     expect(clean).toContain("ninguno");
   });
@@ -884,8 +884,8 @@ describe("the state of a match for the agents", () => {
     const history =
       html.split("Estados por los que pasó el partido")[1]?.split("Tareas de los agentes")[0] ?? "";
     expect(history.split(" vivo ").length - 1).toBe(1);
-    expect(html).toContain("stats no cabe");
-    expect(html).toContain("competition_score:PRODUCT_ONLY");
+    expect(html).toContain("Demasiado largo: Las estadísticas");
+    expect(html).toContain("los datos de la competición son solo para mostrar");
     expect(html).toContain(localInt(1100));
   });
 
@@ -894,7 +894,7 @@ describe("the state of a match for the agents", () => {
     const html = renderState(
       file({ history: [replay, state(2, "pre")], current: state(2, "pre") }),
     );
-    expect(html).toContain("replay");
+    expect(html).toContain("repetición");
   });
 
   test("with no task and no attempt the page says the Orchestrator arrives in phase 3", () => {

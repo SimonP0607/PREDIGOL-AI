@@ -20,6 +20,33 @@
       }
     },
     {
+      "id": "2026-12-31-el-analisis-en-una-mirada",
+      "key": "glance",
+      "kind": "improvement",
+      "title": {
+        "es": "El análisis de un partido, en una mirada",
+        "en": "The analysis of a match, at a glance"
+      }
+    },
+    {
+      "id": "2026-12-31-inicio-empieza-por-un-partido",
+      "key": "dayMatch",
+      "kind": "improvement",
+      "title": {
+        "es": "Inicio empieza por un partido",
+        "en": "Home starts with a match"
+      }
+    },
+    {
+      "id": "2026-12-31-lo-mas-probable-de-cada-partido",
+      "key": "forecasts",
+      "kind": "new",
+      "title": {
+        "es": "En Picks, lo más probable de cada partido",
+        "en": "In Picks, the likeliest result of each match"
+      }
+    },
+    {
       "id": "2026-12-30-pregunta-con-tus-palabras",
       "key": "ask",
       "kind": "improvement",

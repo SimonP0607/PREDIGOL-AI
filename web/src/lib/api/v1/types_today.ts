@@ -14,6 +14,10 @@ export interface TodayForecast {
   probability: Dec;
   /** False: the model's own number, labelled «sin calibrar». */
   calibrated: boolean;
+  /** The three outcomes of the same forecast, shares of one. Absent from an API older than UX-618. */
+  home?: Dec;
+  draw?: Dec;
+  away?: Dec;
 }
 
 /** Why a match is the reader's (plan section 38: «siempre explicable»). */

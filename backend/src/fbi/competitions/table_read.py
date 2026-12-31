@@ -16,7 +16,7 @@ from fbi.competitions import season_tables as st
 
 MATCHES_SQL: Final = """
 SELECT s.season, f.provider_fixture_id, f.round, f.status_short, th.provider_team_id, ta.provider_team_id,
-       r.goals_home, r.goals_away, r.pen_home, r.pen_away
+       r.goals_home, r.goals_away, r.pen_home, r.pen_away, (f.kickoff_at AT TIME ZONE 'UTC')::date
   FROM core.fixtures f
   JOIN core.competition_seasons s ON s.id = f.competition_season_id
   JOIN core.competitions c ON c.id = s.competition_id
@@ -64,8 +64,8 @@ def matches(conn: psycopg.Connection[Any], league: int, seasons: Sequence[int]) 
         cur.execute(MATCHES_SQL, {"league": league, "seasons": list(seasons)})
         return [st.Match(int(s), int(f), None if rd is None else str(rd), str(stt), int(h), int(a),
                          None if gh is None else int(gh), None if ga is None else int(ga),
-                         None if ph is None else int(ph), None if pa is None else int(pa))
-                for s, f, rd, stt, h, a, gh, ga, ph, pa in cur.fetchall()]
+                         None if ph is None else int(ph), None if pa is None else int(pa), day=day)
+                for s, f, rd, stt, h, a, gh, ga, ph, pa, day in cur.fetchall()]
 
 
 def cup_winners(conn: psycopg.Connection[Any], rules: rl.CompetitionRules, season: int) -> dict[str, int]:

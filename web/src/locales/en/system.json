@@ -291,6 +291,13 @@
         "title": "Daily request budget exhausted",
         "detail": "No data request will be issued until the UTC day rolls over."
       }
+    },
+    "why": {
+      "fixture_odds_coverage": "No scheduled match of a tracked competition in the next hours: there is nothing to cover.",
+      "fixture_odds_coverage_priced": "None of the upcoming matches has odds yet.",
+      "window_coverage_24h": "No tracked match kicked off in the last 24 hours, so no odds capture was due.",
+      "last_successful_capture": "No odds capture has finished yet.",
+      "final_prematch_coverage": "No tracked match finished in the last 7 days."
     }
   },
   "health": {

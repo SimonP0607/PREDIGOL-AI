@@ -76,7 +76,8 @@ function TeamBlock({ team }: { team: LiveTeam }) {
     <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
       <TeamLogo src={team.logo_url} name={team.name} size={36} />
       <span
-        className="line-clamp-3 break-words text-sm font-semibold leading-tight"
+        // on the narrowest phones each team has 120 px, and «Mönchengladbach» is 124 at 14
+        className="line-clamp-3 break-words text-sm font-semibold leading-tight max-[339px]:text-[0.8125rem]"
         data-testid="team-name"
       >
         {team.name}
@@ -343,7 +344,13 @@ export function LiveCard({ m, now }: { m: LiveMatch; now: number }) {
           />
         </div>
         {m.data_status === "stale" ? (
-          <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground",
+              // the corner is the button's of what we have of the match; without it, the label ends where the rest of the card does
+              !m.completeness && "mr-2",
+            )}
+          >
             <Clock aria-hidden className="h-3 w-3" />
             {t("live.stale")}
           </span>

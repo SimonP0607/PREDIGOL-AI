@@ -28,7 +28,7 @@ CALIBRATION DRIFT, per (market, model, calibrator, league segment), for every ca
                      WATCH  drift >= ``GAP_WATCH_MARGIN`` and z >= ``Z_WATCH``
                      DRIFT  drift >= ``GAP_DRIFT_MARGIN`` and z >= ``Z_DRIFT``
     status       the worse of the two rules. The cell also reports the window's absolute log losses (calibrated, raw model,
-                 market) and, for ``all``, whether ``run_calibration``'s own retirement test (``RETIRE_*``) would hold - as evidence
+                 market) and, for ``all``, whether ``run_calibration``'s own watch (``calibration_watch``) would retire it on these - as evidence
 
 CLV TREND, per layer (``decision-v1``, ``decision-fam-v1``) and market family (``fbi.ai.contracts.mcp.family_of``; a market of no family is
 its own): the newest decision of each selection before kick-off whose expected value - calibrated when it has one, raw otherwise - reached
@@ -41,7 +41,7 @@ its own): the newest decision of each selection before kick-off whose expected v
     DRIFT        recent - baseline <= -``CLV_DRIFT_DROP`` and z <= -``Z_DRIFT``
 
 Every constant below is an ENGINEERING CHOICE written before any data was read, not a measurement and not a figure of the plan (the plan
-asks for the alert, not its threshold), except ``WINDOW_DAYS`` and the ``RETIRE_*`` figures, which are ``fbi.intel.calibration``'s own.
+asks for the alert, not its threshold), except ``WINDOW_DAYS`` and the watch's figures, which are ``fbi.intel.calibration``'s own.
 Changing one is ``drift-v2``, never an edit."""
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ from fbi.ai.calendar import day_start, local_day
 from fbi.ai.contracts.mcp import family_of
 from fbi.catalog.segments import CompetitionFacts, segment_of
 from fbi.core.decision_versions import DECISION_CORE, DECISION_FAMILIES
-from fbi.intel import calibration, stats
+from fbi.intel import calibration, calibration_watch, stats
 from fbi.intel.calibration import Obs
 from fbi.market import closing_value
 
@@ -77,7 +77,7 @@ SEVERITY: Final = {INSUFFICIENT: 0, OK: 0, WATCH: 1, DRIFT: 2}
 ALL: Final = "all"
 
 WINDOW_DAYS: Final = calibration.RETIRE_WINDOW_DAYS
-"""The rolling window: the 14 days ``run_calibration`` judges a champion's prospective evaluation over."""
+"""The rolling window: the 28 days ``run_calibration`` judges what the champions said over (14 until IA-669, 31-dic-2026)."""
 MIN_N: Final = 300
 """Selections a cell needs. Engineering choice: 30 per ECE bin on average; below it one bad weekend is the whole signal."""
 ECE_BINS: Final = 10
@@ -271,11 +271,11 @@ def assess(ref: Reference, segment: str, obs: Sequence[Obs]) -> Cell:
         if gap_status != OK:
             reasons.append(f"log loss {gap:+.4f} against the market on the same selections, {ref_gap:+.4f} at promotion "
                            f"(drift {drift:+.4f}, z {z:.2f})")
-    if segment == ALL and n >= calibration.RETIRE_MIN_N:
-        metrics["retire_test_holds"] = bool(ece_obs > calibration.RETIRE_ECE or ll_cal > ll_raw)
-        metrics["retire_test"] = (f"run_calibration retires a champion whose last {calibration.RETIRE_WINDOW_DAYS} days have "
-                                  f">= {calibration.RETIRE_MIN_N} selections and ECE > {calibration.RETIRE_ECE} or log loss above "
-                                  "the raw model's (from its stored daily evaluations, not from this report)")
+    seen = calibration_watch.watch(pc, y, [o.fixture_id for o, _ in kept], praw) if segment == ALL and n >= calibration_watch.MIN_N else None
+    if seen is not None:
+        metrics["retire_test_holds"] = seen.fails
+        metrics["retire_test"] = (f"{calibration_watch.VERSION} on these selections: {seen.reason()} (run_calibration asks it of every champion of the last "
+                                  f"{calibration.RETIRE_WINDOW_DAYS} days, each selection by the one in force)")
     if not statuses:
         return Cell(ref, segment, INSUFFICIENT, n, tuple(reasons), metrics)
     return Cell(ref, segment, worst(statuses), n, tuple(reasons), metrics)

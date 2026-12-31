@@ -25,8 +25,7 @@ For each one (the questions are in ``fbi.intel.pm_questions``; the facts it star
   referee usually shows, and what the expected goals say the match deserved.
 * THE QUESTIONS, answered only from stored numbers: the ten of the AI (expected, happened, model, information, ignored signal, odds moved, key
   absence, line-up changed, uncertainty, variance) and the eight of the decision layer (probability, price, market, unseen, context, luck or
-  decision, learning, change). One result never changes anything: it goes to memory (``fbi.intel.memory``) and only patterns over many
-  reach a hypothesis (``fbi.ai.patterns``).
+  decision, learning, change). One result never changes anything: it goes to memory (``fbi.intel.memory``).
 
 History: pm-v3 .. pm-v5 judged decisions only (pm-v5: the referee is a person, ``fbi.people``; pm-v4: a shoot-out is not the match) and their rows
 stay as written; pm-v2 and pm-v1.1 (``ai.pick_postmortems``, ``ai.postmortems``) are frozen behind ``FBI_AI_LEGACY_POSTMORTEMS``. The readers take the
@@ -40,6 +39,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -291,6 +291,26 @@ def causes_of(d: dict[str, Any], events: list[dict[str, Any]], stats: dict[str, 
                         "text": f"xG {xh:.2f}-{xa:.2f} (marcador {gh}-{ga}): "
                                 + ("el juego respaldaba la selección" if deserved else "el juego no la respaldaba")})
     return out
+
+
+def match_causes(conn: psycopg.Connection[Any], fixture_id: int, selections: Sequence[Mapping[str, Any]]) -> list[list[dict[str, Any]]] | None:
+    """The facts of ONE finished match behind each of these selections (``causes_of``), with the same reads ``study`` makes: its events, its statistics, its score at 90
+    minutes and what its referee usually shows. None when the match has no score at 90 minutes, or neither a list of events nor statistics: nothing can be said of what
+    happened in it. Read only (IA-662: the Postpartido of a pick born from the reading of its match, which this post-mortem never judges)."""
+    played = _rows(conn, FIXTURES_SQL, {"fixtures": [fixture_id]})
+    if not played:
+        return None
+    match = played[0]
+    events = _rows(conn, EVENTS_SQL, {"fixtures": [fixture_id]})
+    stats = {str(r["team_side"]): r for r in _rows(conn, STATS_SQL, {"fixtures": [fixture_id]})}
+    if not events and not stats:
+        return None
+    referee, referee_id = match.get("referee"), match.get("referee_id")
+    found = (_rows(conn, REFEREE_BY_ID_SQL, {"ids": [int(referee_id)], "before": match["kickoff_at"]}) if referee_id is not None
+             else _rows(conn, REFEREE_SQL, {"refs": [str(referee)], "before": match["kickoff_at"]}) if referee else [])
+    usual = next((float(r["cards"]) for r in found if int(r["n"]) >= 5), None)
+    score = {"gh": int(match["gh"]), "ga": int(match["ga"])}
+    return [causes_of({"market_key": s["market_key"], "selection": s["selection"], "line": float(s["line"])}, events, stats, score, usual) for s in selections]
 
 
 def answers_for(f: Facts, quality: str, verdict: str, causes: list[dict[str, Any]], *, context_status: str | None = None) -> dict[str, Any]:

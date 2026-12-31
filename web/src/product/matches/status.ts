@@ -151,6 +151,26 @@ export function liveLabel(
   return minuteText(elapsed, extra) ?? clock;
 }
 
+/**
+ * The same, for the clock of a row, whose column is 52 px (UX-612): «Descanso» with the live dot was 66 and covered the crest beside it at
+ * every half-time, and «Suspendido» 77. The dot beats while something is being played, so a break goes without it; and a match that stopped
+ * says it short («Susp.»), with the whole word for whoever listens to the page.
+ */
+export function rowClock(
+  status: string | null | undefined,
+  elapsed: number | null | undefined,
+  extra: number | null | undefined,
+): { label: string; whole: string; beats: boolean } {
+  const short = shortStatus(status);
+  const phase = phaseOf(short);
+  const whole = liveLabel(status, elapsed, extra);
+  return {
+    label: phase === "stopped" ? translateOr(`matches.clock.${short}`, whole) : whole,
+    whole,
+    beats: phase !== "pause" && phase !== "stopped",
+  };
+}
+
 // ── The phase every screen shows (fbi.core.match_state, mirrored) ─────────────
 
 const MATCH_PHASE: Record<string, MatchPhase> = {

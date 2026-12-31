@@ -26,7 +26,7 @@ from functools import lru_cache
 from itertools import chain
 from typing import Final, Literal, cast
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.competition_format import (
     CompetitionFormatOut,
     FormatChange,
@@ -400,7 +400,7 @@ def regulation(league_id: int, season: int | None) -> rl.Coded | None:
     return None
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_LONG)
 def competition(conn: Conn, competition_id: int) -> Envelope[CompetitionFormatOut | None]:
     row = fetch_one(conn, COMPETITION_SQL, {"id": competition_id})
     if row is None:

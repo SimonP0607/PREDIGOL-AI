@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { TD, TH, THead, TRow, TableShell } from "@/components/primitives/DataTable";
 import type { IntelBrief, IntelPass } from "@/lib/api/v1/types_intel";
 import { Note, SubTitle } from "./AiBits";
-import { bogotaDateTime, passLabel, reasonLabel, usd } from "./aiModel";
+import { bogotaDateTime, callStatus, passLabel, reasonLabel, usd } from "./aiModel";
 import { DASH, askLines, briefFlags, passLines, refusedLines } from "./intelMatch";
 
 // ── the latest brief ─────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@ export function BriefPanel({ brief }: { brief: IntelBrief }) {
       actions={
         brief.status === "ok" ? null : (
           <StatusBadge tone="warning" dot={false}>
-            {brief.status}
+            {callStatus(brief.status)}
           </StatusBadge>
         )
       }

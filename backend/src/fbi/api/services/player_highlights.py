@@ -18,7 +18,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.common import TeamRef
 from fbi.api.contracts.player_leaders import LeadersCompetition
 from fbi.api.contracts.player_matches import RATING_ES, SOURCE_ES
@@ -103,7 +103,7 @@ def entries_of(rows: Sequence[Mapping[str, Any]]) -> list[PlayerHighlight]:
     return out
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_LONG)
 def highlights(conn: Conn, competition_id: int) -> PlayerHighlightsOut:
     chosen = chosen_season(conn, competition_id, None)
     told_matches(conn, chosen)

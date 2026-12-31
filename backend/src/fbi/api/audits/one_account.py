@@ -22,7 +22,8 @@ when they do not say the same, it is a difference. To add a part is to write wha
     written         whether a match with a story to tell has a chronicle the analysis · the chronicle (IA-659: Cartaginés - Saprissa, the first leg of Costa
                     Rica's Gran Final, had none for three days - the checks refused the code's own opening - and nobody was told)
     waits           whether the official line-ups are still to come     the pick · the official squad
-    board           the picks of Inicio, of Picks and of the match      they are the same ones, and of one method
+    board           the picks of Inicio, of Picks and of the match      they are the same ones, and of one method; and the message of the day (IA-661) tells
+                    the ones of Picks, with the price and the figure of their cards
 
 A DIFFERENCE IS NOT YET A FAULT. The analysis is written from the data of a moment (its packet), and a tab reads the ones of now: when a result comes in, they part until
 the analysis is built again. So each difference keeps since when it is seen (``since``, carried from one look to the next), and it is told to the owner only when it has
@@ -68,7 +69,8 @@ from fbi.api.services import (
 )
 from fbi.api.switches import pick_ideas_on
 from fbi.core.spoken import told as spoken
-from fbi.picks.daily import product_day
+from fbi.picks.daily import day_bounds, product_day
+from fbi.picks.ideas import day as picks_day
 from fbi.statmath import formulas as fx
 
 log = structlog.get_logger(__name__)
@@ -86,7 +88,7 @@ SIDES: Final = ("home", "away")
 PARTS: Final[Mapping[str, str]] = {
     "analisis": "el análisis", "cronica": "la crónica", "noticia": "la crónica, con una noticia,", "tabla": "la tabla", "partidos": "los últimos partidos", "bajas": "la lista de bajas", "convocatoria": "la convocatoria oficial",
     "prensa": "la prensa", "noticias": "la pestaña Noticias",
-    "pronostico": "el pronóstico", "mercados": "la pestaña Mercados", "pick": "el pick", "inicio": "Inicio", "picks": "Picks"}
+    "pronostico": "el pronóstico", "mercados": "la pestaña Mercados", "pick": "el pick", "inicio": "Inicio", "picks": "Picks", "mensaje": "el mensaje del día"}
 """Each part of the page, as the owner calls it."""
 UNREADABLE: Final = (ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError)
 
@@ -495,7 +497,27 @@ def boards(conn: Conn, *, at: datetime) -> tuple[int, list[Difference]]:
         ask(match, str(pick), idea_board.ours(pick), ("picks", "enseña uno del método anterior"), ("inicio", "no"))
     for kind, parlay in (("daily", day.daily_parlay), ("multiday", day.multiday_parlay)):
         ask(0, kind, parlay is None, ("inicio", "enseña un parlay del método anterior"), ("picks", "no tiene sus picks"))
+    try:  # IA-661: what the message of the day tells, beside the cards of Picks
+        told_ = [t for t in picks_day.told(conn, product_day(at), moment=at).standing if t.kickoff_at >= at]
+    except UNREADABLE as exc:
+        log.warning("one_account.message_unreadable", error=type(exc).__name__)
+        ask(0, "mensaje", False, ("mensaje", "no se pudo leer"), ("picks", "sí"))
+        return n, found
+    start, end = day_bounds(product_day(at))
+    cards = {p.pick_id: p for p in board.picks if start <= p.kickoff_at < end}
+    for t in told_:
+        ask(t.fixture_id, str(t.pick_id), t.pick_id in cards, ("mensaje", "lo da en pie"), ("picks", "no lo tiene"))
+    for p in cards.values():
+        ask(p.fixture_id, str(p.pick_id), any(t.pick_id == p.pick_id for t in told_), ("picks", "lo enseña"), ("mensaje", "no lo trae"))
+    for t in told_:
+        if (card := cards.get(t.pick_id)) is not None:
+            here = (None if card.best_odds is None else round(float(card.best_odds), 3), int(fx.half_up(float(card.p_model) * 100)))
+            ask(t.fixture_id, f"{t.pick_id}|cifras", (t.odds, t.pct) == here, ("mensaje", f"da {_figures(t.odds, t.pct)}"), ("picks", f"da {_figures(*here)}"))
     return n, found
+
+
+def _figures(odds: float | None, pct: int | None) -> str:
+    return f"{'sin cuota' if odds is None else _price(odds)} y {pct} %"
 
 
 # ── a look ─────────────────────────────────────────────────────────────────────

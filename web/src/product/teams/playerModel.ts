@@ -97,8 +97,8 @@ export type TransferKind = "loan" | "free" | "backFromLoan";
 
 /**
  * The provider describes a transfer in English («Loan», «Free», «Back from Loan») or with a fee («€ 3.5M»): the words are
- * translated; a fee (it starts with a currency sign or a digit) reads as it is; anything else is left out, never shown in
- * the provider's English.
+ * translated; a fee (it starts with a currency sign or a digit) goes in the reader's notation (`feeLabel`); anything else is left out,
+ * never shown in the provider's English.
  */
 export function transferType(raw: string | null | undefined): TransferKind | "fee" | null {
   const s = (raw ?? "").trim();
@@ -109,6 +109,19 @@ export function transferType(raw: string | null | undefined): TransferKind | "fe
   if (low === "back from loan") return "backFromLoan";
   if (/^[€$£¥]|^\d/.test(s)) return "fee";
   return null;
+}
+
+/** A fee in the reader's notation: «€ 3.5M» -> «3,5 M €» (es), «€3.5M» (en). What is written any other way stays as it came. */
+export function feeLabel(raw: string, locale: "es" | "en"): string {
+  const said = /^€\s*(\d+(?:\.\d+)?)\s*([MK])$/i.exec(raw.trim());
+  if (!said) return raw.trim();
+  const amount = Number(said[1]).toLocaleString(locale === "en" ? "en-US" : "es-ES", {
+    maximumFractionDigits: 2,
+  });
+  const unit = said[2]!.toUpperCase();
+  // the amount and its unit never part at the end of a line
+  if (locale === "en") return `€${amount}${unit}`;
+  return unit === "M" ? `${amount}\u00a0M\u00a0€` : `${amount}\u00a0mil\u00a0€`;
 }
 
 const MONTH_MS = 31 * 86_400_000;
