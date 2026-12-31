@@ -2,8 +2,7 @@
 
 Nothing here "learns" by changing a model. A result, an error, a signal is WRITTEN DOWN as an event with
 its evidence, its sources, how confident the writer was and the writer's version (``ai.memory_events``,
-append-only); patterns over many events become hypotheses for the owner (``fbi.ai.patterns``), and only
-an experiment that passes its gate - and an explicit promotion - ever changes production.
+append-only); only an experiment that passes its gate - and an explicit promotion - ever changes production.
 """
 
 from __future__ import annotations

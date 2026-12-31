@@ -137,7 +137,7 @@ def test_every_schema_is_closed_and_every_free_text_has_a_coverage(surface: outp
 def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None:
     prints = [outputs.fingerprint(s.schema()) for s in outputs.SURFACES]
     assert len(prints) == len(set(prints))
-    from fbi.ai import lab, patterns, prompts
+    from fbi.ai import lab, prompts
     from fbi.chronicle import analysis as chronicle_analysis
     from fbi.chronicle import writer as chronicle_writer
     from fbi.narrative import job
@@ -145,7 +145,7 @@ def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None
     from fbi.news import general as news_general
     from fbi.news import writer as news_writer
     codes = {v for k, v in vars(prompts).items() if k.endswith("_VERSION") and isinstance(v, str)}
-    codes |= {patterns.VERSION, job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
+    codes |= {job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
               news_writer.PROMPT_VERSION, news_general.VERSION, news_general.CHECK_VERSION, chronicle_writer.PROMPT_VERSION, chronicle_analysis.PROMPT_VERSION,
               chronicle_analysis.TRANSLATION_VERSION}
     for s in outputs.SURFACES:

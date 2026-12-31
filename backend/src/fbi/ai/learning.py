@@ -16,8 +16,8 @@ and the evidence of that day, the notes (``ai.learning_notes``, once per day and
     sources    the day's sources: how often they came up, what was kept and what discarded
 
 An observation is not a rule: OBSERVATION -> PATTERN -> HYPOTHESIS -> SAMPLE -> EXPERIMENT -> BACKTEST -> SHADOW ->
-MARKET COMPARISON -> the owner's approval. This module stops at the first step; patterns over many days become
-hypotheses (``fbi.ai.patterns``), and nothing here changes a model, a rule or a pick.
+MARKET COMPARISON -> the owner's approval. This module stops at the first step, and nothing here changes a
+model, a rule or a pick.
 
 NO LESSON IS WRITTEN BY A LANGUAGE MODEL (IA-666; the owner's axis 8, 31 Dec 2026). Until then a model drew up to three lessons a day from
 the notes above: a day teaches nothing by itself, and a model finds an explanation for everything. The lessons it wrote stay where they are

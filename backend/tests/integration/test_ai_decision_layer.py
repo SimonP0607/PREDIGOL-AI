@@ -402,26 +402,6 @@ def test_the_owner_decides_investigates_approves_and_only_a_passed_gate_can_be_p
     assert history is not None and [h["to"] for h in history[0]] == ["ACCEPTED", "SHADOW", "DONE", "PROMOTED"]
 
 
-def test_a_pattern_opens_a_hypothesis_by_arithmetic_and_one_event_opens_none(db: psycopg.Connection[Any],
-                                                                             world: World) -> None:
-    """IA-666 (the owner's axis 8): what opens a hypothesis is a count over many matches; no language model is asked, and what a
-    single result shows opens nothing."""
-    from fbi.ai.patterns import MIN_SOURCE_N, run_patterns
-
-    event = ("INSERT INTO ai.memory_events (created_at, kind, entity_type, entity_id, evidence, version, dedup_key) "
-             "VALUES (%s, %s, %s, %s, '{}', 'pm-v1', %s)")
-    db.execute(event, (AT, "pick_result", "pick", "1", "k1"))
-    alone = run_patterns(db, at=AT + timedelta(minutes=1))
-    assert (alone.found, alone.proposed) == ([], [])
-    for i in range(MIN_SOURCE_N):  # a level of sources whose reports of who is out were wrong half the time
-        db.execute(event, (AT, "context_error" if i % 2 else "injury_signal", "source", "blog", f"s{i}"))
-    many = run_patterns(db, at=AT + timedelta(minutes=2))
-    assert [f.key for f in many.found] == ["pattern:source:blog"] and len(many.proposed) == 1
-    row = db.execute("SELECT status, proposed_by, target FROM analytics.research_hypotheses WHERE id = %s", (many.proposed[0],)).fetchone()
-    assert row == ("PROPOSED", "system", "data"), "a proposal, never a change"
-    assert run_patterns(db, at=AT + timedelta(minutes=3)).proposed == [], "and it is opened once"
-
-
 def test_the_correlation_estimate_and_the_parlay_rule_version(db: psycopg.Connection[Any], world: World) -> None:
     from fbi.parlays import correlation
     from fbi.parlays.persist import RULE_VERSION, build_parlays

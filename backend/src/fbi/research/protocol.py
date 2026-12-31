@@ -2444,6 +2444,76 @@ pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before 
 it reads. IA-635 (28-dic-2026): the picks born from the reading of their match (``fbi.picks.ideas``), registered before the first one is given; and IA-636, the ones of
 the corners, the cards and the shots, apart."""
 
+SA_IA671: Final = Protocol(
+    "SA-IA671-CLUB",
+    version="proto-sa-ia671-club-v1",
+    title="Memoria del club: ¿qué clases de línea se mantienen y pueden llamarse tendencia?",
+    question=(
+        "De lo que la hoja de un club dice que se aparta de lo normal en su liga (frente a rivales fuertes o débiles, en casa o fuera, en goles, córners y tarjetas, según quién marca "
+        "primero, con poco descanso, sin un titular), ¿cuánto queda en sus partidos siguientes? Es la cuarta decisión del dueño (31-dic-2026): a la crónica entra como «tendencia» solo lo "
+        "que pase la prueba de mantenerse; lo demás, como conteo simple. Antes de este registro se midió una cosa, con otros datos (las rachas de diez partidos de los paquetes): más de "
+        "2,5 goles, pendiente 0,06; ambos marcan, 0,02; victorias, 0,42. De los datos de este estudio solo se ha mirado la cabecera y el número de filas."
+    ),
+    null="Lo que se aparta no se mantiene: era lo que le tocó a esa muestra.",
+    alternative="En los partidos siguientes queda al menos la mitad de lo que se apartaba.",
+    unit=(
+        "Una línea marcada: un club en una competición y una temporada, en un corte (tras sus partidos 10, 15, 20 y 25 de esa temporada), y una línea que en ese corte cumple la regla de "
+        "la hoja: su muestra mínima, una distancia a lo normal de su liga de 1,96 errores o más, y el mismo signo en las dos mitades de la muestra, por fecha, con al menos la mitad de "
+        "esa distancia en cada una."
+    ),
+    data=(
+        "Los 167.353 partidos terminados del 1-jul-2023 al 30-dic-2026 (resultado, descanso, primer gol, córners, tarjetas, ocasiones, técnicos) y quién empezó cada uno desde jul-2024, "
+        "sacados de producción en solo lectura el 31-dic-2026 a las 11:02 y 11:42 UTC (partidos_31, md5 95db0f6e9bfe436e3e600ed7768ea812; onces_31, md5 b71e41e32bfba75a6487b1bd732f8222). Solo ligas, temporadas con 8 clubes o más y sin campos "
+        "neutrales. Lo visto: los partidos del club en esa competición y temporada hasta el corte, y los de la temporada anterior con el peso que elija la exploración. Lo de después: sus "
+        "10 partidos siguientes en la misma competición y temporada, 5 como mínimo. Lo normal de la liga se calcula en cada lado con los partidos de toda la competición en ese tramo. "
+        "LÍNEAS. Rivales: puntos por partido frente al tercio alto y frente al tercio bajo de la tabla del corte, menos lo que el club suma de media y menos esa misma diferencia en su "
+        "liga (5 vistos, 2 después). Casa y fuera: puntos por partido en casa menos fuera, menos lo mismo en su liga (5 y 5; 2 y 2). Mercados: parte de sus partidos con más de 1,5, de 2,5 "
+        "y de 3,5 goles, con gol de los dos, con gol antes del descanso, y con más córners y con más tarjetas que la mediana de su liga (10; 5). Condiciones: puntos por partido cuando "
+        "marca primero, cuando recibe primero y con tres días de descanso o menos, menos lo que suma de media y menos lo mismo en su liga (5; 2). Ataque y defensa: ocasiones a favor y en "
+        "contra por partido frente a su liga (8; 4), y el cambio de los cinco últimos partidos frente a los anteriores, con la referencia de antes partida en dos para que lo visto y lo de "
+        "después no compartan su error. Ausencias: puntos por partido sin un titular habitual (empezó la mitad o más) menos con él (4 y 4; 2 y 2). CONTROLES. El que debe pasar: puntos por "
+        "partido frente a su liga (10; 5). El que no debe pasar: parte de sus partidos con un número par de goles (10; 5). El técnico y lo esperado por la página no se miden aquí: se "
+        "cuentan siempre como conteo simple."
+    ),
+    split=(
+        "Exploración: cortes anteriores al 1-jul-2025. Ahí se elige una sola cosa, la misma para todas las líneas: el peso de la temporada anterior (ninguno, o la mitad cada 3, cada 6 o "
+        "cada 12 meses, y ninguno si cambió el técnico o si más de la mitad de las titularidades son de jugadores nuevos). Se elige el que mejor ordena lo de después: la mayor correlación "
+        "media entre lo visto y lo de después en mercados, ocasiones y puntos por partido. Confirmación: cortes desde el 1-jul-2025 con su tramo de después ya jugado; se mira una vez."
+    ),
+    primary_metric=(
+        "Lo que queda, R: la suma de lo que se aparta después, con el signo de lo visto, entre la suma de lo que se apartaba, en las líneas marcadas de esa clase y pesando cada una por "
+        "sus partidos de después. Intervalo del 99 % remuestreando clubes enteros (2.000 veces, semilla fija)."
+    ),
+    pass_rule=(
+        "Una línea PUEDE LLAMARSE TENDENCIA si en la confirmación R es 0,50 o más y el extremo inferior de su intervalo es 0,30 o más, y si en la exploración ese extremo es mayor que 0. "
+        "Pasar solo permite la palabra en la hoja y en la crónica, y que la lectura de un pick la cuente como razón. No mueve una probabilidad: eso pide su propia prueba."
+    ),
+    reject_rule=(
+        "NO PASA en otro caso: se cuenta tal como es («3 de sus últimos 5»), como indicio o sin etiqueta, y nunca como tendencia. SIN MUESTRA con menos de 200 líneas marcadas o de 100 "
+        "clubes en la confirmación. Si el control que no debe pasar pasa, o el que debe pasar no pasa, el estudio no vale: se corrige el cálculo antes de decir nada de ninguna línea."
+    ),
+    secondary=(
+        "La pendiente de lo de después sobre lo visto en todas las líneas, marcadas o no.",
+        "R por tamaño de la muestra vista: 10, 15, 20 y 25 partidos.",
+        "Cuántas líneas marcaría la hoja de un club, de media: si son muchas, la regla marca ruido.",
+        "R en ligas masculinas y femeninas, solo descriptivo.",
+    ),
+    min_sample="200 líneas marcadas de 100 clubes o más en la confirmación, línea por línea.",
+    power_note=(
+        "Con 20 partidos, la parte con más de 2,5 goles tiene un error de 11 puntos y los clubes de una liga se separan bastante menos: lo esperable es que quede poco. En puntos por partido "
+        "el error ronda 0,3 y los clubes se separan 0,4 o más: ahí debería quedar más de la mitad."
+    ),
+    exclusions=("Copas, amistosos, selecciones y campos neutrales.", "En cada línea, los partidos sin su dato.", "Cortes sin cinco partidos después en la misma temporada."),
+    stopping="La exploración se mira una vez, para elegir el peso. La confirmación, una vez. Otra línea u otra regla llevan su propio protocolo y partidos posteriores.",
+    segments=("Todas las ligas que se siguen.", "Por tamaño de la muestra y por género (secundario)."),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671,)}
+"""What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
+as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
+
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
                                                             K03, K04)}
 
@@ -2459,8 +2529,8 @@ def require(key: str) -> Protocol:
     from fbi.research.exp_protocol import EXPERIMENTS
 
     try:
-        return PROTOCOLS[key] if key in PROTOCOLS else PM_LAB[key] if key in PM_LAB else SA_GATES[key] if key in SA_GATES else EXPERIMENTS[key]
-    except KeyError:
+        return next(book[key] for book in (PROTOCOLS, PM_LAB, SA_GATES, LEARNING, EXPERIMENTS) if key in book)
+    except StopIteration:
         raise LookupError(f"no hay protocolo registrado para {key}: regístralo antes de mirar los datos") from None
 
 
