@@ -9,7 +9,7 @@ Cuando termina un partido, PrediGol pone **lo que se esperaba al lado de lo que 
 | Bloque | Qué dice |
 |---|---|
 | Lo que pasó | El marcador, las cifras de los dos equipos, cuántos minutos fue ganando cada uno, cada gol, expulsión, penalti y cambio con su minuto y el marcador de ese momento, y lo que hizo cada jugador |
-| Lo que se esperaba | Lo que la página nombraba (resultado, goles, córners, tarjetas, goles antes del descanso): qué cifra le daba, qué decían las casas, si se dio, qué hubo y **cada cuánto pasa algo así** |
+| Lo que se esperaba | Lo que la página nombraba (resultado, goles, córners, tarjetas, goles antes del descanso): qué cifra le daba, qué decían las casas, si se dio, qué hubo y **cada cuánto pasa algo así**, con el mismo número que la página pone al lado del pronóstico (IA-693) |
 | Línea por línea | Cada cuota del sello con cómo quedó; y por mercado, cuántas se dieron y cuántas se esperaban |
 | La lectura | Qué ideas se sostuvieron y qué razones se cumplieron, **en todos los partidos** y no solo en los que tuvieron pick |
 | Los picks | Cómo quedó cada uno |
@@ -50,6 +50,10 @@ El 31 de diciembre leí las 140 cuentas de corrido, como las va a leer usted, an
 | «Apuntaban a Treasure Beach: 4 datos a su favor y 4 a favor de Humble Lion» | Decide el peso de cada dato, no cuántos son, y no se decía | «… y 4 a favor de Humble Lion, de menos peso» |
 
 Las cuentas de las primeras horas se vuelven a hacer con la versión corregida.
+
+## El mismo número en los dos sitios
+
+Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.
 
 ## Lo primero que enseñó: ese error también estaba antes del partido
 
