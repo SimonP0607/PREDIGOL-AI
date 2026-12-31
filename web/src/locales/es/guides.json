@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Inicio",
-      "body": "Lo de hoy: los picks del día, o por qué no hay, y después tus partidos."
+      "body": "Lo de hoy: los picks del día o, si no hay, un partido con su pronóstico. Después, tus partidos."
     },
     "matches": {
       "title": "Partidos",
@@ -64,8 +64,8 @@
   },
   "home": {
     "day": {
-      "title": "El día en PrediGol",
-      "body": "Cuántos picks recomendamos hoy. Si no hay ninguno, te decimos por qué."
+      "title": "Lo primero de hoy",
+      "body": "Los días con picks, salen aquí. Los demás, un partido con su pronóstico y, debajo, por qué no hay picks."
     },
     "today": {
       "title": "Los partidos",

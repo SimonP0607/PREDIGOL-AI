@@ -1,5 +1,9 @@
 {
   "items": {
+    "dayMatch": {
+      "title": "Home starts with a match",
+      "body": "On days without picks, the first thing you see is a match: what each team plays for, PrediGol's forecast and how often one like it comes true. If you follow a team, it is theirs. Under it, why there are no picks."
+    },
     "forecasts": {
       "title": "In Picks, the likeliest result of each match",
       "body": "Now there is something to look at every day: the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. On days with picks, the picks come first."

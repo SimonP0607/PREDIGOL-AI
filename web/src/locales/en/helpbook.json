@@ -314,9 +314,9 @@
     "cards": {
       "home": {
         "title": "Home",
-        "what": "Your summary of today: the picks or why there are none, your teams' matches, what is live and the news.",
+        "what": "Your summary of today: the picks or, if there are none, a match with its forecast; your teams' matches, what is live and the news.",
         "read": "Each match appears only once. If a part has nothing to show, it is not there.",
-        "example": "A day without picks is not a failure: no option met everything we ask for. The reason is under “See why”."
+        "example": "A day without picks is not a failure: no option met everything we ask for. The reason is under “Why”."
       },
       "matches": {
         "title": "Matches",

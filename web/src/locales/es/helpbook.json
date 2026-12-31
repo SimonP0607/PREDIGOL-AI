@@ -314,9 +314,9 @@
     "cards": {
       "home": {
         "title": "Inicio",
-        "what": "Tu resumen de hoy: los picks o por qué no hay, los partidos de tus equipos, lo que está en vivo y las noticias.",
+        "what": "Tu resumen de hoy: los picks o, si no hay, un partido con su pronóstico; los partidos de tus equipos, lo que está en vivo y las noticias.",
         "read": "Cada partido sale una sola vez. Si una parte no tiene nada que mostrar, no aparece.",
-        "example": "Un día sin picks no es un fallo: ninguna opción cumplió todo lo que pedimos. En «Ver por qué» está el motivo."
+        "example": "Un día sin picks no es un fallo: ninguna opción cumplió todo lo que pedimos. En «Por qué» está el motivo."
       },
       "matches": {
         "title": "Partidos",

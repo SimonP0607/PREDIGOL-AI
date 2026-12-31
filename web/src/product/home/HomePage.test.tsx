@@ -370,6 +370,87 @@ describe("Inicio of a reader who follows teams", () => {
   });
 });
 
+describe("a day without picks opens with a match (UX-618)", () => {
+  const forecast = {
+    outcome: "home",
+    probability: "0.52",
+    calibrated: true,
+    home: "0.52",
+    draw: "0.27",
+    away: "0.21",
+  };
+  const today = {
+    ...BOARD,
+    matches: ok(
+      (BOARD.matches.data as ReturnType<typeof match>[]).map((m) => ({ ...m, forecast })),
+    ),
+  };
+  const daily = { ...DAY, set: null };
+
+  test("the reader's own first, and no other block says it again", async () => {
+    const html = await draw({ today, daily });
+    const hero = blockOf(html, "home-hero");
+    expect(hero).toContain('data-fixture-id="2"');
+    expect(words(hero)).toContain("Local 2");
+    expect(words(hero)).toContain("52 %");
+    expect(fixtures(html, "home-today")).toEqual([1, 3]);
+    expect(new Set(fixtures(html, "home-upcoming"))).toEqual(new Set([4, 5]));
+    expect(words(html).match(/no hay picks/gi)).toHaveLength(1);
+    expect(html.match(/data-testid="forecast-note"/g)).toHaveLength(1);
+  });
+
+  test("who follows nobody gets what is played for something, and it leaves the next ones", async () => {
+    const me = { ...ME, chosen: false, players: [], notices: null };
+    const html = await draw({ today: { ...today, following: NOTHING }, me, daily });
+    expect(blockOf(html, "home-hero")).toContain('data-fixture-id="2"');
+    expect(new Set(fixtures(html, "home-upcoming"))).toEqual(new Set([4, 5]));
+  });
+
+  test("on a day with picks they are what it opens with, and the match is where it always was", async () => {
+    const html = await draw({ today });
+    expect(blockOf(html, "home-hero")).toContain('data-state="picks"');
+    expect(fixtures(html, "home-today")).toEqual([1, 2, 3]);
+  });
+
+  test("in «solo fútbol» it opens with the match too, without a word of picks", async () => {
+    const html = await draw(
+      { today },
+      {
+        more: (client) =>
+          client.setQueryData(["auth", "me"], {
+            id: 1,
+            role: "USER",
+            wellbeing: { available: true, active: true },
+          }),
+      },
+    );
+    expect(blockOf(html, "home-hero")).toContain('data-fixture-id="2"');
+    expect(words(html)).not.toMatch(/\bpicks?\b|parlay/i);
+  });
+
+  test("a next match of a league they follow does not say the league twice; a team's says whose it is", async () => {
+    const next = (id: number, hours: number, followed: unknown) => ({
+      ...match(id, hours),
+      followed,
+    });
+    const own = {
+      ...BOARD,
+      matches: ok([]),
+      following: {
+        ...BOARD.following,
+        next: [
+          next(8, 30, { kind: "league", names: ["Liga BetPlay"] }),
+          next(9, 54, { kind: "team", names: ["Local 9"] }),
+        ],
+      },
+    };
+    const html = await draw({ today: own });
+    expect(fixtures(html, "home-today")).toEqual([8, 9]);
+    expect(html.match(/data-testid="today-next-of"/g)).toHaveLength(1);
+    expect(words(html)).toContain("Próximo de Local 9");
+  });
+});
+
 describe("Inicio of a reader with no favourites", () => {
   const today = { ...BOARD, following: NOTHING };
   const me = { ...ME, chosen: false, players: [], notices: null };

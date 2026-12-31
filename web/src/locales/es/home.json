@@ -158,7 +158,15 @@
     "noMatchesBody": "No juega ninguna de las ligas que seguimos.",
     "seePicks": "Ver los picks",
     "why": "Ver por qué",
-    "seeMatches": "Ver los partidos"
+    "seeMatches": "Ver los partidos",
+    "match": {
+      "today": "El partido de hoy",
+      "tomorrow": "El partido de mañana",
+      "forecast": "Pronóstico de PrediGol",
+      "often": "De cada 100 pronósticos como este se cumplen {n}.",
+      "see": "Ver el partido",
+      "all": "Más pronósticos"
+    }
   },
   "idleTeams_one": "{teams} no tiene partidos en las ligas que seguimos. Aparecerá aquí cuando los tenga.",
   "idleTeams_other": "{teams} no tienen partidos en las ligas que seguimos. Aparecerán aquí cuando los tengan.",

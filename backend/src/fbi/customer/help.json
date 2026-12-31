@@ -602,7 +602,7 @@
    {
     "id": "how:home",
     "title": "Inicio",
-    "text": "Tu resumen de hoy: los picks o por qué no hay, los partidos de tus equipos, lo que está en vivo y las noticias.",
+    "text": "Tu resumen de hoy: los picks o, si no hay, un partido con su pronóstico; los partidos de tus equipos, lo que está en vivo y las noticias.",
     "page": "/help/how-it-works#card-home"
    },
    {
@@ -1486,7 +1486,7 @@
    {
     "id": "how:home",
     "title": "Home",
-    "text": "Your summary of today: the picks or why there are none, your teams' matches, what is live and the news.",
+    "text": "Your summary of today: the picks or, if there are none, a match with its forecast; your teams' matches, what is live and the news.",
     "page": "/help/how-it-works#card-home"
    },
    {
