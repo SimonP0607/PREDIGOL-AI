@@ -583,8 +583,116 @@ NOW: Final[tuple[tuple[str, str], ...]] = (
 )
 """What is written on the spot each time a page is asked for."""
 
-KEPT: Final[tuple[tuple[str, str], ...]] = ()
-"""What the ledger still has and no code writes any more: read from the ledger itself."""
+KEPT: Final[tuple[tuple[str, str], ...]] = (
+    ("season profiles (/players) were never fetched", "Las cifras de temporada de los jugadores no se habían pedido nunca."),
+    ("captured after the provider's last update, so they should be identical", "Se leyó después del último cambio de la fuente: deberían ser iguales."),
+    # who is who
+    ("{where}: the product shows '{team}' (his last appearance, a national team) as his team; his club is unknown",
+     "{where}: la página enseñaba a «{team}», la selección con la que jugó la última vez, como su equipo, y no se sabía cuál era su club."),
+    ("{where}: the product shows '{team}' (his last appearance, a national team) as his team; his club is {club}",
+     "{where}: la página enseñaba a «{team}», la selección con la que jugó la última vez, como su equipo, y su club es {club}."),
+    ("club (newest club squad, else last club appearance), national team and last appearance are three fields - c65d8af / f753b28; the audit reads the product's own "
+     "SQL",
+     "El club (el de la nómina más reciente o, si no hay, el de su último partido con un club), la selección y el último partido ya son tres datos aparte. La "
+     "revisión lee lo mismo que la página."),
+    ("{team} is a national side not flagged national: it plays {torneos}", "La revisión tomó a {team} por una selección sin marcar. Juega estos torneos: {torneos}."),
+    ("is_national contradicts the competitions: {a} non-national rows play national-team competitions, {b} national rows play club competitions",
+     "La marca de selección no concuerda con lo que juega cada equipo. Sin la marca y en torneos de selecciones, {a}; con ella y en torneos de clubes, {b}."),
+    ("determined 5 Oct 2026 from /teams?id (4 requests, RAW 78bba8e24fe5, 67f67a4397f2, e36f5f02ece8, 9674aeb2bf58): both pairs are ONE club each, split by the "
+     "provider into two ids - Nyasa Big Bullets 4596 (CAF CL 2019) and 4599 (CAF CL 2021-2024), same name, country and venue (Kamuzu Stadium 1048); St Blazey 12112 "
+     "(FA Cup 2023-2025) and 28344 'St. Blazey' (FA Cup 2026, no venue). The provider's fault; not merged: an alias in the team alias map (Elo continuity for 12 and "
+     "5 matches) is the owner's call",
+     "Comprobado el 5 de octubre de 2026: cada pareja es un solo club que la fuente lleva con dos números. Nyasa Big Bullets, 4596 (Liga de Campeones de África de "
+     "2019) y 4599 (de 2021 a 2024), con el mismo nombre, país y estadio; St Blazey, 12112 (Copa de Inglaterra de 2023 a 2025) y 28344 (la de 2026). El fallo es "
+     "de la fuente. No se han unido: tratarlos como un solo equipo es decisión del dueño."),
+    # the coaches and the figures
+    ("/coachs returns each coach's career (team, start, end); PrediGol keeps only the person - a coach's tenure at a team cannot be read from the database",
+     "La fuente da la carrera de cada técnico (equipo, comienzo y final) y PrediGol solo guardaba a la persona: no se podía saber cuánto llevaba en un equipo."),
+    ("store the career as dated rows (coach, team, start, end, payload hash)", "Guardar la carrera de cada técnico con sus fechas: equipo, comienzo y final."),
+    ("the team page's headline record is one competition and season (domestic league; national side: latest competition), the campaign per competition, the lifetime "
+     "figure labelled apart - c65d8af / f753b28; the audit now reads the page through its own service",
+     "El balance principal de la página de un equipo es el de una competición y una temporada: su liga o, si es una selección, la última que jugó. La campaña va "
+     "por competición, y el total de siempre va aparte y con su nombre. La revisión lee la misma página."),
+    ("appearances = match rows with minutes > 0 everywhere (list, profile, squad, season table) - c65d8af",
+     "Un partido jugado es uno con minutos, y se cuenta igual en la lista, la ficha, la nómina y la tabla de la temporada."),
+    ("{where}: every finished match of his team has player rows, yet the provider's season figures count more appearances ({{}}) - its per-match players lists omit him "
+     "where its aggregate counts him",
+     "{where}: todos los partidos terminados de su equipo tienen cifras de jugadores, y aun así la fuente cuenta más en la temporada. En la lista de algún partido "
+     "no lo pone y en el total sí lo cuenta."),
+    ("{where}: the provider's season figures ({{}}) disagree with its own per-match data, which our rows equal exactly (re-read today: {n} matches)",
+     "{where}: en la fuente, las cifras de la temporada no concuerdan con las de cada partido, que son exactamente las nuestras (partidos vueltos a leer: {n})."),
+    ("{where}: same appearances, different figures ({{}})", "{where}: los mismos partidos jugados y cifras distintas."),
+    # the tables and the matches
+    ("labelled_rows (parser + audit) and refresh_tables --relabel (see E-779)",
+     "Las tablas que se llaman igual llevan un número para no mezclarse, al leerlas y al revisarlas. Es el mismo arreglo del hallazgo E-779."),
+    ("labelled_rows (parser + audit): the n-th table with a repeated label is '<label> #n'; refresh_tables --relabel rebuilt 16 seasons as NEW snapshots from their "
+     "own payloads (audit.data_repairs standings_group_label_collision)",
+     "Las tablas de una temporada que se llaman igual llevan un número para no mezclarse. Se rehicieron 16 temporadas con lo que la fuente ya había mandado, sin "
+     "borrar las tablas de antes."),
+    ("the provider labels {n} table label(s) twice in {where} (); the old writer merged those tables and dropped {m} row(s). New snapshot from the same payload with "
+     "the fixed parser; the old snapshot is kept unchanged",
+     "En {where} la fuente da dos veces el mismo nombre de tabla, y al juntarlas se perdían filas ({m}). Se guardó una tabla nueva con la misma respuesta de la "
+     "fuente; la de antes se conserva."),
+    ("the provider moved fixture 1632353 (Panama v New Zealand, 1 Oct 2026) from Friendlies (league 10) to Kirin Cup 2026 Semi-finals (league 916, not tracked); the "
+     "fixtures writer never moves a stored fixture to another competition season, so it stays under Friendlies",
+     "La fuente pasó el partido 1632353 (Panamá - Nueva Zelanda, 1 de octubre de 2026) de los amistosos a las semifinales de la Copa Kirin, que no seguimos. Un "
+     "partido guardado no se cambiaba de competición, y por eso sigue entre los amistosos."),
+    ("code 2739b21 (be-94): the fixture writer now follows a provider move to another tracked competition season (audit.data_repairs fixture_competition) and flags a "
+     "held fixture the provider lists under an untracked competition (quality issue STALE_DATA, field competition) instead of ignoring it. This fixture stays under "
+     "Friendlies: the Kirin Cup (916) is not tracked and no season row is invented - tracking it or accepting the move is the owner's decision",
+     "Desde entonces, si la fuente pasa un partido a otra competición que seguimos, el nuestro también cambia; si lo pasa a una que no seguimos, queda un aviso "
+     "abierto. Este sigue entre los amistosos porque la Copa Kirin no se sigue: seguirla o aceptar el cambio es decisión del dueño."),
+    # what the provider has and we do not use
+    ("Round labels arrive with every fixture (league.round); the current round and the dates of each round (dates=true) would let the phase calendar be known before "
+     "the fixtures of a later phase exist.",
+     "El nombre de la ronda llega con cada partido. La ronda en curso y las fechas de cada una dejarían conocer el calendario de una fase antes de que existan sus "
+     "partidos."),
+    ("The provider's own forecast (Poisson, form, comparison). Wanted only as an auxiliary, labelled source next to PrediGol's models and the market - never as a "
+     "model input or a pick.",
+     "Es el pronóstico propio de la fuente. Solo serviría como referencia aparte y con su nombre, al lado de los modelos de PrediGol y del mercado; nunca para "
+     "alimentar un modelo ni para dar un pick."),
+    ("Which fixtures have pre-match odds: would let the capture skip fixtures without any instead of asking for them.",
+     "Dice qué partidos tienen cuotas antes de empezar: la captura se ahorraría preguntar por los que no tienen."),
+    ("Long-term absence history per player (type, start, end); /injuries only says who misses a given match.",
+     "Es el historial de ausencias largas de cada jugador, con su comienzo y su final. Lo que ya se lee solo dice quién se pierde un partido."),
+    ("Computable from our player season stats; the provider's list applies its own tie-breaks (documented).",
+     "Se puede calcular con nuestras cifras de cada jugador; la lista de la fuente desempata con sus propias reglas."),
+    ("Dated club changes: would date a player's current club instead of inferring it from squads and the last appearance.",
+     "Son los cambios de club con su fecha: dirían desde cuándo está un jugador en su club, en vez de deducirlo de las nóminas y de su último partido."),
+    ("the product's player pages still show PrediGol's own aggregate of the per-match statistics; the provider's (with its rating) is stored and audited, not yet "
+     "displayed",
+     "Las páginas de los jugadores enseñan la suma que hace PrediGol partido a partido. La de la fuente, con su calificación, se guarda y se revisa, y todavía no se "
+     "enseña."),
+    ("the rating is the provider's own metric: kept labelled, never re-derived", "La calificación es una medida de la fuente: se guarda con su nombre y nunca se recalcula."),
+    ("read from a saved catalogue file, not re-requested on a schedule", "Se lee de un catálogo guardado y no se vuelve a pedir cada cierto tiempo."),
+    ("capacity, surface, address and image only for venues met through /teams",
+     "La capacidad, el césped, la dirección y la foto solo están en los estadios que llegaron con un equipo."),
+    ("not stored as data: PrediGol computes its own team records from fixtures and uses the provider's only to check them",
+     "No se guarda como dato: PrediGol calcula el balance de cada equipo con sus partidos y usa el de la fuente solo para comprobarlo."),
+    ("careers, photos, birth and nationality from /coachs not stored", "De los técnicos no se guardaban la carrera, la foto, el nacimiento ni la nacionalidad."),
+    ("a player's clubs and national teams by season not stored: the club / national-team split is computed from squads and appearances",
+     "No se guardan los clubes y las selecciones de un jugador por temporada: cuál es su club y cuál su selección se saca de las nóminas y de sus partidos."),
+    ("not yet read by the odds capture planner (it still asks for every tracked fixture in its windows)",
+     "La captura de cuotas todavía no lo usa: sigue preguntando por todos los partidos que seguimos."),
+    # three repairs of the stadiums, written without accents
+    ("Revision de estadios 9-nov-2026 (REVISION_ESTADIOS_DUDOSOS_20261109): el estadio Raiffeisen Arena del LASK 2019-2022 es el de Pasching y el Estadio Banco "
+     "Guayaquil de Independiente del Valle esta en Sangolqui; la regla fixture_venue_city los habia movido a Linz y Quito. Autorizado por el duenyo.",
+     "Revisión de estadios del 9 de noviembre de 2026. El Raiffeisen Arena del LASK de 2019 a 2022 es el de Pasching, y el estadio Banco Guayaquil de Independiente "
+     "del Valle está en Sangolquí; una regla automática los había pasado a Linz y a Quito. Autorizado por el dueño."),
+    ("Revision de estadios 9-nov-2026 (REVISION_ESTADIOS_DUDOSOS_20261109): el proveedor guarda bajo un mismo id de estadio (143) la Raiffeisen Arena de Linz (2023) y "
+     "el estadio del LASK en Pasching hasta 2022; 88 partidos de liga de 2019-2022 (51 del LASK y 37 del LASK Juniors) colgaban del estadio de Linz y la pagina del "
+     "partido mostraba su capacidad y su direccion. Se reasocian al estadio de Pasching que ya existe (core.venues 9875). Autorizado por el duenyo el 10-nov-2026.",
+     "Revisión de estadios del 9 de noviembre de 2026. La fuente lleva con un mismo número el Raiffeisen Arena de Linz (2023) y el estadio del LASK en Pasching "
+     "(hasta 2022). Por eso 88 partidos de liga de 2019 a 2022, 51 del LASK y 37 del LASK Juniors, salían en el de Linz, con su capacidad y su dirección. Se pasaron "
+     "al de Pasching. Autorizado por el dueño el 10 de noviembre de 2026."),
+    ("Revision de estadios 9-nov-2026 (REVISION_ESTADIOS_DUDOSOS_20261109): los 3 partidos del Chennaiyin FC de enero-febrero 2022 (ISL 2021-22, disputada entera en "
+     "Goa) se jugaron en el Jawaharlal Nehru Stadium de Margao (Fatorda), Goa, no en Chennai; la regla fixture_venue_city los habia movido a Chennai porque el "
+     "proveedor reutiliza el id de estadio 2276 para los dos estadios. Autorizado por el duenyo.",
+     "Revisión de estadios del 9 de noviembre de 2026. Los 3 partidos del Chennaiyin FC de enero y febrero de 2022, en una liga que se jugó entera en Goa, fueron en el "
+     "estadio Jawaharlal Nehru de Margao y no en Chennai; una regla automática los había pasado a Chennai porque la fuente usa un mismo número para los dos estadios. "
+     "Autorizado por el dueño."),
+)
+"""What the ledger and the repairs still have and no code writes any more: read from production itself on 31 December 2026."""
 
 SAID: Final[tuple[tuple[str, str], ...]] = (*LEDGER, *FINDINGS, *REPAIRS, *NOW, *KEPT)
 """The sentence as its writer writes it -> what it says in Spanish. The first that fits speaks, so one that says more comes before the one that says less

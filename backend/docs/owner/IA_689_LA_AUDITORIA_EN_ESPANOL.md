@@ -1,6 +1,6 @@
 # IA-689 · Las auditorías de los datos, en español
 
-**Estado (31-dic-2026): escrito y probado en local. Sin migración ni interruptor.**
+**Estado (31-dic-2026): escrito, probado y comprobado con lo que hay guardado en producción. Sin migración ni interruptor.**
 
 UX lo pidió el 31-dic: «Las frases de la auditoría de los datos llegan en inglés (Calidad de los datos y Auditoría de los datos, unas 430). El dueño lee español.»
 
@@ -40,6 +40,6 @@ UX lo pidió el 31-dic: «Las frases de la auditoría de los datos llegan en ing
 | Lo que añade el dueño al decidir | Es suyo y no se toca |
 | Lo que ya nadie escribe pero sigue guardado | Va aparte (`KEPT`), leído del registro |
 
-## Falta
+## Comprobado con lo guardado
 
-Comprobarlo con la lista de lo que hay guardado en producción. Algunas frases se escribieron con textos que el código ya no tiene, o a mano.
+El 31-dic a las 3:41 p. m. se leyeron de producción las 696 frases distintas que enseñan hoy esas páginas (quitándoles las cifras). A 94 les faltaba el español: se escribieron con textos que el código ya no tiene, o a mano. Ya lo tienen todas, en `KEPT`. Tres reparaciones estaban escritas en español desde el principio y salen como están.
