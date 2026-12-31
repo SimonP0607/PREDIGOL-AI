@@ -18,6 +18,7 @@ from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.notify import service
 from fbi.notify.service import KINDS, Draft, run_notifier
 from fbi.ops.run_watchdog import recover_runs
+from fbi.ownerbot.hands import HANDS
 
 from .conftest import Seed
 
@@ -114,7 +115,7 @@ def test_a_failing_task_is_told_once_a_day_and_once_more_when_it_works_again(con
     for minutes in (30, 20, 10):
         _run(conn, "nt_fails", "failed", at - timedelta(minutes=minutes))
     real, sent = service.collect, Seen()
-    monkeypatch.setattr(service, "collect", lambda c, at, heading=None: [d for d in real(c, at=at) if d.payload.get("job_type") == "nt_fails"])
+    monkeypatch.setattr(service, "collect", lambda c, at, hands=None: [d for d in real(c, at=at) if d.payload.get("job_type") == "nt_fails"])
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     assert run_notifier(conn, sent, at=at).new == 1
     _run(conn, "nt_fails", "failed", at + timedelta(hours=2))
@@ -131,7 +132,7 @@ def test_a_failing_task_is_told_once_a_day_and_once_more_when_it_works_again(con
 
 
 def test_a_problem_that_ended_before_it_could_be_told_is_not_told(conn: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload, attempts) VALUES ('job_failing', 'nt:late', 'Falla', 'b', %s, 1)", (json.dumps({"job_type": "nt_x"}),))
     conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload) VALUES ('job_failing', 'nt:late:again', 'Ya', 'b', %s)", (json.dumps({"again": True, "of": "nt:late"}),))
@@ -143,7 +144,7 @@ def test_a_problem_that_ended_before_it_could_be_told_is_not_told(conn: psycopg.
 
 def test_what_cannot_be_written_over_is_a_message_of_its_own(conn: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
     """One told before the bot kept its number, or that he has deleted."""
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     for n, number in ((1, None), (2, 7)):
         conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload, status, sent_at, channel, message_id) VALUES ('job_failing', %s, 'Falla', 'b', '{}', 'sent', now(), 'x', %s)",
@@ -160,7 +161,7 @@ def test_what_cannot_be_written_over_is_a_message_of_its_own(conn: psycopg.Conne
 
 
 def test_a_message_waits_for_its_hour(conn: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     seven = datetime.now(UTC).replace(microsecond=0)
     conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload) VALUES ('release', 'nt:hour', 't', 'b', %s)", (json.dumps({"not_before": seven.isoformat()}),))
@@ -172,7 +173,7 @@ def test_a_message_the_database_refuses_does_not_take_the_others_with_it(conn: p
                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
     refused = Draft("worker_down", "nt:refused", None, "no title")  # type: ignore[arg-type]
     kept = Draft("worker_down", "nt:kept", "Worker silent", "kept")
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [refused, kept])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [refused, kept])
     report = run_notifier(conn, None)
     assert (report.drafted, report.refused, report.new) == (2, 1, 1)
     rows = conn.execute("SELECT dedup_key FROM audit.notifications WHERE dedup_key LIKE 'nt:%'").fetchall()
@@ -258,7 +259,7 @@ def test_with_the_picks_notices_off_what_is_queued_about_picks_waits_untouched(
     old = _queued(db, "shadow_pick", "nt:off:pick", "t")
     budget = _queued(db, "ai_budget", "nt:off:budget", "Presupuesto de IA: 50 % del mes")
     seen = Seen()
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     run_notifier(db, seen)
     titles = [title for title, _, _ in seen.messages]
     assert "🟠 Presupuesto de IA: 50 % del mes" in titles and "t" not in titles
@@ -310,7 +311,7 @@ def test_a_message_the_channel_did_not_answer_goes_out_on_the_next_run(conn: psy
                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
     """Regression (23 Dec 2026, 12:01 UTC): Telegram did not answer for an instant, the owner's morning count was marked
     'failed' at the first try, and no later run read it again."""
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     count = _queued(conn, "lifecycle_daily", "nt:again:1", "Clientes de ayer")
     ticket = _queued(conn, "ticket_new", "nt:again:2", "Un mensaje nuevo")
     channel = Flaky(SILENT)
@@ -327,7 +328,7 @@ def test_a_message_the_channel_did_not_answer_goes_out_on_the_next_run(conn: psy
 
 def test_a_day_without_an_answer_is_a_failure_and_a_refusal_is_one_at_once(conn: psycopg.Connection,
                                                                            monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     refused = _queued(conn, "ticket_new", "nt:day:1", "refused")
     waits = _queued(conn, "ai_budget", "nt:day:2", "waits")
     first = run_notifier(conn, Flaky(REFUSED, SILENT))
@@ -342,7 +343,7 @@ def test_a_day_without_an_answer_is_a_failure_and_a_refusal_is_one_at_once(conn:
 
 def test_a_message_that_never_goes_through_does_not_hold_back_the_new_ones(conn: psycopg.Connection,
                                                                            monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     stuck = _queued(conn, "ticket_new", "nt:stuck:1", "stuck")
     pick = _queued(conn, "shadow_pick", "nt:stuck:pick", "pick")
     run_notifier(conn, Flaky(SILENT))
@@ -355,14 +356,14 @@ def test_a_message_that_never_goes_through_does_not_hold_back_the_new_ones(conn:
 
 def test_the_morning_is_finished_as_it_is_sent_and_the_record_keeps_what_left(conn: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
     """UX-536: the messenger wrote the readers' half; the notifier adds PrediGol's, and the console shows the message the owner read."""
-    monkeypatch.setattr(service, "collect", lambda conn, at, heading=None: [])
+    monkeypatch.setattr(service, "collect", lambda conn, at, hands=None: [])
     conn.execute("UPDATE audit.notifications SET status = 'skipped' WHERE status = 'queued'")
     parts = {"needs": ["1 pago por confirmar"], "yesterday": ["Entraron 34 lectores"], "today": ["Termina la membresía de 2 lectores"]}
     buttons = [[["Confirmar el pago", "/admin/payments", service.DO]]]
     conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload) VALUES ('lifecycle_daily', 'nt:morning', 'Buenos días, Simón', 'half', %s)",
                  (json.dumps({"day": "2031-03-05", "parts": parts, "buttons": buttons}),))
     seen = Seen()
-    assert run_notifier(conn, seen, at=datetime(2031, 3, 5, 12, 5, tzinfo=UTC)).sent == 1
+    assert run_notifier(conn, seen, at=datetime(2031, 3, 5, 12, 5, tzinfo=UTC), hands=HANDS).sent == 1
     [(title, body, how)] = seen.messages
     assert title == "☀️ Buenos días, Simón" and how == {"buttons": buttons, "bold": ("Te necesita", "Ayer", "Hoy", "PrediGol"), "quiet": False}
     assert body.startswith("Te necesita\n• 1 pago por confirmar\n\nAyer\n• No hubo picks\n• Entraron 34 lectores\n\nHoy\n• Termina la membresía de 2 lectores\n\nPrediGol\n• Todo funciona.")

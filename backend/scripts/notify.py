@@ -17,6 +17,7 @@ from fbi.core.clock import now
 from fbi.core.config import settings
 from fbi.core.logging import configure as configure_logging
 from fbi.notify.service import channel_from_env, collect, run_notifier
+from fbi.ownerbot.hands import HANDS
 
 
 def main() -> int:
@@ -29,11 +30,11 @@ def main() -> int:
     print(f"channel: {'telegram' if channel else 'none configured (messages are recorded as skipped)'}")
     with psycopg.connect(settings.database.psycopg_url) as conn:
         if not args.apply:
-            for d in collect(conn, at=now()):
+            for d in collect(conn, at=now(), hands=HANDS):
                 print(f"- [{d.kind}] {d.title}")
             print("dry run - nothing stored or sent (use --apply)")
             return 0
-        r = run_notifier(conn, channel)
+        r = run_notifier(conn, channel, hands=HANDS)
     if channel is not None:
         channel.close()
     print(f"drafted {r.drafted}, new {r.new}, sent {r.sent}, skipped {r.skipped}, failed {r.failed}")

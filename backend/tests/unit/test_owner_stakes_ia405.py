@@ -63,10 +63,10 @@ def test_the_week_before_is_the_bogota_monday_to_sunday() -> None:
 
 
 def test_the_owner_opens_it_with_a_button_and_no_job_sends_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """UX-603: what is counted is this module's; how it is told him, ``fbi.notify.reports``."""
+    """UX-603: what is counted is this module's; how it is told him, ``fbi.ownerbot.reports``."""
     from apps.worker import scheduler
 
-    from fbi.notify import menu
+    from fbi.ownerbot import menu
 
     monkeypatch.setattr(os_, "load", lambda conn, until: os_.lines_of([row(1, date(2026, 12, 15), "pick", "1", [("1.60", "win")])]))
     said = menu._stakes(cast(Any, None), AT)

@@ -15,6 +15,8 @@ from fbi.ai import user_budget
 from fbi.customer import updates
 from fbi.messaging import notices
 from fbi.notify import morning, service, side, week
+from fbi.ownerbot import finish
+from fbi.ownerbot.hands import HANDS
 
 from .conftest import Seed
 
@@ -99,7 +101,7 @@ def test_the_whole_message_says_what_waits_what_happened_and_how_it_all_is(world
                (AT - timedelta(days=2),))
     monkeypatch.setenv(user_budget.BUDGET_VAR, "30")
     monkeypatch.setenv("FBI_AI_MONTHLY_BUDGET_USD", "0")
-    body, payload = morning.finish(db, draft.payload, at=AT, spend=user_budget.month_lines)
+    body, payload = finish.morning(db, draft.payload, AT)
     assert body.replace("\u00a0", " ") == """Te necesita
 • 1 pago por confirmar, desde ayer
 • 1 lector en riesgo de irse
@@ -112,7 +114,8 @@ PrediGol
 • Todo funciona. Copia de seguridad de anoche, lista.
 • IA de los lectores: US$ 15 de US$ 30"""
     assert payload["parts"] == draft.payload["parts"], "the messenger's half stays as it was"
-    assert morning.finish(db, payload, at=AT, spend=user_budget.month_lines)[0] == body, "finished again, nothing is there twice"
+    assert HANDS.finish[draft.kind](db, draft.payload, AT)[0] == body, "and it is what the worker hands to the notifier"
+    assert finish.morning(db, payload, AT)[0] == body, "finished again, nothing is there twice"
 
 
 def test_a_morning_with_nothing_to_do_says_so(world: psycopg.Connection[Any]) -> None:
@@ -155,8 +158,12 @@ def test_his_monday_counts_the_readers_of_the_week_before(world: psycopg.Connect
     assert [x.replace("\u00a0", " ") for x in draft.payload["parts"]["readers"]] == ["Entraron 34, 33 más que la semana anterior", "1 nuevo", "Recibiste $ 250.000 en 2 pagos"]
     monkeypatch.setenv("FBI_AI_MONTHLY_BUDGET_USD", "0")
     side.keep(db, "server", {"faults": 1, "longest_min": 14, "open": 1, "disk_pct": 61}, at=monday)
-    body, payload = week.finish(db, draft.payload, at=monday)
+    monkeypatch.setenv("FBI_OWNER_USER_ID", str(laura))  # an account with two parlays, as his
+    for status, units in (("WON", "1.8"), ("LOST", "-1")):
+        db.execute("INSERT INTO picks.user_parlays (user_id, name, created_at, combined_odds, validation, status, profit_units) VALUES (%s, 'x', %s, 2.8, '{}', %s, %s)", (laura, AT, status, units))
+    body, payload = finish.week(db, draft.payload, monday)
     assert body.startswith("Del 3 al 9 de marzo\n\nLectores\n• Entraron 34") and "PrediGol\n• 1 falla, la más larga de 14 minutos. 1 sin resolver\n• Disco al 61 %" in body
+    assert "Tus parlays\n• 2: 1 ganado y 1 perdido, +0,80 unidades" in body
     assert [row[0][1] for row in payload["buttons"]] == ["ask:parlays", "ask:stakes", "/admin/analytics"]
     written(db, draft)
     assert notices.week(db, at=monday + timedelta(minutes=5)) == [] and notices.week(db, at=monday + timedelta(days=1)) == [], "on Mondays, once"
@@ -184,16 +191,16 @@ def test_without_the_messengers_half_the_message_leaves_and_says_what_is_missing
     assert morning.missing(db, at=AT.replace(hour=17)) == [], "not in the afternoon"
     written(db, alone)
     assert morning.missing(db, at=AT.replace(hour=13)) == [] and notices.morning(db, at=AT.replace(hour=13)) == [], "one message a day, whoever wrote it"
-    assert "Te necesita\n• No pude leer lo de tus lectores" in morning.finish(db, alone.payload, at=AT.replace(hour=13))[0]
+    assert "Te necesita\n• No pude leer lo de tus lectores" in finish.morning(db, alone.payload, AT.replace(hour=13))[0]
 
 
 def test_what_cannot_be_read_is_left_out_and_the_rest_leaves(world: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
     db = world
-    from fbi.notify import picks_day
+    from fbi.ownerbot import picks_day
 
     monkeypatch.setattr(picks_day, "READERS_SQL", "SELECT a_column_that_is_not_there FROM picks.daily_shown WHERE day = %(day)s")
     [draft] = notices.morning(db, at=AT)
-    body, _ = morning.finish(db, draft.payload, at=AT)
+    body, _ = finish.morning(db, draft.payload, AT)
     assert "picks" not in body and "\nPrediGol\n• Todo funciona." in body
 
 
@@ -203,7 +210,7 @@ def test_a_task_that_fails_is_said_there_too(world: psycopg.Connection[Any]) -> 
         for minutes in (30, 20, 10):
             db.execute("INSERT INTO raw.ingestion_runs (job_name, job_type, started_at, finished_at, status, last_error) VALUES ('nt', %s, %s, %s, 'failed', 'x')",
                        (job, AT - timedelta(minutes=minutes), AT - timedelta(minutes=minutes - 1)))
-    [line] = morning.health(db, AT)
+    [line] = finish.health(db, AT)
     assert line.startswith("Falla: Cuotas antes del partido, ") and line.endswith(". Avísale a PM.")
     at_once = {d.payload["job_type"] for d in service.collect(db, at=AT) if d.kind == "job_failing"}
     assert {"odds_capture", "news_stories"} <= at_once and "synthetic_journey" not in at_once, "the visit has a notice of its own"
@@ -215,7 +222,7 @@ def test_a_task_that_fails_is_said_there_too(world: psycopg.Connection[Any]) -> 
 def test_the_picks_of_yesterday_in_words(ended: dict[str | None, int], words: str) -> None:
     from decimal import Decimal
 
-    from fbi.notify.picks_day import Pick, Picks
+    from fbi.ownerbot.picks_day import Pick, Picks
 
     given = tuple(Pick(i, i, "A", "B", AT, "x", Decimal(2), "B", 0.5, e) for i, e in enumerate(x for e, n in ended.items() for x in [e] * n))
-    assert morning.picks_word(Picks(given)) == words
+    assert finish.picks_word(Picks(given)) == words

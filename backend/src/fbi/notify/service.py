@@ -20,8 +20,13 @@ opens it. Everything else is one message at seven in the morning
 (fbi.notify.morning) and, on Mondays, another with his week (fbi.notify.week).
 A problem is ONE message: when it ends, that same message turns green and says
 how long it lasted (``of`` in the payload of the one that closes it). The picks
-of the day are one too, which fills up as their matches end (fbi.notify.picks_day).
-He can also ask: a button or a word in the chat, answered by fbi.notify.menu.
+of the day are one too, which fills up as their matches end. He can also ask: a
+button or a word in the chat.
+
+Who loads this: the worker, which sends, and also the messenger, the API and the
+readers' AI, which only draft. None of these may reach PrediGol Intelligence, so
+nothing here does: what needs it is handed by the worker (``Hands``; the package
+fbi.ownerbot).
 """
 
 from __future__ import annotations
@@ -99,7 +104,7 @@ DO: Final = "success"
 """Telegram's name for a green button (InlineKeyboardButton.style; the others are «primary», blue, and «danger», red)."""
 ASK: Final = "ask:"
 """A button whose page starts like this opens nothing: it asks the bot, which answers in the chat (``["Ver lo analizado", "ask:seen:2027-01-16"]``;
-``fbi.notify.menu``). Telegram takes 64 bytes of it at most."""
+``fbi.ownerbot.menu``). Telegram takes 64 bytes of it at most."""
 
 
 def button(text: str, page: str, *style: str) -> list[list[list[str]]]:
@@ -378,8 +383,28 @@ def quiet(kind: str, payload: Mapping[str, Any], at: datetime, *, until: datetim
     return bool(payload.get("again")) or kind in CALM or (kind not in WAKES and hushed)
 
 
-def collect(conn: psycopg.Connection, *, at: datetime, heading: Callable[[psycopg.Connection, datetime], Decimal | None] | None = None) -> list[Draft]:
-    from fbi.notify import coherence, morning, picks_day, week
+Finish = Callable[[psycopg.Connection, Mapping[str, Any], datetime], tuple[str, dict[str, Any]]]
+
+
+@dataclass(frozen=True, slots=True)
+class Hands:
+    """What only the worker may read, handed by it (``fbi.ownerbot.hands``). Without it the notifier says the rest: a message with two halves leaves with the one it has."""
+
+    drafts: Callable[[psycopg.Connection, datetime], list[Draft]] | None = None
+    """More messages, beside the ones collected here: the picks of the day."""
+    finish: Mapping[str, Finish] = field(default_factory=dict)
+    """By the kind of a message, what adds its other half as it is sent: the whole text and what it carries."""
+    living: Callable[[psycopg.Connection, Mapping[str, Any], datetime], Draft | None] | None = None
+    """The message of the day's picks as it would be written now, from what the one already sent carries."""
+    heading: Callable[[psycopg.Connection, datetime], Decimal | None] | None = None
+    """What the AI will have cost by the end of the month if it goes on like this."""
+
+
+EMPTY: Final = Hands()
+
+
+def collect(conn: psycopg.Connection, *, at: datetime, hands: Hands = EMPTY) -> list[Draft]:
+    from fbi.notify import coherence, morning, week
 
     drafts: list[Draft] = []
     with conn.cursor(row_factory=dict_row) as cur:
@@ -434,7 +459,7 @@ def collect(conn: psycopg.Connection, *, at: datetime, heading: Callable[[psycop
                     "WHERE created_at > %s - interval '40 days'", (at,))
         alerts = [r for r in cur.fetchall() if at_once(r)]
         new = {str(k) for (k,) in _told_not(conn, [budget_draft(r).dedup_key for r in alerts])}
-        going = heading(conn, at) if heading is not None and new else None
+        going = hands.heading(conn, at) if hands.heading is not None and new else None
         drafts += [budget_draft(r, heading=going) for r in alerts if budget_draft(r).dedup_key in new]
         cur.execute("SELECT worker_id, last_beat_at, tick_interval_s FROM raw.worker_heartbeats "
                     "ORDER BY last_beat_at DESC LIMIT 1")
@@ -446,8 +471,8 @@ def collect(conn: psycopg.Connection, *, at: datetime, heading: Callable[[psycop
                                 {"bold": [words.DO_HEAD], "buttons": STATE_BUTTON}))
     drafts += coherence.drafts(conn, at=at)  # IA-650: a match whose page has said two things for too long
     drafts += morning.missing(conn, at=at)
-    drafts += picks_day.drafts(conn, at=at)
     drafts += week.missing(conn, at=at)
+    drafts += hands.drafts(conn, at) if hands.drafts is not None else []
     return drafts
 
 
@@ -470,8 +495,6 @@ class NotifyReport:
 
 NO_CHANNEL: Final = "no channel configured (FBI_TELEGRAM_BOT_TOKEN / FBI_TELEGRAM_CHAT_ID unset)"
 OVER_ALREADY: Final = "it was over before it could be told"
-
-Spend = Callable[[psycopg.Connection, datetime], list[str]]
 
 
 def _bold(kind: str, payload: Mapping[str, Any]) -> tuple[str, ...]:
@@ -521,10 +544,8 @@ def _over(conn: psycopg.Connection, channel: Channel, nid: int, title: str, body
     return int(told[2])
 
 
-def send_queued(conn: psycopg.Connection, channel: Channel | None, *, at: datetime, report: NotifyReport, spend: Spend | None = None) -> None:
+def send_queued(conn: psycopg.Connection, channel: Channel | None, *, at: datetime, report: NotifyReport, hands: Hands = EMPTY) -> None:
     """What waits, one at a time, each kept as sent before the next is taken."""
-    from fbi.notify import morning, week
-
     tried: list[int] = []
     until = side.quiet_until(conn, at=at)
     while len(tried) < SEND_BATCH:
@@ -533,10 +554,8 @@ def send_queued(conn: psycopg.Connection, channel: Channel | None, *, at: dateti
             break
         nid, title, body, created_at, kind, payload = row
         tried.append(nid)
-        if kind == morning.KIND and "parts" in payload:
-            body, payload = morning.finish(conn, payload, at=at, spend=spend)
-        elif kind == week.KIND and "parts" in payload:
-            body, payload = week.finish(conn, payload, at=at)
+        if kind in hands.finish and "parts" in payload:
+            body, payload = hands.finish[kind](conn, payload, at)
         if channel is None:
             conn.execute("UPDATE audit.notifications SET body = %s, payload = %s WHERE id = %s", (body, json.dumps(payload), nid))
             _close(conn, nid, status="skipped", error=NO_CHANNEL)
@@ -577,12 +596,12 @@ SELECT id, title, body, payload, message_id FROM audit.notifications
 """
 
 
-def keep_up(conn: psycopg.Connection, channel: Channel, *, at: datetime, report: NotifyReport) -> None:
+def keep_up(conn: psycopg.Connection, channel: Channel, *, at: datetime, report: NotifyReport, hands: Hands) -> None:
     """The message of the day's picks, written again as they end (UX-603): it makes no sound, and only when it would say something else."""
-    from fbi.notify import picks_day
-
+    if hands.living is None:
+        return
     for nid, title, body, payload, message in conn.execute(LIVING_SQL, (at,)).fetchall():
-        now_ = picks_day.told(conn, datetime.fromisoformat(payload["day"]).date(), at=at)
+        now_ = hands.living(conn, payload, at)
         if now_ is None or (now_.title, now_.body, now_.payload.get("buttons")) == (title, body, payload.get("buttons")):
             continue
         try:
@@ -611,19 +630,16 @@ def record(conn: psycopg.Connection, drafts: Sequence[Draft], *, report: NotifyR
             log.error("notify.draft_refused", kind=d.kind, dedup_key=d.dedup_key, error=type(exc).__name__, detail=str(exc).splitlines()[0][:200])
 
 
-def run_notifier(conn: psycopg.Connection, channel: Channel | None, *, at: datetime | None = None, spend: Spend | None = None,
-                 heading: Callable[[psycopg.Connection, datetime], Decimal | None] | None = None) -> NotifyReport:
-    """``spend`` and ``heading``: what the AI has cost and where its month is going, for the owner's messages (``fbi.ai.user_budget``); the worker hands
-    them, since this package is also the messenger's, which may not reach the AI."""
+def run_notifier(conn: psycopg.Connection, channel: Channel | None, *, at: datetime | None = None, hands: Hands = EMPTY) -> NotifyReport:
     at = at or now()
     report = NotifyReport()
-    drafts = collect(conn, at=at, heading=heading)
+    drafts = collect(conn, at=at, hands=hands)
     report.drafted = len(drafts)
     record(conn, drafts, report=report)
     conn.commit()
-    send_queued(conn, channel, at=at, report=report, spend=spend)
+    send_queued(conn, channel, at=at, report=report, hands=hands)
     if channel is not None:
-        keep_up(conn, channel, at=at, report=report)
+        keep_up(conn, channel, at=at, report=report, hands=hands)
     log.info("notify.done", drafted=report.drafted, new=report.new, refused=report.refused, sent=report.sent, edited=report.edited,
              skipped=report.skipped, waiting=report.waiting, failed=report.failed)
     return report

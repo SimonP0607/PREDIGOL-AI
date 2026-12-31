@@ -161,7 +161,7 @@ def test_seg040_the_account_is_the_one_the_settings_say_and_nobody_looks_it_up(m
 
 
 def test_seg040_without_an_account_nothing_is_read_and_the_answer_says_whose_task_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
-    from fbi.notify import menu
+    from fbi.ownerbot import menu
 
     monkeypatch.delenv("FBI_OWNER_USER_ID", raising=False)
     monkeypatch.setattr(op, "load", lambda *a, **kw: pytest.fail("it asked the database"))
@@ -173,7 +173,7 @@ def test_the_owner_opens_it_with_a_button_and_no_job_sends_it(monkeypatch: pytes
     """UX-603: it came by itself on Mondays; it is behind the button of Monday's message now, counted as of that moment."""
     from apps.worker import scheduler
 
-    from fbi.notify import menu
+    from fbi.ownerbot import menu
 
     parlays = [parlay(1, IN_WEEK, "WON", "2.4", leg("1X2", "1.5", "WIN"))]
     monkeypatch.setenv("FBI_OWNER_USER_ID", "1")

@@ -2482,13 +2482,13 @@ async def _chronicle_review() -> None:
 @_booked("notifier")
 def _notify_now() -> None:
     """Turn new events into messages. Without a Telegram token they are recorded as skipped."""
-    from fbi.ai.user_budget import heading, month_lines
     from fbi.notify.service import channel_from_env, run_notifier
+    from fbi.ownerbot.hands import HANDS
 
     channel = channel_from_env()
     try:
         with _connect() as conn:
-            run_notifier(conn, channel, spend=month_lines, heading=heading)
+            run_notifier(conn, channel, hands=HANDS)
     except Exception as exc:  # a notification problem must never stop the worker
         log.error("notify.failed", error=type(exc).__name__)
     finally:
@@ -3148,7 +3148,8 @@ def _exa_cut_check_now() -> None:
     from fbi.ai import exa_cuts
     from fbi.ai.calendar import DAY_TZ
     from fbi.ai.config import AiSettings
-    from fbi.notify import reports, service
+    from fbi.notify import service
+    from fbi.ownerbot import reports
 
     try:
         at = now()
@@ -3961,11 +3962,10 @@ async def main() -> None:
                           healthy=lambda: _scheduler is not None and _scheduler.running)
     pulse.start()
     # The owner's bot answers him (UX-603): on a thread of its own, which waits for Telegram most of the time.
-    from fbi.ai.user_budget import month_lines
-    from fbi.notify import listen
+    from fbi.ownerbot import listen
 
     deaf = threading.Event()
-    listen.start(_connect, stop=deaf, spend=month_lines)
+    listen.start(_connect, stop=deaf)
     log.info(
         "worker.started",
         tick_minutes=TICK_MINUTES,

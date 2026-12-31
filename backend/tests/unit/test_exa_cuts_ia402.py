@@ -129,7 +129,8 @@ def test_the_cut_is_told_once_a_day_and_only_when_the_envelope_closed(worker: di
     """In two lines, and the matches behind a button (UX-603): the notifier takes it to him."""
     from apps.worker import scheduler
 
-    from fbi.notify import menu, words
+    from fbi.notify import words
+    from fbi.ownerbot import menu
 
     state: dict[str, Any] = {"told": False, "notice": None}
     monkeypatch.setattr(scheduler, "now", lambda: AT)
@@ -153,7 +154,7 @@ def test_the_cut_is_told_once_a_day_and_only_when_the_envelope_closed(worker: di
 def test_the_searches_of_the_day_before_are_opened_with_a_button_and_no_job_sends_them(monkeypatch: pytest.MonkeyPatch) -> None:
     from apps.worker import scheduler
 
-    from fbi.notify import menu
+    from fbi.ownerbot import menu
 
     asked: list[date] = []
 

@@ -5,7 +5,7 @@ that answers the Internet; the server's own watch goes on expecting this bot to 
 
 WHO IT ANSWERS. The one private chat of ``FBI_TELEGRAM_CHAT_ID``. What comes from anywhere else is passed over without a word, and only counted in the log: not who, nor what.
 
-WHAT IT DOES. What he asks goes to ``fbi.notify.menu``, which reads; the only thing it can change is until when the bot makes no sound. Between two questions it sends what
+WHAT IT DOES. What he asks goes to ``fbi.ownerbot.menu``, which reads; the only thing it can change is until when the bot makes no sound. Between two questions it sends what
 is waiting for him, so that a payment does not wait for the notifier's ten minutes.
 
 It lives in the worker, the only process with this bot's key (SEG-043), in a thread of its own: Telegram silent or the database away is waited for, never raised."""
@@ -13,6 +13,7 @@ It lives in the worker, the only process with this bot's key (SEG-043), in a thr
 from __future__ import annotations
 
 import contextlib
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -23,7 +24,9 @@ import psycopg
 import structlog
 
 from fbi.core.clock import now
-from fbi.notify import menu, service
+from fbi.notify import service
+from fbi.ownerbot import menu
+from fbi.ownerbot.hands import HANDS
 
 log = structlog.get_logger(__name__)
 
@@ -88,13 +91,13 @@ def asked(update: dict[str, Any], chat_id: str, *, at: float) -> tuple[str, str 
     return menu.heard(str(message.get("text") or "")), None
 
 
-def reply(conn: psycopg.Connection[Any], bot: Ears, what: str, *, spend: service.Spend | None = None) -> None:
-    said = menu.answer(conn, what, at=now(), spend=spend)
+def reply(conn: psycopg.Connection[Any], bot: Ears, what: str) -> None:
+    said = menu.answer(conn, what, at=now())
     conn.commit()
     bot.send(said.title, said.body, buttons=said.buttons, bold=said.bold, quiet=True)
 
 
-def turn(connect: Connect, bot: Ears, chat_id: str, after: int | None, *, spend: service.Spend | None = None, wait: int = WAIT_S) -> int | None:
+def turn(connect: Connect, bot: Ears, chat_id: str, after: int | None, *, wait: int = WAIT_S) -> int | None:
     """Waits for something, answers it and sends what was waiting. The last update seen."""
     strangers = 0
     for u in bot.heard(after, wait=wait):
@@ -107,16 +110,16 @@ def turn(connect: Connect, bot: Ears, chat_id: str, after: int | None, *, spend:
         if touch is not None:
             bot.taken(touch)
         with connect() as conn:
-            reply(conn, bot, what, spend=spend)
+            reply(conn, bot, what)
         log.info("owner_bot.answered", what=what.partition(":")[0])
     if strangers:
         log.warning("owner_bot.passed_over", updates=strangers)
     with connect() as conn:
-        service.send_queued(conn, bot, at=now(), report=service.NotifyReport(), spend=spend)
+        service.send_queued(conn, bot, at=now(), report=service.NotifyReport(), hands=HANDS)
     return after
 
 
-def listen(connect: Connect, *, token: str, chat_id: str, stop: threading.Event, spend: service.Spend | None = None) -> None:
+def listen(connect: Connect, *, token: str, chat_id: str, stop: threading.Event) -> None:
     """Until ``stop``. Never raises."""
     if not chat_id.isdigit():
         log.warning("owner_bot.not_a_private_chat")  # a group: whoever is in it would be answered
@@ -127,7 +130,7 @@ def listen(connect: Connect, *, token: str, chat_id: str, stop: threading.Event,
     try:
         while not stop.is_set():
             try:
-                after = turn(connect, bot, chat_id, after, spend=spend)
+                after = turn(connect, bot, chat_id, after)
             except Exception as exc:
                 log.warning("owner_bot.turn_failed", error=type(exc).__name__)
                 stop.wait(REST_S)
@@ -135,13 +138,11 @@ def listen(connect: Connect, *, token: str, chat_id: str, stop: threading.Event,
         bot.close()
 
 
-def start(connect: Connect, *, stop: threading.Event, spend: service.Spend | None = None) -> threading.Thread | None:
+def start(connect: Connect, *, stop: threading.Event) -> threading.Thread | None:
     """The bot in its own thread, if there is a key and a chat; None if not."""
-    import os
-
     token, chat_id = os.environ.get("FBI_TELEGRAM_BOT_TOKEN", ""), os.environ.get("FBI_TELEGRAM_CHAT_ID", "")
     if not token or not chat_id or token == "not-here":
         return None
-    thread = threading.Thread(target=listen, args=(connect,), kwargs={"token": token, "chat_id": chat_id, "stop": stop, "spend": spend}, name="owner-bot", daemon=True)
+    thread = threading.Thread(target=listen, args=(connect,), kwargs={"token": token, "chat_id": chat_id, "stop": stop}, name="owner-bot", daemon=True)
     thread.start()
     return thread

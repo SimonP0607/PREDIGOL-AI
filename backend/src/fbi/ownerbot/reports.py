@@ -6,18 +6,16 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
+from fbi.ai.exa_cuts import CutNotice, DayReport, Line
+from fbi.competitions.card import WatchItem
 from fbi.core.country_names import team_names
 from fbi.notify import words
-
-if TYPE_CHECKING:
-    from datetime import date
-
-    from fbi.ai.exa_cuts import CutNotice, DayReport, Line
-    from fbi.competitions.card import WatchItem
-    from fbi.ops.owner_stakes import Line as Stake
+from fbi.ops.owner_stakes import MIN_LINES, Totals
+from fbi.ops.owner_stakes import Line as Stake
 
 LISTED: Final = 12
 """The most matches written one by one."""
@@ -75,16 +73,12 @@ BY_TRUST: Final = "Según lo claro que lo ve"
 
 
 def _both(lines: Sequence[Stake]) -> tuple[int, Decimal, Decimal]:
-    from fbi.ops.owner_stakes import Totals
-
     t = Totals.of(lines)
     return t.lines, t.profit_fixed, t.profit_variable
 
 
 def stakes(lines: Sequence[Stake], first: date, last: date) -> str:
     """What it would have given to put more on what is seen clearer, beside always putting one unit. Nobody but the owner sees it and no money moves."""
-    from fbi.ops.owner_stakes import MIN_LINES
-
     def block(title: str, of: Sequence[Stake]) -> list[str]:
         ended, fixed, varied = _both(of)
         return [] if not ended else ["\n".join([title, f"• {words.n(ended, 'terminado', 'terminados')}", f"• {ALWAYS_ONE}: {words.units(fixed)}", f"• {BY_TRUST}: {words.units(varied)}"])]

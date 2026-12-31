@@ -17,7 +17,9 @@ import pytest
 from psycopg.types.json import Jsonb
 
 from fbi.messaging import notices
-from fbi.notify import listen, menu, picks_day, service, side
+from fbi.notify import service, side
+from fbi.ownerbot import listen, menu, picks_day
+from fbi.ownerbot.hands import HANDS
 
 from .conftest import Seed
 from .test_intel import IntelWorld
@@ -113,7 +115,7 @@ def test_the_picks_of_the_day_are_one_message_that_fills_up_as_they_end(world: A
     a = given(world, first, AT + timedelta(hours=3), "más de 2,5 goles", "1.92", "0.57")
     b = given(world, last, AT + timedelta(hours=6), "más de 2,5 goles", "1.75", "0.62")
     read(world, other, AT + timedelta(hours=8), "precio_corto", 1.80)
-    [draft] = picks_day.drafts(world, at=AT)
+    [draft] = [d for d in service.collect(world, at=AT, hands=HANDS) if d.kind == "picks_day"]
     assert (draft.kind, draft.dedup_key, draft.title) == ("picks_day", "picks_day:2031-03-05", "Picks de hoy: 2")
     assert "12:00" in draft.body and "Más de 2,5 goles, a 1,92 en Bet365" in draft.body and "Probabilidad 57 %. La cuota pide 52 %." in draft.body
     assert draft.body.endswith("En evaluación: solo los ves tú.") and "El otro:" in draft.body, "and why the third match gave none"
@@ -121,17 +123,17 @@ def test_the_picks_of_the_day_are_one_message_that_fills_up_as_they_end(world: A
     world.execute("UPDATE audit.notifications SET created_at = %s WHERE dedup_key = %s", (AT, draft.dedup_key))  # it is of that day
     service.send_queued(world, chat, at=AT, report=report)
     assert [t for t, _, _ in chat.sent] == ["🎯 Picks de hoy: 2"] and picks_day.drafts(world, at=AT + timedelta(minutes=10)) == [], "once a day"
-    service.keep_up(world, chat, at=AT, report=report)
+    service.keep_up(world, chat, at=AT, report=report, hands=HANDS)
     assert chat.over == [], "nothing has changed"
 
     ended(world, a, "win", "0.92")
-    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report)
+    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report, hands=HANDS)
     [(number, title, body)] = chat.over
     assert (number, title) == (1, "🎯 Picks de hoy: 2") and "✅" in body and "1. " not in body and "2. " in body, "the one still to play keeps its number"
     ended(world, b, "loss", "-1")
-    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report)
+    service.keep_up(world, chat, at=AT + timedelta(hours=9), report=report, hands=HANDS)
     assert chat.over[-1][1] == "🎯 Picks de hoy: 1 ganado y 1 perdido" and "Probabilidad" not in chat.over[-1][2]
-    service.keep_up(world, chat, at=AT + timedelta(hours=10), report=report)
+    service.keep_up(world, chat, at=AT + timedelta(hours=10), report=report, hands=HANDS)
     assert len(chat.over) == 2 and len(chat.sent) == 1, "closed: not written again, and never a second message"
     kept = world.execute("SELECT title, payload->>'done', message_id, edited_at IS NOT NULL FROM audit.notifications WHERE dedup_key = 'picks_day:2031-03-05'").fetchone()
     assert kept == ("Picks de hoy: 1 ganado y 1 perdido", "true", 1, True), "the console shows it as he reads it"

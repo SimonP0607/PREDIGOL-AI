@@ -2,7 +2,7 @@
 
 He asks with a button under a message (``fbi.notify.service.ASK``), with one of the commands Telegram shows beside where he writes, or with the word alone. Everything
 is read and nothing changes, but for one thing: until when the bot makes no sound. The readers are the messenger's last count (``fbi.notify.side``), five minutes old at
-most: this process may not read them. The long reports are counted by their own modules and said in his words (``fbi.notify.reports``)."""
+most: this process may not read them. The long reports are counted by their own modules and said in his words (``fbi.ownerbot.reports``)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,11 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.notify import morning, picks_day, reports, service, side, week, words
+from fbi.ai import budget_v3, competition_watch, exa_cuts, user_budget
+from fbi.ai.config import AiSettings
+from fbi.notify import morning, service, side, week, words
+from fbi.ops import owner_parlays, owner_stakes
+from fbi.ownerbot import finish, picks_day, reports
 
 log = structlog.get_logger(__name__)
 
@@ -66,22 +70,18 @@ def _menu(conn: psycopg.Connection[Any], at: datetime, lead: str = "¿Qué quier
     return Answer(lead, "" if until is None else words.sentence(f"Callado hasta {words.the_hour(until)}"), rows)
 
 
-def _today(conn: psycopg.Connection[Any], at: datetime, spend: service.Spend | None) -> Answer:
+def _today(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     """His day as it goes: what waits for him, today's matches and picks, and how PrediGol is."""
     day = at.astimezone(words.ZONE).date()
     kept = side.read(conn, "readers", at=at)
     readers = {} if kept is None else kept.payload
     found, seen = picks_day.picks(conn, day), picks_day.matches(conn, day, at=at)
     today = [f"{words.n(seen.priced, 'partido', 'partidos')} con cuotas, {seen.read} analizados"] if seen.priced else ["No hay partidos con cuotas"]
-    today.append(morning.picks_word(found) if found.given else "Todavía no hay picks")
-    parts = {"needs": readers.get("needs", ()), "today": [*today, *readers.get("today", ()), *readers.get("came", ())], "system": _state(conn, at, spend)}
+    today.append(finish.picks_word(found) if found.given else "Todavía no hay picks")
+    system = [" ".join([*finish.health(conn, at), *finish.server(conn, at)]), *user_budget.month_lines(conn, at)]
+    parts = {"needs": readers.get("needs", ()), "today": [*today, *readers.get("today", ()), *readers.get("came", ())], "system": system}
     buttons = [*readers.get("buttons", ()), [ask("Ver los picks", "picks"), ask("Ver lo analizado", f"seen:{day.isoformat()}")], BACK]
     return Answer("☀️ Tu día, ahora", morning.compose(parts), buttons, tuple(morning.HEADINGS.values()))
-
-
-def _state(conn: psycopg.Connection[Any], at: datetime, spend: service.Spend | None = None) -> list[str]:
-    lines = [*morning.health(conn, at), *morning.server(conn, at)]
-    return [" ".join(lines), *(spend(conn, at) if spend is not None else ())]
 
 
 def _picks(conn: psycopg.Connection[Any], at: datetime) -> Answer:
@@ -112,7 +112,7 @@ def _system(conn: psycopg.Connection[Any], at: datetime) -> Answer:
         last = cur.execute(UPDATED_SQL).fetchone()
     kept = side.read(conn, "server", at=at)
     lines = ["Todo funciona."] if not failing else [FAILING_NOW, *(f"• {service.task_name(str(r['job_type']))}, desde {words.when(r['since'], at)}" for r in failing)]
-    rest = [*morning.server(conn, at), *([] if kept is None else [f"{x}." for x in week.server_lines(kept.payload, when="En los últimos 7 días:")]),
+    rest = [*finish.server(conn, at), *([] if kept is None else [f"{x}." for x in finish.server_lines(kept.payload, when="En los últimos 7 días:")]),
             *([f"PrediGol se actualizó por última vez {_ago(last['started_at'], at)}"] if last else [])]
     body = "\n".join(lines) + (f"\n\n{words.TELL_PM}" if failing else "") + ("\n\n" + "\n".join(words.sentence(x) for x in rest) if rest else "")
     return Answer("⚙️ Sistema", body, [[*service.STATE_BUTTON[0], ask("Competiciones por revisar", "competitions")], BACK], (FAILING_NOW, words.DO_HEAD))
@@ -124,11 +124,8 @@ def _ago(then: datetime, at: datetime) -> str:
     return f"hoy a {said}" if said.startswith("la") else said
 
 
-def _spend(conn: psycopg.Connection[Any], at: datetime, spend: service.Spend | None) -> Answer:
-    from fbi.ai import budget_v3
-    from fbi.ai.config import AiSettings
-
-    lines = [] if spend is None else spend(conn, at)
+def _spend(conn: psycopg.Connection[Any], at: datetime) -> Answer:
+    lines = user_budget.month_lines(conn, at)
     exa = budget_v3.exa_budget(conn, at=at, settings=AiSettings.from_env())
     if exa.envelope > 0:
         lines.append(f"Búsquedas: {words.dollars(exa.spent_month)} de {words.dollars(exa.envelope)}. Hoy, {words.dollars(exa.spent_today)}")
@@ -141,9 +138,9 @@ def _week(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     today = at.astimezone(words.ZONE).date()
     first = today - timedelta(days=today.weekday())
     kept = side.read(conn, "readers", at=at)
-    whole = {"readers": [] if kept is None else kept.payload.get("week", ()), "picks": week.picks_of(conn, first, today), "parlays": week.parlays_of(conn, first, today, at),
-             "system": week.system_of(conn, first, at)}
-    return Answer("📊 Esta semana, hasta hoy", week.compose(first, today, whole), [*week.buttons(first), BACK], tuple(week.HEADINGS.values()))
+    whole = {"readers": [] if kept is None else kept.payload.get("week", ()), "picks": finish.picks_of(conn, first, today), "parlays": finish.parlays_of(conn, first, today, at),
+             "system": finish.system_of(conn, first, at)}
+    return Answer("📊 Esta semana, hasta hoy", week.compose(first, today, whole), [*finish.week_buttons(), BACK], tuple(week.HEADINGS.values()))
 
 
 def _seen(conn: psycopg.Connection[Any], day: date, at: datetime) -> Answer:
@@ -162,8 +159,6 @@ def _seen(conn: psycopg.Connection[Any], day: date, at: datetime) -> Answer:
 
 
 def _parlays(conn: psycopg.Connection[Any], at: datetime) -> Answer:
-    from fbi.ops import owner_parlays
-
     owner = owner_parlays.owner_id()
     if owner is None:
         return Answer("Tus parlays", "Falta decirle a PrediGol cuál es tu cuenta. Avísale a Seguridad.", [BACK])
@@ -172,30 +167,21 @@ def _parlays(conn: psycopg.Connection[Any], at: datetime) -> Answer:
 
 
 def _stakes(conn: psycopg.Connection[Any], at: datetime) -> Answer:
-    from fbi.ops import owner_stakes
-
     lines, (first, last) = owner_stakes.load(conn, until=at.astimezone(words.ZONE).date()), week.before(at)
     return Answer("Unidades de prueba", reports.stakes(lines, first, last), [BACK],
                   (words.week_words(first, last), "Picks, desde el principio", "Parlays, desde el principio"))
 
 
 def _searches(conn: psycopg.Connection[Any], at: datetime) -> Answer:
-    from fbi.ai import exa_cuts
-
     return Answer("🔎 Las búsquedas de ayer", reports.searches(exa_cuts.day_report(conn, day=exa_cuts.yesterday(at), at=at)), [BACK], (reports.NOT_SEARCHED, reports.NOT_AGAIN))
 
 
 def _cut(conn: psycopg.Connection[Any], at: datetime) -> Answer:
-    from fbi.ai import exa_cuts
-    from fbi.ai.config import AiSettings
-
     notice = exa_cuts.cut_notice(conn, at=at, settings=AiSettings.from_env())
     return Answer("🔎 Las búsquedas de hoy", "Hoy hay cupo." if notice is None else reports.cut_matches(notice), [BACK], ("Se analizan sin noticias nuevas",))
 
 
 def _competitions(conn: psycopg.Connection[Any], at: datetime) -> Answer:
-    from fbi.ai import competition_watch
-
     items = competition_watch.watch_items(conn, at=at)
     return Answer("🏆 Competiciones por revisar", "Ahora mismo no se puede leer." if items is None else reports.competitions(items), [BACK])
 
@@ -211,12 +197,12 @@ def _sound(conn: psycopg.Connection[Any], at: datetime) -> Answer:
     return Answer("🔔 Listo", "Vuelvo a sonar cuando algo te necesite.", [BACK])
 
 
-def answer(conn: psycopg.Connection[Any], what: str, *, at: datetime, spend: service.Spend | None = None) -> Answer:
+def answer(conn: psycopg.Connection[Any], what: str, *, at: datetime) -> Answer:
     """The answer to what a button or a word asked. One that cannot be read says so: a silence would look like the bot is broken."""
     name, _, more = what.partition(":")
     say: dict[str, Callable[[], Answer]] = {
-        "menu": lambda: _menu(conn, at), "unknown": lambda: _menu(conn, at, UNKNOWN), "today": lambda: _today(conn, at, spend), "picks": lambda: _picks(conn, at),
-        "readers": lambda: _readers(conn, at), "system": lambda: _system(conn, at), "spend": lambda: _spend(conn, at, spend), "week": lambda: _week(conn, at),
+        "menu": lambda: _menu(conn, at), "unknown": lambda: _menu(conn, at, UNKNOWN), "today": lambda: _today(conn, at), "picks": lambda: _picks(conn, at),
+        "readers": lambda: _readers(conn, at), "system": lambda: _system(conn, at), "spend": lambda: _spend(conn, at), "week": lambda: _week(conn, at),
         "seen": lambda: _seen(conn, _day(more, at), at), "parlays": lambda: _parlays(conn, at), "stakes": lambda: _stakes(conn, at),
         "searches": lambda: _searches(conn, at), "cut": lambda: _cut(conn, at), "competitions": lambda: _competitions(conn, at), "hush": lambda: _hush(conn, at),
         "sound": lambda: _sound(conn, at)}

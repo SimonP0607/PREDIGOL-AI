@@ -7,7 +7,7 @@ are. Nothing is computed here: a pick is told with the figure and the price it w
 
 WHY NOT. Of every match read that day, its last reading says why each idea gave no pick (``intel.pick_readings``); a match counts once, by the idea that came closest.
 
-The worker's: it reads what the messenger may not. Everything here is read only."""
+Everything here is read only."""
 
 from __future__ import annotations
 
@@ -22,9 +22,14 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
-from fbi.core import selection_words
+from fbi.ai.day import universe
+from fbi.core import selection_words, side_names
 from fbi.core.country_names import club_side, team_names
+from fbi.core.said_here import said_here
 from fbi.notify import service, words
+from fbi.picks.ideas.catalogue import VERSION
+from fbi.picks.ideas.job import mode
+from fbi.picks.ideas.prices import least_odds
 
 log = structlog.get_logger(__name__)
 
@@ -116,9 +121,6 @@ SELECT i.pick_id AS id, i.fixture_id, i.market_key, i.selection, i.line, i.odds,
 def _pick(r: Mapping[str, Any]) -> Pick:
     home, away = side(str(r["home"]), bool(r["home_national"])), side(str(r["away"]), bool(r["away_national"]))
     if r["says"]:
-        from fbi.core import side_names
-        from fbi.core.said_here import said_here
-
         says = said_here(side_names.told(str(r["says"]), side_names.marks(str(r["home"]), str(r["away"]), national=bool(r["home_national"])), spanish=True))
     else:
         says = selection_words.whole(str(r["market_key"]), str(r["selection"]), r["line"], home=home, away=away, lang="es")
@@ -148,18 +150,12 @@ class Picks:
                              *([f"{left} por terminar"] if left else [])])
 
 
-def ideas_on() -> bool:
-    from fbi.picks.ideas.job import mode
-
-    return mode() == "on"
-
-
 def picks(conn: psycopg.Connection[Any], day: date) -> Picks:
     """The day's picks: the readers' if there are any, and if not the owner's, in evaluation."""
     start, end = bounds(day)
     with conn.cursor(row_factory=dict_row) as cur:
         shown = [_pick(r) for r in cur.execute(READERS_SQL, {"day": day}).fetchall()]
-        if shown or not ideas_on():
+        if shown or mode() != "on":
             return Picks(tuple(shown))
         rows = cur.execute(IDEAS_SQL, {"start": start, "end": end}).fetchall()
     stands = [r for r in rows if r["event"] in ("publicado", "confirmado") or r["ended"]]
@@ -239,8 +235,6 @@ SELECT DISTINCT ON (r.fixture_id) r.fixture_id, r.ideas, th.name AS home, th.is_
 
 def _nearest(rows: Sequence[Mapping[str, Any]]) -> list[Near]:
     """The matches whose reading was clear and whose price fell short, the closest first, each by its best idea."""
-    from fbi.picks.ideas.prices import least_odds
-
     best: dict[int, tuple[Decimal, Near]] = {}
     for r in rows:
         for i in r["ideas"]:
@@ -257,8 +251,6 @@ def _nearest(rows: Sequence[Mapping[str, Any]]) -> list[Near]:
 
 
 def _read(conn: psycopg.Connection[Any], day: date) -> list[dict[str, Any]]:
-    from fbi.picks.ideas.catalogue import VERSION
-
     start, end = bounds(day)
     with conn.cursor(row_factory=dict_row) as cur:
         return cur.execute(READINGS_SQL, {"start": start, "end": end, "version": VERSION}).fetchall()
@@ -271,8 +263,6 @@ def closest(conn: psycopg.Connection[Any], day: date, *, limit: int = 5) -> list
 
 def matches(conn: psycopg.Connection[Any], day: date, *, at: datetime) -> Matches:
     """How many matches of the day had a price, how many were read and what the ones without a pick lacked."""
-    from fbi.ai.day import universe
-
     every = [f for f in universe(conn, day=day, at=min(at, bounds(day)[1]), scheduled_only=False) if f.has_market]
     rows = _read(conn, day)
     with_price = {f.fixture_id for f in every}

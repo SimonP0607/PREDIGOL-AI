@@ -15,7 +15,9 @@ from typing import Any
 import httpx
 import pytest
 
-from fbi.notify import listen, menu, morning, picks_day, reports, service, week, words
+from fbi.notify import service, week, words
+from fbi.ops.owner_parlays import Leg, Parlay
+from fbi.ownerbot import finish, listen, menu, picks_day, reports
 
 NB = "\u00a0"
 DAY = date(2027, 1, 16)
@@ -166,29 +168,29 @@ def test_every_reason_of_the_catalogue_is_known_here() -> None:
 def test_a_day_without_picks_says_why_and_which_came_closest() -> None:
     near = picks_day.Near(f"Junior {words.DASH} Nacional", "Más de 2,5 goles", Decimal("1.80"), Decimal("1.86"))
     seen = picks_day.Matches(priced=49, read=47, lacks=Counter({"price": 39, "data": 6, "doubt": 2}), near=near)
-    assert morning.picks_lines(picks_day.Picks(), seen) == [
+    assert finish.picks_lines(picks_day.Picks(), seen) == [
         "No hubo picks. De 47 partidos analizados, 39 no pagaban lo suficiente, 2 quedaron en duda y 6 no tenían datos",
         f"El que más cerca estuvo: Junior {words.DASH} Nacional, más de 2,5 goles. Pagaba 1,80 y tenía que pagar 1,86"]
     ended = tuple(pick(i, "A", "B", 14, "x", "2", "B", .5, e) for i, e in enumerate(("WIN", "WIN", "LOSS")))
-    assert morning.picks_lines(picks_day.Picks(ended), seen) == ["Se analizaron 47 partidos, de los 49 con cuotas", "3 picks: 2 ganados y 1 perdido"]
-    assert morning.picks_lines(picks_day.Picks(ended[:1], evaluation=True), picks_day.Matches()) == ["1 pick, en evaluación: ganado"]
+    assert finish.picks_lines(picks_day.Picks(ended), seen) == ["Se analizaron 47 partidos, de los 49 con cuotas", "3 picks: 2 ganados y 1 perdido"]
+    assert finish.picks_lines(picks_day.Picks(ended[:1], evaluation=True), picks_day.Matches()) == ["1 pick, en evaluación: ganado"]
 
 
 def test_the_week_in_two_lines_each() -> None:
     days = [picks_day.Picks((pick(1, "A", "B", 14, "x", "1.92", "B", .5, "WIN"), pick(2, "A", "B", 14, "x", "1.80", "B", .5, "LOSS"))), picks_day.Picks(),
             picks_day.Picks((pick(3, "A", "B", 14, "x", "2.00", "B", .5, "PUSH"), pick(4, "A", "B", 14, "x", "2.00", "B", .5, "HALF_WIN")))]
-    assert week.picks_lines(days) == ["4: 1 ganado, 1 medio ganado, 1 perdido y 1 devuelto", "+0,42 unidades"]
-    assert week.picks_lines([picks_day.Picks()]) == ["No hubo picks"]
+    assert finish.week_picks(days) == ["4: 1 ganado, 1 medio ganado, 1 perdido y 1 devuelto", "+0,42 unidades"]
+    assert finish.week_picks([picks_day.Picks()]) == ["No hubo picks"]
 
-    def parlay(status: str, units: str | None, *legs: str) -> Any:
-        return SimpleNamespace(created_at=at(10, day=12), status=status, units=None if units is None else Decimal(units), legs=[SimpleNamespace(status=x) for x in legs])
+    def parlay(status: str, units: str | None, *legs: str) -> Parlay:
+        return Parlay(1, at(10, day=12), status, None if units is None else Decimal(units), tuple(Leg("OU_FT", Decimal("1.5"), x) for x in legs))
 
     made = [parlay("WON", "1.80", "WIN", "WIN"), parlay("LOST", "-1", "WIN", "LOSS"), parlay("LOST", "-1", "LOSS", "LOSS"), parlay("LOST", "-1", "LOSS", "WIN", "WIN")]
-    assert week.parlay_lines(made, date(2027, 1, 11), date(2027, 1, 17)) == ["4: 1 ganado y 3 perdidos, \u22121,20 unidades", "2 se cayeron por una sola selección"]
-    assert week.parlay_lines(made, date(2027, 1, 4), date(2027, 1, 10)) == ["No hiciste ninguno"]
+    assert finish.parlay_lines(made, date(2027, 1, 11), date(2027, 1, 17)) == ["4: 1 ganado y 3 perdidos, \u22121,20 unidades", "2 se cayeron por una sola selección"]
+    assert finish.parlay_lines(made, date(2027, 1, 4), date(2027, 1, 10)) == ["No hiciste ninguno"]
     kept = {"faults": 2, "longest_min": 14, "open": 0, "disk_pct": 61, "disk_until": f"{datetime.now(words.ZONE).year}-03-20"}
-    assert week.server_lines(kept) == ["2 fallas, la más larga de 14 minutos. Ninguna sigue abierta", "Disco al 61 %: alcanza hasta marzo"]
-    assert week.server_lines({"faults": 0}) == ["Ninguna falla"] and week.server_lines({}) == []
+    assert finish.server_lines(kept) == ["2 fallas, la más larga de 14 minutos. Ninguna sigue abierta", "Disco al 61 %: alcanza hasta marzo"]
+    assert finish.server_lines({"faults": 0}) == ["Ninguna falla"] and finish.server_lines({}) == []
     assert week.before(at(7, 5, day=18)) == (date(2027, 1, 11), date(2027, 1, 17)), "Monday tells the week that ended on Sunday"
 
 
@@ -233,8 +235,8 @@ def test_only_his_own_chat_is_heard() -> None:
 
 def test_a_turn_answers_him_passes_over_the_rest_and_sends_what_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     waited: list[int] = []
-    monkeypatch.setattr(menu, "answer", lambda conn, what, at, spend=None: menu.Answer(f"«{what}»", "cuerpo", [menu.BACK]))
-    monkeypatch.setattr(service, "send_queued", lambda conn, bot, at, report, spend=None: waited.append(1))
+    monkeypatch.setattr(menu, "answer", lambda conn, what, at: menu.Answer(f"«{what}»", "cuerpo", [menu.BACK]))
+    monkeypatch.setattr(service, "send_queued", lambda conn, bot, at, report, hands: waited.append(1))
     mine, other = _update(), {**_update(chat={"id": 43, "type": "private"}), "update_id": 10}
     asked, transport = _telegram((200, {"ok": True, "result": [mine, other]}), (200, {"ok": True, "result": {"message_id": 5}}), (200, {"ok": True, "result": []}))
     bot = listen.Ears("123:x", "42", transport=transport)

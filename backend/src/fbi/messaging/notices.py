@@ -387,7 +387,7 @@ def _risk(conn: psycopg.Connection[Any]) -> list[str]:
 
 
 def keep_side(conn: psycopg.Connection[Any], *, at: datetime) -> None:
-    """How the readers are now, written over the last count, for what the owner asks his bot (``fbi.notify.menu``)."""
+    """How the readers are now, written over the last count, for what the owner asks his bot (``fbi.ownerbot.menu``)."""
     today = at.astimezone(words.ZONE).date()
     lines, buttons, counts = _needs(conn, at=at, today=today)
     cover = membership.owner_counts(conn, at=at, today_bounds=events.day_bounds(today))
