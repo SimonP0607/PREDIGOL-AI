@@ -22,6 +22,11 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // The files leave the build already compressed, as small as they get: what every first visit waits for weighs a seventh less than
+  // compressed on the way, and the server does not compress them again for each reader (UX-609). Nitro's own option; the types of this
+  // package do not name it, and it is passed on as it is
+  // (scripts/bundle-budget.ts fails when the build leaves one of the first files without its compressed copy).
+  nitro: { compressPublicAssets: { brotli: true, gzip: true } } as { preset?: string },
   vite: {
     environments: {
       // the browser's build: the first visit's JS in pieces that a deploy leaves as they were (UX-366)

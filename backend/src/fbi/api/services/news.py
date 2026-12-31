@@ -59,7 +59,7 @@ from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED, OF_THE_RIVAL, OFFICIAL_SOURCE, why
 from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.news import (
     Assertion,
     CarriedAbsence,
@@ -835,7 +835,7 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None, men: 
     return ok(body, count=len(items), data_as_of=max(i.seen_at for i in items))
 
 
-@shared(120)
+@shared(120, stale=STALE_DAY)
 def news_for(conn: Conn, follows: Follows, *, at: datetime | None = None) -> Envelope[TodayNews | None]:
     """Home's «Noticias» as a summary (plan UX, B2; plan de Inicio, 3.3): the best few confirmed or probable news - and, with
     room left, one rumour - of the matches of the leagues and teams ``follows`` names, not yet over, each match saying why it

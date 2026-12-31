@@ -1,0 +1,269 @@
+// UX-609: what a page shows is asked for by the page itself, with the same addresses its app would ask for, and taken once.
+import { afterEach, describe, expect, test } from "bun:test";
+import { v1 } from "@/lib/api/v1/client";
+import { live } from "@/lib/api/v1/queries";
+import { fetchDay } from "@/product/matches/query";
+import { competitionApi } from "@/product/competitions/api";
+import { stories } from "@/product/news/storiesApi";
+import { clubProfileApi } from "@/product/teams/clubProfile";
+import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
+import { forgetEarly, READER_KEY, takeEarly } from "./early";
+import { EARLY_SCRIPT, FIRST_ASKED, FRAME_ASKED } from "./earlyScript";
+import { firstInHead } from "./firstInHead";
+
+const ORIGIN = "https://predigolai.com";
+const real = {
+  fetch: globalThis.fetch,
+  window: (globalThis as { window?: unknown }).window,
+};
+type Asked = { at: number; asked: Record<string, Promise<Response | null>> };
+
+/** Runs the script of the head at this address and gives back what it asked for, without the API's own prefix. */
+function run(
+  address: string,
+  { reader = true, shadow = false, window = {} as { __early?: Asked } } = {},
+): string[] {
+  const asked: string[] = [];
+  const store = (value: string | null) => ({ getItem: () => value });
+  const url = new URL(address, ORIGIN);
+  new Function("window", "location", "localStorage", "sessionStorage", "fetch", EARLY_SCRIPT)(
+    window,
+    { origin: ORIGIN, pathname: url.pathname, search: url.search },
+    store(reader ? "1" : null),
+    store(shadow ? "1" : null),
+    (to: string) => {
+      asked.push(to.replace(`${ORIGIN}/api/v1`, ""));
+      return Promise.resolve(new Response("{}"));
+    },
+  );
+  expect(Object.keys(window.__early!.asked)).toHaveLength(asked.length);
+  return asked;
+}
+
+afterEach(() => {
+  globalThis.fetch = real.fetch;
+  delete (globalThis as { __early?: unknown }).__early;
+  if (real.window === undefined) delete (globalThis as { window?: unknown }).window;
+  else (globalThis as { window?: unknown }).window = real.window;
+  setTimeZone("America/Bogota");
+});
+
+describe("what the head of a page asks for", () => {
+  test("who is reading, the first answers of that page and what frames it", () => {
+    expect(run("/home")).toEqual([
+      "/auth/me",
+      "/home",
+      "/today",
+      "/today/news",
+      "/me/today",
+      "/daily",
+      ...FRAME_ASKED,
+    ]);
+    expect(run("/matches/7209762?tab=analysis")).toContain("/matches/7209762/center");
+    expect(run("/teams/529")).toContain("/teams/529/profile");
+  });
+
+  test("only who is reading: nobody has signed in here, the owner looks at the evaluation, or the page is another", () => {
+    expect(run("/home", { reader: false })).toEqual(["/auth/me"]);
+    expect(run("/home", { shadow: true })).toEqual(["/auth/me"]);
+    expect(run("/legal/privacy")).toEqual(["/auth/me"]);
+    // a list with something chosen asks for other addresses
+    expect(run("/matches?day=2026-12-31")).toEqual(["/auth/me"]);
+    expect(run("/matches/7209762x")).toEqual(["/auth/me"]);
+  });
+
+  test("each answer is read to the end, and arrives as it was", async () => {
+    const window: { __early?: Asked } = {};
+    run("/home", { window });
+    const answer = await window.__early!.asked[`${ORIGIN}/api/v1/today`]!;
+    expect(answer!.status).toBe(200);
+    expect(await answer!.json()).toEqual({});
+  });
+
+  test("no page is asked for twice: the first that fits is the one", () => {
+    for (const [address] of FIRST_ASKED)
+      expect(address.source.startsWith("^") && address.source.includes("$")).toBe(true);
+    expect(run("/matches").filter((x) => x.startsWith("/matches?"))).toHaveLength(1);
+  });
+});
+
+describe("the app takes them", () => {
+  /** Every address the app asks for when these questions are asked. */
+  async function asks(...questions: Array<() => Promise<unknown>>): Promise<string[]> {
+    const seen: string[] = [];
+    (globalThis as { window?: unknown }).window = Object.assign(new EventTarget(), {
+      location: { origin: ORIGIN },
+    });
+    globalThis.fetch = ((to: URL) => {
+      seen.push(String(to).replace(`${ORIGIN}/api/v1`, ""));
+      return Promise.resolve(
+        new Response(JSON.stringify({ status: "ok", data: [], reason: null, meta: { total: 0 } })),
+      );
+    }) as unknown as typeof fetch;
+    for (const ask of questions) await ask().catch(() => undefined);
+    return seen;
+  }
+
+  test("each address of the list is the one its page asks for, letter by letter", async () => {
+    setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const { from, to } = dayBounds(todayKey());
+    const ask = (q: { queryFn?: unknown }) => () => (q.queryFn as () => Promise<unknown>)();
+    const app = await asks(
+      v1.me,
+      v1.home,
+      v1.today,
+      v1.todayNews,
+      v1.meToday,
+      v1.daily,
+      v1.inboxUnread,
+      v1.activeAnnouncements,
+      () => fetchDay(from, to),
+      v1.myFavorites,
+      v1.liveBoard,
+      ask(live.matchView("7")),
+      ask(live.center("7")),
+      () => v1.matchAvailability("7"),
+      () => v1.matchNews("7"),
+      () => v1.startedPicks(),
+      () => v1.productPicks({ hours: 24 }),
+      v1.noPick,
+      () => stories.news(),
+      () => v1.newsFeed({ mine: false, by: "match", offset: 0, limit: 10 }),
+      () => v1.competition("7"),
+      () => v1.standings("7"),
+      () => v1.competitionReference("7"),
+      ask(competitionApi.format("7")),
+      v1.competitions,
+      () => v1.team("7"),
+      ask(clubProfileApi.profile("7")),
+      () => v1.player("7"),
+      () => v1.streaks("today"),
+      () => v1.transparency(),
+      v1.pools,
+      ask(live.myOpenPicks),
+      ask(live.myOpenParlays),
+      () => v1.myPicks({ status: "settled", limit: 25 }),
+      () => v1.myParlays({ status: "settled", limit: 20 }),
+      ask(live.history("30d", undefined)),
+    );
+    const ahead = new Set(
+      [
+        "/home",
+        "/matches",
+        "/matches/7",
+        "/live",
+        "/picks",
+        "/news",
+        "/competitions",
+        "/competitions/7",
+        "/teams/7",
+        "/players/7",
+        "/streaks",
+        "/transparency",
+        "/polla",
+        "/my-picks",
+      ].flatMap((page) => run(page)),
+    );
+    expect([...ahead].filter((x) => !app.includes(x))).toEqual([]);
+  });
+
+  test("once: the second time it is asked for as always", async () => {
+    const answer = new Response("{}");
+    (globalThis as { __early?: Asked }).__early = {
+      at: Date.now(),
+      asked: { a: Promise.resolve(answer) },
+    };
+    expect(await takeEarly("a")).toBe(answer);
+    expect(await takeEarly("a")).toBeNull();
+  });
+
+  test("not one that did not arrive, nor one of a while ago", async () => {
+    (globalThis as { __early?: Asked }).__early = {
+      at: Date.now(),
+      asked: { a: Promise.resolve(null) },
+    };
+    expect(await takeEarly("a")).toBeNull();
+    (globalThis as { __early?: Asked }).__early = {
+      at: Date.now() - 60_000,
+      asked: { a: Promise.resolve(new Response("{}")) },
+    };
+    expect(await takeEarly("a")).toBeNull();
+  });
+
+  test("a refusal is asked again, but nobody being signed in is an answer", async () => {
+    const no = new Response("{}", { status: 403 });
+    const nobody = new Response("{}", { status: 401 });
+    (globalThis as { __early?: Asked }).__early = {
+      at: Date.now(),
+      asked: { "/api/v1/home": Promise.resolve(no), "/api/v1/auth/me": Promise.resolve(nobody) },
+    };
+    expect(await takeEarly("/api/v1/home")).toBeNull();
+    expect(await takeEarly("/api/v1/auth/me")).toBe(nobody);
+  });
+
+  test("whoever signs in next never gets what was asked for the one before", async () => {
+    (globalThis as { __early?: Asked }).__early = {
+      at: Date.now(),
+      asked: { "/api/v1/me/today": Promise.resolve(new Response("{}")) },
+    };
+    forgetEarly();
+    expect(await takeEarly("/api/v1/me/today")).toBeNull();
+    const provider = await Bun.file(new URL("./auth/AuthProvider.tsx", import.meta.url)).text();
+    // signing in, signing out and a session that ended
+    expect(provider.match(/forgetEarly\(\);/g)).toHaveLength(3);
+  });
+
+  test("it keeps one word of whoever reads here, and no more", () => {
+    expect(READER_KEY).toBe("predigol.reader");
+    expect(EARLY_SCRIPT).not.toMatch(/cookie|email|password/);
+  });
+});
+
+describe("first of all in the head", () => {
+  const page = (...parts: string[]) =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(out) {
+          for (const part of parts) out.enqueue(new TextEncoder().encode(part));
+          out.close();
+        },
+      }),
+      { headers: { "content-type": "text/html; charset=utf-8", "x-frame-options": "DENY" } },
+    );
+
+  test("before the style sheet, with the number of the page's scripts, and nothing else changes", async () => {
+    const written = firstInHead(
+      page(
+        '<!DOCTYPE html><html lang="es"><head><link rel="stylesheet"/>',
+        "</head><body>«Añó»</body>",
+      ),
+      "ask()",
+      "n0",
+    );
+    expect(written.headers.get("x-frame-options")).toBe("DENY");
+    expect(await written.text()).toBe(
+      '<!DOCTYPE html><html lang="es"><head><script nonce="n0">ask()</script><link rel="stylesheet"/></head><body>«Añó»</body>',
+    );
+  });
+
+  test("a page that comes in pieces, cut anywhere", async () => {
+    const whole =
+      '<!DOCTYPE html><html lang="es"><head><title>Añó</title></head><body>€</body></html>';
+    const bytes = [...new TextEncoder().encode(whole)];
+    const pieces = new Response(
+      new ReadableStream<Uint8Array>({
+        start(out) {
+          for (const byte of bytes) out.enqueue(new Uint8Array([byte]));
+          out.close();
+        },
+      }),
+    );
+    expect(await firstInHead(pieces, "x", "n").text()).toBe(
+      whole.replace("<head>", '<head><script nonce="n">x</script>'),
+    );
+  });
+
+  test("a page without a head stays as it is", async () => {
+    expect(await firstInHead(page("<p>nada</p>"), "x", "n").text()).toBe("<p>nada</p>");
+  });
+});

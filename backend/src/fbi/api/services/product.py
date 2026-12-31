@@ -20,7 +20,7 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, STALE_PRICE, shared
 from fbi.api.contracts.builder import (
     BuilderFilters,
     BuilderFunnel,
@@ -307,7 +307,7 @@ def _read_intelligence(conn: Conn, rows: list[Row], moment: datetime) -> tuple[l
     return picks_decision.attach(rows, decisions), True
 
 
-@shared(30)
+@shared(30, stale=STALE_PRICE)
 def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None, market: str | None,
                 min_odds: Decimal | None, max_odds: Decimal | None, hours: int,
                 at: datetime | None = None, fixture_id: int | None = None) -> Envelope[PicksBoard]:
@@ -431,7 +431,7 @@ def _born_from_readings(include_shadow: bool) -> bool:
     return include_shadow and pick_ideas_on()
 
 
-@shared(30)
+@shared(30, stale=STALE_PRICE)
 def parlay_board(conn: Conn, kind: engine.ParlayKind, *, include_shadow: bool,
                  at: datetime | None = None) -> Envelope[Parlay]:
     moment = at or clock_now()
@@ -530,7 +530,7 @@ def built_parlay(conn: Conn, filters: builder.Filters, *, include_shadow: bool,
 
 # ── home ─────────────────────────────────────────────────────────────────────────
 
-@shared(30)
+@shared(30, stale=STALE_DAY)
 def home(conn: Conn, *, include_shadow: bool, at: datetime | None = None) -> Envelope[Home]:
     """What is in play, what ended in the last 24 hours, and how fresh that is (plan Inicio, 2.1 and 3.1). The day's picks
     and parlays come from ``/daily``; the best prices live on the Cuotas page and in each pick - none of them is computed here

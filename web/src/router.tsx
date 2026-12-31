@@ -4,6 +4,7 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
 import { PageError } from "@/components/system/PageError";
 import { askAgainWhenAway } from "@/lib/api/comeBack";
+import { askAgainForTheOld } from "@/lib/api/freshen";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { addSpanish } from "@/lib/i18n/spanish";
 import { openAtTop } from "@/lib/openAtTop";
@@ -48,7 +49,10 @@ export const getRouter = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry, staleTime: 15_000, refetchOnWindowFocus: false } },
   });
-  if (typeof window !== "undefined") askAgainWhenAway(queryClient);
+  if (typeof window !== "undefined") {
+    askAgainWhenAway(queryClient);
+    askAgainForTheOld(queryClient);
+  }
 
   const nonce = getGlobalStartContext()?.scriptNonce;
   const router = createRouter({
