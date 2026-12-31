@@ -19,13 +19,14 @@ import { live } from "@/lib/api/v1/queries";
 import type { PickRow, PickStatus } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
 import { dec, decPct, shortHash, utcDateTime } from "./format";
-import { localFixed } from "@/lib/i18n/format";
+import { formatOdds, localFixed } from "@/lib/i18n/format";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
 import { pickEventText, rejectionReason } from "./labels";
 import { FunnelPanel } from "./FunnelPanel";
 import { SettlementPanel } from "./SettlementPanel";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { modelLabel } from "@/product/match/forecast";
+import { familyName } from "./aiModel";
 
 const statusTone: Record<PickStatus, BadgeTone> = {
   shadow: "neutral",
@@ -136,11 +137,14 @@ export function PicksLive() {
             />
             <KeyValue
               label={t("ops.picks.rule.markets")}
-              value={(d.rule["markets"] as string[] | undefined)?.join(", ") ?? "—"}
+              value={(d.rule["markets"] as string[] | undefined)?.map(familyName).join(", ") ?? "—"}
             />
             <KeyValue
               label={t("ops.picks.rule.oddsRange")}
-              value={(d.rule["odds"] as string[] | undefined)?.join(" – ") ?? "—"}
+              value={
+                (d.rule["odds"] as string[] | undefined)?.map((x) => formatOdds(x)).join(" – ") ??
+                "—"
+              }
             />
             <KeyValue
               label={t("ops.picks.rule.minEv")}

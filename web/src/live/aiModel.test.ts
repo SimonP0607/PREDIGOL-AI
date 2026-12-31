@@ -248,7 +248,7 @@ describe("V2: labels of loss classes, verdicts, reasons, passes and questions", 
     setLocale("es");
     expect(reasonLabel("model_market_gap")).toBe("Brecha modelo-mercado");
     expect(reasonLabel("contradiction")).toBe("Fuentes contradictorias");
-    expect(passLabel("first")).toBe("Primera (00:05)");
+    expect(passLabel("first")).toBe("Primera (12:05 a. m.)");
     expect(passLabel("pre")).toBe("Previa");
     expect(passLabel("final")).toBe("Final");
   });

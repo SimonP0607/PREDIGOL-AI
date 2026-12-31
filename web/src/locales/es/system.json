@@ -291,6 +291,13 @@
         "title": "Presupuesto diario de peticiones agotado",
         "detail": "No se hará ninguna petición de datos hasta las 7:00 p. m., cuando empieza el día de la cuenta."
       }
+    },
+    "why": {
+      "fixture_odds_coverage": "No hay partidos por jugar de las competiciones seguidas en las próximas horas: no hay nada que cubrir.",
+      "fixture_odds_coverage_priced": "Ninguno de los próximos partidos tiene cuotas todavía.",
+      "window_coverage_24h": "Ningún partido seguido empezó en las últimas 24 horas, así que no tocaba capturar cuotas.",
+      "last_successful_capture": "Todavía no ha terminado ninguna captura de cuotas.",
+      "final_prematch_coverage": "Ningún partido seguido terminó en los últimos 7 días."
     }
   },
   "health": {

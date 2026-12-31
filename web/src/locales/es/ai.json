@@ -776,7 +776,7 @@
       "brief_flag": "Señal del resumen L1"
     },
     "pass": {
-      "first": "Primera (00:05)",
+      "first": "Primera (12:05 a. m.)",
       "pre": "Previa",
       "final": "Final",
       "request": "A pedido"
@@ -1030,10 +1030,10 @@
   },
   "dailyReview": {
     "title": "Cierre del día",
-    "subtitle": "Lo que fue un día de Colombia, escrito a las 23:59 y revisado mientras un partido tardío se cerraba o llegaban sus repasos. Solo lectura: no cambia picks, modelos ni reglas.",
+    "subtitle": "Lo que fue un día de Colombia, escrito a las 11:59 p. m. y revisado mientras un partido tardío se cerraba o llegaban sus repasos. Solo lectura: no cambia picks, modelos ni reglas.",
     "yesterday": "AYER · Cierre del día",
     "day": "Día",
-    "notClosed": "Ese día todavía no se ha cerrado (el cierre es a las 23:59 Bogotá).",
+    "notClosed": "Ese día todavía no se ha cerrado (el cierre es a las 11:59 p. m.).",
     "complete": "Completo",
     "open_one": "{count} partido abierto",
     "open_other": "{count} partidos abiertos",
@@ -1074,7 +1074,7 @@
     },
     "postmortems": "Repasos",
     "postmortemsTotal": "{count} selecciones estudiadas",
-    "noPostmortems": "Aún no hay repasos de ese día (se escriben a las 07:35 del día siguiente).",
+    "noPostmortems": "Aún no hay repasos de ese día (se escriben a las 7:35 a. m. del día siguiente).",
     "class": {
       "MODEL_ERROR": "Error del modelo",
       "CONTEXT_ERROR": "Error de contexto",
@@ -1117,7 +1117,7 @@
       "update": "Revisión"
     },
     "history": "Historial de cierres",
-    "historyEmpty": "Todavía no hay días cerrados: el primero se escribe a las 23:59 Bogotá.",
+    "historyEmpty": "Todavía no hay días cerrados: el primero se escribe a las 11:59 p. m.",
     "historyRow": "{played}/{matches} jugados · picks {won}-{lost} ({pending} pend.) · {pnl} · IA {cost}",
     "winQuality": {
       "EARNED": "Ganadas merecidas (el cierre les dio la razón)",

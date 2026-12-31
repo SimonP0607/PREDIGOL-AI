@@ -34,7 +34,7 @@ import type {
 } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
 import { dec, shortHash, utcDate, utcDateTime } from "./format";
-import { baselineLabel, seasonLabel } from "./labels";
+import { baselineLabel, devigLabel, seasonLabel } from "./labels";
 import { Fact } from "./shared";
 import { ResearchV2Panel } from "./ResearchV2Panel";
 import { localDecimalText, localFixed, localPct } from "@/lib/i18n/format";
@@ -181,7 +181,7 @@ export function ModelsLive() {
                         {t("research.models.baseline.consensusLine", {
                           count: b.fixtures_with_consensus,
                           n: int(b.fixtures_with_consensus),
-                          methods: b.methods.join(", "),
+                          methods: b.methods.map(devigLabel).join(", "),
                           when: utcDateTime(b.last_as_of),
                         })}
                       </span>
