@@ -59,9 +59,6 @@ function ArmRowView({ a }: { a: ArmRow }) {
           <StatusBadge tone={lab ? "brand" : "neutral"} dot={false}>
             {t(`ai.arms.kind.${a.kind}`)}
           </StatusBadge>
-          {a.engine ? (
-            <span className="numeric text-caption text-muted-foreground">{a.engine}</span>
-          ) : null}
         </div>
       </TD>
       <TD align="right">{localInt(a.reviews)}</TD>

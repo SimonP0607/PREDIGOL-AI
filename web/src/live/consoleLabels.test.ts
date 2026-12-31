@@ -18,10 +18,10 @@ describe("Operación: the labels of the day's selections", () => {
     setLocale("es");
     for (const key of TITLES) {
       const text = t(key);
-      expect(text, key).toMatch(/los usuarios no la ven/);
+      expect(text, key).toMatch(/los lectores no la ven/);
       expect(text, key).not.toMatch(/daily-set|\bv[56]\b/i);
     }
-    expect(t("intel.day.v5Title")).toBe("Selección del día (evaluación; los usuarios no la ven)");
+    expect(t("intel.day.v5Title")).toBe("Selección del día (evaluación; los lectores no la ven)");
   });
 
   test("en: the same", () => {

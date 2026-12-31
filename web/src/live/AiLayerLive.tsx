@@ -33,13 +33,16 @@ import {
   DECISION_TONE,
   EVIDENCE_TONE,
   REVIEW_ENGINES,
+  callStatus,
   engineLabel,
   fixedText,
   gateTone,
   isShadowEngine,
   pct,
   probText,
+  purposeName,
   sampleCounts,
+  selectionText,
   signedText,
   toNum,
   usd,
@@ -365,7 +368,8 @@ export function ReviewDetailView({ d }: { d: AiReviewDetail }) {
         </StatusBadge>
         <span className="font-medium">{d.review.match}</span>
         <span className="text-subtle-foreground">
-          {d.review.market_key} · {d.review.selection} · {utcDateTime(d.review.reviewed_at)}
+          {selectionText(d.review.market_key, d.review.selection, d.review.line, d.review.match)} ·{" "}
+          {utcDateTime(d.review.reviewed_at)}
         </span>
         {isShadowEngine(d.review.engine) ? <EngineTag engine={d.review.engine} /> : null}
       </div>
@@ -402,12 +406,16 @@ export function ReviewDetailView({ d }: { d: AiReviewDetail }) {
             <ul className="space-y-1 text-xs">
               {d.components.map((c) => (
                 <li key={c.id}>
-                  {isShadowEngine(c.engine) ? <EngineTag engine={c.engine} /> : c.engine} ·{" "}
-                  {c.engine_version} · {c.model ?? "—"} ·{" "}
+                  {isShadowEngine(c.engine) ? (
+                    <EngineTag engine={c.engine} />
+                  ) : (
+                    engineLabel(c.engine)
+                  )}{" "}
+                  · {c.engine_version} · {c.model ?? "—"} ·{" "}
                   <StatusBadge tone={DECISION_TONE[c.decision]}>
                     {t(`ai.layer.decision.${c.decision}`)}
                   </StatusBadge>{" "}
-                  · {c.status}
+                  · {callStatus(c.status)}
                 </li>
               ))}
             </ul>
@@ -457,7 +465,7 @@ export function ReviewDetailView({ d }: { d: AiReviewDetail }) {
               {d.usage.map((u) => (
                 <TRow key={u.id}>
                   <TD className="text-xs">
-                    {u.provider}:{u.model} · {u.purpose} · {u.status}
+                    {purposeName(u.purpose)} · {u.model} · {callStatus(u.status)}
                   </TD>
                   <TD align="right" className="numeric text-xs">
                     {localInt(u.input_tokens)}
@@ -596,8 +604,7 @@ export function ReviewsTab({ initialEngine = "combined" }: { initialEngine?: AiE
                     </div>
                   </TD>
                   <TD className="text-xs">
-                    {r.market_key} · {r.selection}
-                    {Number(r.line) !== 0 ? ` ${r.line}` : ""}
+                    {selectionText(r.market_key, r.selection, r.line, r.match)}
                   </TD>
                   <TD align="right" className="numeric text-xs">
                     {r.odds ?? "—"}

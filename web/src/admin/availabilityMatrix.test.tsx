@@ -111,8 +111,9 @@ describe("the console", () => {
     expect(words).toContain("50 de 138");
     expect(words).toContain("Cambios de la última semana");
     expect(words).toContain("Primera medida");
-    expect(words).toContain("Discrepancias de la sombra");
-    expect(words).toContain("total_shotongoal.FT.match");
+    expect(words).toContain("Donde la página y esta tabla no coinciden");
+    expect(out).toContain('title="total_shotongoal.FT.match"');
+    expect(words).not.toContain("total_shotongoal");
     expect(words).toContain("21 nov 2026");
     expect(words).toContain("120 partidos");
   });

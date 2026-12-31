@@ -21,6 +21,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { FunnelItem, FunnelStage, SelectionFunnel } from "@/lib/api/v1/types_funnel";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
+import { dayLabel, modeWord } from "./aiModel";
 
 type Source = "evaluation" | "qualified";
 const SOURCES: readonly Source[] = ["evaluation", "qualified"];
@@ -193,7 +194,7 @@ export function FunnelBody({ d }: { d: SelectionFunnel }) {
             risk: d.risk_version,
             max: formatOdds(d.max_odds),
             context: d.context_version,
-            mode: d.ai_mode,
+            mode: modeWord(d.ai_mode),
             enforced: d.ai_enforced ? t("ops.picks.funnel.enforced") : "",
           })}
         </p>
@@ -201,14 +202,14 @@ export function FunnelBody({ d }: { d: SelectionFunnel }) {
           {d.ai_mode === "off"
             ? null
             : d.days_ready.length
-              ? t("ops.picks.funnel.dayReady", { days: d.days_ready.join(", ") })
+              ? t("ops.picks.funnel.dayReady", { days: d.days_ready.map(dayLabel).join(", ") })
               : t("ops.picks.funnel.dayNotReady")}
         </p>
         <p>
           {t("ops.picks.funnel.counts", { candidates: d.candidates, selections: d.selections })}
           {Object.keys(d.in_set).length
             ? ` · ${t("ops.picks.funnel.inSet")}: ${Object.entries(d.in_set)
-                .map(([day, n]) => `${day} ${n}`)
+                .map(([day, n]) => `${dayLabel(day)} ${n}`)
                 .join(", ")}`
             : ""}
         </p>

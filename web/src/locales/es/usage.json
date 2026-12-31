@@ -9,7 +9,7 @@
   "window": {
     "label": "Ventana",
     "days": "{n} días",
-    "until": "Hasta (UTC)",
+    "until": "Hasta",
     "range": "{since} – {until}"
   },
   "kpi": {
@@ -37,7 +37,7 @@
   },
   "days": {
     "title": "Por día",
-    "subtitle": "Peticiones enviadas cada día UTC.",
+    "subtitle": "Peticiones enviadas cada día. El de la cuenta va de 7:00 p. m. a 7:00 p. m.",
     "day": "Día",
     "spent": "Enviadas",
     "budget": "Presupuesto",
