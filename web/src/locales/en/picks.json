@@ -198,7 +198,7 @@
     "before": "before kick-off",
     "hit": "right",
     "missed": "wrong",
-    "hits": "The likeliest result was right in {hits} of {count}.",
+    "hits": "The likeliest result was right in {hits} of {count}; we expected {expected}.",
     "hitsShort": "right in {hits} of {count}",
     "noneToday": "No forecasts today",
     "none": "No forecasts for that day",

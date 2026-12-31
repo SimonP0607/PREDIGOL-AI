@@ -85,10 +85,15 @@ describe("which matches have one", () => {
       ],
       BINS,
     );
-    expect(dayHits(day)).toEqual({ hits: 1, count: 2 });
+    // two said at 60 %: one of them was to be expected
+    expect(dayHits(day)).toEqual({ hits: 1, count: 2, expected: 1 });
     // what is left by the hour, and what is over with the last one first
     expect(ids(halves(day).left)).toEqual([4]);
     expect(ids(halves(day).over)).toEqual([3, 2, 1]);
+    // one that began and whose result nobody has said is not still to be played
+    const stuck = dayForecasts([item(5, "60/25/15", { group: "awaiting" })], BINS);
+    expect(halves(stuck).left).toEqual([]);
+    expect(ids(halves(stuck).over)).toEqual([5]);
   });
 });
 

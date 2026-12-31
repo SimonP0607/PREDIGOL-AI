@@ -198,7 +198,7 @@
     "before": "antes del inicio",
     "hit": "acertó",
     "missed": "falló",
-    "hits": "Lo más probable acertó en {hits} de {count}.",
+    "hits": "Lo más probable acertó en {hits} de {count}; esperábamos {expected}.",
     "hitsShort": "acertó en {hits} de {count}",
     "noneToday": "Hoy no hay pronósticos",
     "none": "Ese día no tiene pronósticos",

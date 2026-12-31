@@ -88,8 +88,8 @@ function List({
 }
 
 function hitsText(rows: readonly DayForecast[], key: "hits" | "hitsShort"): string | null {
-  const { hits, count } = dayHits(rows);
-  return count >= TOLD ? t(`picks.forecasts.${key}`, { hits, count }) : null;
+  const { hits, count, expected } = dayHits(rows);
+  return count >= TOLD ? t(`picks.forecasts.${key}`, { hits, count, expected }) : null;
 }
 
 /** Matches by the hour: what is left first and, apart, what is over and what it came to. `few`: of what is over, only the last ones at first. */
