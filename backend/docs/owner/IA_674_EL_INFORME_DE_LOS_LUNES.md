@@ -5,7 +5,7 @@
 ## Qué trae
 
 - **La semana**, de domingo a sábado: cuántos partidos tuvieron su cuenta y cuántos fueron inesperados, al lado de lo normal (7,6 de cada 100). El domingo no entra todavía: sus partidos no tienen la cuenta firme el lunes por la mañana.
-- **Cinco conclusiones como mucho.** Cada una con su muestra, su escalón y lo que sigue. Si hay más, van primero las que están más arriba y las demás quedan para el lunes siguiente.
+- **Cinco conclusiones como mucho.** Cada una con su muestra, su escalón y lo que sigue. Primero lo que espera su sí, luego lo que contestó una prueba y lo que retiró la alarma esa semana, y después lo ya publicado. Lo que no cabe queda para el lunes siguiente.
 - **Lo que está en camino**, en una línea: qué espera partidos nuevos, cuántas hipótesis hay en prueba, qué espera su sí.
 - **La tabla que hay detrás**, en su consola: por tramo de probabilidad y por liga, cuánto decía la página y cuánto pasó en las últimas cuatro semanas, también donde cumple. Es lo que dice, para las unidades del eje 9, en qué tramos se puede confiar.
 - **La lista de los inesperados de la semana**, en su consola: el marcador, qué pasó y cuánto le daba la página, el menos probable primero. Desde cada uno se abre su cuenta. Al lado, las ocho preguntas contadas entre esos partidos y entre los demás: un hecho que aparece igual en los dos lados no se toma por una causa.
