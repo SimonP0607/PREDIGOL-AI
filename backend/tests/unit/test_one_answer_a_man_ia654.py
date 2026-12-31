@@ -58,15 +58,11 @@ ABOUT_WHO_PLAYS = (
     "Emery dijo que la baja de Alysson y Lindelof aún no es noticia y que se verá al día siguiente, aunque admitió que podrían estar disponibles en ambos casos.",
     "Iraola dijo que es imposible saber quién estará disponible.",
     "Iraola reconoció que Ryan Gravenberch y Virgil van Dijk son dudas para el partido.",
-    "Iraola explicó que varios jugadores no entrenaron durante la semana.",
-    "Aluko dijo que Exequiel Palacios y Darnell Furlong progresan bien de sus lesiones.",
-    "Aluko dijo que Palacios todavía no se ha reincorporado al grupo.",
     "Alonso dijo que no había novedades sobre la forma física de Joao Pedro.",
     "Aluko dijo que Emersonn vuelve a entrenar a fondo con el equipo.",
     "Iraola dijo que tras una semana muy difícil por una gripe no sabe con quién va a contar.",
     "Emery dijo que Alysson será evaluado el miércoles.",
-    "Iraola no descartó a ninguno de los dos.",
-    "Emery dijo que no podrá contar con Kamara.")
+    "Iraola no descartó a ninguno de los dos.")
 OF_SOMETHING_ELSE = (
     "Aluko habló del fin de la racha sin porterías a cero del Ipswich, en la previa de su partido ante el Chelsea.",
     "Arne Slot dijo que su equipo saldrá a presionar desde el primer minuto.",
@@ -94,7 +90,7 @@ def test_what_the_list_of_a_packet_tells_of_each_man() -> None:
 # ── the news the code places ─────────────────────────────────────────────────
 
 def test_a_carried_absence_and_a_statement_of_who_plays_are_left_out_once_the_squad_is_in() -> None:
-    said = item(910, "away", ABOUT_WHO_PLAYS[2], None, kind="statement", level="baja", speaker="Andoni Iraola")
+    said = item(910, "away", ABOUT_WHO_PLAYS[1], None, kind="statement", level="baja", speaker="Andoni Iraola")
     other = item(911, "away", OF_SOMETHING_ELSE[1], None, kind="statement", level="baja", speaker="Arne Slot")
     signed = item(912, "away", "El Liverpool fichó a un lateral que se recupera de una lesión.", None, kind="transfer", level="baja")
     old = carried(913, "away", "Jeremie Frimpong", "2026-12-21")

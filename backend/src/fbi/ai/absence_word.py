@@ -44,6 +44,7 @@ from typing import Any, Final, Literal
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.ai import statement_word
 from fbi.ai.absence_cause import NO_CAUSE
 from fbi.ai.evidence import WHOLE_LIST
 from fbi.ai.gates import typed_visible
@@ -266,10 +267,17 @@ for all it decides is what is left out once the official squad has answered."""
 
 
 def answered(claim: str, side: str | None, *, known: Known) -> bool:
-    """Whether a statement is about who plays and the official squad of the team it is told under - of the two, when nobody said whose it is - has already said it
-    (IA-654): «es imposible saber si van Dijk estará disponible», with the squad on the next tab. Pure."""
+    """Whether the official squad of the team a statement is told under - of the two, when nobody said whose it is - has already answered it (IA-654): «es imposible
+    saber si van Dijk estará disponible», with the squad on the next tab. IA-657: only what was still to be seen, or what the squad denies - a man told as out who is in
+    it, or as back who is not (``statement_word``). That one will miss several weeks is as true with the squad as without it. Pure."""
     sides = (side,) if side in ("home", "away") else ("home", "away")
-    return all(len(known.squad.get(s, ())) >= WHOLE_LIST for s in sides) and OF_WHO_PLAYS.search(claim) is not None
+    if any(len(known.squad.get(s, ())) < WHOLE_LIST for s in sides):
+        return False
+    said = statement_word.of(claim)
+    if said is None or said == "pending":
+        return said is not None
+    of_the_squad = not called(claim).isdisjoint(w for s in sides for w in known.called.get(s, ()))
+    return of_the_squad if said == "out" else not of_the_squad
 
 
 CITED_SQL: Final = """
