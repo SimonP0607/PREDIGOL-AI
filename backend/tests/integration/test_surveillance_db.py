@@ -1,9 +1,10 @@
-"""RP-8.4 (tranche 2) on a real database: the scan reads what the registry has in force, reads each calibrator's last 14 days, says which kinds are not watched, and
-the command drafts a withdrawal once, for the owner, from a degrading version a reader covers."""
+"""RP-8.4 (tranche 2) on a real database: the scan reads what the registry has in force, reads what each calibrator said over its last 28 days, says which kinds are not
+watched, and the command drafts a withdrawal once, for the owner, from a degrading version a reader covers."""
 
 from __future__ import annotations
 
 import argparse
+import random
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -13,6 +14,7 @@ from psycopg.types.json import Jsonb
 from scripts import ia_proposals
 
 from fbi.governance import promotions as registry
+from fbi.intel import calibration
 from fbi.proposals import store
 from fbi.proposals import surveillance as rule
 from fbi.proposals import watch as surveillance
@@ -22,15 +24,28 @@ pytestmark = pytest.mark.integration
 NOW = datetime(2026, 12, 20, 12, tzinfo=UTC)
 
 
-def calibrator(db: psycopg.Connection[Any], *, model: str = "poisson", days: int = 1, n: int = 600, ll_cal: float = 0.60, ll_raw: float = 0.61, ece: float = 0.01) -> int:
+SAID: dict[str, list[calibration.Obs]] = {}
+
+
+@pytest.fixture(autouse=True)
+def settled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The settled selections of each model, put by hand: how they are read from the picks is tested where the calibration is (``test_intel``)."""
+    SAID.clear()
+    monkeypatch.setattr(calibration, "load_observations", lambda conn, *, cutoff, market=None, history=None: [o for xs in SAID.values() for o in xs])
+
+
+def calibrator(db: psycopg.Connection[Any], *, model: str = "poisson", matches: int = 600, off_by: float = 0.0) -> int:
+    """A calibrator that leaves the probability of the model as it is, and what happened in the matches it told: ``off_by`` over what it said."""
     row = db.execute("INSERT INTO intel.calibrators (market_key, model_name, method, version, params, known_at, fitted_at, n_train, train_hash) "
-                     "VALUES ('1X2', %s, 'logit2', 'cal-logit2-v1', '{}'::jsonb, %s, %s, 1000, 'h') RETURNING id", (model, NOW - timedelta(days=20), NOW - timedelta(days=20))).fetchone()
+                     "VALUES ('1X2', %s, 'platt', 'cal-platt-v1', %s, %s, %s, 1000, 'h') RETURNING id",
+                     (model, Jsonb({"a": 0.0, "b": 1.0}), NOW - timedelta(days=20), NOW - timedelta(days=20))).fetchone()
     assert row is not None
-    cid = int(row[0])
-    for d in range(days):
-        db.execute("INSERT INTO intel.calibrator_evaluations (calibrator_id, day, evaluated_at, n, logloss_cal, logloss_raw, ece_cal) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                   (cid, (NOW - timedelta(days=d + 1)).date(), NOW, n // days, ll_cal, ll_raw, ece))
-    return cid
+    rng = random.Random(7)
+    SAID[model] = []
+    for m in range(matches):
+        p, at = rng.uniform(0.2, 0.6), NOW - timedelta(hours=8 + m * 300 / matches)
+        SAID[model].append(calibration.Obs(m, m, at, at + timedelta(hours=2), "1X2", model, p, p, 1.9, float(rng.random() < p + off_by), None))
+    return int(row[0])
 
 
 def champion(db: psycopg.Connection[Any], cid: int, model: str = "poisson", at: datetime = NOW - timedelta(days=15)) -> None:
@@ -38,16 +53,16 @@ def champion(db: psycopg.Connection[Any], cid: int, model: str = "poisson", at: 
                "VALUES (%s, 'calibrator', '1X2', %s, %s, NULL, 'CHAMPION', 'calib-gate-v1', %s, 'first champion', 'system')", (at, model, cid, Jsonb({})))
 
 
-def test_a_champion_calibrator_is_read_over_its_last_14_days_and_kept_when_not_worse(db: psycopg.Connection[Any]) -> None:
-    champion(db, calibrator(db, days=5, n=600, ll_cal=0.59, ll_raw=0.61))
+def test_a_champion_calibrator_is_read_over_its_window_and_kept_when_it_keeps_its_word(db: psycopg.Connection[Any]) -> None:
+    champion(db, calibrator(db, matches=600))
     report = surveillance.scan(db, at=NOW)
     (f,) = [x for x in report.findings if x.key == "1X2/poisson"]
     assert (f.entity_type, f.automatic, f.verdict.state) == ("calibrator", True, rule.KEEPS) and f.reading is not None and f.reading.n == 600
 
 
 def test_a_small_sample_is_insufficient_and_a_degrading_calibrator_is_reported_but_not_proposed(db: psycopg.Connection[Any]) -> None:
-    champion(db, calibrator(db, days=2, n=100, ll_cal=0.9, ll_raw=0.6))
-    champion(db, calibrator(db, model="elo_ologit", days=3, n=900, ll_cal=0.70, ll_raw=0.60, ece=0.2), model="elo_ologit")
+    champion(db, calibrator(db, matches=100, off_by=0.3))
+    champion(db, calibrator(db, model="elo_ologit", matches=900, off_by=0.15), model="elo_ologit")
     report = surveillance.scan(db, at=NOW)
     states = {f.key: f.verdict.state for f in report.findings if f.entity_type == "calibrator"}
     assert states == {"1X2/poisson": rule.SHORT, "1X2/elo_ologit": rule.DEGRADES}
@@ -55,7 +70,7 @@ def test_a_small_sample_is_insufficient_and_a_degrading_calibrator_is_reported_b
 
 
 def test_a_retired_calibrator_is_not_in_force_and_so_not_watched(db: psycopg.Connection[Any]) -> None:
-    cid = calibrator(db, days=3, n=900, ll_cal=0.7, ll_raw=0.6)
+    cid = calibrator(db, matches=900, off_by=0.15)
     champion(db, cid)
     db.execute("INSERT INTO intel.promotions (at, entity, market_key, model_name, entity_id, from_role, to_role, gate_version, criteria, reason, decided_by) "
                "VALUES (%s, 'calibrator', '1X2', 'poisson', %s, 'CHAMPION', 'RETIRED', 'calib-gate-v1', %s, 'retired', 'system')", (NOW - timedelta(days=1), cid, Jsonb({})))
