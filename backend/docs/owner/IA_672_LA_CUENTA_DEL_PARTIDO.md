@@ -24,7 +24,7 @@ Cuando termina un partido, PrediGol pone **lo que se esperaba al lado de lo que 
 
 ## Lo inesperado
 
-Un partido es inesperado cuando **pasó algo a lo que la página daba 20 de cada 100 o menos**. La regla quedó escrita antes de mirar ninguna cuenta. En los 6.301 partidos del 15 de octubre al 30 de diciembre fueron 477: ocho de cada cien, unos siete al día.
+Un partido es inesperado cuando **pasó algo a lo que la página daba 20 de cada 100 o menos**. La regla quedó escrita antes de mirar ninguna cuenta. Vale la cifra que enseña la página, en puntos enteros: un empate al «20 %» que se da es inesperado (IA-692; la primera cuenta de producción decía «20 %» y «no» a la vez por los decimales). En los 6.301 partidos del 15 de octubre al 30 de diciembre fueron 518: ocho de cada cien, unos siete al día.
 
 Sus ocho preguntas se contestan **en todos los partidos**, con un hecho o con «no se sabe»: expulsiones, bajas importantes, gol temprano, si dominó, si el rival aprovechó pocas ocasiones, si había señales previas, si la cifra estaba inflada y si faltó alguna variable. Un hecho que aparece igual en los dos lados no explica nada, y solo se ve si se cuentan los dos.
 

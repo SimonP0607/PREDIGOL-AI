@@ -80,7 +80,7 @@ En esas dos semanas quedaban avisos de otras tres reglas, y los del descanso. Lo
 | El pronóstico que lleva un análisis (`forecast_known`) | 27 en cinco noches: 15, 7, 1, 1 y 3 | El proceso que calcula los pronósticos les pone la hora en que empieza y los guarda todos juntos al terminar: dos minutos después de mediana, y hasta siete. Un análisis armado en ese rato lleva el pronóstico anterior, porque el nuevo todavía no se podía leer. El 17 de diciembre el proceso empezó a las 10:05:33 a. m. y cerró a las 10:09:02; los análisis de las 10:06:34 llevaban el anterior | Explicado cuando el proceso que calculó el pronóstico más nuevo no había cerrado en el momento del análisis. Si ya había cerrado, o ningún proceso responde por ese pronóstico, sigue siendo aviso |
 | Los enfrentamientos entre los dos equipos (`h2h_known`) | 1, el 17 | Sunderland y Crystal Palace habían jugado la víspera. El análisis de las 2:56 p. m. decía si el técnico había cambiado desde ese partido; a las 4:36 p. m. el trabajo que relee cada partido al día siguiente lo volvió a leer, y eso cambió la hora de lectura guardada de su alineación | Explicado cuando la alineación de ese partido ya se había visto antes del momento del análisis. Si nadie la había visto, sigue siendo aviso |
 | El descanso en los últimos partidos (`tactics_known`) | 3, 8 y 1, el 19, 20 y 21 | El proveedor quitó el marcador del descanso de un partido unas horas después de darlo, y lo devolvió 30 horas más tarde | Explicado cuando el número que dice el análisis es el que había en su momento: el de hoy, menos los descansos que llegaron después y más los que se quitaron después. Lo dice el registro de cambios del resultado. Cualquier otro número sigue siendo aviso |
-| Los paquetes que lee la puerta (`slice_known`) | 3 | En los tres, el proveedor adelantó la hora del partido después de escribirse el paquete: por ejemplo, del 17 de diciembre a las 7:30 a. m. al 16 a la misma hora | **No se toca.** Es una regla que lee la puerta de la capa de inteligencia artificial: espera la palabra del dueño |
+| Los paquetes que lee la puerta (`slice_known`) | 3 | En los tres, el proveedor adelantó la hora del partido después de escribirse el paquete: por ejemplo, del 17 de diciembre a las 7:30 a. m. al 16 a la misma hora | **Esperaba la palabra del dueño,** porque es una regla que lee la puerta de la capa de inteligencia artificial: apartado 4 |
 
 Cada explicación tiene su compañera, que cuenta los casos y nunca es aviso: `forecast_pass_open_explained`, `h2h_reread_explained` y `tactics_half_time_explained`.
 
@@ -108,9 +108,19 @@ En todo diciembre el marcador del descanso de un partido llegó después del res
 
 **Con esto, de los 344 avisos que la revisión marcó en las noches del 17 al 29 de diciembre:** 339 quedan explicados con prueba (172 del puesto; 122 de la relectura y 5 que el trabajo del día siguiente ya explicaba; 12 del descanso; 27 del pronóstico; 1 de los enfrentamientos); 2 son el partido que cambió de club; y 3 esperan la palabra del dueño. Ninguno era un dato de después del partido.
 
+## 4. Los partidos que la liga adelanta (IA-686, novena pregunta del eje 8)
+
+**Estado: escrito y probado. Entra solo con el sí del dueño.**
+
+La puerta de la capa de inteligencia artificial pide cero avisos en catorce noches seguidas. Cada vez que una liga adelanta un partido después de escrito su análisis, la revisión de esa noche lo toma por un dato de después, y la puerta no puede pasar. Pasó tres veces en dos semanas (17, 23 y 25 de diciembre), y ninguna era una fuga: cuando se escribió, el partido seguía por jugar para cualquiera que lo mirara.
+
+- **`leak-audit-v12`** vuelve a decir esa regla (`slice_known`), estado por estado y con la misma función de antes. Al que la regla rechaza se le pregunta otra vez con la hora que el proveedor daba cuando se escribió. Si así todo cuadra, queda explicado (`slice_moved_explained`, que los cuenta y nunca es aviso). Si el cambio ya se había visto antes de escribirlo, o si falla cualquier otra cosa, sigue siendo aviso.
+- **La puerta lee la última fila de cada noche, como siempre.** No cambia ningún umbral, ninguna ventana ni ninguna otra regla, y deja escrito qué reemplazó.
+- **Las noches de antes** que la puerta todavía mira se vuelven a decir solas, tres por noche. Las filas de la versión de siempre no se tocan.
+
 ## Qué no cambia
 
-- La versión de la revisión que lee la puerta, sus filas y la puerta misma.
+- Las filas de la versión de siempre de la revisión, y las condiciones de la puerta.
 - Los picks, sus probabilidades y sus cuotas. Ninguna forma de ningún contrato.
 - El análisis de la noche siguiente del método anterior, que sigue corriendo por debajo.
 - La hora que lleva cada pronóstico. Que un pronóstico tarde dos minutos en poder leerse se anota para el sello del partido (eje 8): el sello debe guardar lo que se podía leer, no solo lo que ya estaba calculado.

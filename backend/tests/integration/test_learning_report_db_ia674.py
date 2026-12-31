@@ -82,7 +82,7 @@ def test_it_reads_the_newest_firm_account_of_each_match_of_the_week(db: psycopg.
     rows = {str(t.group).split(":")[0] for a in held if a.match != late for t in learning.told(a)}
     assert {"tramo", "liga", "cronica", "once", "inesperado"} <= rows, "the seal is read for what was said of the men and of each idea"
     made = make(db)
-    assert made.content["accounts"] == {"matches": 3, "with_figures": 3, "unexpected": 3, "usual": 0.0757} and made.week == MONDAY
+    assert made.content["accounts"] == {"matches": 3, "with_figures": 3, "unexpected": 3, "usual": 0.0822} and made.week == MONDAY
 
 
 def test_it_is_made_once_and_never_written_over(db: psycopg.Connection[Any], week: Week) -> None:

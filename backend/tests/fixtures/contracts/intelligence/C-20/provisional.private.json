@@ -1138,7 +1138,7 @@
     }
   },
   "surprise": {
-    "version": "unexpected-v2",
+    "version": "unexpected-v3",
     "unexpected": true,
     "at_most_pct": 20,
     "least": {
