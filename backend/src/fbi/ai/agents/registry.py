@@ -380,7 +380,8 @@ AGENTS: Final[tuple[AgentSpec, ...]] = (
     AgentSpec("post_match_reviewer", "The post-mortem narrative of one selection after its match, for the owner; the Post-Match Reviewer of phase 5 "
               "grows out of it.",
               (BuiltTask("narrative", "low", _pick_postmortem, tier="bulk"), BuiltTask("loss_review", "medium", _pick_postmortem, tier="analysis"))),
-    AgentSpec("learning_analyst", "The weekly lessons from the post-mortems; the Learning Analyst of phase 5 is its evolution.",
+    AgentSpec("learning_analyst", "The lessons a model drew from the post-mortems of a day. It is asked no more: since 31 Dec 2026 no language model writes a "
+              "lesson nor opens a hypothesis (IA-666, the owner's axis 8). Its version stays registered: the Learning Analyst of phase 5, off, is its evolution.",
               (BuiltTask("analyst", "medium", _learning, tier="analysis"),)),
     AgentSpec("match", "The Match Agent: signals and an evaluation per candidate for the families of goals and result; its context mode takes "
               "over from brief-v8.",

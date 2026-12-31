@@ -56,10 +56,6 @@ def smart(decision: str = "APPROVE", *, extract: list[dict[str, Any]] | None = N
             return {"items": extract or []}
         if r.schema_name == "submit_postmortem":
             return {"summary": "Perdió con una cuota justa: varianza.", "agrees_with_class": True, "lessons": []}
-        if r.schema_name == "submit_lessons":
-            return {"lessons": []}
-        if r.schema_name == "submit_hypotheses":
-            return {"hypotheses": []}
         return review_reply(decision)
     return FakeProvider(answer, name="anthropic", **kw)
 
@@ -366,6 +362,10 @@ def test_every_studied_selection_gets_its_post_mortem_and_the_day_its_notes(db: 
             assert price_move is not None and float(price_move) == round(float(odds) / float(close_odds) - 1, 4)
     notes = {r[0] for r in db.execute("SELECT kind FROM ai.learning_notes WHERE day = %s", (DAY,))}
     assert {"summary", "approved"} <= notes
+    # IA-666 (the owner's axis 8): a language model writes no lesson of the day and opens no hypothesis from it
+    assert (asked(model, "submit_lessons"), asked(model, "submit_hypotheses")) == (0, 0) and "lesson" not in notes
+    assert count(db, "SELECT count(*) FROM ai.learning_notes WHERE engine <> 'rules'") == 0
+    assert count(db, "SELECT count(*) FROM analytics.research_hypotheses WHERE proposed_by = 'ai'") == 0
     market = db.execute("SELECT version, evidence FROM ai.learning_notes WHERE day = %s AND kind = 'market'",
                         (DAY,)).fetchone()
     if market is not None:

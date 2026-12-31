@@ -166,6 +166,8 @@ before kick-off and settle who plays: a chronicle written before them does not h
 MAX_PER_DAY: Final = 3
 """Chronicles tried for one match in a day (Bogotá) - a changed story may ask for another; never more."""
 LAST_HOURS: Final = timedelta(hours=6)
+ELEVEN: Final = 11
+"""IA-667: the men of a side's official line-up. The whole squad (``WHOLE_LIST``, eighteen) is what says that a man is OUT; that the eleven is known takes the eleven."""
 SQUADS_EXTRA: Final = 1
 """IA-650: and one more for the official squads of a match whose calls are spent (6 of 167 matches of 25 to 30 Dec 2026). A call costs US$ 0.004."""
 LAST_EXTRA: Final = 1
@@ -607,9 +609,10 @@ class NarrativeInput:
     """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
     (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
     squads: bool = False
-    """IA-660: whether the official squads of the two sides were in when the match's data were read (``absence_word.Known.squad``, whole):
-    then the paragraph of what may be expected no longer ends saying that the line-ups can change it (``OUTLOOK_SQUADS_IN``). As
-    ``forecast``: never sent, never hashed."""
+    """IA-660: whether the official line-ups of the two sides were in when the match's data were read (``absence_word.Known.squad``: the
+    eleven of each, ``ELEVEN``): then the paragraph of what may be expected no longer ends saying that the line-ups can change it
+    (``OUTLOOK_SQUADS_IN``). As ``forecast``: never sent, never hashed. IA-667: until 31 Dec 2026 it asked for the whole squad, bench and all, which
+    is what says that a man is OUT; 164 of the 2.198 matches of 30 days with both elevens in had fewer than eighteen men, and there it went on waiting."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -1586,7 +1589,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
                           forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context,
-                          squads=all(len(known.squad.get(side, ())) >= WHOLE_LIST for side in ("home", "away")))
+                          squads=all(len(known.squad.get(side, ())) >= ELEVEN for side in ("home", "away")))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
