@@ -177,7 +177,7 @@ def test_he_lets_them_back_with_the_button_of_their_question(out: FakeGroup, dat
     [card], _ = out.said(SIMON), out.said(NEW)
     assert "Está fuera del grupo." in card["text"] and keys(card)["Dejarle volver al grupo"] == f"u2:{me}"
     # it is only his
-    assert "¿Qué necesitas?" in one(out, pressed(NEW, f"u2:{me}"))["text"] and is_out(database)
+    assert "¿En qué te ayudo?" in one(out, pressed(NEW, f"u2:{me}"))["text"] and is_out(database)
     # Telegram does not answer: he presses it again
     out.fails["unbanChatMember"] = 500
     again = one(out, pressed(SIMON, f"u2:{me}"))
@@ -225,7 +225,7 @@ def write_them(database: str, at: datetime) -> int:  # noqa: F811
 
 def asked(fake: FakeTelegram, chat: int, text: str) -> int:
     """A question, and its number."""
-    told(wrote(chat, text, to=one(fake, pressed(chat, "w"))))
+    told(wrote(chat, text, to=one(fake, pressed(chat, "w.n"))))
     return int(fake.said(chat)[-1]["text"].split("pregunta ")[1].split(".")[0].split(" ")[0])
 
 

@@ -133,7 +133,9 @@ def test_the_owners_question_is_answered_with_the_match(laura: FakeTelegram, foo
     ids = football.ids
     does = keys(said)
     others = does.pop("No es ese").removeprefix("eo:").split(",")
-    assert does == {"Ver el partido": f"/matches/{football.first('nacional', 'junior')}", "⭐ Seguir a este equipo": f"ef:{ids['nacional']}", "↩ Menú": "m"}
+    match = football.first("nacional", "junior")
+    assert does == {"Ver el partido": f"/matches/{match}", "Dónde lo dan": f"g.v:{match}", "Quién no juega": f"g.q:{match}", "Cómo llega Atlético Nacional": f"g.f:{ids['nacional']}",
+                    "Sus noticias": f"g.n:{ids['nacional']}", "⭐ Seguir a este equipo": f"ef:{ids['nacional']}", "↩ Menú": "m"}, "the match, and the team of whoever asks"
     assert sorted(int(i) for i in others) == sorted(ids[name] for name in ("madeira", "montevideo", "quito"))
     for same in ("¿Cuándo juega el Nacional?", "a qué hora juega nacional hoy", "contra quien juega nacional", "Nacional", "cuando juega nacinal", "when does nacional play?"):
         assert ask(laura, same) == NACIONAL, same
@@ -151,7 +153,7 @@ def test_the_others_of_that_name_are_a_button_away(laura: FakeTelegram, football
     assert ask(laura, "cuando juega el nacional de portugal").startswith("<b>Nacional juega mañana"), "its country, said"
     assert ask(laura, "cuando juega el nacional femenino") == "<b>Atlético Nacional Femenino no tiene partidos programados</b>"
     for gone in ("e:999999999", "e:x", "eo:", "eo:x", "e:²", "eo:²,³", "ef:²", "e:" + "9" * 30):  # by hand, one may send what one likes
-        assert "¿Qué necesitas?" in one(laura, pressed(LAURA, gone))["text"], gone
+        assert "¿En qué te ayudo?" in one(laura, pressed(LAURA, gone))["text"], gone
 
 
 def test_each_reader_has_their_own_nacional(laura: FakeTelegram, football: Football, database: str) -> None:  # noqa: F811
@@ -210,7 +212,8 @@ def test_a_match_of_two(laura: FakeTelegram, football: Football) -> None:
     for text in ("nacional vs junior", "¿a qué hora es Nacional contra Junior?", "cuando juegan nacional y junior"):
         said = one(laura, wrote(LAURA, text))
         assert said["text"] == "<b>Atlético Nacional \u2013 Junior es hoy a las 20:20</b>", text
-        assert keys(said) == {"Ver el partido": f"/matches/{football.first('nacional', 'junior')}", "↩ Menú": "m"}
+        match = football.first("nacional", "junior")
+        assert keys(said) == {"Ver el partido": f"/matches/{match}", "Dónde lo dan": f"g.v:{match}", "Quién no juega": f"g.q:{match}", "Entre ellos": f"g.h:{match}", "↩ Menú": "m"}
     assert ask(laura, "nacional vs boca") == "<b>Atlético Nacional \u2013 Boca Juniors: no hay ninguno programado</b>"
     assert "No doy pronósticos" in ask(laura, "quién gana, nacional o junior?"), "who wins is not said"
 
@@ -226,9 +229,9 @@ def test_nobody_of_that_name(laura: FakeTelegram) -> None:
 def test_a_team_is_followed_with_one_tap(laura: FakeTelegram, football: Football, database: str) -> None:  # noqa: F811
     nacional, reader = football.ids["nacional"], uid(database, READER)
     done = one(laura, pressed(LAURA, f"ef:{nacional}"))
-    assert done["text"] == "Listo: ya sigues a Atlético Nacional. Sus partidos salen en «Mis partidos»."
+    assert done["text"] == "Listo: ya sigues a Atlético Nacional."
     assert "⭐ Seguir a este equipo" not in keys(one(laura, wrote(LAURA, "cuando juega nacional")))
-    assert "Atlético Nacional \u2013 Junior" in one(laura, pressed(LAURA, "g"))["text"]
+    assert "• Atlético Nacional: hoy a las 20:20 con Junior" in one(laura, pressed(LAURA, "g"))["text"]
     mine = football.conn.execute("SELECT count(*) FILTER (WHERE kind = 'team' AND team_id = %s), count(*) FROM customer.favorites WHERE user_id = %s", (nacional, reader)).fetchone()
     assert mine is not None and mine[0] == 1 and mine[1] > 1, "with what was suggested to whoever had not chosen"
     assert one(laura, pressed(LAURA, f"ef:{nacional}"))["text"] == done["text"], "twice is once"
@@ -243,7 +246,7 @@ def test_a_team_is_followed_with_one_tap(laura: FakeTelegram, football: Football
 def test_the_day_is_everybodys(laura: FakeTelegram) -> None:
     today = one(laura, wrote(LAURA, "¿qué partidos hay hoy?"))
     assert today["text"] == "<b>Hoy juegan</b>\n20:20  Atlético Nacional \u2013 Junior"
-    assert keys(today) == {"Ver los partidos": "/matches", "📅 Mis partidos": "g", "↩ Menú": "m"}
+    assert keys(today) == {"Ver los partidos": "/matches", "⚽ Partidos y equipos": "g", "↩ Menú": "m"}
     assert ask(laura, "quién juega mañana") == "<b>Mañana juegan</b>\n13:00  Nacional \u2013 Boca Juniors"
     set_clock(FrozenClock(at(9, 10)))
     assert ask(laura, "partidos de hoy") == "Hoy ya no quedan partidos." and ask(laura, "partidos de mañana") == "Mañana no hay partidos."

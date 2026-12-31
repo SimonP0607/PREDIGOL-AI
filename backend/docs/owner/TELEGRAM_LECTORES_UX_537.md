@@ -1,21 +1,30 @@
-# UX-537 · El bot de PrediGol en Telegram, para tus lectores
+# UX-537 y UX-605 · El bot de PrediGol en Telegram, el centro de ayuda de tus lectores
 
-Lo pediste el 26 de diciembre de 2026: respuestas rápidas para el lector, en Telegram. Es un bot nuevo, aparte del que te escribe a ti.
-Telegram no cobra por él y no usa IA: contesta con lo que la página ya sabe y ya dice.
+Lo pediste el 26 de diciembre de 2026: respuestas rápidas para el lector, en Telegram. El 30 lo convertiste en un centro de ayuda. Es aparte del
+que te escribe a ti. Telegram no cobra por él y no usa IA: contesta con lo que la página ya sabe y ya dice.
 
 ## Qué hace
 
-- **Se conecta con un toque.** En su perfil, en «Avisos y correos», el lector toca «Conectar Telegram». No escribe su correo ni su
+- **Se conecta con un toque.** En Ayuda, en «PrediGol en Telegram», el lector toca «Conectar Telegram». No escribe su correo ni su
   contraseña: el enlace ya dice quién es, sirve una sola vez y dura diez minutos.
-- **Le dice lo suyo:** si hay picks hoy y de qué partidos, los partidos de los equipos que sigue y hasta cuándo va su membresía.
-- **Resuelve sus dudas** con las mismas respuestas de la ayuda de la página, escritas con sus palabras o por temas.
+- **Le dice lo suyo primero:** hasta cuándo va su membresía, qué le falta y si hoy juega un equipo suyo.
+- **Tiene once puertas:** Mi cuenta, Mi membresía, Partidos y equipos, Picks y parlays, Cuotas y cuentas, Aprender, Mis avisos, Juegos, Algo no
+  funciona, Cuidarme y Hablar con una persona. Cada una lleva a lo que se resuelve ahí mismo.
+- **Entiende cómo escribe la gente:** «cuanod juega nacioanl», «ya consigné y nada», «20 mil a 1.85».
+- **Ayuda a cuidarse.** Si alguien dice que el juego le hace daño, eso se contesta antes que nada, con la Línea 106.
 - **Lo comunica contigo.** Lo que te pregunta queda en Soporte, como lo que llega por la página, y tu respuesta le llega a su chat.
-- **Le manda sus avisos,** los mismos de su teléfono y con las mismas reglas: de noche no, y como mucho tres al día de los que no son de su cuenta.
+
+Desde la página se le pregunta con «Pregúntale al bot», en Membresía y en «Avisos y correos»: se abre ya en ese tema.
 
 ## Qué no hace nunca
 
 Pedir contraseñas, códigos ni datos de pago; decir la selección, la cuota o la probabilidad de un pick; cobrar; dar consejos de apuesta; ni
-inventar una respuesta: si no sabe, ofrece hablar contigo.
+inventar una respuesta: si no sabe, ofrece hablar contigo. Tampoco manda avisos: esos llegan al teléfono (UX-594).
+
+## Cómo sabes si sirve
+
+El lunes, «PrediGol avisos» te dice cuántas preguntas contestó tu bot, de qué fueron y cuántas no entendió. Se cuentan los temas, sin quién preguntó ni
+qué escribió.
 
 ## Cómo se enciende (cinco minutos, una sola vez)
 
@@ -27,14 +36,14 @@ inventar una respuesta: si no sabe, ofrece hablar contigo.
 3. En el servidor: `sudo predigolctl secret set FBI_TELEGRAM_READERS_TOKEN`. Te pide la clave, la pegas ahí (no se ve) y él la prueba, la guarda
    y arranca lo que hace falta. Son unos tres minutos.
    Es otra clave que la del bot de tus avisos: si pegas esa por error, no la acepta.
-4. Entra a tu perfil, en «Avisos y correos», y toca «Conectar Telegram». A ti te pide tu contraseña y tu código. Así te llegan ahí las preguntas
+4. Entra a Ayuda y, en «PrediGol en Telegram», toca «Conectar Telegram». A ti te pide tu contraseña y tu código. Así te llegan ahí las preguntas
    de tus lectores.
 
 No hay más interruptores: con la clave está todo encendido, y sin ella nada de esto aparece en la página.
 
 ## Cómo respondes
 
-Cada pregunta te llega con el nombre del lector, lo que escribió y cómo está su membresía. **Responde a ese mensaje** (deslízalo o mantenlo
+Cada pregunta te llega con el nombre del lector, lo que escribió, lo que ya probó con el bot y cómo está su membresía. **Responde a ese mensaje** (deslízalo o mantenlo
 pulsado y toca «Responder») y le llega con tu nombre. También queda en la consola, en Soporte, y desde ahí puedes contestar igual que siempre: si
 preguntó por Telegram, tu respuesta le llega a Telegram. Si desconectó el bot, le llega por correo y te lo digo.
 
@@ -48,7 +57,7 @@ dueño de la cuenta. Para eso está su ficha, en la consola.
 
 ## Si pierdes el teléfono o entran en tu Telegram
 
-1. En la página, desde un computador: tu perfil → «Avisos y correos» → Telegram → **Desconectar**. Desde ese momento no llegan preguntas ahí ni
+1. En la página, desde un computador: Ayuda → «PrediGol en Telegram» → **Desconectar**. Desde ese momento no llegan preguntas ahí ni
    se puede responder por ti.
 2. En Telegram, desde otro dispositivo tuyo: Ajustes → Dispositivos → **Cerrar las demás sesiones**.
 3. Avisa a Seguridad: hay que cambiar la clave del bot, porque quien tenga tu Telegram puede verla en @BotFather. Está en
@@ -58,11 +67,11 @@ dueño de la cuenta. Para eso está su ficha, en la consola.
 
 Un grupo tuyo, **solo para quienes tienen la membresía activa**: lo decidiste el 27 de diciembre de 2026. Quien está en su prueba todavía no entra.
 
-**Cómo se hace.** Con tu Telegram ya conectado, abre el bot, toca «👥 Crear el grupo» y luego el botón que sale abajo. Telegram te deja hacer uno
+**Cómo se hace.** Con tu Telegram ya conectado, abre el bot, toca «⭐ Mi membresía», luego «👥 Crear el grupo» y luego el botón que sale abajo. Telegram te deja hacer uno
 nuevo y mete al bot como administrador. Ponle «PrediGol · Comunidad» y el escudo. En un minuto te escribe que quedó listo, con el enlace para invitar.
 Si le falta algo (los temas, un permiso), te dice qué es y dónde se activa.
 
-**Cómo se entra.** El lector toca «Entrar al grupo» en su perfil o en el bot. El bot mira su membresía: si está activa, le abre; si no, le dice qué
+**Cómo se entra.** El lector toca «Entrar al grupo» en Ayuda o en el bot. El bot mira su membresía: si está activa, le abre; si no, le dice qué
 le falta y le guarda el puesto. Cuando la membresía termina, el bot lo saca a los tres días y se lo dice en privado. Cuando vuelve, le avisa.
 A quien agregas tú no lo toca: es tu invitado.
 
@@ -88,7 +97,7 @@ pierden nada: sus avisos siguen en su teléfono y sus preguntas siguen en Soport
 
 ## Qué se guarda de cada lector
 
-El número de su chat con el bot, desde cuándo y si quiere avisos ahí (`customer.telegram_links`). Ni su nombre, ni su usuario, ni su teléfono de
+El número de su chat con el bot y desde cuándo (`customer.telegram_links`). Ni su nombre, ni su usuario, ni su teléfono de
 Telegram. Va en la copia de sus datos, se borra al desconectar y se borra con su cuenta. Lo que escribe para hablar contigo es un ticket más.
 También se desconecta solo cuando se recupera la cuenta con una contraseña nueva o cuando la desactivas: si alguien había entrado y conectó su
 Telegram, se queda fuera (SEG-043). Al conectarlo, al lector le llega un correo; y un enlace de otra cuenta no puede quitarle el suyo.
@@ -98,12 +107,15 @@ Telegram, como empresa, ve los mensajes que pasan por ella: por eso el bot pide 
 
 | Pieza | Dónde |
 | --- | --- |
-| Qué contesta | `src/fbi/customer/bot.py`, con sus textos en `bot_texts.py` |
+| Qué contesta | `src/fbi/api/bot/`: un módulo por puerta, con sus textos en `texts.py`. Lo que también dicen el grupo y el mensajero, en `src/fbi/customer/bot_texts.py` |
+| Cómo entiende lo que le escriben | `src/fbi/api/bot/asked.py`. Lo que nadie entendió ofrece hablar con una persona |
+| Cuántas preguntas y de qué | `customer.bot_days` (migración `0218_bot_days.py`): el día, el tema y cuántas |
+| Qué canal da un partido | `src/fbi/api/bot/tv.json`, copia de la web: se regenera con `WRITE_TV=1 bun test src/product/tv/botTv.test.ts` |
 | La ayuda | `src/fbi/customer/bot_help.py` y `help.json`, copia de la web: se regenera con `WRITE_BOT_HELP=1 bun test src/product/help/botHelp.test.ts` |
 | De quién es cada chat | `src/fbi/customer/telegram.py` y la migración `0210_telegram_links.py` |
 | Hablar con Telegram | `src/fbi/messaging/telegram.py`. El mensajero registra al arrancar la dirección del bot, sus órdenes y su presentación |
 | Lo que llega | `POST /api/v1/telegram/readers`. Telegram repite en una cabecera un secreto que sale de la clave; sin él, la ruta responde 404 |
-| El perfil | `GET`, `POST /link`, `PUT /notices` y `DELETE` en `/api/v1/me/telegram` |
+| Ayuda, en la página | `GET`, `POST /link` y `DELETE` en `/api/v1/me/telegram` |
 | El grupo: quién entra, qué se quita y qué contesta | `src/fbi/customer/community.py`, con sus textos en `community_texts.py`, y las migraciones `0211_telegram_group.py` y `0214_telegram_put_out.py` |
 | El grupo: prepararlo, lo de cada día y la puerta | `src/fbi/messaging/community.py`, en el bucle del mensajero |
 

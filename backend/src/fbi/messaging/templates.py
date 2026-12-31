@@ -225,8 +225,8 @@ CHANGES: dict[str, dict[Locale, str]] = {
 }
 """A change of credentials an account is told about (plan UX, section 33); and whoever reads and asks in its name from a chat (SEG-043)."""
 UNDO: dict[Locale, tuple[str, str]] = {
-    "es": ("cambia tu contraseña y mira dónde está abierta tu cuenta, en tu perfil", "desconéctalo en tu perfil, en «Avisos y correos», y cambia tu contraseña"),
-    "en": ("change your password and see where your account is open, in your profile", "unlink it in your profile, in «Notices and e-mails», and change your password"),
+    "es": ("cambia tu contraseña y mira dónde está abierta tu cuenta, en tu perfil", "desconéctalo en Ayuda, en «PrediGol en Telegram», y cambia tu contraseña"),
+    "en": ("change your password and see where your account is open, in your profile", "unlink it in Help, in «PrediGol on Telegram», and change your password"),
 }
 """What to do when it was not them: of any change, and of a Telegram, which a new password alone does not unlink."""
 
