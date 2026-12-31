@@ -222,8 +222,8 @@ def test_a_match_is_unexpected_when_something_happened_that_the_page_gave_one_ti
     assert (s["unexpected"], s["least"], s["favourite"], s["about"]) == (True, {"market": "1X2", "selection": "Home", "p": 0.17}, {"side": "away", "p": 0.61, "houses": 0.55}, "away")
 
 
-@pytest.mark.parametrize(("home", "unexpected"), [(2000, True), (2001, False), (1999, True)])
-def test_the_edge_of_the_rule(home: int, unexpected: bool) -> None:
+@pytest.mark.parametrize(("home", "unexpected"), [(2000, True), (2049, True), (2050, False)])
+def test_the_edge_of_the_rule_is_the_figure_the_page_shows(home: int, unexpected: bool) -> None:
     given = content()
     given["stated"][0]["p"]["Home"] = home
     assert the_account(given)["surprise"]["unexpected"] is unexpected
@@ -340,7 +340,7 @@ def test_nothing_is_supposed_of_a_match_that_went_as_expected() -> None:
 
 def test_each_hypothesis_was_measured_among_the_favourites_that_won_drew_and_lost() -> None:
     kept = surprise.rates()
-    assert kept["matches"] == 6301 and kept["unexpected"]["at_most_20"] == 477
+    assert kept["matches"] == 6301 and kept["unexpected"]["at_most_20"] == 518
     for favourite in kept["favourite"].values():
         assert set(surprise.HYPOTHESES) <= favourite["facts"].keys()
         assert all(len(row) == 3 and all(0 <= seen <= of and of >= 30 for seen, of in row) for row in favourite["facts"].values())

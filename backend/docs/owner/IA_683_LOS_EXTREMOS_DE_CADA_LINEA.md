@@ -1,6 +1,6 @@
 # IA-683 · Los extremos de cada línea
 
-**Estado (31-dic-2026): escrito, medido y probado. Espera su sí: todavía no está en producción.** Es la segunda parte de la décima pregunta del octavo eje.
+**Estado (31-dic-2026): aprobado por usted el 31 de diciembre y enviado a producción ese día.** Es la segunda parte de la décima pregunta del octavo eje.
 
 ## Qué cambia
 
