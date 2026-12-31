@@ -125,6 +125,17 @@ def test_a_verdict_a_withdrawal_and_the_hypotheses_are_read(db: psycopg.Connecti
     assert (content["counts"]["waiting"], content["counts"]["in_test"], content["counts"]["archived"]) == (1, 1, 1)
 
 
+def test_the_sample_of_a_verdict_is_told_in_matches_whatever_its_test_counts(db: psycopg.Connection[Any]) -> None:
+    """IA-688: EXP-E9 counts days and EXP-E11 forecasts; the report says how many matches are behind them."""
+    for key, n, population in (("EXP-E9", 56, {"matches_judged": 2310}), ("EXP-E10", 1612, {"looked": True})):
+        protocol = exp_protocol.EXPERIMENTS[key]
+        db.execute("INSERT INTO analytics.experiment_verdicts (experiment, protocol_version, protocol_fingerprint, verdict, reason, n, mean, low, high, population, computed_at, recorded_at, "
+                   "recorded_by) VALUES (%s, %s, %s, 'abandono', 'la variable no aporta', %s, 0.002, 0.001, 0.003, %s, %s, %s, 'system')",
+                   (key, protocol.version, fingerprint(protocol), n, Jsonb(population), END, END))
+    told = {c["key"].split(":")[1]: c["sample_es"] for c in make(db).content["conclusions"] if c["key"].startswith("prueba:")}
+    assert told == {"EXP-E9": "2.310 partidos", "EXP-E10": "1.612 partidos"}
+
+
 def test_a_look_writes_nothing(db: psycopg.Connection[Any], week: Week) -> None:
     week.match(END - timedelta(days=1))
     assert job.make(db, at=AT, code_version="look", keep=False).kept is False

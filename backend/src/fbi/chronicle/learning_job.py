@@ -45,8 +45,10 @@ SELECT DISTINCT ON (a.fixture_id) a.fixture_id, a.kickoff_at, cs.competition_id,
 """The newest firm account of each match, and of its seal what was said."""
 NAMES_SQL: Final = "SELECT id, name, country FROM core.competitions WHERE id = ANY(%(ids)s::bigint[])"
 VERDICTS_SQL: Final = """
-SELECT v.id, v.experiment, v.verdict, v.n, v.mean, v.low, v.high, v.recorded_at AS at FROM analytics.experiment_verdicts v WHERE v.recorded_at >= %(since)s AND v.recorded_at < %(at)s ORDER BY v.id
+SELECT v.id, v.experiment, v.verdict, coalesce((v.population->>'matches_judged')::int, v.n) AS n, v.mean, v.low, v.high, v.recorded_at AS at
+  FROM analytics.experiment_verdicts v WHERE v.recorded_at >= %(since)s AND v.recorded_at < %(at)s ORDER BY v.id
 """
+"""The verdicts of the week. The report says how many matches there are behind each: a sample of selections, of cases or of days says them apart (``matches_judged``)."""
 WITHDRAWN_SQL: Final = """
 SELECT p.id, p.market_key AS market, p.criteria->'watch' AS criteria FROM intel.promotions p
  WHERE p.entity = 'calibrator' AND p.gate_version = %(alarm)s AND p.to_role = 'RETIRED' AND p.criteria ? 'watch' AND p.at >= %(since)s AND p.at < %(at)s ORDER BY p.id
