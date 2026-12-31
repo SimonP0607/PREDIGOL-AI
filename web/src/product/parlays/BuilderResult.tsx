@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { Check, ChevronDown, ListX } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";

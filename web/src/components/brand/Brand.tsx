@@ -38,6 +38,10 @@ export function BrandMark({
   );
 }
 
+/**
+ * The name, drawn: the outline of its eight letters in Archivo, 1 KB. Written, they brought their whole font, 34 KB in front of the app on
+ * every first visit (UX-620). An empty `tagline` keeps its line and says nothing.
+ */
 export function Wordmark({
   className,
   tagline,
@@ -47,21 +51,29 @@ export function Wordmark({
 }) {
   return (
     <span className={cn("flex min-w-0 flex-col leading-none", className)}>
-      <span data-brand-word className="font-display text-lg font-extrabold leading-none">
-        <span className="text-foreground">Predi</span>
-        <span className="text-gold">Gol</span>
+      <span data-brand-word role="img" aria-label="PrediGol" className="flex shrink-0">
+        <img
+          src="/brand/predigol-word.svg"
+          alt=""
+          width={79}
+          height={18}
+          decoding="async"
+          // in rem: it grows with the phone's large letters, as the words beside it do
+          className="h-[1.125rem] w-[4.92rem] max-w-none select-none"
+          draggable={false}
+        />
       </span>
-      {tagline ? (
+      {tagline === undefined ? null : (
         // Under 400 px the tagline gives its room to the header's controls (touch-sized on a phone): at 375 px it was cut
         // with «…» (UX-095; it was hidden only under 375). It is part of the logo (its link is named «PrediGol»), so the
         // 12 px minimum of a reader's text does not apply (plan UX, A15).
         <span
           data-brand-tagline
-          className="mt-1 truncate text-[0.625rem] font-medium uppercase tracking-[0.14em] text-subtle-foreground max-[399px]:hidden"
+          className="mt-1 min-h-[0.625rem] truncate text-[0.625rem] font-medium uppercase tracking-[0.14em] text-subtle-foreground max-[399px]:hidden"
         >
           {tagline}
         </span>
-      ) : null}
+      )}
     </span>
   );
 }

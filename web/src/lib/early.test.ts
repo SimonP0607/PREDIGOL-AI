@@ -195,6 +195,11 @@ describe("the product's bars while the app comes (UX-616)", () => {
     expect(page).toContain("in-data-frame:hidden");
     expect(page).not.toMatch(/<(a|button)\b/);
   });
+
+  test("nothing in either is text: the browser would bring its letters, 34 KB, in front of the app (UX-620)", () => {
+    for (const signIn of [false, true])
+      expect(renderToStaticMarkup(createElement(Splash, { signIn }))).not.toMatch(/>[^<]/);
+  });
 });
 
 describe("whoever has not been in goes to the sign-in at once (UX-619)", () => {
