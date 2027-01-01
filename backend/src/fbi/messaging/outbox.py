@@ -10,6 +10,8 @@
   (security and account, then privacy, support, membership and the legal notices, which go to everyone at once, then the
   service notices - closing plan 4.1 - under a cap of their own so a bulk of them never spends the day's quota; commercial
   e-mail last, plan UX B8: its own sender, the consent checked again and a one-click leaving link of its own, RFC 8058).
+  Half of the day is for whoever is waiting for an e-mail (UX-631): what ends - a trial, a membership - and the service notices share
+  the other half, and what does not fit leaves the next day.
 
 Nothing is sent while ``FBI_EMAIL_SEND`` is off: the messenger does not call ``dispatch`` and the queue waits.
 
@@ -59,6 +61,12 @@ DEFAULT_SERVICE_DAILY_CAP = 40
 """Of those, the service notices a day (closing plan 4.1): what is left stays for the account's, the security's, the privacy
 requests', the support's and the membership's e-mails, which a reader is waiting for. Past it, the service notices wait for
 tomorrow - a bulk goes out spread over days."""
+ENDS: tuple[str, ...] = ("membership_expiring", "membership_grace")
+"""What tells that a trial or a membership ends, or ended: it matters, and nobody waits for it at the minute. With the service notices it takes
+half of the day's e-mails at most (UX-631): on a morning when many trials end, whoever opens an account at noon still gets the link that
+lets them in."""
+ROOMY_DAY = 200
+"""From this many e-mails a day nobody has to count them one by one: a paid plan (Resend's free one gives 100)."""
 PRIORITY_SQL = ("CASE o.category WHEN 'security' THEN 0 WHEN 'account' THEN 0 WHEN 'privacy' THEN 1 "
                 "WHEN 'support' THEN 2 WHEN 'membership' THEN 3 WHEN 'service' THEN 4 WHEN 'marketing' THEN 5 "
                 "ELSE 4 END")
@@ -75,6 +83,11 @@ def daily_cap() -> int:
         return max(0, int(os.environ.get("FBI_EMAIL_DAILY_CAP", str(DEFAULT_DAILY_CAP))))
     except ValueError:
         return DEFAULT_DAILY_CAP
+
+
+def roomy() -> bool:
+    """Whether the day's e-mails hold the ones that are only kind, as the welcome of who has just read it on the page."""
+    return daily_cap() >= ROOMY_DAY
 
 
 # ── enqueue ───────────────────────────────────────────────────────────────────────────
@@ -152,6 +165,34 @@ def hold_service(conn: psycopg.Connection[Any], at: datetime) -> int:
     return max(cur.rowcount, 0)
 
 
+def sent_notices(conn: psycopg.Connection[Any], at: datetime) -> int:
+    """How many of the day's e-mails were service notices or told an end."""
+    midnight = at.replace(hour=0, minute=0, second=0, microsecond=0)
+    row = conn.execute("SELECT count(*) FROM customer.messages_outbox WHERE sent_at >= %s "
+                       "AND (category = 'service' OR template = ANY(%s))", (midnight, list(ENDS))).fetchone()
+    return int(row[0]) if row else 0
+
+
+def hold_notices(conn: psycopg.Connection[Any], at: datetime) -> int:
+    """Half of the day went in notices: the service ones and the ends still queued wait for tomorrow (no attempt is spent) and the pass goes
+    on with what somebody is waiting for. How many were held."""
+    tomorrow = at.replace(hour=0, minute=5, second=0, microsecond=0) + timedelta(days=1)
+    cur = conn.execute("UPDATE customer.messages_outbox SET next_attempt_at = %s, updated_at = now() WHERE status = 'queued' "
+                       "AND (category = 'service' OR template = ANY(%s)) AND next_attempt_at < %s", (tomorrow, list(ENDS), tomorrow))
+    conn.commit()
+    return max(cur.rowcount, 0)
+
+
+def left_today(conn: psycopg.Connection[Any], at: datetime) -> int:
+    """How many more e-mails can leave today (UTC, as the cap): the day's cap less the ones that left and the ones that wait in front of a new
+    one - not the service nor the commercial ones, which give way. Negative when more wait than fit."""
+    midnight = at.replace(hour=0, minute=0, second=0, microsecond=0)
+    row = conn.execute("SELECT count(*) FILTER (WHERE sent_at >= %s), count(*) FILTER (WHERE status = 'queued' AND next_attempt_at < %s "
+                       "AND category NOT IN ('service', 'marketing')) FROM customer.messages_outbox WHERE sent_at >= %s OR status = 'queued'",
+                       (midnight, midnight + timedelta(days=1), midnight)).fetchone()
+    return daily_cap() - (int(row[0]) + int(row[1]) if row else 0)
+
+
 def suppression(row: Mapping[str, Any], at: datetime | None = None) -> str | None:
     """Why this message must not leave, or None. The reader's choices, their address's deliverability and - from A7 -
     whether its moment has passed."""
@@ -201,12 +242,16 @@ def dispatch(conn: psycopg.Connection[Any], provider: Provider, *, at: datetime,
     used = sent_today(conn, at)
     service_cap_ = min(service_cap(), cap)
     service_used = sent_today(conn, at, "service")
+    notices_used = sent_notices(conn, at)
     conn.commit()
-    service_held = False
+    service_held = notices_held = False
     for _ in range(limit):
         if used >= cap:
             report.capped, report.stopped = True, f"daily cap of {cap} reached"
             break
+        if not notices_held and notices_used >= (cap + 1) // 2:
+            service_held = notices_held = True
+            report.deferred += hold_notices(conn, at)
         if not service_held and service_used >= service_cap_:
             service_held = True
             report.deferred += hold_service(conn, at)
@@ -330,5 +375,6 @@ def dispatch(conn: psycopg.Connection[Any], provider: Provider, *, at: datetime,
         report.sent += 1
         used += 1
         service_used += 1 if row["category"] == "service" else 0
+        notices_used += 1 if row["category"] == "service" or row["template"] in ENDS else 0
         log.info("outbox.sent", message_id=mid, template=row["template"], category=row["category"])
     return report

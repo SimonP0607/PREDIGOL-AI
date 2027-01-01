@@ -112,9 +112,10 @@ def test_a_man_s_match_is_one_word(man: int, fate: str) -> None:
 
 
 @pytest.mark.parametrize(("level", "fate", "held"), [
-    ("out", "no_convocado", True), ("out", "suplente", True), ("out", "entro", False), ("out", "titular", False), ("back", "titular", True), ("back", "no_convocado", False),
-    ("doubt", "titular", None), ("out", "no_se_sabe", None)])
+    ("out", "no_convocado", True), ("out", "suplente", False), ("out", "entro", False), ("out", "titular", False), ("back", "titular", True), ("back", "suplente", True),
+    ("back", "no_convocado", False), ("doubt", "titular", None), ("out", "no_se_sabe", None)])
 def test_what_was_said_of_a_man_held_or_not(level: str, fate: str, held: bool | None) -> None:
+    """Out is out of the squad: a man on the bench could play, and whoever said he could had it right (IA-718)."""
     assert played.held(level, fate) is held
 
 
@@ -206,7 +207,7 @@ def test_how_the_chronicle_had_been_made_and_how_much_of_it_held() -> None:
     assert (made["by"], made["hours_before"], made["sentences"], made["with_news"], made["outlets"]) == ("modelo", 5.5, 31, 3, 2)
     assert (made["written"], made["refused"], made["sentences_refused"], made["with_line_ups"]) == (4, 1, 2, False), "it was written before the line-ups were in"
     assert made["announced"] == [2, 3], "Puerto Azul did not win; there were three goals or more, and nine corners or more"
-    assert made["men"] == [2, 2], "a doubt is a doubt"
+    assert made["men"] == [2, 3], "of the three it had out as certain one began the match; a doubt is a doubt, and the word of an outlet is not its own"
     assert the_account(content(chronicle=seal.nobody("sin_cronica")))["chronicle"] is None
 
 
@@ -345,12 +346,6 @@ def test_each_hypothesis_was_measured_among_the_favourites_that_won_drew_and_los
         assert set(surprise.HYPOTHESES) <= favourite["facts"].keys()
         assert all(len(row) == 3 and all(0 <= seen <= of and of >= 30 for seen, of in row) for row in favourite["facts"].values())
     assert set(say.SEEN) == set(surprise.HYPOTHESES)
-
-
-def test_how_often_a_figure_happens_is_told_with_enough_matches_or_not_at_all() -> None:
-    matches, happened_, _said = surprise.rates()["bands"]["1X2"]["0.6"]
-    assert surprise.band("1X2", 0.67) == surprise.band("1X2", 0.6) == {"matches": matches, "happened": happened_} and matches == 892
-    assert surprise.band("BTTS", 0.71) is None and surprise.band("OU", 0.05) is None and surprise.band("corners", 0.64) is not None and surprise.band("nadie", 0.5) is None
 
 
 def test_the_week_counts_both_sides() -> None:

@@ -1,8 +1,9 @@
 """How the picks born from a reading are doing (IA-635): the two things the owner asked for before a reader sees one - that what we say happens, and that the price taken is
 worth at the close what was paid - and the rest to be read beside them. Pure.
 
-The reading that decides is the registered one, ``SA-IA635-IDEAS`` (``fbi.research.protocol``): written before the first pick was given, one evaluation at two hundred
-picks and, if it says nothing yet, one more at four hundred. ``verdict`` refuses before that. Counting them in between is allowed; looking at how they go is not.
+The reading that decides is the registered one, ``SA-IA712-IDEAS2`` (``fbi.research.protocol``): written before the first pick it counts was given, one evaluation at two hundred
+picks and, if it says nothing yet, one more at four hundred. ``verdict`` refuses before that. Counting them in between is allowed; looking at how they go is not. The one before it,
+``SA-IA635-IDEAS``, was closed on 1 January 2027 without being looked at, when its rule changed: a new version of the ideas carries its own protocol.
 """
 
 from __future__ import annotations
@@ -15,7 +16,9 @@ from datetime import date
 from statistics import fmean
 from typing import Any, Final, Literal
 
-PROTOCOL: Final = "SA-IA635-IDEAS"
+PROTOCOL: Final = "SA-IA712-IDEAS2"
+CLOSED: Final = "SA-IA635-IDEAS"
+"""The one of ``ideas-v1``: closed with the picks it had, and never looked at (IA-712)."""
 COUNTS_PROTOCOL: Final = "SA-IA636-COUNTS"
 """The corners, the cards and the shots are measured apart, by the same two questions (IA-636)."""
 LOOKS: Final = (200, 400)

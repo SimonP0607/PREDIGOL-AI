@@ -400,6 +400,8 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "cuota_atipica": ("Una casa paga muy por encima de las demás: parece un error suyo.", "One house pays far more than the others: it looks like a mistake of theirs."),
     "cuota_baja": ("Paga {odds}, menos de {lowest}: no sale como pick suelto.", "It pays {odds}, under {lowest}: it is no pick by itself."),
     "precio_corto": ("Lectura clara, sin pick: la mejor cuota es {odds} y lo justo es {least}.", "A clear reading, no pick: the best price is {odds} and the fair one {least}."),
+    "cifra_atrasada": ("Las casas le bajaron {fall} puntos desde que se hizo nuestra cifra, y un pick no sale con una cifra atrasada.",
+                       "The houses have come down {fall} points on it since our figure was made, and no pick is given with a figure that is behind."),
     "condiciones": ("De {priority} a {highest} pedimos más, y le falta {unmet}.", "From {priority} to {highest} we ask for more, and it lacks {unmet}."),
     "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
     "en_duda": ("Depende de que juegue {waits}: espera a la alineación oficial.", "It depends on {waits} playing: it waits for the official line-ups."),
@@ -417,6 +419,7 @@ def why_not(row: Mapping[str, Any]) -> Pair:
     for i, spanish in ((0, True), (1, False)):
         said = {"odds": odds(price["odds"], spanish) if price.get("odds") else "", "least": odds(least_odds(page), spanish) if page else "",
                 "pct": pct(int(fx.half_up(page * 100)), spanish) if page else "", "lowest": odds(cat.LOWEST, spanish), "priority": odds(cat.PRIORITY_TO, spanish),
+                "fall": average(100 * float(price.get("behind") or 0), spanish, 1),
                 "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish),
                 "waits": joined([str(n) for n in row.get("waits_for") or ()], spanish)}
         text = (_NO_PAGE if code == "cifra_en_contra" and not page else _OF_THE_RIVAL if code == "razones_ajenas" and str(row.get("idea") or "").startswith("superior")
@@ -428,7 +431,8 @@ def why_not(row: Mapping[str, Any]) -> Pair:
 _BECAUSE: Final[dict[str, Pair]] = {
     "en_contra": ("ya hay tanto en contra como a favor", "there is now as much against it as for it"),
     "sin_razones": ("ya no quedan dos razones de distinto tipo", "two reasons of different kinds are no longer there"),
-    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it")}
+    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it"),
+    "sin_cifra": ("la página ya no da una cifra de esto", "the page no longer gives a figure for it")}
 _BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "with the official line-ups"), "noticia": ("tras una novedad sobre quién juega", "after news of who plays"),
                                "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}
 

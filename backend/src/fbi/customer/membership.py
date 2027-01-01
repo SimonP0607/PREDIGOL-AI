@@ -20,10 +20,10 @@ Suspending is not disabling: a disabled account cannot sign in (a security measu
 one signs in and reads what a limited account reads.
 
 Two more states the reader never sees as a membership: ``none`` - no period at all: the account of a person who
-registered on their own and has not been given access yet (UX-063), or one from before A8 the owner has not given a
-period -, flagged in the console, limited like an ended one once the membership is enforced; and ``exempt`` - the owner
-(SUPER_ADMIN) and the synthetic journey's account, never limited and never told. Registering gives no trial: a trial
-is for an invitation, a courtesy or a coupon.
+registered on their own before UX-631, when registering gave no trial (UX-063), or one from before A8 the owner has not
+given a period -, flagged in the console, limited like an ended one once the membership is enforced; and ``exempt`` -
+the owner (SUPER_ADMIN) and the synthetic journey's account, never limited and never told. Every account has one trial:
+it starts when an invitation is activated, and when a person who registered on their own proves their address (UX-631).
 
 FBI_MEMBERSHIP_ENFORCE (born off): only when it is on does ``none``, ``expired`` or ``suspended`` limit anything; off,
 every account has full access and the states are still shown as they are. Before turning it on, give every live

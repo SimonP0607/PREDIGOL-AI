@@ -15,6 +15,8 @@ league_id: 102
 competition: Emperor Cup
 country: Japan
 version: 3
+state: retired
+retired_reason: "Written before the final of 1 January 2027 was played: it had no rule for a level match in it. Its official record gives it: version 4."
 seasons: [2026]
 sources:
   - publisher: Japan Football Association (JFA)

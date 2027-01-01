@@ -7,7 +7,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import type { MatchCtx } from "@/product/match/context";
 import { footballOnly } from "./footballOnly";
-import { inItsCountry } from "./text";
+import { inItsCountry, withNoForecast } from "./text";
 
 export type ReadingLoad =
   | { status: "pending" }
@@ -29,7 +29,7 @@ export function useReading(
   const envelope = useMemo(() => {
     const got = q.data;
     if (!got || !got.data) return got;
-    const named = inItsCountry(got.data, country);
+    const named = withNoForecast(inItsCountry(got.data, country));
     const data = noPrices ? footballOnly(named) : named;
     return data === got.data ? got : { ...got, data };
   }, [q.data, country, noPrices]);

@@ -1259,7 +1259,8 @@
       "monthsOption_one": "{count} month",
       "monthsOption_other": "{count} months",
       "tick": "I saw the money in my account and want to approve it despite the differences.",
-      "confirm": "Approve and activate"
+      "confirm": "Approve and activate",
+      "done": "Approved: {name} has their membership now, and we wrote to tell them."
     },
     "reject": {
       "open": "Reject",
@@ -1267,6 +1268,7 @@
       "note": "Message for the reader",
       "noteHelp": "3 to 200 characters. They get it by e-mail.",
       "confirm": "Reject payment",
+      "done": "Turned down. {name} gets your message by e-mail.",
       "codes": {
         "amount_mismatch": "The amount does not match",
         "not_received": "We do not see the money yet",
@@ -1279,7 +1281,8 @@
       "open": "Annul approval",
       "warning": "The payment stays in the history but stops counting: they go back to limited access and get an e-mail.",
       "reason": "Reason for the annulment",
-      "confirm": "Annul approval"
+      "confirm": "Annul approval",
+      "done": "Approval annulled. We tell {name} by e-mail."
     }
   },
   "evaluationBoard": {

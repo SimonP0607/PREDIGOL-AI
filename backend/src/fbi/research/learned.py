@@ -73,6 +73,41 @@ STUDIES: Final[tuple[Study, ...]] = (
           "21 hipótesis", "21 hypotheses",
           "Ninguna se borró: usted puede sacar del archivo la que quiera.", "None was deleted: the owner can take any of them out of the archive.",
           "docs/owner/IA_669_APRENDER_SIN_CONFUNDIR_EL_AZAR.md"),
+    Study("estudio:lo_que_acompana_a_los_goles", date(2027, 1, 1), "publicado",
+          "Cuando hay más goles de los que la página veía más probables, o menos, cambian las ocasiones y los tiros al arco. Lo demás es igual en los dos lados: los córners, la posesión y las "
+          "expulsiones por partido; el gol temprano, el penalti y el autogol por cada 100 goles.",
+          "When there are more goals than the page saw as likelier, or fewer, the chances and the shots on target change. The rest is the same on both sides: corners, possession and sendings-off a "
+          "match; early goals, penalties and own goals in every 100 goals.",
+          "6.008 partidos, igual en las dos mitades de sus fechas", "6,008 matches, the same in both halves of their dates",
+          "La cuenta de cada partido lo pone al lado de lo que se esperaba. Ninguna cifra de la página cambia.", "The account of each match puts it beside what was expected. No figure of the page "
+          "changes.",
+          "docs/owner/IA_704_QUE_HUBO_DE_CADA_COSA.md"),
+    Study("estudio:lo_que_la_pagina_no_mira", date(2027, 1, 1), "prueba",
+          "Siete cosas que la página no mira no dicen nada que su cifra no diga ya: la puntería de cada equipo, lo que le entra de más, venir con un expulsado, un técnico nuevo, venir de perder "
+          "como favorito claro, venir de ganar con menos ocasiones que el rival y haberse visto hace menos de un mes.",
+          "Seven things the page does not look at say nothing its figure does not say already: the finishing of each side, what goes in against it beyond its rivals' chances, coming with a man sent "
+          "off, a new coach, coming from a defeat as clear favourites, coming from a win with fewer chances than the rivals and having met less than a month ago.",
+          "2.652 partidos, con la regla escrita antes de mirarlos", "2,652 matches, with the rule written before looking at them",
+          "Nada cambia. Un efecto pequeño no se vería con tan pocos casos: se pregunta otra vez en marzo, con el doble de partidos.",
+          "Nothing changes. A small effect would not be seen in so few cases: it is asked again in March, with twice the matches.",
+          "claude/PROTOCOLO_SA_IA706_LO_QUE_LA_PAGINA_NO_MIRA_20270101.md"),
+    Study("estudio:la_cifra_de_ayer", date(2027, 1, 1), "publicado",
+          "Un pick ya no nace de una cifra de ayer. Cuando las casas bajan una probabilidad 1,5 puntos o más después de que se hizo la nuestra, la nuestra promete de más: decía 46,1 y pasó 42,1. "
+          "La siguiente decía 43,3.",
+          "A pick is no longer born of yesterday's figure. When the houses bring a probability down 1.5 points or more after ours was made, ours promises too much: it said 46.1 and 42.1 happened. "
+          "The next one said 43.3.",
+          "3.560 partidos desde el 23 de octubre, igual en las dos mitades", "3,560 matches since 23 October, the same in both halves",
+          "Ese pick no sale con la cifra vieja. Los que salgan con esta regla se miden aparte, desde cero.", "That pick is not given with the old figure. The ones given with this rule are measured "
+          "apart, from scratch.",
+          "docs/owner/IA_712_UN_PICK_ESPERA_A_SU_CIFRA.md"),
+    Study("estudio:la_cronica_y_quien_juega", date(2027, 1, 1), "se_repite",
+          "De los jugadores que la crónica da por fuera antes de la alineación oficial, 92 de cada 100 no están en la lista. En la League One de Inglaterra son 81; en las demás ligas juntas, 95.",
+          "Of the players the chronicle has out before the official line-ups, 92 in 100 are not in the squad. In England's League One they are 81; in the other leagues together, 95.",
+          "802 jugadores; las mismas 92 de cada 100 del 18 al 30 de diciembre y en los dos días siguientes con partidos",
+          "802 players; the same 92 in 100 from 18 to 30 December and on the two days that followed",
+          "La cuenta de cada partido dice ya a quién dio por fuera y estaba. Busqué qué tienen en común los que fallan y nada se sostuvo: se mira otra vez con el doble de casos.",
+          "The account of each match now says who it had out and was there. What the ones it got wrong have in common was looked for and nothing held: it is looked at again with twice the cases.",
+          "docs/owner/IA_672_LA_CUENTA_DEL_PARTIDO.md"),
 )
 
 

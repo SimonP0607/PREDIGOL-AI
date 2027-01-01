@@ -154,8 +154,8 @@ describe("the page", () => {
 });
 
 describe("the welcome tour's words", () => {
-  test("its entry points say five steps", () => {
-    expect(translate("onboarding.welcome.about.tour")).toContain("5 pasos");
-    expect(translate("guides.general.welcome.start")).toContain("5 pasos");
+  test("the way to it gives no number, and its card the one there is on the screen (UX-636)", () => {
+    expect(translate("onboarding.welcome.about.tour")).toBe("Ver un recorrido corto");
+    expect(translate("guides.general.welcome.start", { n: 4 })).toBe("Empezar (4 pasos)");
   });
 });

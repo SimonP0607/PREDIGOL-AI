@@ -84,6 +84,21 @@ Ahora, mientras dura la lectura y solo entonces, los demás ceden a la décima d
 Los demás no salen perdiendo: ceden más a menudo, pero durante la cuarta parte del tiempo. En minuto y medio con dos lecturas de esas, los cuatro
 trabajos del último caso hicieron lo mismo que antes, con un 3 % de diferencia. Dejar el turno así todo el día sí les costaría: un tercio de su ritmo.
 
+## Lo que dice lo mismo no se vuelve a guardar (BE-165)
+
+El 1-ene-2027, con 32 partidos en juego, guardar cada partido costaba 62 milésimas por minuto. Dos tercios eran las hojas y los nombres de sus cuarenta
+jugadores, escritos encima de lo mismo: de un minuto al siguiente cambia una hoja de cada tres (minutos, nota, pases) y ningún nombre. A ese paso, los
+120 partidos de un sábado no caben en los 20 segundos.
+
+Ahora, mientras el partido se juega, solo se escriben las hojas que cambiaron. Un nombre que sigue igual se escribe una vez por hora. La lectura del
+final las escribe todas, como siempre, así que quien pregunta qué partidos trajeron estadísticas nuevas (las medias, la corrección de lados) lo ve igual.
+
+Lo único que se nota está en la consola: en un partido en juego, cada hoja dice la respuesta que la trajo, que puede no ser la del último minuto.
+
+Comprobado en la nube con las respuestas reales de 50 partidos, guardadas con el código de antes y con el nuevo: tras cada una de nueve lecturas, las 26
+tablas dicen lo mismo, y al acabar los partidos también es igual de qué respuesta viene cada fila. En cada minuto de juego la base escribe en disco la
+tercera parte.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.

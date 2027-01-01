@@ -10,6 +10,7 @@ import json
 import random
 import re
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -248,6 +249,28 @@ def test_nothing_is_said_when_the_same_players_are_missing_and_only_the_idea_nam
                       reviews.state_of(first.reading, before))
     now_ = next(c.reading for c in then if c.idea.name == "superior:away")
     assert reviews.who_plays(first.reading, before) != reviews.who_plays(now_, after) and reviews.review(held, then, after, board, at=AT) is None
+
+
+def test_a_pick_the_page_has_no_figure_for_any_more_is_withdrawn_at_the_second_look() -> None:
+    """IA-708: «West Brom saca más córners» stood for eleven hours on 1 Jan 2027 with its 68 % of two days before, beside a market sheet with no figure of who takes more corners."""
+    sheet, board = sheet_of(better_away), board_of(*result(0.21, 0.24, 0.55, odds=(4.9, 3.8, 1.86)))
+    given = choose.decide(reasons.readings(sheet), sheet, board, at=AT)
+    first = next(c for c in given if c.idea.name == "superior:away")
+    p = first.price
+    assert p is not None and p.least is not None and p.page is not None
+    held = store.Held(1, 1, first.idea.name, first.idea.family, "pick", AT, sheet.kickoff_at, p.market, p.selection, p.line, p.odds, p.least, p.page, "publicado", "pase", AT,
+                      reviews.state_of(first.reading, sheet))
+    bare = Board({k: replace(x, page=None, pct=None) for k, x in board.prices.items()})
+    then = choose.decide(reasons.readings(sheet), sheet, bare, at=AT)
+    assert reviews.review(held, then, sheet, bare, at=AT) is None, "a figure can be between two passes of its model"
+    step = reviews.review(replace(held, unsaid=True), then, sheet, bare, at=AT)
+    assert step is not None and (step.event, step.moved_by, step.reason) == ("retirado", "dato", "sin_cifra")
+    assert words.step(step.event, step.moved_by, step.reason, price=p.odds, least=None, lineups=False) == (
+        "Retirado con los datos nuevos: la página ya no da una cifra de esto.", "Withdrawn with the new data: the page no longer gives a figure for it.")
+    assert reviews.review(replace(held, unsaid=True), given, sheet, board, at=AT) is None, "it is back"
+    assert reviews.review(replace(held, unsaid=True), then, sheet, Board(), at=AT) is None, "nobody prices it: nothing is known of it"
+    back = reviews.review(replace(held, event="retirado", moved_by="dato", unsaid=True), given, sheet, board, at=AT)
+    assert back is not None and (back.event, back.reason) == ("confirmado", None)
 
 
 def test_a_side_is_named_once_in_the_sentence_that_leads() -> None:

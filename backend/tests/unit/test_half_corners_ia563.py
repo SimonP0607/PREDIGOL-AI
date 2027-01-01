@@ -339,3 +339,25 @@ def test_the_sheet_can_read_a_catalogue_measured_now_without_touching_the_produc
         report.read_catalogue(str(other))
     args = report.build_parser().parse_args(["show", "--fixture", "1", "--catalogue", str(path)])
     assert args.catalogue == str(path) and report.build_parser().parse_args(["show", "--fixture", "1"]).catalogue is None
+
+
+TWO_PASSES = {D("1.5"): 0.857421, D("2.5"): 0.70284, D("3.5"): 0.522205, D("4.5"): 0.356432, D("5.5"): 0.221, D("6.5"): 0.1309, D("7.5"): 0.0733, D("8.5"): 0.0403, D("9.5"): 0.0171,
+              D("10.5"): 0.0083}
+"""The corners of Stoke City at West Brom as they were stored on 1 Jan 2027: three lines of the pass of 31 Dec at 07:44 and the others of 28 and 30 Dec."""
+
+
+def test_a_ladder_of_two_passes_whose_central_line_sits_off_is_read_all_the_same() -> None:
+    """IA-708: without its count there was no «más córners» of the match, nor a handicap, and a pick stood on it."""
+    found = half_corners.recover(TWO_PASSES)
+    assert found is not None
+    pmf = half_corners.cells(*found)
+    assert max(abs(half_corners.over(pmf, ln) - p) for ln, p in TWO_PASSES.items()) <= half_corners.TOLERANCE and 3.8 < found[0] < 4.0
+
+
+def test_a_ladder_that_is_read_off_its_central_line_says_what_it_said() -> None:
+    """The second way is only for the ladders the first one gives nothing of: no figure of the page moves."""
+    pmf = half_corners.cells(4.9, 0.08)
+    ladder = {D(k) + D("0.5"): round(half_corners.over(pmf, D(k) + D("0.5")), 6) for k in range(1, 11)}
+    found = half_corners.recover(ladder)
+    assert found is not None and found[0] == pytest.approx(4.9, abs=1e-3) and found[1] == pytest.approx(0.08, abs=1e-3)
+    assert half_corners.recover({ln: p + (0.03 if i % 2 else -0.03) for i, (ln, p) in enumerate(ladder.items())}) is None, "another kind of count is still no count"

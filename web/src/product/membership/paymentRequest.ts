@@ -128,9 +128,9 @@ export function lastOutcome(
   return null;
 }
 
-/** The states in which asking for access or renewing makes sense: no cover, or the cover ending or ended. */
+/** The states in which paying makes sense: no cover, the cover ending or ended, or the free days, whenever their reader likes (UX-631). */
 export function mayPay(state: string): boolean {
-  return ["none", "expiring", "grace", "expired"].includes(state);
+  return ["none", "trial", "expiring", "grace", "expired"].includes(state);
 }
 
 export function reasonText(code: string | null): string {

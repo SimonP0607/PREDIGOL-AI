@@ -19,6 +19,7 @@ import type { AdminPaymentRequest, DecisionCode } from "@/lib/api/v1/types_payme
 import { DECISION_CODES } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
 import { formatDateTime, formatDateYear } from "@/lib/time";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { versionDay } from "@/product/legal/links";
 import { priceText } from "@/product/membership/membership";
@@ -309,9 +310,11 @@ function Row({ r }: { r: AdminPaymentRequest }) {
       locked.current = true;
       send(arg);
     };
-  const done = () => {
+  // the card leaves «Por revisar» with the decision: what came of it is said (UX-631)
+  const done = (decision: "approve" | "reject" | "annul") => () => {
     setPanel(null);
     setError(null);
+    toast.success(t(`admin.payments.${decision}.done`, { name: who(r) }));
     void qc.invalidateQueries({ queryKey: KEY });
   };
   const failed = (e: unknown) => {
@@ -323,7 +326,7 @@ function Row({ r }: { r: AdminPaymentRequest }) {
       locked.current = false;
     },
     mutationFn: (body: ReturnType<typeof approveBody>) => v1.approvePaymentRequest(r.id, body),
-    onSuccess: done,
+    onSuccess: done("approve"),
     onError: failed,
   });
   const reject = useMutation({
@@ -331,7 +334,7 @@ function Row({ r }: { r: AdminPaymentRequest }) {
       locked.current = false;
     },
     mutationFn: (v: { code: DecisionCode; note: string }) => v1.rejectPaymentRequest(r.id, v),
-    onSuccess: done,
+    onSuccess: done("reject"),
     onError: failed,
   });
   const annul = useMutation({
@@ -339,7 +342,7 @@ function Row({ r }: { r: AdminPaymentRequest }) {
       locked.current = false;
     },
     mutationFn: (reason: string) => v1.annulPaymentRequest(r.id, reason),
-    onSuccess: done,
+    onSuccess: done("annul"),
     onError: failed,
   });
   const busy = approve.isPending || reject.isPending || annul.isPending;
