@@ -8,7 +8,7 @@ Cuando termina un partido, PrediGol pone **lo que se esperaba al lado de lo que 
 
 | Bloque | Qué dice |
 |---|---|
-| Lo que pasó | El marcador, las cifras de los dos equipos, cuántos minutos fue ganando cada uno, cada gol, expulsión, penalti y cambio con su minuto y el marcador de ese momento, y lo que hizo cada jugador |
+| Lo que pasó | El marcador, todas las cifras de los dos equipos que da el proveedor (quince, desde IA-721), cuántos minutos fue ganando cada uno, cada gol, expulsión, penalti y cambio con su minuto y el marcador de ese momento, y lo que hizo cada jugador |
 | Lo que se esperaba | Lo que la página nombraba (resultado, goles, córners, tarjetas, goles antes del descanso): qué cifra le daba, qué decían las casas, si se dio, qué hubo y **cada cuánto pasa algo así**, con el mismo número que la página pone al lado del pronóstico (IA-693) |
 | Línea por línea | Cada cuota del sello con cómo quedó; y por mercado, cuántas se dieron y cuántas se esperaban |
 | La lectura | Qué ideas se sostuvieron y qué razones se cumplieron, **en todos los partidos** y no solo en los que tuvieron pick |
@@ -117,6 +117,16 @@ Y dos nombres que llegaban rotos del proveedor («Delano McCoy-Splatt\t», «A.M
 
 Las cuentas de los últimos siete días se hacen otra vez con esta regla (`account-v4`).
 
+## Todas las estadísticas (1 de enero, IA-721)
+
+Usted pidió «saber todas sus estadísticas», todas las que nos da el proveedor. La cuenta guardaba diez de cada equipo. Ahora, quince: se añaden los tiros fuera, los bloqueados, los de dentro del área, los pases y los pases acertados. Los de fuera del área son los que faltan hasta el total.
+
+De cada jugador guardaba minutos, goles, asistencias, tiros, faltas, tarjetas, atajadas y calificación. Se añaden pases, pases clave, entradas, duelos, duelos ganados y regates.
+
+Comprobado con los 36 partidos del 31 de diciembre y el 1 de enero que traen estadísticas: los 36 tienen las quince, y en los 72 equipos los tiros al arco, los de fuera y los bloqueados suman los tiros. El proveedor no da «ataques».
+
+Un pase más o menos no cuenta como cambio entre la cuenta provisional y la firme: el proveedor los recuenta durante días. Las cuentas de los últimos siete días se hacen otra vez (`account-v5`).
+
 ## El mismo número en los dos sitios
 
 Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.
@@ -142,7 +152,7 @@ No cambia ninguna probabilidad, ningún umbral ni ningún pick, y nada de lo que
 ## Lo que sigue
 
 - La lista semanal de los inesperados, con las ocho preguntas contadas en los dos lados: sale en el informe de los lunes, el primero el 4 de enero.
-- Una muestra de 20 cuentas en Excel para que usted las revise (15 de enero).
+- Una muestra de 20 cuentas en Excel para que usted las revise (2 de enero).
 - La vista de UX sobre el contrato C-20.
 
 ## Mirarla a mano

@@ -47,10 +47,10 @@ def test_what_happened_is_told_with_its_minute_its_man_and_the_score_after_it() 
         ("goal", 9, "home", "Teo Rial", "Bruno Oca", [1, 0]), ("sub", 20, "away", "Elías Norte", "Beto Lira", [1, 0]), ("penalty_missed", 34, "away", "Iván Ferro", None, [1, 0]),
         ("red", 58, "away", "Dani Cruz", None, [1, 0]), ("sub", 61, "home", "Nico Faro", "Teo Rial", [1, 0]), ("goal", 77, "home", "Nico Faro", None, [2, 0]),
         ("own_goal", 90, "away", "Lino Vara", None, [2, 1])], "who came on goes first, and an own goal counts for the side it counts for"
-    assert happened.value(h["stats"], "xg", "away") == 2.1 and happened.value(h["stats"], "passes", "home") is None
+    assert happened.value(h["stats"], "xg", "away") == 2.1 and happened.value(h["stats"], "out_box", "home") is None
     assert h["story"]["minutes"]["away"] == 0 and h["story"]["first_goal"]["minute"] == 9
     assert [m["name"] for m in h["men"]["away"]] == ["Iván Ferro", "Dani Cruz", "Elías Norte"], "the ones who began go first, and a man without minutes did nothing"
-    assert h["men"]["home"][1] == {"id": 9, "name": "Teo Rial", "started": True, "minutes": 61, "goals": 1, "shots": 2, "on_target": 2, "rating": 7.8}
+    assert h["men"]["home"][1] == {"id": 9, "name": "Teo Rial", "started": True, "minutes": 61, "goals": 1, "shots": 2, "on_target": 2, "rating": 7.8, "passes": 14, "duels": 11, "duels_won": 6, "dribbles": 1}
 
 
 def test_what_the_provider_does_not_say_is_never_a_nought() -> None:
