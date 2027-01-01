@@ -8,7 +8,8 @@ with the e-mail provider simulated.
 * The same answer whatever the address (new, awaiting its link, already registered); the nickname first, and unique.
 * What the form is checked for: names, address, mobile (E.164), nickname, password, consents, language.
 * Limits: five attempts an hour per client, a daily cap of new accounts.
-* Confirming: the right password makes the account active and signed in, a wrong one does not; the link works once.
+* Confirming: the right password makes the account active and signed in and starts its free trial (UX-631), a wrong one does not; the link
+  works once.
 * A new link: for an address awaiting one, within its hourly cap.
 * Unconfirmed accounts: counted (dry) or closed (on) after seven days.
 """
@@ -459,7 +460,7 @@ def test_the_link_shows_the_address_and_the_nickname(fresh: str) -> None:
     assert r.json() == {"email": f"maria@{DOMAIN}", "display_name": "Maria10", "language": "es"}
 
 
-def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_access(fresh: str) -> None:
+def test_confirming_with_the_chosen_password_activates_signs_in_and_starts_the_free_trial(fresh: str) -> None:
     link = registered(fresh)
     c = anon()
     r = c.post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN})
@@ -469,7 +470,6 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_acc
     assert c.get("/api/v1/auth/me").status_code == 200, "signed in by the cookie"
     u = user(fresh)
     assert u["status"] == "active" and u["email_verified_at"] is not None
-    assert no_membership(fresh, u["id"]), "confirming the address gives no membership and no trial"
     trail = [e["action"] for e in rows(fresh, "SELECT action FROM auth.audit_events WHERE target_user_id = %s "
                                               "ORDER BY id", (u["id"],))]
     assert trail[-2:] == ["user.email_verified", "login.succeeded"]
@@ -478,14 +478,27 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_acc
     assert again.status_code == 410 and error(again) == "link_invalid"
     assert anon().post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}
                        ).status_code == 200
+    # UX-631: one trial, of the days of every new account, and one e-mail that says when it ends
+    periods = rows(fresh, "SELECT kind, ends_at - starts_at AS lasts FROM customer.membership_periods WHERE user_id = %s", (u["id"],))
+    assert [(p["kind"], p["lasts"].days) for p in periods] == [("trial", membership.trial_days())]
+    sent = rows(fresh, "SELECT template FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (u["id"],))
+    assert [m["template"] for m in sent] == ["email_verification", "welcome"]
 
 
-def test_a_confirmed_registration_is_limited_until_it_has_a_period(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """No trial for the self-service door: the account signs in, reads its own records and is told the product
-    waits for the owner. With the membership not enforced nothing changes for anybody."""
+def test_a_confirmed_registration_reads_everything_while_its_trial_lasts(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-631: «Empiezas con una prueba gratuita, con acceso completo y sin tarjeta» (the terms, section 5). An account that registered before
+    that has no period: it signs in, reads its own records and is told the product waits for the owner, as until then."""
     link = registered(fresh)
     c = anon()
     assert c.post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
+    m = c.get("/api/v1/auth/me").json()["membership"]
+    assert (m["state"], m["limited"], m["days_left"]) == ("trial", False, membership.trial_days())
+    assert c.get("/api/v1/home").status_code == 200
+    user_id = user(fresh)["id"]
+    with psycopg.connect(fresh) as conn:
+        conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
+        forget_memberships(conn)
+    membership.forget()
     m = c.get("/api/v1/auth/me").json()["membership"]
     assert (m["state"], m["limited"], m["ends_at"]) == ("none", True, None)
     refused = c.get("/api/v1/home")
@@ -493,10 +506,16 @@ def test_a_confirmed_registration_is_limited_until_it_has_a_period(fresh: str, m
     for path in ("/api/v1/me/picks", "/api/v1/me/history", "/api/v1/me/membership", "/api/v1/me/consents",
                  "/api/v1/me/preferences", "/api/v1/auth/me"):
         assert c.get(path).status_code == 200, path
-    assert no_membership(fresh, user(fresh)["id"]), "being limited writes nothing"
+    assert no_membership(fresh, user_id), "being limited writes nothing"
     monkeypatch.delenv(membership.SWITCH)
     membership.forget()
     assert c.get("/api/v1/home").status_code == 200, "the switch off limits nobody"
+
+
+def test_the_form_says_how_many_free_days_there_are(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert anon().get("/api/v1/auth/signup/consents").json()["trial_days"] == membership.TRIAL_DAYS_DEFAULT
+    monkeypatch.setenv("FBI_TRIAL_DAYS", "10")
+    assert anon().get("/api/v1/auth/signup/consents").json()["trial_days"] == 10
 
 
 def test_the_data_export_of_a_registered_reader_holds_what_they_gave_and_agreed_to(fresh: str) -> None:

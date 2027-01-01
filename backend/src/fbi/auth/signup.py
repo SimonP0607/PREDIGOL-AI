@@ -3,8 +3,10 @@ new confirmation link.
 
 What this is, and what it is not. Registering makes an account that is ``pending``: it cannot sign in, has no
 membership, no trial and no access to anything. Confirming the address (a one-use link, 24 hours, and the password the
-person chose) makes it ``active``. Neither step gives access to PrediGol: that is the owner's act, later (the payment
-request, UX-037 onwards). Four things stay apart: registered, e-mail confirmed, payment requested, payment verified.
+person chose) makes it ``active`` and starts its one free trial, as the activation of an invitation does (UX-631: the
+terms say «Empiezas con una prueba gratuita, con acceso completo y sin tarjeta»; until then it was for the invited
+only). What comes after the trial is the owner's act, as for everybody (the payment request, UX-037 onwards). Four
+things stay apart: registered, e-mail confirmed, payment requested, payment verified.
 
 * **A switch with locks.** ``FBI_SIGNUP``, born off: off, these routes do not exist (404). On, it opens only if what
   must stand behind an open door stands: the e-mail works (``FBI_SELF_SERVICE``), the consent gate is on with no text
@@ -55,7 +57,7 @@ from fbi.auth.service import (
     valid_timezone,
 )
 from fbi.auth.settings import auth_settings
-from fbi.customer import consents, legal, membership, payment_requests
+from fbi.customer import consents, events, legal, membership, payment_requests
 from fbi.customer.db import CustomerError
 from fbi.messaging import outbox
 
@@ -314,8 +316,8 @@ def check(link: str, *, ip: str | None) -> dict[str, Any]:
 
 def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
             replace_password: bool = False) -> tuple[str, Principal]:
-    """The address is proven and the password is given again: the account becomes active and signed in. It has no
-    membership: what it can see is decided by the membership's rules, not by this.
+    """The address is proven and the password is given again: the account becomes active and signed in, and its free
+    trial starts, once per account (UX-631). What it can see is decided by the membership's rules, not by this.
 
     ``replace_password`` is for the person who no longer remembers the one chosen when registering (UX-084): the link
     is the proof of the mailbox, exactly as for a reset, so the password given now REPLACES the stored one - judged by
@@ -358,6 +360,11 @@ def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
                 tokens.revoke_open(conn, user_id, ("verify",), "superseded")
                 store.record_event(conn, "user.email_verified", actor_user_id=user_id, target_user_id=user_id,
                                    email=address, ip=ip, detail={"password_replaced": True} if replace_password else None)
+                # as the activation of an invitation: the owner's figures count both doors, and the trial starts with the account
+                events.record_server(conn, user_id, "account_activated")
+                trial = membership.start_trial(conn, user_id)
+                if trial is not None:  # the welcome says when it ends, as an invitation's does: one e-mail, not two
+                    membership.tell(conn, user_id, "welcome", f"welcome:{user_id}", trial)
                 fresh = store.user_by_id(conn, user_id)
                 assert fresh is not None
                 result = _open_session(conn, fresh, stage=_next_stage(fresh, mfa_done=False), ip=ip,

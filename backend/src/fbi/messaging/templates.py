@@ -167,17 +167,18 @@ MEMBERSHIP_KINDS: dict[str, dict[Locale, str]] = {
 GRACE_DAYS = 3
 
 
-def _renew_how(locale: Locale) -> str:
-    """How to renew, read when the e-mail leaves: WhatsApp and answering the e-mail when they exist (fbi.customer.contact);
-    the profile otherwise."""
+def _pay_how(locale: Locale) -> str:
+    """Where it is paid - the profile, which also says whom to write to while it cannot be paid there - and whom to ask, read when the e-mail
+    leaves: WhatsApp and answering the e-mail, when they exist (fbi.customer.contact). It said «Para renovar, escríbenos»: from before the
+    page of the payment, and to whoever had never paid (UX-631)."""
     digits = contact.whatsapp()
     phone = f"+{digits}" if digits else None
     reply = contact.reply_to() is not None
     if locale == "es":
         ways = ([f"por WhatsApp al {phone}"] if phone else []) + (["respondiendo a este correo"] if reply else [])
-        return f"Para renovar, escríbenos {' o '.join(ways)}." if ways else "En tu perfil ves cómo renovar."
+        return "En tu perfil, en «Membresía», ves cómo pagar." + (f" Si tienes dudas, escríbenos {' o '.join(ways)}." if ways else "")
     ways = ([f"on WhatsApp at {phone}"] if phone else []) + (["by answering this e-mail"] if reply else [])
-    return f"To renew, write to us {' or '.join(ways)}." if ways else "Your profile shows how to renew."
+    return "Your profile, under “Membership”, shows how to pay." + (f" If in doubt, write to us {' or '.join(ways)}." if ways else "")
 
 
 def _membership(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
@@ -190,7 +191,7 @@ def _membership(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict
     except ValueError:
         raise TemplateError(f"not a moment: {ends!r}") from None
     return {"what": kind[locale], "date": day_in_zone(ends, locale, clock.zone),
-            "grace": day_in_zone(grace, locale, clock.zone), "how": _renew_how(locale)}
+            "grace": day_in_zone(grace, locale, clock.zone), "how": _pay_how(locale)}
 
 
 BROWSERS: dict[str, dict[Locale, str]] = {
@@ -577,14 +578,14 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
                 ("Hola, {name}.",
                  "Creaste una cuenta en PrediGol. Confirma que este correo es tuyo con el botón y la contraseña que "
                  "elegiste. El enlace sirve una sola vez, hasta el {until}.",
-                 "Después te contamos cómo activar tu membresía.",
+                 "Al confirmarlo empieza tu prueba gratis, con todo abierto.",
                  "Si no creaste esta cuenta, ignora este correo: sin confirmar, se cierra sola en unos días."),
                 "Confirmar mi correo"),
         en=Copy("Confirm your e-mail on PrediGol",
                 ("Hello, {name}.",
                  "You created an account on PrediGol. Confirm this e-mail is yours with the button and the password "
                  "you chose. The link works once, until {until}.",
-                 "Afterwards we tell you how to activate your membership.",
+                 "Your free trial starts when you confirm it, with everything open.",
                  "If you did not create this account, ignore this e-mail: unconfirmed, it closes by itself in a few "
                  "days."),
                 "Confirm my e-mail"),
@@ -776,12 +777,12 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("{what} termina el {date}",
                 ("Hola, {name}.",
                  "{what} termina el {date}. {how}",
-                 "Si renuevas antes, sigues sin cortes. Si no, tienes 3 días más con todo."),
+                 "Si pagas antes, sigues sin cortes. Si no, tienes 3 días más con todo."),
                 "Ver mi membresía"),
         en=Copy("{what} ends on {date}",
                 ("Hello, {name}.",
                  "{what} ends on {date}. {how}",
-                 "Renew before and nothing stops. If not, you have 3 more days with everything."),
+                 "Pay before and nothing stops. If not, you have 3 more days with everything."),
                 "See my membership"),
         values=_membership, sample=(("ends", "2026-11-07T15:00:00+00:00"), ("kind", "paid")),
         stale_param="ends",
@@ -792,13 +793,13 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
                 ("Hola, {name}.",
                  "{what} terminó el {date}. Hasta el {grace} sigues con todo. {how}",
                  "Después sigues viendo tu perfil, tus picks guardados y la ayuda, y lo demás vuelve en cuanto "
-                 "renuevas."),
+                 "pagas."),
                 "Ver mi membresía"),
         en=Copy("{what} has ended: you have 3 more days",
                 ("Hello, {name}.",
                  "{what} ended on {date}. Until {grace} you keep everything. {how}",
                  "After that you still see your profile, your saved picks and the help, and the rest comes back as "
-                 "soon as you renew."),
+                 "soon as you pay."),
                 "See my membership"),
         values=_membership, sample=(("ends", "2026-11-07T15:00:00+00:00"), ("kind", "trial")),
         stale_param="ends", stale_grace=timedelta(days=GRACE_DAYS),
