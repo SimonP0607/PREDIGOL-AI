@@ -48,9 +48,21 @@ def came_from(**given: Any) -> dict[str, Any]:
             "goals_home": 2, "goals_away": 1, "reg_goals_home": 2, "reg_goals_away": 1, "pen_home": None, "pen_away": None, "unexpected": True, "content": the_account(), **given}
 
 
-def match(home: int, away: int, last: Mapping[int, Mapping[str, Any] | None], sheets: Mapping[int, Mapping[str, Any]] | None = None) -> c21.MatchMemory:
+def match(home: int, away: int, last: Mapping[int, Mapping[str, Any] | None], sheets: Mapping[int, Mapping[str, Any]] | None = None, met: Mapping[str, Any] | None = None) -> c21.MatchMemory:
     r = {"id": 4300, "kickoff_at": KICKOFF + timedelta(days=6), **LEAGUE, "home_id": home, "home": cm.CLUBS[home], "away_id": away, "away": cm.CLUBS[away]}
-    return service.match_memory(r, SHEETS if sheets is None else sheets, last, moment=KICKOFF + timedelta(days=5))
+    return service.match_memory(r, SHEETS if sheets is None else sheets, last, met, moment=KICKOFF + timedelta(days=5))
+
+
+def met_before(**given: Any) -> dict[str, Any]:
+    """The last time Costa Verde and Puerto Azul met, as ``MET_SQL`` gives it."""
+    return {k: v for k, v in came_from().items() if k != "at_home"} | {"neutral": False} | given
+
+
+def again() -> c21.MatchMemory:
+    """Puerto Azul gets Costa Verde a week after losing there: the last match of one of them is also the last time the two met; the other has played since."""
+    since = came_from(fixture_id=4260, kickoff_at=KICKOFF + timedelta(days=3), at_home=True, home_id=11, home="Costa Verde", away_id=33, away="Bahía Serena", goals_home=0, goals_away=0, reg_goals_home=0,
+                      reg_goals_away=0, unexpected=None, content=None)
+    return match(22, 11, {22: came_from(at_home=False), 11: since}, met=met_before())
 
 
 def with_memory() -> c21.MatchMemory:
@@ -61,7 +73,7 @@ def with_memory() -> c21.MatchMemory:
 
 
 CASES = {("C-21", "con_tendencias"): lambda: memory(11), ("C-21", "tecnico_nuevo"): lambda: memory(22), ("C-21", "sin_hojas"): lambda: memory(500),
-         ("C-22", "con_memoria"): with_memory, ("C-22", "sin_memoria"): lambda: match(66, 88, {}, {})}
+         ("C-22", "con_memoria"): with_memory, ("C-22", "se_vuelven_a_ver"): again, ("C-22", "sin_memoria"): lambda: match(66, 88, {}, {})}
 
 
 @pytest.mark.parametrize(("contract", "case"), sorted(CASES))
@@ -277,6 +289,47 @@ def test_the_shoot_out_and_the_score_are_told_from_its_side() -> None:
     assert service.last_match(friendly) == ("Viene de ganarle 2-1 a Puerto Azul, en casa (amistoso).", "They come from a 2-1 win at home against Puerto Azul (friendly).")
     late = came_from(at_home=False, goals_home=1, goals_away=2, reg_goals_home=1, reg_goals_away=1, content=None, unexpected=None)
     assert service.last_match(late)[0] == "Viene de ganarle 2-1 a Costa Verde, fuera, en el tiempo extra."
+
+
+# ── the last time the two met (IA-705) ────────────────────────────────────────────────────────────
+
+def test_the_last_time_they_met_is_told_once_with_what_the_page_saw_and_what_was_seen() -> None:
+    told = again()
+    assert isinstance(told.between, c21.Meeting) and (told.between.home.name, told.between.home_goals, told.between.away_goals) == ("Costa Verde", 2, 1) and told.between.unexpected is True
+    assert [s.es for s in told.between.sentences] == [
+        "Se cruzaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1.", "La página veía favorito a Puerto Azul, con 61 %.",
+        "Fue un partido inesperado: la página le daba un 17 % a que ganara Costa Verde.", "Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10."]
+    assert isinstance(told.home.last, c21.LastMatch) and told.home.last.fixture_id == told.between.fixture_id
+    assert not [s for s in told.home.sentences.items if s.kind == "ultimo_partido"], "what the two did is told once"
+    assert told.away.sentences.items[0].text.es.startswith("Viene de empatar 0-0 con Bahía Serena"), "the other side has played since, and that is told"
+    assert not [s for s in told.between.sentences if say.causal(s.es) or say.causal(s.en)]
+    assert isinstance(with_memory().between, Missing)
+
+
+def test_without_an_account_there_is_only_how_it_ended() -> None:
+    bare = service.meeting(met_before(content=None, unexpected=None), 3)
+    assert [s.es for s in bare.sentences] == ["Se cruzaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1."] and isinstance(bare.unexpected, Missing)
+    figures = service.meeting(met_before(content=None, unexpected=None, xg_home=0.9, xg_away=2.1, on_target_home=3, on_target_away=5), 3)
+    assert [s.es for s in figures.sentences][1:] == ["Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10."], "a meeting of before the accounts has its figures too"
+    shots = service.meeting(met_before(content=None, unexpected=None, xg_home=None, xg_away=None, on_target_home=3, on_target_away=1), 3)
+    assert [s.es for s in shots.sentences][1:] == ["Costa Verde tiró 3 veces al arco y Puerto Azul tiró una vez al arco."]
+    unsaid = service.meeting(met_before(content={**the_account(), "surprise": None}, unexpected=None), 3)
+    assert [s.es[:12] for s in unsaid.sentences] == ["Se cruzaron ", "Las ocasione"], "nothing had been said before it"
+    cup = service.meeting(met_before(content=None, unexpected=None, competition="Copa del Mar", competition_id=8, neutral=True), 3)
+    assert cup.sentences[0].es == "Se cruzaron el 28 de diciembre y ganó Costa Verde 2-1 (Copa del Mar)."
+
+
+@pytest.mark.parametrize(("given", "es", "en"), [
+    ({}, "Se cruzaron el 12 de noviembre, en casa de Faro, y ganó Ancla 2-1.", "They met on 12 November, at the ground of Faro, and Ancla won 2-1."),
+    ({"goals": (3, 0)}, "Se cruzaron el 12 de noviembre, en casa de Faro, que ganó 3-0.", "They met on 12 November, at the ground of Faro, who won 3-0."),
+    ({"goals": (1, 1), "shootout": (3, 4)}, "Se cruzaron el 12 de noviembre, en casa de Faro, y empataron 1-1; en los penaltis ganó Ancla 4-3.",
+     "They met on 12 November, at the ground of Faro, and drew 1-1; Ancla won 4-3 on penalties."),
+    ({"extra": True, "of": ("amistoso", "friendly"), "neutral": True}, "Se cruzaron el 12 de noviembre y ganó Ancla 2-1 en el tiempo extra (amistoso).",
+     "They met on 12 November and Ancla won 2-1 in extra time (friendly)."),
+])
+def test_how_the_two_met_is_told_as_facts(given: dict[str, Any], es: str, en: str) -> None:
+    usual: dict[str, Any] = {"home": "Faro", "away": "Ancla", "goals": (1, 2), "on": datetime(2026, 11, 13, 1, tzinfo=UTC), "neutral": False, "of": None, "extra": False, "shootout": None}
+    assert club_say.met(**{**usual, **given}) == (es, en), "the day is the one of the owner's own calendar"
 
 
 def test_a_side_without_memory_says_nothing() -> None:

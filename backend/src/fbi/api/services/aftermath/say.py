@@ -382,6 +382,12 @@ def thing(market: str, outcome: str, line: float | None, teams: Mapping[str, str
     return (f"{'más' if outcome == 'over' else 'menos'} de {num(line, True)} {es}", f"{'over' if outcome == 'over' else 'under'} {num(line, False)} {en}")
 
 
+def unexpected(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
+    """Of a match that was not expected, told from another one: «Fue inesperado: la página le daba un 13 % a que ganara Preston»."""
+    es, en = _to(kept, teams)
+    return f"Fue un partido inesperado: la página le daba un {_pct(kept['p'], True)} {es}.", f"It was not expected: the page gave {en} {_pct(kept['p'], False)}."
+
+
 STATED: Final[Mapping[str, tuple[str, Mapping[str, str], float | None]]] = {
     "1X2": ("1X2", {"Home": "home", "Draw": "draw", "Away": "away"}, None), "OU": ("OU", {"Over": "over", "Under": "under"}, 2.5), "BTTS": ("BTTS", {"Yes": "yes", "No": "no"}, None)}
 """A stated selection as ``thing`` takes it."""
@@ -413,4 +419,4 @@ UNPROVEN: Final[Pair] = ("Son hipótesis sin comprobar: lo que se vio en este pa
 """How the block of the hypotheses closes, always."""
 
 
-__all__ = ["ASKED", "CHANCES", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "Pair", "answered", "causal", "least", "number", "supposed", "thing", "was"]
+__all__ = ["ASKED", "CHANCES", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "Pair", "answered", "causal", "least", "number", "supposed", "thing", "unexpected", "was"]

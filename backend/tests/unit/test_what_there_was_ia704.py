@@ -10,7 +10,7 @@ import pytest
 
 from fbi.api.services.aftermath import say
 from fbi.api.services.aftermath import surprise as sp
-from fbi.api.services.aftermath.seen import TOLD, WHEN, seen
+from fbi.api.services.aftermath.seen import TOLD, WHEN, WHOLE, seen
 
 TEAMS = {"home": "Puerto Azul", "away": "Costa Verde"}
 
@@ -63,13 +63,31 @@ def test_without_the_chances_there_are_the_shots_on_target_and_without_both_noth
     assert told("goals_1h", "under", match(1, 1, xg=(1.0, 1.0), on_target=(3, 3))) == (None, None), "nobody gives the chances of each half"
 
 
+def test_a_match_that_went_on_has_the_figures_of_all_of_it_and_they_say_so() -> None:
+    """The page had told the ninety minutes, and nobody gives the chances without the extra time: there is no «entraron» nor anything usual to set them against."""
+    h = match(1, 1, xg=(2.1, 1.4), on_target=(8, 5), shots=(20, 11), fouls=(16, 15))
+    h["result"]["final"] = {"home": 2, "away": 1}
+    assert told("OU", "over", h) == (f"Las ocasiones daban para 3,50 goles entre los dos, con 13 tiros al arco. {WHOLE[0]}", None)
+    assert told("corners", "over", h) == (f"Hubo 31 tiros entre los dos. {WHOLE[0]}", None) and told("BTTS", "yes", h) == (None, None)
+
+
+def test_a_match_nobody_measured_is_not_one_where_nothing_happened() -> None:
+    empty = match(2, 1, xg=(0.0, 0.0), on_target=(0, 0), shots=(0, 0), fouls=(0, 0))
+    assert all(told(m, o, empty) == (None, None) for m, o in (("OU", "over"), ("BTTS", "yes"), ("1X2", "home"), ("corners", "over"), ("cards", "over")))
+    assert told("OU", "under", match(0, 0, on_target=(0, 0)))[0] == "No hubo tiros al arco."
+
+
 # ── who scores ────────────────────────────────────────────────────────────────
 
 def test_of_who_scores_it_tells_the_side_that_did_not_or_the_one_with_fewer_chances() -> None:
     figures: dict[str, Any] = {"xg": (1.16, 0.4), "on_target": (5, 1)}
     assert told("BTTS", "yes", match(0, 1, **figures))[0] == "Puerto Azul no marcó, con 5 tiros al arco y ocasiones para 1,16."
-    assert told("BTTS", "yes", match(0, 0, **figures))[0] == "Ninguno marcó. Puerto Azul: 5 tiros al arco y ocasiones para 1,16. Costa Verde: un tiro al arco y ocasiones para 0,40."
+    assert told("BTTS", "yes", match(0, 0, **figures))[0] == "Ninguno marcó: Puerto Azul, con 5 tiros al arco y ocasiones para 1,16; Costa Verde, con un tiro al arco y ocasiones para 0,40."
     assert told("BTTS", "no", match(1, 2, **figures))[0] == "Costa Verde, el que tuvo menos ocasiones, marcó dos goles, con un tiro al arco y ocasiones para 0,40."
+    assert told("BTTS", "yes", match(2, 0, xg=(1.9, 0.1), on_target=(7, 0)))[0] == "Costa Verde no marcó, sin tiros al arco y con ocasiones para 0,10."
+    assert told("BTTS", "yes", match(2, 0, xg=(1.9, 0.1)))[0] == "Costa Verde no marcó, con ocasiones para 0,10."
+    assert told("BTTS", "yes", match(2, 0, on_target=(7, 0)))[0] == "Costa Verde no marcó, sin tiros al arco."
+    assert told("OU", "under", match(0, 0, xg=(0.3, 0.1), on_target=(0, 0)))[0] == "Las ocasiones daban para 0,40 goles entre los dos, sin tiros al arco, y no entró ninguno."
     own = match(1, 2, events=[event("own_goal", "away")], **figures)
     assert told("BTTS", "no", own)[0] == "Costa Verde, el que tuvo menos ocasiones, marcó un gol y sumó un autogol del rival, con un tiro al arco y ocasiones para 0,40."
     only = match(1, 1, events=[event("own_goal", "away")], **figures)

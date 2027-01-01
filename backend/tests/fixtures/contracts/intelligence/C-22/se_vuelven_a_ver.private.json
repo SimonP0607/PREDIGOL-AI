@@ -1,0 +1,152 @@
+{
+  "contract": "C-22",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-02T22:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "match": {
+    "fixture_id": 4300,
+    "kickoff_at": "2027-01-03T22:00:00Z",
+    "competition": {
+      "id": 3,
+      "name": "Liga del Litoral",
+      "country": "Litoral",
+      "flag_url": null
+    },
+    "home": {
+      "id": 22,
+      "name": "Puerto Azul"
+    },
+    "away": {
+      "id": 11,
+      "name": "Costa Verde"
+    }
+  },
+  "between": {
+    "fixture_id": 4242,
+    "kickoff_at": "2026-12-28T22:00:00Z",
+    "competition": "Liga del Litoral",
+    "home": {
+      "id": 11,
+      "name": "Costa Verde"
+    },
+    "away": {
+      "id": 22,
+      "name": "Puerto Azul"
+    },
+    "home_goals": 2,
+    "away_goals": 1,
+    "unexpected": true,
+    "sentences": [
+      {
+        "es": "Se cruzaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1.",
+        "en": "They met on 28 December, at the ground of Costa Verde, who won 2-1."
+      },
+      {
+        "es": "La página veía favorito a Puerto Azul, con 61 %.",
+        "en": "The page saw Puerto Azul as the favourites, at 61%."
+      },
+      {
+        "es": "Fue un partido inesperado: la página le daba un 17 % a que ganara Costa Verde.",
+        "en": "It was not expected: the page gave Costa Verde winning 17%."
+      },
+      {
+        "es": "Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10.",
+        "en": "The chances of Costa Verde were worth 0.90 goals and those of Puerto Azul, 2.10."
+      }
+    ]
+  },
+  "home": {
+    "team": {
+      "id": 22,
+      "name": "Puerto Azul"
+    },
+    "last": {
+      "fixture_id": 4242,
+      "kickoff_at": "2026-12-28T22:00:00Z",
+      "competition": "Liga del Litoral",
+      "rival": {
+        "id": 11,
+        "name": "Costa Verde"
+      },
+      "at_home": false,
+      "own": 1,
+      "theirs": 2,
+      "unexpected": true
+    },
+    "sentences": {
+      "items": [
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "En sus 18 partidos hubo gol antes del descanso; en su liga, en 79 de cada 100.",
+            "en": "In all their 18 matches there was a goal before half-time; in their league, in 79 of every 100."
+          }
+        },
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "Contra los equipos del tercio alto de la tabla, donde está su rival, ganó 2, empató 1 y perdió 3.",
+            "en": "Against the sides of the top third of the table, where their rivals are, they won 2, drew 1 and lost 3."
+          }
+        }
+      ]
+    }
+  },
+  "away": {
+    "team": {
+      "id": 11,
+      "name": "Costa Verde"
+    },
+    "last": {
+      "fixture_id": 4260,
+      "kickoff_at": "2026-12-31T22:00:00Z",
+      "competition": "Liga del Litoral",
+      "rival": {
+        "id": 33,
+        "name": "Bahía Serena"
+      },
+      "at_home": true,
+      "own": 0,
+      "theirs": 0,
+      "unexpected": {
+        "missing_reason": "sin_datos"
+      }
+    },
+    "sentences": {
+      "items": [
+        {
+          "kind": "ultimo_partido",
+          "text": {
+            "es": "Viene de empatar 0-0 con Bahía Serena, en casa.",
+            "en": "They come from a 0-0 draw at home with Bahía Serena."
+          }
+        },
+        {
+          "kind": "tendencia",
+          "text": {
+            "es": "Crea más ocasiones de lo normal en su liga: dan para 1,90 goles por partido, contra 1,44.",
+            "en": "They make more chances than is usual in their league: worth 1.90 goals a match, against 1.44."
+          }
+        },
+        {
+          "kind": "tendencia",
+          "text": {
+            "es": "Concede menos ocasiones de lo normal en su liga: dan para 1,04 goles por partido, contra 1,44.",
+            "en": "They allow fewer chances than is usual in their league: worth 1.04 goals a match, against 1.44."
+          }
+        },
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "Contra los equipos del tercio medio de la tabla, donde está su rival, ganó 3, empató 3 y perdió 2.",
+            "en": "Against the sides of the middle third of the table, where their rivals are, they won 3, drew 3 and lost 2."
+          }
+        }
+      ]
+    }
+  }
+}

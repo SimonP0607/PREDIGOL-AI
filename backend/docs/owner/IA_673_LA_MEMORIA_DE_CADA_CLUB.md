@@ -55,6 +55,8 @@ Cuenta para la palabra, cada vez menos: la mitad cada seis meses. Y **no cuenta*
 
 De cada equipo, frases ya escritas: su último partido como hecho («Viene de perder 0-6 con Preston, en casa. Era favorito, con 67 %. Tiró 14 veces, 2 al arco, y tuvo la pelota el 67 % del tiempo.»), sus tendencias por su nombre, y como conteo simple las dos líneas que más se apartan y cómo le va contra los equipos que están donde está su rival. Ninguna dice por qué pasó algo.
 
+**Y de los dos juntos, la última vez que se cruzaron** (IA-705), si fue en el último año: «Se cruzaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1. La página veía favorito a Puerto Azul, con 61 %. Fue un partido inesperado: la página le daba un 17 % a que ganara Costa Verde. Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10.» A quién veía favorito y si fue inesperado salen de la cuenta de aquel partido, que la tienen los jugados desde el 31 de diciembre de 2026; lo demás, de cualquiera que trajera estadísticas. De los 251 partidos de las 36 horas siguientes al 1 de enero, en 215 los dos se habían cruzado en el último año. Al equipo que no ha vuelto a jugar desde entonces no se le cuenta dos veces.
+
 ## En la lectura de los picks
 
 Las dos únicas tendencias, las ocasiones que un equipo crea y las que concede, ya son razones de la lectura desde el 30 de diciembre. No se suman otra vez desde la hoja: sería contar dos veces el mismo dato. De los indicios, «marcan los dos» y los goles de sus últimos partidos también cuentan hoy como razón de una idea de goles. Si añaden algo a la cifra de la página lo contesta la prueba de los hechos de la lectura (IA-675); si no añaden nada, le llega como propuesta que dejen de sumar.

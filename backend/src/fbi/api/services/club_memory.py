@@ -16,6 +16,7 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services.aftermath import club_say, say
+from fbi.api.services.aftermath.seen import seen
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
 from fbi.core.clock import now
 
@@ -28,6 +29,8 @@ SAME: Final[Mapping[str, str]] = {"over_1_5": "goles", "over_2_5": "goles", "ove
 FAVOURITE: Final = 0.50
 RECENT: Final = timedelta(days=45)
 """Nobody «comes from» a match of longer ago."""
+MET: Final = timedelta(days=365)
+"""Two sides that met longer ago have changed: their past meetings are counted in the chronicle, and this one is not told as the last time."""
 LEAST_RIVALS: Final = 3
 """Matches against a third of the table from which its record is told before a match."""
 
@@ -54,6 +57,20 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id = %(t)s AS at_home, h.id
  ORDER BY f.kickoff_at DESC, f.id DESC LIMIT 1
 """
 """The last match of a side, with an account or without one: «it comes from» is never said of the one before the last."""
+MET_SQL: Final = """
+SELECT f.id AS fixture_id, f.kickoff_at, coalesce(f.is_neutral, false) AS neutral, h.id AS home_id, h.name AS home, w.id AS away_id, w.name AS away, c.name AS competition,
+       c.id AS competition_id, c.provider_league_id AS league, r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away, a.unexpected, a.content,
+       sh.expected_goals::float8 AS xg_home, sa.expected_goals::float8 AS xg_away, sh.shots_on_target AS on_target_home, sa.shots_on_target AS on_target_away
+  FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams w ON w.id = f.away_team_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+  LEFT JOIN core.fixture_team_stats sh ON sh.fixture_id = f.id AND sh.team_side = 'home' AND sh.source = 'api-football'
+  LEFT JOIN core.fixture_team_stats sa ON sa.fixture_id = f.id AND sa.team_side = 'away' AND sa.source = 'api-football'
+  LEFT JOIN LATERAL (SELECT x.unexpected, x.content FROM intel.match_accounts x WHERE x.fixture_id = f.id AND x.kickoff_at = f.kickoff_at ORDER BY x.made_at DESC, x.id DESC LIMIT 1) a ON true
+ WHERE ((f.home_team_id = %(one)s AND f.away_team_id = %(other)s) OR (f.home_team_id = %(other)s AND f.away_team_id = %(one)s)) AND f.status_group = 'finished'
+   AND f.kickoff_at < %(before)s AND f.kickoff_at >= %(since)s
+ ORDER BY f.kickoff_at DESC, f.id DESC LIMIT 1
+"""
+"""The last time the two met, whoever was at home; with the figures of the match, that a meeting of before the accounts has too."""
 PEOPLE_SQL: Final = "SELECT provider_player_id AS number, name FROM core.players WHERE provider_player_id = ANY(%(men)s::bigint[]) AND name IS NOT NULL"
 TEAMS_SQL: Final = "SELECT id, name FROM core.teams WHERE id = ANY(%(ids)s::bigint[])"
 
@@ -219,7 +236,7 @@ def last_match(r: Mapping[str, Any], competition: int | None = None) -> tuple[st
     shootout = None if r["pen_home"] is None or r["pen_away"] is None else (int(r["pen_home"]), int(r["pen_away"]))
     own, theirs = _score(r)
     return club_say.last_match(own=own, theirs=theirs, rival=str(r["away"] if r["at_home"] else r["home"]), at_home=bool(r["at_home"]),
-                               of=("amistoso", "friendly") if r["league"] in FRIENDLY_LEAGUES else None if competition is None or r["competition_id"] == competition else (r["competition"], r["competition"]),
+                               of=_of(r, competition),
                                extra=(r["goals_home"], r["goals_away"]) != (r["reg_goals_home"], r["reg_goals_away"]),
                                shootout=shootout if shootout is None or r["at_home"] else (shootout[1], shootout[0]), favourite=None if clear is None else clear["side"] == side,
                                p=None if f is None else float(f["p"]), shots=figures.get("shots"), on_target=figures.get("on_target"), ball=figures.get("possession"))
@@ -248,8 +265,43 @@ def sentences(content: Mapping[str, Any] | None, last: Mapping[str, Any] | None,
     return [c21.MemorySentence(kind=cast(c21.SentenceKind, kind), text=_words(text)) for kind, text in told]
 
 
-def side_memory(team: Ref, content: Mapping[str, Any] | None, last: Mapping[str, Any] | None, third_of_rival: str | None, competition: int | None = None) -> c21.SideMemory:
-    told = sentences(content, last, third_of_rival, competition)
+def _of(r: Mapping[str, Any], competition: int | None) -> tuple[str, str] | None:
+    """How the competition of a past match is called beside it, when it is not the one of the match it is told before."""
+    return ("amistoso", "friendly") if r["league"] in FRIENDLY_LEAGUES else None if competition is None or r["competition_id"] == competition else (r["competition"], r["competition"])
+
+
+def _figures(r: Mapping[str, Any]) -> dict[str, Any]:
+    """What a meeting of before the accounts has of its figures, in the shape of the account's."""
+    went_on = r["pen_home"] is not None or (r["goals_home"], r["goals_away"]) != (r["reg_goals_home"], r["reg_goals_away"])
+    goals = {"home": r["goals_home"], "away": r["goals_away"]}
+    return {"result": goals | ({"final": goals} if went_on else {}), "events": None, "stats": [{"key": k, "home": r.get(f"{k}_home"), "away": r.get(f"{k}_away")} for k in ("xg", "on_target")]}
+
+
+def meeting(r: Mapping[str, Any], competition: int | None = None) -> c21.Meeting:
+    """The last time the two met, as facts (IA-705): the owner asked for what a match leaves to be taken into account «sea con estos dos mismos equipos» as well as club by club."""
+    teams, c = {"home": str(r["home"]), "away": str(r["away"])}, r["content"]
+    goals, kicks = (int(r["goals_home"]), int(r["goals_away"])), None if r["pen_home"] is None or r["pen_away"] is None else (int(r["pen_home"]), int(r["pen_away"]))
+    told = [club_say.met(home=teams["home"], away=teams["away"], goals=goals, on=r["kickoff_at"], neutral=bool(r["neutral"]), of=_of(r, competition),
+                         extra=goals != (r["reg_goals_home"], r["reg_goals_away"]), shootout=kicks)]
+    before = None if c is None else c["surprise"]
+    if c is not None and before is not None:
+        f, least = before["favourite"], before["least"]
+        if f is not None:
+            told.append(club_say.seen_before(teams[f["side"]] if f["p"] >= FAVOURITE else None, float(f["p"])))
+        if before["unexpected"] and least is not None:
+            told.append(say.unexpected(least, teams))
+    there, _ = seen({"market": "1X2", "outcome": "home"}, _figures(r) if c is None else c["happened"], teams)
+    if there is not None:
+        told.append(there)
+    return c21.Meeting(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=r["competition"], home=Ref(id=int(r["home_id"]), name=teams["home"]),
+                       away=Ref(id=int(r["away_id"]), name=teams["away"]), home_goals=goals[0], away_goals=goals[1],
+                       unexpected=NOTHING if r["unexpected"] is None else bool(r["unexpected"]), sentences=[_words(t) for t in told])
+
+
+def side_memory(team: Ref, content: Mapping[str, Any] | None, last: Mapping[str, Any] | None, third_of_rival: str | None, competition: int | None = None, *,
+                met: int | None = None) -> c21.SideMemory:
+    """``met``: the match told as the last time the two met. A side whose last match it was does not tell it twice."""
+    told = sentences(content, None if last is not None and met == int(last["fixture_id"]) else last, third_of_rival, competition)
     was: c21.LastMatch | Missing = NOTHING
     if last is not None:
         rival = (last["away_id"], last["away"]) if last["at_home"] else (last["home_id"], last["home"])
@@ -259,16 +311,17 @@ def side_memory(team: Ref, content: Mapping[str, Any] | None, last: Mapping[str,
     return c21.SideMemory(team=team, last=was, sentences=ItemList[c21.MemorySentence](items=told, missing_reason=None if told else "sin_datos"))
 
 
-def match_memory(r: Row, sheets: Mapping[int, Mapping[str, Any]], last: Mapping[int, Mapping[str, Any] | None], *, moment: datetime) -> c21.MatchMemory:
-    """What the two sides bring to a match, from their sheets and the account of their last one. Pure."""
-    place = thirds(sheets)
+def match_memory(r: Row, sheets: Mapping[int, Mapping[str, Any]], last: Mapping[int, Mapping[str, Any] | None], met: Mapping[str, Any] | None = None, *, moment: datetime) -> c21.MatchMemory:
+    """What the two sides bring to a match, from their sheets and the account of their last one, and the last time they met. Pure."""
+    place, there = thirds(sheets), None if met is None else int(met["fixture_id"])
     home, away = Ref(id=int(r["home_id"]), name=str(r["home"])), Ref(id=int(r["away_id"]), name=str(r["away"]))
     return c21.MatchMemory(
         freshness=Freshness(generated_at=moment, stale=False),
         match=Match(fixture_id=int(r["id"]), kickoff_at=r["kickoff_at"], competition=Competition(id=int(r["competition_id"]), name=r["competition"], country=r["country"], flag_url=r["flag_url"]),
                     home=home, away=away),
-        home=side_memory(home, sheets.get(home.id), last.get(home.id), place.get(away.id), int(r["competition_id"])),
-        away=side_memory(away, sheets.get(away.id), last.get(away.id), place.get(home.id), int(r["competition_id"])))
+        between=NOTHING if met is None else meeting(met, int(r["competition_id"])),
+        home=side_memory(home, sheets.get(home.id), last.get(home.id), place.get(away.id), int(r["competition_id"]), met=there),
+        away=side_memory(away, sheets.get(away.id), last.get(away.id), place.get(home.id), int(r["competition_id"]), met=there))
 
 
 def private_match(conn: Conn, fixture_id: int) -> Envelope[c21.MatchMemory]:
@@ -277,7 +330,8 @@ def private_match(conn: Conn, fixture_id: int) -> Envelope[c21.MatchMemory]:
         raise ApiError(404, "not_found", "no such match")
     sheets: dict[int, Mapping[str, Any]] = {int(s["team_id"]): s["content"] for s in fetch_all(conn, TABLE_SQL, {"competition": r["competition_id"], "season": r["season"]})}
     last: dict[int, Mapping[str, Any] | None] = {int(r[k]): fetch_one(conn, LAST_SQL, {"t": r[k], "before": r["kickoff_at"], "since": r["kickoff_at"] - RECENT}) for k in ("home_id", "away_id")}
-    return ok(match_memory(r, sheets, last, moment=now()))
+    met = fetch_one(conn, MET_SQL, {"one": r["home_id"], "other": r["away_id"], "before": r["kickoff_at"], "since": r["kickoff_at"] - MET})
+    return ok(match_memory(r, sheets, last, met, moment=now()))
 
 
-__all__: Sequence[str] = ["last_match", "match_memory", "private_match", "private_team", "sentences", "sheet", "side_memory", "thirds"]
+__all__: Sequence[str] = ["last_match", "match_memory", "meeting", "private_match", "private_team", "sentences", "sheet", "side_memory", "thirds"]

@@ -14,7 +14,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.api.app import create_app
-from fbi.api.contracts.intelligence.club_memory import ClubMemory, LastMatch, MatchMemory
+from fbi.api.contracts.intelligence.base import Missing
+from fbi.api.contracts.intelligence.club_memory import ClubMemory, LastMatch, MatchMemory, Meeting
 from fbi.api.deps import get_db
 from fbi.api.security import optional_principal
 from fbi.api.services import forecast
@@ -113,6 +114,11 @@ class League:
     def next(self, home: int, away: int, at: datetime) -> int:
         return int(scalar(self.db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_group) "
                                           "VALUES (990999999, %s, %s, %s, %s, 'scheduled') RETURNING id", (self.season(cm.SEASON), self.clubs[home], self.clubs[away], at))))
+
+
+    def next_again(self, home: int, away: int, at: datetime) -> int:
+        return int(scalar(self.db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_group) "
+                                          "VALUES (990999998, %s, %s, %s, %s, 'scheduled') RETURNING id", (self.season(cm.SEASON), self.clubs[home], self.clubs[away], at))))
 
 
 NOW, BEFORE = cm.league(cm.SEASON), cm.league(cm.SEASON - 1)
@@ -277,3 +283,21 @@ def test_the_memory_of_a_match_is_of_before_it(league: League) -> None:
     side = before.home if last.clubs[0] == 11 else before.away
     assert isinstance(side.last, LastMatch) and side.last.kickoff_at < kickoff
     assert ask(league, f"matches/{fid}/memory", "USER").status_code == 403 and ask(league, "matches/999999999/memory").status_code == 404
+
+
+def test_the_last_time_the_two_met_whoever_was_at_home(league: League) -> None:
+    """IA-705: of the meetings of the two in the last year, the last one of before the match."""
+    a_pass(league)
+    met = [m for m in (*BEFORE, *NOW) if set(m.clubs) == {11, 99}]
+    last = max(met, key=lambda m: m.day)
+    fid = league.next(99, 11, END + timedelta(days=4))
+    told = MatchMemory.model_validate(ask(league, f"matches/{fid}/memory").json()["data"])
+    assert isinstance(told.between, Meeting) and told.between.fixture_id == league.fixtures[last.match] and (told.between.home_goals, told.between.away_goals) == last.goals
+    assert {told.between.home.id, told.between.away.id} == {league.clubs[11], league.clubs[99]} and told.between.home.id == league.clubs[last.clubs[0]]
+    assert [s.es[:12] for s in told.between.sentences] == ["Se cruzaron ", "Las ocasione"], "it has no account, and it has its figures"
+    first = min((m for m in NOW if set(m.clubs) == {11, 99}), key=lambda m: m.day)
+    before = MatchMemory.model_validate(ask(league, f"matches/{league.fixtures[first.match]}/memory").json()["data"])
+    if isinstance(before.between, Meeting):
+        assert before.between.kickoff_at < moment(first.day), "what was played after it is never told of it"
+    far = MatchMemory.model_validate(ask(league, f"matches/{league.next_again(11, 99, END + timedelta(days=400))}/memory").json()["data"])
+    assert isinstance(far.between, Missing), "two sides that met longer ago have changed"

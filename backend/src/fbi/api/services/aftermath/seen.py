@@ -33,12 +33,26 @@ from fbi.statmath import formulas as fx
 COUNTS: Final = 1
 """The decimals of an average of shots or of fouls: the ones the page gives them."""
 FULL_TIME: Final = 90
+WHOLE: Final[Pair] = ("Son cifras de todo el partido, también de lo que se jugó después del minuto 90.", "They are the figures of the whole match, with what was played after minute 90.")
+"""What is added when a match went on: nobody gives its figures without the extra time, and what the page had told is of the ninety minutes."""
+
+
+def _went_on(h: Mapping[str, Any]) -> bool:
+    return bool((h["result"] or {}).get("final"))
 
 
 def _both(h: Mapping[str, Any], key: str) -> dict[str, float] | None:
-    """A figure of the two sides; None when it is not told of both."""
+    """A figure of the two sides; None when it is not told of both. A match in which nobody shot, or nobody fouled, is one nobody measured: of the 15 of 2026 with chances worth nothing
+    for the two, 14 had goals."""
     home, away = (value(h["stats"], key, side) for side in ("home", "away"))
-    return None if home is None or away is None else {"home": home, "away": away}
+    if home is None or away is None or (home + away == 0 and (key != "on_target" or _scored(h))):
+        return None
+    return {"home": home, "away": away}
+
+
+def _scored(h: Mapping[str, Any]) -> bool:
+    """Whether a goal went in that was not an own goal."""
+    return h["result"] is not None and int(h["result"]["home"]) + int(h["result"]["away"]) > _own(h)
 
 
 def _own(h: Mapping[str, Any], side: str | None = None) -> int:
@@ -51,7 +65,8 @@ def _worth(x: float) -> Pair:
 
 
 def _on_target(n: int) -> Pair:
-    return ("ningún tiro al arco", "no shots on target") if n == 0 else ("un tiro al arco", "one shot on target") if n == 1 else (f"{n} tiros al arco", f"{n} shots on target")
+    """After a comma: «con 9 tiros al arco», «sin tiros al arco»."""
+    return ("sin tiros al arco", "without a shot on target") if n == 0 else ("con un tiro al arco", "with one shot on target") if n == 1 else (f"con {n} tiros al arco", f"with {n} shots on target")
 
 
 def _shot(n: int) -> Pair:
@@ -79,12 +94,15 @@ def _goals(h: Mapping[str, Any]) -> tuple[Pair, frozenset[str]] | None:
     shots = None if target is None else int(sum(target.values()))
     if chances is None:
         assert shots is not None
-        es, en = _on_target(shots)
-        return ((f"Hubo {es} entre los dos.", f"There were {en} between the two.") if shots != 1 else ("Hubo un solo tiro al arco entre los dos.", "There was a single shot on target.")), frozenset({"on_target"})
+        there = ("No hubo tiros al arco.", "There were no shots on target.") if shots == 0 else ("Hubo un solo tiro al arco entre los dos.", "There was a single shot on target.") if shots == 1 else (
+            f"Hubo {shots} tiros al arco entre los dos.", f"There were {shots} shots on target between the two.")
+        return there, frozenset({"on_target"})
     (worth_es, worth_en), entered = _worth(sum(chances.values())), total - own
-    es = f"Las ocasiones daban para {worth_es} goles entre los dos" + ("" if shots is None else f", con {_on_target(shots)[0]}")
-    en = f"The chances were worth {worth_en} goals between the two" + ("" if shots is None else f", with {_on_target(shots)[1]}")
-    if own and not entered:
+    es = f"Las ocasiones daban para {worth_es} goles entre los dos" + ("" if shots is None else f", {_on_target(shots)[0]}")
+    en = f"The chances were worth {worth_en} goals between the two" + ("" if shots is None else f", {_on_target(shots)[1]}")
+    if _went_on(h):
+        es, en = f"{es}.", f"{en}."
+    elif own and not entered:
         es += ". El único gol fue un autogol." if own == 1 else f". Los {number(own, True)} goles fueron autogoles."
         en += ". The only goal was an own goal." if own == 1 else f". The {number(own, False)} goals were own goals."
     else:
@@ -95,16 +113,13 @@ def _goals(h: Mapping[str, Any]) -> tuple[Pair, frozenset[str]] | None:
 
 
 def _had(side: str, chances: Mapping[str, float] | None, target: Mapping[str, float] | None) -> Pair:
-    """What a side made: «5 tiros al arco y ocasiones para 1,16»."""
-    es, en = [], []
-    if target is not None:
-        shots = _on_target(int(target[side]))
-        es.append(shots[0])
-        en.append(shots[1])
+    """What a side made: «con 5 tiros al arco y ocasiones para 1,16», «sin tiros al arco y con ocasiones para 0,10»."""
+    shots = None if target is None else int(target[side])
+    es, en = ([], []) if shots is None else ([x] for x in _on_target(shots))
     if chances is not None:
-        worth = _worth(chances[side])
-        es.append(f"ocasiones para {worth[0]}")
-        en.append(f"chances worth {worth[1]}")
+        worth, again = _worth(chances[side]), not shots  # «con» is said once: again only after «sin»
+        es.append(f"{'con ' if again else ''}ocasiones para {worth[0]}")
+        en.append(f"{'with ' if again else ''}chances worth {worth[1]}")
     return " y ".join(es), " and ".join(en)
 
 
@@ -117,10 +132,10 @@ def _who_scored(h: Mapping[str, Any], teams: Mapping[str, str]) -> tuple[Pair, f
     blank = [side for side in ("home", "away") if not int(result[side])]
     if len(blank) == 2:
         (home_es, home_en), (away_es, away_en) = (_had(side, chances, target) for side in ("home", "away"))
-        return (f"Ninguno marcó. {teams['home']}: {home_es}. {teams['away']}: {away_es}.", f"Neither scored. {teams['home']}: {home_en}. {teams['away']}: {away_en}."), known
+        return (f"Ninguno marcó: {teams['home']}, {home_es}; {teams['away']}, {away_es}.", f"Neither scored: {teams['home']}, {home_en}; {teams['away']}, {away_en}."), known
     if blank:
         es, en = _had(blank[0], chances, target)
-        return (f"{teams[blank[0]]} no marcó, con {es}.", f"{teams[blank[0]]} did not score, with {en}."), known
+        return (f"{teams[blank[0]]} no marcó, {es}.", f"{teams[blank[0]]} did not score, {en}."), known
     of = chances if chances is not None else target
     assert of is not None
     side = min(("home", "away"), key=lambda s: of[s])
@@ -132,7 +147,7 @@ def _who_scored(h: Mapping[str, Any], teams: Mapping[str, str]) -> tuple[Pair, f
     if own:
         did_es.append("sumó un autogol del rival" if own == 1 else f"sumó {number(own, True)} autogoles del rival")
         did_en.append("got an own goal from their rivals" if own == 1 else f"got {number(own, False)} own goals from their rivals")
-    return (f"{teams[side]}, {fewer[0]}, {' y '.join(did_es)}, con {made_es}.", f"{teams[side]}, {fewer[1]}, {' and '.join(did_en)}, with {made_en}."), known
+    return (f"{teams[side]}, {fewer[0]}, {' y '.join(did_es)}, {made_es}.", f"{teams[side]}, {fewer[1]}, {' and '.join(did_en)}, {made_en}."), known
 
 
 def _sides(h: Mapping[str, Any], teams: Mapping[str, str], side: str) -> tuple[Pair, frozenset[str]] | None:
@@ -162,17 +177,18 @@ def _cards(h: Mapping[str, Any]) -> tuple[Pair, frozenset[str]] | None:
     if fouls is None:
         return None
     n = int(sum(fouls.values()))
+    many = ("una falta", "one foul") if n == 1 else (f"{n} faltas", f"{n} fouls")
     sent = ("", "") if reds is None else (" y ninguna expulsión", " and nobody sent off") if reds == 0 else (" y una expulsión", " and one man sent off") if reds == 1 else (
         f" y {number(reds, True)} expulsiones", f" and {number(reds, False)} men sent off")
-    return (f"Hubo {n} faltas entre los dos{sent[0]}.", f"There were {n} fouls between the two{sent[1]}."), frozenset({"fouls"} if reds is None else {"fouls", "sent_off"})
+    return (f"Hubo {many[0]} entre los dos{sent[0]}.", f"There were {many[1]} between the two{sent[1]}."), frozenset({"fouls"} if reds is None else {"fouls", "sent_off"})
 
 
 def _found(e: Mapping[str, Any], h: Mapping[str, Any], teams: Mapping[str, str]) -> tuple[Pair, frozenset[str]] | None:
     market = str(e["market"])
     if market == "1X2":
         return _sides(h, teams, "home" if e["outcome"] == "draw" else str(e["outcome"]))
-    if market == "BTTS":
-        return _who_scored(h, teams)
+    if market == "BTTS":  # of a match that went on nobody gives the chances of before minute 90, and whoever scored later did not score in it
+        return None if _went_on(h) else _who_scored(h, teams)
     return {"OU": _goals, "corners": _corners, "cards": _cards}[market](h) if market in ("OU", "corners", "cards") else None
 
 
@@ -227,7 +243,9 @@ def seen(e: Mapping[str, Any], h: Mapping[str, Any], teams: Mapping[str, str]) -
     """Of a thing the page told by its name (an item of ``expected``) and what happened in the match (``happened``): what there was of it, and what is usually seen. None, when the
     figures of the match did not come, or nobody gives them: of the goals before half-time there are no chances nor shots by half."""
     found = _found(e, h, teams)
-    return (None, None) if found is None else (found[0], _usual(e, found[1]))
+    if found is None:
+        return None, None
+    return ((f"{found[0][0]} {WHOLE[0]}", f"{found[0][1]} {WHOLE[1]}"), None) if _went_on(h) else (found[0], _usual(e, found[1]))
 
 
-__all__ = ["COUNTS", "TOLD", "WHEN", "seen"]
+__all__ = ["COUNTS", "TOLD", "WHEN", "WHOLE", "seen"]

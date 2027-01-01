@@ -37,6 +37,8 @@ RESTART: Final[Mapping[str, Pair]] = {
 TWO_SEASONS: Final[Pair] = ("Cuenta esta temporada y la anterior.", "It counts this season and the one before.")
 NO_TABLE: Final[Pair] = ("En esta competición no hay una tabla de todos contra todos.", "In this competition not everybody plays everybody: there is no table.")
 NO_LINE_UPS: Final[Pair] = ("No hay alineaciones suficientes para saber quién es titular habitual.", "There are not enough line-ups to tell who the regulars are.")
+FULL_MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"), ("junio", "June"), ("julio", "July"), ("agosto", "August"),
+                      ("septiembre", "September"), ("octubre", "October"), ("noviembre", "November"), ("diciembre", "December"))
 MONTHS: Final = (("ene", "Jan"), ("feb", "Feb"), ("mar", "Mar"), ("abr", "Apr"), ("may", "May"), ("jun", "Jun"), ("jul", "Jul"), ("ago", "Aug"), ("sep", "Sep"), ("oct", "Oct"), ("nov", "Nov"),
                  ("dic", "Dec"))
 
@@ -248,6 +250,38 @@ def last_match(*, own: int, theirs: int, rival: str, at_home: bool, of: Pair | N
     return es, en
 
 
+def met(*, home: str, away: str, goals: tuple[int, int], on: datetime, neutral: bool, of: Pair | None, extra: bool, shootout: tuple[int, int] | None) -> Pair:
+    """The last time the two of a match met (IA-705): «Se cruzaron el 12 de noviembre, en casa de Costa Verde, y ganó Puerto Azul 2-1.» ``of``: the competition, when it is not the one of
+    the match this is told before."""
+    d = local_day(on)
+    month_es, month_en = FULL_MONTHS[d.month - 1]
+    es, en = f"Se cruzaron el {d.day} de {month_es}", f"They met on {d.day} {month_en}"
+    if not neutral:
+        es, en = f"{es}, en casa de {home},", f"{en}, at the ground of {home},"
+    one, other = goals
+    if one == other:
+        es, en = f"{es} y empataron {one}-{other}", f"{en} and drew {one}-{other}"
+    elif one > other and not neutral:
+        es, en = f"{es} que ganó {one}-{other}", f"{en} who won {one}-{other}"
+    else:
+        won, score = (home, f"{one}-{other}") if one > other else (away, f"{other}-{one}")
+        es, en = f"{es} y ganó {won} {score}", f"{en} and {won} won {score}"
+    if extra:
+        es, en = f"{es} en el tiempo extra", f"{en} in extra time"
+    if shootout is not None and shootout[0] != shootout[1]:
+        mine, his = shootout
+        through, kicks = (home, f"{mine}-{his}") if mine > his else (away, f"{his}-{mine}")
+        es, en = f"{es}; en los penaltis ganó {through} {kicks}", f"{en}; {through} won {kicks} on penalties"
+    return (f"{es}.", f"{en}.") if of is None else (f"{es} ({of[0]}).", f"{en} ({of[1]}).")
+
+
+def seen_before(favourite: str | None, p: float) -> Pair:
+    """Whom the page had seen as the favourite of a match, or that it saw none."""
+    if favourite is None:
+        return "La página no veía un favorito claro.", "The page saw no clear favourite."
+    return f"La página veía favorito a {favourite}, con {round(100 * p)} %.", f"The page saw {favourite} as the favourites, at {round(100 * p)}%."
+
+
 __all__ = ["BLOCKS", "CHANCES", "CONDITIONS", "MARKETS", "NO_LINE_UPS", "NO_TABLE", "RESTART", "TAGS", "THIRDS", "TWO_SEASONS", "WHERE", "against", "chances", "counted", "day", "expected",
-           "hardly_missed", "last_match", "market", "of_100", "proven", "record",
+           "hardly_missed", "last_match", "market", "met", "of_100", "proven", "record", "seen_before",
            "stretch", "surprises", "tendency", "times", "usual_points", "worth"]

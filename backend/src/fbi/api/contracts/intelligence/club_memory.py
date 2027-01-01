@@ -110,14 +110,30 @@ class SideMemory(IntelligenceModel):
     sentences: ItemList[MemorySentence]
 
 
+class Meeting(IntelligenceModel):
+    """The last time the two met (IA-705), whoever was at home then: how it ended and, when it has its account, what the page had seen before it and what the two did in it."""
+
+    fixture_id: int
+    kickoff_at: UtcDatetime
+    competition: str
+    home: Ref = Field(description="Who was at home then.")
+    away: Ref
+    home_goals: int = Field(ge=0, description="Extra time included.")
+    away_goals: int = Field(ge=0)
+    unexpected: bool | Missing = Field(description="Whether something the page gave 20 % or less happened in it; missing when the match has no account.")
+    sentences: list[Words] = Field(min_length=1, description="Facts, in order: how it ended; whom the page saw as the favourite; what was not expected of it; what the chances of each were worth.")
+
+
 class MatchMemory(IntelligenceContract):
     """C-22, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-22"
-    CONTRACT_VERSION: ClassVar[str] = "1.0.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match
+    between: Meeting | Missing = Field(description="The last time the two met, when it was in the last year. When it is also the last match of a side, that side does not tell it again among its "
+                                                   "``sentences``; its ``last`` still names it.")
     home: SideMemory
     away: SideMemory
 
