@@ -490,12 +490,12 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   readyRef.current = screenReady;
 
   const request = useCallback(
-    (guide: GuideKey, from = 0) => {
+    (guide: GuideKey, from = 0, { replace = false }: { replace?: boolean } = {}) => {
       const def = GUIDES[guide];
       if (!launchable(def)) return;
       if (!showsGuides(now.current.user)) {
         // no guide for this account (the owner's, FBI_GUIDES=0): the reader still goes where they asked to
-        if (now.current.pathname !== def.path) void navigate({ to: def.path as never });
+        if (now.current.pathname !== def.path) void navigate({ to: def.path as never, replace });
         return;
       }
       if (guide === "match" && readyOn("match") && MATCH_PAGE.test(now.current.pathname)) {
@@ -517,7 +517,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
           start(guide, "replay", from);
           return;
         }
-        void navigate({ to: path as never });
+        void navigate({ to: path as never, replace });
       })();
     },
     [navigate, qc, readyOn, start],

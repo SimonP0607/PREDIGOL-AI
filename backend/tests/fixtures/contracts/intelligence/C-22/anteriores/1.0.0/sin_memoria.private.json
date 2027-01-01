@@ -1,0 +1,54 @@
+{
+  "contract": "C-22",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-02T22:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "match": {
+    "fixture_id": 4300,
+    "kickoff_at": "2027-01-03T22:00:00Z",
+    "competition": {
+      "id": 3,
+      "name": "Liga del Litoral",
+      "country": "Litoral",
+      "flag_url": null
+    },
+    "home": {
+      "id": 66,
+      "name": "Dunas Blancas"
+    },
+    "away": {
+      "id": 88,
+      "name": "Muelle Real"
+    }
+  },
+  "home": {
+    "team": {
+      "id": 66,
+      "name": "Dunas Blancas"
+    },
+    "last": {
+      "missing_reason": "sin_datos"
+    },
+    "sentences": {
+      "items": [],
+      "missing_reason": "sin_datos"
+    }
+  },
+  "away": {
+    "team": {
+      "id": 88,
+      "name": "Muelle Real"
+    },
+    "last": {
+      "missing_reason": "sin_datos"
+    },
+    "sentences": {
+      "items": [],
+      "missing_reason": "sin_datos"
+    }
+  }
+}

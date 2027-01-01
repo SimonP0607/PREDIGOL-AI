@@ -1,6 +1,6 @@
 {
   "contract": "C-20",
-  "contract_version": "1.0.0",
+  "contract_version": "1.4.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-30T00:27:00Z",
@@ -26,7 +26,7 @@
     }
   },
   "stage": "firme",
-  "version": "account-v2",
+  "version": "account-v5",
   "made_at": "2026-12-30T00:22:00Z",
   "data_at": "2026-12-30T00:01:00Z",
   "firm_at": null,
@@ -61,6 +61,21 @@
           "away": 5.0
         },
         {
+          "key": "off_target",
+          "home": 2.0,
+          "away": 8.0
+        },
+        {
+          "key": "blocked",
+          "home": 2.0,
+          "away": 5.0
+        },
+        {
+          "key": "in_box",
+          "home": 5.0,
+          "away": 11.0
+        },
+        {
           "key": "xg",
           "home": 0.9,
           "away": 2.1
@@ -69,6 +84,16 @@
           "key": "possession",
           "home": 38.0,
           "away": 62.0
+        },
+        {
+          "key": "passes",
+          "home": 312.0,
+          "away": 538.0
+        },
+        {
+          "key": "passes_ok",
+          "home": 236.0,
+          "away": 471.0
         },
         {
           "key": "corners",
@@ -246,7 +271,12 @@
           "yellow": null,
           "red": null,
           "saves": null,
-          "rating": 7.1
+          "rating": 7.1,
+          "passes": 31,
+          "key_passes": 2,
+          "tackles": 4,
+          "duels": 9,
+          "duels_won": 5
         },
         {
           "player": {
@@ -263,7 +293,11 @@
           "yellow": null,
           "red": null,
           "saves": null,
-          "rating": 7.8
+          "rating": 7.8,
+          "passes": 14,
+          "duels": 11,
+          "duels_won": 6,
+          "dribbles": 1
         },
         {
           "player": {

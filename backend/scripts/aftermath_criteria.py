@@ -36,7 +36,7 @@ AHEAD: Final = timedelta(days=2)
 """The matches whose memory is read as the owner would read it: the ones of the next days."""
 MOST_WRONG: Final = 12
 ROUNDED: Final = 0.002
-"""A sheet keeps its figures with three decimals."""
+"""A sheet keeps its figures rounded, and until 2-jan-2027 with three decimals."""
 
 ACCOUNTS_SQL: Final = """
 SELECT DISTINCT ON (a.fixture_id) a.fixture_id, a.content, s.content AS sealed FROM intel.match_accounts a LEFT JOIN intel.match_seals s ON s.id = a.seal_id

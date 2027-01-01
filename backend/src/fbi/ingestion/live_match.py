@@ -472,8 +472,9 @@ async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[in
                     # it read every league match ever played: a second for each batch with one of a cup (BE-161).
                     _classify_venues(conn, undecided(conn, outcome.ours_ids), payload_hash=raw.payload_hash)
                     declined = outcome.premature_ids | impossible_ids | behind_ids
+                    playing = {s.provider_fixture_id for s in readings if match_state.is_live(s.status_short) and s.status_short not in match_state.ENDED}
                     rep = apply_fixture_details(conn, [d for d in details if d.provider_fixture_id not in declined],
-                                                payload_hash=raw.payload_hash, fetched_at=observed_at, run_id=run_id)
+                                                payload_hash=raw.payload_hash, fetched_at=observed_at, run_id=run_id, playing=playing)
                     written = write_states(conn, [s for s in readings if s.provider_fixture_id not in declined],
                                            observed_at=observed_at, payload_hash=raw.payload_hash)
                     if on_batch is not None:

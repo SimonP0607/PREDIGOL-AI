@@ -290,13 +290,9 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         return {d.isoformat(): write_report(conn, day=d, at=at) for d in days_to_report(at)}
 
     def _triage() -> dict[str, Any]:
-        # IA-670: before the evidence of the night is added, so that what is put away does not go on growing
         from fbi.research import triage
 
         return triage.run(conn, at=at)
-
-    def _hypotheses() -> int:
-        return link_hypotheses(conn, at=at, calibration=calib)
 
     return _run(conn, "nightly", at, with_extra([
         ("outcomes", lambda: settle_decisions(conn, at=at)),
@@ -309,7 +305,6 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         ("leakage_audit_v11", _audit_v11),
         ("leakage_audit_v12", _audit_v12),
         ("triage", _triage),
-        ("hypotheses", _hypotheses),
         ("report", _report),
     ], after))
 
@@ -363,52 +358,3 @@ def run_weekly(conn: psycopg.Connection[Any], *, at: datetime) -> RunReport:
     # before the matrix, and does nothing unless FBI_AI_LEARNING_ANALYST says so; a step that fails does not stop the others
     return _run(conn, "weekly", at, [("catalogue", _catalogue), ("discovery", _discovery), ("learning_analyst", _learning_analyst),
                                      ("matrix", _matrix), ("patterns", _patterns)])
-
-
-# ── the hypotheses the calibration experiment answers ────────────────────────────────────────────────────────────
-
-HYPOTHESIS_PATTERN = r"(sobreconfi|sobreestim|inflad|calibr|contraer p_model|por detr[aá]s del cierre|overconfid)"
-
-
-def link_hypotheses(conn: psycopg.Connection[Any], *, at: datetime, calibration: dict[str, Any]) -> int:
-    """The hypotheses about the model's overconfidence get the calibration experiment's evidence: an ACCEPTED or
-    RUNNING one moves to SHADOW (the calibrators are measured prospectively) with the walk-forward outcome; a PROPOSED
-    or INVESTIGATING one keeps its status (the owner decides) and gets the evidence appended to its history. Once per
-    day per hypothesis."""
-    from fbi.research.evolution import DecisionError, advance
-
-    summary = calibration.get("summary") or {}
-    if not summary:
-        return 0
-    evidence = {k: v.get("fits") for k, v in summary.items() if v.get("fits")}
-    if not evidence:
-        return 0
-    outcome = {"experiment": "cal-logit2-v1 walk-forward", "at": at.isoformat(), "by_market_model": evidence,
-               "gate_passed": False, "note": "calibration corrects the overconfidence; no market has validated edge"}
-    n = 0
-    with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute("SELECT id, status, stage_history FROM analytics.research_hypotheses "
-                    "WHERE (title ~* %(p)s OR hypothesis ~* %(p)s) AND status IN ('PROPOSED', 'INVESTIGATING', "
-                    "'ACCEPTED', 'RUNNING', 'SHADOW')", {"p": HYPOTHESIS_PATTERN})
-        rows = cur.fetchall()
-    day = local_day(at).isoformat()
-    for hid, status, history in rows:
-        if any((h or {}).get("experiment") == "cal-logit2-v1" and str((h or {}).get("at", ""))[:10] == day
-               for h in (history or [])):
-            continue
-        note = ("Experimento de calibración por mercado (cal-logit2-v1, walk-forward diario): ver outcome. "
-                "La sobreconfianza se corrige; ningún mercado muestra edge validado contra el cierre.")
-        if status in ("ACCEPTED", "RUNNING"):
-            try:
-                advance(conn, int(hid), stage="SHADOW", at=at, outcome=outcome, note=note)
-                n += 1
-                continue
-            except DecisionError:
-                conn.rollback()
-        with conn.cursor() as cur:
-            cur.execute("UPDATE analytics.research_hypotheses SET stage_history = stage_history || "
-                        "jsonb_build_array(jsonb_build_object('at', %s::timestamptz, 'by', 'system', "
-                        "'experiment', 'cal-logit2-v1', 'note', %s::text, 'evidence', %s::jsonb)) WHERE id = %s",
-                        (at, note, Jsonb(evidence), int(hid)))
-            n += max(cur.rowcount, 0)
-    return n

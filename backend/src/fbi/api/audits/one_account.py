@@ -17,13 +17,18 @@ when they do not say the same, it is a difference. To add a part is to write wha
     tenths          the same as «Qué puede esperarse» puts it in words  the chronicle · the forecast
     houses          what the houses give a selection                    the analysis · the pick
     odds, house     the best price of a selection, and whose it is      the market sheet · the pick
-    chances         the expected goals a side makes and allows          the analysis · the pick
+    chances         the expected goals a side makes and allows          the analysis · the pick · the ideas of the reading
+    total           what the chances of the two are worth a match       the analysis · the ideas of the goals · the ones of the counts
     words           whether the chronicle is of the data of now         the chronicle · the analysis
     written         whether a match with a story to tell has a chronicle the analysis · the chronicle (IA-659: Cartaginés - Saprissa, the first leg of Costa
                     Rica's Gran Final, had none for three days - the checks refused the code's own opening - and nobody was told)
     waits           whether the official line-ups are still to come     the pick · the official squad
     board           the picks of Inicio, of Picks and of the match      they are the same ones, and of one method; and the message of the day (IA-661) tells
                     the ones of Picks, with the price and the figure of their cards
+
+THE IDEAS OF THE READING (IA-720). A match has its ideas whether they gave a pick or not, and they are asked what a pick is: the place, the points, the last six, the chances and who is
+out. Their two catalogues - the result and the goals, and the corners, cards and shots - are two parts, because each is kept on its own: on 1 January 2027 eight matches of eleven said
+the same thing twice with two numbers, and nobody had asked them.
 
 A DIFFERENCE IS NOT YET A FAULT. The analysis is written from the data of a moment (its packet), and a tab reads the ones of now: when a result comes in, they part until
 the analysis is built again. So each difference keeps since when it is seen (``since``, carried from one look to the next), and it is told to the owner only when it has
@@ -59,6 +64,7 @@ from fbi.api.services import (
     center,
     forecast,
     idea_board,
+    idea_picks,
     market_catalog,
     market_probs,
     news,
@@ -71,6 +77,7 @@ from fbi.api.switches import pick_ideas_on
 from fbi.core.spoken import told as spoken
 from fbi.picks.daily import day_bounds, product_day
 from fbi.picks.ideas import day as picks_day
+from fbi.picks.ideas.catalogue import BY_NAME
 from fbi.statmath import formulas as fx
 
 log = structlog.get_logger(__name__)
@@ -88,7 +95,7 @@ SIDES: Final = ("home", "away")
 PARTS: Final[Mapping[str, str]] = {
     "analisis": "el análisis", "cronica": "la crónica", "noticia": "la crónica, con una noticia,", "tabla": "la tabla", "partidos": "los últimos partidos", "bajas": "la lista de bajas", "convocatoria": "la convocatoria oficial",
     "prensa": "la prensa", "noticias": "la pestaña Noticias",
-    "pronostico": "el pronóstico", "mercados": "la pestaña Mercados", "pick": "el pick", "inicio": "Inicio", "picks": "Picks", "mensaje": "el mensaje del día"}
+    "pronostico": "el pronóstico", "mercados": "la pestaña Mercados", "pick": "el pick", "lectura": "la lectura del partido", "conteos": "la lectura de córners, tarjetas y tiros", "inicio": "Inicio", "picks": "Picks", "mensaje": "el mensaje del día"}
 """Each part of the page, as the owner calls it."""
 UNREADABLE: Final = (ApiError, ValueError, LookupError, ArithmeticError, TypeError, AttributeError, AssertionError)
 
@@ -155,7 +162,7 @@ def _in_words(a: Any, b: Any) -> bool:
 
 
 SAME: Final[Mapping[str, Callable[[Any, Any], bool]]] = {
-    "pct": _near(0.006), "houses": _near(0.02), "chances": _pair(0.011), "tenths": _in_words, "odds": lambda a, b: Decimal(str(a)) == Decimal(str(b))}
+    "pct": _near(0.006), "houses": _near(0.02), "chances": _pair(0.011), "total": _near(0.011), "tenths": _in_words, "odds": lambda a, b: Decimal(str(a)) == Decimal(str(b))}
 """When two values are the same; of what is not here, when they are equal."""
 
 
@@ -224,6 +231,7 @@ def of_reading(r: MatchReading, facts: Sequence[story.Fact], content: Mapping[st
     elif r.narrative_state == "pending":  # IA-659: a story to tell and nothing told; «insufficient» - nothing to check of a side - is not this
         yield Said("written", "", "analisis", "yes")
         yield Said("written", "", "cronica", "no")
+    made: dict[str, tuple[Any, Any]] = {}
     for f in [f for sec in r.sections for f in sec.facts]:
         side, p = str(f.params.get("side") or ""), f.params
         if f.code in _RANKED and side in SIDES and isinstance(p.get("rank"), int):
@@ -234,12 +242,15 @@ def of_reading(r: MatchReading, facts: Sequence[story.Fact], content: Mapping[st
                 yield Said("form", side, "analisis", run, names[side])
         elif f.code == "xg" and side in SIDES:
             yield Said("chances", side, "analisis", (p["xg_for"], p["xg_against"]), names[side])
+            made[side] = (p["xg_for"], p["xg_against"])
         elif f.code == "h2h":
             yield Said("met", str(p["n"]), "analisis", (p["home_wins"], p["draws"], p["away_wins"]), "")
         elif f.code == "likely" and (selection := _SELECTION.get((str(p.get("market")), str(p.get("outcome"))))) is not None:
             yield Said("pct", _of(str(p["market"]), selection, p.get("line")), "analisis", p["probability"], _named(str(p["outcome"]), names))
         elif f.code == "market_favourite" and p.get("outcome") in _WORDS_OF:
             yield Said("houses", _of("1X2", _SELECTION[("1X2", str(p["outcome"]))]), "analisis", p["probability"], _named(str(p["outcome"]), names))
+    if len(made) == len(SIDES):
+        yield Said("total", "", "analisis", round(sum(float(x) for pair in made.values() for x in pair) / 2, 2))
     for fact in facts:
         if fact.code == story.RANK_CODE and fact.ref in cited:
             yield Said("place", str(fact.params["side"]), "cronica", fact.params["rank"], names[str(fact.params["side"])])
@@ -349,8 +360,8 @@ def of_pick(r: Row) -> Iterator[Said]:
     kept, chosen = r["content"], r["content"]["pick"]
     of, name = _of(str(r["market_key"]), str(r["selection"]), r["line"]), str(chosen["es"])
     looked = bool(r["looked"])
-    page, houses, odds, house = ((r["now_page"], r["now_houses"], r["now_odds"], r["now_bookmaker"]) if looked and r["now_page"] is not None else
-                                 (r["p_page"], r["p_houses"], r["odds"], r["bookmaker"]))
+    page = r["now_page"] if looked and r["now_page"] is not None else r["p_page"]  # as its card does (``idea_board.card``): the price of now whether there is a figure or not
+    houses, odds, house = (r["now_houses"], r["now_odds"], r["now_bookmaker"]) if looked else (r["p_houses"], r["odds"], r["bookmaker"])
     yield Said("pct", of, "pick", float(page), name)
     yield Said("pct", _of(str(chosen["key"]), str(r["selection"]), r["line"]), "pick", float(page), name)
     if houses is not None:
@@ -359,23 +370,36 @@ def of_pick(r: Row) -> Iterator[Said]:
         yield Said("odds", _of(str(chosen["key"]), str(r["selection"]), r["line"]), "pick", Decimal(str(odds)), name)
         yield Said("house", f"{_of(str(chosen['key']), str(r['selection']), r['line'])}@{Decimal(str(odds)).normalize()}", "pick", str(house), name)
     yield Said("waits", str(r["pick_id"]), "pick", "in" if r["step"]["lineups"] else "to_come", name)
-    for x in (*kept["reasons"], *kept["against"]):
+    yield from of_facts((*kept["reasons"], *kept["against"]), "pick")
+
+
+def of_facts(facts: Iterable[Mapping[str, Any]], part: str) -> Iterator[Said]:
+    """Every figure the facts behind an idea tell: of a pick, as it was given; of the reading, as it was last kept."""
+    for x in facts:
         p, side = x["params"], x["side"]
         if x["code"] == "table_gap" and side in SIDES:
             rival = "away" if side == "home" else "home"
             for who, rank, points, team in ((side, "rank", "points", "team"), (rival, "rival_rank", "rival_points", "rival")):
-                yield Said("place", who, "pick", p[rank], str(p[team]))
-                yield Said("points", who, "pick", p[points], str(p[team]))
+                yield Said("place", who, part, p[rank], str(p[team]))
+                yield Said("points", who, part, p[points], str(p[team]))
         elif x["code"] in ("form_good", "form_bad") and p.get("n") == 6:
-            yield Said("six", str(side), "pick", p["points"], str(p["team"]))
+            yield Said("six", str(side), part, p["points"], str(p["team"]))
         elif x["code"] == "chances_ahead" and side in SIDES:
             rival = "away" if side == "home" else "home"
-            yield Said("chances", side, "pick", (p["made"], p["allowed"]), str(p["team"]))
-            yield Said("chances", rival, "pick", (p["rival_made"], p["rival_allowed"]), str(p["rival"]))
+            yield Said("chances", side, part, (p["made"], p["allowed"]), str(p["team"]))
+            yield Said("chances", rival, part, (p["rival_made"], p["rival_allowed"]), str(p["rival"]))
         elif x["code"] in ("absent", "keeper_out", "scorer_out"):
             named = [str(n["name"]) for n in p.get("players") or ()] or [str(p.get("player") or "")]
             for i, who in enumerate(x["who"]):
-                yield Said("man", str(who), "pick", "out", named[i] if i < len(named) else str(p.get("team") or ""))
+                yield Said("man", str(who), part, "out", named[i] if i < len(named) else str(p.get("team") or ""))
+        elif x["code"] in ("chances_total", "chances_volume"):
+            yield Said("total", "", part, p["total"])
+
+
+def of_ideas(ideas: Iterable[Mapping[str, Any]]) -> Iterator[Said]:
+    """The ideas of the reading in force, the ones that gave no pick too, as the owner's page has them (C-19)."""
+    for i in ideas:
+        yield from of_facts((*i["for"], *i["against"]), "lectura" if BY_NAME[str(i["idea"])].axis in ("result", "goals") else "conteos")
 
 
 def of_marks(items: Iterable[Any], keys: Collection[str]) -> Iterator[Said]:
@@ -466,7 +490,11 @@ def of_match(conn: Conn, fixture_id: int, *, at: datetime, unread: Counter[str])
             said += [Said("waits", str(r["pick_id"]), "convocatoria", "in") for r in rows]
         return [*said, *of_prices(conn, fixture_id, {s.of.split("|", 1)[0] for s in said if s.what == "odds"}, at=at)]
 
-    for part, what in (("analisis", analysis), ("partido", tabs), ("pronostico", expected), ("pick", picks)):
+    def ideas() -> Iterable[Said]:
+        rows = fetch_all(conn, idea_picks.READING_SQL, {"f": fixture_id}) if pick_ideas_on() else []
+        return list(of_ideas(rows[0]["ideas"] or ())) if rows else ()
+
+    for part, what in (("analisis", analysis), ("partido", tabs), ("pronostico", expected), ("pick", picks), ("lectura", ideas)):
         ask(part, what)
     return [*out, *_off_the_list(out)]
 
@@ -595,6 +623,8 @@ def told(d: Difference) -> str:
         text = f"la mejor cuota de «{name}» es de {x} en {a} y de {y} en {b}"
     elif d.what == "chances":
         text = f"{a} y {b} no dan los mismos goles esperados de {name}"
+    elif d.what == "total":
+        text = f"{a} da ocasiones para {_price(x)} goles entre los dos y {b}, para {_price(y)}"
     elif d.what == "waits":
         text = f"el pick «{name}» sigue a la espera de una alineación oficial que ya salió"
     elif d.what == "words":

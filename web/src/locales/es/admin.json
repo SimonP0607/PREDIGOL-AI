@@ -590,7 +590,12 @@
       "signup_paused": "Registro en pausa: tope del día",
       "membership_coupon_created": "Cupón creado",
       "membership_coupon_disabled": "Cupón desactivado",
-      "membership_coupon_redeemed": "Cupón usado"
+      "membership_coupon_redeemed": "Cupón usado",
+      "membership_payment_requested": "Un lector avisó de su pago",
+      "membership_payment_request_cancelled": "Aviso de pago cancelado por el lector",
+      "membership_payment_request_approved": "Aviso de pago aprobado",
+      "membership_payment_request_rejected": "Aviso de pago rechazado",
+      "membership_period_annulled": "Pago anulado"
     },
     "keys": {
       "fields": "campos",
@@ -645,7 +650,17 @@
       "active": "activa",
       "ip_streak": "fallos seguidos desde esa IP",
       "checked": "cómo lo comprobó",
-      "why": "causa"
+      "why": "causa",
+      "expected": "valor de la membresía",
+      "declared": "dice que pagó",
+      "received": "recibido",
+      "matches_expected": "coincide con el valor",
+      "due_on": "plazo para contestar",
+      "terms_version": "versión de los términos",
+      "reference_seen": "otros avisos con esa referencia",
+      "payment_id": "pago",
+      "code": "motivo",
+      "tickets_closed": "mensajes cerrados"
     },
     "values": {
       "language": "idioma",
@@ -676,7 +691,14 @@
       "USER": "lector",
       "SUPER_ADMIN": "administrador",
       "address_taken": "ese correo ya tiene otra cuenta",
-      "email_change": "cambio de correo"
+      "email_change": "cambio de correo",
+      "amount_mismatch": "el valor no coincide",
+      "not_received": "el dinero no ha llegado",
+      "duplicate": "ese pago ya estaba registrado",
+      "unreadable": "datos que no se pudieron comprobar",
+      "other": "otro",
+      "nequi": "Nequi",
+      "transfer": "Bre-B o transferencia"
     },
     "loadMore": "Cargar más",
     "shown": "Mostrando {shown} de {total}",
@@ -1237,7 +1259,8 @@
       "monthsOption_one": "{count} mes",
       "monthsOption_other": "{count} meses",
       "tick": "Vi el dinero en mi cuenta y quiero aprobarlo aunque haya diferencias.",
-      "confirm": "Aprobar y activar"
+      "confirm": "Aprobar y activar",
+      "done": "Aprobado: {name} ya tiene su membresía, y le escribimos para decírselo."
     },
     "reject": {
       "open": "Rechazar",
@@ -1245,6 +1268,7 @@
       "note": "Mensaje para el lector",
       "noteHelp": "De 3 a 200 letras. Le llega por correo.",
       "confirm": "Rechazar pago",
+      "done": "Rechazado. A {name} le llega tu mensaje por correo.",
       "codes": {
         "amount_mismatch": "El valor no coincide",
         "not_received": "Todavía no vemos el dinero",
@@ -1257,7 +1281,8 @@
       "open": "Anular aprobación",
       "warning": "El pago queda en la historia pero deja de contar: vuelve a tener el acceso limitado y le llega un correo.",
       "reason": "Motivo de la anulación",
-      "confirm": "Anular aprobación"
+      "confirm": "Anular aprobación",
+      "done": "Aprobación anulada. Se lo decimos a {name} por correo."
     }
   },
   "evaluationBoard": {
@@ -1393,6 +1418,7 @@
       "football_provider": "Los datos de fútbol"
     },
     "tasks": {
+      "full": "No caben más cuentas nuevas por hoy",
       "payments_one": "{count} pago por revisar",
       "payments_other": "{count} pagos por revisar",
       "messages_one": "{count} mensaje por responder",
@@ -1407,6 +1433,9 @@
       "books_other": "{count} casas con cuotas atrasadas"
     },
     "notes": {
+      "full": "Llegaron {n} en 24 horas, el tope",
+      "away_one": "{count} intento se quedó fuera",
+      "away_other": "{count} intentos se quedaron fuera",
       "payments": "Al aprobarlo se activa la membresía.",
       "late_one": "{count} fuera de plazo",
       "late_other": "{count} fuera de plazo",
@@ -1425,6 +1454,47 @@
       "picks_other": "picks de hoy",
       "accounts_one": "cliente",
       "accounts_other": "clientes"
+    },
+    "arrivals": {
+      "title": "Los que llegan",
+      "window": "Últimos 7 días",
+      "opened_one": "cuenta nueva",
+      "opened_other": "cuentas nuevas",
+      "confirmed_one": "confirmó su correo",
+      "confirmed_other": "confirmaron su correo",
+      "paid_one": "pagó por primera vez",
+      "paid_other": "pagaron por primera vez",
+      "day": "{n} en 24 horas",
+      "left_one": "cuenta nueva cabe todavía hoy",
+      "left_other": "cuentas nuevas caben todavía hoy",
+      "of": "de {n} en 24 horas"
+    },
+    "opening": {
+      "title": "Para abrir el registro",
+      "left_one": "falta {count} cosa",
+      "left_other": "faltan {count} cosas",
+      "step": {
+        "mail": "Que salgan los correos",
+        "legal": "Los textos legales definitivos",
+        "membership": "Que haga falta la membresía para entrar",
+        "payment": "Tus datos de cobro",
+        "switch": "Encender el registro"
+      },
+      "note": {
+        "mail": "Sin el enlace del correo nadie confirma su cuenta.",
+        "legal": "Quien se registra los acepta con su versión.",
+        "membership": "Sin ella, quien se registra entraría gratis para siempre.",
+        "payment": "La llave Bre-B o el QR, el titular y el precio.",
+        "switch": "Es lo último. Desde ahí caben {n} cuentas nuevas en 24 horas."
+      },
+      "name": {
+        "mail": "los correos",
+        "legal": "los textos legales",
+        "membership": "la membresía",
+        "payment": "los datos de cobro",
+        "switch": "el registro"
+      },
+      "done": "Listo: {list}."
     }
   },
   "jobs": {

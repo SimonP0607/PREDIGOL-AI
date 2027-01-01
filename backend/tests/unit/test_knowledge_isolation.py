@@ -79,6 +79,7 @@ IMPORTS: dict[str, dict[str, str]] = {
         "api/services/aftermath/played.py": "the same account: what a change and a goal are in the list of events, to tell who came on and when",
         "api/services/aftermath/surprise.py": "the same account: which events no reading looks at beforehand (a penalty, an own goal, a goal ruled out)",
         "api/services/aftermath/say.py": "the same account: the words of those events",
+        "api/services/aftermath/seen.py": "the same account: which goal is an own goal, that no chance of anybody's is worth",
         "chronicle/account_job.py": "the pass that makes that account an hour after a match and the next day: it reads the match with the reader and the pure layers and keeps the account "
                                     "in intel.match_accounts, that nothing said before a match reads (tests/unit/test_match_account_isolation_ia672.py)",
         "ingestion/match_knowledge.py": "the worker's job: a pass of the builder as a run of the ledger",

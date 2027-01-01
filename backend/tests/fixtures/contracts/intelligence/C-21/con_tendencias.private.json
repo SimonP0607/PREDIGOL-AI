@@ -74,8 +74,8 @@
                     "en": "Against the middle third"
                   },
                   "told": {
-                    "es": "Ganó 3, empató 3 y perdió 2: 1,5 puntos por partido.",
-                    "en": "Won 3, drew 3 and lost 2: 1.5 points a match."
+                    "es": "Ganó 3, empató 3 y perdió 2: 1,50 puntos por partido.",
+                    "en": "Won 3, drew 3 and lost 2: 1.50 points a match."
                   },
                   "usual": {
                     "es": "En su liga, 1,22 puntos por partido.",
@@ -396,8 +396,8 @@
                     "en": "With a man sent off"
                   },
                   "told": {
-                    "es": "Ganó 1 y perdió 1: 1,5 puntos por partido.",
-                    "en": "Won 1 and lost 1: 1.5 points a match."
+                    "es": "Ganó 1 y perdió 1: 1,50 puntos por partido.",
+                    "en": "Won 1 and lost 1: 1.50 points a match."
                   },
                   "usual": {
                     "es": "En su liga, 1,78 puntos por partido.",
@@ -475,7 +475,10 @@
               "es": "Ocasiones a favor y en contra",
               "en": "Chances for and against"
             },
-            "note": null,
+            "note": {
+              "es": "Primero, todos sus partidos; después, de cinco en cinco.",
+              "en": "First, all their matches; then, five by five."
+            },
             "lines": {
               "items": [
                 {
@@ -499,8 +502,8 @@
                     "en": "Tendency"
                   },
                   "proven": {
-                    "es": "Se mantiene: de lo que se aparta queda el 67 % en sus diez partidos siguientes (entre el 58 y el 75 %).",
-                    "en": "It goes on: 67% of what stands out stays in their next ten matches (between 58 and 75%)."
+                    "es": "Suele mantenerse: en los diez partidos siguientes queda el 67 % de esa diferencia (entre el 58 y el 75 %).",
+                    "en": "It tends to last: 67% of that difference is still there in the next ten matches (between 58 and 75%)."
                   }
                 },
                 {
@@ -524,8 +527,8 @@
                     "en": "Tendency"
                   },
                   "proven": {
-                    "es": "Se mantiene: de lo que se aparta queda el 62 % en sus diez partidos siguientes (entre el 53 y el 71 %).",
-                    "en": "It goes on: 62% of what stands out stays in their next ten matches (between 53 and 71%)."
+                    "es": "Suele mantenerse: en los diez partidos siguientes queda el 62 % de esa diferencia (entre el 53 y el 71 %).",
+                    "en": "It tends to last: 62% of that difference is still there in the next ten matches (between 53 and 71%)."
                   }
                 },
                 {
@@ -553,8 +556,8 @@
                     "en": "22 Aug 2026 to 19 Sep 2026"
                   },
                   "told": {
-                    "es": "Ganó 3, empató 2 y no perdió: 2,2 puntos por partido. Crea ocasiones para 1,89 goles por partido y concede para 1,18.",
-                    "en": "Won 3, drew 2 and lost none: 2.2 points a match. They make chances worth 1.89 goals a match and allow 1.18."
+                    "es": "Ganó 3, empató 2 y no perdió: 2,20 puntos por partido. Crea ocasiones para 1,89 goles por partido y concede para 1,18.",
+                    "en": "Won 3, drew 2 and lost none: 2.20 points a match. They make chances worth 1.89 goals a match and allow 1.18."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -622,8 +625,8 @@
                     "en": "Without Lucas Prado"
                   },
                   "told": {
-                    "es": "Ganó 2, empató 6 y no perdió: 1,5 puntos por partido. Con él: ganó 18, empató 4 y perdió 6: 2,07 puntos por partido.",
-                    "en": "Won 2, drew 6 and lost none: 1.5 points a match. With him: won 18, drew 4 and lost 6: 2.07 points a match."
+                    "es": "Ganó 2, empató 6 y no perdió: 1,50 puntos por partido. Con él: ganó 18, empató 4 y perdió 6: 2,07 puntos por partido.",
+                    "en": "Won 2, drew 6 and lost none: 1.50 points a match. With him: won 18, drew 4 and lost 6: 2.07 points a match."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -691,8 +694,8 @@
                     "en": "8 Aug 2026, Cabo Sereno"
                   },
                   "told": {
-                    "es": "Terminó 1-1 fuera. La página le daba un 18 % a «empate».",
-                    "en": "It ended 1-1 away. The page gave 18% to «a draw»."
+                    "es": "Terminó 1-1 fuera. La página le daba un 18 % al empate.",
+                    "en": "It ended 1-1 away. The page gave the draw 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -709,8 +712,8 @@
                     "en": "12 Aug 2026, Muelle Real"
                   },
                   "told": {
-                    "es": "Terminó 1-2 en casa. La página le daba un 14 % a «gana Muelle Real».",
-                    "en": "It ended 1-2 at home. The page gave 14% to «Muelle Real to win»."
+                    "es": "Terminó 1-2 en casa. La página le daba un 14 % a que ganara Muelle Real.",
+                    "en": "It ended 1-2 at home. The page gave Muelle Real winning 14%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -727,8 +730,8 @@
                     "en": "2 Sep 2026, Faro Viejo"
                   },
                   "told": {
-                    "es": "Terminó 2-2 fuera. La página le daba un 18 % a «empate».",
-                    "en": "It ended 2-2 away. The page gave 18% to «a draw»."
+                    "es": "Terminó 2-2 fuera. La página le daba un 18 % al empate.",
+                    "en": "It ended 2-2 away. The page gave the draw 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -745,8 +748,8 @@
                     "en": "19 Sep 2026, Bahía Norte"
                   },
                   "told": {
-                    "es": "Terminó 1-1 fuera. La página le daba un 18 % a «empate».",
-                    "en": "It ended 1-1 away. The page gave 18% to «a draw»."
+                    "es": "Terminó 1-1 fuera. La página le daba un 18 % al empate.",
+                    "en": "It ended 1-1 away. The page gave the draw 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -763,8 +766,8 @@
                     "en": "3 Oct 2026, Ribera Alta"
                   },
                   "told": {
-                    "es": "Terminó 1-2 fuera. La página le daba un 18 % a «gana Ribera Alta».",
-                    "en": "It ended 1-2 away. The page gave 18% to «Ribera Alta to win»."
+                    "es": "Terminó 1-2 fuera. La página le daba un 18 % a que ganara Ribera Alta.",
+                    "en": "It ended 1-2 away. The page gave Ribera Alta winning 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -781,8 +784,8 @@
                     "en": "14 Oct 2026, Muelle Real"
                   },
                   "told": {
-                    "es": "Terminó 1-1 fuera. La página le daba un 18 % a «empate».",
-                    "en": "It ended 1-1 away. The page gave 18% to «a draw»."
+                    "es": "Terminó 1-1 fuera. La página le daba un 18 % al empate.",
+                    "en": "It ended 1-1 away. The page gave the draw 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -799,8 +802,8 @@
                     "en": "14 Nov 2026, Villa Marejada"
                   },
                   "told": {
-                    "es": "Terminó 0-0 fuera. La página le daba un 18 % a «empate».",
-                    "en": "It ended 0-0 away. The page gave 18% to «a draw»."
+                    "es": "Terminó 0-0 fuera. La página le daba un 18 % al empate.",
+                    "en": "It ended 0-0 away. The page gave the draw 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -817,8 +820,8 @@
                     "en": "25 Nov 2026, Puerto Azul"
                   },
                   "told": {
-                    "es": "Terminó 1-2 fuera. La página le daba un 18 % a «gana Puerto Azul».",
-                    "en": "It ended 1-2 away. The page gave 18% to «Puerto Azul to win»."
+                    "es": "Terminó 1-2 fuera. La página le daba un 18 % a que ganara Puerto Azul.",
+                    "en": "It ended 1-2 away. The page gave Puerto Azul winning 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"

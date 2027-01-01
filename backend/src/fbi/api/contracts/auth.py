@@ -359,6 +359,8 @@ class AccountOptions(Contract):
                                            "(FBI_SELF_SERVICE). Off, the owner gives accounts a temporary password.")
     signup: bool = Field(default=False, description="A person may create their own account (FBI_SIGNUP on and every "
                                                     "lock behind it closed): the sign-in page offers «Crear cuenta».")
+    trial_days: int | None = Field(default=None, description="The free days that account would start with (UX-632); null while the "
+                                                             "registration is closed.")
 
 
 class TokenIn(BaseModel):
@@ -396,6 +398,7 @@ class SignupConsents(Contract):
     """The boxes of the registration form: the required consents with their exact sentences and current versions."""
 
     purposes: list[ConsentPurpose]
+    trial_days: int = Field(description="The free days that start when the address is confirmed (UX-631).")
 
 
 class SignupIn(BaseModel):

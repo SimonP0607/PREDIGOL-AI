@@ -15,6 +15,7 @@ from typing import Any
 from fbi.api.services.aftermath import account, happened, lines, played, seal
 from fbi.knowledge import layers
 from fbi.knowledge.events import RawEvent
+from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import choose, counts, reasons, store
 
 from .idea_matches import KICKOFF as KICKOFF
@@ -31,8 +32,10 @@ NAMES = {1: "Abel Mora", 4: "Lino Vara", 8: "Bruno Oca", 9: "Teo Rial", 11: "SaÃ
 HOME = played.Squad(frozenset(range(1, 7)) | frozenset(range(8, 13)) - {12} | {17}, frozenset({12, 14, 15, 16, 18}), frozenset({14}))
 AWAY = played.Squad(frozenset({7, *range(32, 40), 41, 42}), frozenset({31, 43, 44, 45, 46}), frozenset({45}))
 STATS: Mapping[str, Mapping[str, float]] = {
-    "home": {"shots": 7, "shots_on_target": 3, "expected_goals": 0.9, "possession_pct": 38.0, "corners": 2, "fouls": 14, "offsides": 1, "yellow_cards": 3, "red_cards": 0, "saves": 5},
-    "away": {"shots": 18, "shots_on_target": 5, "expected_goals": 2.1, "possession_pct": 62.0, "corners": 9, "fouls": 10, "offsides": 3, "yellow_cards": 1, "red_cards": 1, "saves": 1}}
+    "home": {"shots": 7, "shots_on_target": 3, "expected_goals": 0.9, "possession_pct": 38.0, "corners": 2, "fouls": 14, "offsides": 1, "yellow_cards": 3, "red_cards": 0, "saves": 5,
+             "shots_off_target": 2, "shots_blocked": 2, "shots_inside_box": 5, "shots_outside_box": 2, "passes": 312, "passes_accurate": 236},
+    "away": {"shots": 18, "shots_on_target": 5, "expected_goals": 2.1, "possession_pct": 62.0, "corners": 9, "fouls": 10, "offsides": 3, "yellow_cards": 1, "red_cards": 1, "saves": 1,
+             "shots_off_target": 8, "shots_blocked": 5, "shots_inside_box": 11, "shots_outside_box": 7, "passes": 538, "passes_accurate": 471}}
 OUTCOME: Mapping[str, Any] = {"goals_ft_home": 2, "goals_ft_away": 1, "goals_1h_home": 1, "goals_1h_away": 0, "goals_2h_home": 1, "goals_2h_away": 1, "corners_ft_home": 2,
                               "corners_ft_away": 9, "cards_lines_ft_home": 3, "cards_lines_ft_away": 2, "shots_ft_home": 7, "shots_ft_away": 18}
 """The numbers every market is settled on. The cards are counted a day later: ``provisional`` leaves them out."""
@@ -63,7 +66,8 @@ def man(number: int, side: str, minutes: int, *, substitute: bool = False, **did
             "shots_on": None, "fouls": None, "yellow_cards": None, "red_cards": None, "saves": None} | did
 
 
-MEN = (man(9, "home", 61, goals=1, shots=2, shots_on=2, rating=Decimal("7.8")), man(8, "home", 90, assists=1, rating=Decimal("7.1")), man(14, "home", 29, substitute=True, goals=1, shots=1, shots_on=1),
+MEN = (man(9, "home", 61, goals=1, shots=2, shots_on=2, rating=Decimal("7.8"), passes=14, duels_total=11, duels_won=6, dribbles_success=1),
+       man(8, "home", 90, assists=1, rating=Decimal("7.1"), passes=31, passes_key=2, tackles=4, duels_total=9, duels_won=5), man(14, "home", 29, substitute=True, goals=1, shots=1, shots_on=1),
        man(7, "away", 90, shots=6, shots_on=3, rating=Decimal("6.2")), man(36, "away", 58, red_cards=1, fouls=3), man(45, "away", 70, substitute=True, shots=2), man(31, "away", 0, substitute=True))
 
 
@@ -100,7 +104,7 @@ def figures() -> list[dict[str, Any]]:
 def reading() -> dict[str, Any]:
     """The reading of the match, as ``intel.pick_readings`` keeps it."""
     sheet, board = sheet_of(invented, news=NEWS, names=(TEAMS["home"], TEAMS["away"])), prices()
-    return {"id": 700, "version": "ideas-v1", "ideas": json.loads(json.dumps([store.as_row(c) for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)]))}
+    return {"id": 700, "version": cat.VERSION, "ideas": json.loads(json.dumps([store.as_row(c) for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)]))}
 
 
 PICK = {"es": "gana Puerto Azul", "en": "Puerto Azul to win"}
@@ -118,7 +122,7 @@ def content(**changes: Any) -> dict[str, Any]:
         "stated": [told("1X2", 0, Home=1700, Draw=2200, Away=6100), told("OU", 2.5, Over=5800, Under=4200), told("BTTS", 0, Yes=5200, No=4800)],
         "expects": {"1X2": {"outcome": "away", "line": None, "p": 6100}, "OU": {"outcome": "over", "line": 2.5, "p": 5800}, "BTTS": {"outcome": "yes", "line": None, "p": 5200},
                     "corners": {"outcome": "over", "line": 8.5, "p": 6300}, "cards": {"outcome": "under", "line": 4.5, "p": 6200}, "goals_1h": {"outcome": "over", "line": 0.5, "p": 7300}},
-        "reading": [{"id": 700, "version": "ideas-v1", "known_at": SEALED.isoformat(), "outcome": "picks"}],
+        "reading": [{"id": 700, "version": cat.VERSION, "known_at": SEALED.isoformat(), "outcome": "picks"}],
         "picks": [{"id": 901, "idea": "superior:away", "family": "resultado", "scope": "pick", "market": "1X2", "selection": "Away", "line": 0, "given_at": SEALED.isoformat(), "p": 6100, "odds": 1.8,
                    "least": 1.72, "state": "confirmado", "since": SEALED.isoformat(), "moved_by": "alineacion", "with_lineups": True, "stands": True, "now": {"p": 6100, "odds": 1.8, "at": None}}],
         "chronicle": {"version": "user-narrative-v3", "level": "full", "written_at": (KICKOFF - timedelta(hours=5, minutes=30)).isoformat(), "data_at": None, "refreshing": False,
@@ -139,13 +143,22 @@ def official(s: played.Squad) -> dict[str, Any]:
 
 
 def expected(men: Mapping[int, int]) -> dict[str, Any]:
-    return {"known_at": (KICKOFF - timedelta(hours=6)).isoformat(), "version": "lineup-estimate-v1", "confirmed": False, "eleven": [[m, p] for m, p in men.items()]}
+    return {"known_at": (KICKOFF - timedelta(hours=20)).isoformat(), "version": "lineup-estimate-v1", "confirmed": False, "eleven": [[m, p] for m, p in men.items()]}
+
+
+def said(number: int, side: str, level: str, *, by: Sequence[str] = ("informe",), firm: bool = True) -> dict[str, Any]:
+    return {"side": side, "id": number, "name": NAMES.get(number), "level": level, "firm": firm, "by": list(by)}
+
+
+SAID = (said(33, "away", "out"), said(48, "away", "out", by=("informe", "noticias")), said(31, "away", "doubt", by=("noticias",), firm=False), said(90, "home", "out"),
+        said(14, "home", "out", by=("noticias",), firm=False))
+"""Who the chronicle had out or in doubt before the line-ups were in: of the three it had out as certain one began the match, and one it told in the mouth of an outlet came on."""
 
 
 def finished(*, outcome: Mapping[str, Any] = OUTCOME, after: played.After | None = None, **changes: Any) -> account.Finished:
     return account.Finished(
         kickoff_at=KICKOFF, happened=what(**changes), outcome=outcome, after=after or played.After({"home": HOME, "away": AWAY}, NAMES), readings=(reading(),),
-        results={901: account.Pick(901, "loss", -1.0, 0.031)}, attempts={"written": 4, "refused": 1, "sentences": 2})
+        results={901: account.Pick(901, "loss", -1.0, 0.031)}, attempts={"written": 4, "refused": 1, "sentences": 2}, said=SAID)
 
 
 def the_account(seal_content: Mapping[str, Any] | None = None, **changes: Any) -> dict[str, Any]:

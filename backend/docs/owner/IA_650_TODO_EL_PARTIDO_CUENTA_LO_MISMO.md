@@ -14,13 +14,14 @@ Cada media hora, después de la pasada de los picks, se leen los partidos de las
 
 | Pregunta | Partes que la contestan |
 |---|---|
-| ¿Quién está fuera, en duda o convocado? | Crónica, lista de bajas, prensa, convocatoria oficial y pick |
+| ¿Quién está fuera, en duda o convocado? | Crónica, lista de bajas, prensa, convocatoria oficial, pick e ideas de la lectura |
 | ¿Qué probabilidad tiene? | Análisis, pronóstico, Mercados y pick. Y la crónica, que la dice en palabras |
 | ¿Cuál es la mejor cuota y de qué casa? | Mercados y pick |
 | ¿Qué dicen las casas? | Análisis y pick |
-| ¿En qué puesto va y con cuántos puntos? | Análisis, crónica, tabla y pick |
-| ¿Cómo llegan? ¿Y entre los dos? | Análisis, últimos partidos y pick |
-| ¿Cuántos goles se esperan de cada uno? | Análisis y pick |
+| ¿En qué puesto va y con cuántos puntos? | Análisis, crónica, tabla, pick e ideas de la lectura |
+| ¿Cómo llegan? ¿Y entre los dos? | Análisis, últimos partidos, pick e ideas de la lectura |
+| ¿Cuántos goles se esperan de cada uno? | Análisis, pick e ideas de la lectura |
+| ¿Para cuántos goles dan las ocasiones de los dos? | Análisis, ideas de goles e ideas de tiros (IA-720) |
 | ¿La crónica es de los datos de ahora? | Crónica y análisis |
 | ¿Falta la alineación oficial? | Pick y convocatoria oficial (IA-653) |
 | ¿Qué picks hay hoy? | Inicio y Picks, y todos de un solo método |
@@ -118,6 +119,22 @@ UX va a poner «Picks de hoy» en su mensaje de las 7:00. Para que el mensaje y 
 - **El porqué de un partido sin pick** es el de la idea que llegó más lejos. «Lectura clara, sin pick: la mejor cuota no llega a lo justo» dice más de ese partido que la idea por la que nada hablaba.
 - **La revisión de cada media hora compara el mensaje con Picks:** los mismos picks en pie, con la misma cuota y la misma cifra. Si no coinciden y dura, le llega el aviso.
 - **Y la vigilancia de cada día mira una cosa más.** Lo de la Gran Final de Costa Rica (punto 9) se encontró mirando el partido. Ahora lo busca sola: una fase de eliminación directa con más clubes de los que tiene —tres en una final de dos— y con algún partido de estos días le llega con las competiciones por revisar: «dos series guardadas con el mismo nombre».
+
+### 12. Lo que dan las casas, un solo número (IA-714)
+
+El 1 de enero, hora y media antes de Middlesbrough - Preston, el análisis decía «Para las casas, lo más probable es la victoria de Middlesbrough: 74 %», y el pick y la pestaña Mercados, 72 %. Los dos números eran verdad, cada uno a su hora: el análisis usaba las cuotas de la última captura (unas 24, 12, 6 y 3 horas antes del partido) y Mercados las de ese momento, que se siguen leyendo cada hora.
+
+Mirados los 90 partidos siguientes, 51 de 166 frases daban un porcentaje distinto del de Mercados. Ahora el análisis lee las mismas cuotas que Mercados y que el pick: las 166 dicen el mismo.
+
+Pasa solo antes del partido y solo en lo que se enseña. La crónica no da el número de las casas, y no se vuelve a escribir porque una cuota se mueva.
+
+### 13. Las ideas de la lectura, también (IA-720)
+
+Walsall – Cheltenham, 1 de enero. Entre las razones para que hubiera goles, la lectura decía «ocasiones para 3,16 goles en promedio»; entre las de los tiros, «para 3,01». Era lo mismo, mirado en dos momentos. La revisión no lo vio porque solo preguntaba a las razones de los picks dados, que son unos diez partidos de los setenta de cada mirada.
+
+Ahora pregunta a todas las ideas de la lectura, hayan dado pick o no: puesto, puntos, los seis últimos, las ocasiones de cada uno, quién está por fuera y el total de ocasiones. Las de goles y las de córners, tarjetas y tiros cuentan como dos partes, porque se guardan por separado.
+
+Probada el 1 de enero a las 5:13 p. m. con los 70 partidos siguientes, en solo lectura: 47 segundos, las mismas respuestas en todo y dos diferencias, las dos de esa cifra repetida. El arreglo de la cifra es IA-719.
 
 ## Qué no cambia
 

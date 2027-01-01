@@ -46,6 +46,24 @@ class CustomerList(Contract):
     offset: int
 
 
+class ArrivalCounts(Contract):
+    opened: int = Field(description="Accounts that people opened themselves.")
+    confirmed: int = Field(description="Those that confirmed their address.")
+    paid: int = Field(description="Readers who paid for the first time, however their account was made.")
+
+
+class Arrivals(Contract):
+    """Who arrives by the open registration (UX-633): counts of the last 24 hours and the last 7 days."""
+
+    open: bool = Field(description="The registration takes accounts now: its switch is on and nothing it needs is missing.")
+    missing: list[str] = Field(description="While it is closed, what it still needs, in the codes of ``signup.locks``, and ``switch_off``.")
+    fits: int = Field(description="How many accounts a whole day holds, with no other e-mail in it.")
+    left: int = Field(description="How many still fit now; with none, the registration waits for the next day.")
+    turned_away: int = Field(description="Attempts in the last 24 hours that found it full.")
+    day: ArrivalCounts
+    week: ArrivalCounts
+
+
 class CustomerIdentity(Contract):
     id: int
     email: str

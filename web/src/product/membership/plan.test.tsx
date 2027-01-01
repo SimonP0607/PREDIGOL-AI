@@ -13,7 +13,7 @@ import { MembershipPlan } from "./MembershipPlan";
 afterAll(() => setLocale("es"));
 
 const PLAN: Plan = {
-  trial_days: 20,
+  trial_days: 15,
   prices: [
     { currency: "COP", amount: "150000" },
     { currency: "USD", amount: "50" },
@@ -52,7 +52,7 @@ describe("what it includes", () => {
     expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2"]);
     expect(out).toContain(t("profile.membership.plan.how"));
     expect(out).toContain("Hay días sin picks");
-    // a registered account has no trial: the page promised one to whoever had to pay first (UX-515)
+    // who reads it has or had their free days: the plan is what is paid (UX-515)
     expect(out).not.toContain("de prueba");
   });
 
@@ -65,7 +65,7 @@ describe("what it includes", () => {
 
   test("with no price set it shows none", () => {
     setLocale("es");
-    const out = renderToStaticMarkup(<MembershipPlan plan={{ trial_days: 20, prices: [] }} />);
+    const out = renderToStaticMarkup(<MembershipPlan plan={{ trial_days: 15, prices: [] }} />);
     expect(out).not.toContain('data-testid="membership-price"');
     expect(out).toContain('data-testid="membership-includes"');
   });

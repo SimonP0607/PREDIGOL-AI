@@ -550,10 +550,10 @@ describe("a reader sees it load and fail; only the owner's switch hides it (plan
     expect(knowledgeScreen(loaded(golden()), false).kind).toBe("knowledge");
   });
 
-  test("a match just over says that its summary comes within hours; no other reason is a user's to read", () => {
+  test("a match just over says that its summary comes the next day; no other reason is a user's to read", () => {
     const fresh = render(loaded(null, {}, "not_settled_yet"), false);
     expect(fresh).toContain('data-testid="knowledge-none"');
-    expect(plain(fresh)).toContain("unas horas después del final");
+    expect(plain(fresh)).toContain("al día siguiente del partido");
     for (const code of ["not_followed", "no_build_yet", "not_finished"]) {
       expect(render(loaded(null, {}, code), false)).toBe("");
     }
@@ -1145,7 +1145,7 @@ describe("the Admin Console's preview", () => {
     expect(off).toContain('data-testid="knowledge-none"');
     for (const [code, text] of [
       ["not_finished", "El partido todavía no consta como terminado."],
-      ["not_settled_yet", "El postpartido se arma unas horas después del final"],
+      ["not_settled_yet", "El postpartido se arma al día siguiente del partido"],
       ["not_followed", "PrediGol no sigue esta competición"],
       ["no_build_yet", "PrediGol todavía no armó el postpartido de este partido."],
     ] as const) {
@@ -1186,7 +1186,7 @@ describe("in English", () => {
   test("a mark, a doubt and a reason each have their words", () => {
     setLocale("en");
     expect(plain(render(loaded(null, {}, "not_settled_yet"), false))).toContain(
-      "put together a few hours after the final whistle",
+      "put together the day after the match",
     );
     expect(completenessLabel("partial")).toBe("Partial");
     expect(

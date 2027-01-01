@@ -157,6 +157,31 @@ async def test_a_match_in_play_is_followed_and_its_state_recorded_once_per_chang
         assert len(provider.calls) == 3
 
 
+async def test_a_sheet_that_says_the_same_is_written_again_except_while_the_match_is_played(
+        migrated_database: str, fixture_in_play: tuple[int, int, dict[str, int]]) -> None:
+    """BE-165: forty sheets and forty names a minute, and most of them say what they said."""
+    fid, pid, meta = fixture_in_play
+    ko = datetime.now(UTC) - timedelta(minutes=120)
+    steps = [("NS", 1), ("NS", 2), ("2H", 2), ("HT", 2), ("INT", 2), ("2H", 6), ("SUSP", 7), ("FT", 8)]
+    bodies = [_body(pid, meta["league"], meta["season"], 77001, 77002, short=s, elapsed=85, gh=1, ga=0, kickoff=ko) for s, _ in steps]
+    for n, body in enumerate(bodies):
+        body["response"][0]["players"] = [{"team": {"id": 77001}, "players": [{"player": {"id": 9301, "name": "Nine"}, "statistics": [
+            {"games": {"minutes": 60 + (n > 4), "rating": "7.1", "captain": False}, "goals": {"total": 1}}]}]}]
+    with psycopg.connect(migrated_database) as conn:
+        conn.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (ko, fid))
+        conn.commit()
+        provider = FakeProvider(conn, bodies)
+        try:
+            for status, written_by in steps:
+                await capture_live_matches(conn, provider, matches=[(fid, pid)])
+                row = conn.execute("SELECT payload_hash FROM core.fixture_player_stats WHERE fixture_id = %s", (fid,)).fetchone()
+                assert row is not None and row[0].startswith(f"live-match-{written_by}-"), (status, row)
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM core.players WHERE provider_player_id = 9301")
+            conn.commit()
+
+
 def test_an_older_state_never_lands_after_a_newer_one(
         migrated_database: str, fixture_in_play: tuple[int, int, dict[str, int]]) -> None:
     from fbi.ingestion.live_match import LiveMatchState

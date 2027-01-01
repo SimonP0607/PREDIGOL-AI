@@ -13,15 +13,19 @@ a side's line-up and its players - which is replaced only when no newer one is s
 that follow it are ONE unit per fixture: ``apply_fixture_details`` takes a transaction-scoped advisory lock per
 fixture, in ascending order, before it reads what is stored, so two writers on the same fixture (the worker and a
 reprocess, two jobs near the final whistle) take turns instead of the older one writing after the newer one committed.
+
+While a match is being played it is read every minute, and from one minute to the next seven players' sheets in ten say the same and every name does.
+What says the same is not written again (``playing``, BE-165): those rows keep the payload and the instant that first said it. The reading that says the
+match is over writes them all, as every reading did before.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import psycopg
 from psycopg.rows import tuple_row
@@ -160,6 +164,19 @@ def _clean(value: Decimal | int | bool | None, *, signed: bool = False) -> Decim
     return None if value < 0 else value
 
 
+NAMES_AGAIN: Final = timedelta(hours=1)
+"""In a match that is being played, a player whose name says the same is written again once this long has passed."""
+
+
+def _changed(cur: psycopg.Cursor[Any], fixture_id: int, sheets: Iterable[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
+    """Of a match's sheets, as they would be written, the ones that do not say what the stored one does. A player twice in one answer keeps the last,
+    as when they are written one after another."""
+    cur.execute(f"SELECT provider_player_id, team_side, player_name, {', '.join(PLAYER_STAT_COLUMNS)} FROM core.fixture_player_stats "
+                "WHERE fixture_id = %s AND source = %s", (fixture_id, SOURCE))
+    stored = {row[0]: tuple(row[1:]) for row in cur.fetchall()}
+    return [sheet for player, sheet in {s[2]: s for s in sheets}.items() if stored.get(player) != sheet[3:-2]]
+
+
 TOLD_ALWAYS = frozenset({"minutes", "rating", "is_captain", "is_substitute", "goals", "assists", "yellow_cards", "red_cards"})
 """What a player's sheet says also in a league without player statistics: who played, and what the match's events carry."""
 
@@ -236,7 +253,8 @@ def _team_stat_values(
 
 
 def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDetail], *, payload_hash: str,
-                          fetched_at: datetime, run_id: int | None = None) -> DetailReport:
+                          fetched_at: datetime, run_id: int | None = None, playing: Collection[int] = ()) -> DetailReport:
+    """``playing``: the matches (the provider's ids) this payload says are being played. In them, what says the same is not written again."""
     details = list(details)
     fmap = _fixture_map(conn, (d.provider_fixture_id for d in details))
     report = DetailReport()
@@ -375,6 +393,9 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                            *(None if c in unsaid[side] else _clean(ps.values.get(c)) for c in PLAYER_STAT_COLUMNS),
                            payload_hash, fetched_at)
                           for ps in d.players if (side := _side(ps.provider_team_id, home, away)) is not None]
+                delivered["player_statistics"] += len(sheets)
+                if d.provider_fixture_id in playing:
+                    sheets = _changed(cur, fixture_id, sheets)
                 if sheets:
                     cols = ", ".join(PLAYER_STAT_COLUMNS)
                     sets = ", ".join(f"{c} = EXCLUDED.{c}" for c in PLAYER_STAT_COLUMNS)
@@ -387,7 +408,6 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
                         "payload_hash = EXCLUDED.payload_hash, fetched_at = EXCLUDED.fetched_at "
                         "WHERE core.fixture_player_stats.fetched_at <= EXCLUDED.fetched_at", sheets)
                     report.player_rows += max(cur.rowcount, 0)
-                    delivered["player_statistics"] += len(sheets)
                 # on a zero sheet (``zero_sheet_columns``) the 0 of an extra says nothing either
                 extras = [ps if not unsaid.get(_side(ps.provider_team_id, home, away) or "")
                           else replace(ps, extras={k: v or None for k, v in ps.extras.items()}) for ps in d.players]
@@ -398,7 +418,7 @@ def apply_fixture_details(conn: psycopg.Connection, details: Iterable[FixtureDet
             # "players without a mapping" gap closes itself.
             people, coaches = iter_lineup_people(d)
             apply_people(conn, people, coaches, payload_hash=payload_hash, fetched_at=fetched_at,
-                         report=report.identity)
+                         report=report.identity, again=NAMES_AGAIN if d.provider_fixture_id in playing else None)
             if coaches:
                 report.identity.lineups_linked += link_lineup_coaches(conn, fixture_id)
             report.coverage_rows += _write_coverage(

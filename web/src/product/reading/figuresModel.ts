@@ -20,6 +20,9 @@ function num(p: P, key: string): number | null {
 
 export type FormLetter = "W" | "D" | "L";
 
+/** Longer than this without playing is a holiday and not a rest: «45 días de descanso» tells nothing of who arrives fresher (UX-628). */
+export const HOLIDAY = 30;
+
 export interface SideFigures {
   team: string;
   rank: number | null;
@@ -120,7 +123,8 @@ function sideFigures(facts: readonly ReadingFact[], team: string): SideFigures {
   }
   const rest = forTeam(facts, "rest_days", team);
   const days = rest ? num(rest, "days") : null;
-  if (rest && days !== null) out.rest = { days, atMost: rest["at_most"] === true };
+  if (rest && days !== null && days <= HOLIDAY)
+    out.rest = { days, atMost: rest["at_most"] === true };
   return out;
 }
 

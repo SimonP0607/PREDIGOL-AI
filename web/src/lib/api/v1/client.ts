@@ -250,6 +250,7 @@ import type {
   AnnouncementPublished,
 } from "./types_announcements";
 import type {
+  Arrivals,
   AuditActionCount,
   ConsentRecord,
   Customer,
@@ -281,6 +282,7 @@ import type {
   ModelsOverview,
   NotificationsOverview,
   OddsIntelligence,
+  NationRef,
   Overview,
   PerformanceSummary,
   PicksOverview,
@@ -702,7 +704,7 @@ export const v1 = {
   renewInvitation: (token: string) => postJson<Accepted>("/auth/activate/renew", { token }),
   // a person opens their own account (UX-038): public, only while the registration is open
   signupConsents: (lang: "es" | "en") =>
-    getJson<{ purposes: ConsentPurpose[] }>("/auth/signup/consents", { lang }),
+    getJson<{ purposes: ConsentPurpose[]; trial_days: number }>("/auth/signup/consents", { lang }),
   signup: (body: SignupIn) => postJson<Accepted>("/auth/signup", body),
   checkVerification: (token: string) => postJson<VerifyInfo>("/auth/verify/check", { token }),
   verifyEmail: (body: VerifyIn) => postJson<Me>("/auth/verify", body),
@@ -946,6 +948,11 @@ export const v1 = {
   competition: (id: number | string) => getJson<Envelope<CompetitionDetail>>(`/competitions/${id}`),
   teams: (competitionId?: number, q?: string) =>
     getJson<Envelope<TeamSummary[]>>("/teams", { competition_id: competitionId, q, limit: 200 }),
+  /** UX-630: the national side of each country named, in English and in the order asked; one without a side is left out. */
+  nations: (names: readonly string[]) =>
+    getJson<Envelope<NationRef[]>>(
+      `/teams/nations?${names.map((n) => `name=${encodeURIComponent(n)}`).join("&")}`,
+    ),
   team: (id: number | string) => getJson<Envelope<TeamDetail>>(`/teams/${id}`),
   /** C-13 (plan EA): a team's statistics in one competition season, scope and context. 404 while FBI_STATS_V2 is off. */
   teamStats: (
@@ -1585,6 +1592,8 @@ export const v1 = {
   // ── the customer's card (plan UX, B10) ──────────────────────────────────────
   customers: (q: { view?: CustomerView; q?: string; limit?: number; offset?: number } = {}) =>
     getJson<CustomerList>("/admin/customers", q as Params),
+  /** How many people open an account themselves, confirm it and pay (UX-633). */
+  arrivals: () => getJson<Envelope<Arrivals>>("/admin/customers/arrivals"),
   customer: (id: number) => getJson<Customer>(`/admin/customers/${id}`),
   addCustomerNote: (id: number, note: string) =>
     postJson<Envelope<CustomerNote>>(`/admin/customers/${id}/notes`, { note }),

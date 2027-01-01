@@ -167,8 +167,12 @@ OUTLOOK = F("P:phase.tie.outlook", "summary", "tie_outlook", ahead_from=2, level
       "falta, penaltis."],
      ["The match decides the title, which gives a place in the league phase of next season's Europa League; a draw goes to extra time and, if "
       "needed, penalties."]),
-    (cup(102, 2026, "Final"), ["El partido decide el título, que da una plaza en la próxima AFC Champions League Two."],
-     ["The match decides the title, which gives a place in next season's AFC Champions League Two."]),  # nobody says what a draw does
+    (cup(102, 2026, "Final"),  # its official record said it on the day: 90 minutes, extra time and penalties (IA-710)
+     ["El partido decide el título, que da una plaza en la próxima AFC Champions League Two; si termina empatado, habrá prórroga y, si hace falta, "
+      "penaltis."],
+     ["The match decides the title, which gives a place in next season's AFC Champions League Two; a draw goes to extra time and, if needed, "
+      "penalties."]),
+    (cup(714, 2026, "Final"), [], []),  # Egypt's: nobody says what a draw does, nor what the title gives, and nothing is made up
     (cup(12, 2026, "Final", kind="second_leg", facts=(OUTLOOK,)),
      ["La eliminatoria decide el título, que da una plaza en la próxima Champions League de la CAF.",
       "En el global, Antequera queda por delante si gana por dos goles o más; si gana por un gol, el global queda igualado, y con cualquier otro "

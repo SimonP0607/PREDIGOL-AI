@@ -1,6 +1,7 @@
 /** TanStack Query option factories for the live API. */
 import type { StreakKey, StreakWindow } from "./types_streaks";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { todayKey } from "@/lib/time";
 import { filterParams, v1, type AuditFamily, type MatchQuery } from "./client";
 import { LIVE_EVERY } from "./every";
 import type { StatsContext, StatsScope } from "./types_stats";
@@ -250,10 +251,11 @@ export const live = {
     queryFn: v1.oddsStatus,
     staleTime: MINUTE,
   },
+  /** A day's board. Of one that is over, only how its last matches ended can change: it is not asked for again every two minutes (UX-630). */
   daily: (preview: Preview, day?: string) => ({
     queryKey: ["v1", "daily", day ?? "today", preview ?? "qualified"],
     queryFn: () => v1.daily({ day, preview }),
-    refetchInterval: 2 * MINUTE,
+    refetchInterval: (day && day < todayKey("America/Bogota") ? 10 : 2) * MINUTE,
   }),
   /** The first 500 saved picks: what the product needs to show a selection as saved (useSavedPicks). */
   myPicks: {
@@ -490,6 +492,11 @@ export const live = {
   teamSearch: (q: string) => ({
     queryKey: ["v1", "teams", "search", q],
     queryFn: () => v1.teams(undefined, q),
+  }),
+  nations: (names: readonly string[]) => ({
+    queryKey: ["v1", "teams", "nations", ...names],
+    queryFn: () => v1.nations(names),
+    staleTime: 60 * 60_000,
   }),
   team: (id: string) => ({ queryKey: ["v1", "team", id], queryFn: () => v1.team(id) }),
   teamStats: (

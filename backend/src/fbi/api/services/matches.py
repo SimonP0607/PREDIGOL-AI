@@ -423,9 +423,18 @@ def match_view(conn: Conn, fixture_id: int) -> Envelope[MatchView]:
         venue=VenueRef(**venue_row) if venue_row else None,
         markets=section(quotes) if quotes else section(quotes, status=DataStatus.EMPTY, reason=NO_MARKET_DATA,
                                                           code="no_market_data"),
-        price_status=[priced_by(p, quotes) for p in price_status(conn, fixture_id, moment)] if row["kickoff_at"] > moment else [],
+        price_status=[priced_by(p, quotes) for p in to_come(conn, fixture_id, price_status(conn, fixture_id, moment))]
+        if row["kickoff_at"] > moment else [],
     )
     return Envelope[MatchView](status=DataStatus.OK, data=view)
+
+
+def to_come(conn: Conn, fixture_id: int, statuses: list[MarketPriceStatus]) -> list[MarketPriceStatus]:
+    """UX-628: what the page says of a season that has not begun. «No prices of this competition» is what the provider marks until it does; of a
+    league that had them last season they are on their way. Only what the page reads: the rule a pick is looked for with stays the market's."""
+    if not any(s.status == "NOT_COVERED" for s in statuses) or not repo.prices_to_come(conn, fixture_id):
+        return statuses
+    return [s.model_copy(update={"status": "PRICE_PENDING"}) if s.status == "NOT_COVERED" else s for s in statuses]
 
 
 def priced_by(status: MarketPriceStatus, quotes: Sequence[MarketQuote]) -> MarketPriceStatus:

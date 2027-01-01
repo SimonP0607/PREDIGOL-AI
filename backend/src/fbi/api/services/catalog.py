@@ -12,6 +12,7 @@ from fbi.api.cache import STALE_DAY, STALE_LONG, shared
 from fbi.api.contracts.catalog import (
     CompetitionDetail,
     CompetitionSummary,
+    NationRef,
     SeasonSummary,
     TeamDetail,
     TeamRecord,
@@ -82,6 +83,13 @@ def list_teams(
         empty_reason="No team matches these filters." if (q or competition_id) else "No teams have been ingested yet.",
         limit=limit, offset=offset,
     )
+
+
+@shared(3600, stale=STALE_DAY)
+def nations(conn: Conn, names: tuple[str, ...]) -> Envelope[list[NationRef]]:
+    """The national sides «Equipos» opens with, in one answer and in the order they were asked; a country without one is left out (UX-630)."""
+    found = {str(r["name"]).lower(): NationRef(**r) for r in repo.nations(conn, names)}
+    return listing([found[n.strip().lower()] for n in names if n.strip().lower() in found], empty_reason="No such national side.")
 
 
 @shared(120, stale=STALE_DAY)

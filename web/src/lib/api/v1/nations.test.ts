@@ -53,6 +53,28 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
     ]);
   });
 
+  test("who won a tournament of countries and who lost its final, and who leads each of its groups (UX-634)", () => {
+    const cup = nationsInWords({
+      competition: { id: 7, name: "World Cup", country: "World" },
+      champion: { id: 9, name: "Spain", logo_url: "/9.png" },
+      runner_up: { id: 26, name: "Argentina", logo_url: "/26.png" },
+    });
+    expect([cup.champion.name, cup.runner_up.name]).toEqual(["España", "Argentina"]);
+    const group = nationsInWords({
+      leader: { name: "Germany", logo_url: "/25.png" },
+      second: { name: "Ivory Coast", logo_url: "/1501.png" },
+    });
+    expect([group.leader.name, group.second.name]).toEqual(["Alemania", "Costa de Marfil"]);
+    const clubs = nationsInWords({
+      champion: { id: 1, name: "Barcelona W", logo_url: "/1.png" },
+      runner_up: { id: 2, name: "Lyon W", logo_url: "/2.png" },
+    });
+    expect([clubs.champion.name, clubs.runner_up.name]).toEqual([
+      "Barcelona Femenino",
+      "Lyon Femenino",
+    ]);
+  });
+
   test("a club keeps its name, even one that shares it with a country", () => {
     setLocale("es");
     const clubs = [

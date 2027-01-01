@@ -27,7 +27,7 @@
     "welcome": {
       "title": "Bienvenido a PrediGol",
       "body": "¿Te mostramos dónde está cada cosa?",
-      "start": "Empezar (5 pasos)"
+      "start": "Empezar ({n} pasos)"
     },
     "home": {
       "title": "Inicio",
