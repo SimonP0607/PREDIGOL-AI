@@ -649,7 +649,8 @@
       "terms_version": "terms version",
       "reference_seen": "other notices with that reference",
       "payment_id": "payment",
-      "code": "reason"
+      "code": "reason",
+      "tickets_closed": "messages closed"
     },
     "values": {
       "language": "language",

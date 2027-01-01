@@ -33,6 +33,11 @@ describe("audit detail", () => {
       }),
     ).toBe("dice que pagó: 149.000 · valor de la membresía: 150.000");
     expect(detailText({ reference_seen: 2 })).toBe("otros avisos con esa referencia: 2");
+    // an account that is deleted: what went with it, and not what it never had
+    expect(detailText({ picks: 0, parlays: 0, sessions: 1, tickets_closed: 2 })).toBe(
+      "sesiones: 1 · mensajes cerrados: 2",
+    );
+    expect(detailText({ left: 0 })).toBe("quedan: 0");
     expect(detailText({ request_id: 7, code: "amount_mismatch" })).toBe(
       "motivo: el valor no coincide",
     );

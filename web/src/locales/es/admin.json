@@ -649,7 +649,8 @@
       "terms_version": "versión de los términos",
       "reference_seen": "otros avisos con esa referencia",
       "payment_id": "pago",
-      "code": "motivo"
+      "code": "motivo",
+      "tickets_closed": "mensajes cerrados"
     },
     "values": {
       "language": "idioma",

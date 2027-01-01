@@ -55,8 +55,8 @@ const ONLY_INSIDE = new Set([
 
 /** "fields: language" -> "campos: idioma": the detail in a line, under what happened. */
 export function detailText(detail: Record<string, unknown>): string {
-  // a payment's reference that nobody else gave is no news; one given twice is
-  const quiet = (k: string, v: unknown) => ONLY_INSIDE.has(k) || (k === "reference_seen" && !v);
+  // a count of nothing is no news («parlays: 0», «otros avisos con esa referencia: 0»); that no recovery codes are left, it is
+  const quiet = (k: string, v: unknown) => ONLY_INSIDE.has(k) || (v === 0 && k !== "left");
   const said = Object.fromEntries(Object.entries(detail).filter(([k, v]) => !quiet(k, v)));
   return detailRows(said)
     .map(([label, value]) => `${label}: ${value}`)
