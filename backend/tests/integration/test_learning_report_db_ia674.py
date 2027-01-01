@@ -89,6 +89,8 @@ def test_it_is_made_once_and_never_written_over(db: psycopg.Connection[Any], wee
     week.match(END - timedelta(days=1))
     first = make(db)
     assert (first.kept, first.rows) == (True, 1) and first.content["conclusions"], "what the studies of the axis found is told in the first one"
+    told = [c["key"] for c in (*first.content["conclusions"], *first.content["held_back"]) if c["key"].startswith("estudio:")]
+    assert told and len(told) == len(set(told)), "each once, as it stands (IA-703)"
     week.match(END - timedelta(days=2))
     again = make(db, AT + timedelta(days=3))
     assert (again.kept, again.content) == (False, first.content), "any day of the same week it is the report of that Monday"
@@ -162,7 +164,7 @@ def test_the_owner_reads_any_of_them_and_nobody_else_does(db: psycopg.Connection
     newest = LearningReport.model_validate(ask(db).json()["data"])
     assert newest.week == MONDAY + timedelta(days=7) and newest.weeks == [MONDAY + timedelta(days=7), MONDAY]
     first = LearningReport.model_validate(ask(db, f"?week={MONDAY}").json()["data"])
-    assert first.week == MONDAY and first.conclusions.items[0].rung == "su_si" and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
+    assert first.week == MONDAY and first.conclusions.items[0].rung == "adelante" and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
     listed, = first.unexpected.items
     assert (listed.match.fixture_id, listed.pct, listed.match.kickoff_at) == (fid, round(100 * ACCOUNT["surprise"]["least"]["p"]), END - timedelta(days=1)) and listed.what.es and listed.match.home.name
     assert newest.unexpected.items == [], "that match is not of the week after"
