@@ -45,6 +45,7 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
       "/competitions/$1/reference",
       "/competitions/$1/format",
       "/competitions/$1/round-recap",
+      "/competitions/$1/champion",
     ],
   ],
   [/^\/(?:teams|nations)\/(\d+)\/?(?:\?|$)/, ["/teams/$1", "/teams/$1/profile"]],

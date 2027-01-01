@@ -97,6 +97,25 @@
       "see": "See the matches"
     }
   },
+  "champion": {
+    "ofTournament": "Champion · {tournament} {season}",
+    "ofSeason": "Champion · {season} season",
+    "ninety": "score after 90 minutes",
+    "won": {
+      "one": {
+        "goals": "Beat {second} {score} in the final.",
+        "extraTime": "Beat {second} {score} in the final after extra time.",
+        "penalties": "Beat {second} in the final on penalties, {pens}, after a {score} draw."
+      },
+      "both": {
+        "goals": "Beat {second} {score} on aggregate in the final.",
+        "extraTime": "Beat {second} {score} on aggregate in the final after extra time.",
+        "penalties": "Beat {second} in the final on penalties, {pens}, after a {score} draw on aggregate.",
+        "awayGoals": "Beat {second} in the final on away goals, after a {score} draw on aggregate."
+      },
+      "plain": "Beat {second} in the final."
+    }
+  },
   "table": {
     "title": "Table",
     "none": "This competition has no table: cups and friendlies usually do not.",
