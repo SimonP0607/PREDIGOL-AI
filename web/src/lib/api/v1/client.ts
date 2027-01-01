@@ -276,6 +276,7 @@ import type {
   ModelsOverview,
   NotificationsOverview,
   OddsIntelligence,
+  NationRef,
   Overview,
   PerformanceSummary,
   PicksOverview,
@@ -937,6 +938,11 @@ export const v1 = {
   competition: (id: number | string) => getJson<Envelope<CompetitionDetail>>(`/competitions/${id}`),
   teams: (competitionId?: number, q?: string) =>
     getJson<Envelope<TeamSummary[]>>("/teams", { competition_id: competitionId, q, limit: 200 }),
+  /** UX-630: the national side of each country named, in English and in the order asked; one without a side is left out. */
+  nations: (names: readonly string[]) =>
+    getJson<Envelope<NationRef[]>>(
+      `/teams/nations?${names.map((n) => `name=${encodeURIComponent(n)}`).join("&")}`,
+    ),
   team: (id: number | string) => getJson<Envelope<TeamDetail>>(`/teams/${id}`),
   /** C-13 (plan EA): a team's statistics in one competition season, scope and context. 404 while FBI_STATS_V2 is off. */
   teamStats: (
