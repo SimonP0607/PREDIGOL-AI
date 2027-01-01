@@ -51,6 +51,21 @@ El 31 de diciembre leí las 140 cuentas de corrido, como las va a leer usted, an
 
 Las cuentas de las primeras horas se vuelven a hacer con la versión corregida.
 
+## Lo que se contradecía (1 de enero, IA-716)
+
+Leí enteras las 45 cuentas de la tarde del 1 de enero antes de preparar su muestra. Ningún número estaba mal, pero seis frases negaban otra de la misma cuenta:
+
+| Qué decía | Qué había | Ahora |
+|---|---|---|
+| Accrington 1-0 Shrewsbury, Grimsby 3-2 Tranmere y Walsall 3-2 Cheltenham: el que ganó «nunca estuvo por delante» | El gol llegó en el añadido, y el marcador se cuenta hasta el minuto 90 | «Solo estuvo por delante en el tiempo añadido» |
+| Middlesbrough 7-1 Preston: «que gane Middlesbrough · no dio pick», y debajo el pick, ganado | El pick era del día anterior y seguía en pie; la cuenta miraba solo la última lectura | La idea que dio un pick lo dice, sea cual sea la lectura en que salió |
+| Millwall 2-0 Wolves: «gana Millwall a 3,60», entre los picks | Era una idea «en estudio» por su cuota: nunca se dio | Entre los picks van solo los que se dieron |
+| AFC Wimbledon 0-3 Peterborough: «dos datos apuntaban a que no marcaran los dos», y citaba dos que decían lo contrario | Se contaban por los goles que hubo, no por lo que pasó: en un 0-3 hubo goles y uno no marcó | Cada dato se cuenta por lo que señalaba |
+| Al Ahly, 2-0 en la prórroga: «No hubo goles» | No los hubo en los 90 minutos | «No hubo goles en los 90 minutos» |
+| Al Ahly: «de ninguno de los dos se conocía una baja», con cinco en duda en la lista de abajo | Una duda no es una baja | «… una baja segura, había cinco en duda y la alineación oficial no llegó» |
+
+Las cuentas ya hechas se leen así también: lo guardado no se toca, y las frases se escriben al leerlo. El informe de los lunes cuenta las señales de la misma manera.
+
 ## El mismo número en los dos sitios
 
 Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.
