@@ -2,8 +2,8 @@
  * /register (UX-038, tramo 1 of the user's flow): a person opens their own account. Name, e-mail, mobile, a unique
  * nickname, a password and the four required consents - each box with the exact sentence the server stores and the
  * version it was shown - and one answer whatever the address: «revisa tu correo». The account is pending until the
- * e-mail's link is opened; creating it gives no access to anything. The page exists only while the API says the
- * registration is open (FBI_SIGNUP and its locks): otherwise it says so.
+ * e-mail's link is opened; its free days start then (UX-631). The page exists only while the API says the registration
+ * is open (FBI_SIGNUP and its locks): otherwise it says so.
  */
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { passwordReady } from "@/lib/auth/passwordRule";
 import { t, useI18n } from "@/lib/i18n";
 import { detectTimeZone } from "@/lib/time";
 import { ConsentBox } from "@/product/legal/ConsentBox";
-import { SkeletonCards } from "@/product/shared/States";
+import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { LoginContact } from "@/product/support/LoginContact";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,20 @@ import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
 
 type Sent = "idle" | "sent";
+
+/** Why the button waits: the fields left, by their name when they are one or two, and the boxes left to tick (UX-631). */
+export function whatIsMissing(blank: readonly string[], boxes: number): string {
+  return [
+    blank.length === 0
+      ? null
+      : blank.length <= 2
+        ? t("auth.signup.missingNamed", { fields: blank.join(", ") })
+        : t("auth.signup.missingFields", { count: blank.length }),
+    boxes > 0 ? t("auth.signup.missingBoxes", { count: boxes }) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 export function RegisterPage() {
   const { locale } = useI18n();
@@ -52,16 +66,22 @@ export function RegisterPage() {
 
   const missing = purposes.filter((p) => !ticked.has(p.kind)).length;
   const everyBox = purposes.length > 0 && missing === 0;
+  // the free days of a new account; until they are known, their sentence keeps its room and is not read
+  const days = boxes.data?.trial_days;
   // only what the field itself says (the browser's own rule for an address): a tick, never a promise that it exists
   const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
-  const ready =
-    firstName.trim() !== "" &&
-    lastName.trim() !== "" &&
-    email.trim() !== "" &&
-    phone.trim() !== "" &&
-    nickname.trim() !== "" &&
-    passwordReady(password, repeat, { email: email.trim(), name: nickname.trim() }) &&
-    everyBox;
+  // what the button waits for, by the name each field has on the page
+  const blank = [
+    firstName.trim() ? null : t("auth.signup.firstName"),
+    lastName.trim() ? null : t("auth.signup.lastName"),
+    email.trim() ? null : t("auth.signup.email"),
+    phone.trim() ? null : t("auth.signup.phone"),
+    nickname.trim() ? null : t("auth.signup.nickname"),
+    passwordReady(password, repeat, { email: email.trim(), name: nickname.trim() })
+      ? null
+      : t("auth.signup.groupAccess"),
+  ].filter((x) => x !== null);
+  const ready = blank.length === 0 && everyBox;
 
   function toggle(kind: ConsentKind, on: boolean) {
     setTicked((prev) => {
@@ -133,7 +153,11 @@ export function RegisterPage() {
         <Notice tone="ok" testId="signup-sent">
           {t("auth.signup.sent")}
         </Notice>
-        <p className="text-sm text-muted-foreground">{t("auth.signup.sentNext")}</p>
+        {days ? (
+          <p className="text-sm text-muted-foreground">
+            {t("auth.signup.sentNext", { count: days })}
+          </p>
+        ) : null}
         {resent === "sent" ? (
           <Notice tone="ok" testId="signup-resent">
             {t("auth.resendConfirmationSent")}
@@ -163,12 +187,21 @@ export function RegisterPage() {
   return (
     <AccountShell
       title={t("auth.signup.title")}
-      subtitle={t("auth.signup.subtitle")}
+      subtitle={
+        <span className={days ? undefined : "invisible"}>
+          {t("auth.signup.subtitle", { count: days ?? 0 })}
+        </span>
+      }
       testId="register-page"
       sections
     >
       {boxes.isPending ? (
         <SkeletonCards count={1} />
+      ) : boxes.isError ? (
+        // without its boxes the form could never be sent
+        <Card>
+          <ErrorState error={boxes.error} onRetry={() => void boxes.refetch()} />
+        </Card>
       ) : (
         <form
           onSubmit={(e) => void submit(e)}
@@ -330,14 +363,14 @@ export function RegisterPage() {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
             {busy ? t("auth.signup.submitting") : t("auth.signup.submit")}
           </button>
-          {purposes.length > 0 && missing > 0 ? (
+          {ready ? null : (
             <p
               className="text-center text-[0.8125rem] text-muted-foreground"
               data-testid="signup-missing"
             >
-              {t("auth.signup.missingBoxes", { count: missing })}
+              {whatIsMissing(blank, missing)}
             </p>
-          ) : null}
+          )}
         </form>
       )}
       <SideLink href="/login">{t("auth.signup.haveAccount")}</SideLink>
