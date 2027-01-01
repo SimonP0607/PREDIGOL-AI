@@ -60,6 +60,12 @@ test("a person opens their own account: what is left is said, the e-mail confirm
 
   await page.getByTestId("signup-first-name").fill("Camila");
   await page.getByTestId("signup-last-name").fill("Rojas");
+  // one letter away from a mailbox everybody has: it is asked, and corrected with a tap
+  await page.getByTestId("signup-email").fill("camila@gmial.com");
+  await page.getByTestId("signup-last-name").focus();
+  await page.getByTestId("signup-email-meant").click();
+  await expect(page.getByTestId("signup-email")).toHaveValue("camila@gmail.com");
+  await expect(page.getByTestId("signup-email-meant")).toHaveCount(0);
   await page.getByTestId("signup-email").fill(email);
   await page.getByTestId("signup-nickname").fill(`Cami ${String(Date.now()).slice(-6)}`);
   for (const field of await page.locator('input[type="password"]').all()) await field.fill(CHOSEN);
@@ -76,7 +82,7 @@ test("a person opens their own account: what is left is said, the e-mail confirm
   for (const id of ["signup-first-name", "signup-email", "signup-phone"])
     await expect(page.getByTestId(id)).toHaveCSS("font-size", "16px");
   await submit.click();
-  await expect(page.getByTestId("signup-sent")).toBeVisible();
+  await expect(page.getByTestId("signup-sent")).toContainText(email);
   await expect(page.getByText(words(t.auth.signup.sentNext_other, form.trial_days))).toBeVisible();
 
   const link = /\/verify-email#t=[A-Za-z0-9_-]{43}/.exec(await mail(email, "email_verification"));

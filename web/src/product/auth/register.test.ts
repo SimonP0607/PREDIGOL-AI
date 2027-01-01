@@ -2,6 +2,7 @@
 // UX-631: the registration says how many free days there are, and why its button waits. The page itself runs in e2e/signup.spec.ts.
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale, t } from "@/lib/i18n";
+import { meantAddress } from "./emailTypo";
 import { whatIsMissing } from "./RegisterPage";
 
 afterEach(() => setLocale("es"));
@@ -27,5 +28,39 @@ describe("opening an account", () => {
     expect(t("auth.signup.sentNext", { count: 15 })).toBe(
       "Al confirmarlo empiezan tus 15 días gratis, con todo abierto.",
     );
+  });
+
+  test("an address one letter away from the mailbox it surely is, is asked about", () => {
+    for (const [typed, meant] of [
+      ["ana@gmial.com", "ana@gmail.com"],
+      ["ana@gamil.com", "ana@gmail.com"],
+      ["ana@gmail.co", "ana@gmail.com"],
+      ["ana@gmail.con", "ana@gmail.com"],
+      ["Ana.Rojas@Gmai.com ", "Ana.Rojas@gmail.com"],
+      ["ana@hotmial.com", "ana@hotmail.com"],
+      ["ana@hotmail.comm", "ana@hotmail.com"],
+      ["ana@outlok.com", "ana@outlook.com"],
+      ["ana@yaho.com", "ana@yahoo.com"],
+      ["ana@iclud.com", "ana@icloud.com"],
+    ] as const)
+      expect([typed, meantAddress(typed)]).toEqual([typed, meant]);
+  });
+
+  test("and never one that is right, that is not finished or that we cannot tell", () => {
+    for (const email of [
+      "",
+      "ana",
+      "ana@gmail",
+      "ana@gmail.com",
+      "ana@mail.com",
+      "ana@ymail.com",
+      "ana@yahoo.com.co",
+      "ana@hotmail.es",
+      "ana@outlook.es",
+      "ana@predigol.local",
+      "ana@unal.edu.co",
+      "ana@proton.me",
+    ])
+      expect([email, meantAddress(email)]).toEqual([email, null]);
   });
 });

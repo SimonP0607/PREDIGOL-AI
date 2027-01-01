@@ -20,6 +20,7 @@ import { LoginContact } from "@/product/support/LoginContact";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountShell, FormSection, Notice, SideLink, accountInput } from "./AccountShell";
+import { meantAddress } from "./emailTypo";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
 
@@ -53,6 +54,8 @@ export function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  // «gmail.co» is on its way to «gmail.com»: nothing is asked while it is being written
+  const [writing, setWriting] = useState(false);
   const [phone, setPhone] = useState("");
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
@@ -61,6 +64,8 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [state, setState] = useState<Sent>("idle");
+  /** The nickname of what was sent: whoever comes back to correct the address finds it taken, by themselves. */
+  const [kept, setKept] = useState<string | null>(null);
   const [resent, setResent] = useState<"idle" | "busy" | "sent" | "failed">("idle");
   const zone = useMemo(detectTimeZone, []);
 
@@ -69,7 +74,8 @@ export function RegisterPage() {
   // the free days of a new account; until they are known, their sentence keeps its room and is not read
   const days = boxes.data?.trial_days;
   // only what the field itself says (the browser's own rule for an address): a tick, never a promise that it exists
-  const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const meant = meantAddress(email);
+  const emailLooksRight = !meant && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   // what the button waits for, by the name each field has on the page
   const blank = [
     firstName.trim() ? null : t("auth.signup.firstName"),
@@ -111,12 +117,19 @@ export function RegisterPage() {
       });
       setPassword("");
       setRepeat("");
+      setKept(nickname.trim());
       setState("sent");
     } catch (err) {
       if (err instanceof LiveApiError && err.code === "legal_text_changed") {
         setTicked(new Set());
         setFailure(t("auth.signup.textChanged"));
         await boxes.refetch();
+      } else if (
+        err instanceof LiveApiError &&
+        err.code === "display_name_taken" &&
+        nickname.trim() === kept
+      ) {
+        setFailure(t("auth.signup.nicknameKept"));
       } else {
         setFailure(stepError(err));
       }
@@ -151,7 +164,7 @@ export function RegisterPage() {
     return (
       <AccountShell title={t("auth.signup.sentTitle")} testId="register-page">
         <Notice tone="ok" testId="signup-sent">
-          {t("auth.signup.sent")}
+          {t("auth.signup.sent", { email: email.trim() })}
         </Notice>
         {days ? (
           <p className="text-sm text-muted-foreground">
@@ -179,6 +192,17 @@ export function RegisterPage() {
           </button>
         )}
         {resent === "failed" ? <Notice tone="error">{t("errors.generic")}</Notice> : null}
+        <button
+          type="button"
+          onClick={() => {
+            setState("idle");
+            setResent("idle");
+          }}
+          className="tap-y relative block w-full text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
+          data-testid="signup-wrong-email"
+        >
+          {t("auth.signup.wrongEmail")}
+        </button>
         <SideLink href="/login">{t("auth.account.toLoginNow")}</SideLink>
       </AccountShell>
     );
@@ -257,6 +281,8 @@ export function RegisterPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  onFocus={() => setWriting(true)}
+                  onBlur={() => setWriting(false)}
                   className={cn(accountInput, emailLooksRight && "pr-10")}
                   data-testid="signup-email"
                 />
@@ -269,6 +295,16 @@ export function RegisterPage() {
                 ) : null}
               </span>
             </label>
+            {meant && !writing ? (
+              <button
+                type="button"
+                onClick={() => setEmail(meant)}
+                className="tap-y relative -mt-2 block max-w-full break-words text-left text-[0.8125rem] font-medium text-primary underline-offset-2 hover:underline"
+                data-testid="signup-email-meant"
+              >
+                {t("auth.signup.meant", { email: meant })}
+              </button>
+            ) : null}
             <label className="block">
               <span className="text-xs font-medium text-muted-foreground">
                 {t("auth.signup.phone")}
