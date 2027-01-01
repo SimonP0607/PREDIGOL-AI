@@ -224,7 +224,7 @@ def test_born_off_the_routes_do_not_exist_and_the_options_say_so(
     monkeypatch.delenv(signup.SWITCH)
     assert not signup.enabled() and not signup.is_open()
     c = anon()
-    assert c.get("/api/v1/auth/options").json() == {"self_service": True, "signup": False}
+    assert c.get("/api/v1/auth/options").json() == {"self_service": True, "signup": False, "trial_days": None}
     closed_routes(c)
     assert c.get("/api/v1/auth/signup/consents").status_code == 404
     assert rows(fresh, "SELECT 1 FROM auth.users WHERE email = %s", (f"maria@{DOMAIN}",)) == []
@@ -293,7 +293,7 @@ def test_with_nothing_in_place_every_lock_is_named_in_order(fresh: str, monkeypa
 
 
 def test_open_the_options_offer_the_registration(fresh: str) -> None:
-    assert anon().get("/api/v1/auth/options").json() == {"self_service": True, "signup": True}
+    assert anon().get("/api/v1/auth/options").json() == {"self_service": True, "signup": True, "trial_days": 15}
 
 
 def test_the_form_gets_the_required_boxes_with_their_exact_sentences_and_versions(fresh: str) -> None:
