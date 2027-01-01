@@ -15,6 +15,7 @@ import { boardParams } from "@/product/odds/data/apiData";
 import { clubProfileApi } from "@/product/teams/clubProfile";
 import { playerNextApi } from "@/product/teams/playerNext";
 import { ALL_LIMIT } from "@/product/teams/playerSheet";
+import { NATION_SHORTCUTS } from "@/product/teams/TeamsPage";
 import { dayBounds, setTimeZone, todayKey } from "@/lib/time";
 import { forgetEarly, opensFor, READER_KEY, rememberReader, takeEarly } from "./early";
 import {
@@ -390,6 +391,7 @@ describe("the app takes them", () => {
       ask(competitionApi.format("7")),
       ask(competitionApi.recap("7")),
       v1.competitions,
+      () => v1.nations(NATION_SHORTCUTS),
       () => v1.team("7"),
       ask(clubProfileApi.profile("7")),
       () => v1.player("7"),
@@ -424,6 +426,7 @@ describe("the app takes them", () => {
         "/news",
         "/competitions",
         "/competitions/7",
+        "/teams",
         "/teams/7",
         "/players/7",
         "/odds",
