@@ -25,6 +25,9 @@ Los lectores lo ven al momento: nada se reinicia y nadie tiene que desplegar. Te
 
 `FBI_PAYMENT_HOLDER`, `FBI_PAYMENT_BREB_KEY` y `FBI_PAYMENT_QR_FILE`, las tres líneas de antes en `app.env`, solo cuentan mientras ese fichero no exista.
 
+La ventana es `backend/scripts/windows/datos_de_cobro.ps1`. En un PC nuevo que ya entre al servidor, `powershell -ExecutionPolicy Bypass -File datos_de_cobro.ps1 -Instalar` la deja en el escritorio, y `-Probar` habla con el
+servidor sin publicar nada.
+
 En el servidor lo hace `predigolctl payment`: mira que los datos tengan sentido, los pone, le pregunta a la API qué enseña y, si no es eso, vuelve a lo de antes. Lo que se publicó cada día queda en
 `/srv/predigol/state/payment/`.
 

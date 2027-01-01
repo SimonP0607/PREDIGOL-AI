@@ -151,3 +151,15 @@ def test_the_order_is_the_owners_and_not_the_sessions() -> None:
 def test_shellcheck_has_nothing_to_say() -> None:
     done = subprocess.run(["shellcheck", "-S", "warning", "-x", "-P", str(KIT), str(BIN / "payment.sh")], capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == 0, done.stdout
+
+
+def test_the_window_of_the_owners_computer_asks_for_this_and_shows_no_key_to_anybody() -> None:
+    """«Mis datos de cobro» (scripts/windows/datos_de_cobro.ps1). PowerShell 5.1 reads a file without this mark as if it had no accents; what he types travels on the standard
+    input and never on a command line, which any program of that computer could read."""
+    raw = (KIT.parents[1] / "scripts" / "windows" / "datos_de_cobro.ps1").read_bytes()
+    text = raw.decode("utf-8-sig")
+    assert raw.startswith(b"\xef\xbb\xbf") and "$orden = 'predigolctl payment '" in text
+    [arguments] = [line for line in text.splitlines() if "$i.Arguments" in line]
+    assert "$orden + $que" in arguments and "Titular" not in arguments and "Llave" not in arguments
+    assert "Pedir 'show' ''" in text and "Pedir 'set' (" in text
+    assert not [word for word in ("Set-Content", "Out-File", "Add-Content", "Start-Transcript") if word in text], "nothing he types stays on the disk"
