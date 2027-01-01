@@ -8,6 +8,9 @@ approves or refuses. Only his approval creates the payment and the membership pe
   Bre-B key or the Nequi QR), a price in pesos is set, and the terms of purchase are no longer a draft (the reader
   accepts them on the request, with their version and sha256, and a draft is never accepted as final). ``locks()`` names
   what is missing, and the web shows no payment data and takes no request meanwhile.
+* **Where the money goes is not changed from a page** (SEG-051). The owner writes his details on his own computer and they
+  end in a file of the server that only its root writes and this process only reads: whoever got into the console, or into
+  the API, could not send what the readers pay to another account.
 * **One open request per reader** (the database's unique index) and a reference already approved cannot be used again.
   The reference is never kept whole: its last four characters and an HMAC (``crypto.payment_reference_mac``).
 * **«Pago en verificación»** is not a membership state: it is an open request (``status = 'submitted'``) read beside the
@@ -25,6 +28,7 @@ Nothing here reads or writes what PrediGol Intelligence computes, and nothing is
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -56,6 +60,11 @@ DAILY_REQUESTS_MAX = 5
 """Requests one reader may open in 24 hours (cancelled ones count): a loop of send-and-cancel stops here."""
 QR_MAX_BYTES = 2_000_000
 QR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+DETAILS_DIR_ENV = "FBI_PAYMENT_DIR"
+DETAILS_DIR = "/app/data/payment"
+"""The folder of the owner's details inside the API's container: mounted read only (deploy/vps/docker-compose.yml)."""
+DETAILS = "pago.json"
+DETAILS_MAX_BYTES = 10_000
 REFERENCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{2,39}$")
 NOTE_MAX = 300
 NAME_MAX = 80
@@ -77,27 +86,51 @@ class PayInfo:
         return self.qr_file is not None
 
 
-def _clean_line(raw: str, limit: int) -> str | None:
-    text = " ".join(raw.split())
+def _clean_line(raw: Any, limit: int) -> str | None:
+    text = " ".join(raw.split()) if isinstance(raw, str) else ""
     return text if 1 <= len(text) <= limit and text.isprintable() else None
 
 
+def _picture(path: Path) -> Path | None:
+    try:
+        good = path.suffix.lower() in QR_TYPES and path.is_file() and 0 < path.stat().st_size <= QR_MAX_BYTES
+    except OSError:
+        return None
+    return path if good else None
+
+
+def _written(folder: Path) -> dict[str, Any] | None:
+    """What the owner wrote, or None while there is no file. One that cannot be understood says nothing, and never what was there before it: with no
+    details the payments are closed, and with the wrong ones somebody's money goes to somebody else."""
+    try:
+        with (folder / DETAILS).open("rb") as fh:
+            raw = fh.read(DETAILS_MAX_BYTES + 1)
+        said = json.loads(raw) if len(raw) <= DETAILS_MAX_BYTES else None
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        said = None
+    if not isinstance(said, dict):
+        log.error("payment.details_unreadable")
+        return {}
+    return said
+
+
 def info() -> PayInfo | None:
-    """What the owner published to be paid: the holder's name (FBI_PAYMENT_HOLDER) and at least one of the Bre-B key
-    (FBI_PAYMENT_BREB_KEY) or the Nequi QR (FBI_PAYMENT_QR_FILE, an image of at most 2 MB inside the API's container).
-    None until he gives them: nothing is invented."""
-    holder = _clean_line(os.environ.get("FBI_PAYMENT_HOLDER", ""), 80)
-    key = _clean_line(os.environ.get("FBI_PAYMENT_BREB_KEY", ""), 60)
+    """What the owner published to be paid: the holder's name and at least one of the Bre-B key or the Nequi QR, an image of
+    at most 2 MB. They come from the file he writes (SEG-051: ``{"holder", "breb_key", "qr"}``, the last one the name of a
+    picture that is beside it) and, while there is none, from FBI_PAYMENT_HOLDER, FBI_PAYMENT_BREB_KEY and
+    FBI_PAYMENT_QR_FILE. None until he gives them: nothing is invented."""
+    folder = Path(os.environ.get(DETAILS_DIR_ENV, "").strip() or DETAILS_DIR)
+    said = _written(folder)
     qr: Path | None = None
-    raw = os.environ.get("FBI_PAYMENT_QR_FILE", "").strip()
-    if raw:
-        path = Path(raw)
-        try:
-            if (path.suffix.lower() in QR_TYPES and path.is_file()
-                    and 0 < path.stat().st_size <= QR_MAX_BYTES):
-                qr = path
-        except OSError:
-            qr = None
+    if said is None:
+        said = {"holder": os.environ.get("FBI_PAYMENT_HOLDER"), "breb_key": os.environ.get("FBI_PAYMENT_BREB_KEY")}
+        raw = os.environ.get("FBI_PAYMENT_QR_FILE", "").strip()
+        qr = _picture(Path(raw)) if raw else None
+    elif isinstance(name := said.get("qr"), str) and name == Path(name).name:
+        qr = _picture(folder / name)
+    holder, key = _clean_line(said.get("holder"), 80), _clean_line(said.get("breb_key"), 60)
     if holder is None or (key is None and qr is None):
         return None
     return PayInfo(holder, key, qr)
