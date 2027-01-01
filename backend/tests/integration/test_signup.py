@@ -7,8 +7,9 @@ with the e-mail provider simulated.
   the account, and a confirmation link that exists only in the e-mail.
 * The same answer whatever the address (new, awaiting its link, already registered); the nickname first, and unique.
 * What the form is checked for: names, address, mobile (E.164), nickname, password, consents, language.
-* Limits: five attempts an hour per client, a daily cap of new accounts.
-* Confirming: the right password makes the account active and signed in, a wrong one does not; the link works once.
+* Limits: a daily cap of new accounts, and what one connection may send and open (the rest of it, in test_signup_door_seg050.py).
+* Confirming: the right password makes the account active and signed in and starts its free trial (UX-631), a wrong one does not; the link
+  works once.
 * A new link: for an address awaiting one, within its hourly cap.
 * Unconfirmed accounts: counted (dry) or closed (on) after seven days.
 """
@@ -430,15 +431,10 @@ def attempt(c: TestClient, **changes: Any) -> Any:
     return c.post("/api/v1/auth/signup", json=form(**changes))
 
 
-def test_a_client_may_try_five_times_an_hour_and_the_account_cap_pauses_the_door(
-        fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_account_cap_pauses_the_door(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
     c = anon()
     for n in range(5):
         assert attempt(c, email=f"n{n}@{DOMAIN}", nickname=f"Nick{n}x").status_code == 202
-    sixth = attempt(c, email=f"n6@{DOMAIN}", nickname="Nick6x")
-    assert sixth.status_code == 429 and error(sixth) == "too_many_attempts"
-    assert int(sixth.headers["retry-after"]) > 0
-    signup.reset_all()
     monkeypatch.setenv(signup.DAILY_CAP_ENV, "5")
     paused = attempt(c, email=f"n7@{DOMAIN}", nickname="Nick7x")
     assert paused.status_code == 503 and error(paused) == "signup_paused"
@@ -460,7 +456,7 @@ def test_the_link_shows_the_address_and_the_nickname(fresh: str) -> None:
     assert r.json() == {"email": f"maria@{DOMAIN}", "display_name": "Maria10", "language": "es"}
 
 
-def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_access(fresh: str) -> None:
+def test_confirming_with_the_chosen_password_activates_signs_in_and_starts_the_free_trial(fresh: str) -> None:
     link = registered(fresh)
     c = anon()
     r = c.post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN})
@@ -470,7 +466,6 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_acc
     assert c.get("/api/v1/auth/me").status_code == 200, "signed in by the cookie"
     u = user(fresh)
     assert u["status"] == "active" and u["email_verified_at"] is not None
-    assert no_membership(fresh, u["id"]), "confirming the address gives no membership and no trial"
     trail = [e["action"] for e in rows(fresh, "SELECT action FROM auth.audit_events WHERE target_user_id = %s "
                                               "ORDER BY id", (u["id"],))]
     assert trail[-2:] == ["user.email_verified", "login.succeeded"]
@@ -479,14 +474,53 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_gives_no_acc
     assert again.status_code == 410 and error(again) == "link_invalid"
     assert anon().post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}
                        ).status_code == 200
+    # UX-631: one trial, of the days of every new account. With the 90 e-mails a day of the free plan, one each: the page welcomes
+    periods = rows(fresh, "SELECT kind, ends_at - starts_at AS lasts FROM customer.membership_periods WHERE user_id = %s", (u["id"],))
+    assert [(p["kind"], p["lasts"].days) for p in periods] == [("trial", membership.trial_days())]
+    sent = rows(fresh, "SELECT template FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (u["id"],))
+    assert [m["template"] for m in sent] == ["email_verification"]
 
 
-def test_a_confirmed_registration_is_limited_until_it_has_a_period(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """No trial for the self-service door: the account signs in, reads its own records and is told the product
-    waits for the owner. With the membership not enforced nothing changes for anybody."""
+def test_with_a_plan_of_e_mails_that_holds_it_the_welcome_says_when_the_trial_ends(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "1500")
+    link = registered(fresh)
+    assert anon().post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
+    sent = rows(fresh, "SELECT template, params FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (user(fresh)["id"],))
+    assert [m["template"] for m in sent] == ["email_verification", "welcome"] and set(sent[1]["params"]) == {"ends"}
+
+
+def test_the_door_counts_the_e_mails_that_are_left_today(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-631: past the day's e-mails a person would wait for a link that leaves tomorrow. Everybody else's count too, and a fifth is kept for them."""
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "10")
+    with psycopg.connect(fresh) as conn:
+        assert signup.places(conn, datetime.now(UTC)) == 8
+        first = registered(fresh, email=f"uno@{DOMAIN}", nickname="Uno11")
+        assert first and signup.places(conn, datetime.now(UTC)) == 7
+        conn.execute("""
+            INSERT INTO customer.messages_outbox (user_id, category, template, locale, params, dedup_key, status, sent_at, provider_id)
+            SELECT %s, 'membership', 'membership_expiring', 'es', '{}', 'another:' || n, 'sent', now(), 'x' || n FROM generate_series(1, 7) n
+        """, (user(fresh, f"uno@{DOMAIN}")["id"],))
+        conn.commit()
+        assert signup.places(conn, datetime.now(UTC)) == 0
+    signup.reset_all()
+    full = attempt(anon(), email=f"dos@{DOMAIN}", nickname="Dos222")
+    assert full.status_code == 503 and error(full) == "signup_paused"
+
+
+def test_a_confirmed_registration_reads_everything_while_its_trial_lasts(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-631: «Empiezas con una prueba gratuita, con acceso completo y sin tarjeta» (the terms, section 5). An account that registered before
+    that has no period: it signs in, reads its own records and is told the product waits for the owner, as until then."""
     link = registered(fresh)
     c = anon()
     assert c.post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
+    m = c.get("/api/v1/auth/me").json()["membership"]
+    assert (m["state"], m["limited"], m["days_left"]) == ("trial", False, membership.trial_days())
+    assert c.get("/api/v1/home").status_code == 200
+    user_id = user(fresh)["id"]
+    with psycopg.connect(fresh) as conn:
+        conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
+        forget_memberships(conn)
+    membership.forget()
     m = c.get("/api/v1/auth/me").json()["membership"]
     assert (m["state"], m["limited"], m["ends_at"]) == ("none", True, None)
     refused = c.get("/api/v1/home")
@@ -494,10 +528,16 @@ def test_a_confirmed_registration_is_limited_until_it_has_a_period(fresh: str, m
     for path in ("/api/v1/me/picks", "/api/v1/me/history", "/api/v1/me/membership", "/api/v1/me/consents",
                  "/api/v1/me/preferences", "/api/v1/auth/me"):
         assert c.get(path).status_code == 200, path
-    assert no_membership(fresh, user(fresh)["id"]), "being limited writes nothing"
+    assert no_membership(fresh, user_id), "being limited writes nothing"
     monkeypatch.delenv(membership.SWITCH)
     membership.forget()
     assert c.get("/api/v1/home").status_code == 200, "the switch off limits nobody"
+
+
+def test_the_form_says_how_many_free_days_there_are(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert anon().get("/api/v1/auth/signup/consents").json()["trial_days"] == membership.TRIAL_DAYS_DEFAULT
+    monkeypatch.setenv("FBI_TRIAL_DAYS", "10")
+    assert anon().get("/api/v1/auth/signup/consents").json()["trial_days"] == 10
 
 
 def test_the_data_export_of_a_registered_reader_holds_what_they_gave_and_agreed_to(fresh: str) -> None:
@@ -670,7 +710,7 @@ def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monk
     owner = anon()
     assert owner.post("/api/v1/auth/login", json={"email": OWNER, "password": PASSWORD}).status_code == 200
     nobody = {"opened": 0, "confirmed": 0, "paid": 0}
-    assert told() == {"open": True, "missing": [], "fits": signup.daily_cap(), "turned_away": 0, "day": nobody, "week": nobody}
+    assert told() == {"open": True, "missing": [], "fits": 72, "left": 72, "turned_away": 0, "day": nobody, "week": nobody}
 
     assert anon().post("/api/v1/auth/verify", json={"token": registered(fresh), "password": CHOSEN}).status_code == 200
     registered(fresh, email=f"nueva@{DOMAIN}", nickname="Nueva1")
@@ -679,7 +719,7 @@ def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monk
     monkeypatch.setenv(signup.DAILY_CAP_ENV, "2")
     assert error(register(anon(), email=f"tarde@{DOMAIN}", nickname="Tarde1")) == "signup_paused"
     came = {"opened": 2, "confirmed": 1, "paid": 1}
-    assert told() == {"open": True, "missing": [], "fits": 2, "turned_away": 1, "day": came, "week": came}
+    assert told() == {"open": True, "missing": [], "fits": 2, "left": 0, "turned_away": 1, "day": came, "week": came}
     with psycopg.connect(fresh) as conn:
         later = [arrivals.read(conn, at=datetime.now(UTC) + timedelta(days=days)) for days in (3, 8)]
     assert [(a.turned_away, a.day.model_dump(), a.week.model_dump()) for a in later] == [(0, nobody, came), (0, nobody, nobody)]

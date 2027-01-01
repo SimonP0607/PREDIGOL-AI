@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import time
 import uuid
@@ -100,7 +101,7 @@ from fbi.api.security import (
     wellbeing_required,
 )
 from fbi.api.services.ops import VERSION
-from fbi.auth import crypto
+from fbi.auth import crypto, throttle
 from fbi.auth.service import Principal, record_admin_write
 from fbi.auth.settings import session_settings
 from fbi.core import sentry
@@ -119,6 +120,9 @@ AUTH_STEP_PATHS = frozenset({"/api/v1/auth/login", "/api/v1/auth/mfa/verify",
                              "/api/v1/auth/unlock/request",
                              # and those of a change of address (UX-544)
                              "/api/v1/auth/email-change", "/api/v1/auth/email-change/check", "/api/v1/auth/email-change/keep"})
+PEOPLE_BEHIND_ONE_ADDRESS = 5
+"""How many readers may each be asking for all that one may, at the same moment and from one address - a house, an office, a mobile network - before it
+is asked to wait. Until SEG-050 they all shared what one may ask."""
 SELF_AUDITED = ("/api/v1/admin/users",)
 """Account management records its own, more precise events (user.created, password.reset, ...)."""
 
@@ -208,7 +212,11 @@ def create_app() -> FastAPI:
         max_age=600,
     )
 
-    limiter = SlidingWindow(per_window=int(os.environ.get("FBI_API_RATE_LIMIT", "240")), window_s=60.0)
+    most = int(os.environ.get("FBI_API_RATE_LIMIT", "240"))
+    limiter = SlidingWindow(per_window=most, window_s=60.0)
+    """One reader - their session - or, without one, one connection. Somebody who reads with a will asks for 50 to 170 in a minute (measured, Dec 2026)."""
+    network = SlidingWindow(per_window=most * PEOPLE_BEHIND_ONE_ADDRESS, window_s=60.0)
+    """Everything that comes from one address, whoever it is: a session that is made up gives no more than this (SEG-050)."""
     login_limiter = SlidingWindow(per_window=int(os.environ.get("FBI_API_LOGIN_RATE_LIMIT", "20")), window_s=60.0)
     """Sign-in and second-factor attempts per address per minute, before any password is hashed."""
 
@@ -221,9 +229,11 @@ def create_app() -> FastAPI:
         # once it is known (fbi.api.security.observe_principal).
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=rid)
-        client = request.client.host if request.client else "unknown"
+        client = throttle.connection(client_ip(request))
         path = request.url.path
-        limited = request.method != "OPTIONS" and not limiter.allow(client)
+        session = request.cookies.get(session_settings().cookie_name)
+        reader = f"s:{hashlib.sha256(session.encode()).hexdigest()[:24]}" if session else client
+        limited = request.method != "OPTIONS" and not (network.allow(client) and limiter.allow(reader))
         if not limited and request.method == "POST" and path in AUTH_STEP_PATHS:
             limited = not login_limiter.allow(client)
         if limited:

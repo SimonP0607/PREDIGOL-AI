@@ -209,7 +209,7 @@ def login(email: str, password: str, *, ip: str | None, user_agent: str | None) 
     """The cookie token and who it belongs to. A staged principal when a second factor, an enrolment or a new
     password is still owed. The token is shown to nobody else."""
     address = normalize_email(email)
-    client = ip or "unknown"
+    client = throttle.connection(ip)
     cfg = auth_settings()
     refusal: AuthError | None = None
     result: tuple[str, Principal] | None = None

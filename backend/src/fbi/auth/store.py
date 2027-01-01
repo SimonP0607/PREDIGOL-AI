@@ -42,6 +42,11 @@ def user_by_email(conn: Conn, email: str) -> Row | None:
     return _one(conn, f"SELECT {USER_COLUMNS} FROM auth.users u WHERE u.email = %s", (email,))
 
 
+def addresses_from(conn: Conn, houses: tuple[str, ...], first: str) -> list[Row]:
+    """The accounts whose address is of one of these houses and begins with this letter: few, for ``fbi.auth.mailbox`` to tell which one reaches the same mailbox."""
+    return _all(conn, "SELECT id, email, role FROM auth.users WHERE split_part(email, '@', 2) = ANY(%s) AND left(email, 1) = %s ORDER BY id", (list(houses), first))
+
+
 def user_by_id(conn: Conn, user_id: int, *, for_update: bool = False) -> Row | None:
     lock = " FOR UPDATE OF u" if for_update else ""
     return _one(conn, f"SELECT {USER_COLUMNS} FROM auth.users u WHERE u.id = %s{lock}", (user_id,))
@@ -186,6 +191,12 @@ ADDRESS_STREAK_SQL = f"""
            now() AS now
       FROM reset LEFT JOIN recent r ON true
 """
+
+
+def lock_signups(conn: Conn) -> None:
+    """One registration at a time, until the transaction ends (SEG-050): two forms at once would each count the day before the other's account is written. Taken before the
+    lock of the address, which nobody who holds it asks for after this one."""
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('signups', 7041))")
 
 
 def lock_address(conn: Conn, address: str) -> None:

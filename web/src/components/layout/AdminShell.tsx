@@ -16,6 +16,7 @@ import { isActive, type NavItem } from "./nav";
 import { AccountMenu, PreviewBanner } from "./HeaderControls";
 import { useQuery } from "@tanstack/react-query";
 import { DataSourcesProvider } from "@/components/system/DataSources";
+import { Notices } from "@/components/system/Notices";
 import { PageDataModeBadge } from "@/components/system/PageDataModeBadge";
 import { LIVE_ENABLED } from "@/lib/api/mode";
 import { live } from "@/lib/api/v1/queries";
@@ -403,6 +404,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="lg:pl-60">
           <Topbar onOpenMenu={() => setOpen(true)} onOpenPalette={() => setPaletteOpen(true)} />
           <main className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6">{children}</main>
+          <Notices atOnce={1} />
         </div>
       </div>
     </DataSourcesProvider>

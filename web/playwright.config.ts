@@ -148,8 +148,9 @@ export default defineConfig({
       dependencies: ["setup"],
     },
     {
+      // and signup.spec.ts, the one who opens it alone (UX-631): with the registration open (FBI_SIGNUP and its locks)
       name: "account",
-      testMatch: /account\.spec\.ts/,
+      testMatch: /(account|signup)\.spec\.ts/,
       use: desktop,
       dependencies: ["setup"],
     },

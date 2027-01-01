@@ -12,11 +12,24 @@ whatever addresses it tries; it is the same for every address, so it tells nothi
 
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
+
+
+def connection(ip: str | None) -> str:
+    """What a cap per client counts as one (SEG-050): an IPv4 address as it is and, of an IPv6 one, its first 64 bits - the other 64 are whoever holds the
+    line's to choose, a new one for each request if they like."""
+    try:
+        found = ipaddress.ip_address(ip or "")
+    except ValueError:
+        return ip or "unknown"
+    if isinstance(found, ipaddress.IPv4Address):
+        return str(found)
+    return str(found.ipv4_mapped) if found.ipv4_mapped else str(ipaddress.ip_network((int(found) >> 64 << 64, 64)))
 
 
 class FailureWindow:
