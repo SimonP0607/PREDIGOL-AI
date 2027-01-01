@@ -71,6 +71,32 @@ def test_a_match_that_went_on_has_the_figures_of_all_of_it_and_they_say_so() -> 
     assert told("corners", "over", h) == (f"Hubo 31 tiros entre los dos. {WHOLE[0]}", None) and told("BTTS", "yes", h) == (None, None)
 
 
+def test_a_match_the_ninety_minutes_did_not_settle_says_how_it_ended_beside_who_the_page_saw_winning() -> None:
+    """Kashima took the Emperor's Cup on penalties on 1 January 2027, and its account said «Gana Kashima · no · empataron» and nothing else (IA-710)."""
+    final = match(0, 0)
+    final["result"] |= {"final": {"home": 0, "away": 0}, "shootout": {"home": 4, "away": 3}}
+    assert told("1X2", "home", final) == ("Después, Puerto Azul ganó en los penaltis, 4-3.", None)
+    assert seen({"market": "1X2", "outcome": "home"}, final, TEAMS)[0] == ("Después, Puerto Azul ganó en los penaltis, 4-3.", "Puerto Azul then won on penalties, 4-3.")
+    assert told("OU", "under", final) == (None, None) and told("BTTS", "yes", final) == (None, None), "it is told once, beside who wins"
+    measured = match(1, 1, xg=(2.1, 1.4))
+    measured["result"] |= {"final": {"home": 1, "away": 2}}
+    there, usual = told("1X2", "home", measured)
+    assert there is not None and usual is None
+    assert there.startswith("Con el tiempo extra quedó 1-2. ") and there.endswith(WHOLE[0]), "of the extra time the score: in a second leg it does not say who goes through"
+    straight = match(1, 1, xg=(2.1, 1.4))  # no extra time was played: the figures are of the ninety minutes, and they are set beside the usual ones
+    straight["result"] |= {"shootout": {"home": 2, "away": 4}}
+    there, usual = told("1X2", "home", straight)
+    assert there is not None and there.startswith("Después, Costa Verde ganó en los penaltis, 4-2. Las ocasiones de Puerto Azul") and WHOLE[0] not in there and usual is not None
+
+
+def test_what_was_found_is_of_the_ninety_minutes_when_the_match_went_on() -> None:
+    went_on = {m: say.was(m, found, TEAMS, went_on=True) for m, found in (("1X2", "draw"), ("BTTS", "no"), ("OU", 0), ("goals_1h", 0), ("corners", 9), ("cards", 4))}
+    assert went_on["1X2"] == ("empataron en los 90 minutos", "it was a draw in the 90 minutes")
+    assert went_on["BTTS"][0] == "no marcaron los dos en los 90 minutos" and went_on["OU"][0] == "ningún gol en los 90 minutos"
+    assert went_on["goals_1h"][0] == "ningún gol antes del descanso" and went_on["corners"][0] == "9 córners" and went_on["cards"][0] == "4 tarjetas"
+    assert say.was("1X2", "away", TEAMS) == ("ganó Costa Verde", "Costa Verde won")
+
+
 def test_a_match_nobody_measured_is_not_one_where_nothing_happened() -> None:
     empty = match(2, 1, xg=(0.0, 0.0), on_target=(0, 0), shots=(0, 0), fouls=(0, 0))
     assert all(told(m, o, empty) == (None, None) for m, o in (("OU", "over"), ("BTTS", "yes"), ("1X2", "home"), ("corners", "over"), ("cards", "over")))

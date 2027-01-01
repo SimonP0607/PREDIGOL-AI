@@ -111,12 +111,6 @@ def favourite(content: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"side": side, "p": round(said[word], 4), "houses": None if houses is None else round(houses, 4)}
 
 
-def band(market: str, p: float) -> dict[str, int] | None:
-    """How often a figure like this one happens: of the matches in which the page gave as much, tens by tens, how many it did. None with too few of them."""
-    row = rates()["bands"].get(market, {}).get(f"{min(int(p * 10), 8) / 10:.1f}")
-    return None if row is None or row[0] < LEAST_MATCHES else {"matches": int(row[0]), "happened": int(row[1])}
-
-
 def measured(market: str) -> list[dict[str, float]]:
     """The ranges of a market as they were measured, for whoever reads between two of them (IA-693): from where to where, what was said on average, how often it happened and in how
     many. The last one goes from 80 up."""
@@ -221,12 +215,12 @@ def _main(facts: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
 
 
 def _inflated(m: Match, _side: str) -> dict[str, Any]:
-    """What the page gave the favourite beside what the houses did, and how often one like it wins. One match does not say whether a figure is inflated."""
+    """What the page gave the favourite beside what the houses did. One match does not say whether a figure is inflated; how often one like it wins is told when it is read, off the
+    record of the page (``match_account``)."""
     f = favourite(m.content)
     if f is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    facts = {**f, "like_it": band("1X2", f["p"])}
-    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": facts}
+    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": f}
 
 
 def _variable(m: Match, _side: str) -> dict[str, Any]:
@@ -318,4 +312,4 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]

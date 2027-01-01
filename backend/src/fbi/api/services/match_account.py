@@ -135,13 +135,14 @@ def _like_it(e: Mapping[str, Any], record: Record) -> c20.LikeIt | Missing:
 
 
 def _expected(rows: Sequence[Mapping[str, Any]], happened: Mapping[str, Any], t: _Told, record: Record) -> list[c20.Expected]:
-    out = []
+    out, result = [], happened["result"] or {}
+    went_on = bool(result.get("final") or result.get("shootout"))
     for e in rows:
         there, usual = seen(e, happened, t.teams)
         out.append(c20.Expected(
             market=e["market"], label=t.words(say.thing(e["market"], e["outcome"], e["line"], t.teams)), pct=_sure(e["p"] / seal.WHOLE),
             houses=NOTHING if e["houses"] is None else Houses(pct=_sure(e["houses"]["p"] / seal.WHOLE), books=max(1, int(e["houses"]["books"]))),
-            happened=_or_nothing(e["happened"]), found=NOTHING if e["found"] is None else t.words(say.was(e["market"], e["found"], t.teams)), in_chronicle=e["in_chronicle"],
+            happened=_or_nothing(e["happened"]), found=NOTHING if e["found"] is None else t.words(say.was(e["market"], e["found"], t.teams, went_on=went_on)), in_chronicle=e["in_chronicle"],
             like_it=_like_it(e, record), seen=None if there is None else t.words(there), usual=None if usual is None else t.words(usual)))
     return out
 
@@ -209,7 +210,14 @@ def _played(p: Mapping[str, Any], t: _Told) -> c20.Played:
         goals_by_substitutes=_list(c20.LateGoal, [c20.LateGoal(side=g["side"], player=t.person(g["player"]), minute=g["minute"], came_on=g["came_on"]) for g in p["goals_by_substitutes"]]))
 
 
-def _surprise(s: Mapping[str, Any] | None, t: _Told) -> c20.Surprise | Missing:
+def _answered(q: Mapping[str, Any], t: _Told, record: Record) -> tuple[str, str]:
+    """What is told of a question; of the figure of the favourite, with how often one like it comes true as ``_expected`` tells it beside it."""
+    f = q["facts"] if q["key"] == "cifra_inflada" else None
+    like = None if not f else _like_it({"market": "1X2", "outcome": f["side"], "line": None, "p": round(f["p"] * seal.WHOLE)}, record)
+    return say.answered(q, t.teams, like=like.pct if isinstance(like, c20.LikeIt) else None)
+
+
+def _surprise(s: Mapping[str, Any] | None, t: _Told, record: Record) -> c20.Surprise | Missing:
     if s is None:
         return NOTHING
     least, f = s["least"], s["favourite"]
@@ -217,7 +225,7 @@ def _surprise(s: Mapping[str, Any] | None, t: _Told) -> c20.Surprise | Missing:
     return c20.Surprise(
         version=s["version"], unexpected=_or_nothing(s["unexpected"]), at_most_pct=_sure(s["at_most"]), least=NOTHING if label is None else c20.Least(label=label, pct=_sure(least["p"])),
         favourite=NOTHING if f is None else c20.Favourite(side=f["side"], pct=_sure(f["p"]), houses_pct=_pct(f["houses"])), about=s["about"],
-        questions=[c20.Question(key=q["key"], ask=t.words(say.ASKED[q["key"]]), answer=q["answer"], text=t.words(say.answered(q, t.teams))) for q in s["questions"]],
+        questions=[c20.Question(key=q["key"], ask=t.words(say.ASKED[q["key"]]), answer=q["answer"], text=t.words(_answered(q, t, record))) for q in s["questions"]],
         hypotheses=_list(c20.Hypothesis, [c20.Hypothesis(key=h["key"], text=t.words(say.supposed(h, t.teams, s["about"])), won=c20.Seen(**h["won"]), drew=c20.Seen(**h["drew"]),
                                                          lost=c20.Seen(**h["lost"])) for h in s["hypotheses"]]),
         unproven=t.words(say.UNPROVEN))
@@ -259,7 +267,7 @@ def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, M
         seal=NOTHING if r["sealed_at"] is None else c20.Sealed(at=r["sealed_at"], complete=r["complete"]), happened=_happened(content["happened"], t),
         expected=_list(c20.Expected, _expected(content["expected"], content["happened"], t, record or {})), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
         picks=_list(c20.PickAccount, _picks(content["picks"], picks, t)), chronicle=_chronicle(content["chronicle"]), played=_played(content["played"], t),
-        surprise=_surprise(content["surprise"], t), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
+        surprise=_surprise(content["surprise"], t, record or {}), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
 
 
 def private_match(conn: Conn, fixture_id: int, *, record: Callable[[Conn], Record] | None = None) -> Envelope[c20.MatchAccount]:

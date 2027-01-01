@@ -300,8 +300,8 @@ def _variable(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
             f"{NOBODY_KNOWS[1]} Noted, of what happened, what nobody looks at before a match: {'; '.join(en)}.")
 
 
-def _inflated(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pair:
-    team, like = teams[f["side"]], f.get("like_it")
+def _inflated(f: Mapping[str, Any], teams: Mapping[str, str], answer: str, like: int | None) -> Pair:
+    team = teams[f["side"]]
     if f["houses"] is None:
         es = f"No se sabe: la página le daba un {_pct(f['p'], True)} a {team} y no hay cifra de las casas para compararla."
         en = f"It is not known: the page gave {team} {_pct(f['p'], False)} and there is no figure of the houses to set it against."
@@ -312,15 +312,14 @@ def _inflated(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pa
         es = f"No frente a las casas: la página le daba un {_pct(f['p'], True)} a {team} y las casas, un {_pct(f['houses'], True)}."
         en = f"Not next to the houses: the page gave {team} {_pct(f['p'], False)} and the houses {_pct(f['houses'], False)}."
     if like is not None:
-        n = round(100 * like["happened"] / like["matches"])
-        low = min(int(f["p"] * 10), 8) * 10
-        es += f" De los equipos a los que la página dio entre el {low} y el {'100' if low == 80 else low + 10} % ganan {n} de cada 100."
-        en += f" Of the teams the page gave between {low} and {'100' if low == 80 else low + 10}%, {n} in every 100 win."
+        es += f" De los equipos a los que la página da algo así ganan {like} de cada 100."
+        en += f" Of the teams the page gives something like it, {like} in every 100 win."
     return es, en
 
 
-def answered(question: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
-    """What is told of a question: a fact, or that it is not known."""
+def answered(question: Mapping[str, Any], teams: Mapping[str, str], *, like: int | None = None) -> Pair:
+    """What is told of a question: a fact, or that it is not known. ``like``: of every hundred teams the page gives a figure like the favourite's, how many win; it is the number that
+    stands beside it among what was expected, and two of them for one thing would contradict each other (IA-710: «se cumplen 44 de cada 100» and, below, «ganan 46»)."""
     key, answer, facts = str(question["key"]), str(question["answer"]), question["facts"]
     if not facts:
         return NOBODY_KNOWS
@@ -336,7 +335,7 @@ def answered(question: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
         return _few_chances(facts, teams, answer)
     if key == "senales":
         return _signs(facts, teams, answer)
-    return _inflated(facts, teams, answer) if key == "cifra_inflada" else _variable(facts, teams)
+    return _inflated(facts, teams, answer, like) if key == "cifra_inflada" else _variable(facts, teams)
 
 
 SEEN: Final[Mapping[str, Pair]] = {
@@ -405,8 +404,17 @@ def given_to(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     return _to(kept, teams)
 
 
-def was(market: str, found: str | int, teams: Mapping[str, str]) -> Pair:
-    """What there was of it: «ganó Preston», «15 córners»."""
+OF_THE_NINETY: Final = frozenset({"1X2", "BTTS", "OU"})
+"""What the page and the houses settle on the ninety minutes, and a match that goes on can contradict to the eye."""
+
+
+def was(market: str, found: str | int, teams: Mapping[str, str], *, went_on: bool = False) -> Pair:
+    """What there was of it: «ganó Preston», «15 córners». Of a match that went on, of what it is said: «empataron en los 90 minutos» of a final that Kashima won on penalties (IA-710)."""
+    es, en = _was(market, found, teams)
+    return (f"{es} en los 90 minutos", f"{en} in the 90 minutes") if went_on and market in OF_THE_NINETY else (es, en)
+
+
+def _was(market: str, found: str | int, teams: Mapping[str, str]) -> Pair:
     if market == "1X2":
         return ("empataron", "it was a draw") if found == "draw" else (f"ganó {teams[str(found)]}", f"{teams[str(found)]} won")
     if market == "BTTS":

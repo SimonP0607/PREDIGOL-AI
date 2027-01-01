@@ -347,12 +347,6 @@ def test_each_hypothesis_was_measured_among_the_favourites_that_won_drew_and_los
     assert set(say.SEEN) == set(surprise.HYPOTHESES)
 
 
-def test_how_often_a_figure_happens_is_told_with_enough_matches_or_not_at_all() -> None:
-    matches, happened_, _said = surprise.rates()["bands"]["1X2"]["0.6"]
-    assert surprise.band("1X2", 0.67) == surprise.band("1X2", 0.6) == {"matches": matches, "happened": happened_} and matches == 892
-    assert surprise.band("BTTS", 0.71) is None and surprise.band("OU", 0.05) is None and surprise.band("corners", 0.64) is not None and surprise.band("nadie", 0.5) is None
-
-
 def test_the_week_counts_both_sides() -> None:
     drew = the_account()["surprise"]
     found = surprise.count([drew, {**drew, "unexpected": False}, {**drew, "unexpected": None}])
