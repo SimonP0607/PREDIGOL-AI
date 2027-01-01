@@ -15,11 +15,12 @@ están y siguen siendo lo que leen los paquetes y las crónicas. No usa ningún 
 | Parte | Dónde | Qué hace |
 | --- | --- | --- |
 | Motor | `fbi/competitions/scenarios.py` | Lee el reglamento, arma cada tabla que decide algo (fase, grupos, tabla anual), certifica lo decidido y simula el resto. Puro: no toca la base de datos. |
-| Datos y modelo | `fbi/competitions/scenario_store.py` | Lee la temporada **tal como se conocía en un momento**, ajusta nuestro modelo Dixon-Coles y guarda las lecturas. Interruptor `FBI_SCENARIOS`. |
+| Datos y modelo | `fbi/competitions/scenario_store.py` | Lee la temporada **tal como se conocía en un momento**, ajusta la fuerza de cada club (`season_strengths.py`, IA-696) y guarda las lecturas. Interruptor `FBI_SCENARIOS`. |
+| Cómo termina la temporada | `fbi/competitions/season_outlook.py` | De las mismas temporadas jugadas, lo que enseña una página: zonas, puestos, puntos finales y su próximo partido (IA-696, tabla `intel.season_outlooks`). |
 | Comparación | `fbi/competitions/scenario_compare.py` | Dice qué afirmaciones de `stakes-v5` contradice el motor, lado por lado. |
 | Repetición | `fbi/competitions/scenario_replay.py` | Recorre una temporada cerrada jornada a jornada y comprueba que nada de lo «decidido» resultó falso. |
 | Registro | tabla `intel.scenario_readings` (migración **0147**) | Cada lectura en sombra, de solo añadido. |
-| Mando | `scripts/ia_scenarios.py` | `read`, `compare`, `replay` (solo lectura) y `run` (el paso en sombra). |
+| Mando | `scripts/ia_scenarios.py` | `read`, `compare`, `replay` (solo lectura), `run` (el paso en sombra) y `rebuild` (los días pasados de «cómo termina la temporada», IA-696). |
 
 ## 2. Cuándo dice «decidido»
 
@@ -62,12 +63,13 @@ Colombia, la tabla de descenso por promedio, que aún no se calcula. Es el compo
 
 ## 4. Qué se simula
 
-Con una distribución de marcadores para cada partido que falta, se juegan **2.000 temporadas** con semilla fija (el resultado es
-reproducible) y cada tabla final se ordena con los desempates del reglamento. La probabilidad de un objetivo es la parte de temporadas
-en que se cumple. El modelo es el **mismo Dixon-Coles** del pronóstico en tiempo real, reajustado por competición con los resultados
-conocidos tres horas después de cada saque y con la ventana, el decaimiento y la penalización de la especificación que usted promovió
-(`analytics.promoted_forecast_spec`); si la corrección Dixon-Coles no vale para un partido, se usa el Poisson de la misma
-especificación. Si un equipo no tiene resultados en la ventana, la tabla sale sin simulación y se dice. No se escribe nada en `models`.
+Se juegan **4.000 temporadas** con semilla fija (el resultado es reproducible) y cada tabla final se ordena con los desempates del
+reglamento. La probabilidad de un objetivo es la parte de temporadas en que se cumple. Desde **IA-696** la fuerza de cada club sale de los partidos de
+su liga de los dos últimos años y **lo que no se sabe de ella también se sortea** (`fbi/competitions/season_strengths.py`); la primera versión, el
+Dixon-Coles del pronóstico con las fuerzas dadas por sabidas, prometía de más y no pasó su medida (IA-156). La nueva la pasó en 292 tablas
+terminadas: `IA_696_COMO_TERMINA_LA_TEMPORADA.md`. Con menos de cien partidos conocidos de la liga la tabla sale sin simulación y se dice. No se
+escribe nada en `models`. En una liga a una o dos vueltas con el calendario a medias se juegan también los cruces que aún no están en él, que se
+deducen; para demostrar, un partido que no está en el calendario sigue siendo uno contra cualquiera.
 
 Comprobación interna: algo **demostrado** tiene que salir con probabilidad 0 o 1 exactas en la simulación. Si no, se retira la
 afirmación y la lectura lo cuenta (`contradicciones`). La probabilidad nunca es una afirmación por sí sola: 0,999 sin demostrar sigue

@@ -429,6 +429,13 @@ reviews:
     title: "Competiciones de la UEFA 2027/28"
     read: "Los reglamentos 2027/28 de la Champions, la Europa League, la Conference y la Champions femenina, y la lista de acceso; escribir las versiones nuevas."
     where: ["https://documents.uefa.com/"]
+  - id: como-termina-la-temporada-2027
+    since: 2027-06-15
+    before: 2027-07-10
+    leagues: [39, 140, 135, 78, 61, 94, 88, 144, 203, 262, 239]
+    title: "Cómo termina la temporada: si se cumplió en las ligas de 2027"
+    read: "Medir otra vez la cuenta con las tablas que se cerraron desde el 1 de enero (cien o más), con el protocolo SA-IA696-TEMPORADA: python -m scripts.lab_season_outlook dump y después exam con --sample next, fuera del servidor. Si se cumple, sumar esas tablas a lo que enseña la página; si no, retirar lo que falló; si queda en duda, otra mirada el 15-ene-2028."
+    known: "En las 292 tablas del examen del 31-dic-2026 cumplió: a los clubes a los que daba entre 70 y 80 de cada 100 de ser campeones les fue bien a 78, y a los de 90 o más, a 98. En los seis primeros meses de 2026 se cerraron 108 tablas."
   - id: mls-2027-28
     since: 2027-06-15
     before: 2027-07-10

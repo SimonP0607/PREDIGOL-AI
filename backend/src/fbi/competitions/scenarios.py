@@ -55,7 +55,7 @@ from __future__ import annotations
 import itertools
 import zlib
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final, Literal
@@ -76,17 +76,20 @@ from fbi.competitions.rules import (
     Tournament,
     Zone,
 )
+from fbi.competitions.season_strengths import Goals
 from fbi.competitions.season_tables import groups_of
 
 VERSION: Final = "scenarios-v2"
 FACT_NO_OBJECTIVE: Final = "SIN_OBJETIVO_DEMOSTRADO"
 NOT_CODED: Final = "reglamento_no_codificado"
 
-DEFAULT_SIMS: Final = 2000
+DEFAULT_SIMS: Final = 4000
 DEFAULT_SEED: Final = 20261116
 ENUM_LIMIT: Final = 10
 """Contested matches enumerated exactly (3 ** 10 = 59,049 outcomes); with more, the safe bound."""
 MAX_RIVALS: Final = 8
+PAIR: Final = 10_000_000
+"""What makes one number of two clubs (``off_calendar``): more than any club's."""
 
 FAVOURABLE: Final = frozenset({"champion", "next_phase", "playoff_place", "continental", "promotion", "title_playoff"})
 """Zones a team wants to finish in: the objective is to finish within the zone's last place."""
@@ -906,6 +909,31 @@ def _agree(certs: Sequence[Certificate]) -> Certificate:
     return Certificate(certs[0].state if len(states) == 1 else "abierto", all(c.exact for c in certs))
 
 
+@dataclass(frozen=True, slots=True)
+class ToPlay:
+    """IA-696: a match a table has to be played out with."""
+
+    fixture: Fixture
+    venue: bool = True
+    """Whether who is at home is known."""
+
+
+def off_calendar(spec: TableSpec, board: Board) -> tuple[Fixture, ...] | None:
+    """IA-696: the matches of a table that are not on the calendar yet, when who they are between is certain all the same: in a league of one
+    or two rounds in which everybody meets everybody, the pairs that are missing. None when it cannot be told; empty with a whole calendar. The
+    number of each is below zero and always the same for the same pair. With one round, who is at home is not known. Nothing is PROVED with them:
+    the certification still gives a club its missing matches against anybody."""
+    if not any(board.phantom.values()):
+        return ()
+    legs, clubs = spec.legs, sorted(spec.members)
+    if legs not in (1, 2) or spec.matches_per_team != legs * (len(clubs) - 1) or spec.carried or spec.halved is not None:
+        return None
+    met = Counter((f.home, f.away) if legs == 2 else (min(f.home, f.away), max(f.home, f.away)) for f in spec.fixtures)
+    if {t for pair in met for t in pair} - set(clubs) or any(n > 1 for n in met.values()):
+        return None
+    return tuple(Fixture(-(h * PAIR + a), None, h, a) for h in clubs for a in clubs if h != a and (legs == 2 or h < a) and (h, a) not in met)
+
+
 # ── the simulation ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -918,6 +946,8 @@ class Simulation:
     """Each member's final place in each simulated season."""
     outcomes: dict[int, NDArray[np.int8]] = field(default_factory=dict)
     """Each match left's result in each simulated season: 0 home win, 1 draw, 2 away win."""
+    points: dict[int, NDArray[np.int64]] = field(default_factory=dict)
+    """IA-696: each member's points at the end of each simulated season, sanctions and starting points counted."""
     missing: list[int] = field(default_factory=list)
     open_ties: int = 0
     """Seasons whose final table left a tie open (lots, fair play, a play-off) and was drawn at random."""
@@ -938,16 +968,18 @@ def table_seed(seed: int, key: str) -> int:
 
 
 def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int, NDArray[np.float64]], *, sims: int, seed: int,
-             adjustments: Mapping[int, int] | None = None) -> Simulation:
-    """Play the matches left ``sims`` times from their score distributions and rank every final table with the regulation."""
-    pending = [f for f in spec.fixtures if not f.played]
+             adjustments: Mapping[int, int] | None = None, drawn: Mapping[int, Goals] | None = None) -> Simulation:
+    """Play the matches left ``sims`` times and rank every final table with the regulation: with the goals ``drawn`` for each match in each
+    season (IA-696, ``fbi.competitions.season_strengths``) or, without them, from a score distribution per match."""
+    unlisted = off_calendar(spec, board)
+    pending = [*(f for f in spec.fixtures if not f.played), *(unlisted or ())]
     if sims <= 0:
         return Simulation("desactivada")
+    if unlisted is None:
+        return Simulation("calendario_incompleto")
     if not pending:
         return Simulation("sin_partidos")
-    if any(board.phantom.values()):
-        return Simulation("calendario_incompleto")
-    missing = [f.id for f in pending if f.id not in scores]
+    missing = [f.id for f in pending if f.id not in (scores if drawn is None else drawn)]
     if missing:
         return Simulation("sin_modelo", missing=missing)
     s = table_seed(seed, spec.key)
@@ -956,13 +988,16 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
     goals: list[tuple[NDArray[np.int64], NDArray[np.int64]]] = []
     outcomes: dict[int, NDArray[np.int8]] = {}
     for f in pending:
-        m = np.asarray(scores[f.id], dtype=np.float64)
-        flat = m.ravel() / m.sum()
-        idx = rng.choice(flat.size, size=sims, p=flat)
-        gh, ga = np.divmod(idx, m.shape[1])
+        if drawn is not None:
+            gh, ga = drawn[f.id]
+        else:
+            m = np.asarray(scores[f.id], dtype=np.float64)
+            flat = m.ravel() / m.sum()
+            gh, ga = np.divmod(rng.choice(flat.size, size=sims, p=flat), m.shape[1])
         goals.append((gh.astype(np.int64), ga.astype(np.int64)))
         outcomes[f.id] = np.where(gh > ga, 0, np.where(gh == ga, 1, 2)).astype(np.int8)
     positions = {t: np.zeros(sims, dtype=np.int64) for t in spec.members}
+    ends = {t: np.zeros(sims, dtype=np.int64) for t in spec.members}
     members = spec.ranked
     counted = [*(f for f in spec.fixtures if f.played), *pending]
     open_ties = 0
@@ -977,14 +1012,17 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
             open_ties += 1
             for group in table.open_ties:
                 slots = sorted(order.index(t) for t in group)
-                drawn = list(group)
-                rng.shuffle(drawn)
-                for slot, t in zip(slots, drawn, strict=True):
+                lots = list(group)
+                rng.shuffle(lots)
+                for slot, t in zip(slots, lots, strict=True):
                     order[slot] = t
         for place, t in enumerate(order, start=1):
             if t in positions:
                 positions[t][i] = place
-    return Simulation("ok", sims, s, positions, outcomes, open_ties=open_ties)
+        for p in table.places:
+            if p.team in ends:
+                ends[p.team][i] = p.row.points
+    return Simulation("ok", sims, s, positions, outcomes, ends, open_ties=open_ties)
 
 
 # ── the whole reading ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1045,10 +1083,41 @@ def _final(span: tuple[int, int], within: int) -> Certificate:
     return Certificate("abierto", True)
 
 
+@dataclass(frozen=True, slots=True)
+class TableRead:
+    """IA-696: a table as ``read_table`` leaves it, for whoever needs every simulated season and not only the shares of a reading
+    (``fbi.competitions.season_outlook``)."""
+
+    spec: TableSpec
+    boards: tuple[Board, ...]
+    """The points of the results and, where the provider's differ, its own: a thing is proved when it is in every one of them."""
+    sim: Simulation
+    places: Mapping[int, int]
+    played: Mapping[int, int]
+    final: Mapping[int, tuple[int, int]] | None
+    """The places each club ends in, once every match is played."""
+    sure: bool
+    """Whether a proof can be told (``decidido``): not with more matches on the calendar than the regulation allows."""
+
+    def proved(self, team: int, within: int) -> State:
+        """Whether the club ends within the first ``within`` places, whatever happens in the matches left."""
+        if within <= 0:
+            return "descartado"
+        if within >= self.spec.size:
+            return "conseguido"
+        if not self.sure:
+            return "abierto"
+        if self.final is not None:
+            return _final(self.final[team], within).state
+        return _agree([certify(b, team, within) for b in self.boards]).state
+
+
 def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[np.float64]] | None = None,
                adjustments: Mapping[int, int] | None = None, sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED,
-               focus: Iterable[int] = ()) -> dict[str, Any]:
-    """One table: each member's objectives, certified and simulated; for each match of ``focus`` left in it, what each result does."""
+               focus: Iterable[int] = (), drawn: Mapping[int, Goals] | None = None, each: Callable[[TableRead], None] | None = None
+               ) -> dict[str, Any]:
+    """One table: each member's objectives, certified and simulated; for each match of ``focus`` left in it, what each result does.
+    ``each`` is called with the table and every season played out of it."""
     board, flags = board_of(spec, points, adjustments=adjustments)
     boards, differences, lagging = _provider_versions(spec, board)
     if differences:
@@ -1056,8 +1125,8 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
     if lagging:
         flags.append("tabla_proveedor_de_otro_momento")
     decided_ok = not any(f.startswith("calendario_excede") for f in flags)
-    sim = simulate(spec, points, board, scores or {}, sims=sims, seed=seed, adjustments=adjustments) if scores is not None else \
-        Simulation("desactivada")
+    sim = simulate(spec, points, board, scores or {}, sims=sims, seed=seed, adjustments=adjustments, drawn=drawn) \
+        if scores is not None or drawn is not None else Simulation("desactivada")
     objectives = objectives_of(spec)
     places, spans, shared = _now_places(spec, points, adjustments)
     final = spans is not None and not any(board.phantom.values()) and not differences
@@ -1081,6 +1150,8 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
         teams.append({"team": t, "puesto": places.get(t), "puesto_compartido": t in shared, "puntos": board.points[t],
                       "jugados": played_by.get(t, 0), "partidos_restantes": board.left(t),
                       "puntos_minimos": board.min_points(t), "puntos_maximos": board.max_points(t), "objetivos": rows})
+    if each is not None:
+        each(TableRead(spec, tuple(boards), sim, places, played_by, spans if final else None, decided_ok))
     matches: dict[str, Any] = {}
     focus_ids = set(focus)
     pending_by_id = {f.id: f for f in spec.fixtures if not f.played}
@@ -1180,11 +1251,13 @@ def no_objective(rules: CompetitionRules, tables: Sequence[Mapping[str, Any]], s
 def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, scores: Mapping[int, NDArray[np.float64]] | None = None,
              provider: Mapping[str, Sequence[ProviderRow]] | None = None, adjustments: Mapping[int, int] | None = None,
              sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED, focus: Iterable[int] = (), include_closed: bool = False,
-             sanctions: Mapping[str, Mapping[int, int]] | None = None) -> dict[str, Any]:
+             sanctions: Mapping[str, Mapping[int, int]] | None = None, drawn: Mapping[int, Goals] | None = None,
+             each: Callable[[TableRead], None] | None = None) -> dict[str, Any]:
     """The reading of a competition season at ``at``: every table that decides something, each team's objectives, the fact
     ``SIN_OBJETIVO_DEMOSTRADO`` where it is proved, and, for each match of ``focus``, what each result does. ``fixtures`` must be the
     season as known at ``at`` (results recorded by then; the calendar as it stood). ``adjustments``: points added or taken in every table;
-    ``sanctions`` (IA-492): by phase (``tournament.phase``), counted in the tables that add that phase up."""
+    ``sanctions`` (IA-492): by phase (``tournament.phase``), counted in the tables that add that phase up. ``drawn`` (IA-696): the goals of
+    every match left in each simulated season, instead of ``scores``; ``each`` is called with every table read (``TableRead``)."""
     base: dict[str, Any] = {"version": VERSION, "at": at.isoformat(), "league_id": answer.league_id, "season": answer.season}
     if not isinstance(answer, Coded):
         return {**base, "status": NOT_CODED, "rules": answer.as_json(), "tables": [], "skipped": [], "teams": {}}
@@ -1198,23 +1271,24 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
     focus_ids = list(focus)
     specs = [_started(s, rules.points, sanctions) for s in specs]
     tables = [read_table(s, rules.points, scores=scores, adjustments=_adjusted(s, adjustments, sanctions), sims=sims, seed=seed,
-                         focus=focus_ids) for s in specs]
+                         focus=focus_ids, drawn=drawn, each=each) for s in specs]
     teams = sorted({t for s in specs for t in s.members} | {t for s in skipped for t in s.teams})
     return {**base, "status": "ok", "rules": answer.as_json(), "tables": tables, "skipped": [s.as_json() for s in skipped],
             "closed": closed if live and not include_closed else [], "teams": {str(t): no_objective(rules, tables, skipped, t) for t in teams},
             "contradicciones": sum(len(t["contradicciones"]) for t in tables)}
 
 
-def to_simulate(answer: Answer, fixtures: Sequence[Fixture], provider: Mapping[str, Sequence[ProviderRow]] | None = None) -> set[int]:
-    """The matches left whose score distribution a table needs (IA-492): the ones of a table still being played whose whole calendar is
-    known. A cup has none, and a model fitted on the hundreds of clubs of an FA Cup to rank nothing took minutes."""
+def to_simulate(answer: Answer, fixtures: Sequence[Fixture], provider: Mapping[str, Sequence[ProviderRow]] | None = None) -> dict[int, ToPlay]:
+    """The matches left a table has to be played out with (IA-492), by number: the ones of a table still being played whose whole calendar is
+    known - or follows from who has met whom (IA-696, ``off_calendar``: below zero). A cup has none, and a model fitted on the hundreds of clubs
+    of an FA Cup to rank nothing took minutes."""
+    out: dict[int, ToPlay] = {}
     if not isinstance(answer, Coded):
-        return set()
-    out: set[int] = set()
+        return out
     for spec in tables_of(answer.rules, fixtures, provider=provider)[0]:
-        left = {f.id for f in spec.fixtures if not f.played}
-        if left and not any(board_of(spec, answer.rules.points)[0].phantom.values()):
-            out |= left
+        unlisted = off_calendar(spec, board_of(spec, answer.rules.points)[0])
+        if unlisted is not None:
+            out |= {f.id: ToPlay(f) for f in spec.fixtures if not f.played} | {f.id: ToPlay(f, venue=spec.legs == 2) for f in unlisted}
     return out
 
 

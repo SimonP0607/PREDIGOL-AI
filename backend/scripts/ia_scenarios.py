@@ -4,12 +4,15 @@
     python -m scripts.ia_scenarios compare --since 2026-11-14 --until 2026-11-21 [--league 71 --league 239] [--no-sim]
     python -m scripts.ia_scenarios replay --league 39 --season 2025
     python -m scripts.ia_scenarios run [--max-memory-mib N]  # the worker's shadow step (only with FBI_SCENARIOS=shadow)
+    python -m scripts.ia_scenarios rebuild [--league 140 --season 2026] [--sims 2000] [--limit N]  # IA-696: the line of the seasons gone by
 
 ``read`` is a reading of a competition season at a moment (now by default); ``compare`` takes the packets of the matches that kicked
 off in the window (the newest one before each kick-off, the one the readers' chronicle used) and says, side by side, which of
 stakes-v5's statements the engine contradicts; ``replay`` replays a closed season day by day and holds every claim to the final table.
-These three open the database READ-ONLY. ``run`` writes, only to ``intel.scenario_readings`` (migration 0147, append-only), and only
-when ``FBI_SCENARIOS=shadow``. IA-639: the worker's scheduler starts it every hour (``apps.worker.scheduler._scenarios_shadow_now``) in this
+These three open the database READ-ONLY. ``run`` writes, only to ``intel.scenario_readings`` (migration 0147, append-only) and, of the same
+seasons played out, to ``intel.season_outlooks`` (IA-696, migration 0221, append-only), and only when ``FBI_SCENARIOS=shadow``. ``rebuild`` (IA-696)
+writes, only to ``intel.season_outlooks`` and only with that switch too, how each season ended as of every match day gone by, worked out with the results of that day: once, by hand, after the table is there; a day
+that has its figures is not worked out again. IA-639: the worker's scheduler starts it every hour (``apps.worker.scheduler._scenarios_shadow_now``) in this
 process of its own, with a cap of address space, a lower priority and the first place when the kernel has to end something, like the other
 processes the worker starts; each season is committed as it is read, and it says the peak of its memory (``memory_peak_mib``). Nothing here
 calls a provider, a language model or a web page. Exit 0; 1 when a check fails (a contradiction inside a reading, a false claim in a
@@ -74,9 +77,10 @@ SELECT st.group_key, st.rank, st.team_id FROM core.standings st
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ia_scenarios", description=(__doc__ or "").split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("read", "compare", "replay", "run"))
+    ap.add_argument("command", choices=("read", "compare", "replay", "run", "rebuild"))
     ap.add_argument("--league", type=int, action="append", default=[], help="the provider's league id (compare: repeatable)")
-    ap.add_argument("--season", type=int, help="read/replay: the provider's season key")
+    ap.add_argument("--season", type=int, help="read/replay/rebuild: the provider's season key")
+    ap.add_argument("--limit", type=int, help="rebuild: days worked out of each season at most")
     ap.add_argument("--at", type=datetime.fromisoformat, help="read: the moment (default: now)")
     ap.add_argument("--since", type=date.fromisoformat, help="compare: first kick-off day (UTC)")
     ap.add_argument("--until", type=date.fromisoformat, help="compare: last kick-off day (UTC), included")
@@ -200,7 +204,26 @@ def cmd_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return {**report, "memory_peak_mib": peak_mib()}, NO if report.get("errors") else OK
 
 
-COMMANDS = {"read": cmd_read, "compare": cmd_compare, "replay": cmd_replay, "run": cmd_run}
+def cmd_rebuild(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    """IA-696: every live season, or the one asked for. It says each season as it goes: it takes hours and may be cut."""
+    if store.mode() != "shadow":
+        return {"skipped": f"{store.SWITCH} is not 'shadow': nothing is written"}, OK
+    if bool(args.league) != (args.season is not None) or len(args.league) > 1:
+        return {"error": "rebuild needs one --league with its --season, or neither"}, CANNOT
+    if args.max_memory_mib:
+        cap_memory(args.max_memory_mib)
+    now = datetime.now(UTC)
+    done: Counter[str] = Counter()
+    with _connect(args, write=True) as conn:
+        conn.autocommit = True
+        for league, season in [(args.league[0], args.season)] if args.league else store.live_seasons(conn, rl.library(), now):
+            report = store.rebuild(conn, league, season, now=now, sims=args.sims, limit=args.limit, code_version=os.environ.get("FBI_CODE_VERSION"))
+            print(json.dumps(report, default=str), file=sys.stderr, flush=True)
+            done.update({k: int(report[k]) for k in ("moments", "there", "written", "without")} | {"seasons": 1})
+    return {**done, "memory_peak_mib": peak_mib()}, OK
+
+
+COMMANDS = {"read": cmd_read, "compare": cmd_compare, "replay": cmd_replay, "run": cmd_run, "rebuild": cmd_rebuild}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

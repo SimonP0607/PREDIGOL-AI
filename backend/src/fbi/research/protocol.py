@@ -2604,9 +2604,54 @@ SA_IA682: Final = Protocol(
     seed=20261231,
 )
 
-LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682)}
-"""What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
-as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
+SA_IA696: Final = Protocol(
+    "SA-IA696-TEMPORADA",
+    version="proto-sa-ia696-temporada-v2",
+    title="«Cómo termina la temporada»: lo que decía de cada club, ¿se cumple también en las tablas que se cierren en 2027?",
+    question=(
+        "La cuenta dice de cada club en cuántas de cada 100 temporadas acaba campeón, entre los primeros o entre los últimos, y entre qué puntos. El 31-dic-2026 se cumplió, franja por franja, en 292 tablas "
+        "terminadas de 141 ligas que no había visto; antes, un primer examen con 141 de ellas falló una de sus dieciocho comparaciones. ¿Se cumple en las tablas que se cierren desde el 1-ene-2027?"
+    ),
+    null="En las tablas nuevas lo que dice y lo que pasa se separan: las del examen salieron bien por ser las que eran.",
+    alternative="En las tablas nuevas pasa lo que dice, franja por franja, y falla menos que dar la misma fuerza a todos los clubes.",
+    unit="Una tabla de una liga ya cerrada: lo que se decía de cada club y de cada línea en seis momentos de su temporada, y si se cumplió.",
+    data=(
+        "Las tablas de liga cuyo último partido se jugó después de las 05:00 UTC del 1-ene-2027: ocho clubes o más, los mismos partidos cada uno, diez o más, desde cero y con todos sus resultados. Lo que se decía se "
+        "calcula con el código en producción y lo que se sabía en cada momento."
+    ),
+    split="Ningún número de la cuenta se elige con estas tablas, ni con las 292 de antes ni con las 554 con las que se construyó. Una sola mirada.",
+    primary_metric="Por familia (campeón, entre los primeros, entre los últimos) y por franjas de diez: la distancia entre lo dicho y lo ocurrido, con las tablas de una misma temporada juntas.",
+    pass_rule=(
+        "SE CUMPLE si no falla ninguna comprobación: (1) ninguna franja con 100 casos y 20 tablas se aparta más de 5 puntos y de tres errores a la vez, lo que da 90 o más no se queda corto en más de 3 puntos ni lo que da 10 o "
+        "menos se pasa en más de 2; (2) la distancia media es de 3 puntos o menos en cada familia y momento; (3) hasta media temporada falla menos que dar la misma fuerza a todos los clubes; (4) los puntos finales "
+        "caen en el rango de ocho de cada diez entre 76 y 90 de cada 100 veces, y 80 o más con el 90 % jugado."
+    ),
+    reject_rule=(
+        "NO SE CUMPLE si fallan dos comprobaciones o más: se le dice al dueño con sus cifras y la página deja de enseñar lo que falló hasta que otra versión pase su propio protocolo. EN DUDA si falla una sola: la página no "
+        "cambia, se dice, y se mira otra vez el 15-ene-2028 con todas las tablas cerradas en 2027; si entonces falla algo, no se cumple."
+    ),
+    secondary=(
+        "Las ligas femeninas aparte, con sus tablas y sus casos.",
+        "Lo mismo con las filas que el servidor escribió cada día (intel.season_outlooks sin las rehechas): que lo publicado sea lo examinado.",
+    ),
+    min_sample="100 tablas. En los seis primeros meses de 2026 se cerraron 108.",
+    power_note=(
+        "Sacando 500 veces 108 tablas de las ya examinadas, con la cuenta de hoy falla una comprobación en 45 y dos en ninguna. Con una cuenta que dijera 75 y pasara 68, fallan tres o más siempre; la primera versión decía "
+        "75 y pasaba entre 62 y 68."
+    ),
+    exclusions=(
+        "Tablas con partidos sin jugar, con clubes que no jugaron lo mismo o que empiezan con puntos de otra fase.",
+        "Un momento en que la liga no llegaba a cien partidos conocidos.",
+    ),
+    stopping="Una mirada, desde el 15-jun-2027 y el primer día con 100 tablas; otra, solo si queda en duda. Otro número en la cuenta es otra versión y otro protocolo.",
+    segments=("Todas las ligas con tabla completa.",),
+    registered_on="2026-12-31",
+    seed=20261116,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682, SA_IA696)}
+"""What the owner's eighth axis learns from the matches already played, and whether how a season ends is still said well (IA-696), registered before the data are looked at (IA-671,
+31-dic-2026): out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
                                                             K03, K04)}

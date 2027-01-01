@@ -1,6 +1,6 @@
-"""The shadow side of the scenarios engine (IA-082): the switch is off by default (and anything unknown is off), the goal model is
-fitted only on results known three hours after kick-off inside the spec's window and leaves a team it does not know without a
-distribution, the input hash changes with any input, the comparison with stakes-v5 says what it contradicts, and migration 0147 adds
+"""The shadow side of the scenarios engine (IA-082): the switch is off by default (and anything unknown is off), the goal model of the first
+version is fitted only on results known three hours after kick-off inside the spec's window and leaves a team it does not know without a
+distribution, a club new to a league comes from above or from below it (IA-696), the input hash changes with any input, the comparison with stakes-v5 says what it contradicts, and migration 0147 adds
 one append-only table and nothing else. The database side is exercised in ``tests/integration/test_migration_0147_scenario_readings.py``."""
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from fbi.competitions import rules as rl
 from fbi.competitions import scenario_compare as cmp
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from fbi.competitions import season_strengths as ss
 from fbi.competitions.season_tables import load_decisions
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,7 +97,7 @@ def test_the_input_hash_changes_with_any_input() -> None:
     assert base not in changed and len(set(changed)) == len(changed)
 
 
-def _season(monkeypatch: pytest.MonkeyPatch, *, spec: store.GoalSpec | None) -> None:
+def _season(monkeypatch: pytest.MonkeyPatch, *, results: int = 200) -> None:
     """Croatia's league 2026/27, ten clubs four times against each other, with its last round to play, read from no database."""
     fixtures: list[sc.Fixture] = []
     for rnd in range(36):
@@ -107,24 +108,44 @@ def _season(monkeypatch: pytest.MonkeyPatch, *, spec: store.GoalSpec | None) -> 
             n = len(fixtures) + 1
             fixtures.append(sc.Fixture(n, f"Regular Season - {rnd + 1}", h, a, *((n * 7 % 4, n * 5 % 3) if rnd < 35 else ())))
     kickoffs = {f.id: AT + timedelta(days=-7 if f.played else 3) for f in fixtures}
-    monkeypatch.setattr(store, "season_inputs", lambda *_: store.SeasonInputs(77, 5, fixtures, kickoffs, {}))
-    monkeypatch.setattr(store, "promoted_spec", lambda _: spec)
-    monkeypatch.setattr(store, "history", lambda *_: [*_history(), store.Played(AT - timedelta(hours=1), 1, 2, 9, 0)])
+    monkeypatch.setattr(store, "season_inputs", lambda *_, **__: store.SeasonInputs(77, 5, fixtures, kickoffs, {}, "men"))
+    late = store.Played(AT - timedelta(hours=1), 1, 2, 9, 0)
+    monkeypatch.setattr(store, "history", lambda *_, **__: store.History((*_history()[:results], late), frozenset(range(1, 10))))
+    monkeypatch.setattr(store, "arrivals", lambda *_, **__: {10: ss.Arrival.FROM_BELOW})
     monkeypatch.setattr(store, "sanctions", lambda *_: {"season.league": {3: -4}})
 
 
-@pytest.mark.parametrize(("spec", "simulate"), [(SPEC, True), (None, True), (SPEC, False)])
-def test_the_hash_is_known_before_anything_is_computed(monkeypatch: pytest.MonkeyPatch, spec: store.GoalSpec | None, simulate: bool) -> None:
+@pytest.mark.parametrize(("results", "simulate"), [(200, True), (50, True), (200, False)])
+def test_the_hash_is_known_before_anything_is_computed(monkeypatch: pytest.MonkeyPatch, results: int, simulate: bool) -> None:
     """IA-501: the hash of what is read is the one the reading had when it was taken after the fit."""
-    _season(monkeypatch, spec=spec)
+    _season(monkeypatch, results=results)
     prepared = store.prepare(None, 210, 2026, at=AT, sims=20, simulate=simulate)  # type: ignore[arg-type]
     assert prepared is not None and len(prepared.focus) == 5
     reading = store.compute(prepared)
-    assert (reading["model"]["model"], reading["competition_season_id"]) == ("dixon_coles" if spec and simulate else None, 77)
+    assert (reading["model"]["model"], reading["competition_season_id"]) == (ss.VERSION if simulate else None, 77)
+    assert ("error" in reading["model"]) == (simulate and results < ss.MIN_TRAIN), "a league with few results is read and not played out"
+    if simulate:  # IA-696: who is new is part of what the strengths are made of; the match of an hour ago is not known yet
+        assert reading["model"]["n_train"] == results and reading["model"]["new"] == {"10": "from_below"}
+        [table] = reading["outlook"]["tables"] or [None]
+        assert (table is None) == (results < ss.MIN_TRAIN) and (table is None or (table["left"], len(table["teams"])) == (5, 10))
+    else:
+        assert "outlook" not in reading
     assert reading["input_hash"] == prepared.hash == store.input_hash(
         prepared.answer, prepared.inputs.fixtures, {}, reading["model"], sims=20, seed=sc.DEFAULT_SEED, focus=prepared.focus,
         docked=prepared.docked)
     assert reading["input_hash"] == store.read_season(None, 210, 2026, at=AT, sims=20, simulate=simulate)["input_hash"]  # type: ignore[arg-type, index]
+
+
+def test_a_club_new_to_a_league_comes_from_above_from_below_or_it_is_not_known() -> None:
+    """IA-696: by the division of the newest league of the ladder it played in. Nobody comes from above a first division."""
+    ladder = {39: 1, 40: 2, 41: 3, 140: 1}
+    last = [AT - timedelta(days=n) for n in (60, 61, 300)]
+    assert store.came_from(2, [(last[0], 39)], ladder) is ss.Arrival.FROM_ABOVE
+    assert store.came_from(2, [(last[0], 41)], ladder) is ss.Arrival.FROM_BELOW
+    assert store.came_from(2, [(last[2], 41), (last[1], 39)], ladder) is ss.Arrival.FROM_ABOVE, "the newest one"
+    assert store.came_from(2, [], ladder) is ss.Arrival.UNKNOWN and store.came_from(None, [(last[0], 39)], ladder) is ss.Arrival.UNKNOWN
+    assert store.came_from(1, [], ladder) is ss.Arrival.FROM_BELOW
+    assert store.came_from(1, [(last[0], 140)], ladder) is ss.Arrival.FROM_BELOW, "another first division says nothing"
 
 
 class _Conn:
@@ -136,7 +157,7 @@ class _Conn:
 
 def test_a_season_whose_inputs_did_not_change_is_not_computed(monkeypatch: pytest.MonkeyPatch) -> None:
     """IA-501: 86 of the 109 seasons of 22-dec-2026 were proved again to find that nothing had changed."""
-    _season(monkeypatch, spec=None)
+    _season(monkeypatch)
     monkeypatch.setenv(store.SWITCH, "shadow")
     monkeypatch.setattr(store, "live_seasons", lambda *_: [(210, 2026)])
     kept: list[str] = []
@@ -199,13 +220,15 @@ def test_the_sanctions_read_in_the_decisions_reach_the_tables_by_our_team_id() -
 def test_only_a_table_still_being_played_needs_the_goal_model() -> None:
     """IA-492: a cup has no table to simulate, and fitting the model on the clubs of an FA Cup took minutes."""
     cup = [sc.Fixture(1, "1st Round Qualifying", 1, 2, 1, 0), sc.Fixture(2, "2nd Round Qualifying", 1, 3)]
-    assert sc.to_simulate(rl.rules_for(45, 2026), cup) == set()
+    assert sc.to_simulate(rl.rules_for(45, 2026), cup) == {}
     clubs = range(1, 21)
     pairs = [(h, a) for h in clubs for a in clubs if h != a]
     league = [sc.Fixture(i, "Regular Season - 1", h, a, *((1, 0) if i < 370 else ())) for i, (h, a) in enumerate(pairs, start=1)]
-    assert sc.to_simulate(rl.rules_for(39, 2026), league) == set(range(370, 381))
-    assert sc.to_simulate(rl.rules_for(39, 2026), league[:-1]) == set(), "a match missing from the calendar: nothing to simulate yet"
-    assert sc.to_simulate(rl.rules_for(281, 2026), league) == set()
+    assert set(sc.to_simulate(rl.rules_for(39, 2026), league)) == set(range(370, 381))
+    short = sc.to_simulate(rl.rules_for(39, 2026), league[:-1])
+    [unlisted] = [m.fixture for i, m in short.items() if i < 0]
+    assert len(short) == 11 and (unlisted.home, unlisted.away) == pairs[-1], "IA-696: a match missing from the calendar follows from the rest"
+    assert sc.to_simulate(rl.rules_for(281, 2026), league) == {}
 
 
 def test_settled_against_an_open_objective_is_a_contradiction() -> None:
