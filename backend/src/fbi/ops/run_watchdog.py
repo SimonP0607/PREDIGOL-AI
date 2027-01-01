@@ -138,8 +138,8 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "prediction_markets": timedelta(minutes=10),
     # a pass of Kalshi, Polymarket and Smarkets (IA-603): three and a half minutes each, plus what each needs to say its matches.
     "exchange_prices": timedelta(minutes=20),
-    # The scenarios engine in shadow (IA-082): no provider, no model call; a fit and 2,000 simulated seasons per coded competition. Its own
-    # process, 25 minutes of budget (IA-639).
+    # The scenarios engine in shadow (IA-082): no provider, no model call; a fit and 4,000 simulated seasons (IA-696) per coded competition.
+    # Its own process, 25 minutes of budget (IA-639).
     "scenarios_shadow": timedelta(minutes=30),
     # The ingestion of signals in shadow (IA-085): at most 40 requests of ten seconds a pass, no model.
     "signals_ingest": timedelta(minutes=20),

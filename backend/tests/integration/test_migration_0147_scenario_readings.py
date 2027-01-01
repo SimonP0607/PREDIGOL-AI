@@ -104,6 +104,8 @@ def test_0147_reads_as_of_writes_once_append_only_and_goes_back_clean(migrated_d
             assert rows == [("ok", "scenarios-v2", 1, 0, 0, "scenarios-v2")] * 2
             # IA-501: the worker's step keeps the reading once and does not compute it again while its inputs are the same
             monkeypatch.setenv(store.SWITCH, "shadow")
+            # IA-699: how the seasons over ended is in a table of a later migration (0221); ``test_season_outlook_db_ia696`` reads it
+            monkeypatch.setattr(store, "last_word", lambda *_, **__: {"seasons": 0, "written": 0, "errors": []})
             step = store.run_shadow(c, at=AT + timedelta(days=3), code_version="test", sims=20)
             assert (step["seasons"], step["written"], step["unchanged"], step["errors"]) == (1, 1, 0, [])
             with monkeypatch.context() as m:

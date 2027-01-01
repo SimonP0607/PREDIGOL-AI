@@ -714,6 +714,7 @@ DECLARE
     'intel.promotions                      interno     arwd  r',
     'intel.runs                            interno     arwd  r',
     'intel.scenario_readings               interno     arwd  r',
+    'intel.season_outlooks                 interno     ar    r',
     'intel.selection_evaluations           interno     arwd  r',
     'intel.selection_lifecycle             interno     arwd  r',
     'intel.selection_postmortems           interno     r     r',

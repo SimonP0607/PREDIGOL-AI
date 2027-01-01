@@ -1,0 +1,285 @@
+{
+ "schema": "season-outlook-record/1",
+ "protocol": "SA-IA696-TEMPORADA",
+ "model": "season-strengths-v1",
+ "settings": {
+  "men": "window=730d,xi=0.002,sigma=0.33,new=-0.13/0.12/-0.05±0.22,tau=0.025,rho=-0.03",
+  "women": "window=730d,xi=0.002,sigma=0.5,new=-0.25/0.12/-0.05±0.3,tau=0.055,rho=-0.03"
+ },
+ "examined_on": "2026-12-31",
+ "tables": 292,
+ "leagues": 141,
+ "moments_pct_played": [
+  0,
+  10,
+  25,
+  50,
+  75,
+  90
+ ],
+ "lines": {
+  "champion": "first",
+  "top": "within the first 2, 3, 4, 6 or 8",
+  "bottom": "within the last 1, 2, 3 or 4"
+ },
+ "bands": {
+  "champion": [
+   {
+    "from": 0,
+    "to": 10,
+    "said": 1.1,
+    "happened": 1.2,
+    "cases": 22855,
+    "tables": 274
+   },
+   {
+    "from": 10,
+    "to": 20,
+    "said": 14.2,
+    "happened": 13.3,
+    "cases": 1660,
+    "tables": 257
+   },
+   {
+    "from": 20,
+    "to": 30,
+    "said": 24.4,
+    "happened": 24.2,
+    "cases": 814,
+    "tables": 234
+   },
+   {
+    "from": 30,
+    "to": 40,
+    "said": 34.9,
+    "happened": 35.8,
+    "cases": 450,
+    "tables": 209
+   },
+   {
+    "from": 40,
+    "to": 50,
+    "said": 44.7,
+    "happened": 46.0,
+    "cases": 298,
+    "tables": 163
+   },
+   {
+    "from": 50,
+    "to": 60,
+    "said": 54.5,
+    "happened": 55.4,
+    "cases": 213,
+    "tables": 152
+   },
+   {
+    "from": 60,
+    "to": 70,
+    "said": 64.8,
+    "happened": 64.8,
+    "cases": 165,
+    "tables": 113
+   },
+   {
+    "from": 70,
+    "to": 80,
+    "said": 74.9,
+    "happened": 77.9,
+    "cases": 136,
+    "tables": 113
+   },
+   {
+    "from": 80,
+    "to": 90,
+    "said": 85.0,
+    "happened": 83.1,
+    "cases": 130,
+    "tables": 107
+   },
+   {
+    "from": 90,
+    "to": 100,
+    "said": 97.9,
+    "happened": 97.9,
+    "cases": 243,
+    "tables": 144
+   }
+  ],
+  "top": [
+   {
+    "from": 0,
+    "to": 10,
+    "said": 2.0,
+    "happened": 1.8,
+    "cases": 63858,
+    "tables": 274
+   },
+   {
+    "from": 10,
+    "to": 20,
+    "said": 14.6,
+    "happened": 14.0,
+    "cases": 13448,
+    "tables": 273
+   },
+   {
+    "from": 20,
+    "to": 30,
+    "said": 24.7,
+    "happened": 24.2,
+    "cases": 9117,
+    "tables": 269
+   },
+   {
+    "from": 30,
+    "to": 40,
+    "said": 34.8,
+    "happened": 34.3,
+    "cases": 6667,
+    "tables": 272
+   },
+   {
+    "from": 40,
+    "to": 50,
+    "said": 44.8,
+    "happened": 45.3,
+    "cases": 5345,
+    "tables": 272
+   },
+   {
+    "from": 50,
+    "to": 60,
+    "said": 54.8,
+    "happened": 55.8,
+    "cases": 4441,
+    "tables": 271
+   },
+   {
+    "from": 60,
+    "to": 70,
+    "said": 64.8,
+    "happened": 66.2,
+    "cases": 3953,
+    "tables": 271
+   },
+   {
+    "from": 70,
+    "to": 80,
+    "said": 74.9,
+    "happened": 75.4,
+    "cases": 3540,
+    "tables": 269
+   },
+   {
+    "from": 80,
+    "to": 90,
+    "said": 85.0,
+    "happened": 87.0,
+    "cases": 3572,
+    "tables": 272
+   },
+   {
+    "from": 90,
+    "to": 100,
+    "said": 97.9,
+    "happened": 98.5,
+    "cases": 10995,
+    "tables": 274
+   }
+  ],
+  "bottom": [
+   {
+    "from": 0,
+    "to": 10,
+    "said": 1.7,
+    "happened": 2.0,
+    "cases": 68686,
+    "tables": 274
+   },
+   {
+    "from": 10,
+    "to": 20,
+    "said": 14.6,
+    "happened": 14.9,
+    "cases": 11116,
+    "tables": 272
+   },
+   {
+    "from": 20,
+    "to": 30,
+    "said": 24.6,
+    "happened": 24.5,
+    "cases": 7012,
+    "tables": 273
+   },
+   {
+    "from": 30,
+    "to": 40,
+    "said": 34.7,
+    "happened": 34.0,
+    "cases": 4809,
+    "tables": 268
+   },
+   {
+    "from": 40,
+    "to": 50,
+    "said": 44.7,
+    "happened": 44.0,
+    "cases": 3440,
+    "tables": 272
+   },
+   {
+    "from": 50,
+    "to": 60,
+    "said": 54.7,
+    "happened": 52.7,
+    "cases": 2457,
+    "tables": 271
+   },
+   {
+    "from": 60,
+    "to": 70,
+    "said": 64.8,
+    "happened": 60.6,
+    "cases": 1866,
+    "tables": 266
+   },
+   {
+    "from": 70,
+    "to": 80,
+    "said": 74.7,
+    "happened": 74.6,
+    "cases": 1482,
+    "tables": 270
+   },
+   {
+    "from": 80,
+    "to": 90,
+    "said": 84.9,
+    "happened": 83.0,
+    "cases": 1379,
+    "tables": 270
+   },
+   {
+    "from": 90,
+    "to": 100,
+    "said": 97.4,
+    "happened": 97.3,
+    "cases": 3143,
+    "tables": 272
+   }
+  ]
+ },
+ "points_inside": {
+  "0": 79.8,
+  "10": 80.1,
+  "25": 80.8,
+  "50": 81.6,
+  "75": 84.3,
+  "90": 90.6
+ },
+ "sample": "both",
+ "sims": 4000,
+ "verdict": "passes",
+ "failures": []
+}

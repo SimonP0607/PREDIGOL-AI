@@ -112,7 +112,7 @@ reviews:
     leagues: [239]
     title: "Colombia, Liga BetPlay 2027"
     read: "El reglamento de la Liga 2027 de la DIMAYOR; escribir la v3 (20 fechas con clásicos por torneo, cuadrangulares y final en los dos), la ficha, los promedios 2025-2027 y las zonas; mirar las rondas que use el proveedor para los cuadrangulares del primer torneo."
-    known: "20 clubes, con Quindío y Real Cartagena; calendario sorteado el 21-dic-2026, fechas por anunciar (DIMAYOR). Vuelve la fecha de clásicos, que hace 20 por torneo, y los dos torneos terminan en cuadrangulares y final de ida y vuelta (prensa sobre la asamblea del 11-dic-2026). El reglamento de 2026 se publicó el día antes de empezar."
+    known: "20 clubes, con Quindío y Real Cartagena; calendario sorteado el 21-dic-2026, fechas por anunciar (DIMAYOR). Vuelve la fecha de clásicos, que hace 20 por torneo, y los dos torneos terminan en cuadrangulares y final de ida y vuelta (prensa sobre la asamblea del 11-dic-2026). Las veinte fechas del primer torneo ya están escritas en drawn_calendars.yaml (IA-698): con la v3 activa, «Cómo termina la temporada» tiene cifras desde la primera. El reglamento de 2026 se publicó el día antes de empezar."
     where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento", "https://dimayor.com.co/2026/12/21/asi-quedo-la-primera-fecha-del-fixture-de-la-liga-y-torneo-betplay-dimayor-i-2027/", "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603"]
   - id: venezuela-2027
     since: 2027-01-14
@@ -414,6 +414,14 @@ reviews:
     read: "Bajo qué nombre archiva el proveedor la final de la segunda fase (19 y 23 de mayo) y la Gran Final (26 y 29 de mayo, si la hay). Si pone la Gran Final bajo «Clausura - Final», como hizo en el Apertura, escribir una versión nueva de sus reglas que rija desde el día siguiente a la final, igual que la versión 2."
     known: "En el Apertura 2026 el proveedor archivó la Gran Final (30-dic y 3-ene) bajo «Apertura - Final», el nombre de la final de la segunda fase: la página del partido decía «decide quién juega la Gran Final» del partido que daba el título, y no tenía crónica (IA-659, 31-dic-2026). Fechas del Clausura: UNAFUT, 4-dic-2026."
     where: ["https://www.unafut.com/"]
+  - id: colombia-liga-ii-2027-calendario
+    since: 2027-06-07
+    before: 2027-07-09
+    leagues: [239]
+    title: "Colombia, Liga BetPlay II 2027: el calendario sorteado"
+    read: "Cuando la DIMAYOR sortee el segundo torneo: escribir sus veinte fechas en drawn_calendars.yaml (rondas «Clausura - N»), con quién lo dice y cómo se comprobó. El proveedor lista cada fecha solo cuando tiene sus días, y sin las demás no se puede decir cómo termina la tabla."
+    known: "El primer torneo de 2027 se sorteó el 21-dic-2026 y empezó un mes después; el segundo de 2026 empezó a mediados de julio."
+    where: ["https://dimayor.com.co/"]
   - id: leagues-cup-2027
     since: 2027-06-08
     before: 2027-08-03
@@ -429,6 +437,13 @@ reviews:
     title: "Competiciones de la UEFA 2027/28"
     read: "Los reglamentos 2027/28 de la Champions, la Europa League, la Conference y la Champions femenina, y la lista de acceso; escribir las versiones nuevas."
     where: ["https://documents.uefa.com/"]
+  - id: como-termina-la-temporada-2027
+    since: 2027-06-15
+    before: 2027-07-10
+    leagues: [39, 140, 135, 78, 61, 94, 88, 144, 203, 262, 239]
+    title: "Cómo termina la temporada: si se cumplió en las ligas de 2027"
+    read: "Medir otra vez la cuenta con las tablas que se cerraron desde el 1 de enero (cien o más), con el protocolo SA-IA696-TEMPORADA: python -m scripts.lab_season_outlook dump y después exam con --sample next, fuera del servidor. Si se cumple, sumar esas tablas a lo que enseña la página; si no, retirar lo que falló; si queda en duda, otra mirada el 15-ene-2028."
+    known: "En las 292 tablas del examen del 31-dic-2026 cumplió: a los clubes a los que daba entre 70 y 80 de cada 100 de ser campeones les fue bien a 78, y a los de 90 o más, a 98. En los seis primeros meses de 2026 se cerraron 108 tablas."
   - id: mls-2027-28
     since: 2027-06-15
     before: 2027-07-10
@@ -508,3 +523,10 @@ reviews:
     leagues: [1083, 743, 24, 28, 913, 920]
     title: "Las ediciones que vienen de los torneos de selecciones"
     read: "Qué se ha publicado de la clasificación a la Eurocopa femenina de 2029, de los campeonatos de la ASEAN y de la SAFF, del Mundial sub-20 femenino de 2028 y de una nueva Finalissima."
+  - id: finales-de-2027
+    since: 2028-01-15
+    before: 2028-02-10
+    leagues: [179, 119, 218, 345, 283, 262, 239, 188, 40, 141]
+    title: "Cómo termina la temporada: si se cumplió en las fases finales de 2027"
+    read: "Medir otra vez quién era campeón o subía donde lo decide una fase final, con las que terminaron en 2027 y el protocolo SA-IA699-FINALES: python -m scripts.lab_season_outlook dump y después lab_season_finals split y knockout con --sample 2027, fuera del servidor. Con tres fallos o más en una parte, la página deja de enseñarla; con uno o dos, otra mirada el 15-ene-2029."
+    known: "El 31-dic-2026 cumplió en 123 temporadas de ligas que se parten y en 136 torneos con eliminatorias (2018 a 2026). En las eliminatorias casi ningún club pasa de 60 de cada 100 antes de que empiecen: por encima de eso hay pocos casos."

@@ -4,7 +4,7 @@
 
 Medido el 2026-11-26T03:20:00Z. 26 interruptores FBI_* en modo shadow en /etc/predigol (lectura, 26-nov-2026); desde = primera fila de su tabla de salida.
 
-**26 interruptores en sombra; 11 con comparación y condición numérica definidas, 15 sin ellas.** Una fila marcada «no» dice la verdad: hoy ningún criterio del código decide esa sombra, y no se inventa uno aquí. Cada criterio nuevo pasa por la aprobación previa de la decisión D7 antes de medir.
+**26 interruptores en sombra; 12 con comparación y condición numérica definidas, 14 sin ellas.** Una fila marcada «no» dice la verdad: hoy ningún criterio del código decide esa sombra, y no se inventa uno aquí. Cada criterio nuevo pasa por la aprobación previa de la decisión D7 antes de medir.
 
 | Interruptor | Qué corre | Dónde escribe | Desde | Filas | Quién lo lee | Comparación que lo decide | Condición | Quién decide | ¿Definida? |
 |---|---|---|---|---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Medido el 2026-11-26T03:20:00Z. 26 interruptores FBI_* en modo shadow en /etc/pr
 | FBI_NEWS_TEXT | Titular y resumen propios de las historias cuyas fuentes lo permiten (autorizada, firmada, no reservada) | news.story_texts | sin filas | 0 | nadie | verificador news-verify-v1 y derechos de fuente (D4) | fuente autorizada y firmada; ninguna firmada el 17-nov | dueño (firma de fuentes, D4) | sí |
 | FBI_PARLAY_V6 | Construye parlay-v6 con las cadenas confirmadas en la sombra y lo sigue hasta su resultado | intel.parlays_v6, parlay_v6_legs | 2026-11-18 | 24 combinadas | nadie (el producto muestra parlay-v5) | ninguna definida frente a parlay-v5 | mínimo 2 selecciones y 3 casas con precio | dueño | no |
 | FBI_PLAYER_ENGINE_V2 | Pronóstico de todos los mercados de jugador por lado, en E1 y E4 | intel.player_forecasts | 2026-11-18 | 607692 | nadie | ninguna definida | ninguna | dueño | no |
-| FBI_SCENARIOS | Motor de escenarios: una lectura cada 6 horas por competición viva con código | intel.scenario_readings | 2026-11-18 | 174 | nadie | ninguna definida | ninguna | dueño | no |
+| FBI_SCENARIOS | Motor de escenarios: una lectura cada hora por temporada viva con reglamento, si algo cambió; y de las mismas temporadas jugadas, cómo termina cada tabla (IA-696) | intel.scenario_readings, intel.season_outlooks | 2026-11-18 | 174 | la crónica, solo lo demostrado de un partido (IA-517); «Cómo termina la temporada», nadie hasta el sí del dueño | lo que decía contra cómo acabaron 292 tablas terminadas (SA-IA696-TEMPORADA, 31-dic-2026) | ninguna franja a más de 5 puntos de lo que pasó, y el sí del dueño a la muestra | dueño | sí |
 | FBI_SELECTION_EVAL | Evaluación tras el partido de cada selección liquidada en los últimos 7 días | intel.selection_evaluations | 2026-11-18 | 23067 | nadie | ninguna definida | ninguna | dueño | no |
 | FBI_SELECTION_LIFECYCLE | Cadena de estados de cada selección de las capas de decisión | intel.selection_lifecycle | 2026-11-18 | 110328 | rutas privadas de la consola (a confirmar en el mapa de consumidores, RP-0.3) | ninguna definida | ninguna | dueño | no |
 | FBI_SELECTION_SETTLE | Liquida con settle-v4 las cadenas de decision-v2 en sombra | intel.selection_settlements | 2026-11-18 | 435 | nadie | coincidencia con la liquidación oficial | ninguna numérica en el código | dueño | no |
@@ -62,7 +62,6 @@ Medido el 2026-11-26T03:20:00Z. 26 interruptores FBI_* en modo shadow en /etc/pr
 - `FBI_NEWS_STORIES`
 - `FBI_PARLAY_V6`
 - `FBI_PLAYER_ENGINE_V2`
-- `FBI_SCENARIOS`
 - `FBI_SELECTION_EVAL`
 - `FBI_SELECTION_LIFECYCLE`
 - `FBI_SELECTION_SETTLE`

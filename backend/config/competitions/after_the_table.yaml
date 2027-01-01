@@ -1,0 +1,220 @@
+# What comes after a table that does not decide the title, or the last promotion place, as a calculation can play it out (IA-699; schema and reasons:
+# fbi.competitions.after_the_table). It repeats what each regulation already says in config/rules - the clubs of each round, its matches, who meets whom,
+# what decides a tie that ends level -, and a test holds the two together. A league that splits into groups is read straight from its regulation.
+#   places: the places of the table that enter in this round, besides the winners of the one before
+#   pairs: seeds (the best left against the worst left), bracket (fixed by the places each side comes from), halves (the better half drawn against the other), draw
+#   level: better (the better placed goes on), extra_time (and then penalties), extra_time_better (and then the better placed), penalties
+#   assumed: what the regulation read does not say and is taken as usual; it moves a figure by a point or two at most
+schema: after-the-table/1
+finals:
+  - leagues: [262]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: calificacion
+    decides: title
+    says: "arts. 30 to 32"
+    rounds:
+      - {places: [1, 8], legs: 2, pairs: seeds, level: better}
+      - {legs: 2, pairs: seeds, level: better}
+      - {legs: 2, level: extra_time}
+  - leagues: [263]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: calificacion
+    decides: title
+    says: "arts. 30 to 32"
+    rounds:
+      - {places: [1, 8], legs: 2, pairs: seeds, level: better}
+      - {legs: 2, pairs: seeds, level: better}
+      - {legs: 2, level: extra_time}
+  - leagues: [162]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: regular
+    decides: title
+    says: "Normas, art. 3; Reglamento, art. 82"
+    rounds:
+      - {places: [1, 4], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 2, level: extra_time}
+      - {leader: true, legs: 2, level: extra_time}
+  - leagues: [234]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: clasificacion
+    decides: title
+    says: "arts. 3, 7, 8 and 9"
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: better}
+      - {places: [1, 2], legs: 2, pairs: seeds, level: better}
+      - {legs: 2, level: extra_time}
+  - leagues: [339]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: clasificacion
+    decides: title
+    says: "Anexo I, arts. 5 and 8 to 11"
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: better}
+      - {places: [1, 2], legs: 2, pairs: seeds, level: better}
+      - {legs: 2, level: extra_time}
+  - leagues: [370]
+    seasons: [2026]
+    tournaments: [apertura, clausura]
+    phase: regular
+    decides: title
+    says: "arts. 35 and 36"
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: better}
+      - {places: [1, 2], legs: 2, pairs: bracket, level: better}
+      - {legs: 1, level: extra_time, neutral: true}
+  - leagues: [188, 190]
+    seasons: [2026]
+    tournaments: [season]
+    phase: regular
+    decides: title
+    says: "Finals Series"
+    rounds:
+      - {places: [3, 6], legs: 1, pairs: seeds, level: extra_time}
+      - {places: [1, 2], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time}
+  - leagues: [323]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: title
+    says: "the format the league published"
+    assumed: "What decides a level match, and who meets whom in the semi-finals."
+    rounds:
+      - {places: [3, 6], legs: 1, pairs: seeds, level: extra_time}
+      - {places: [1, 2], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time}
+  - leagues: [64]
+    seasons: [2026]
+    tournaments: [season]
+    phase: regular
+    decides: title
+    says: "art. 305.1.2"
+    rounds:
+      - {places: [1, 4], legs: 1, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time}
+  - leagues: [242]
+    seasons: [2027]
+    tournaments: [serie_a]
+    phase: fase_regular
+    decides: title
+    says: "art. 10"
+    rounds:
+      - {places: [5, 12], legs: 1, pairs: seeds, level: better}
+      - {places: [1, 4], legs: 2, pairs: seeds, level: better}
+      - {legs: 2, pairs: seeds, level: penalties}
+      - {legs: 2, level: penalties}
+  - leagues: [40]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "reg. 10.1.1"
+    assumed: "What decides a level tie and the neutral ground of the final (reg. 10.1.4 leaves both to the Board)."
+    rounds:
+      - {places: [5, 8], legs: 1, pairs: seeds, level: extra_time}
+      - {places: [3, 4], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time, neutral: true}
+  - leagues: [41]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "reg. 10.1.2"
+    assumed: "What decides a level tie and the neutral ground of the final (reg. 10.1.4 leaves both to the Board)."
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time, neutral: true}
+  - leagues: [42]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "reg. 10.1.2"
+    assumed: "What decides a level tie and the neutral ground of the final (reg. 10.1.4 leaves both to the Board)."
+    rounds:
+      - {places: [4, 7], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 1, level: extra_time, neutral: true}
+  - leagues: [43]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "2025/26 edition of the play-off rules, rules 2 and 3"
+    assumed: "What decides a level match."
+    rounds:
+      - {places: [4, 7], legs: 1, pairs: seeds, level: extra_time}
+      - {places: [2, 3], legs: 1, pairs: bracket, level: extra_time}
+      - {legs: 1, level: extra_time, neutral: true}
+  - leagues: [50, 51]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "FA NLS reg. 5.2"
+    assumed: "Who meets whom - the one of the National League is taken -, and what decides a level match."
+    rounds:
+      - {places: [4, 7], legs: 1, pairs: seeds, level: extra_time}
+      - {places: [2, 3], legs: 1, pairs: bracket, level: extra_time}
+      - {legs: 1, level: extra_time}
+  - leagues: [136]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "C.U. 25/A, play-off points 1 to 6"
+    gap: 14
+    rounds:
+      - {places: [5, 8], legs: 1, pairs: seeds, level: extra_time_better}
+      - {places: [3, 4], legs: 2, pairs: bracket, level: better}
+      - {legs: 2, level: better}
+  - leagues: [141]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "art. 14.B"
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: extra_time_better}
+      - {legs: 2, level: extra_time_better}
+  - leagues: [145]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "Boek P, arts. P7.95 and P7.96; Boek B, art. B7.25"
+    rounds:
+      - {places: [2, 5], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 2, level: extra_time}
+  - leagues: [204]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "statute, arts. 3.4 and 3.5"
+    rounds:
+      - {places: [4, 7], legs: 1, pairs: seeds, level: extra_time}
+      - {legs: 2, level: extra_time}
+      - {places: [3, 3], legs: 1, level: extra_time, neutral: true}
+  - leagues: [297]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "art. 15.3"
+    rounds:
+      - {places: [3, 6], legs: 2, pairs: seeds, level: extra_time}
+      - {legs: 2, level: extra_time}
+  - leagues: [99]
+    seasons: [2026]
+    tournaments: [season]
+    phase: league
+    decides: promotion
+    says: "arts. 3 and 6"
+    rounds:
+      - {places: [3, 6], legs: 1, pairs: seeds, level: better}
+      - {legs: 1, level: better}

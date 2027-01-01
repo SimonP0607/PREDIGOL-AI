@@ -260,12 +260,16 @@ PINNED_IA675 = {"SA-IA675-HECHOS": "51c95ffb6b6db5afa26ce2492c79ca3245072a014af7
 """Which facts of the reading say something the page's figure does not (``aftermath.facts``): what it says is held in tests/unit/test_reading_facts_ia675.py."""
 PINNED_IA682 = {"SA-IA682-AMBOS": "101f741b5483aad2a9bfdaea36ee74fc964049583b288321cb27f2d32b0376a0"}
 """Whether both teams to score is still said with too much confidence (``aftermath.both``): what it says is held in tests/unit/test_both_score_in_january_ia682.py."""
+PINNED_IA696 = {"SA-IA696-TEMPORADA": "defbb9bc674976ec281a42bd2710551f2008f7e45b63ec4062f8995180cf3746"}
+"""Whether how a season ends comes true in the tables that close in 2027 (``scripts.lab_season_outlook``): what it says is held in tests/unit/test_lab_season_outlook_ia696.py."""
+PINNED_IA699 = {"SA-IA699-FINALES": "b2a3360fc88849dc1ee677429c3154e5188b89f1b3ffbbe6b358ab12dbf925ba"}
+"""The same where a phase after the table decides it (``scripts.lab_season_finals``): what it says is held in tests/unit/test_lab_season_finals_ia699.py."""
 
 
 def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_ia671() -> None:
     """The owner's fourth decision (31-dic-2026): only a class of line that holds in the matches after it is called a tendency; and that moves no probability."""
-    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675) | set(PINNED_IA682)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA675, **PINNED_IA682}.items())
+    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675) | set(PINNED_IA682) | set(PINNED_IA696) | set(PINNED_IA699)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA675, **PINNED_IA682, **PINNED_IA696, **PINNED_IA699}.items())
     assert not set(proto.LEARNING) & (set(proto.PROTOCOLS) | set(proto.PM_LAB) | set(proto.SA_GATES))
     p = proto.require("SA-IA671-CLUB")
     assert proto.fingerprint(p) == PINNED_IA671[p.key] == proto.stamp(p.key)["fingerprint"]
