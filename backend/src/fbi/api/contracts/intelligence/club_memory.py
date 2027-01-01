@@ -134,7 +134,7 @@ class MatchMemory(IntelligenceContract):
 
     match: Match
     between: Meeting | None = Field(default=None, exclude_if=_absent, description=(
-        "1.1.0 (IA-705). The last time the two met; absent when it was not in the last year. When it is also the last match of a side, that side does not tell it again among its "
+        "1.1.0 (IA-705). The last time the two met - a friendly only when they met in nothing else -; absent when it was not in the last year. When it is also the last match of a side, that side does not tell it again among its "
         "``sentences``; its ``last`` still names it."))
     home: SideMemory
     away: SideMemory

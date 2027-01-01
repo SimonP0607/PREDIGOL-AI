@@ -15,6 +15,7 @@ from fbi.api.services.aftermath import surprise as sp
 from fbi.core import spoken
 from fbi.knowledge import events as ev
 from fbi.picks.ideas.words import num, sentence
+from fbi.statmath import formulas as fx
 
 Pair = tuple[str, str]
 
@@ -47,7 +48,7 @@ CHANCES: Final = 2
 
 
 def _pct(p: float, spanish: bool) -> str:
-    return f"{round(p * 100)} %" if spanish else f"{round(p * 100)}%"
+    return f"{int(fx.half_up(p * 100))} %" if spanish else f"{int(fx.half_up(p * 100))}%"
 
 
 _NUMBERS: Final[tuple[Pair, ...]] = (("ningún", "no"), ("un", "one"), ("dos", "two"), ("tres", "three"), ("cuatro", "four"), ("cinco", "five"), ("seis", "six"), ("siete", "seven"),
@@ -397,6 +398,11 @@ def least(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     """Of what happened, what the page gave least (``surprise.least``), named."""
     market, outcomes, line = STATED[kept["market"]]
     return thing(market, outcomes[kept["selection"]], line, teams)
+
+
+def given_to(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
+    """The same after «la página le daba un 13 %»: «al empate», «a que ganara Preston», «a menos de 2,5 goles»."""
+    return _to(kept, teams)
 
 
 def was(market: str, found: str | int, teams: Mapping[str, str]) -> Pair:

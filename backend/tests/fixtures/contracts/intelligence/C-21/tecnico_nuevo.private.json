@@ -355,8 +355,8 @@
                     "en": "When they score first"
                   },
                   "told": {
-                    "es": "Ganó 6, empató 1 y perdió 3: 1,9 puntos por partido.",
-                    "en": "Won 6, drew 1 and lost 3: 1.9 points a match."
+                    "es": "Ganó 6, empató 1 y perdió 3: 1,90 puntos por partido.",
+                    "en": "Won 6, drew 1 and lost 3: 1.90 points a match."
                   },
                   "usual": {
                     "es": "En su liga, 1,68 puntos por partido.",
@@ -446,8 +446,8 @@
               "en": "The coach"
             },
             "note": {
-              "es": "Cuenta esta temporada y la anterior.",
-              "en": "It counts this season and the one before."
+              "es": "Aquí cuenta también la temporada anterior.",
+              "en": "Here last season counts too."
             },
             "lines": {
               "items": [
@@ -476,8 +476,8 @@
                     "en": "Before him"
                   },
                   "told": {
-                    "es": "Ganó 11, empató 10 y perdió 6: 1,59 puntos por partido. Crea ocasiones para 1,41 goles por partido y concede para 1,40.",
-                    "en": "Won 11, drew 10 and lost 6: 1.59 points a match. They make chances worth 1.41 goals a match and allow 1.40."
+                    "es": "Ganó 11, empató 10 y perdió 6: 1,59 puntos por partido. Crea ocasiones para 1,41 goles por partido y concede para 1,41.",
+                    "en": "Won 11, drew 10 and lost 6: 1.59 points a match. They make chances worth 1.41 goals a match and allow 1.41."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -496,7 +496,10 @@
               "es": "Ocasiones a favor y en contra",
               "en": "Chances for and against"
             },
-            "note": null,
+            "note": {
+              "es": "Primero, todos sus partidos; después, de cinco en cinco.",
+              "en": "First, all their matches; then, five by five."
+            },
             "lines": {
               "items": [
                 {
@@ -568,8 +571,8 @@
                     "en": "22 Aug 2026 to 19 Sep 2026"
                   },
                   "told": {
-                    "es": "Ganó 1, empató 4 y no perdió: 1,4 puntos por partido. Crea ocasiones para 1,21 goles por partido y concede para 1,29.",
-                    "en": "Won 1, drew 4 and lost none: 1.4 points a match. They make chances worth 1.21 goals a match and allow 1.29."
+                    "es": "Ganó 1, empató 4 y no perdió: 1,40 puntos por partido. Crea ocasiones para 1,21 goles por partido y concede para 1,29.",
+                    "en": "Won 1, drew 4 and lost none: 1.40 points a match. They make chances worth 1.21 goals a match and allow 1.29."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -586,8 +589,8 @@
                     "en": "23 Sep 2026 to 24 Oct 2026"
                   },
                   "told": {
-                    "es": "Ganó 4 y perdió 1: 2,4 puntos por partido. Crea ocasiones para 1,56 goles por partido y concede para 1,60.",
-                    "en": "Won 4 and lost 1: 2.4 points a match. They make chances worth 1.56 goals a match and allow 1.60."
+                    "es": "Ganó 4 y perdió 1: 2,40 puntos por partido. Crea ocasiones para 1,56 goles por partido y concede para 1,60.",
+                    "en": "Won 4 and lost 1: 2.40 points a match. They make chances worth 1.56 goals a match and allow 1.60."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -604,8 +607,8 @@
                     "en": "31 Oct 2026 to 25 Nov 2026"
                   },
                   "told": {
-                    "es": "Ganó 1 y perdió 4: 0,6 puntos por partido. Crea ocasiones para 1,24 goles por partido y concede para 1,37.",
-                    "en": "Won 1 and lost 4: 0.6 points a match. They make chances worth 1.24 goals a match and allow 1.37."
+                    "es": "Ganó 1 y perdió 4: 0,60 puntos por partido. Crea ocasiones para 1,24 goles por partido y concede para 1,37.",
+                    "en": "Won 1 and lost 4: 0.60 points a match. They make chances worth 1.24 goals a match and allow 1.37."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"
@@ -706,8 +709,8 @@
                     "en": "25 Nov 2026, Costa Verde"
                   },
                   "told": {
-                    "es": "Terminó 2-1 en casa. La página le daba un 18 % a «gana Puerto Azul».",
-                    "en": "It ended 2-1 at home. The page gave 18% to «Puerto Azul to win»."
+                    "es": "Terminó 2-1 en casa. La página le daba un 18 % a que ganara Puerto Azul.",
+                    "en": "It ended 2-1 at home. The page gave Puerto Azul winning 18%."
                   },
                   "usual": {
                     "missing_reason": "sin_datos"

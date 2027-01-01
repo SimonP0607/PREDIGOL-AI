@@ -69,9 +69,9 @@ SELECT f.id AS fixture_id, f.kickoff_at, coalesce(f.is_neutral, false) AS neutra
   LEFT JOIN LATERAL (SELECT x.unexpected, x.content FROM intel.match_accounts x WHERE x.fixture_id = f.id AND x.kickoff_at = f.kickoff_at ORDER BY x.made_at DESC, x.id DESC LIMIT 1) a ON true
  WHERE ((f.home_team_id = %(one)s AND f.away_team_id = %(other)s) OR (f.home_team_id = %(other)s AND f.away_team_id = %(one)s)) AND f.status_group = 'finished'
    AND f.kickoff_at < %(before)s AND f.kickoff_at >= %(since)s
- ORDER BY f.kickoff_at DESC, f.id DESC LIMIT 1
+ ORDER BY (c.provider_league_id = ANY(%(friendly)s::int[])), f.kickoff_at DESC, f.id DESC LIMIT 1
 """
-"""The last time the two met, whoever was at home; with the figures of the match, that a meeting of before the accounts has too."""
+"""The last time the two met, whoever was at home - a friendly only when they met in nothing else -; with the figures of the match, that a meeting of before the accounts has too."""
 PEOPLE_SQL: Final = "SELECT provider_player_id AS number, name FROM core.players WHERE provider_player_id = ANY(%(men)s::bigint[]) AND name IS NOT NULL"
 TEAMS_SQL: Final = "SELECT id, name FROM core.teams WHERE id = ANY(%(ids)s::bigint[])"
 
@@ -115,7 +115,12 @@ Told = tuple[list[c21.MemoryLine], tuple[str, str] | None]
 """The lines of a block and what has to be said of all of them."""
 
 
-def _coach(c: Mapping[str, Any] | None) -> Told:
+def _both_seasons(counts: bool) -> tuple[str, str]:
+    """That a block is told over this season and the one before; ``counts``: whether the sheet has just said that last season counts."""
+    return club_say.TWO_SEASONS if counts else club_say.HERE_TOO
+
+
+def _coach(c: Mapping[str, Any] | None, counts: bool) -> Told:
     if c is None:
         return [], None
     since, name = club_say.day(c["since"]), c.get("name") or "—"
@@ -124,10 +129,10 @@ def _coach(c: Mapping[str, Any] | None) -> Told:
     out = [_line("con_el", label, _join(club_say.record(c["with_him"]), club_say.worth(c["with_him"]["chances"], c["with_him"]["allowed"])), c["with_him"]["n"])]
     if c["before"] is not None:
         out.append(_line("antes", ("Antes de él", "Before him"), _join(club_say.record(c["before"]), club_say.worth(c["before"]["chances"], c["before"]["allowed"])), c["before"]["n"]))
-    return out, club_say.TWO_SEASONS if c["old"] else None
+    return out, _both_seasons(counts) if c["old"] else None
 
 
-def _attack_defence(b: Mapping[str, Any], league: bool) -> list[c21.MemoryLine]:
+def _attack_defence(b: Mapping[str, Any], league: bool) -> Told:
     out = []
     for name in ("chances", "allowed"):
         r = b[name]
@@ -137,10 +142,10 @@ def _attack_defence(b: Mapping[str, Any], league: bool) -> list[c21.MemoryLine]:
     for i, five in enumerate(b["fives"], start=1):
         label, told = club_say.stretch(five)
         out.append(_line(f"tramo_{i}", label, told, five["n"]))
-    return out
+    return out, club_say.FIVES if b["fives"] and len(out) > len(b["fives"]) else None
 
 
-def _absences(b: Mapping[str, Any], people: Mapping[int, str]) -> Told:
+def _absences(b: Mapping[str, Any], people: Mapping[int, str], counts: bool) -> Told:
     """With each regular and without him. One nobody can name is told among the ones there is nothing to tell of."""
     out, nameless = [], 0
     for r in b["men"]:
@@ -154,7 +159,7 @@ def _absences(b: Mapping[str, Any], people: Mapping[int, str]) -> Told:
     few = club_say.hardly_missed(b["few"] + nameless)
     if not out and few is None:
         return out, club_say.NO_LINE_UPS
-    notes = [n for n in (club_say.TWO_SEASONS if b["old"] and out else None, few) if n is not None]
+    notes = [n for n in (_both_seasons(counts) if b["old"] and out else None, few) if n is not None]
     return out, _join(*notes) if notes else None
 
 
@@ -162,12 +167,12 @@ def _expected(e: Mapping[str, Any] | None, teams: Mapping[int, str], club: str) 
     if e is None:
         return []
 
-    def thing(r: Mapping[str, Any]) -> tuple[str, str]:
+    def given(r: Mapping[str, Any]) -> tuple[str, str]:
         rival = teams.get(int(r["rival"]), "")
-        return say.least(r, {"home": club if r["home"] else rival, "away": rival if r["home"] else club})
+        return say.given_to(r, {"home": club if r["home"] else rival, "away": rival if r["home"] else club})
 
     out = [_line(key, label, told, n) for key, (label, told, n) in zip(("lo_mas_probable", "favorito"), club_say.expected(e), strict=False)]
-    return out + [_line(f"inesperado_{r['match']}", label, told, 1) for r, (label, told) in zip(e["unexpected"], club_say.surprises(e["unexpected"], teams, thing), strict=True)]
+    return out + [_line(f"inesperado_{r['match']}", label, told, 1) for r, (label, told) in zip(e["unexpected"], club_say.surprises(e["unexpected"], teams, given), strict=True)]
 
 
 def sheet(r: Mapping[str, Any], club: str, people: Mapping[int, str], teams: Mapping[int, str]) -> c21.ClubSheet:
@@ -176,8 +181,8 @@ def sheet(r: Mapping[str, Any], club: str, people: Mapping[int, str], teams: Map
     league = bool(b["table"])
     lines: Mapping[str, Told] = {
         "rivales": (_rivals(b["rivales"]), None if league else club_say.NO_TABLE), "casa_fuera": (_home_away(b["casa_fuera"], league), None), "mercados": (_markets(b["mercados"], league), None),
-        "condiciones": (_conditions(b["condiciones"], league), None), "tecnico": _coach(b["tecnico"]), "ataque_defensa": (_attack_defence(b["ataque_defensa"], league), None),
-        "ausencias": _absences(b["ausencias"], people), "lo_esperado": (_expected(b["lo_esperado"], teams, club), None)}
+        "condiciones": (_conditions(b["condiciones"], league), None), "tecnico": _coach(b["tecnico"], bool(before["counts"])), "ataque_defensa": _attack_defence(b["ataque_defensa"], league),
+        "ausencias": _absences(b["ausencias"], people, bool(before["counts"])), "lo_esperado": (_expected(b["lo_esperado"], teams, club), None)}
     why = None if before["counts"] or not before["matches"] or before["restart"] is None else club_say.RESTART[before["restart"]]
     return c21.ClubSheet(
         competition=Competition(id=int(r["competition_id"]), name=r["competition"], country=r["country"], flag_url=r["flag_url"]), season=int(r["season"]), version=r["version"], as_of=r["as_of"],
@@ -280,18 +285,18 @@ def _figures(r: Mapping[str, Any]) -> dict[str, Any]:
     return {"result": goals | ({"final": goals} if went_on else {}), "events": None, "stats": [{"key": k, "home": r.get(f"{k}_home"), "away": r.get(f"{k}_away")} for k in ("xg", "on_target")]}
 
 
-def meeting(r: Mapping[str, Any], competition: int | None = None) -> c21.Meeting:
-    """The last time the two met, as facts (IA-705): the owner asked for what a match leaves to be taken into account «sea con estos dos mismos equipos» as well as club by club."""
+def meeting(r: Mapping[str, Any], competition: int | None = None, *, before: datetime) -> c21.Meeting:
+    """The last time the two met, as facts (IA-705), told before the match of ``before``: the owner asked for what a match leaves to be taken into account «sea con estos dos mismos equipos» as well as club by club."""
     teams, c = {"home": str(r["home"]), "away": str(r["away"])}, r["content"]
     goals, kicks = (int(r["goals_home"]), int(r["goals_away"])), None if r["pen_home"] is None or r["pen_away"] is None else (int(r["pen_home"]), int(r["pen_away"]))
-    told = [club_say.met(home=teams["home"], away=teams["away"], goals=goals, on=r["kickoff_at"], neutral=bool(r["neutral"]), of=_of(r, competition),
+    told = [club_say.met(home=teams["home"], away=teams["away"], goals=goals, on=r["kickoff_at"], before=before, neutral=bool(r["neutral"]), of=_of(r, competition),
                          extra=goals != (r["reg_goals_home"], r["reg_goals_away"]), shootout=kicks)]
-    before = None if c is None else c["surprise"]
-    if c is not None and before is not None:
-        f, least = before["favourite"], before["least"]
+    was = None if c is None else c["surprise"]
+    if c is not None and was is not None:
+        f, least = was["favourite"], was["least"]
         if f is not None:
             told.append(club_say.seen_before(teams[f["side"]] if f["p"] >= FAVOURITE else None, float(f["p"])))
-        if before["unexpected"] and least is not None:
+        if was["unexpected"] and least is not None:
             told.append(say.unexpected(least, teams))
     there, _ = seen({"market": "1X2", "outcome": "home"}, _figures(r) if c is None else c["happened"], teams)
     if there is not None:
@@ -322,7 +327,7 @@ def match_memory(r: Row, sheets: Mapping[int, Mapping[str, Any]], last: Mapping[
         freshness=Freshness(generated_at=moment, stale=False),
         match=Match(fixture_id=int(r["id"]), kickoff_at=r["kickoff_at"], competition=Competition(id=int(r["competition_id"]), name=r["competition"], country=r["country"], flag_url=r["flag_url"]),
                     home=home, away=away),
-        between=None if met is None else meeting(met, int(r["competition_id"])),
+        between=None if met is None else meeting(met, int(r["competition_id"]), before=r["kickoff_at"]),
         home=side_memory(home, sheets.get(home.id), last.get(home.id), place.get(away.id), int(r["competition_id"]), met=there),
         away=side_memory(away, sheets.get(away.id), last.get(away.id), place.get(home.id), int(r["competition_id"]), met=there))
 
@@ -333,7 +338,7 @@ def private_match(conn: Conn, fixture_id: int) -> Envelope[c21.MatchMemory]:
         raise ApiError(404, "not_found", "no such match")
     sheets: dict[int, Mapping[str, Any]] = {int(s["team_id"]): s["content"] for s in fetch_all(conn, TABLE_SQL, {"competition": r["competition_id"], "season": r["season"]})}
     last: dict[int, Mapping[str, Any] | None] = {int(r[k]): fetch_one(conn, LAST_SQL, {"t": r[k], "before": r["kickoff_at"], "since": r["kickoff_at"] - RECENT}) for k in ("home_id", "away_id")}
-    met = fetch_one(conn, MET_SQL, {"one": r["home_id"], "other": r["away_id"], "before": r["kickoff_at"], "since": r["kickoff_at"] - MET})
+    met = fetch_one(conn, MET_SQL, {"one": r["home_id"], "other": r["away_id"], "before": r["kickoff_at"], "since": r["kickoff_at"] - MET, "friendly": sorted(FRIENDLY_LEAGUES)})
     return ok(match_memory(r, sheets, last, met, moment=now()))
 
 
