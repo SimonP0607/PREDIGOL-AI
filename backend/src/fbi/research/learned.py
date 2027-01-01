@@ -82,6 +82,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "La cuenta de cada partido lo pone al lado de lo que se esperaba. Ninguna cifra de la página cambia.", "The account of each match puts it beside what was expected. No figure of the page "
           "changes.",
           "docs/owner/IA_704_QUE_HUBO_DE_CADA_COSA.md"),
+    Study("estudio:lo_que_la_pagina_no_mira", date(2027, 1, 1), "prueba",
+          "Siete cosas que la página no mira no dicen nada que su cifra no diga ya: la puntería de cada equipo, lo que le entra de más, venir con un expulsado, un técnico nuevo, venir de perder "
+          "como favorito claro, venir de ganar con menos ocasiones que el rival y haberse visto hace menos de un mes.",
+          "Seven things the page does not look at say nothing its figure does not say already: the finishing of each side, what goes in against it beyond its rivals' chances, coming with a man sent "
+          "off, a new coach, coming from a defeat as clear favourites, coming from a win with fewer chances than the rivals and having met less than a month ago.",
+          "2.652 partidos, con la regla escrita antes de mirarlos", "2,652 matches, with the rule written before looking at them",
+          "Nada cambia. Un efecto pequeño no se vería con tan pocos casos: se pregunta otra vez en marzo, con el doble de partidos.",
+          "Nothing changes. A small effect would not be seen in so few cases: it is asked again in March, with twice the matches.",
+          "claude/PROTOCOLO_SA_IA706_LO_QUE_LA_PAGINA_NO_MIRA_20270101.md"),
 )
 
 

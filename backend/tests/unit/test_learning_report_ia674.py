@@ -160,8 +160,8 @@ def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> No
     assert learned.standing([yes, study(2), later]) == [later, study(2)] or learned.standing([yes, study(2), later]) == [study(2), later]
     assert learned.standing([later, study(1, "su_si")]) == [later], "by its day, whatever the order they are written in"
     first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
-    assert sorted(keys(first)) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
-                                   ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado")]
+    assert sorted((c["key"], c["rung"]) for c in (*first["conclusions"], *first["held_back"])) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
+                                   ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba")]
 
 
 def test_a_study_that_was_seen_twice_is_told_once_and_the_next_report_can_be_made() -> None:
@@ -197,8 +197,9 @@ def test_what_the_alarm_withdrew() -> None:
     assert "acertaba menos que la cifra que corregía" in worse["es"]
     whole = learning.report(given([], studies=[*learned.standing(learned.STUDIES), study(1, "su_si")], verdicts=[verdict("abandono")], withdrawals=[row]))
     rungs = [c["rung"] for c in whole["conclusions"]]
-    assert rungs == ["su_si", "prueba", "adelante", "seguimiento", "seguimiento"] and {c["rung"] for c in whole["held_back"]} == {"publicado"}, (
+    assert rungs == ["su_si", "prueba", "prueba", "adelante", "seguimiento"] and whole["conclusions"][-1]["key"] == "alarma:8", (
         "what happened that week does not wait behind a study of an earlier day")
+    assert [c["rung"] for c in whole["held_back"]] == ["seguimiento", "publicado", "publicado", "publicado"]
 
 
 # ── in words ──────────────────────────────────────────────────────────────────────────────────────
