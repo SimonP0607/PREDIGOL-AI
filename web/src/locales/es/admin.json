@@ -1383,6 +1383,7 @@
       "football_provider": "Los datos de fútbol"
     },
     "tasks": {
+      "full": "No caben más cuentas nuevas por hoy",
       "payments_one": "{count} pago por revisar",
       "payments_other": "{count} pagos por revisar",
       "messages_one": "{count} mensaje por responder",
@@ -1397,6 +1398,9 @@
       "books_other": "{count} casas con cuotas atrasadas"
     },
     "notes": {
+      "full": "Llegaron {n} en 24 horas, el tope",
+      "away_one": "{count} intento se quedó fuera",
+      "away_other": "{count} intentos se quedaron fuera",
       "payments": "Al aprobarlo se activa la membresía.",
       "late_one": "{count} fuera de plazo",
       "late_other": "{count} fuera de plazo",
@@ -1415,6 +1419,20 @@
       "picks_other": "picks de hoy",
       "accounts_one": "cliente",
       "accounts_other": "clientes"
+    },
+    "arrivals": {
+      "title": "Los que llegan",
+      "window": "Últimos 7 días",
+      "opened_one": "cuenta nueva",
+      "opened_other": "cuentas nuevas",
+      "confirmed_one": "confirmó su correo",
+      "confirmed_other": "confirmaron su correo",
+      "paid_one": "pagó por primera vez",
+      "paid_other": "pagaron por primera vez",
+      "day": "{n} en las últimas 24 horas",
+      "left_one": "cuenta nueva cabe todavía hoy",
+      "left_other": "cuentas nuevas caben todavía hoy",
+      "of": "de {n} en 24 horas"
     }
   },
   "jobs": {

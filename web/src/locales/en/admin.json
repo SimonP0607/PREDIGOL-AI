@@ -1383,6 +1383,7 @@
       "football_provider": "The football data"
     },
     "tasks": {
+      "full": "No more new accounts fit today",
       "payments_one": "{count} payment to review",
       "payments_other": "{count} payments to review",
       "messages_one": "{count} message to answer",
@@ -1397,6 +1398,9 @@
       "books_other": "{count} bookmakers with late odds"
     },
     "notes": {
+      "full": "{n} arrived in 24 hours, the limit",
+      "away_one": "{count} attempt was left out",
+      "away_other": "{count} attempts were left out",
       "payments": "Approving it starts the membership.",
       "late_one": "{count} overdue",
       "late_other": "{count} overdue",
@@ -1415,6 +1419,20 @@
       "picks_other": "picks today",
       "accounts_one": "customer",
       "accounts_other": "customers"
+    },
+    "arrivals": {
+      "title": "Who is arriving",
+      "window": "Last 7 days",
+      "opened_one": "new account",
+      "opened_other": "new accounts",
+      "confirmed_one": "confirmed their e-mail",
+      "confirmed_other": "confirmed their e-mail",
+      "paid_one": "paid for the first time",
+      "paid_other": "paid for the first time",
+      "day": "{n} in the last 24 hours",
+      "left_one": "new account still fits today",
+      "left_other": "new accounts still fit today",
+      "of": "of {n} in 24 hours"
     }
   },
   "jobs": {

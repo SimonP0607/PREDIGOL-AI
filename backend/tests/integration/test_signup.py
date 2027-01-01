@@ -659,6 +659,37 @@ def test_the_owner_sees_the_pending_account_in_the_list(fresh: str) -> None:
     assert listed[f"maria@{DOMAIN}"]["status"] == "pending"
 
 
+def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-633: accounts opened, confirmed and paid for the first time, in a day and in a week; and who found the door full."""
+    def told() -> dict[str, Any]:
+        r = owner.get("/api/v1/admin/customers/arrivals")
+        assert r.status_code == 200, r.text
+        return dict(r.json()["data"])
+
+    owner = anon()
+    assert owner.post("/api/v1/auth/login", json={"email": OWNER, "password": PASSWORD}).status_code == 200
+    nobody = {"opened": 0, "confirmed": 0, "paid": 0}
+    assert told() == {"open": True, "fits": signup.daily_cap(), "turned_away": 0, "day": nobody, "week": nobody}
+
+    assert anon().post("/api/v1/auth/verify", json={"token": registered(fresh), "password": CHOSEN}).status_code == 200
+    registered(fresh, email=f"nueva@{DOMAIN}", nickname="Nueva1")
+    registered(fresh, email=f"martes@{DOMAIN}", nickname="Martes1")
+    registered(fresh, email=f"antes@{DOMAIN}", nickname="Antes1")
+    with psycopg.connect(fresh) as conn:
+        for email, age in ((f"martes@{DOMAIN}", "3 days"), (f"antes@{DOMAIN}", "8 days")):
+            conn.execute("UPDATE auth.users SET created_at = now() - %s::interval WHERE email = %s", (age, email))
+    membership.record_payment(int(user(fresh, OWNER)["id"]), int(user(fresh)["id"]), amount=150000, currency_code="COP",
+                              method="transfer", reference="B-633-1", months=1, idempotency_key=uuid.uuid4().hex)
+    monkeypatch.setenv(signup.DAILY_CAP_ENV, "2")
+    assert error(register(anon(), email=f"tarde@{DOMAIN}", nickname="Tarde1")) == "signup_paused"
+    assert told() == {"open": True, "fits": 2, "turned_away": 1, "day": {"opened": 2, "confirmed": 1, "paid": 1},
+                      "week": {"opened": 3, "confirmed": 1, "paid": 1}}
+
+    reader = anon()
+    assert reader.post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}).status_code == 200
+    assert reader.get("/api/v1/admin/customers/arrivals").status_code == 403
+
+
 # ── closing what was never confirmed ──────────────────────────────────────────────────
 
 def test_unconfirmed_accounts_are_counted_then_closed_after_seven_days(fresh: str) -> None:
