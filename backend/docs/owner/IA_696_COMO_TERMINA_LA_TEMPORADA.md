@@ -70,6 +70,18 @@ fila, y se guarda el porqué:
 Una liga sin reglamento escrito no tiene fila ni motivo. Donde el título se decide en una fase que aún no está en el calendario, la tabla dice quién
 pasa a esa fase y nada del título.
 
+### La Liga BetPlay (IA-698)
+
+La DIMAYOR sortea las veinte fechas un mes antes de empezar y dice los días de cada una poco a poco; el proveedor lista una fecha cuando ya tiene sus
+días. El 31-dic-2026 listaba una de las veinte del primer torneo de 2027, y así la tabla no tendría cifras casi hasta el final. El calendario sorteado
+es público y está escrito en `config/competitions/drawn_calendars.yaml`: quién contra quién, dónde y en qué fecha. **Sirve solo para jugar lo que
+falta**: nada se demuestra con él, ninguna página enseña un partido de ahí, y en cuanto el proveedor lista un partido manda el suyo.
+
+Un calendario copiado con un error no entra: cada club tiene que jugar una vez por fecha, la mitad en casa, y verse con todos. Falta el reglamento de
+2027, que la DIMAYOR publica en enero; con él, la Liga BetPlay tiene cifras desde la primera fecha. El título se decide en los cuadrangulares y la
+final: hasta que estén en el calendario, la tabla dice quién se clasifica, no quién es campeón. Cada torneo nuevo necesita su calendario: el del
+segundo de 2027 tiene su fecha en el calendario de lecturas.
+
 ## 4. Lo que se guarda
 
 `intel.season_outlooks` (migración 0221, de solo añadido): una fila por lectura. La más nueva es la de ahora; la última de cada día hace la línea de la

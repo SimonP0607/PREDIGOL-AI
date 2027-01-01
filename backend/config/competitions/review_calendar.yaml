@@ -112,7 +112,7 @@ reviews:
     leagues: [239]
     title: "Colombia, Liga BetPlay 2027"
     read: "El reglamento de la Liga 2027 de la DIMAYOR; escribir la v3 (20 fechas con clásicos por torneo, cuadrangulares y final en los dos), la ficha, los promedios 2025-2027 y las zonas; mirar las rondas que use el proveedor para los cuadrangulares del primer torneo."
-    known: "20 clubes, con Quindío y Real Cartagena; calendario sorteado el 21-dic-2026, fechas por anunciar (DIMAYOR). Vuelve la fecha de clásicos, que hace 20 por torneo, y los dos torneos terminan en cuadrangulares y final de ida y vuelta (prensa sobre la asamblea del 11-dic-2026). El reglamento de 2026 se publicó el día antes de empezar."
+    known: "20 clubes, con Quindío y Real Cartagena; calendario sorteado el 21-dic-2026, fechas por anunciar (DIMAYOR). Vuelve la fecha de clásicos, que hace 20 por torneo, y los dos torneos terminan en cuadrangulares y final de ida y vuelta (prensa sobre la asamblea del 11-dic-2026). Las veinte fechas del primer torneo ya están escritas en drawn_calendars.yaml (IA-698): con la v3 activa, «Cómo termina la temporada» tiene cifras desde la primera. El reglamento de 2026 se publicó el día antes de empezar."
     where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento", "https://dimayor.com.co/2026/12/21/asi-quedo-la-primera-fecha-del-fixture-de-la-liga-y-torneo-betplay-dimayor-i-2027/", "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603"]
   - id: venezuela-2027
     since: 2027-01-14
@@ -414,6 +414,14 @@ reviews:
     read: "Bajo qué nombre archiva el proveedor la final de la segunda fase (19 y 23 de mayo) y la Gran Final (26 y 29 de mayo, si la hay). Si pone la Gran Final bajo «Clausura - Final», como hizo en el Apertura, escribir una versión nueva de sus reglas que rija desde el día siguiente a la final, igual que la versión 2."
     known: "En el Apertura 2026 el proveedor archivó la Gran Final (30-dic y 3-ene) bajo «Apertura - Final», el nombre de la final de la segunda fase: la página del partido decía «decide quién juega la Gran Final» del partido que daba el título, y no tenía crónica (IA-659, 31-dic-2026). Fechas del Clausura: UNAFUT, 4-dic-2026."
     where: ["https://www.unafut.com/"]
+  - id: colombia-liga-ii-2027-calendario
+    since: 2027-06-07
+    before: 2027-07-09
+    leagues: [239]
+    title: "Colombia, Liga BetPlay II 2027: el calendario sorteado"
+    read: "Cuando la DIMAYOR sortee el segundo torneo: escribir sus veinte fechas en drawn_calendars.yaml (rondas «Clausura - N»), con quién lo dice y cómo se comprobó. El proveedor lista cada fecha solo cuando tiene sus días, y sin las demás no se puede decir cómo termina la tabla."
+    known: "El primer torneo de 2027 se sorteó el 21-dic-2026 y empezó un mes después; el segundo de 2026 empezó a mediados de julio."
+    where: ["https://dimayor.com.co/"]
   - id: leagues-cup-2027
     since: 2027-06-08
     before: 2027-08-03

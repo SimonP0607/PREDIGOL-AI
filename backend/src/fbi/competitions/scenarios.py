@@ -172,6 +172,9 @@ class TableSpec:
     """What ``exact_points`` compares (``fbi.competitions.ranking.halved``)."""
     brought: Mapping[int, int] = field(default_factory=dict)
     """The sanctions of the phases before its own (``_started``): «the points of the regular season» are those of its table."""
+    unlisted: tuple[Fixture, ...] = ()
+    """IA-698: matches the league has drawn and the provider does not list yet (``fbi.competitions.drawn_calendar``), their numbers below zero:
+    only to play the season out (``off_calendar``)."""
 
     @property
     def size(self) -> int:
@@ -243,10 +246,11 @@ def _carried(tournament: Tournament, phase: Phase, fixtures: Sequence[Fixture]) 
             None if any(n is None for n in legs) else sum(n for n in legs if n is not None))
 
 
-def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
-              provider: Mapping[str, Sequence[ProviderRow]] | None = None) -> tuple[list[TableSpec], list[Skipped]]:
+def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *, provider: Mapping[str, Sequence[ProviderRow]] | None = None,
+              unlisted: Sequence[Fixture] = ()) -> tuple[list[TableSpec], list[Skipped]]:
     """The tables of a competition season that decide something (they have zones) and have matches on the calendar, and those that
-    cannot be computed, with the reason. ``provider``: the provider's tables by label (group membership and the check of the points)."""
+    cannot be computed, with the reason. ``provider``: the provider's tables by label (group membership and the check of the points).
+    ``unlisted`` (IA-698): the matches the league has drawn and the provider does not list yet."""
     hint = provider or {}
     specs: list[TableSpec] = []
     skipped: list[Skipped] = []
@@ -302,7 +306,7 @@ def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
         teams = tuple(sorted(members))
         counted = tuple(mine) if not past else tuple(f for f in (*past, *mine) if f.home in members or f.away in members)
         specs.append(TableSpec(ref, name, "phase", None, teams, counted, phase.ranking, phase.zones, legs, per_team,
-                               _provider_rows(hint, teams, None), carried, refs, **half))
+                               _provider_rows(hint, teams, None), carried, refs, unlisted=tuple(f for f in unlisted if phase.covers(f.round)), **half))
     for table in rules.tables:
         if not table.zones:
             continue
@@ -918,20 +922,24 @@ class ToPlay:
     """Whether who is at home is known."""
 
 
-def off_calendar(spec: TableSpec, board: Board) -> tuple[Fixture, ...] | None:
-    """IA-696: the matches of a table that are not on the calendar yet, when who they are between is certain all the same: in a league of one
-    or two rounds in which everybody meets everybody, the pairs that are missing. None when it cannot be told; empty with a whole calendar. The
-    number of each is below zero and always the same for the same pair. With one round, who is at home is not known. Nothing is PROVED with them:
-    the certification still gives a club its missing matches against anybody."""
+def off_calendar(spec: TableSpec, board: Board) -> tuple[ToPlay, ...] | None:
+    """IA-696: the matches of a table that are not on the calendar yet, when who they are between is certain all the same: the ones the league has
+    drawn (IA-698, ``TableSpec.unlisted``), when they are exactly the ones its clubs are missing; or, in a league of one or two rounds in which
+    everybody meets everybody, the pairs that are missing. None when it cannot be told; empty with a whole calendar. The number of each is below
+    zero and always the same for the same match. With one round and no draw, who is at home is not known. Nothing is PROVED with them: the
+    certification still gives a club its missing matches against anybody."""
     if not any(board.phantom.values()):
         return ()
+    if spec.unlisted and Counter(t for f in spec.unlisted for t in (f.home, f.away)) == Counter({t: n for t, n in board.phantom.items() if n}):
+        return tuple(ToPlay(f) for f in spec.unlisted)
     legs, clubs = spec.legs, sorted(spec.members)
     if legs not in (1, 2) or spec.matches_per_team != legs * (len(clubs) - 1) or spec.carried or spec.halved is not None:
         return None
     met = Counter((f.home, f.away) if legs == 2 else (min(f.home, f.away), max(f.home, f.away)) for f in spec.fixtures)
     if {t for pair in met for t in pair} - set(clubs) or any(n > 1 for n in met.values()):
         return None
-    return tuple(Fixture(-(h * PAIR + a), None, h, a) for h in clubs for a in clubs if h != a and (legs == 2 or h < a) and (h, a) not in met)
+    return tuple(ToPlay(Fixture(-(h * PAIR + a), None, h, a), venue=legs == 2)
+                 for h in clubs for a in clubs if h != a and (legs == 2 or h < a) and (h, a) not in met)
 
 
 # ── the simulation ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -972,7 +980,7 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
     """Play the matches left ``sims`` times and rank every final table with the regulation: with the goals ``drawn`` for each match in each
     season (IA-696, ``fbi.competitions.season_strengths``) or, without them, from a score distribution per match."""
     unlisted = off_calendar(spec, board)
-    pending = [*(f for f in spec.fixtures if not f.played), *(unlisted or ())]
+    pending = [*(f for f in spec.fixtures if not f.played), *(m.fixture for m in unlisted or ())]
     if sims <= 0:
         return Simulation("desactivada")
     if unlisted is None:
@@ -1252,17 +1260,18 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
              provider: Mapping[str, Sequence[ProviderRow]] | None = None, adjustments: Mapping[int, int] | None = None,
              sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED, focus: Iterable[int] = (), include_closed: bool = False,
              sanctions: Mapping[str, Mapping[int, int]] | None = None, drawn: Mapping[int, Goals] | None = None,
-             each: Callable[[TableRead], None] | None = None) -> dict[str, Any]:
+             unlisted: Sequence[Fixture] = (), each: Callable[[TableRead], None] | None = None) -> dict[str, Any]:
     """The reading of a competition season at ``at``: every table that decides something, each team's objectives, the fact
     ``SIN_OBJETIVO_DEMOSTRADO`` where it is proved, and, for each match of ``focus``, what each result does. ``fixtures`` must be the
     season as known at ``at`` (results recorded by then; the calendar as it stood). ``adjustments``: points added or taken in every table;
     ``sanctions`` (IA-492): by phase (``tournament.phase``), counted in the tables that add that phase up. ``drawn`` (IA-696): the goals of
-    every match left in each simulated season, instead of ``scores``; ``each`` is called with every table read (``TableRead``)."""
+    every match left in each simulated season, instead of ``scores``; ``unlisted`` (IA-698): the matches drawn and not listed yet; ``each`` is
+    called with every table read (``TableRead``)."""
     base: dict[str, Any] = {"version": VERSION, "at": at.isoformat(), "league_id": answer.league_id, "season": answer.season}
     if not isinstance(answer, Coded):
         return {**base, "status": NOT_CODED, "rules": answer.as_json(), "tables": [], "skipped": [], "teams": {}}
     rules = answer.rules
-    specs, skipped = tables_of(rules, fixtures, provider=provider)
+    specs, skipped = tables_of(rules, fixtures, provider=provider, unlisted=unlisted)
     live = [s for s in specs if not _closed(s, rules.points)]
     closed = [s.key for s in specs if s not in live]
     if live and not include_closed:  # a tournament already over (the Apertura while the Clausura is played) is history, not what is at stake
@@ -1278,17 +1287,18 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
             "contradicciones": sum(len(t["contradicciones"]) for t in tables)}
 
 
-def to_simulate(answer: Answer, fixtures: Sequence[Fixture], provider: Mapping[str, Sequence[ProviderRow]] | None = None) -> dict[int, ToPlay]:
+def to_simulate(answer: Answer, fixtures: Sequence[Fixture], provider: Mapping[str, Sequence[ProviderRow]] | None = None,
+                unlisted: Sequence[Fixture] = ()) -> dict[int, ToPlay]:
     """The matches left a table has to be played out with (IA-492), by number: the ones of a table still being played whose whole calendar is
-    known - or follows from who has met whom (IA-696, ``off_calendar``: below zero). A cup has none, and a model fitted on the hundreds of clubs
-    of an FA Cup to rank nothing took minutes."""
+    known - or has been drawn (``unlisted``, IA-698) or follows from who has met whom (IA-696, ``off_calendar``: below zero). A cup has none, and a
+    model fitted on the hundreds of clubs of an FA Cup to rank nothing took minutes."""
     out: dict[int, ToPlay] = {}
     if not isinstance(answer, Coded):
         return out
-    for spec in tables_of(answer.rules, fixtures, provider=provider)[0]:
-        unlisted = off_calendar(spec, board_of(spec, answer.rules.points)[0])
-        if unlisted is not None:
-            out |= {f.id: ToPlay(f) for f in spec.fixtures if not f.played} | {f.id: ToPlay(f, venue=spec.legs == 2) for f in unlisted}
+    for spec in tables_of(answer.rules, fixtures, provider=provider, unlisted=unlisted)[0]:
+        missing = off_calendar(spec, board_of(spec, answer.rules.points)[0])
+        if missing is not None:
+            out |= {f.id: ToPlay(f) for f in spec.fixtures if not f.played} | {m.fixture.id: m for m in missing}
     return out
 
 

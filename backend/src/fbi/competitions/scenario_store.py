@@ -45,11 +45,11 @@ from numpy.typing import NDArray
 from psycopg.rows import tuple_row
 from psycopg.types.json import Jsonb
 
+from fbi.competitions import drawn_calendar, sheet
 from fbi.competitions import rules as rl
 from fbi.competitions import scenarios as sc
 from fbi.competitions import season_outlook as so
 from fbi.competitions import season_strengths as ss
-from fbi.competitions import sheet
 from fbi.competitions.season_tables import DECIDED, load_decisions
 from fbi.competitions.side_division import divisions
 from fbi.core.env import environment
@@ -77,6 +77,8 @@ Played = ss.Played
 """A result of the competition the strengths are fitted on: regulation score where there is one."""
 RESULT_AVAILABLE_AFTER: Final = ss.RESULT_AVAILABLE_AFTER
 MIN_TRAIN: Final = 100
+ROUND: Final = 1000
+"""IA-698: a drawn match that is not listed is number ``-(round * ROUND + its place in the round)``: always the same one."""
 MODEL: Final = "dixon_coles"
 FALLBACK: Final = "poisson"
 TABLE: Final = "intel.scenario_readings"
@@ -198,7 +200,7 @@ TEAMS_SQL: Final = """
 SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t ON t.id IN (f.home_team_id, f.away_team_id)
  WHERE f.competition_season_id = %(cs)s AND t.provider_team_id = ANY(%(teams)s)
 """
-"""The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492)."""
+"""The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492), and of a calendar drawn (IA-698)."""
 
 PROVIDER_SQL: Final = """
 SELECT st.group_key, st.team_id, st.points, st.played
@@ -269,6 +271,8 @@ class SeasonInputs:
     kickoffs: dict[int, datetime]
     provider: dict[str, list[sc.ProviderRow]]
     gender: str | None = None
+    unlisted: tuple[sc.Fixture, ...] = ()
+    """IA-698: the matches the league has drawn and the provider does not list yet."""
 
 
 def left_behind(fixtures: Sequence[sc.Fixture], kickoffs: Mapping[int, datetime], at: datetime) -> set[int]:
@@ -304,7 +308,24 @@ def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at
         provider: dict[str, list[sc.ProviderRow]] = {}
         for g, team, pts, played in cur.fetchall():
             provider.setdefault(str(g), []).append(sc.ProviderRow(int(team), int(pts or 0), int(played or 0)))
-    return SeasonInputs(cs, comp, fixtures, kickoffs, provider, gender)
+    return SeasonInputs(cs, comp, fixtures, kickoffs, provider, gender, drawn_matches(conn, league_id, season, cs, fixtures))
+
+
+def drawn_matches(conn: psycopg.Connection[Any], league_id: int, season: int, competition_season_id: int, fixtures: Sequence[sc.Fixture]
+                  ) -> tuple[sc.Fixture, ...]:
+    """IA-698: the matches of the calendar a league has drawn (``fbi.competitions.drawn_calendar``) that the provider does not list yet, by our
+    numbers. None of a calendar one of whose clubs is in no match of the season: its number would be wrong, and nobody is guessed."""
+    out: list[sc.Fixture] = []
+    for calendar in drawn_calendar.loaded().of(league_id, season):
+        with conn.cursor(row_factory=tuple_row) as cur:
+            cur.execute(TEAMS_SQL, {"cs": competition_season_id, "teams": sorted(calendar.clubs)})
+            ours = {int(p): int(t) for p, t in cur.fetchall()}
+        if len(ours) < len(calendar.clubs):
+            continue
+        theirs = {t: p for p, t in ours.items()}
+        listed = [(f.round, theirs[f.home], theirs[f.away]) for f in fixtures if f.home in theirs and f.away in theirs]
+        out.extend(sc.Fixture(-(n * ROUND + k), calendar.label(n), ours[h], ours[a]) for n, k, h, a in calendar.left(listed))
+    return tuple(out)
 
 
 @dataclass(frozen=True, slots=True)
@@ -440,7 +461,7 @@ def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: d
         return None
     if focus is None:
         focus = [f.id for f in inputs.fixtures if not f.played and at < inputs.kickoffs[f.id] <= at + ahead]
-    wanted = sc.to_simulate(answer, inputs.fixtures, inputs.provider) if simulate else {}
+    wanted = sc.to_simulate(answer, inputs.fixtures, inputs.provider, inputs.unlisted) if simulate else {}
     settings = ss.settings_of(inputs.gender)
     past, new, model = History((), frozenset()), dict[int, ss.Arrival](), dict[str, Any](model=None)
     if wanted:
@@ -452,6 +473,9 @@ def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: d
         model = {"model": ss.VERSION, "spec": settings.tag, "n_train": len(ss.known(past.played, at=at, settings=settings)),
                  "train_hash": hashlib.sha256(json.dumps(digest).encode()).hexdigest()[:16],
                  "new": {str(t): a.name.lower() for t, a in sorted(new.items())}}
+        if inputs.unlisted:  # IA-698: another calendar drawn is another reading
+            drawn = json.dumps([(f.round, f.home, f.away) for f in inputs.unlisted])
+            model["unlisted"] = hashlib.sha256(drawn.encode()).hexdigest()[:16]
     docked = sanctions(conn, league_id, season, inputs.competition_season_id, at)
     return Prepared(league_id, season, at, answer, inputs, tuple(focus), wanted, settings, past.played, new, model, docked, sims, seed,
                     input_hash(answer, inputs.fixtures, inputs.provider, model, sims=sims, seed=seed, focus=focus, docked=docked))
@@ -488,7 +512,8 @@ def compute(p: Prepared) -> dict[str, Any]:
             drawn = ss.play(strengths, left, sims=p.sims, seed=p.seed)
     reads: list[sc.TableRead] = []
     reading = sc.evaluate(p.answer, p.inputs.fixtures, at=p.at, drawn=drawn if drawn is not None else {} if p.wanted else None,
-                          provider=p.inputs.provider, sims=p.sims if drawn else 0, seed=p.seed, focus=p.focus, sanctions=p.docked, each=reads.append)
+                          provider=p.inputs.provider, sims=p.sims if drawn else 0, seed=p.seed, focus=p.focus, sanctions=p.docked,
+                          unlisted=p.inputs.unlisted, each=reads.append)
     reading["competition_season_id"] = p.inputs.competition_season_id
     reading["seed"] = p.seed
     reading["model"] = model
