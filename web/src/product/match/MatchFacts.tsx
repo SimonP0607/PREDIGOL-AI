@@ -18,6 +18,7 @@ import { usePmReaderSwitches, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatDateYear, formatDay } from "@/lib/time";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { HOLIDAY } from "@/product/reading/figuresModel";
 import { whole } from "@/product/shared/whole";
 import { daysText } from "./calendar";
 import { hasTab, type MatchCtx, type TabKey } from "./context";
@@ -100,7 +101,7 @@ function h2h(ctx: MatchCtx): string[] {
 }
 
 function rested(side: TeamCalendar): string | null {
-  if (side.rest_days === null) return null;
+  if (side.rest_days === null || side.rest_days > HOLIDAY) return null;
   const days = daysText(Math.round(side.rest_days));
   return t(side.complete ? "match.brief.rest.side" : "match.brief.rest.atMost", {
     team: side.team,

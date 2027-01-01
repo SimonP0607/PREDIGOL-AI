@@ -5,6 +5,7 @@ import { t, translateOr } from "@/lib/i18n";
 import { toNumber } from "@/lib/i18n/format";
 import type { PlayerLine } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
+import { NOT_BEGUN } from "@/product/shared/leagueTable";
 import { tableLabel } from "@/product/shared/rounds";
 import type { MatchCtx } from "./context";
 import { notPlayed, ratedPlayers, seasonRows } from "./model";
@@ -116,7 +117,8 @@ function TopPlayersBlock({ ctx }: { ctx: MatchCtx }) {
 function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
   const { home, away } = ctx.match;
   const { stats: statsV2 } = useStatsSwitches();
-  const season = (
+  const begun = ctx.center.data?.standings.code !== NOT_BEGUN;
+  const season = begun ? (
     <Block title={t("match.stats.season")} icon={<Trophy />}>
       <CenterSection center={ctx.center} pick={(c) => c.standings}>
         {(rows) => {
@@ -146,7 +148,7 @@ function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
         }}
       </CenterSection>
     </Block>
-  );
+  ) : null;
   return (
     <div className="space-y-4" data-testid="stats-prematch">
       <OrderedColumns

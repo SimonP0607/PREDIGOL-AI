@@ -5,6 +5,8 @@ league_id: 94
 competition: Primeira Liga
 country: Portugal
 version: 2
+state: retired
+retired_reason: "Superseded by v3 (IA-697, 31-dec-2026): the places abroad were not written. The rest is v2's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 provider_order:

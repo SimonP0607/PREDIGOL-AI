@@ -1,10 +1,11 @@
 # Premier League (provider league 39). Parameters read from the official Handbook, Section C; the text is not reproduced.
+# Season 2025/26; version 2 is of 2026/27 (IA-697).
 schema: competition-rules/1
 league_id: 39
 competition: Premier League
 country: England
 version: 1
-seasons: [2025, 2026]
+seasons: [2025]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: The Football Association Premier League Limited

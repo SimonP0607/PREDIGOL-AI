@@ -70,7 +70,7 @@ const CODES: Record<string, [(code: string) => string, string[]]> = {
   ],
   rule: [
     (c) => codeText("rule", c),
-    "known_before_kickoff price_known pick_known calibrator_known review_known evidence_known consensus_known family_forecast_known family_price_known tie_legs_known referee_known national_known absences_known forecast_known calendar_known h2h_known scenarios_known tactics_known factors_known slice_known agent_known shadow_review_known".split(
+    "known_before_kickoff price_known pick_known calibrator_known review_known evidence_known consensus_known family_forecast_known family_price_known tie_legs_known referee_known national_known absences_known forecast_known calendar_known h2h_known scenarios_known tactics_known factors_known slice_known agent_known shadow_review_known scenarios_rank_explained tactics_reread_explained tactics_half_time_explained forecast_pass_open_explained h2h_reread_explained slice_moved_explained".split(
       " ",
     ),
   ],

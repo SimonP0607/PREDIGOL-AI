@@ -11,6 +11,7 @@ import type { TeamRef } from "@/lib/api/v1/types";
 import type {
   RecapEleven,
   RecapLead,
+  RecapNext,
   RecapPlayer,
   RoundRecap,
 } from "@/lib/api/v1/types_round_recap";
@@ -38,6 +39,9 @@ import {
   type Told,
 } from "./recapModel";
 import { t } from "./text";
+
+/** «Clausura - Quadrangular - 6» is of «Clausura - Quadrangular». */
+const stageOf = (round: string) => round.replace(/\s*-?\s*\d+\s*$/, "");
 
 /** Small numbers are read, not counted: «seis de los diez». */
 function said(n: number): string {
@@ -74,12 +78,18 @@ export function headline(recap: RoundRecap, day: Day): string {
   return t(`competitions.recap.${recap.lead?.stage_over ? "first" : "both"}`, { line, lead });
 }
 
-/** «Así quedó la fecha 18», with its tournament or its phase where the season has more than one. */
-function title(recap: RoundRecap): string {
-  const stage = recap.round.replace(/\s*-\s*\d+\s*$/, "");
-  return /^regular season$/i.test(stage)
+/**
+ * «Así quedó la fecha 18», with its tournament or its phase where the season has more than one; and with its season when it is not the
+ * page's, the last match day of a league whose next season is already drawn (UX-628).
+ */
+export function title(recap: RoundRecap, current: number | null): string {
+  const stage = stageOf(recap.round);
+  const own = /^regular season$/i.test(stage)
     ? t("competitions.recap.title", { n: recap.matchday })
     : t("competitions.recap.titleOf", { stage: stageLabel(stage), n: recap.matchday });
+  return current !== null && recap.season !== current
+    ? `${t("competitions.season", { season: recap.season })} · ${own}`
+    : own;
 }
 
 function Figure({ value, children }: { value: string; children: ReactNode }) {
@@ -98,7 +108,7 @@ function Figure({ value, children }: { value: string; children: ReactNode }) {
   );
 }
 
-function Panel({
+export function Panel({
   title: name,
   note,
   children,
@@ -135,7 +145,7 @@ function Side({ team, goals, won }: { team: TeamRef; goals: number; won: boolean
 }
 
 /** A match with what was said of it before and whether it came true: the whole row opens it. */
-function ToldRow({ told }: { told: Told }) {
+export function ToldRow({ told, caption }: { told: Told; caption?: string }) {
   const { match, said: f, hit } = told;
   const score = match.score;
   const Icon = hit ? Check : X;
@@ -155,6 +165,9 @@ function ToldRow({ told }: { told: Told }) {
         className="-mx-2 flex min-h-11 items-center gap-x-3 gap-y-1 rounded-md px-2 py-2 transition-colors @max-[20rem]:flex-wrap hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_1.25rem] gap-x-2 gap-y-1 text-sm">
+          {caption ? (
+            <span className="col-span-2 text-caption text-muted-foreground">{caption}</span>
+          ) : null}
           <Side team={match.home} goals={score.home} won={score.home > score.away} />
           <Side team={match.away} goals={score.away} won={score.away > score.home} />
         </span>
@@ -248,8 +261,15 @@ function Eleven({ eleven }: { eleven: RecapEleven }) {
 
 function Moves({ recap, onTable }: { recap: RoundRecap; onTable: (() => void) | null }) {
   const { up, down } = movesOf(recap.moves ?? [], 3);
+  // two clubs in the same place are of two groups: without saying it, it reads as a mistake
+  const places = [...up, ...down].map((m) => m.after);
+  const grouped = new Set(places).size < places.length;
   return (
-    <Panel title={t("competitions.recap.moves.title")} testId="recap-moves">
+    <Panel
+      title={t("competitions.recap.moves.title")}
+      note={grouped ? t("competitions.recap.moves.groups") : null}
+      testId="recap-moves"
+    >
       {up.length + down.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("competitions.recap.moves.none")}</p>
       ) : (
@@ -304,10 +324,16 @@ function More({ onClick, children }: { onClick: () => void; children: ReactNode 
   );
 }
 
-function Next({ recap, onMatches }: { recap: RoundRecap; onMatches: () => void }) {
-  const next = recap.next;
-  if (!next) return null;
-  const same = next.round.replace(/\d+\s*$/, "") === recap.round.replace(/\d+\s*$/, "");
+export function Next({
+  next,
+  same,
+  onMatches,
+}: {
+  next: RecapNext;
+  /** It is another match day of the same stage: its number says enough. */
+  same: boolean;
+  onMatches: () => void;
+}) {
   return (
     <Card
       className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 px-4 py-2 sm:px-5"
@@ -337,10 +363,13 @@ function Next({ recap, onMatches }: { recap: RoundRecap; onMatches: () => void }
 
 export function RecapTab({
   recap,
+  current,
   tabs,
   onTab,
 }: {
   recap: RoundRecap;
+  /** The season in play of the league. */
+  current: number | null;
   tabs: readonly CompetitionTab[];
   onTab: (tab: CompetitionTab) => void;
 }) {
@@ -353,7 +382,7 @@ export function RecapTab({
   return (
     <div className="space-y-4 sm:space-y-5" data-testid="round-recap" data-round={recap.round}>
       <section className="surface-pitch rounded-feature px-5 py-5 sm:px-6">
-        <p className="text-overline text-primary">{title(recap)}</p>
+        <p className="text-overline text-primary">{title(recap, current)}</p>
         <h2 className="mt-1.5 text-balance font-display text-[1.375rem] font-bold leading-tight tracking-tight sm:text-2xl">
           {headline(recap, day)}
         </h2>
@@ -416,7 +445,13 @@ export function RecapTab({
           </div>
         ) : null}
       </div>
-      <Next recap={recap} onMatches={() => onTab("calendar")} />
+      {recap.next ? (
+        <Next
+          next={recap.next}
+          same={stageOf(recap.next.round) === stageOf(recap.round)}
+          onMatches={() => onTab("calendar")}
+        />
+      ) : null}
     </div>
   );
 }

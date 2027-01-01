@@ -84,6 +84,7 @@
     },
     "moves": {
       "title": "Quién subió y quién bajó",
+      "groups": "cada uno en su grupo",
       "none": "Nadie cambió de puesto.",
       "up": "Sube",
       "down": "Baja",
@@ -95,6 +96,26 @@
       "titleOf": "Sigue {round}",
       "when": "Empieza el {when}",
       "see": "Ver los partidos"
+    }
+  },
+  "champion": {
+    "ofTournament": "Campeón · {tournament} {season}",
+    "ofSeason": "Campeón · Temporada {season}",
+    "final": "La final",
+    "ninety": "marcador a los 90 minutos",
+    "won": {
+      "one": {
+        "goals": "Le ganó la final a {second}, {score}.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score}.",
+        "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score}."
+      },
+      "both": {
+        "goals": "Le ganó la final a {second}, {score} en el global.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score} en el global.",
+        "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score} en el global.",
+        "awayGoals": "Le ganó la final a {second} por gol de visitante, después de un {score} en el global."
+      },
+      "plain": "Le ganó la final a {second}."
     }
   },
   "table": {

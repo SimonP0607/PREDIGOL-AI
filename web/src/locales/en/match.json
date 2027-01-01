@@ -911,7 +911,7 @@
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
       "not_finished": "The match is not recorded as finished yet.",
-      "not_settled_yet": "The after-match summary is put together a few hours after the final whistle, once the data have stopped changing.",
+      "not_settled_yet": "The after-match summary is put together the day after the match, once the data have stopped changing.",
       "not_followed": "PrediGol does not follow this competition, so it does not put its after-match summary together.",
       "no_build_yet": "PrediGol has not put this match's after-match summary together yet."
     },
@@ -1012,10 +1012,7 @@
   },
   "picksTab": {
     "intro": "The selections PrediGol published for this match, each with its state now; the best value first.",
-    "takenTitle": "Pre-match picks",
-    "postmortems": "AI post-mortem",
-    "postmortemsAdmin": "Admins only",
-    "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
+    "takenTitle": "Pre-match picks"
   },
   "reading": {
     "title": "The day's chronicle · before the match",
@@ -1435,7 +1432,7 @@
       "corrected": "It changed because the result was corrected."
     },
     "why": {
-      "cardTitle": "Why it ended this way",
+      "cardTitle": "What happened in the match",
       "outcome": {
         "win": "Won.",
         "loss": "Lost.",
@@ -1450,6 +1447,7 @@
       "chancesAlone": "PrediGol gave it a {p} chance.",
       "nothing": "Nothing out of the ordinary happened in the match to explain it.",
       "notYet": "The match analysis is not ready yet: it is written the night after.",
+      "noData": "There is not enough data on this match to tell what happened.",
       "effect": {
         "for": "For it",
         "against": "Against it"

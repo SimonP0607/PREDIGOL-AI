@@ -105,9 +105,11 @@ export function causeLines(
   });
 }
 
-/** What the page says when a settled pick has no facts to show: nothing out of the ordinary, or the analysis not written yet. */
+/** What the page says when a settled pick has no facts to show: nothing out of the ordinary, no data of the match, or the analysis not written yet. */
 export function causesEmptyText(p: PostmatchPick): string | null {
   if (p.result === null || p.result === "pending") return null;
+  // its match was read again after it ended and has neither events nor statistics: there will be none (IA-665)
+  if (p.reason === "sin_datos_del_partido") return t("match.postmatch.why.noData");
   return p.analysed ? t("match.postmatch.why.nothing") : t("match.postmatch.why.notYet");
 }
 

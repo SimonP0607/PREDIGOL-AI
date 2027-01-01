@@ -911,7 +911,7 @@
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
       "not_finished": "El partido todavía no consta como terminado.",
-      "not_settled_yet": "El postpartido se arma unas horas después del final, cuando los datos ya no cambian.",
+      "not_settled_yet": "El postpartido se arma al día siguiente del partido, cuando los datos ya no cambian.",
       "not_followed": "PrediGol no sigue esta competición, así que no arma su postpartido.",
       "no_build_yet": "PrediGol todavía no armó el postpartido de este partido."
     },
@@ -1012,10 +1012,7 @@
   },
   "picksTab": {
     "intro": "Las selecciones que PrediGol publicó para este partido, cada una con su estado ahora; las de más valor primero.",
-    "takenTitle": "Picks prepartido",
-    "postmortems": "Post-mortem de la IA",
-    "postmortemsAdmin": "Solo administradores",
-    "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
+    "takenTitle": "Picks prepartido"
   },
   "reading": {
     "title": "Crónica del día · antes del partido",
@@ -1435,7 +1432,7 @@
       "corrected": "Cambió porque se corrigió el resultado."
     },
     "why": {
-      "cardTitle": "Por qué terminó así",
+      "cardTitle": "Lo que pasó en el partido",
       "outcome": {
         "win": "Ganó.",
         "loss": "Perdió.",
@@ -1450,6 +1447,7 @@
       "chancesAlone": "PrediGol le daba un {p} de probabilidad.",
       "nothing": "No pasó nada fuera de lo normal en el partido que lo explique.",
       "notYet": "El análisis del partido todavía no está: se escribe la noche siguiente.",
+      "noData": "De este partido no hay datos suficientes para contar qué pasó.",
       "effect": {
         "for": "A favor",
         "against": "En contra"
