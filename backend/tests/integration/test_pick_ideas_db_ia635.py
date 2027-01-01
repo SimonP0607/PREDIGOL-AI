@@ -172,6 +172,14 @@ def test_a_look_that_finds_nothing_new_keeps_nothing_but_the_price_of_now(match:
         ("superior:home", "2.100", "0.500000", AT + LATER), ("abierto", "1.660", "0.620000", AT + LATER)}
 
 
+def test_a_look_knows_whether_the_last_one_had_the_figure_of_the_page(match: Match) -> None:
+    match.run(AT)
+    assert {h.idea: h.unsaid for h in store.held(match.db, match.fid)} == {"superior:home": False, "abierto": False}
+    match.db.execute("UPDATE intel.idea_pick_now SET p_page = NULL WHERE pick_id = (SELECT min(pick_id) FROM intel.idea_pick_now)")
+    match.db.execute("UPDATE intel.idea_pick_now SET p_page = NULL, odds = NULL, bookmaker = NULL WHERE pick_id = (SELECT max(pick_id) FROM intel.idea_pick_now)")
+    assert sorted(h.unsaid for h in store.held(match.db, match.fid)) == [False, True], "one nobody prices says nothing either way"
+
+
 def test_a_price_under_the_least_withdraws_a_pick_and_one_that_is_back_confirms_it(match: Match) -> None:
     match.run(AT)
     match.houses.odds[("1X2", "Home")] = ("1.98", "1.97", "1.95")

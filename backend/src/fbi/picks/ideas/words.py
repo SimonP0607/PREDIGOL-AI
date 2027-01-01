@@ -428,7 +428,8 @@ def why_not(row: Mapping[str, Any]) -> Pair:
 _BECAUSE: Final[dict[str, Pair]] = {
     "en_contra": ("ya hay tanto en contra como a favor", "there is now as much against it as for it"),
     "sin_razones": ("ya no quedan dos razones de distinto tipo", "two reasons of different kinds are no longer there"),
-    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it")}
+    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it"),
+    "sin_cifra": ("la página ya no da una cifra de esto", "the page no longer gives a figure for it")}
 _BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "with the official line-ups"), "noticia": ("tras una novedad sobre quién juega", "after news of who plays"),
                                "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}
 

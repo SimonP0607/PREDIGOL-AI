@@ -113,6 +113,7 @@ Lo guardado no se reescribe. Cada mirada que encuentra algo es un paso nuevo, co
 | Noticia de quién juega | «Confirmado tras una novedad sobre quién juega: Mario Soto (Puerto Azul) está en duda.» |
 | Se cae la razón | «Retirado con la alineación oficial: Lucas Prado (Costa Verde) es titular; ya no quedan dos razones de capas distintas.» |
 | La cuota | «Retirado: la cuota bajó a 1,58 y lo justo es 1,64.» |
+| La página se queda sin cifra, dos miradas seguidas | «Retirado con los datos nuevos: la página ya no da una cifra de esto.» |
 
 La justificación termina con de qué depende el pick. Cuando ya se miró otra vez, esa última frase es la del paso, para que nadie lea «falta la alineación oficial» debajo de la alineación oficial. Con la alineación mirada tampoco se cuentan como pendientes las dudas ni las alineaciones. Si el partido empezó antes de poder mirarlo con ella, se dice.
 

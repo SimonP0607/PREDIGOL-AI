@@ -147,5 +147,16 @@ def test_the_season_before_gives_the_word_and_never_the_count() -> None:
     assert (alone["tag"], both["tag"]) == ("sin_muestra", "tendencia") and alone["value"] == both["value"] and alone["n"] == both["n"] == 6
 
 
+def test_a_line_without_a_match_of_this_season_has_no_word() -> None:
+    """IA-709: with the chances of the season before alone, twelve tendencies of the first 4,196 sheets had no match behind them."""
+    made = club_sheet.sheets([replace(m, chances=None) for m in NOW], BEFORE, cm.days(BEFORE, NOW), cm.said(NOW))
+    assert MINE["ataque_defensa"]["chances"]["tag"] == "tendencia", "the same club, with them"
+    for name in ("chances", "allowed"):
+        r = made[11]["ataque_defensa"][name]
+        assert (r["value"], r["n"], r["tag"], r["proven"]) == (None, 0, "sin_muestra", None)
+    bare = [r for s in made.values() for block in ("rivales", "casa_fuera", "condiciones") for r in s[block] if not r["n"]]
+    assert bare and {r["tag"] for r in bare} == {"sin_muestra"}
+
+
 def test_only_the_clubs_asked_for() -> None:
     assert set(club_sheet.sheets(NOW, BEFORE, cm.days(BEFORE, NOW), {}, clubs=[11, 99])) == {11, 99}

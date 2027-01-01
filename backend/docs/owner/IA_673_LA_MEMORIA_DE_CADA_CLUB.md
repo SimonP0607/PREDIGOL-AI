@@ -49,7 +49,9 @@ Un club que «en sus partidos siempre marcan los dos» es casi siempre una coinc
 
 ## La temporada anterior
 
-Cuenta para la palabra, cada vez menos: la mitad cada seis meses. Y **no cuenta** cuando el club cambió de técnico o cuando más de la mitad de las titularidades son de jugadores nuevos; la hoja lo dice. Los conteos son siempre de esta temporada, salvo el del técnico y el de los titulares, que avisan cuando toman las dos.
+La memoria de un club son las hojas de lo que juega hoy. La de una división que dejó no se enseña (IA-709); fuera de temporada se ven las de la que terminó.
+
+Cuenta para la palabra, cada vez menos: la mitad cada seis meses. Y **no cuenta** cuando el club cambió de técnico o cuando más de la mitad de las titularidades son de jugadores nuevos; la hoja lo dice. Los conteos son siempre de esta temporada, salvo el del técnico y el de los titulares, que avisan cuando toman las dos. Una línea sin ningún partido de esta temporada es «Sin muestra», diga lo que diga la anterior (IA-709).
 
 ## Lo que deja para la crónica del próximo partido
 

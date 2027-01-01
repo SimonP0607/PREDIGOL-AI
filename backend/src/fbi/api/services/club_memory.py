@@ -32,6 +32,8 @@ RECENT: Final = timedelta(days=45)
 """Nobody «comes from» a match of longer ago."""
 MET: Final = timedelta(days=365)
 """Two sides that met longer ago have changed: their past meetings are counted in the chronicle, and this one is not told as the last time."""
+IN_PLAY: Final = timedelta(days=120)
+"""A sheet whose competition ended longer than this before the club's newest one is of another season: a club that went up keeps the one of the second division (IA-709)."""
 LEAST_RIVALS: Final = 3
 """Matches against a third of the table from which its record is told before a match."""
 
@@ -82,7 +84,10 @@ def _words(pair: tuple[str, str]) -> Words:
 
 def _line(code: str, label: tuple[str, str], told: tuple[str, str], sample: int, *, usual: tuple[str, str] | None = None, tag: str | None = None,
           proof: Sequence[float] | None = None, normal: tuple[str, str] | None = None) -> c21.MemoryLine:
-    """``proof``: what was proved of the kind of a tendency, as the sheet carries it: how much remains, and between what and what."""
+    """``proof``: what was proved of the kind of a tendency, as the sheet carries it: how much remains, and between what and what. A line with no match of this season has no word but
+    that one (IA-709)."""
+    if tag is not None and not sample:
+        tag, proof = "sin_muestra", None
     proven = None if proof is None else club_say.proven(*proof)
     name = None if tag is None else normal if tag == "normal" and normal is not None else club_say.TAGS[tag]
     return c21.MemoryLine(code=code, label=_words(label), told=_words(told), usual=NOTHING if usual is None else _words(usual), sample=sample, tag=cast(c21.Tag | None, tag),
@@ -202,11 +207,17 @@ def _teams(conn: Conn, contents: Iterable[Mapping[str, Any]]) -> dict[int, str]:
     return {int(t["id"]): str(t["name"]) for t in fetch_all(conn, TEAMS_SQL, {"ids": ids})} if ids else {}
 
 
+def in_play(rows: Sequence[Row]) -> list[Row]:
+    """The sheets of what a club plays now, the one with most matches first. Out of season, the ones of the season that ended."""
+    newest = max((r["as_of"] for r in rows), default=None)
+    return sorted((r for r in rows if newest - r["as_of"] <= IN_PLAY), key=lambda r: (-int(r["matches"]), int(r["competition_id"])))
+
+
 def private_team(conn: Conn, team_id: int) -> Envelope[c21.ClubMemory]:
     team = fetch_one(conn, TEAM_SQL, {"t": team_id})
     if team is None:
         raise ApiError(404, "not_found", "no such team")
-    rows = sorted(fetch_all(conn, SHEETS_SQL, {"t": team_id}), key=lambda r: (-int(r["matches"]), int(r["competition_id"])))
+    rows = in_play(fetch_all(conn, SHEETS_SQL, {"t": team_id}))
     contents = [r["content"] for r in rows]
     people, teams = _people(conn, contents), _teams(conn, contents)
     made = [sheet(r, str(team["name"]), people, teams) for r in rows]
@@ -265,7 +276,7 @@ def sentences(content: Mapping[str, Any] | None, last: Mapping[str, Any] | None,
     told: list[tuple[str, tuple[str, str]]] = [("ultimo_partido", last_match(last, competition))] if last is not None else []
     if content is not None:
         told += [("tendencia", club_say.tendency(name, r["value"], r["usual"])) for name in ("chances", "allowed")
-                 if (r := content["ataque_defensa"][name])["tag"] == "tendencia" and r["usual"] is not None]
+                 if (r := content["ataque_defensa"][name])["tag"] == "tendencia" and r["value"] is not None and r["usual"] is not None]
         told += [("conteo", club_say.counted(r["key"], r["over"], r["times"], r["n"], r["usual"], bool(content["table"]))) for r in _plainest(content["mercados"])]
         told += [("conteo", club_say.against(r["third"], r)) for r in content["rivales"] if r["third"] == third_of_rival and r["n"] >= LEAST_RIVALS]
     return [c21.MemorySentence(kind=cast(c21.SentenceKind, kind), text=_words(text)) for kind, text in told]
@@ -342,4 +353,4 @@ def private_match(conn: Conn, fixture_id: int) -> Envelope[c21.MatchMemory]:
     return ok(match_memory(r, sheets, last, met, moment=now()))
 
 
-__all__: Sequence[str] = ["last_match", "match_memory", "meeting", "private_match", "private_team", "sentences", "sheet", "side_memory", "thirds"]
+__all__: Sequence[str] = ["in_play", "last_match", "match_memory", "meeting", "private_match", "private_team", "sentences", "sheet", "side_memory", "thirds"]

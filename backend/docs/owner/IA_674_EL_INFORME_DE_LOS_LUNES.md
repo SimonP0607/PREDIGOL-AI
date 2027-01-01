@@ -31,7 +31,7 @@ Quedaron escritas el 31 de diciembre, antes de la primera cuenta. De cada grupo 
 2. **Se repite, o no se repitió.** Se mira **una sola vez más**, en los partidos que vinieron después, cuando ya son tantos como los que la mostraron. Si no vuelve a pasar, se cierra. Quien busca entre muchos datos siempre encuentra algo; lo que es casualidad no se repite.
 3. **Hipótesis**, con su prueba escrita antes de mirar más datos. **Prueba** contra la referencia. **Prueba hacia adelante.** **Su sí.** **Publicado.** **Seguimiento.**
 
-Cada conclusión se dice una vez por escalón; la que subió o bajó antes de contarse se dice solo como quedó. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma.
+Cada conclusión se dice una vez por escalón; la que subió o bajó antes de contarse se dice solo como quedó. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma. Lo que contestó una prueba se dice con lo que averiguó, no con su nombre: «El modelo nuevo de tarjetas no acierta más que el que usa la página» (IA-707).
 
 ## La primera prueba que corre sola: los hechos de la lectura (IA-675)
 
