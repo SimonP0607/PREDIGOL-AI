@@ -1357,6 +1357,7 @@
     },
     "market_total": "En el total, {total}: {pct}.",
     "no_context_yet": "PrediGol todavía no reunió los datos de este partido: por ahora solo tiene el pronóstico.",
+    "nothing_yet": "PrediGol todavía no reunió los datos de este partido.",
     "lineups_unconfirmed": "Las alineaciones aún no están confirmadas.",
     "short_rest": "{team} llega con poco descanso.",
     "rest_disadvantage": "{team} descansó varios días menos que su rival.",

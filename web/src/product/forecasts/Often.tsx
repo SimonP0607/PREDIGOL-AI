@@ -36,7 +36,8 @@ export function Often({
       data-testid={testId}
     >
       <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-      {t("home.hero.match.often", { n: often ?? 50 })}
+      {/* in two lines on a narrow card, and never with its number alone in the second */}
+      <span className="min-w-0 text-balance">{t("home.hero.match.often", { n: often ?? 50 })}</span>
     </p>
   );
 }
