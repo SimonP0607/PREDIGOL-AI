@@ -1,13 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  amountOk,
-  approveBody,
-  flagsOf,
-  needsTick,
-  noteOk,
-  spokenPhone,
-  who,
-} from "./paymentQueue";
+import { amountOk, approveBody, flagsOf, needsTick, noteOk, who } from "./paymentQueue";
 
 const base = {
   amount_matches: true,
@@ -89,9 +81,5 @@ describe("what the owner types", () => {
     expect(who({ first_name: null, last_name: null, display_name: "", email: "a@x.co" })).toBe(
       "a@x.co",
     );
-  });
-  test("a Colombian mobile reads as it is said; any other number stays as it came", () => {
-    expect(spokenPhone("+573001234567")).toBe("+57 300 123 4567");
-    expect(spokenPhone("+34600111222")).toBe("+34600111222");
   });
 });

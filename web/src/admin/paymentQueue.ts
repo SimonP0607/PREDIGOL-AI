@@ -67,9 +67,3 @@ export function who(
   const full = [r.first_name, r.last_name].filter(Boolean).join(" ").trim();
   return full || r.display_name || r.email;
 }
-
-/** «+57 300 123 4567»: a Colombian mobile as it is said aloud; any other number, as it came. */
-export function spokenPhone(e164: string): string {
-  const m = /^\+57(3\d{2})(\d{3})(\d{4})$/.exec(e164);
-  return m ? `+57 ${m[1]} ${m[2]} ${m[3]}` : e164;
-}
