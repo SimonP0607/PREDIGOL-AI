@@ -162,7 +162,7 @@
     },
     "create_account": {
       "q": "How do I create my account?",
-      "a": "From the sign-in screen, in “Make yours”. If you do not see that link, for now it is by invitation only: to ask for yours, {reach}."
+      "a": "From the sign-in screen, in “Make yours”. If it says “Ask for yours”, for now we open accounts one at a time: to ask for it, {reach}."
     },
     "no_mail": {
       "q": "The e-mail does not arrive",

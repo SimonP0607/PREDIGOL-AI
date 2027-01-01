@@ -52,7 +52,7 @@ describe("what it includes", () => {
     expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2"]);
     expect(out).toContain(t("profile.membership.plan.how"));
     expect(out).toContain("Hay días sin picks");
-    // a registered account has no trial: the page promised one to whoever had to pay first (UX-515)
+    // who reads it has or had their free days: the plan is what is paid (UX-515)
     expect(out).not.toContain("de prueba");
   });
 

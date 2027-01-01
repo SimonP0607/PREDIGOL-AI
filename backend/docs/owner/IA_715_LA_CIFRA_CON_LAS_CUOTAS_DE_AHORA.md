@@ -24,7 +24,7 @@ Menos es mejor. En 50 de cada 100 partidos algo se movió 1,5 puntos o más desp
 
 Con `FBI_FORECAST_FRESH=shadow`, cada pasada de los pronósticos escribe también la cifra de los partidos de las próximas 24 horas con las cuotas en vigor, cuando son más nuevas que la captura. Es la misma función, el mismo modelo y el mismo calibrador; solo cambia lo que dan las casas. Cada mercado se toma entero, con tres casas o más.
 
-Se guarda en la misma tabla con otro nombre, `forecast-v1-fresh`. **Ningún lector la ve, y ningún pick ni crónica la usa.** La cifra de la página se escribe antes y aparte: si esto falla, a ella no le pasa nada.
+Usted dijo que sí a guardarla el 1 de enero de 2027, a las 5:53 p. m. Se guarda en la misma tabla con otro nombre, `forecast-v1-fresh`. **Ningún lector la ve, y ningún pick ni crónica la usa.** La cifra de la página se escribe antes y aparte: si esto falla, a ella no le pasa nada.
 
 ## Cómo se juzga
 

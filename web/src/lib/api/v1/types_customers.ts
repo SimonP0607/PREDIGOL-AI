@@ -64,6 +64,8 @@ export interface Arrivals {
   missing: string[];
   /** How many accounts fit in 24 hours. */
   fits: number;
+  /** How many still fit now. */
+  left: number;
   /** Attempts of the last 24 hours that found it full. */
   turned_away: number;
   day: ArrivalCounts;

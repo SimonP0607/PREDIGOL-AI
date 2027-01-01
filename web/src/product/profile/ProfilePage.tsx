@@ -34,7 +34,12 @@ import { HousesPanel } from "@/product/houses/HousesPanel";
 import { t as housesText } from "@/product/houses/housesText";
 import { useMyPlaces } from "@/product/houses/useMyPlaces";
 import { MembershipCard } from "@/product/membership/MembershipCard";
-import { membershipLine, membershipQuiet, showsDaysLeft } from "@/product/membership/membership";
+import {
+  membershipLine,
+  membershipQuiet,
+  showsDaysLeft,
+  wayIn,
+} from "@/product/membership/membership";
 import { Card, PageTitle } from "@/product/shared/States";
 import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 import { AccountPanel } from "./AccountPanel";
@@ -258,13 +263,7 @@ function MembershipRow({ membership: m }: { membership: MembershipSummary }) {
             ) : null
           ) : (
             <span className="shrink-0 rounded-full bg-gold px-3 py-1 text-xs font-bold text-background">
-              {t(
-                m.state === "suspended"
-                  ? "profile.membership.see"
-                  : m.state === "none"
-                    ? "profile.membership.start"
-                    : "profile.membership.renew",
-              )}
+              {t(`profile.membership.${m.state === "suspended" ? "see" : wayIn(m)}`)}
             </span>
           )}
           <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />

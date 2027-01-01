@@ -1249,7 +1249,8 @@
       "monthsOption_one": "{count} mes",
       "monthsOption_other": "{count} meses",
       "tick": "Vi el dinero en mi cuenta y quiero aprobarlo aunque haya diferencias.",
-      "confirm": "Aprobar y activar"
+      "confirm": "Aprobar y activar",
+      "done": "Aprobado: {name} ya tiene su membresía, y le escribimos para decírselo."
     },
     "reject": {
       "open": "Rechazar",
@@ -1257,6 +1258,7 @@
       "note": "Mensaje para el lector",
       "noteHelp": "De 3 a 200 letras. Le llega por correo.",
       "confirm": "Rechazar pago",
+      "done": "Rechazado. A {name} le llega tu mensaje por correo.",
       "codes": {
         "amount_mismatch": "El valor no coincide",
         "not_received": "Todavía no vemos el dinero",
@@ -1269,7 +1271,8 @@
       "open": "Anular aprobación",
       "warning": "El pago queda en la historia pero deja de contar: vuelve a tener el acceso limitado y le llega un correo.",
       "reason": "Motivo de la anulación",
-      "confirm": "Anular aprobación"
+      "confirm": "Anular aprobación",
+      "done": "Aprobación anulada. Se lo decimos a {name} por correo."
     }
   },
   "evaluationBoard": {

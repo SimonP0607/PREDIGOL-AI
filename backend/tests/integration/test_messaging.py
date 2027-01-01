@@ -821,6 +821,36 @@ def test_service_notices_have_their_own_daily_cap_and_never_hold_back_the_accoun
     assert next_day.sent == 1 and message(conn, service[2])["status"] == "sent"
 
 
+def test_the_ends_and_the_service_notices_take_half_of_the_day_and_the_rest_is_for_who_is_waiting(conn: psycopg.Connection[Any]) -> None:
+    """UX-631: with many trials ending on one morning, whoever opens an account at noon still gets the link that lets them in."""
+    ends = {"ends": (NOW + timedelta(days=3)).isoformat(timespec="seconds"), "kind": "trial"}
+    told = [queue(conn, template="membership_expiring", params=ends) for _ in range(3)]
+    service = maintenance(conn)
+    report = outbox.dispatch(conn, FakeProvider(), at=NOW, cap=4)
+    assert (report.sent, report.deferred, report.capped) == (2, 2, False)
+    assert [message(conn, m)["status"] for m in (*told, service)] == ["sent", "sent", "queued", "queued"]
+    held = message(conn, told[2])
+    assert held["attempts"] == 0 and held["next_attempt_at"] > NOW + timedelta(hours=8), "no attempt is spent"
+    waiting = [queue(conn) for _ in range(3)]
+    noon = outbox.dispatch(conn, FakeProvider(), at=NOW + timedelta(hours=2), cap=4)
+    assert noon.sent == 2 and noon.capped, "the other half of the day, and never more than the whole"
+    assert [message(conn, m)["status"] for m in waiting] == ["sent", "sent", "queued"]
+    outbox.dispatch(conn, FakeProvider(), at=NOW + timedelta(days=1), cap=4)
+    assert [message(conn, m)["status"] for m in (waiting[2], told[2], service)] == ["sent", "sent", "sent"]
+
+
+def test_what_is_left_of_the_day_counts_what_left_and_what_waits_in_front(
+        conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "10")
+    assert outbox.left_today(conn, NOW) == 10
+    queue(conn)
+    outbox.dispatch(conn, FakeProvider(), at=NOW)
+    queue(conn)
+    maintenance(conn)  # it gives way: a link leaves before it
+    assert outbox.left_today(conn, NOW) == 8
+    assert outbox.left_today(conn, NOW + timedelta(days=1)) == 9, "what left yesterday is yesterday's"
+
+
 def test_a_service_cap_of_zero_holds_every_service_notice_and_the_whole_cap_is_never_exceeded(
         conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FBI_EMAIL_SERVICE_DAILY_CAP", "0")

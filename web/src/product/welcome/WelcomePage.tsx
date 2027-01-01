@@ -7,7 +7,8 @@
  *   «¿Dónde juegas?»   their houses and markets (UX-568), the same chooser as in Perfil: a tap keeps one at once - a new account only,
  *                      while readers may keep them
  *   «Qué es PrediGol»  three sentences, the way to «Cómo le va a PrediGol» when it is open, and the optional tour
- *                      - a new account only: an account from before A13 sees the favourites alone
+ *                      - a new account only: an account from before A13 sees the favourites alone. Until when the free days go is said
+ *                      here (UX-631): whoever opens an account alone gets one e-mail, the link, and no other that tells it
  *
  * Every step can be skipped; the welcome is recorded as done either way (POST /me/onboarding) and never shown again.
  * FBI_ONBOARDING=0 sends every account straight to Inicio (the server says no welcome is owed). The product's analytics
@@ -43,6 +44,7 @@ import { useOnboardingState, welcomeSteps } from "@/product/favorites/onboarding
 import { HOW_PATH } from "@/product/help/howItWorks";
 import { useGuides } from "@/product/guides/context";
 import { HousesPanel } from "@/product/houses/HousesPanel";
+import { trialUntil } from "@/product/membership/membership";
 import { afterWelcome, welcomeExit } from "./next";
 
 const PRIMARY = buttonVariants({ variant: "primary", size: "lg" });
@@ -157,6 +159,7 @@ function Houses({ last, busy, onDone }: { last: boolean; busy: boolean; onDone: 
 }
 
 function About({
+  trial,
   transparency,
   busy,
   onEnter,
@@ -164,6 +167,8 @@ function About({
   onHow,
   onTour,
 }: {
+  /** The day the reader's free days end; null for who has none. */
+  trial: string | null;
   transparency: boolean;
   busy: boolean;
   onEnter: () => void;
@@ -232,6 +237,14 @@ function About({
           {t("onboarding.welcome.about.howItWorks")}
         </button>
       </p>
+      {trial ? (
+        <p
+          className="text-[0.9375rem] leading-relaxed text-foreground-soft"
+          data-testid="welcome-trial"
+        >
+          {t("onboarding.welcome.about.trial", { date: trial })}
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <button
           type="button"
@@ -430,6 +443,7 @@ export function WelcomePage() {
             <Houses last={last} busy={busy} onDone={advance} />
           ) : (
             <About
+              trial={trialUntil(auth.user?.membership)}
               transparency={Boolean(auth.user?.transparency)}
               busy={busy}
               onEnter={() => void finish("next")}

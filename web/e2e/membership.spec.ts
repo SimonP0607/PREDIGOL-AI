@@ -210,7 +210,7 @@ test("an ended membership opens only what a limited account reads, on a 320 px p
     const limited = page.getByTestId("limited-access");
     await expect(limited).toBeVisible();
     await expect(limited).toHaveAttribute("data-state", "expired");
-    await expect(limited).toContainText(t.profile.membership.limited.expiredTitle);
+    await expect(limited).toContainText(t.profile.membership.limited.trialTitle);
     // the page's own card says it: the notice, on the pages the account still opens
     const banner = page.getByTestId("membership-banner");
     await expect(banner).toHaveCount(0);
@@ -226,7 +226,7 @@ test("an ended membership opens only what a limited account reads, on a 320 px p
     await limited.getByTestId("limited-my-picks").click();
     await expect(page).toHaveURL(/\/my-picks$/);
     await expect(page.getByTestId("my-picks-read-only")).toBeVisible();
-    await expect(banner).toContainText(t.profile.membership.banner.expired);
+    await expect(banner).toContainText(t.profile.membership.banner.expiredTrial);
     await expect(page.getByTestId("limited-access")).toHaveCount(0);
     // the profile: why, and how to renew
     await page.goto("/profile#membership");
