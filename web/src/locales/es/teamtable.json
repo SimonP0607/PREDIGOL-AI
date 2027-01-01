@@ -1,5 +1,6 @@
 {
   "groupOf": "Grupo de {team}",
+  "season": "Temporada {season}",
   "after_one": "Tras {count} partido",
   "after_other": "Tras {count} partidos",
   "unresolved": "Todavía no podemos separar el grupo de {team} de los demás de esta fase. Preferimos no mostrar una tabla que no es la suya.",

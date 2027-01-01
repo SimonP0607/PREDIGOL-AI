@@ -42,7 +42,7 @@ class MembershipPlan(Contract):
     """The one plan, as the reader's membership block shows it (UX-004): the trial and the monthly price per currency.
     ``prices`` is empty while the owner has not set one (FBI_MEMBERSHIP_PRICE_COP / FBI_MEMBERSHIP_PRICE_USD)."""
 
-    trial_days: int = Field(description="FBI_TRIAL_DAYS: the trial a new account gets, 20 by default.")
+    trial_days: int = Field(description="FBI_TRIAL_DAYS: the trial a new account gets, 15 by default.")
     prices: list[PlanPrice]
 
 

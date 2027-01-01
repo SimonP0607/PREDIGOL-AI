@@ -193,6 +193,24 @@ def first_live_state(conn: Conn, fixture_id: int) -> Any:
                        (fixture_id,))
 
 
+PRICES_TO_COME = """
+SELECT NOT EXISTS (SELECT 1 FROM core.fixtures g WHERE g.competition_season_id = cs.id AND g.status_group = 'finished')
+       AND EXISTS (SELECT 1 FROM raw.league_coverage lc
+                    WHERE lc.provider_league_id = c.provider_league_id AND lc.season = cs.season - 1 AND lc.odds)
+  FROM core.fixtures f
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE f.id = %(f)s
+"""
+"""UX-628: a season nobody has played in yet, of a league that had prices the season before."""
+
+
+def prices_to_come(conn: Conn, fixture_id: int) -> bool:
+    """The provider says of every season that it has no prices until it begins: the Liga BetPlay's, three weeks before its first match, was
+    told to the reader as a league without them."""
+    return bool(fetch_value(conn, PRICES_TO_COME, {"f": fixture_id}))
+
+
 def predictions_for(conn: Conn, fixture_id: int) -> list[Row]:
     return fetch_all(
         conn,

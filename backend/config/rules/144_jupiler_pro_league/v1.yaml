@@ -5,6 +5,8 @@ league_id: 144
 competition: Jupiler Pro League
 country: Belgium
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-697, 31-dec-2026): the places abroad were not written. The rest is v1's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
