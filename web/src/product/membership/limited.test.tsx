@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
- * What a limited account sees instead of a page (plan UX, A8): an ended membership, a suspended account, and - since a
- * registered account has no trial - one that was never given a period.
+ * What a limited account sees instead of a page (plan UX, A8): an ended membership, free days that ended (UX-631), a suspended account, and
+ * one that was never given a period.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -32,10 +32,13 @@ async function routed(node: ReactNode): Promise<string> {
   );
 }
 
-function summary(state: MembershipSummary["state"]): MembershipSummary {
+function summary(
+  state: MembershipSummary["state"],
+  kind: MembershipSummary["kind"] = null,
+): MembershipSummary {
   return {
     state,
-    kind: null,
+    kind,
     limited: true,
     enforced: true,
     ends_at: null,
@@ -47,12 +50,13 @@ function summary(state: MembershipSummary["state"]): MembershipSummary {
 
 describe("the limited screen says why", () => {
   test.each([
-    ["none", "Tu cuenta está creada", "paga tu primer mes y avísanos"],
-    ["expired", "Tu membresía terminó", "Renuévala y vuelves a ver todo"],
-    ["suspended", "Tu cuenta está suspendida", "Escríbenos"],
-  ] as const)("%s", async (state, title, body) => {
+    ["none", null, "Tu cuenta está creada", "paga tu primer mes y avísanos"],
+    ["expired", "paid", "Tu membresía terminó", "Renuévala y vuelves a ver todo"],
+    ["expired", "trial", "Tu prueba gratis terminó", "Paga tu primer mes y vuelves a ver todo"],
+    ["suspended", "paid", "Tu cuenta está suspendida", "Escríbenos"],
+  ] as const)("%s, %s", async (state, kind, title, body) => {
     setLocale("es");
-    const html = await routed(<LimitedAccess membership={summary(state)} />);
+    const html = await routed(<LimitedAccess membership={summary(state, kind)} />);
     expect(html).toContain(`data-state="${state}"`);
     expect(html).toContain(title);
     expect(html).toContain(body);

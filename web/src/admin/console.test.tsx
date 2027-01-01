@@ -121,7 +121,8 @@ describe("«Resumen»", () => {
   const arriving = (over: Partial<Arrivals> = {}): Arrivals => ({
     open: true,
     missing: [],
-    fits: 36,
+    fits: 72,
+    left: 31,
     turned_away: 0,
     day: { opened: 12, confirmed: 9, paid: 0 },
     week: { opened: 48, confirmed: 41, paid: 1 },
@@ -132,7 +133,7 @@ describe("«Resumen»", () => {
     expect(words(<ArrivalsView arrivals={arriving()} />)).toBe(
       "Los que llegan Últimos 7 días 48 cuentas nuevas 12 en 24 horas " +
         "41 confirmaron su correo 9 en 24 horas 1 pagó por primera vez 0 en 24 horas " +
-        "24 cuentas nuevas caben todavía hoy de 36 en 24 horas",
+        "31 cuentas nuevas caben todavía hoy de 72 en 24 horas",
     );
     const none = { opened: 0, confirmed: 0, paid: 0 };
     // while the registration is closed there is nothing to follow; who came before it closed is still told, without a door to fill
@@ -147,7 +148,7 @@ describe("«Resumen»", () => {
       words(<OpeningView arrivals={arriving({ open: false, missing })} />);
     expect(closed(["payment_not_configured", "price_not_set", "switch_off"])).toBe(
       "Para abrir el registro faltan 2 cosas Tus datos de cobro La llave Bre-B o el QR, el titular y el precio. " +
-        "Encender el registro Es lo último. Desde ahí caben 36 cuentas nuevas en 24 horas. " +
+        "Encender el registro Es lo último. Desde ahí caben 72 cuentas nuevas en 24 horas. " +
         "Listo: los correos, los textos legales y la membresía.",
     );
     expect(closed(["switch_off"])).toContain("falta 1 cosa Encender el registro");
@@ -177,12 +178,13 @@ describe("«Resumen»", () => {
   });
 
   test("the day's places taken wait for the owner, with how many were left out; before that, no line", () => {
+    // other e-mails leave the same day: it may be full with fewer accounts than a whole day holds
     const full = { opened: 36, confirmed: 20, paid: 0 };
     expect(fullTask(arriving())).toEqual([]);
     expect(fullTask(undefined)).toEqual([]);
-    expect(fullTask(arriving({ open: false, day: full }))).toEqual([]);
+    expect(fullTask(arriving({ open: false, day: full, left: 0 }))).toEqual([]);
     const told = (turned_away: number) =>
-      words(<WaitingView tasks={fullTask(arriving({ day: full, turned_away }))} />);
+      words(<WaitingView tasks={fullTask(arriving({ day: full, left: 0, turned_away }))} />);
     expect(told(0)).toBe(
       "Lo que espera por ti No caben más cuentas nuevas por hoy Llegaron 36 en 24 horas, el tope",
     );

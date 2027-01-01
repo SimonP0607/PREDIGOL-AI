@@ -1357,6 +1357,7 @@
     },
     "market_total": "In the total, {total}: {pct}.",
     "no_context_yet": "PrediGol has not gathered this match's data yet: for now it only has the forecast.",
+    "nothing_yet": "PrediGol has not gathered this match's data yet.",
     "lineups_unconfirmed": "The line-ups are not confirmed yet.",
     "short_rest": "{team} comes in with little rest.",
     "rest_disadvantage": "{team} had several days' less rest than its opponent.",

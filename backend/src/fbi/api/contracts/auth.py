@@ -396,6 +396,7 @@ class SignupConsents(Contract):
     """The boxes of the registration form: the required consents with their exact sentences and current versions."""
 
     purposes: list[ConsentPurpose]
+    trial_days: int = Field(description="The free days that start when the address is confirmed (UX-631).")
 
 
 class SignupIn(BaseModel):

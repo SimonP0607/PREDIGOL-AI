@@ -11,7 +11,13 @@ import esMatch from "@/locales/es/match.json";
 import type { ReadingFact } from "@/lib/api/v1/types_reading";
 import CODES from "./codes.json";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
-import { factText as written, inItsCountry, READING_CODES, writtenCodes } from "./text";
+import {
+  factText as written,
+  inItsCountry,
+  READING_CODES,
+  writtenCodes,
+  withNoForecast,
+} from "./text";
 
 /** Intl writes «52 %» with a no-break space: compared as a plain one. */
 const factText = (fact: ReadingFact): string | null =>
@@ -223,6 +229,26 @@ describe("what the sentences say", () => {
     ).toBe("Partido de Liga BetPlay (Clausura · Fecha 5).");
     setLocale("en");
     expect(factText(intro)).toBe("A La Liga match (Matchday 12).");
+  });
+
+  test("with no forecast, the risks do not say that the forecast is all there is (UX-637)", () => {
+    const risk = f("no_context_yet", {});
+    const said = (summary: ReadingFact[]) => {
+      const reading = {
+        sections: [
+          { key: "summary", facts: summary },
+          { key: "risks", facts: [risk] },
+        ],
+      } as unknown as MatchReading;
+      return factText(withNoForecast(reading).sections[1]!.facts[0]!);
+    };
+    const none = "PrediGol todavía no reunió los datos de este partido.";
+    expect(said([f("forecast_missing", { reason: "no_forecast_yet" })])).toBe(none);
+    expect(said([f("no_forecast", { reason: "no_forecast_yet" })])).toBe(none);
+    expect(said([])).toBe(
+      "PrediGol todavía no reunió los datos de este partido: por ahora solo tiene el pronóstico.",
+    );
+    expect(risk.params).toEqual({});
   });
 
   test("a country's cup is named as the header of its match names it, once its country is known (UX-399)", () => {

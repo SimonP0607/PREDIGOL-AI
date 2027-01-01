@@ -14,6 +14,8 @@ import {
   membershipQuiet,
   renewsFrom,
   showsDaysLeft,
+  trialUntil,
+  wayIn,
   whatsappLink,
 } from "./membership";
 
@@ -39,6 +41,20 @@ describe("the membership in words", () => {
     setLocale("es");
   });
 
+  test("the welcome says until when the free days go, and only to who is in them (UX-631)", () => {
+    setLocale("es");
+    setTimeZone("America/Bogota");
+    expect(trialUntil(m({}))).toBe("sábado, 7 de noviembre");
+    for (const other of [
+      m({ kind: "paid", state: "active" }),
+      m({ state: "expired", limited: true }),
+      m({ state: "none", kind: null, ends_at: null }),
+      null,
+      undefined,
+    ])
+      expect(trialUntil(other)).toBeNull();
+  });
+
   test("the card says each state with its date, in the reader's zone", () => {
     setLocale("es");
     setTimeZone("America/Bogota");
@@ -50,9 +66,19 @@ describe("the membership in words", () => {
     expect(membershipLine(m({ state: "expiring", kind: "paid" }))).toBe(
       "Termina el sábado, 7 de noviembre.",
     );
-    expect(membershipLine(m({ state: "grace" }))).toContain("martes, 10 de noviembre");
+    expect(membershipLine(m({ state: "grace", kind: "paid" }))).toBe(
+      "Terminó, pero entras hasta el martes, 10 de noviembre.",
+    );
+    expect(membershipLine(m({ state: "grace" }))).toBe(
+      "Tu prueba gratis terminó: entras hasta el martes, 10 de noviembre.",
+    );
     expect(membershipLine(m({ state: "renewed", kind: "paid" }))).toContain("Renovada hasta");
-    expect(membershipLine(m({ state: "expired" }))).toContain("Lo que guardaste sigue aquí");
+    expect(membershipLine(m({ state: "expired", kind: "paid" }))).toBe(
+      "Tu membresía terminó. Lo que guardaste sigue aquí.",
+    );
+    expect(membershipLine(m({ state: "expired" }))).toBe(
+      "Tu prueba gratis terminó. Lo que guardaste sigue aquí.",
+    );
     expect(membershipLine(m({ state: "suspended" }))).toContain("suspendida");
     expect(membershipLine(m({ state: "none", ends_at: null }))).toBe("Falta activar tu acceso.");
     // a year paid at once ends far from today: its year is said (UX-503)
@@ -74,11 +100,14 @@ describe("the membership in words", () => {
     expect(bannerText(m({ state: "expiring", kind: "paid", days_left: 1 }))).toBe(
       "Tu membresía termina mañana.",
     );
-    expect(bannerText(m({ state: "grace" }))).toContain("hasta el martes, 10 de noviembre");
-    expect(bannerText(m({ state: "expired", limited: true }))).toContain("Renuévala");
-    expect(bannerText(m({ state: "expired", limited: false }))).not.toContain("Renuévala");
+    const paid = { kind: "paid" } as const;
+    expect(bannerText(m({ ...paid, state: "grace" }))).toBe(
+      "Tu membresía terminó: entras hasta el martes, 10 de noviembre.",
+    );
+    expect(bannerText(m({ ...paid, state: "expired", limited: true }))).toContain("Renuévala");
+    expect(bannerText(m({ ...paid, state: "expired", limited: false }))).not.toContain("Renuévala");
     expect(bannerText(m({ state: "suspended", limited: true }))).toContain("suspendida");
-    // a registered account has no trial: enforced, it waits for its first period and says so
+    // an account without a period, while the membership is enforced, waits for its first one and says so
     expect(bannerText(m({ state: "none", ends_at: null, limited: true }))).toContain(
       "Falta activar tu acceso",
     );
@@ -89,6 +118,20 @@ describe("the membership in words", () => {
     setLocale("es");
   });
 
+  test("free days that end are said as what they were: nobody «renews» what they never paid (UX-631)", () => {
+    setLocale("es");
+    const words = (["expiring", "grace", "expired"] as const).flatMap((state) => {
+      const trial = m({ state, limited: state === "expired" });
+      expect([state, wayIn(trial)]).toEqual([state, "start"]);
+      expect([state, wayIn({ ...trial, kind: "paid" })]).toEqual([state, "renew"]);
+      return [bannerText(trial), membershipLine(trial)];
+    });
+    expect(words).toContain("Tu prueba gratis terminó: entras hasta el martes, 10 de noviembre.");
+    expect(words).toContain("Tu prueba gratis terminó. Paga tu primer mes y vuelves a ver todo.");
+    for (const text of words) expect(text).not.toMatch(/renov|renuév|tu membresía/i);
+    expect(wayIn(m({ state: "none", kind: null }))).toBe("start");
+  });
+
   test("days left are said only while the cover runs", () => {
     expect(showsDaysLeft(m({}))).toBe(true);
     expect(showsDaysLeft(m({ state: "grace", days_left: 0 }))).toBe(false);
@@ -97,8 +140,16 @@ describe("the membership in words", () => {
 
   test("from when it can be renewed: the server's days of notice before the end, while it runs", () => {
     expect(renewsFrom(m({ state: "active", kind: "paid" }))?.slice(0, 10)).toBe("2026-10-31");
-    expect(renewsFrom(m({}))?.slice(0, 10)).toBe("2026-11-04");
-    for (const state of ["expiring", "grace", "expired", "renewed", "suspended", "none"] as const)
+    // the free days are paid whenever their reader likes (UX-631)
+    for (const state of [
+      "trial",
+      "expiring",
+      "grace",
+      "expired",
+      "renewed",
+      "suspended",
+      "none",
+    ] as const)
       expect(renewsFrom(m({ state })), state).toBeNull();
     expect(renewsFrom(m({ state: "active", ends_at: null }))).toBeNull();
   });
