@@ -146,7 +146,7 @@ describe("how it was won", () => {
         shootout: null,
         matches: one,
       },
-      "Le ganó la final a Bucaramanga, 2-1 tras el tiempo extra.",
+      "Le ganó la final a Bucaramanga tras el tiempo extra, 2-1.",
       "Beat Bucaramanga 2-1 in the final after extra time.",
     ],
     [

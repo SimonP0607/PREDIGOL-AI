@@ -106,12 +106,12 @@
     "won": {
       "one": {
         "goals": "Le ganó la final a {second}, {score}.",
-        "extraTime": "Le ganó la final a {second}, {score} tras el tiempo extra.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score}.",
         "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score}."
       },
       "both": {
         "goals": "Le ganó la final a {second}, {score} en el global.",
-        "extraTime": "Le ganó la final a {second}, {score} en el global tras el tiempo extra.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score} en el global.",
         "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score} en el global.",
         "awayGoals": "Le ganó la final a {second} por gol de visitante, después de un {score} en el global."
       },

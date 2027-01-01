@@ -95,7 +95,7 @@ const ONE_APART = /^competitions\.format\.(?:places\.last|takers\.best\.many)$/;
 
 /** What may follow a lone 1, ends in «s» and is not many of something. */
 const NOT_MANY =
-  /^(?:es|más|menos|antes|después|los|las|sus|tus|mes|país|mientras|nuestros|pts|vs|confirmamos)$/;
+  /^(?:es|más|menos|antes|después|los|las|sus|tus|mes|país|mientras|tras|nuestros|pts|vs|confirmamos)$/;
 
 test("no text a reader meets says «1» of many, once filled in", () => {
   const left: string[] = [];
