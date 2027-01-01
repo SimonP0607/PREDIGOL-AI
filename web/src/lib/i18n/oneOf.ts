@@ -11,7 +11,7 @@ const NOUNS: Readonly<Record<Locale, string>> = {
     "partidos|goles|jugadores|jugadoras|equipos|minutos|tiros|temporadas|veces|cuotas|casas|días|horas|mercados|ligas",
     "selecciones|competiciones|noticias|votos|puntos|cambios|tarjetas|meses|semanas|fechas|picks|parlays|actualizaciones",
     "faltas|córners|asistencias|preguntas|grupos|rivales|cifras|estadísticas|opciones|intentos|años|unidades|resultados",
-    "pronósticos|avisos|lectores|filas|líneas|casos|tipos|registros|documentos|combinaciones|mensajes|caracteres|pares",
+    "pronósticos|avisos|lectores|filas|líneas|casos|tipos|registros|documentos|combinaciones|mensajes|caracteres|pares|pasos",
     "valores|capturas|cotizaciones|terminados|terminadas|jugados|ganados|ganadas|perdidos|perdidas|empatados|anuladas",
     "liquidadas|pendientes|acertadas|versiones|torneos",
   ].join("|"),
@@ -19,7 +19,7 @@ const NOUNS: Readonly<Record<Locale, string>> = {
     "matches|goals|players|teams|minutes|shots|seasons|times|prices|bookmakers|books|days|hours|markets|leagues",
     "selections|competitions|news items|items|votes|points|changes|cards|months|weeks|rounds|picks|parlays|updates",
     "fouls|corners|assists|questions|groups|rivals|figures|statistics|options|attempts|tries|years|units|results",
-    "forecasts|notices|readers|rows|lines|cases|kinds|records|documents|combinations|messages|characters|pairs",
+    "forecasts|notices|readers|rows|lines|cases|kinds|records|documents|combinations|messages|characters|pairs|steps",
     "values|captures|quotes|tournaments",
   ].join("|"),
 };
