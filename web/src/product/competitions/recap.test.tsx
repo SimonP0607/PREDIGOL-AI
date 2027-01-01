@@ -114,10 +114,14 @@ const said = (r: RoundRecap) => headline(r, dayOf(r.matches));
 const day = (...rows: Array<[number, number]>) =>
   dayOf(rows.map(([a, b], i) => match(["A", "B", a, b], i)));
 
-async function html(data: RoundRecap, tabs = competitionTabs(ALL)): Promise<string> {
+async function html(
+  data: RoundRecap,
+  tabs = competitionTabs(ALL),
+  current = 2026,
+): Promise<string> {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <RecapTab recap={data} tabs={tabs} onTab={() => {}} />,
+      component: () => <RecapTab recap={data} current={current} tabs={tabs} onTab={() => {}} />,
     }),
     history: createMemoryHistory({ initialEntries: ["/competitions/1"] }),
   });
@@ -313,6 +317,15 @@ describe("the tab", () => {
   });
 
   test("a tournament of the season says its name", async () => {
+    // and its season, when the page is already of the next one (UX-628)
+    const before = text(
+      await html(
+        recap({ round: "Clausura - Quadrangular - 6", matchday: 6 }),
+        competitionTabs(ALL),
+        2027,
+      ),
+    );
+    expect(before).toContain("Temporada 2026 · Clausura · Cuadrangular · Así quedó la fecha 6");
     expect(text(await html(recap({ round: "Clausura - 11", matchday: 11 })))).toContain(
       "Clausura · Así quedó la fecha 11",
     );

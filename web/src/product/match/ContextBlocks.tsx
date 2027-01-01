@@ -22,6 +22,7 @@ import { injuryLabel } from "@/product/shared/injury";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
 import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormChip } from "./model";
 import { captionLabels } from "./tableLabel";
+import { NOT_BEGUN } from "@/product/shared/leagueTable";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
 import { Block, CenterSection, FormChips, MoreButton, Nobody, SectionNote } from "./ui";
@@ -461,6 +462,8 @@ export function TableFreshness({ rows }: { rows: StandingLine[] }) {
 }
 
 export function StandingsBlock({ ctx, full = false }: { ctx: MatchCtx; full?: boolean }) {
+  // not «there is no table of this competition»: there is one, and nobody has played in it yet (UX-628)
+  if (ctx.center.data?.standings.code === NOT_BEGUN) return null;
   return (
     <Block title={t("match.standings.title")} icon={<Trophy />}>
       <CenterSection center={ctx.center} pick={(c) => c.standings}>
