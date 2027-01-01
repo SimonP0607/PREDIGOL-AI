@@ -76,7 +76,7 @@ at worst, and a duplicated tick costs nothing at all.
   * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
     sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.
   * ``match_account``  every 5 min, unless ``FBI_MATCH_ACCOUNT`` is off: whether some match that is over asks for its account; and only then what was expected beside what
-    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v2``). In a process of its own
+    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v3``). In a process of its own
     (``scripts.match_account``). Database only. No reader is shown it.
   * ``club_sheets``  every day at 11:20 UTC, unless ``FBI_CLUB_SHEETS`` is off: the memory of each club, a sheet a competition and season made again from its finished matches
     (``fbi.chronicle.club_sheet_job``, IA-673, ``club-sheet-v1``). In a process of its own (``scripts.club_sheets``). Database only. No reader is shown it and it moves no

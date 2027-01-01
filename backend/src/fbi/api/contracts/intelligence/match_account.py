@@ -4,7 +4,7 @@
 projection yet (``PRIVATE_ONLY``), and what a reader sees of a finished match does not change.
 
 It comes at two moments and says which (``stage``): ``provisional`` about an hour after the end, ``firme`` the next day, when everything has been read again; and ``corregida`` when
-what is known of the match changes later. ``changes`` says what is not as it was in the one before.
+what is known of the match changes later. ``changes`` says what is not as it was in the one before, and ``changed`` says it in whole sentences.
 
 HOW TO DRAW IT, block by block, in the order of the answer
 
@@ -15,6 +15,9 @@ HOW TO DRAW IT, block by block, in the order of the answer
 * ``lines``: every market of the match, with how many of its likelier sides happened beside how many were to be expected; and inside, each selection with how it was settled. The names
   of the selections are the ones of «Mercados» (C-14: its ``key`` is ``code`` here; ``selection`` and ``line`` are the same).
 * ``reading``, ``picks``, ``chronicle``, ``played``: what the reading saw, what was picked, how the chronicle had been made and how much of it held, who was expected and who played.
+  ``gave_a_pick`` is of the idea, whenever its pick was given; an idea that was only looked into for its price («en estudio») is in no pick.
+  Of who plays, the chronicle is judged on what it had said before the official line-ups were in (``men``, ``men_text``): after them nobody can be wrong. And the eleven of ``played`` was
+  worked out earlier, most often the day before (``as_of``): of a man of it the page said was out, both are told (``said``).
 * ``surprise``: whether something happened that the page gave 20 in 100 or less; the owner's eight questions, asked and answered in words already written; and APART, below them, the
   hypotheses. The two are never drawn in one block. ``unproven`` closes the second, always.
 
@@ -224,6 +227,16 @@ class Kept(IntelligenceModel):
     of: int = Field(ge=0)
 
 
+class ManTold(IntelligenceModel):
+    """A man the chronicle had out, or back, before the official line-ups, and it was not so."""
+
+    side: Side
+    player: Person
+    said: Literal["baja", "vuelve"]
+    firm: bool = Field(description="False: it told it in the mouth of the outlet that said so, and not as its own word; he is not counted in ``men``.")
+    fate: Fate
+
+
 class ChronicleAccount(IntelligenceModel):
     """How the chronicle that was on the page had been made, and how much of what it said held."""
 
@@ -238,7 +251,12 @@ class ChronicleAccount(IntelligenceModel):
     refused: int = Field(ge=0, description="How many the checks refused whole.")
     sentences_refused: int = Field(ge=0)
     announced: Kept = Field(description="Of what «Qué puede esperarse» announced, how much happened.")
-    men: Kept = Field(description="Of the men it said were out or back, of how many it was so.")
+    men: Kept = Field(description=(
+        "Of the men it had out or back as certain just before the official line-ups were in, of how many it was so (IA-718). Once they are in the page reads it off them, and there is "
+        "nothing to be right or wrong about."))
+    men_text: Words | None = Field(default=None, exclude_if=_absent, description=(
+        "1.3.0 (IA-718): the same in whole sentences, with the name of each man it got wrong and what his match was; absent when it had nobody out nor back, and when no line-up came."))
+    men_wrong: ItemList[ManTold] | None = Field(default=None, exclude_if=_absent, description="1.3.0 (IA-718): those men, one by one; absent when ``men_text`` is.")
 
 
 # ── who played ───────────────────────────────────────────────────────────────────────────────────
@@ -247,12 +265,17 @@ class Missed(IntelligenceModel):
     player: Person
     pct: int = Field(ge=0, le=100, description="How surely he was seen in the eleven.")
     fate: Fate
+    said: Literal["baja", "duda", "vuelve"] | None = Field(default=None, exclude_if=_absent, description=(
+        "1.3.0 (IA-718): what the page said of him at its last look before the match. Told beside ``pct``, for the two are of different moments; absent when it said nothing of him."))
 
 
 class Eleven(IntelligenceModel):
+    """The eleven PrediGol had worked out, and no page shows: from twenty-four to twelve hours before the match, and again some minutes before it when the official one is not in."""
+
     right: int = Field(ge=0, le=11, description="How many of the eleven expected started.")
     missed: ItemList[Missed]
     instead: ItemList[Person]
+    as_of: UtcDatetime | None = Field(default=None, exclude_if=_absent, description="1.3.0 (IA-718): when that eleven was worked out; absent when nobody knows.")
 
 
 class Change(IntelligenceModel):
@@ -286,6 +309,8 @@ class LateGoal(IntelligenceModel):
     side: Side
     player: Person
     minute: int = Field(ge=0)
+    extra: int | None = Field(default=None, ge=0, exclude_if=_absent, description=(
+        "1.2.0 (IA-716). The minutes of added time of the goal, as its event has them: 90 and 6 is «90+6». Absent when it was not scored in added time."))
     came_on: int = Field(ge=0, description="The minute he came on.")
 
 
@@ -368,7 +393,7 @@ class MatchAccount(IntelligenceContract):
     """C-20, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-20"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.3.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match
@@ -387,6 +412,8 @@ class MatchAccount(IntelligenceContract):
     played: Played
     surprise: Surprise | Missing
     changes: ItemList[Correction]
+    changed: ItemList[Words] | None = Field(default=None, exclude_if=_absent, description=(
+        "1.3.0 (IA-718): ``changes`` in whole sentences, one a thing that moved and ready to be drawn: «Tiros: 14-12; en la cuenta anterior, 13-12.»; absent when nothing did."))
 
     @model_validator(mode="after")
     def _said_before(self) -> MatchAccount:

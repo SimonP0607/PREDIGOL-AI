@@ -6,7 +6,7 @@ For the owner alone, until he has looked at a sample of twenty (his third decisi
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final, cast
@@ -27,7 +27,9 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services import transparency
-from fbi.api.services.aftermath import account, say, seal, surprise
+from fbi.api.services.aftermath import account, changed, say, seal, surprise
+from fbi.api.services.aftermath.happened import SCORES, SIDES, one_name
+from fbi.api.services.aftermath.played import with_added_time
 from fbi.api.services.aftermath.seen import seen
 from fbi.api.services.idea_board import told
 from fbi.core import side_names
@@ -134,9 +136,13 @@ def _like_it(e: Mapping[str, Any], record: Record) -> c20.LikeIt | Missing:
     return NOTHING if seen is None else c20.LikeIt(matches=seen[1], pct=100 - seen[0] if other else seen[0])
 
 
+def _went_on(result: Mapping[str, Any]) -> bool:
+    """Whether the match was not decided in its ninety minutes, which is what everything else is measured on."""
+    return bool(result.get("final") or result.get("shootout"))
+
+
 def _expected(rows: Sequence[Mapping[str, Any]], happened: Mapping[str, Any], t: _Told, record: Record) -> list[c20.Expected]:
-    out, result = [], happened["result"] or {}
-    went_on = bool(result.get("final") or result.get("shootout"))
+    out, went_on = [], _went_on(happened["result"] or {})
     for e in rows:
         there, usual = seen(e, happened, t.teams)
         out.append(c20.Expected(
@@ -161,16 +167,25 @@ def _lines(kept: Mapping[str, Any] | None, sealed: Mapping[str, Any] | None) -> 
     return c20.Lines(told=kept["told"], happened=kept["happened"], expected=kept["expected"], markets=_list(c20.Market, markets))
 
 
-def _reading(rows: Sequence[Mapping[str, Any]] | None, t: _Told) -> list[c20.IdeaAccount]:
+def _given(content: Mapping[str, Any], sealed: Mapping[str, Any] | None) -> list[Mapping[str, Any]]:
+    """The picks that were given of the match, as the account keeps them: an idea that was only looked into for its price («en estudio») is kept among them and never was one (IA-716)."""
+    kept = (sealed or {}).get("picks")
+    looked_into = {p["id"] for p in kept if p["scope"] != "pick"} if isinstance(kept, list) else set()
+    return [p for p in content["picks"] if p["id"] not in looked_into]
+
+
+def _reading(rows: Sequence[Mapping[str, Any]] | None, given: Collection[str], t: _Told) -> list[c20.IdeaAccount]:
+    """``given``: the ideas a pick was given of. The last look before the kick-off says what it would give then, and a pick of the day before stood without being given again (IA-716)."""
     def facts(of: Sequence[Mapping[str, Any]]) -> ItemList[c20.Fact]:
         return _list(c20.Fact, [c20.Fact(layer=cast(Layer, f["layer"]), text=t.words((f["es"], f["en"])), came_true=_or_nothing(f["came_true"])) for f in of if f["weight"]])
 
     out = []
     for i in rows or ():  # an idea nothing spoke for is not told: what went against it is what spoke for another
-        if not (i["gave_a_pick"] or any(f["weight"] for f in i["for"])):
-            continue
         idea = BY_NAME[i["idea"] if i["side"] is None else f"{i['idea']}:{i['side']}"]
-        out.append(c20.IdeaAccount(key=cast(IdeaKey, i["idea"]), side=i["side"], label=t.words(words.sought(idea, t.teams["home"], t.teams["away"])), gave_a_pick=i["gave_a_pick"],
+        gave = i["gave_a_pick"] or idea.name in given
+        if not (gave or any(f["weight"] for f in i["for"])):
+            continue
+        out.append(c20.IdeaAccount(key=cast(IdeaKey, i["idea"]), side=i["side"], label=t.words(words.sought(idea, t.teams["home"], t.teams["away"])), gave_a_pick=gave,
                                    held=_or_nothing(i["held"]), reasons=facts(i["for"]), against=facts(i["against"])))
     return out
 
@@ -180,24 +195,32 @@ def _picks(rows: Sequence[Mapping[str, Any]], named: Mapping[int, Mapping[str, s
                             result=_or_nothing(p["result"]), profit_units=_or_nothing(p["profit"]), closing_value_pct=NOTHING if p["clv"] is None else round(p["clv"] * 100, 1)) for p in rows]
 
 
-def _chronicle(c: Mapping[str, Any] | None) -> c20.ChronicleAccount | Missing:
+def _chronicle(c: Mapping[str, Any] | None, t: _Told) -> c20.ChronicleAccount | Missing:
+    """How the chronicle had been made, and how much of it held. An account of before IA-718 counted its men on what the page said once the line-ups were in, which cannot be wrong: of
+    those nothing is told."""
     if c is None:
         return NOTHING
+    told, text = c.get("told"), say.who_played(c.get("told") or ())
+    men = (0, 0) if told is None else c["men"]
+    wrong = [c20.ManTold(side=m["side"], player=t.person(m), said=cast(Any, SAID[m["level"]]), firm=m["firm"], fate=m["fate"]) for m in told or () if m["held"] is False]
     return c20.ChronicleAccount(
         written_by=c["by"], written_at=c["written_at"], hours_before=c["hours_before"], sentences=c["sentences"], with_news=c["with_news"], outlets=c["outlets"],
         with_line_ups=c["with_line_ups"], versions=c["written"], refused=c["refused"], sentences_refused=c["sentences_refused"],
-        announced=c20.Kept(so=c["announced"][0], of=c["announced"][1]), men=c20.Kept(so=c["men"][0], of=c["men"][1]))
+        announced=c20.Kept(so=c["announced"][0], of=c["announced"][1]), men=c20.Kept(so=men[0], of=men[1]), men_text=None if text is None else t.words(text),
+        men_wrong=None if text is None else _list(c20.ManTold, wrong))
 
 
-def _played(p: Mapping[str, Any], t: _Told) -> c20.Played:
+def _played(content: Mapping[str, Any], t: _Told) -> c20.Played:
+    p = content["played"]
+
     def missed(m: Mapping[str, Any], fate: str) -> c20.Missed:
-        return c20.Missed(player=t.person(m), pct=_sure(m["p"] / seal.WHOLE), fate=cast(c20.Fate, fate))
+        return c20.Missed(player=t.person(m), pct=_sure(m["p"] / seal.WHOLE), fate=cast(c20.Fate, fate), said=cast(Any, SAID.get(str(m.get("said")))))
 
     def side(s: Mapping[str, Any]) -> c20.SideAccount:
         e = s["eleven"]
         return c20.SideAccount(
             official=s["official"], eleven=NOTHING if e is None else c20.Eleven(right=e["right"], missed=_list(c20.Missed, [missed(m, m["fate"]) for m in e["missed"]]),
-                                                                              instead=_list(c20.Person, [t.person(m) for m in e["instead"]])),
+                                                                              instead=_list(c20.Person, [t.person(m) for m in e["instead"]]), as_of=e.get("known_at")),
             unannounced=_list(c20.Missed, [missed(m, "no_convocado") for m in s["unannounced"]]),
             changes=_list(c20.Change, [c20.Change(minute=c["minute"], extra=c["extra"], on=t.person(c["on"]), off=None if c["off"] is None else t.person(c["off"]), score=_score(c["score"]))
                                        for c in s["changes"]]))
@@ -207,25 +230,29 @@ def _played(p: Mapping[str, Any], t: _Told) -> c20.Played:
         absences=_list(c20.AbsenceAccount, [c20.AbsenceAccount(
             side=a["side"], player=t.person(a), said=cast(Any, SAID.get(a["level"], "duda")), by=a["by"], firm=a["firm"], weighs=a["key"], in_chronicle=a["told"], fate=a["fate"],
             held=_or_nothing(a["held"])) for a in p["absences"]]),
-        goals_by_substitutes=_list(c20.LateGoal, [c20.LateGoal(side=g["side"], player=t.person(g["player"]), minute=g["minute"], came_on=g["came_on"]) for g in p["goals_by_substitutes"]]))
+        goals_by_substitutes=_list(c20.LateGoal, [c20.LateGoal(side=g["side"], player=t.person(g["player"]), minute=g["minute"], extra=extra, came_on=g["came_on"])
+                                                  for g, extra in with_added_time(content["played"]["goals_by_substitutes"], content["happened"]["events"])]))
 
 
-def _answered(q: Mapping[str, Any], t: _Told, record: Record) -> tuple[str, str]:
-    """What is told of a question; of the figure of the favourite, with how often one like it comes true as ``_expected`` tells it beside it."""
-    f = q["facts"] if q["key"] == "cifra_inflada" else None
-    like = None if not f else _like_it({"market": "1X2", "outcome": f["side"], "line": None, "p": round(f["p"] * seal.WHOLE)}, record)
-    return say.answered(q, t.teams, like=like.pct if isinstance(like, c20.LikeIt) else None)
+def _beside(content: Mapping[str, Any], about: str, f: Mapping[str, Any] | None, record: Record) -> say.Beside:
+    """What the account says elsewhere of what its questions ask: how the match was decided, who was ahead in the added time, who was in doubt, and how often a figure like the one of the
+    favourite comes true, as ``_expected`` tells it."""
+    result, mine = content["happened"]["result"] or {}, SIDES.index(about)
+    like = None if f is None else _like_it({"market": "1X2", "outcome": f["side"], "line": None, "p": round(f["p"] * seal.WHOLE)}, record)
+    return say.Beside(went_on=_went_on(result), doubts=sum(1 for a in content["played"]["absences"] if a["level"] == "doubt"), like=like.pct if isinstance(like, c20.LikeIt) else None,
+                      at_the_end=any(e["kind"] in SCORES and e["minute"] <= 90 and e["score"][mine] > e["score"][1 - mine] for e in content["happened"]["events"] or ()))
 
 
-def _surprise(s: Mapping[str, Any] | None, t: _Told, record: Record) -> c20.Surprise | Missing:
+def _surprise(content: Mapping[str, Any], t: _Told, record: Record) -> c20.Surprise | Missing:
+    s = surprise.again(content)
     if s is None:
         return NOTHING
     least, f = s["least"], s["favourite"]
-    label = None if least is None else t.words(say.least(least, t.teams))
+    label, beside = None if least is None else t.words(say.least(least, t.teams)), _beside(content, s["about"], f, record)
     return c20.Surprise(
         version=s["version"], unexpected=_or_nothing(s["unexpected"]), at_most_pct=_sure(s["at_most"]), least=NOTHING if label is None else c20.Least(label=label, pct=_sure(least["p"])),
         favourite=NOTHING if f is None else c20.Favourite(side=f["side"], pct=_sure(f["p"]), houses_pct=_pct(f["houses"])), about=s["about"],
-        questions=[c20.Question(key=q["key"], ask=t.words(say.ASKED[q["key"]]), answer=q["answer"], text=t.words(_answered(q, t, record))) for q in s["questions"]],
+        questions=[c20.Question(key=q["key"], ask=t.words(say.ASKED[q["key"]]), answer=q["answer"], text=t.words(say.answered(q, t.teams, beside))) for q in s["questions"]],
         hypotheses=_list(c20.Hypothesis, [c20.Hypothesis(key=h["key"], text=t.words(say.supposed(h, t.teams, s["about"])), won=c20.Seen(**h["won"]), drew=c20.Seen(**h["drew"]),
                                                          lost=c20.Seen(**h["lost"])) for h in s["hypotheses"]]),
         unproven=t.words(say.UNPROVEN))
@@ -256,7 +283,8 @@ def build(conn: Conn, r: Row, *, moment: datetime, record: Record | None = None)
 def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, Mapping[str, str]], *, moment: datetime, record: Record | None = None) -> c20.MatchAccount:
     """The answer, from what was kept. Pure. ``people``: the number of the provider -> the man's page; ``picks``: how each was called; ``record``: ``page_record``, and without it how often
     a figure comes true is what was measured once."""
-    content, t = r["content"], _Told(r, people)
+    content, t = one_name(r["content"]), _Told(r, people)
+    given, told_again = _given(content, r["sealed"]), changed.told(r["changes"], content, t.teams, picks)
     return c20.MatchAccount(
         freshness=Freshness(generated_at=moment, stale=False),
         match=Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=Competition(id=int(r["competition_id"]), name=r["competition_name"],
@@ -265,9 +293,10 @@ def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, M
         stage=r["stage"], version=r["version"], made_at=r["made_at"], data_at=r["data_at"],
         firm_at=r["kickoff_at"] + account.FIRM_BY if r["stage"] == account.PROVISIONAL else None,
         seal=NOTHING if r["sealed_at"] is None else c20.Sealed(at=r["sealed_at"], complete=r["complete"]), happened=_happened(content["happened"], t),
-        expected=_list(c20.Expected, _expected(content["expected"], content["happened"], t, record or {})), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
-        picks=_list(c20.PickAccount, _picks(content["picks"], picks, t)), chronicle=_chronicle(content["chronicle"]), played=_played(content["played"], t),
-        surprise=_surprise(content["surprise"], t, record or {}), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
+        expected=_list(c20.Expected, _expected(content["expected"], content["happened"], t, record or {})), lines=_lines(content["lines"], r["sealed"]),
+        reading=_list(c20.IdeaAccount, _reading(content["reading"], {p["idea"] for p in given}, t)), picks=_list(c20.PickAccount, _picks(given, picks, t)), chronicle=_chronicle(content["chronicle"], t), played=_played(content, t),
+        surprise=_surprise(content, t, record or {}), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]),
+        changed=_list(Words, [t.words(x) for x in told_again]) if told_again else None)
 
 
 def private_match(conn: Conn, fixture_id: int, *, record: Callable[[Conn], Record] | None = None) -> Envelope[c20.MatchAccount]:

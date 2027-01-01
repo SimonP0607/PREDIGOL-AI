@@ -140,13 +140,22 @@ def official(s: played.Squad) -> dict[str, Any]:
 
 
 def expected(men: Mapping[int, int]) -> dict[str, Any]:
-    return {"known_at": (KICKOFF - timedelta(hours=6)).isoformat(), "version": "lineup-estimate-v1", "confirmed": False, "eleven": [[m, p] for m, p in men.items()]}
+    return {"known_at": (KICKOFF - timedelta(hours=20)).isoformat(), "version": "lineup-estimate-v1", "confirmed": False, "eleven": [[m, p] for m, p in men.items()]}
+
+
+def said(number: int, side: str, level: str, *, by: Sequence[str] = ("informe",), firm: bool = True) -> dict[str, Any]:
+    return {"side": side, "id": number, "name": NAMES.get(number), "level": level, "firm": firm, "by": list(by)}
+
+
+SAID = (said(33, "away", "out"), said(48, "away", "out", by=("informe", "noticias")), said(31, "away", "doubt", by=("noticias",), firm=False), said(90, "home", "out"),
+        said(14, "home", "out", by=("noticias",), firm=False))
+"""Who the chronicle had out or in doubt before the line-ups were in: of the three it had out as certain one began the match, and one it told in the mouth of an outlet came on."""
 
 
 def finished(*, outcome: Mapping[str, Any] = OUTCOME, after: played.After | None = None, **changes: Any) -> account.Finished:
     return account.Finished(
         kickoff_at=KICKOFF, happened=what(**changes), outcome=outcome, after=after or played.After({"home": HOME, "away": AWAY}, NAMES), readings=(reading(),),
-        results={901: account.Pick(901, "loss", -1.0, 0.031)}, attempts={"written": 4, "refused": 1, "sentences": 2})
+        results={901: account.Pick(901, "loss", -1.0, 0.031)}, attempts={"written": 4, "refused": 1, "sentences": 2}, said=SAID)
 
 
 def the_account(seal_content: Mapping[str, Any] | None = None, **changes: Any) -> dict[str, Any]:

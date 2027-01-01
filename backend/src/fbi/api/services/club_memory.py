@@ -17,6 +17,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services import competition_words
 from fbi.api.services.aftermath import club_say, say
+from fbi.api.services.aftermath.happened import named
 from fbi.api.services.aftermath.seen import seen
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
 from fbi.core.clock import now
@@ -199,7 +200,7 @@ def sheet(r: Mapping[str, Any], club: str, people: Mapping[int, str], teams: Map
 
 def _people(conn: Conn, contents: Iterable[Mapping[str, Any]]) -> dict[int, str]:
     men = sorted({int(r["id"]) for c in contents for r in c["ausencias"]["men"]})
-    return {int(p["number"]): str(p["name"]) for p in fetch_all(conn, PEOPLE_SQL, {"men": men})} if men else {}
+    return {int(p["number"]): name for p in fetch_all(conn, PEOPLE_SQL, {"men": men}) if (name := named(p["name"])) is not None} if men else {}
 
 
 def _teams(conn: Conn, contents: Iterable[Mapping[str, Any]]) -> dict[int, str]:

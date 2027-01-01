@@ -28,6 +28,8 @@ Cada línea lleva **cuántos partidos tiene detrás**, **lo normal en su liga** 
 
 La palabra habla siempre de las dos cifras que tiene al lado, la del club y la de su liga en ese mismo caso. En la primera versión no era así contra los rivales, en casa y fuera y según cómo va el partido: comparaba con lo que el club hace en todos sus partidos, y podía decir «indicio» con dos cifras casi iguales. Corregido antes de su revisión del 22 de enero (IA-690).
 
+**Una cifra se redondea una sola vez** (IA-717, 1 de enero). Revisé las 4.196 hojas línea por línea: en 357 líneas los puntos no salían de las victorias y los empates de al lado. «Ganó 4, empató 6 y perdió 3: 1,39 puntos por partido» son 18 puntos en 13 partidos, 1,38: la hoja guardaba 1,385 y la frase volvía a redondear. Ahora los puntos salen de lo que se dice al lado, y la hoja guarda seis decimales. En la hoja de Wolves que usted ya tiene había una línea así.
+
 ## Qué puede llamarse tendencia
 
 La pregunta quedó escrita antes de mirar los datos: de lo que un club hace distinto a su liga, ¿cuánto queda en sus diez partidos siguientes? Se midió con 167.353 partidos, 11.316 hojas y 173.254 líneas. Para llamarse tendencia tenía que quedar la mitad o más.

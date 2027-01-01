@@ -109,6 +109,14 @@ STUDIES: Final[tuple[Study, ...]] = (
           "Se guarda al lado de la de ahora, sin enseñarse, y se mide con partidos nuevos: 400 como mínimo. Si cumple, usted decide.",
           "It is kept beside the one of now, shown to no one, and measured with new matches: 400 at least. If it holds, the owner decides.",
           "docs/owner/IA_715_LA_CIFRA_CON_LAS_CUOTAS_DE_AHORA.md"),
+    Study("estudio:la_cronica_y_quien_juega", date(2027, 1, 1), "se_repite",
+          "De los jugadores que la crónica da por fuera antes de la alineación oficial, 92 de cada 100 no están en la lista. En la League One de Inglaterra son 81; en las demás ligas juntas, 95.",
+          "Of the players the chronicle has out before the official line-ups, 92 in 100 are not in the squad. In England's League One they are 81; in the other leagues together, 95.",
+          "802 jugadores; las mismas 92 de cada 100 del 18 al 30 de diciembre y en los dos días siguientes con partidos",
+          "802 players; the same 92 in 100 from 18 to 30 December and on the two days that followed",
+          "La cuenta de cada partido dice ya a quién dio por fuera y estaba. Busqué qué tienen en común los que fallan y nada se sostuvo: se mira otra vez con el doble de casos.",
+          "The account of each match now says who it had out and was there. What the ones it got wrong have in common was looked for and nothing held: it is looked at again with twice the cases.",
+          "docs/owner/IA_672_LA_CUENTA_DEL_PARTIDO.md"),
 )
 
 

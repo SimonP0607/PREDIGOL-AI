@@ -66,7 +66,12 @@ def tag(key: str, s: cl.Seen | None) -> str:
     return TENDENCY if s.stands_out and key in cl.PROVEN else HINT
 
 
-def _r(x: float | None, places: int = 3) -> float | None:
+KEPT: Final = 6
+"""The decimals a figure is kept with. What is told of it has two, or is a whole point, and one rounded twice is off the last of them one time in twenty: 18 points in 13 matches were
+1.385 in the sheet and «1,39» in its sentence (IA-717)."""
+
+
+def _r(x: float | None, places: int = KEPT) -> float | None:
     return None if x is None or np.isnan(x) else round(float(x), places)
 
 

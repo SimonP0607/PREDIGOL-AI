@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Final
 
 from fbi.api.services.aftermath import surprise as sp
@@ -111,10 +112,13 @@ def _sent_off(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     return f"Sí: {'; '.join(es)}.", f"Yes: {'; '.join(en)}."
 
 
-def _missing(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
+def _missing(f: Mapping[str, Any], teams: Mapping[str, str], doubts: int) -> Pair:
     team, rival = teams[f["side"]], teams[sp.other(f["side"])]
     es, en = [], []
     if not (f["line_up_known"] or f["out"] or f["rival_out"]):
+        if doubts:  # the account lists them below, one by one: that nobody was out is not all that was known
+            return (f"No se sabe: de ninguno de los dos se conocía una baja segura, había {number(doubts, True) if doubts > 1 else 'uno'} en duda y la alineación oficial no llegó.",
+                    f"It is not known: no absence was certain at either side, {number(doubts, False)} {'were' if doubts > 1 else 'was'} in doubt and the official line-up did not come.")
         return ("No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.",
                 "It is not known: no absence was known at either side, and the official line-up did not come.")
     if f["key"]:
@@ -139,10 +143,10 @@ def _missing(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     return " ".join(es), " ".join(en)
 
 
-def _early_goal(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> Pair:
+def _early_goal(f: Mapping[str, Any], teams: Mapping[str, str], answer: str, went_on: bool) -> Pair:
     first, half = f["first_goal"], f["half_time"]
     if first is None:
-        return "No hubo goles.", "There were no goals."
+        return ("No hubo goles en los 90 minutos.", "There were no goals in the 90 minutes.") if went_on else ("No hubo goles.", "There were no goals.")
     team = teams[first["side"]]
     if answer == sp.YES:
         es, en = f"Sí: {team} marcó en el minuto {_minute(first)}.", f"Yes: {team} scored in minute {_minute(first)}."
@@ -157,7 +161,16 @@ def _early_goal(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) -> 
 ANSWER: Final[Mapping[str, Pair]] = {sp.YES: ("Sí.", "Yes."), sp.NO: ("No.", "No."), sp.HALF: ("A medias.", "In part."), sp.NOBODY_KNOWS: NOBODY_KNOWS}
 
 
-def _dominated(f: Mapping[str, Any], answer: str) -> Pair:
+def _ahead(minutes: int, *, went_on: bool, at_the_end: bool) -> Pair:
+    """How long it was ahead. The story of the scoreboard counts ninety minutes, so the winner of a 1-0 with the goal at 90+2 was ahead for none: «nunca» is for who never was."""
+    if minutes:
+        return (f"Estuvo por delante {'un minuto' if minutes == 1 else f'{minutes} minutos'}.", f"They were ahead for {'one minute' if minutes == 1 else f'{minutes} minutes'}.")
+    if at_the_end:
+        return "Solo estuvo por delante en el tiempo añadido.", "They were ahead only in stoppage time."
+    return ("En los 90 minutos nunca estuvo por delante.", "In the 90 minutes they were never ahead.") if went_on else ("Nunca estuvo por delante.", "They were never ahead.")
+
+
+def _dominated(f: Mapping[str, Any], answer: str, *, went_on: bool, at_the_end: bool) -> Pair:
     es, en = ([x] for x in ANSWER[answer])
     if "shots" in f:
         a, b = (int(x) for x in f["shots"])
@@ -179,8 +192,9 @@ def _dominated(f: Mapping[str, Any], answer: str) -> Pair:
         en.append(f"{ball_en}.")
     ahead = f["minutes_ahead"]
     if ahead is not None:
-        es.append("Nunca estuvo por delante." if ahead == 0 else f"Estuvo por delante {ahead} minutos.")
-        en.append("They were never ahead." if ahead == 0 else f"They were ahead for {ahead} minutes.")
+        how_es, how_en = _ahead(int(ahead), went_on=went_on, at_the_end=at_the_end)
+        es.append(how_es)
+        en.append(how_en)
     return " ".join(es), " ".join(en)
 
 
@@ -317,25 +331,42 @@ def _inflated(f: Mapping[str, Any], teams: Mapping[str, str], answer: str, like:
     return es, en
 
 
-def answered(question: Mapping[str, Any], teams: Mapping[str, str], *, like: int | None = None) -> Pair:
-    """What is told of a question: a fact, or that it is not known. ``like``: of every hundred teams the page gives a figure like the favourite's, how many win; it is the number that
-    stands beside it among what was expected, and two of them for one thing would contradict each other (IA-710: «se cumplen 44 de cada 100» and, below, «ganan 46»)."""
+@dataclass(frozen=True, slots=True)
+class Beside:
+    """What stands in the account beside its questions, and no answer may deny (IA-716)."""
+
+    went_on: bool = False
+    """The match was not decided in the ninety minutes, which is what the questions are asked of."""
+    at_the_end: bool = False
+    """The favourite was ahead in the added time, and the story of the scoreboard does not count it."""
+    doubts: int = 0
+    """The men of the two sides whom the account lists as a doubt."""
+    like: int | None = None
+    """Of every hundred teams the page gives a figure like the favourite's, how many win: the number that stands beside it among what was expected (IA-710: «se cumplen 44 de cada 100»
+    and, below, «ganan 46»)."""
+
+
+ALONE: Final = Beside()
+
+
+def answered(question: Mapping[str, Any], teams: Mapping[str, str], beside: Beside = ALONE) -> Pair:
+    """What is told of a question: a fact, or that it is not known."""
     key, answer, facts = str(question["key"]), str(question["answer"]), question["facts"]
     if not facts:
         return NOBODY_KNOWS
     if key == "expulsiones":
         return _sent_off(facts, teams)
     if key == "bajas":
-        return _missing(facts, teams)
+        return _missing(facts, teams, beside.doubts)
     if key == "gol_temprano":
-        return _early_goal(facts, teams, answer)
+        return _early_goal(facts, teams, answer, beside.went_on)
     if key == "domino":
-        return _dominated(facts, answer)
+        return _dominated(facts, answer, went_on=beside.went_on, at_the_end=beside.at_the_end)
     if key == "pocas_ocasiones":
         return _few_chances(facts, teams, answer)
     if key == "senales":
         return _signs(facts, teams, answer)
-    return _inflated(facts, teams, answer, like) if key == "cifra_inflada" else _variable(facts, teams)
+    return _inflated(facts, teams, answer, beside.like) if key == "cifra_inflada" else _variable(facts, teams)
 
 
 SEEN: Final[Mapping[str, Pair]] = {
@@ -388,6 +419,64 @@ def unexpected(kept: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     return f"Fue un partido inesperado: la página le daba un {_pct(kept['p'], True)} {es}.", f"It was not expected: the page gave {en} {_pct(kept['p'], False)}."
 
 
+# ── what the chronicle had said of who plays ────────────────────────────────────────────────────
+
+_BECAME: Final[Mapping[str, tuple[Pair, Pair]]] = {
+    "titular": (("fue titular", "fueron titulares"), ("started", "started")), "entro": (("entró en el partido", "entraron en el partido"), ("came on", "came on")),
+    "suplente": (("se quedó en el banco", "se quedaron en el banco"), ("stayed on the bench", "stayed on the bench"))}
+"""What the match was of a man who was in the official list: one of them, and several."""
+
+
+def _were_there(men: Sequence[Mapping[str, Any]]) -> Pair:
+    """«R. Hedges fue titular; S. Dembélé y M. Kouhyar se quedaron en el banco»."""
+    es, en = [], []
+    for fate, ((one, many), (did, they_did)) in _BECAME.items():
+        if of_it := [m for m in men if m["fate"] == fate]:
+            es.append(f"{_names(of_it, True)} {many if len(of_it) > 1 else one}")
+            en.append(f"{_names(of_it, False)} {they_did if len(of_it) > 1 else did}")
+    return "; ".join(es), "; ".join(en)
+
+
+def _became(men: Sequence[Mapping[str, Any]]) -> Pair:
+    """Of the men said to be out, how many were in no list and what the match was of the others, after «dio por fuera a …»: «y no estuvo en la lista.», «y cinco no estuvieron en la
+    lista. R. Hedges fue titular.»"""
+    n, there = len(men), [t for t in men if not t["held"]]
+    missing = n - len(there)
+    if n == 1:
+        (did_es, _), (did_en, _) = _BECAME[there[0]["fate"]] if there else (("no estuvo en la lista", ""), ("was not in the squad", ""))
+        return f"y {did_es}.", f"and he {did_en}."
+    if not there:
+        return "y ninguno estuvo en la lista.", "and none of them was in the squad."
+    one_by_one = [sentence(x) for x in _were_there(there)]
+    if not missing:
+        return f"y todos estaban en la lista. {one_by_one[0]}", f"and all of them were in the squad. {one_by_one[1]}"
+    return (f"y {'uno' if missing == 1 else number(missing, True)} no {'estuvo' if missing == 1 else 'estuvieron'} en la lista. {one_by_one[0]}",
+            f"and {number(missing, False)} of them {'was' if missing == 1 else 'were'} not in the squad. {one_by_one[1]}")
+
+
+def who_played(told: Sequence[Mapping[str, Any]]) -> Pair | None:
+    """What the chronicle had said of who plays before the official line-ups were in, beside what the lists said (``played.told``, IA-718): first the men it had out as certain, then the
+    ones it told in the mouth of their outlet, and who it said could play. None when it had nobody out nor back, or when no list came. Of who it had in doubt nothing is told: a
+    doubt is neither right nor wrong."""
+    known = [t for t in told if t["held"] is not None]
+    firm, by_outlet = [t for t in known if t["level"] == "out" and t["firm"]], [t for t in known if t["level"] == "out" and not t["firm"]]
+    es, en = [], []
+    if firm:
+        n, (did_es, did_en) = len(firm), _became(firm)
+        es.append(f"Antes de la alineación oficial dio por fuera a {_names(firm, True) if n == 1 else f'{number(n, True)} jugadores'}, {did_es}")
+        en.append(f"Before the official line-ups it had {_names(firm, False) if n == 1 else f'{number(n, False)} players'} out, {did_en}")
+    if by_outlet:
+        n, (did_es, did_en) = len(by_outlet), _became(by_outlet)
+        who_es = _names(by_outlet, True) if n == 1 else f"otros {number(n, True)}" if firm else f"{number(n, True)} jugadores"
+        who_en = _names(by_outlet, False) if n == 1 else f"{number(n, False)} {'more' if firm else 'players'}"
+        es.append(f"{'También contó' if firm else 'Antes de la alineación oficial contó'}, citando al medio que lo decía, que {who_es} no {'estaría' if n == 1 else 'estarían'}, {did_es}")
+        en.append(f"{'It also told' if firm else 'Before the official line-ups it told'}, naming the outlet that said so, that {who_en} would be missing, {did_en}")
+    for t in (t for t in known if t["level"] == "back"):
+        es.append(f"Dijo que {_names([t], True)} podía jugar, y {'' if t['held'] else 'no '}estuvo en la lista.")
+        en.append(f"It said {_names([t], False)} could play, and he was {'' if t['held'] else 'not '}in the squad.")
+    return (" ".join(es), " ".join(en)) if es else None
+
+
 STATED: Final[Mapping[str, tuple[str, Mapping[str, str], float | None]]] = {
     "1X2": ("1X2", {"Home": "home", "Draw": "draw", "Away": "away"}, None), "OU": ("OU", {"Over": "over", "Under": "under"}, 2.5), "BTTS": ("BTTS", {"Yes": "yes", "No": "no"}, None)}
 """A stated selection as ``thing`` takes it."""
@@ -433,4 +522,4 @@ UNPROVEN: Final[Pair] = ("Son hipótesis sin comprobar: lo que se vio en este pa
 """How the block of the hypotheses closes, always."""
 
 
-__all__ = ["ASKED", "CHANCES", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "Pair", "answered", "causal", "least", "number", "supposed", "thing", "unexpected", "was"]
+__all__ = ["ALONE", "ASKED", "CHANCES", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "Beside", "Pair", "answered", "causal", "least", "number", "supposed", "thing", "unexpected", "was", "who_played"]

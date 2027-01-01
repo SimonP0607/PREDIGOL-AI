@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 253,
+   "archivos": 254,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -597,7 +597,7 @@
    },
    "por_clase": {
     "módulo": 105,
-    "prueba": 116,
+    "prueba": 117,
     "ruta": 20,
     "script": 7,
     "trabajo": 4,
@@ -1200,7 +1200,7 @@
    "sin_pruebas": 10
   },
   "user_narrative": {
-   "archivos": 32,
+   "archivos": 33,
    "consumidores": [
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
@@ -1232,7 +1232,7 @@
    },
    "por_clase": {
     "módulo": 7,
-    "prueba": 17,
+    "prueba": 18,
     "ruta": 4,
     "trabajo": 1,
     "web": 3

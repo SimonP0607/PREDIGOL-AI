@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -161,6 +161,7 @@ def apply_people(
     payload_hash: str,
     fetched_at: datetime,
     report: IdentityReport | None = None,
+    again: timedelta | None = None,
 ) -> IdentityReport:
     """Upsert the players and coaches a payload NAMES.
 
@@ -168,6 +169,9 @@ def apply_people(
     richer fields (birth date, height, nationality) come from /players and
     /coachs, and a row written from a line-up must not pretend to hold them - so
     they are left untouched rather than overwritten with NULL.
+
+    ``again`` (BE-165): a player stored with that very name less than this long ago is not written again. A match in play names its
+    forty every minute.
     """
     out = report if report is not None else IdentityReport()
     with conn.cursor(row_factory=tuple_row) as cur:
@@ -182,6 +186,11 @@ def apply_people(
                 out.skipped_no_name += 1
                 continue
             named.append((p.provider_id, p.name, p.position, payload_hash, fetched_at))
+        if named and again is not None:
+            cur.execute("SELECT provider_player_id, name, position FROM core.players WHERE provider_player_id = ANY(%s) AND source_fetched_at > %s",
+                        ([n[0] for n in named], fetched_at - again))
+            lately = {row[0]: row[1:] for row in cur.fetchall()}
+            named = [n for n in named if n[0] not in lately or n[1] != lately[n[0]][0] or n[2] not in (None, lately[n[0]][1])]
         if named:
             cur.executemany(
                 "INSERT INTO core.players (provider_player_id, name, position, source_payload_hash, "

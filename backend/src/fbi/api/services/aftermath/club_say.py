@@ -79,11 +79,13 @@ def _how(won: int, drawn: int, lost: int) -> Pair:
 
 
 def record(r: Mapping[str, Any]) -> Pair:
-    """«Ganó 6, empató 4 y perdió 2: 1,83 puntos por partido.»"""
+    """«Ganó 6, empató 4 y perdió 2: 1,83 puntos por partido.» The points are the ones of what is told beside them: whoever works them out finds the same (IA-717)."""
+    won, drawn, lost = (int(r[k]) for k in ("won", "drawn", "lost"))
     if not r["n"]:
         return "Ningún partido todavía.", "No match yet."
-    es, en = _how(int(r["won"]), int(r["drawn"]), int(r["lost"]))
-    return f"{es[:1].upper()}{es[1:]}: {_points(r['points'], True)}.", f"{en[:1].upper()}{en[1:]}: {_points(r['points'], False)}."
+    es, en = _how(won, drawn, lost)
+    points = (3 * won + drawn) / (won + drawn + lost)
+    return f"{es[:1].upper()}{es[1:]}: {_points(points, True)}.", f"{en[:1].upper()}{en[1:]}: {_points(points, False)}."
 
 
 def worth(made: float | None, allowed: float | None) -> Pair | None:
