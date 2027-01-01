@@ -45,6 +45,7 @@ La tabla de la competición, la ficha del equipo, la del partido y la crónica d
 **Plazas continentales (IA-499).** Ningún reglamento de liga las fija: son la lista de la confederación y la decisión de cada federación. Por eso faltaban en unas ligas y en otras el proveedor escribía las del año pasado. Leídas donde se publican:
 
 - Lista provisional de la UEFA para 2027/28 (Circulares 54/2026 y 66/2026): Hungría, Croacia, Polonia, la WSL y la Bundesliga femenina dicen ya sus plazas; en Alemania, Italia y Francia las «plazas internacionales» tienen su nombre.
+- **Desde el 31-dic (IA-697),** también en el reglamento de Inglaterra, España, Portugal, Bélgica, Turquía y Ucrania, con la misma lista. El proveedor ya decía esos puestos, y la página y la crónica no cambian: faltaban para la cuenta de lo que se juega cada uno. En Inglaterra la Conference League es del campeón de la Copa de la Liga y no de un puesto.
 - J1 League (decisión de la J.League del 20-ago-2026) y liga saudí (decisión de su federación del 29-abr-2026): los cinco primeros, a la Champions de Asia. Sudáfrica: los dos primeros a la Champions de África y el tercero a la Copa Confederación (reglamentos de la CAF).
 - Emiratos, Catar y Tailandia: su federación no ha publicado el reparto de 2027/28. Se cuentan el título y los descensos; las plazas, no.
 

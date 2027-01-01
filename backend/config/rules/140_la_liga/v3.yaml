@@ -1,10 +1,11 @@
 # LaLiga EA Sports, Primera División (provider league 140). RFEF competition norms, articles 7, 8 and 10.
+# Season 2025/26; version 4 is of 2026/27 (IA-697).
 schema: competition-rules/1
 league_id: 140
 competition: La Liga
 country: Spain
 version: 3
-seasons: [2025, 2026]
+seasons: [2025]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: Real Federación Española de Fútbol
