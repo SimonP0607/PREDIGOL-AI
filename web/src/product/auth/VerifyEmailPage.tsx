@@ -15,6 +15,7 @@ import { isLocale, t } from "@/lib/i18n";
 import { errorMessage } from "@/product/shared/States";
 import { AccountShell, Notice, SideLink, accountButton, accountInput } from "./AccountShell";
 import { stepError } from "./stepError";
+import { takeWay } from "./wayBack";
 
 type LinkState = "checking" | "ready" | "invalid" | "off" | "failed";
 
@@ -59,9 +60,10 @@ export function VerifyEmailPage() {
     if (language && isLocale(language) && language !== auth.locale) void auth.setLocale(language);
   }, [info.data?.language, auth]);
 
-  // Confirmed and signed in: into the product (its gates decide what is open).
+  // Confirmed and signed in: into the product (its gates decide what is open), and to what they came for when they opened the account.
   useEffect(() => {
-    if (done && auth.status === "signed-in") void navigate({ to: "/home", replace: true });
+    if (done && auth.status === "signed-in")
+      void navigate({ to: (takeWay() ?? "/home") as never, replace: true });
   }, [done, auth.status, navigate]);
 
   async function submit(e: FormEvent) {
