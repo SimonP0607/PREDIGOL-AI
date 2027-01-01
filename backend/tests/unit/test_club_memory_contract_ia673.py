@@ -213,7 +213,7 @@ def test_a_kept_line_without_a_match_of_this_season_is_called_nothing() -> None:
     assert [s.text.es for s in service.sentences(content, None, None) if s.kind == "tendencia"] == ["Concede menos ocasiones de lo normal en su liga: dan para 1,04 goles por partido, contra 1,44."]
     blocks = {b.key: b.lines.items for b in service.sheet(row(11, content), "Costa Verde", {}, cm.CLUBS).blocks}
     assert [(r.told.es, r.sample, r.tag) for r in blocks["condiciones"]] == [("Ningún partido todavía.", 0, "sin_muestra")]
-    assert [r.code for r in blocks["ataque_defensa"]][0] == "allowed", "and the chances nobody gives are not told"
+    assert "chances" not in {r.code for r in blocks["ataque_defensa"]}, "and the chances nobody gives are not told"
 
 
 def test_a_day_is_the_one_of_the_owner() -> None:
