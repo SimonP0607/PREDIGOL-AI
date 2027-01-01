@@ -1,6 +1,6 @@
 {
   "contract": "C-19",
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-28T14:05:00Z",
@@ -92,8 +92,8 @@
           },
           {
             "role": "reason",
-            "es": "Además, Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-            "en": "Besides, Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4.",
+            "es": "Además, Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+            "en": "Besides, Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40.",
             "refs": [
               "P:dossier.teams.away"
             ]
@@ -173,8 +173,8 @@
                 "en": "Costa Verde took only 1 of the last 18 points."
               },
               {
-                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-                "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
               },
               {
                 "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
@@ -298,8 +298,8 @@
           {
             "layer": "estadistica",
             "text": {
-              "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-              "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+              "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+              "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
             },
             "confirmed": false,
             "came_true": true
@@ -902,15 +902,15 @@
           "side": "home",
           "apart": false,
           "label": {
-            "es": "Costa Verde es superior",
-            "en": "Costa Verde are the better side"
+            "es": "que gane Costa Verde",
+            "en": "Costa Verde to win"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 1,
         "contrary": 8
@@ -956,15 +956,15 @@
           "side": null,
           "apart": false,
           "label": {
-            "es": "partido de pocos goles",
-            "en": "a low-scoring match"
+            "es": "que haya pocos goles",
+            "en": "few goals"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 3
@@ -976,15 +976,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchos córners",
-            "en": "a match with many corners"
+            "es": "que haya muchos córners",
+            "en": "many corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -996,15 +996,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocos córners",
-            "en": "a match with few corners"
+            "es": "que haya pocos córners",
+            "en": "few corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -1016,15 +1016,15 @@
           "side": "home",
           "apart": true,
           "label": {
-            "es": "Costa Verde saca más córners",
-            "en": "Costa Verde take more corners"
+            "es": "que Costa Verde saque más córners",
+            "en": "Costa Verde to take more corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -1036,15 +1036,15 @@
           "side": "away",
           "apart": true,
           "label": {
-            "es": "Puerto Azul saca más córners",
-            "en": "Puerto Azul take more corners"
+            "es": "que Puerto Azul saque más córners",
+            "en": "Puerto Azul to take more corners"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -1056,15 +1056,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchas tarjetas",
-            "en": "a match with many cards"
+            "es": "que haya muchas tarjetas",
+            "en": "many cards"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -1076,15 +1076,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocas tarjetas",
-            "en": "a match with few cards"
+            "es": "que haya pocas tarjetas",
+            "en": "few cards"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 0
@@ -1096,15 +1096,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de muchos tiros",
-            "en": "a match with many shots"
+            "es": "que haya muchos tiros",
+            "en": "many shots"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 1,
         "contrary": 0
@@ -1116,15 +1116,15 @@
           "side": null,
           "apart": true,
           "label": {
-            "es": "partido de pocos tiros",
-            "en": "a match with few shots"
+            "es": "que haya pocos tiros",
+            "en": "few shots"
           }
         },
         "outcome": "sin_pick",
         "why_not": "sin_razones",
         "why_text": {
-          "es": "No hay dos razones de capas distintas a favor.",
-          "en": "There are not two reasons of different layers for it."
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
         },
         "reasons": 0,
         "contrary": 1
@@ -1159,8 +1159,8 @@
           "side": "away",
           "apart": false,
           "label": {
-            "es": "Puerto Azul es superior",
-            "en": "Puerto Azul are the better side"
+            "es": "el partido favorece a Puerto Azul",
+            "en": "the match favours Puerto Azul"
           }
         },
         "stands": "a_la_espera",
@@ -1207,16 +1207,16 @@
         "text": [
           {
             "role": "idea",
-            "es": "Vemos a Puerto Azul superior: Costa Verde sumó apenas 1 de los últimos 18 puntos.",
-            "en": "We see Puerto Azul as the better side: Costa Verde took only 1 of the last 18 points.",
+            "es": "La lectura del partido favorece a Puerto Azul: Costa Verde sumó apenas 1 de los últimos 18 puntos.",
+            "en": "The reading of the match favours Puerto Azul: Costa Verde took only 1 of the last 18 points.",
             "refs": [
               "P:form.home"
             ]
           },
           {
             "role": "reason",
-            "es": "Además, Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-            "en": "Besides, Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4.",
+            "es": "Además, Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+            "en": "Besides, Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40.",
             "refs": [
               "P:dossier.teams.away"
             ]
@@ -1274,8 +1274,8 @@
             "key": "why_market",
             "lines": [
               {
-                "es": "La idea es que Puerto Azul es superior, y se dice con «gana Puerto Azul».",
-                "en": "The idea is that Puerto Azul are the better side, and it is said with “Puerto Azul to win”."
+                "es": "La idea es que el partido favorece a Puerto Azul, y se dice con «gana Puerto Azul».",
+                "en": "The idea is that the match favours Puerto Azul, and it is said with “Puerto Azul to win”."
               }
             ]
           },
@@ -1288,8 +1288,8 @@
                 "en": "Costa Verde took only 1 of the last 18 points."
               },
               {
-                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-                "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
               },
               {
                 "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
@@ -1423,8 +1423,8 @@
           {
             "layer": "estadistica",
             "text": {
-              "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-              "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+              "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+              "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
             },
             "confirmed": false,
             "came_true": {

@@ -34,6 +34,7 @@ import hashlib
 import html
 import json
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -42,7 +43,7 @@ from typing import Any, Final, Literal, get_args
 import structlog
 from pydantic import ValidationError
 
-from fbi.ai import as_ended, news_certainty
+from fbi.ai import absence_word, as_ended, news_certainty
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
 from fbi.ai.outlet_sources import named
@@ -185,11 +186,16 @@ def _int(x: Any) -> int | None:
         return None
 
 
+DOT: Final = re.compile(r"(?<![lL])\u00b7|\u00b7(?![lL])")
+"""A middle dot that is no Catalan double l."""
+
+
 def spelled(name: Any) -> str:
     """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
     «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
-    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name."""
-    return html.unescape(str(name)).strip()
+    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name.
+    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's."""
+    return " ".join(DOT.sub(" ", html.unescape(str(name))).split())
 
 
 SCORER_GOALS: Final = 2
@@ -552,7 +558,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
         if top is not None:
             r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=spelled(top["name"]),
                   goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
-        listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
+        listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping) and not absence_word.not_told(p.get("type"), p.get("reason"))]
         if marks is not None:
             marked = _marked(listed, marks.get(side) or {})
             if marked:

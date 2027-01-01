@@ -30,6 +30,7 @@ import { LeagueStar } from "@/product/favorites/LeagueStar";
 import { countryLabel } from "@/product/matches/country";
 import { Face } from "@/product/players/pieces";
 import { EntityHeader } from "@/product/shared/intelligence/Pieces";
+import { useLeagueTable } from "@/product/shared/leagueTable";
 import { leaderFigure } from "@/product/shared/reference";
 import {
   defaultSection,
@@ -57,11 +58,13 @@ import {
 } from "./model";
 import { competitionApi } from "./api";
 import { Block } from "./Block";
+import { ChampionBlock } from "./ChampionBlock";
 import { CompetitionMatches } from "./CompetitionMatches";
 import { ExpectedTableView } from "./ExpectedTableBlock";
 import { expectedToShow } from "./expectedModel";
 import { FormatTab } from "./FormatTab";
 import { matchdayText } from "./matchday";
+import { RecapTab } from "./RecapTab";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
 import { t } from "./text";
@@ -268,7 +271,7 @@ export function TableTab({
   current: number | null;
 }) {
   const { competitionTables, whatIf, expectedTable } = usePmReaderSwitches();
-  const standings = useQuery(live.standings(id));
+  const { table: standings, begun } = useLeagueTable(id, season);
   // PM-09-06 (UX-333): the expected table of the season the provider's table shows, while FBI_EXPECTED_TABLE is on
   const expected = useQuery({
     ...live.competitionExpectedTable(id, standings.data?.data?.season),
@@ -302,7 +305,11 @@ export function TableTab({
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
           <>
-            <LastSeasonNote of={standings.data.data.season} current={current} what="table" />
+            <LastSeasonNote
+              of={standings.data.data.season}
+              current={current}
+              what={begun ? "table" : "tables"}
+            />
             <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
           </>
         ) : standings.isError && !missing(standings.error) ? (
@@ -462,10 +469,22 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   });
   // UX-392: how it is played, from its regulation or its sheet; only the friendlies have nothing to say
   const format = useQuery({ ...competitionApi.format(competitionId), enabled: competitionPage });
-  // which tabs it has is known with these three: until then the bar and what is under it keep their place, two seconds at most, so no
+  // UX-625: what its last match day came to; none in a cup, before the first one is over or a month after the last
+  const recap = useQuery({ ...competitionApi.recap(competitionId), enabled: competitionPage });
+  // UX-629: who won its last final, until it is played again
+  const champion = useQuery({
+    ...competitionApi.champion(competitionId),
+    enabled: competitionPage,
+  });
+  // which tabs it has is known with these five: until then the bar and what is under it keep their place, two seconds at most, so no
   // tab comes or goes under a finger (UX-488, as in a match)
   const undecided = useHold(
-    competitionPage && (standings.isPending || reference.isPending || format.isPending),
+    competitionPage &&
+      (standings.isPending ||
+        reference.isPending ||
+        format.isPending ||
+        recap.isPending ||
+        champion.isPending),
     competitionId,
   );
   useNamedTab(detail.data?.data.competition.name);
@@ -496,12 +515,16 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   // a question that failed says nothing about the league: its tab stays, with what happened and a way to ask again (UX-443)
   const unread = (q: { isError: boolean; error: unknown }) => q.isError && !missing(q.error);
   const hasTable = standings.isPending || unread(standings) || !!standings.data?.data;
+  const told = { day: recap.data?.data ?? null, champion: champion.data?.data ?? null };
   const tabs = competitionTabs({
+    recap: !!(told.day ?? told.champion),
     table: hasTable,
     leaders: hasLeaders,
     format: format.isPending || unread(format) || hasFormat(format.data?.data),
   });
   const tab = chosenTab(search.tab, tabs);
+  const open = (v: CompetitionTab) =>
+    void navigate({ to: ".", search: { tab: v } as never, replace: true });
   // a tournament of its own that is over has no season in play (Paraguay's Clausura): the one its data is of (UX-393)
   const season = c.current_season ?? ref?.season ?? standings.data?.data?.season;
   const facts = [
@@ -542,9 +565,10 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<CompetitionTab>
             full={false}
-            className="min-w-max"
+            // five of them fit on a phone of 360 points, the commonest here (UX-628)
+            className="min-w-max max-[379px]:[&>button]:px-2 max-[379px]:[&>button]:tracking-normal"
             value={tab}
-            onChange={(v) => void navigate({ to: ".", search: { tab: v } as never, replace: true })}
+            onChange={open}
             label={t("competitions.tabsLabel")}
             testId="competition-tabs"
             options={tabs.map((v) => ({ value: v, label: t(`competitions.tabs.${v}`) }))}
@@ -553,7 +577,20 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       ) : null}
       {/* there from the start, so what it asks for is asked at once */}
       <div hidden={undecided}>
-        {tab === "table" ? (
+        {tab === "recap" ? (
+          <div className="space-y-4 sm:space-y-5">
+            {told.champion ? (
+              <ChampionBlock
+                told={told.champion}
+                last={!told.day}
+                onMatches={() => open("calendar")}
+              />
+            ) : null}
+            {told.day ? (
+              <RecapTab recap={told.day} current={c.current_season} tabs={tabs} onTab={open} />
+            ) : null}
+          </div>
+        ) : tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
         ) : tab === "leaders" && ref ? (
           <OfSide women={genderOf(c) === "women"}>

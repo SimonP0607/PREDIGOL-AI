@@ -541,7 +541,7 @@ def runs(conn: Conn, *, limit: int) -> Envelope[dict[str, Any]]:
     items = fetch_all(conn, "SELECT id, job, started_at, finished_at, status, duration_ms, counts, errors, code_version "
                             "FROM intel.runs ORDER BY started_at DESC LIMIT %(n)s", {"n": limit})
     audit = fetch_all(conn, "SELECT DISTINCT ON (rule) day, rule, n_checked, n_violations, examples, checked_at, version "
-                            "FROM intel.audit_checks ORDER BY rule, checked_at DESC")
+                            "FROM intel.audit_checks WHERE version LIKE 'leak-audit-%%' ORDER BY rule, day DESC, checked_at DESC, id DESC", {})
     return ok(j({"items": items, "leakage_audit": audit}))
 
 

@@ -23,6 +23,7 @@ from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.contracts.intelligence.market_probs import MarketProbsPrivate
 from fbi.api.repositories import Conn
 from fbi.api.services import count_outlook, market_probs
+from fbi.api.services import forecast as forecast_service
 from fbi.api.services.market_status import load_catalogue
 from fbi.market import in_force
 from fbi.market.eligibility import CORE
@@ -64,6 +65,8 @@ class Price:
     """What the houses together say, without their margin, and how many are in it."""
     houses_pct: int | None = None
     houses_in: int = 0
+    behind: float | None = None
+    """How far the houses have come down on it since the page's figure was made: what they gave it then less what they give it now (IA-712). None: one of the two is not known."""
 
     @property
     def ref(self) -> Key:
@@ -87,6 +90,11 @@ class Price:
     @property
     def outlier(self) -> bool:
         return self.houses is not None and float(self.odds) * self.houses - 1 > cat.MAX_OVER_HOUSES
+
+    @property
+    def stale(self) -> bool:
+        """Whether the page's figure is of before the houses came down on it: then a price that went up seems to pay its worth, and it does not."""
+        return self.behind is not None and round(self.behind, 6) >= cat.BEHIND
 
     def old(self, at: datetime, kickoff: datetime) -> bool:
         limit: timedelta = cat.FRESH if kickoff - at <= cat.NEAR else cat.FRESH_FAR
@@ -121,7 +129,8 @@ def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at:
     for m in marks.markets.items:
         for s in m.selections:
             line = Decimal(str(s.line))
-            mine = sorted(held.get((m.key, s.selection, line), ()), key=lambda q: (-q.odds, q.bookmaker_id))
+            # of the houses that pay the same, the one the match's own Mercados names (IA-649: «2,17 en Pinnacle» in the pick and «Dafabet · 2,17» beside it)
+            mine = sorted(held.get((m.key, s.selection, line), ()), key=lambda q: (-q.odds, q.bookmaker, q.bookmaker_id))
             if not mine:
                 continue
             top = mine[0]
@@ -138,6 +147,25 @@ def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at:
     return Board(out)
 
 
+TOTAL: Final = Decimal("2.5")
+
+
+def rests_on(key: Key) -> Key:
+    """The selection whose figure the one of ``key`` is read off: a side giving goals, off that side winning; any line of goals, off the one of two and a half."""
+    market, selection, _ = key
+    return ("1X2", selection, ZERO) if market == "AH" else ("OU", selection, TOTAL) if market == "OU" else key
+
+
+def since_the_figure(board: Board, then: Mapping[Key, float]) -> Board:
+    """The same prices, each with how far the houses have come down on it since its figure was made. ``then``: what they gave each selection when the page's figure of it was made. Pure."""
+    out: dict[Key, Price] = {}
+    for key, price in board.prices.items():
+        base = rests_on(key)
+        was, now = then.get(base), board.prices.get(base)
+        out[key] = price if was is None or now is None or now.houses is None else replace(price, behind=was - now.houses)
+    return replace(board, prices=out)
+
+
 def read(conn: Conn, fixture_id: int, *, at: datetime, counts: Collection[str] = ()) -> Board:
     """The prices of a match at ``at``: the result, the double chance, the handicap, the goals and both teams to score, of the whole match; and the markets of
     ``counts``, by their unit of the catalogue."""
@@ -149,7 +177,9 @@ def read(conn: Conn, fixture_id: int, *, at: datetime, counts: Collection[str] =
     if not quotes:
         return Board()
     marks = market_probs.build(conn, fixture_id, at=at, quotes=quotes, histories=False)
-    board = board_of(quotes, marks, asked_at=found.in_force.checked_at)
+    then = {(str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): float(r["p_market_used"]) for r in forecast_service.stated_rows(conn, fixture_id, at=at)
+            if r.get("p_market_used") is not None}
+    board = since_the_figure(board_of(quotes, marks, asked_at=found.in_force.checked_at), then)
     if not asked:
         return board
     told = {name: Expected("over" if more else "under", p, line) for name, more, line, p in count_outlook.expected(conn, fixture_id, at=at)}

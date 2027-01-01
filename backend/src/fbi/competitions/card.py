@@ -388,7 +388,7 @@ def card_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[tu
 
 
 Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "zones_differ",
-                  "rounds_unknown", "legs_differ", "reserve_listed", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread",
+                  "rounds_unknown", "legs_differ", "phase_crowded", "reserve_listed", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread",
                   "words_changed", "teams_differ", "entry_due", "no_sheet"]
 """What must be looked at. IA-494's (``fbi.competitions.season_watch``), IA-497's (``zones_differ``, ``fbi.ai.competition_watch``) and the
 card's own (``watch``): the last six and ``reserve_listed`` (IA-498) - a team named as a reserve side in a competition where none may play
@@ -398,6 +398,7 @@ FINDING_NAMES: Final[dict[str, str]] = {
     "points_differ": "puntos que no salen de los resultados", "result_missing": "partido sin resultado",
     "order_differs": "orden distinto entre igualados", "zones_differ": "se cuenta un puesto que no es el del reglamento",
     "rounds_unknown": "rondas que el reglamento no conoce", "legs_differ": "cruces con otro número de partidos",
+    "phase_crowded": "dos series guardadas con el mismo nombre",
     "reserve_listed": "el proveedor pone un filial donde no juega ninguno",
     "decision_stale": "una decisión guardada ya no encaja", "shadow_ready": "reglamento en sombra listo para activar",
     "entry_due": "ficha vencida", "no_sheet": "sin ficha", "season_not_covered": "temporada nueva sin reglamento",

@@ -54,12 +54,12 @@ from zoneinfo import ZoneInfo
 import psycopg
 import structlog
 
-from fbi.ai import claim_text, team_bank
+from fbi.ai import absence_word, claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED, OF_THE_RIVAL, OFFICIAL_SOURCE, why
 from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.news import (
     Assertion,
     CarriedAbsence,
@@ -719,10 +719,24 @@ def translations_shown() -> bool:
     return narrative_mode() == "on"
 
 
+def by_the_squad(row: Row, known: absence_word.Known) -> Row:
+    """IA-655: an item once the official squads of its match are in. What it says of who plays and the squad has answered is outdated - a doubt, who was expected to start,
+    what the coach did not know yet -, and so is what the squad denies; that a man it does not name is out, or that one it names is back, stays as it was. Aston Villa -
+    Liverpool, 30 Dec 2026: «En duda: van Dijk, Gravenberch, Gakpo» with the match under way and the three out of the squad on the next tab. Pure."""
+    side = known.teams.get(row.team_id or 0)
+    if row.news_type is not None:
+        holds = row.news_type != "statement" or not absence_word.answered(row.claim, side, known=known)
+    else:
+        said = row.assertion if row.status in ("CONFIRMED", "PROBABLE") else None
+        holds = row.kind not in AVAILABILITY or absence_word.agrees(said, row.man, row.player, side, known=known, listed={})
+    return row if holds else replace(row, status="OUTDATED")
+
+
 def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = False) -> dict[int, list[Row]]:
     """The web's items of each match. ``news`` (IA-555): with what the reader of the news wrote (``Row.news_type``) - the match's own
     Noticias tab asks for it, by the owner's yes of 25 Dec 2026. Inicio, the feed and the page of the analysis do not, until the web
-    has a place and an order for a statement beside an absence: there a confirmed statement would be told before a probable absence."""
+    has a place and an order for a statement beside an absence: there a confirmed statement would be told before a probable absence.
+    IA-655: with the official squads in, what they have answered comes as outdated, wherever the news are read."""
     found: dict[int, list[Row]] = defaultdict(list)
     if not fixtures:
         return found
@@ -732,6 +746,8 @@ def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = Fal
         row = _row(r, translated=translated)
         if (news or row.news_type is None) and is_news(row) and why(r["status_reason"]) != OF_THE_RIVAL:  # IA-646: of a team it never was of
             found[int(r["fixture_id"])].append(row)
+    for fid, known in absence_word.squads_of(conn, found, at=at).items():
+        found[fid] = [by_the_squad(row, known) for row in found[fid]]
     return found
 
 
@@ -819,7 +835,7 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None, men: 
     return ok(body, count=len(items), data_as_of=max(i.seen_at for i in items))
 
 
-@shared(120)
+@shared(120, stale=STALE_DAY)
 def news_for(conn: Conn, follows: Follows, *, at: datetime | None = None) -> Envelope[TodayNews | None]:
     """Home's «Noticias» as a summary (plan UX, B2; plan de Inicio, 3.3): the best few confirmed or probable news - and, with
     room left, one rumour - of the matches of the leagues and teams ``follows`` names, not yet over, each match saying why it

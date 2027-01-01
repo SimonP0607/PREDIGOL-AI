@@ -556,6 +556,21 @@ def reference_for(conn: psycopg.Connection[Any], provider_fixture_ids: Sequence[
     return load_reference(conn) if _non_league(conn, ids) else None
 
 
+def undecided(conn: psycopg.Connection[Any], provider_fixture_ids: Sequence[int], *, rule_version: str = RULE_VERSION) -> list[int]:
+    """Of these fixtures (provider ids), the non-league ones the rule has not decided about yet: what is left to do for who
+    sees the same matches every minute (the live, BE-161)."""
+    if not provider_fixture_ids:
+        return []
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT f.provider_fixture_id FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id "
+            "JOIN core.competitions c ON c.id = cs.competition_id "
+            "WHERE f.provider_fixture_id = ANY(%s) AND c.competition_type <> 'domestic_league' AND NOT EXISTS "
+            "(SELECT 1 FROM core.fixture_venue_class k WHERE k.fixture_id = f.id AND k.rule_version = %s) ORDER BY 1",
+            (sorted({int(i) for i in provider_fixture_ids}), rule_version))
+        return [int(r[0]) for r in cur.fetchall()]
+
+
 def unclassified_ids(conn: psycopg.Connection[Any], *, rule_version: str = RULE_VERSION,
                      since: datetime | None = None, until: datetime | None = None) -> list[int]:
     """The non-league fixtures that have no verdict of this rule yet, oldest first."""

@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, Copy, Minus, Plus, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { BACK_LINK } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-field";

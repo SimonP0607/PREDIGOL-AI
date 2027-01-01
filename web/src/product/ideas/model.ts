@@ -13,6 +13,8 @@ import type {
 import type { ResultStatus } from "@/lib/api/v1/types_records";
 import { getLocale } from "@/lib/i18n";
 import { localizeServerText } from "@/lib/i18n/format";
+import { isCatalogueKey, marketName, selectionLabel } from "@/product/shared/markets";
+import { t } from "./ideasText";
 
 function isMissing(value: unknown): value is IdeaMissing {
   return typeof value === "object" && value !== null && "missing_reason" in value;
@@ -36,6 +38,29 @@ export function selectionOf(pick: IdeaPick): string {
   return upper(said(pick.selection.label) ?? "");
 }
 
+/**
+ * What the bookmakers call it, so that its reader finds it in one of them (UX-597): the market and, when the words of the pick are not the
+ * market's - «Puerto Azul gana por dos goles o más», for «Puerto Azul −1,5» -, what to choose in it.
+ */
+export function listedAs(pick: IdeaPick): string {
+  const { selection: chosen, match } = pick;
+  const key = chosen.market_key;
+  const market = marketName(key);
+  const choice = selectionLabel(
+    {
+      market_key: key,
+      selection: chosen.selection,
+      line: chosen.line,
+      home: match.home.name,
+      away: match.away.name,
+    },
+    key === "BTTS", // «Sí», and not «Ambos marcan: Sí» after the name of the market
+  );
+  const own = selectionOf(pick);
+  const same = own === choice || (isCatalogueKey(key) && own.startsWith(`${choice} `));
+  return t(same ? "ideas.listed.market" : "ideas.listed.choice", { market, choice });
+}
+
 /** «Puerto Azul es superior». */
 export function ideaOf(pick: Pick<IdeaPick, "idea">): string {
   return upper(said(pick.idea.label) ?? "");
@@ -47,6 +72,14 @@ export function sentences(pick: IdeaPick, ...roles: IdeaSentenceRole[]): string[
     .filter((s) => roles.includes(s.role))
     .map((s) => said(s))
     .filter((s): s is string => s !== null);
+}
+
+/** Its sentence of what goes against it says that nothing was found: no reason came against it, and a risk would name what it rests on. */
+export function nothingAgainst(pick: IdeaPick): boolean {
+  return (
+    pick.against.items.length === 0 &&
+    pick.text.every((s) => s.role !== "against" || s.refs.length === 0)
+  );
 }
 
 /** The order a reading is made in. */

@@ -169,7 +169,7 @@ describe("the page", () => {
   test("with nothing attributed it says so, shows dashes and not a hundred percent, and never says a gate passed", () => {
     const t = text(render(EMPTY));
     expect(t).toContain("No hay partidos que juzgar");
-    expect(t).toContain("Ningún post-mortem tiene atribución");
+    expect(t).toContain("Ningún repaso tiene atribución");
     expect(t).toContain("no ha propuesto hipótesis");
     expect(t).not.toContain("100");
     expect(t).not.toMatch(/pas[óo] la puerta|gate passed/i);
@@ -183,7 +183,7 @@ describe("the page", () => {
     expect(t).toContain("19 de 20");
     expect(t).toContain("22 de 25");
     expect(t).toContain("95");
-    expect(t).toContain("En o por encima de la barra del plan");
+    expect(t).toContain("En la barra del plan o por encima");
     expect(t).toContain("Encendido");
   });
 
@@ -212,7 +212,7 @@ describe("the page", () => {
   test("a hypothesis shows its agent, its version, the ids it cites and the experiment as a draft", () => {
     const html = render(FULL);
     const t = text(html);
-    expect(t).toContain("council · council-v1");
+    expect(t).toContain("Segunda opinión · council-v1");
     expect(t).toContain("Atribuciones citadas (3)");
     expect(t).toContain("#4, #9, #12");
     expect(t).toContain("borrador, no ejecutado");

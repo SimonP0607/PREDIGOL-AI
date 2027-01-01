@@ -101,6 +101,8 @@ class Match:
     pen_away: int | None = None
     decision: Literal["verified", "unverified"] | None = None
     """Set when the score is a decision's (``decisions/<season>.yaml``), not the stored one."""
+    day: date | None = None
+    """IA-661: the day it is played (UTC), when the reader gave it: a rulebook in force for some days judges the matches of those days."""
 
     @property
     def decided(self) -> bool:

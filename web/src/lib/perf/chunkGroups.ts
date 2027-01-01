@@ -10,7 +10,9 @@
  *   app      the modules every screen shares
  *   index    the entry: the routes' names, the root and what puts the words in place
  *
- * Only what the first visit brings anyway is grouped (`$initial`); a screen's own code stays as the bundler cuts it.
+ * Only what the first visit brings anyway is grouped (`$initial`); a screen's own code stays as the bundler cuts it. All but the icons that
+ * more than one screen draws (UX-621): one file each, of 300 bytes, they were a quarter of what a page asked for, and on a network that
+ * Chrome takes for slow it asks for ten at a time. In one, 8 KB, whichever the page.
  */
 const PACKAGE = /[\\/]node_modules[\\/]/;
 /** The framework's own entry imports the app: in `libs` it would take everything with it. */
@@ -42,9 +44,13 @@ export function startupPiece(id: string): (typeof PIECES)[number] | null {
 const INITIAL: Array<"$initial"> = ["$initial"];
 
 /** For `codeSplitting.groups`: the libraries first, so that no other piece takes them as something it depends on. */
-export const startupGroups = PIECES.map((name, i) => ({
-  name,
-  test: (id: string) => startupPiece(id) === name,
-  tags: INITIAL,
-  priority: PIECES.length - i,
-}));
+export const startupGroups = [
+  ...PIECES.map((name, i) => ({
+    name,
+    test: (id: string) => startupPiece(id) === name,
+    tags: INITIAL,
+    priority: PIECES.length - i,
+  })),
+  // after them: an icon of the first visit is already in `app`
+  { name: "icons", test: (id: string) => ICONS.test(id), minShareCount: 2, priority: 0 },
+];

@@ -27,8 +27,16 @@ from psycopg.rows import dict_row
 
 SOURCE = "api-football"
 
-AS_OF_SQL = """
-SELECT o.provider_team_id, o.provider_player_id, o.player_name, o.absence_type, o.reason,
+
+def one_name(listed: str, card: str) -> str:
+    """SQL (IA-656): the name an absent man is told with. The list gives nearly all of them as the line-ups do («N. Sangui»), and a few with all their names:
+    «Zak Norton Sturge», «Tobias Christopher Collyer» - who two lines further on, in the line-up, is «Z. Sturge». Such a one is told with the short name of his
+    card; when the card has no short one, with the list's."""
+    return f"CASE WHEN {listed} ~ '^[^ .]+ [^ ]+ [^ ]' AND {card} ~ '^[^ .]{{1,3}}[.] ' THEN {card} ELSE {listed} END"
+
+
+AS_OF_SQL = f"""
+SELECT o.provider_team_id, o.provider_player_id, {one_name("o.player_name", "p.name")} AS player_name, o.absence_type, o.reason,
        o.observed_at AS fetched_at, o.payload_hash
   FROM (
         SELECT DISTINCT ON (x.provider_player_id) x.*
@@ -36,6 +44,7 @@ SELECT o.provider_team_id, o.provider_player_id, o.player_name, o.absence_type, 
          WHERE x.fixture_id = %(fixture)s AND x.source = %(source)s AND x.observed_at <= %(at)s
          ORDER BY x.provider_player_id, x.observed_at DESC
        ) o
+  LEFT JOIN core.players p ON p.provider_player_id = o.provider_player_id
  WHERE o.status = 'LISTED'
  ORDER BY o.provider_team_id, o.player_name
 """

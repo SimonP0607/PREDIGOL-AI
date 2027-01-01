@@ -16,7 +16,7 @@ import fnmatch
 from collections.abc import Mapping, Sequence
 from typing import Any, Final, Literal
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.season_tables import (
     Champion,
     PointsRule,
@@ -178,7 +178,7 @@ def build(conn: Conn, competition_id: int, season: int | None = None) -> Envelop
         computed_at=now()))
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_DAY)
 def _cached(conn: Conn, competition_id: int, season: int | None) -> Envelope[SeasonTables | None]:
     return build(conn, competition_id, season)
 

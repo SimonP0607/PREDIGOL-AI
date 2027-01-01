@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections import Counter
 from datetime import timedelta
 from typing import Any
 
@@ -35,7 +36,7 @@ def test_a_pass_starts_its_own_process_and_books_what_it_kept(worker: _World) ->
     assert (level, event, said["given"], said["seconds"]) == ("info", "pick_ideas.pass", 5, 18.4) and "rows" not in said
 
 
-@pytest.mark.parametrize("more", [{"failed": 1, "errors": ["7: LookupError: x"]}, {"unbacked": ["7:abierto:77"]}])
+@pytest.mark.parametrize("more", [{"failed": 1, "errors": ["7: LookupError: x"]}, {"unbacked": ["7:abierto:77"]}, {"pages": {"error": "OSError: x"}}])
 def test_a_match_that_failed_or_a_number_nobody_backs_makes_the_row_a_failed_one(worker: _World, more: dict[str, Any]) -> None:
     worker.ends(json.dumps({**REPORT, **more}), code=1)
     [(level, event, said)] = worker.log.lines
@@ -61,6 +62,8 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     from scripts import capture_odds
     from scripts import pick_ideas as script
 
+    from fbi.ai import last_minute
+
     class Conn:
         def __enter__(self) -> Conn:
             return self
@@ -73,6 +76,9 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     monkeypatch.setattr(capture_odds, "_connect", Conn)
     monkeypatch.setattr(script, "cap_memory", caps.append)
     monkeypatch.setattr(job, "run_pass", lambda *_a, **_k: done)
+    pages: list[dict[str, Any] | None] = [None, {"matches": 40, "differences": 0}, {"error": "OSError: x"}, None]
+    monkeypatch.setattr(script, "review", lambda _conn: pages.pop(0))
+    monkeypatch.setattr(last_minute, "follow", lambda *_a, **_k: Counter({"packets_brought_up": 2}))
 
     def told() -> dict[str, Any]:
         out = capsys.readouterr().out.strip().splitlines()
@@ -85,7 +91,10 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
     monkeypatch.setenv(job.SWITCH, "shadow")
     assert script.main(["run", "--max-memory-mib", "1536"]) == 0 and caps == [1536]
     said = told()
-    assert (said["given"], said["rows"]) == (1, 2) and said["memory_peak_mib"] > 0 and said["seconds"] >= 0
+    assert (said["given"], said["rows"]) == (1, 2) and said["memory_peak_mib"] > 0 and said["seconds"] >= 0 and "pages" not in said, "it looked a moment ago"
+    assert said["packets_brought_up"] == 2, "IA-653: first the packets of the matches whose line-ups have just come in"
+    assert script.main(["run"]) == 0 and told()["pages"] == {"matches": 40, "differences": 0}, "IA-650: every other pass, what the pages do not say alike"
+    assert script.main(["run"]) == 1 and told()["pages"] == {"error": "OSError: x"}
     done.failed = 1
     assert script.main(["run"]) == 1 and told()["failed"] == 1
 
@@ -94,3 +103,24 @@ def test_the_script_says_its_pass_in_one_line(monkeypatch: pytest.MonkeyPatch, c
 
     monkeypatch.setattr(job, "run_pass", broken)
     assert script.main(["run"]) == 1 and told()["error"] == "OSError: no database"
+
+
+def test_a_review_that_fails_takes_nothing_of_the_pass_with_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import pick_ideas as script
+
+    from fbi.api.audits import one_account
+
+    class Conn:
+        undone = 0
+
+        def rollback(self) -> None:
+            self.undone += 1
+
+    def broken(*_a: Any, **_k: Any) -> None:
+        raise ValueError("a page nobody can read")
+
+    conn = Conn()
+    monkeypatch.setattr(one_account, "run", broken)
+    assert script.review(conn) == {"error": "ValueError: a page nobody can read"} and conn.undone == 1
+    monkeypatch.setattr(one_account, "run", lambda *_a, **_k: {"matches": 1})
+    assert script.review(conn) == {"matches": 1} and conn.undone == 1

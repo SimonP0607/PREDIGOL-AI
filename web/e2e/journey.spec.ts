@@ -231,8 +231,16 @@ async function dayOnHome(page: Page): Promise<string> {
       : reason.reason === "no_matches"
         ? "noMatches"
         : "none";
-  await expect(hero).toHaveAttribute("data-state", state);
-  await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  // it opens with a match, when one has its forecast, and that there are no picks is its last line (UX-618)
+  if ((await hero.getAttribute("data-state")) === "match") {
+    await expect(hero.getByTestId("home-hero-link")).toHaveText(t.home.hero.match.see);
+    await expect(hero.getByTestId("home-hero-picks")).toContainText(
+      state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
+    );
+  } else {
+    await expect(hero).toHaveAttribute("data-state", state);
+    await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  }
   await expect(page.getByTestId("daily-set")).toHaveCount(0);
   expect(await hero.innerText(), "a day without picks promises no «valor»").not.toMatch(
     /\bvalor\b/i,
@@ -255,14 +263,13 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   const reason = today.body.data.no_pick.data;
   const empty = scope.getByTestId("no-pick");
   await expect(empty).toBeVisible();
-  if (reason.state === "reviewing") {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.reviewing);
-  } else if (reason.reason === "no_matches") {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
-  } else {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(
-      t.records.daily.reason.no_qualified_picks,
-    );
+  await expect(empty.getByTestId("no-pick-title")).toHaveText(
+    reason.state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
+  );
+  // one line over the forecasts of the day, or over the line that says there are none, and why behind it (UX-617)
+  await expect(scope.getByRole("region", { name: t.picks.forecasts.title })).toBeVisible();
+  await empty.locator("summary").click();
+  if (reason.state !== "reviewing") {
     const known = reason.reason
       ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
       : undefined;

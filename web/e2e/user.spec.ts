@@ -197,8 +197,15 @@ test("Home: the day's picks or why there are none, the parlay, what is live, the
         : reason.reason === "no_matches"
           ? "noMatches"
           : "none";
-    await expect(hero).toHaveAttribute("data-state", state);
-    await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+    // it opens with a match, when one has its forecast, and that there are no picks is its last line (UX-618)
+    if ((await hero.getAttribute("data-state")) === "match") {
+      await expect(hero.getByTestId("home-hero-picks")).toContainText(
+        state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
+      );
+    } else {
+      await expect(hero).toHaveAttribute("data-state", state);
+      await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+    }
     await expect(page.getByTestId("daily-set")).toHaveCount(0);
     expect(await hero.innerText(), "an empty day promises nothing").not.toMatch(VETOED[lang()]);
     note(
@@ -299,13 +306,15 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/picks");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.picks);
-  // láminas K01/K08: the page's set is titled by its day, today's first
-  await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   const items = body.data.set?.items ?? [];
+  // láminas K01/K08: the page's set is titled by its day, today's first
+  if (items.length > 0)
+    await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   await expect(page.getByTestId("daily-item")).toHaveCount(items.length);
   if (items.length === 0) {
-    // plan UX, A9: today's empty set says why, as Inicio does
+    // plan UX, A9: today's empty set says why, as Inicio does - in one line, with the day's forecasts under it, or that there are none (UX-617)
     await expect(page.getByTestId("no-pick")).toBeVisible();
+    await expect(page.getByRole("region", { name: t.picks.forecasts.title })).toBeVisible();
   }
   const started = items.filter((i) => Date.parse(i.match.kickoff_at) <= Date.now()).length;
   if (started > 0)
@@ -979,12 +988,20 @@ test("A match's Análisis PrediGol: six sections of facts with their references,
   const reading = api.body.data;
   // the derived sections (UX-011: key_points, value, factors) repeat the six and are read in the Resumen, not here
   const DERIVED = new Set(["key_points", "value", "factors"]);
+  // the match at a glance opens the tab; under it, the reading's lead, and the rest folded by parts that «Leer todo» opens (UX-623)
+  const glance = page.getByTestId("match-glance"); // a match nobody knows anything of yet has nothing to draw
+  if ((await glance.count()) > 0)
+    await expect(glance.getByRole("heading", { level: 2 })).toHaveText(t.match.glance.title);
+  const openAll = block.getByTestId("reading-open-all");
+  await expect(openAll).toHaveText(t.match.glance.openAll);
+  await openAll.click();
+  await expect(openAll).toHaveText(t.match.glance.closeAll);
   for (const section of reading.sections.filter((s) => !DERIVED.has(s.key))) {
     const shown = block.getByTestId(`reading-section-${section.key}`);
     await expect(shown).toBeVisible();
-    await expect(shown.getByRole("heading", { level: 3 })).toHaveText(
-      (t.match.readingBlock.sections as Record<string, string>)[section.key] ?? "",
-    );
+    await expect(
+      shown.getByRole("heading", { level: section.key === "summary" ? 3 : 4 }),
+    ).toHaveText((t.match.readingBlock.sections as Record<string, string>)[section.key] ?? "");
   }
   const facts = block.getByTestId("reading-fact");
   expect(await facts.count()).toBeGreaterThan(0);
@@ -1093,8 +1110,10 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
     order.map((k) => ranked.indexOf(k ?? "")).sort((x, y) => x - y),
   );
   expect(order.every((k) => ranked.includes(k ?? ""))).toBe(true);
-  // a paragraph is a single block of text, never a list of cards
-  await expect(chronicle.locator("section > p")).toHaveCount(sections.length);
+  // its lead is read as it comes; each other part, behind its name (UX-623)
+  await expect(chronicle.getByTestId("narrative-section-summary")).toBeVisible();
+  await expect(chronicle.locator("details")).not.toHaveCount(0);
+  await chronicle.getByTestId("reading-open-all").click();
   const shown = chronicle.getByTestId("narrative-sentence");
   await expect(shown).toHaveCount(sections.reduce((n, x) => n + x.sentences.length, 0));
   for (const refs of await shown.evaluateAll((els) =>
@@ -1700,6 +1719,7 @@ test("«Cómo le va a PrediGol» (A12, UX-516): every figure as the API counted 
   await open(page, w, "/picks");
   const empty = page.getByTestId("no-pick");
   if ((await empty.count()) > 0 && (await empty.getAttribute("data-state")) === "none") {
+    await empty.locator("summary").click();
     await empty.getByTestId("transparency-link").click();
     await expect(page).toHaveURL(/\/transparency$/);
     await settle(page);

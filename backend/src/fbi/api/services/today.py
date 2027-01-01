@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 from fbi.api.contracts.today import (
@@ -62,7 +62,6 @@ MAX_MATCHES: Final = 2000
 (607 on Monday 26 Oct 2026 at 10:15 UTC), and the window is read in kick-off order - a cap of 300 kept the oldest results and
 cut today's matches off. A reader's answer carries the finished ones of their own only (``for_reader``)."""
 Outcome = Literal["home", "draw", "away"]
-OUTCOME: Final[dict[str, Outcome]] = {"Home": "home", "Draw": "draw", "Away": "away"}
 STAGE_ORDER: Final = ("selection", "context", "risk", "value", "calibration", "model", "market", "data")
 """The funnel's stages, deepest first: the reason of an empty day is told from the furthest stage its selections reached."""
 NEXT_DAYS: Final = 120
@@ -178,13 +177,15 @@ def _suggested(r: dict[str, Any]) -> bool:
     return any(r[f"{side}_national"] is True and r[f"{side}_name"] == SUGGESTED_TEAM for side in ("home", "away"))
 
 
-def _forecast(found: tuple[str, Decimal, str] | None) -> TodayForecast | None:
-    if found is None or found[0] not in OUTCOME:
+def _forecast(found: forecast_service.ResultForecast | None) -> TodayForecast | None:
+    if found is None:
         return None
-    selection, p, calibration = found
-    # as the match's own page has it: cut to three decimals, 0.604938 was 0.605, and Inicio said 61 % where the match said 60 % (UX-530)
-    return TodayForecast(outcome=OUTCOME[selection], probability=p.quantize(Decimal("0.000001")),
-                         calibrated=calibration == "CALIBRATED")
+    # as the match's own page has them: cut to three decimals, 0.604938 was 0.605, and Inicio said 61 % where the match said 60 % (UX-530)
+    home, draw, away = (p.quantize(Decimal("0.000001")) for p in (found.home, found.draw, found.away))
+    share: dict[Outcome, Decimal] = {"home": home, "draw": draw, "away": away}
+    likely: Outcome = max(share, key=lambda side: share[side])  # the first of two equal ones, as the match's page says
+    return TodayForecast(outcome=likely, probability=share[likely], calibrated=found.calibration == "CALIBRATED",
+                         home=home, draw=draw, away=away)
 
 
 def _fact(fact: reading.Fact) -> ReadingFact:
@@ -216,7 +217,7 @@ def deepest(stages: Sequence[funnel.Stage]) -> tuple[str | None, str | None]:
     return None, None
 
 
-@shared(300)
+@shared(300, stale=STALE_DAY)
 def no_pick(conn: Conn, *, at: datetime | None = None) -> Section[NoPick]:
     """Why the day has no published pick - or that it has some. Kept five minutes: it reruns the published set's funnel."""
     moment = at or now()
@@ -240,13 +241,13 @@ def no_pick(conn: Conn, *, at: datetime | None = None) -> Section[NoPick]:
     return section(NoPick(day=day, state="none", stage=stage, reason=reason, matches=matches))
 
 
-@shared(60)
+@shared(60, stale=STALE_DAY)
 def today(conn: Conn, *, at: datetime | None = None) -> Envelope[Today]:
     moment = at or now()
     rows = fetch_all(conn, MATCHES_SQL, {"since": moment - WINDOW_BEFORE, "until": moment + WINDOW_AFTER,
                                          "limit": MAX_MATCHES})
     ids = [int(r["fixture_id"]) for r in rows]
-    likely = forecast_service.likely_results(conn, ids, at=at)
+    forecasts = forecast_service.result_forecasts(conn, ids, at=at)
     lines = reading.glances(conn, ids, at=at)
     live = {m.fixture_id: m for m in center.live_board(conn, at=at).data.matches} if any(
         r["status_group"] == "live" for r in rows) else {}
@@ -268,7 +269,7 @@ def today(conn: Conn, *, at: datetime | None = None) -> Envelope[Today]:
             competition=_competition(r),
             home=TeamBadge(id=int(r["home_team_id"]), name=r["home_name"], logo_url=r["home_logo"]),
             away=TeamBadge(id=int(r["away_team_id"]), name=r["away_name"], logo_url=r["away_logo"]),
-            suggested=_suggested(r), forecast=_forecast(likely.get(fid)),
+            suggested=_suggested(r), forecast=_forecast(forecasts.get(fid)),
             headline=_fact(seen.headline) if seen is not None and seen.headline is not None else None,
             has_reading=seen is not None, context=_context(r, seen)))
     suggested = [_competition(r) for r in fetch_all(conn, SUGGESTED_SQL, {"leagues": list(SUGGESTED_LEAGUES)})]
@@ -308,7 +309,7 @@ def _next_of(r: dict[str, Any]) -> NextFixture:
         away=TeamBadge(id=int(r["away_team_id"]), name=r["away_name"], logo_url=r["away_logo"]))
 
 
-@shared(300)
+@shared(300, stale=STALE_DAY)
 def following(conn: Conn, follows: Follows, *, at: datetime | None = None) -> Following:
     """The reader's leagues and teams with their badges and the next match of each - kept five minutes per set of favourites
     (the readers who follow the same ones share it; while they chose none, every one of them does)."""

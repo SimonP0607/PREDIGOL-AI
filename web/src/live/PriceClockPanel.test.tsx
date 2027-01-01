@@ -141,7 +141,7 @@ describe("the price clock panel", () => {
     const out = render(late);
     expect(out).toContain("tardó más de lo permitido");
     const row = out.slice(out.indexOf("Match Winner"));
-    expect(row.startsWith("Match Winner Resultado Partido Partido legacy")).toBe(true);
+    expect(row.startsWith("Match Winner Resultado Partido Partido Como siempre")).toBe(true);
     expect(row.split("Activo")[1]?.trim().startsWith("—")).toBe(true);
   });
 

@@ -25,8 +25,13 @@ EXEMPT: dict[str, str] = {
     "intel.idea_pick_now": "IA-635: the page's figure and the price of a pick at the last look, written over every quarter of an hour for the board to show. What happened "
                            "to the pick is in its events, which are append-only; nothing is decided nor measured with this one",
     "intel.pick_looks": "IA-635: when each match still to be played was last looked at, so that the next pass - another process - knows whose turn it is; gone once the "
-                        "match has started. It says nothing of what was found"}
-"""``schema.table`` -> why it may be rewritten: a copy of the last look or whose turn it is, and nothing that says what was said or what happened."""
+                        "match has started. It says nothing of what was found",
+    "intel.match_seals": "IA-668: what the page of a match said at its last look before it: written over, by its own trigger, only while the clock of the database is before the "
+                         "kick-off, and never changed from then on nor deleted at any time (test_match_seal_db_ia668.py). It is the last look and not the first that is wanted",
+    "intel.match_account_looks": "IA-672: when each finished match was last looked at for its account, so that the next pass - another process - does not ask again for what has not "
+                                 "changed. The accounts themselves, intel.match_accounts, are append-only",
+    "intel.club_sheets": "IA-668: the memory of a club in a competition and a season, worked out again, as of any day, from matches that stay where they are"}
+"""``schema.table`` -> why it may be rewritten: a copy of the last look, whose turn it is, or what is worked out again from what stays; and a seal, that its own trigger closes."""
 
 CREATE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(ai|intel|news)\.([a-z_][a-z0-9_]*)", re.IGNORECASE)
 TRIGGER = re.compile(r"CREATE\s+TRIGGER\s+\w+\s+BEFORE\s+UPDATE\s+OR\s+DELETE\s+ON\s+(ai|intel|news)\.([a-z_][a-z0-9_]*)\s+"

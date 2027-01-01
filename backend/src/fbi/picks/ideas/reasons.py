@@ -119,6 +119,15 @@ class Reading:
         layers = sorted(by_layer, key=lambda x: (-self._weight(self.speaks_for, x) + self._weight(self.speaks_against, x), LAYERS.index(x)))
         return (*(by_layer[x][0] for x in layers), *(s for x in layers for s in by_layer[x][1:]))
 
+    def told(self) -> tuple[Signal, ...]:
+        """The same, with a fact of the side of the idea - or of the two compared - among the first three (IA-649): the one that lets it be given (``of_its_own``) can be in
+        a layer that speaks as much against it as for it, and a sheet that names only what is wrong with the rival does not say why this side."""
+        found, side = self.ordered(), self.idea.side
+        if side is None or self.idea.apart or any(s.side == side for s in found[:3]):
+            return found
+        own = next((s for s in (*found[3:], *self.speaks_for) if s.side == side and s.code not in ACCOMPANY), None)
+        return found if own is None else (*found[:2], own, *(s for s in found[2:] if s is not own))
+
 
 def good(value: float, at: tuple[float, float]) -> int:
     """0, 1 or 2: how far over the two figures a value is."""
@@ -191,25 +200,32 @@ def _similar(s: Sheet, side: Side) -> Iterator[Signal]:
         yield Signal("result", other(side), "llegada", "similar_bad", weight, found.ref, side, params)
 
 
-def _table(s: Sheet) -> Iterator[Signal]:
-    """The two sides far apart in one table. It is what the season's results left, so it is told in the layer of the results."""
+def _placed(s: Sheet) -> tuple[Side, float, dict[str, Any]] | None:
+    """Who is ahead in the table the two share, by how many points a match, and the two places; None: not one table, too few matches, or one that does not follow its
+    points."""
     rows = {side: s.row(side) for side in SIDES}
     read = {side: (whole(r.get("rank")), whole(r.get("points")), whole(r.get("played"))) for side, r in rows.items()}
     if rows["home"].get("group") is None or rows["home"].get("group") != rows["away"].get("group"):
-        return
+        return None
     (h_rank, h_points, h_played), (a_rank, a_points, a_played) = read["home"], read["away"]
     if h_rank is None or h_points is None or h_played is None or a_rank is None or a_points is None or a_played is None \
             or min(h_played, a_played) < cat.TABLE_MATCHES or min(h_rank, a_rank) < 1 or h_rank == a_rank:
-        return
+        return None
     gap = h_points / h_played - a_points / a_played
-    weight = good(abs(gap), cat.TABLE_GAP)
     ahead: Side = "home" if gap > 0 else "away"
-    if not weight or (h_rank < a_rank) != (ahead == "home"):  # a table that does not follow its points says nothing
-        return
+    if gap == 0 or (h_rank < a_rank) != (ahead == "home"):
+        return None
     told = {"home": (h_rank, h_points, h_played), "away": (a_rank, a_points, a_played)}
-    yield Signal("result", ahead, "llegada", "table_gap", weight, f"P:standings.{ahead}.points", ahead, {
+    return ahead, abs(gap), {
         "team": s.team(ahead), "rival": s.team(other(ahead)), "rank": told[ahead][0], "points": told[ahead][1], "played": told[ahead][2],
-        "rival_rank": told[other(ahead)][0], "rival_points": told[other(ahead)][1], "rival_played": told[other(ahead)][2]})
+        "rival_rank": told[other(ahead)][0], "rival_points": told[other(ahead)][1], "rival_played": told[other(ahead)][2]}
+
+
+def _table(s: Sheet) -> Iterator[Signal]:
+    """The two sides far apart in one table. It is what the season's results left, so it is told in the layer of the results."""
+    found = _placed(s)
+    if found is not None and (weight := good(found[1], cat.TABLE_GAP)):
+        yield Signal("result", found[0], "llegada", "table_gap", weight, f"P:standings.{found[0]}.points", found[0], found[2])
 
 
 # ── the statistics and the meetings ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -274,6 +290,37 @@ def _standout(s: Sheet, side: Side) -> Iterator[Signal]:
               "n": found.params.get("n"), "teams": found.params.get("teams")}
     yield Signal("result", side if good else other(side), "estadistica", "stands_out", 1, found.ref, side, params)
     yield Signal("goals", "open" if end == "most" else "closed", "estadistica", "stands_out", 1, found.ref, side, params)
+
+
+PLACES_APART: Final = 3
+GAP_APART: Final = 0.3
+"""How far ahead of the side of an idea its rival is in the table for it to be told, when it is not enough to weigh (``told_apart``): three places, and a point every
+three matches or so."""
+MET_APART: Final = 2
+SHARE_APART: Final = 2 / 3
+"""The same of the meetings of the two: two or more, and the rival won two of every three."""
+
+
+def told_apart(s: Sheet, reading: Reading) -> tuple[Signal, ...]:
+    """What the page of a match says against the side of an idea and the reading does not weigh: its rival well ahead of it in the table, and the meetings of the two its
+    rival won (IA-649). With weight 0: told with what goes against the pick, and it moves nothing - neither whether there is one, nor its strength, nor its order.
+
+    On 30 Dec 2026 the first pick of these said «gana Kilmarnock» and its sheet, that the side had won 2 of its 10 matches at home. The chronicle beside it said that
+    Kilmarnock were last and Falkirk fifth, and that Falkirk had won the four meetings of the two: half a point a match and four meetings are less than what this method
+    takes for a reason (``cat.TABLE_GAP``, ``cat.MET_MATCHES``), and a reader wants to be told of both."""
+    side = reading.idea.side
+    if side is None or reading.idea.apart:
+        return ()
+    rival, weighed = other(side), {x.code for x in reading.speaks_against}
+    out = []
+    found = _placed(s)
+    if "table_gap" not in weighed and found is not None and found[0] == rival and found[1] >= GAP_APART and found[2]["rival_rank"] - found[2]["rank"] >= PLACES_APART:
+        out.append(Signal("result", rival, "llegada", "table_gap", 0, f"P:standings.{rival}.points", rival, found[2]))
+    listed = s.meetings()
+    won = sum((m["goals_home_side"] > m["goals_away_side"]) == (rival == "home") and m["goals_home_side"] != m["goals_away_side"] for m in listed)
+    if "met_won" not in weighed and len(listed) >= MET_APART and won / len(listed) >= SHARE_APART:
+        out.append(Signal("result", rival, "estadistica", "met_won", 0, "P:h2h", rival, {"team": s.team(rival), "rival": s.team(side), "wins": won, "n": len(listed)}))
+    return tuple(out)
 
 
 def _met(s: Sheet) -> Iterator[Signal]:

@@ -113,11 +113,12 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from fbi.ai import claim_text, news_certainty, team_bank, user_budget
+from fbi.ai import absence_word, claim_text, last_minute, news_certainty, team_bank, user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
 from fbi.ai.context import PLACE_CODES
+from fbi.ai.evidence import WHOLE_LIST
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
@@ -160,10 +161,15 @@ AFTER_KICKOFF: Final = timedelta(hours=2)
 """... or kicked off less than two hours ago."""
 RECHECK_AFTER: Final = timedelta(hours=2)
 """A match with a chronicle (or a refusal) written in the last two hours is not read again: a new absence or a new piece of
-news is told within two hours, and the reader keeps the facts until then."""
+news is told within two hours, and the reader keeps the facts until then. IA-650: but for the official squads, which come twenty minutes
+before kick-off and settle who plays: a chronicle written before them does not hold its match back (``SQUADS_SINCE``)."""
 MAX_PER_DAY: Final = 3
 """Chronicles tried for one match in a day (Bogotá) - a changed story may ask for another; never more."""
 LAST_HOURS: Final = timedelta(hours=6)
+ELEVEN: Final = 11
+"""IA-667: the men of a side's official line-up. The whole squad (``WHOLE_LIST``, eighteen) is what says that a man is OUT; that the eleven is known takes the eleven."""
+SQUADS_EXTRA: Final = 1
+"""IA-650: and one more for the official squads of a match whose calls are spent (6 of 167 matches of 25 to 30 Dec 2026). A call costs US$ 0.004."""
 LAST_EXTRA: Final = 1
 """IA-478: one more call is kept for the last ``LAST_HOURS`` before kick-off - the hours a reader most reads a match. Measured on
 14 to 17-dic-2026: 30 of 172 matches with a chronicle were shown the basic one at kick-off, 28 of them with ``MAX_PER_DAY`` spent."""
@@ -528,6 +534,11 @@ class NewsItem:
     missed: int = 0
     """IA-569: for a carried absence, the whole official matchday lists of his team since that day that did not name him
     (``team_bank.Entry.missed``)."""
+    assertion: str | None = None
+    """IA-654: what a fact of who plays says of its man (``extract-v1``: out, doubtful, available, starts, info), the number the provider knows him by (``player``, IA-553)
+    and his name (``man``): what tells whether it goes with what the chronicle says of him (``_one_answer``). None of the three is sent to the model nor hashed."""
+    player: int | None = None
+    man: str | None = None
 
 
 @dataclass(frozen=True)
@@ -597,6 +608,11 @@ class NarrativeInput:
     counts: tuple[count_words.Expected, ...] = ()
     """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
     (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
+    squads: bool = False
+    """IA-660: whether the official line-ups of the two sides were in when the match's data were read (``absence_word.Known.squad``: the
+    eleven of each, ``ELEVEN``): then the paragraph of what may be expected no longer ends saying that the line-ups can change it
+    (``OUTLOOK_SQUADS_IN``). As ``forecast``: never sent, never hashed. IA-667: until 31 Dec 2026 it asked for the whole squad, bench and all, which
+    is what says that a man is OUT; 164 of the 2.198 matches of 30 days with both elevens in had fewer than eighteen men, and there it went on waiting."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -684,7 +700,7 @@ class NarrativeInput:
     @property
     def names(self) -> tuple[str, ...]:
         """Every name the facts carry (teams, players, competitions): a name is never read as a number («Schalke 04»)."""
-        out = {self.home, self.away, *self.competitions}
+        out = {self.home, self.away, *self.competitions, *tie_names(self.tie)}
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
@@ -835,6 +851,25 @@ def round_told(tie: Mapping[str, Any] | None) -> round_words.RoundTold | None:
     """IA-504: what the competition's rules say the match's tie is; None when the provider's label says it."""
     told = (tie or {}).get("told")
     return told if isinstance(told, round_words.RoundTold) else None
+
+
+def tie_names(tie: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """IA-659: THE NAME THE RULES GIVE A TIE IS A NAME. The opening of a chronicle says it as the competition's words do («la primera ronda
+    nacional», «la final por uno de los cuatro trofeos», "the play-offs for the round of 16", "the play-off for the third promotion place"),
+    and the checks of a sentence read those words as the model's: a round the match is not («primera ronda»), a number no fact gives
+    («cuatro», «16»), the table («promotion place»). On 31-dic-2026 the words of 31 ties of the rulebooks in force were refused so in one
+    language or both, and a chronicle whose opening is refused is not shown: Cartaginés - Saprissa, the first leg of Costa Rica's Gran
+    Final, had none (its tie was called «la final de la segunda ronda»). The name, in both languages, with its article and - of more
+    than one word - without it: as any other name, it is never read as a number, a code or a round (``_strip_names``, ``_round_problem``)."""
+    told = round_told(tie)
+    if told is None or told.words is None:
+        return ()
+    out = [told.words.es, told.words.en]
+    out += [bare for name in out if " " in (bare := _TIE_ARTICLE.sub("", name))]  # «del Play-In de…»: a name of one word holds no number
+    return tuple(dict.fromkeys(out))
+
+
+_TIE_ARTICLE: Final = re.compile(r"^(?:el|la|los|las|the) ", re.IGNORECASE)
 
 
 def round_called(label: Any, tie: Mapping[str, Any] | None) -> tuple[str, str] | None:
@@ -1061,7 +1096,8 @@ def _names(value: Any) -> list[str]:
 
 
 NEWS_SQL: Final = """
-SELECT e.id, e.content_hash, e.attributes->>'result_title' AS title,
+SELECT e.id, e.content_hash, e.attributes->>'result_title' AS title, e.attributes->>'assertion' AS assertion,
+       (e.attributes->>'squad_player_id')::bigint AS player, e.attributes->>'player_name' AS player_name,
        EXISTS (SELECT 1 FROM ai.evidence_translations t
                 WHERE t.evidence_id = e.id AND t.content_hash = e.content_hash AND t.lang = 'en' AND t.version = %(v)s)
          AS translated
@@ -1089,10 +1125,10 @@ def tellable(item: Mapping[str, Any]) -> bool:
     return item.get("status") != "RUMOR" or item.get("kind") in RUMOUR_OF
 
 
-def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
+def news_of(conn: psycopg.Connection[Any], packet_id: int, *, most: int | None = MAX_NEWS) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
     """The packet's news from the web the reader may see (never the provider's reports or the owner's notes; an outdated item is
-    not in a packet; nor a rumour of anything but an absence: ``tellable``), verified ones first, at most ``MAX_NEWS``; and the context
-    factors the packet says a person validated."""
+    not in a packet; nor a rumour of anything but an absence: ``tellable``), verified ones first, at most ``most`` (None: all of them); and the
+    context factors the packet says a person validated."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PACKET_SQL, (packet_id,))
         row = cur.fetchone()
@@ -1105,7 +1141,7 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     items = [e for e in told if e.get("origin") == "web"
              and e.get("status") in NEWS_STATUSES and isinstance(e.get("id"), int) and e.get("claim") and tellable(e)]
     items.sort(key=lambda e: (NEWS_STATUSES.index(str(e["status"])), -int(e["id"])))
-    items = items[:MAX_NEWS]
+    items = items[:most]
     if not items:
         return (), validated
     with conn.cursor(row_factory=dict_row) as cur:
@@ -1119,8 +1155,21 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
         out.append(NewsItem(int(e["id"]), f"E:{int(e['id'])}", str(e.get("kind") or "other"), str(e["status"]),
                             e.get("side") if e.get("side") in ("home", "away") else None, " ".join(str(e["claim"]).split()),
                             str(e["tier"]) if e.get("tier") else None, str(k["content_hash"]), k["title"],
-                            bool(k["translated"]), " ".join(str(e["source"]).split())[:60] if e.get("source") else None))
+                            bool(k["translated"]), " ".join(str(e["source"]).split())[:60] if e.get("source") else None,
+                            assertion=k["assertion"], player=k["player"], man=k["player_name"]))
     return tuple(out), validated
+
+
+WHO_PLAYS: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
+"""The kinds of a fact about who plays (``extract-v1``)."""
+
+
+def _one_answer(news: Iterable[NewsItem], known: absence_word.Known, listed: Mapping[int, absence_word.Word]) -> tuple[NewsItem, ...]:
+    """IA-654: of who plays, only the news that go with the one answer the chronicle gives of each man (``absence_word.agrees``). «Virgil van Dijk es duda e
+    Iraola no lo descarta» was told two paragraphs below his absence, for the list had been read with the official squad and the news had not. A rumour and a
+    contradiction say nothing of him that is held as true."""
+    return tuple(n for n in news if n.kind not in WHO_PLAYS or absence_word.agrees(
+        n.assertion if n.status in ("CONFIRMED", "PROBABLE") else None, n.player, n.man, n.side, known=known, listed=listed))
 
 
 CONTEXT_SQL: Final = f"""
@@ -1176,6 +1225,14 @@ def context_news(conn: psycopg.Connection[Any], fixture_id: int, *, home_id: int
                                 hashlib.sha256(claim.encode()).hexdigest(), None, True, outlet[:60] if outlet else None, level="media",
                                 person=e.name, carried_from=day.isoformat(), missed=int(e.missed)))
     return tuple(out)
+
+
+def _answered(n: NewsItem, known: absence_word.Known) -> bool:
+    """IA-654: whether the official squad of its team has already said what a piece of news of the match tells: a statement about who
+    plays, or an absence carried from an earlier match («no hay noticia nueva sobre su estado», with today's squad on the next tab)."""
+    if n.carried_from is not None:
+        return len(known.squad.get(n.side or "", ())) >= WHOLE_LIST
+    return n.news_type == "statement" and absence_word.answered(n.claim, n.side, known=known)
 
 
 PLACED_PER_SIDE: Final = 2
@@ -1278,16 +1335,19 @@ def said_by_the_writer(item: NewsItem, written: Iterable[str], inp: NarrativeInp
 
 def _told_already(item: NewsItem, inp: NarrativeInput, side: str) -> bool:
     """A statement about who plays is not placed when the chronicle already tells of that player: an absence of the story, or a
-    piece of news of the packet, of the same side (the same thing twice - «Coulson vuelve», in the risks and in the paragraph)."""
-    if not (item.news_type == "statement" and item.level == "media"):
+    piece of news of the packet, of the same side (the same thing twice - «Coulson vuelve», in the risks and in the paragraph).
+    IA-654: nor one its level does not mark as being of who plays and whose words do, of a man the chronicle tells as out («Emery…
+    admitió que podrían estar disponibles», of Lindelof, two sentences after his absence)."""
+    if item.news_type != "statement" or (item.level != "media" and absence_word.OF_WHO_PLAYS.search(item.claim) is None):
         return False
+    whole = item.level == "media"
     teams = {w for name in (inp.home, inp.away) for w in fold(name).split()}
     mine = {fold(w) for w in _CAPITALISED.findall(item.claim)} - teams - {fold(w) for w in (item.speaker or "").split()}
     told: set[str] = set()
     for f in inp.facts:
-        if f.code == "absence" and f.params.get("side") == side:
+        if f.code == "absence" and f.params.get("side") == side and (whole or f.params.get("status") == "out"):
             told |= {fold(w) for name in _names(f.params.get("player")) for w in name.split() if len(w) > 3}
-    for n in inp.news:
+    for n in inp.news if whole else ():
         if n.side in (side, None):
             told |= {fold(w) for w in _CAPITALISED.findall(n.claim)}
     return bool(mine & (told - teams))
@@ -1489,7 +1549,13 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
     fx = _obj(basis.content.get("fixture"))
     home = str(_obj(fx.get("home")).get("name") or basis.fixture["home_name"])
     away = str(_obj(fx.get("away")).get("name") or basis.fixture["away_name"])
-    news, validated = news_of(conn, basis.packet_id)
+    every, validated = news_of(conn, basis.packet_id, most=None)
+    # IA-654: who plays as it was known when the packet was built, for its list of absences was read with that
+    known = absence_word.known_of(conn, fixture_id, at=basis.data_at)
+    held = _one_answer(every, known, absence_word.listed_of(basis.content.get("absences")))
+    news, caps = held[:MAX_NEWS], dict(told.brief if told.thin else told.caps)
+    if len(held) < len(every) and "risks" in caps and not story_service.risky(told.facts, (n.status for n in news)):
+        del caps["risks"]  # what the story had of a risk was a doubt that is over: nothing is left to tell there
     stakes = _obj(basis.content.get("stakes"))
     places = {side: {k: str(v) for k in ("place", "place_above", "place_below")
                      if (v := _obj(_obj(stakes.get(side)).get("places")).get(k)) in PLACE_CODES} for side in ("home", "away")}
@@ -1511,17 +1577,19 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
         have = {n.id for n in news}
         context = tuple(n for n in context_news(conn, fixture_id, home_id=int(basis.fixture["home_team_id"]),
                                                 away_id=int(basis.fixture["away_team_id"]),
-                                                at=min(at, basis.fixture["kickoff_at"])) if n.id not in have)
+                                                at=min(at, basis.fixture["kickoff_at"]))
+                        if n.id not in have and not _answered(n, known))
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
-                          facts=told.facts, news=news, caps=dict(told.brief if told.thin else told.caps), validated=validated,
+                          facts=told.facts, news=news, caps=caps, validated=validated,
                           insufficient=told.insufficient,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
                           cup=str(basis.fixture.get("competition_type") or "").strip().lower() == "cup",
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
-                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
+                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context,
+                          squads=all(len(known.squad.get(side, ())) >= ELEVEN for side in ("home", "away")))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -3994,6 +4062,9 @@ GAP_WORDS: Final[dict[str, tuple[str, str]]] = {
     "table": ("la tabla de esta fase", "table of this stage"),
     "stats": ("estadísticas de juego de sus últimos partidos", "match statistics of their latest matches"),
 }
+PART_OF_THE_LIST: Final = ("la lista completa de bajas de cada equipo", "full list of each side's absences")
+"""IA-647: … when the press, or the bank of a side, names somebody who misses it. The chronicle of Rangers - Dundee (30 Dec 2026) told five absences of Dundee,
+with the outlets that gave them, and ended «PrediGol no tiene la lista de bajas de cada equipo»: it had one, and not the whole of it."""
 WHO_IS_OUT: Final = (": no puede saberse quién falta", ": who is missing cannot be known")
 """… and what cannot be concluded when neither the provider nor the press says who is out."""
 RISKS: Final = "risks"
@@ -4005,9 +4076,11 @@ def gaps_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     gaps = [] if f is None else [g for g in f.params.get("gaps") or [] if g in GAP_WORDS]
     if f is None or not gaps:
         return None
-    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) else ("", "")
-    es = f"De este partido PrediGol no tiene {_joined([GAP_WORDS[g][0] for g in gaps], 'ni')}{out[0]}."
-    en = f"For this match PrediGol has {_joined([f'no {GAP_WORDS[g][1]}' for g in gaps], 'and')}{out[1]}."
+    some = any(n.kind in RUMOUR_OF for n in inp.news) or any(n.carried_from for n in inp.placed)
+    words = {**GAP_WORDS, "absences": PART_OF_THE_LIST} if some else GAP_WORDS
+    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) and not some else ("", "")
+    es = f"De este partido PrediGol no tiene {_joined([words[g][0] for g in gaps], 'ni')}{out[0]}."
+    en = f"For this match PrediGol has {_joined([f'no {words[g][1]}' for g in gaps], 'and')}{out[1]}."
     return {lang: {"text": text, "refs": [f.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
 
 
@@ -4625,6 +4698,18 @@ OUTLOOK_NOT_SURE: Final = (
      "It is an expectation from today's data, not a promise: each side's line-up and the match itself have the last word."),
 )
 """How the paragraph ends, always: what it tells is the likeliest, never what will happen (the owner's 7.2)."""
+OUTLOOK_SQUADS_IN: Final = (
+    ("Es lo que PrediGol ve más probable con lo que se sabe hoy, no lo que va a pasar: el propio partido puede cambiarlo.",
+     "It is what PrediGol sees as likeliest with what is known today, not what will happen: the match itself can change it."),
+    ("Son probabilidades, no un resultado anunciado: lo que ocurra en el campo puede cambiarlas.",
+     "These are probabilities, not a result announced: what happens on the pitch can change them."),
+    ("Es una expectativa con los datos de hoy, no una promesa: el propio partido tiene la última palabra.",
+     "It is an expectation from today's data, not a promise: the match itself has the last word."),
+)
+"""IA-660: the same three ends once the official squads of the two sides are in (``NarrativeInput.squads``). The chronicle is written again with
+them twenty minutes before kick-off (IA-650) and went on ending «las alineaciones y lo que ocurra en el campo pueden cambiarlas», under the
+eleven that already was. They do not say that the figure counts the line-ups - it is the page's forecast, which does not -, only what can
+still change it. One by one with ``OUTLOOK_NOT_SURE``: the match keeps its variant."""
 OUTLOOK_REF: Final = "P:forecast.{market}"
 """What a sentence of the paragraph rests on: the reading's forecast of that market (``contracts.reading.NarrativeSentence.refs``)."""
 
@@ -4690,7 +4775,7 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
     counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
     if counts is not None:
         said.append((*counts[0], counts[1]))
-    es, en = _variant(OUTLOOK_NOT_SURE, seed)
+    es, en = _variant(OUTLOOK_SQUADS_IN if inp.squads else OUTLOOK_NOT_SURE, seed)
     said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
     return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
 
@@ -8799,10 +8884,11 @@ def _own_and_next(cls: str) -> set[str]:
     return {cls}
 
 
-def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool) -> str | None:
+def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool, named: str | None = None) -> str | None:
     """IA-504: a sentence about a tie the competition's rules name, or nobody does. ``bare``: the folded sentence without the competition's
-    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says."""
-    words, said = told.words, _rounds_said(bare, lang)
+    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says.
+    ``named`` (IA-659): the same sentence without the tie's own name either - the rounds it names are read there (``tie_names``)."""
+    words, said = told.words, _rounds_said(bare if named is None else named, lang)
     by_size = _own_and_next(cls) if told.sized and (cls := round_class(label)) is not None else set()
     if words is None:
         if said:
@@ -8830,7 +8916,15 @@ def _round_problem(whole: str, lang: str, inp: NarrativeInput, *, lead: bool = T
     for name in sorted(inp.competitions, key=len, reverse=True):  # IA-549: by any of the names it is told by
         bare = bare.replace(fold(name), " ")
     if (told := round_told(inp.tie)) is not None:
-        return _round_by_rules_problem(bare, lang, told, label, lead=lead)
+        nameless = whole  # IA-659: the tie's own name first - it may hold the competition's («la final de la MLS Cup»)
+        if told.words is not None:  # as the rules write it, article and all: «los cuartos de final del playoff» is not «la final del playoff»
+            for name in (told.words.es, told.words.en):
+                nameless = nameless.replace(fold(name), " ")
+            if told.words.es.startswith("el "):
+                nameless = nameless.replace(fold(f"del {told.words.es[3:]}"), " de ")
+        for name in sorted(inp.competitions, key=len, reverse=True):
+            nameless = nameless.replace(fold(name), " ")
+        return _round_by_rules_problem(bare, lang, told, label, lead=lead, named=nameless)
     if not round_holds(label, size):
         said = _rounds_said(bare, lang)
         return (f"names a round ({said[0][1]!r}) when the provider files {size} matches under «{label}»: that is not the round's name"
@@ -9935,7 +10029,7 @@ def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str],
 
 
 RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
-"""The news that make a story «risky» (``fbi.api.services.story._risky``), with an absence or a winless run."""
+"""The news that make a story «risky» (``fbi.api.services.story.risky``), with an absence or a winless run."""
 
 
 def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str]) -> bool:
@@ -10957,9 +11051,16 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
 
 # ── the job ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-DUE_SQL: Final = """
+SQUADS_SINCE: Final = """EXISTS (SELECT 1 FROM core.fixture_lineups l
+                    WHERE l.fixture_id = f.id AND f.kickoff_at > %(at)s AND coalesce(l.first_seen_at, l.fetched_at) <= %(at)s
+                      AND coalesce(l.first_seen_at, l.fetched_at) > (SELECT max(w.created_at) FROM ai.user_narratives w
+                           WHERE w.fixture_id = f.id AND w.version = %(version)s AND w.model IS DISTINCT FROM 'recheck'))"""
+"""IA-650: whether the official squads of a match (``f``) still to start came in after its last chronicle was written. A match never told is not one of them: it has its
+turn as any other."""
+
+DUE_SQL: Final = f"""
 WITH due AS (
-    SELECT f.id AS fixture_id, f.kickoff_at
+    SELECT f.id AS fixture_id, f.kickoff_at, {SQUADS_SINCE} AS squads
       FROM core.fixtures f
      WHERE f.kickoff_at > %(kicked)s AND f.kickoff_at <= %(until)s
        AND (EXISTS (SELECT 1 FROM ai.fixture_passes fp
@@ -10971,17 +11072,18 @@ WITH due AS (
             -- IA-335: a match no pass has analysed four hours before kick-off will most likely have none; its packet is enough
             OR (f.kickoff_at <= %(late)s
                 AND EXISTS (SELECT 1 FROM ai.match_packets lp WHERE lp.fixture_id = f.id AND lp.as_of <= %(at)s)))
-       AND NOT EXISTS (SELECT 1 FROM ai.user_narratives n
-                        WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
-                          AND n.status IN ('ok', 'rejected', 'invalid_output')
-                          AND n.model IS DISTINCT FROM 'recheck')  -- IA-353: a chronicle carried to a new table is no call
+       AND (NOT EXISTS (SELECT 1 FROM ai.user_narratives n
+                         WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
+                           AND n.status IN ('ok', 'rejected', 'invalid_output')
+                           AND n.model IS DISTINCT FROM 'recheck')  -- IA-353: a chronicle carried to a new table is no call
+            OR {SQUADS_SINCE})  -- IA-650: nor does one from before the official squads hold it back
        -- IA-589: once a match has started its reader keeps the chronicle of before (reading.KEPT_SQL): no call for one nobody is shown
        AND (f.kickoff_at > %(at)s
             OR NOT EXISTS (SELECT 1 FROM ai.user_narratives b
                             WHERE b.fixture_id = f.id AND b.status = 'ok' AND b.created_at <= f.kickoff_at AND b.data_at <= f.kickoff_at
                               AND NOT (b.content ? 'withdrawn')))
 )
-SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
+SELECT d.fixture_id, d.kickoff_at, d.squads, p.tier, p.absences, p.news,
        EXISTS (SELECT 1 FROM ai.user_narratives t WHERE t.fixture_id = d.fixture_id AND t.version = %(version)s
                 AND t.status IN ('ok', 'rejected', 'invalid_output')) AS told,
        EXISTS (SELECT 1 FROM picks.picks k WHERE k.fixture_id = d.fixture_id AND k.status IN ('qualified', 'published'))
@@ -11003,8 +11105,8 @@ SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
      LIMIT 1) p
 """
 """The matches to look at: Intelligence has analysed them (any pass), they kick off within a day or kicked off less than two hours
-ago with no chronicle of before, and no chronicle was written in the last two hours - with what ranks them: the competition's tier (``competition_tier`` of
-the packet's fixture block: 1 is the big five and the Champions League), the absences listed and the web news that can be told,
+ago with no chronicle of before, and no chronicle was written in the last two hours - or the official squads came in after it (IA-650) - with what ranks them: that,
+the competition's tier (``competition_tier`` of the packet's fixture block: 1 is the big five and the Champions League), the absences listed and the web news that can be told,
 and whether a pick of theirs is qualified or published. The newest packet of each through its index, never a DISTINCT ON over
 all of them."""
 
@@ -11027,7 +11129,7 @@ of a pass has just stored and nobody has rated yet (``fbi.ai.evidence.store``: r
 whose rating has changed since the packet froze it. The story's identity holds every item with its status, so a chronicle written now
 would stop being the story's at the next packet: on 17-dic-2026 the chronicles written at 14:13 UTC, eight minutes after the research
 of the afternoon, were hidden at 14:35 when its 205 items were rated, with the day's calls spent."""
-KICKOFF_SQL: Final = "SELECT kickoff_at FROM core.fixtures WHERE id = %s"
+KICKOFF_SQL: Final = f"SELECT f.kickoff_at, {SQUADS_SINCE} AS squads FROM core.fixtures f WHERE f.id = %(fixture)s"
 
 
 def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> bool:
@@ -11041,10 +11143,11 @@ def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime
         return int((cur.fetchone() or (0,))[0]) > 0
 
 
-def day_calls(kickoff: datetime | None, at: datetime) -> int:
-    """IA-478: the calls a match may have in a day: ``MAX_PER_DAY``, and ``LAST_EXTRA`` more within ``LAST_HOURS`` of kick-off."""
+def day_calls(kickoff: datetime | None, at: datetime, *, squads: bool = False) -> int:
+    """IA-478: the calls a match may have in a day: ``MAX_PER_DAY``, and ``LAST_EXTRA`` more within ``LAST_HOURS`` of kick-off. ``squads`` (IA-650):
+    the official squads came in after its last chronicle; ``SQUADS_EXTRA`` more."""
     near = kickoff is not None and timedelta(0) <= kickoff - at <= LAST_HOURS
-    return MAX_PER_DAY + (LAST_EXTRA if near else 0)
+    return MAX_PER_DAY + ((LAST_EXTRA + (SQUADS_EXTRA if squads else 0)) if near else 0)
 
 
 UNTOLD_SHARE: Final = 2
@@ -11068,11 +11171,12 @@ def candidates(rows: Sequence[Mapping[str, Any]]) -> list[int]:
 
 
 def priority(row: Mapping[str, Any]) -> tuple[int, int, int, int, datetime, int]:
-    """Where the money goes first: a match with a pick a reader may be shown, then the first tier of competitions, then the
+    """Where the money goes first: a match about to start whose official squads have just come in (IA-650: the next run would find it
+    started), then a match with a pick a reader may be shown, then the first tier of competitions, then the
     rest by how much there is to say (named absences, news that can be told), then the nearest kick-off - and, of two matches level
     on all of it, the one stored first: ``DUE_SQL`` gives its rows in no order, so two matches of the same kick-off came out as the
     table's pages had them (the run of the same two matches could start with either, as CI saw on 23-dic-2026)."""
-    first = 0 if row["has_pick"] else 1 if int(row["tier"]) == 1 else 2
+    first = -1 if row.get("squads") else 0 if row["has_pick"] else 1 if int(row["tier"]) == 1 else 2
     richness = min(int(row["absences"]), 8) + 2 * min(int(row["news"]), 4)
     return (first, -richness, int(row["tier"]), 0, row["kickoff_at"], int(row["fixture_id"]))
 
@@ -11109,12 +11213,12 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         return "already_answered"  # a validated or a refused answer to this very input is never paid for again (IA-322)
     if _carried(conn, inp, at=at) is not None:
         return "carried"  # IA-353: only the table changed since a chronicle of this match: no call, whatever the day's count or the budget
-    if settling(conn, inp, at=at):
-        return "news_settling"  # IA-478: its news are being rated: the story changes at the next packet, so the call waits for it
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(KICKOFF_SQL, (fixture_id,))
-        kickoff = (cur.fetchone() or (None,))[0]
-    if tried >= day_calls(kickoff, at):
+        cur.execute(KICKOFF_SQL, {"fixture": fixture_id, "at": at, "version": VERSION})
+        kickoff, squads = cur.fetchone() or (None, False)
+    if not squads and settling(conn, inp, at=at):  # IA-650: with the official squads in, the match is about to start and there is no later
+        return "news_settling"  # IA-478: its news are being rated: the story changes at the next packet, so the call waits for it
+    if tried >= day_calls(kickoff, at, squads=bool(squads)):
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
         return "user_over_budget"
@@ -11153,6 +11257,7 @@ def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, mo
         report.counts["translations"] += len(out.fresh) - len(inp.fresh)
         return out
 
+    report.counts.update(last_minute.follow(conn, settings, at=at))  # IA-650: the packets of the matches about to start follow who plays them, and this very run tells it
     report.counts.update(recheck_shown(conn, at=at, memo=memo, clock=clock,
                                        translate=translate if reading_service.news_mode() == "on" else None))
     if reading_service.basic_mode() != "off":  # IA-343: what each match's facts say, written by the code (``fbi.narrative.basic``)

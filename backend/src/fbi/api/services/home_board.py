@@ -4,7 +4,8 @@ computes a probability, prices a selection or chooses a pick.
 
 **Últimos resultados** - of the matches that ended in the last 24 hours, the six of the competitions that come first (below), the most
 recent first (UX-506: at the end of a full day the six latest were of whatever league played last, and the big leagues' results of that
-day were missing). A match is over when the match feed says so (``fixture_results`` with its group ``finished``) or when the fixture feed's last word is a final
+day were missing). After them come the next ones, by the same order: Inicio shows six, and leaves out those the reader already has in
+«Tus partidos» - a reader of the Premier League was left with one result, of 3:40 in the morning (UX-602). A match is over when the match feed says so (``fixture_results`` with its group ``finished``) or when the fixture feed's last word is a final
 (``FT``, ``AET`` or ``PEN``; the same three the match feed's finished group must carry): the live board drops a match the moment that final arrives, and the result has to be here at once -
 never a gap where the match is in neither block. A cancelled, postponed or abandoned match is not a result.
 
@@ -45,6 +46,9 @@ from fbi.intel import day_priority
 RESULTS_WINDOW: Final = timedelta(hours=24)
 """Results: the last 24 hours (plan de Inicio, section 4)."""
 RESULTS_MAX: Final = 6
+"""How many Inicio shows."""
+RESULTS_SENT: Final = 18
+"""How many are sent: those six and the next ones, which take the place of what the reader already sees in «Tus partidos» (UX-602)."""
 FINALS: Final = ("FT", "AET", "PEN")
 """The statuses of a match that was played to its end: a final after 90 minutes, after extra time and after the shoot-out."""
 
@@ -110,11 +114,12 @@ SELECT fixture_id, count(DISTINCT (team_side, minute, provider_player_id))::int 
 
 
 def results(conn: Conn, *, at: datetime, lines: bool = False) -> list[HomeResult]:
-    """Of the last 24 hours' results, the six of the competitions that come first (``board_group``), newest first. IA-280 (C-06): with
-    ``lines``, each with its ``highlight`` when a rule applies (``home_lines.highlight``)."""
-    rows = fetch_all(conn, RESULTS_SQL, {"since": at - RESULTS_WINDOW, "at": at, "finals": list(FINALS),
-                                         "limit": RESULTS_MAX, **board_groups()})
-    rows.sort(key=lambda r: (r["kickoff_at"], int(r["fixture_id"])), reverse=True)
+    """Of the last 24 hours' results, the six of the competitions that come first (``board_group``), newest first, and after them the next
+    ones as they come (``RESULTS_SENT``). IA-280 (C-06): with ``lines``, each with its ``highlight`` when a rule applies
+    (``home_lines.highlight``)."""
+    found = fetch_all(conn, RESULTS_SQL, {"since": at - RESULTS_WINDOW, "at": at, "finals": list(FINALS),
+                                          "limit": RESULTS_SENT, **board_groups()})
+    rows = [*sorted(found[:RESULTS_MAX], key=lambda r: (r["kickoff_at"], int(r["fixture_id"])), reverse=True), *found[RESULTS_MAX:]]
     out = [_result(r) for r in rows]
     if not lines or not rows:
         return out

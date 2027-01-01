@@ -10,8 +10,7 @@ league_id: 703
 competition: Professional Development League
 country: England
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: The Football Association Premier League Limited
@@ -43,7 +42,7 @@ tournaments:
       - key: league
         name: League stage
         format: league
-        rounds: ["Regular Season - *"]
+        rounds: ["Regular Season - *", "Regular Season"]
         teams: 17
         schedule: other
         matches_per_team: 24
@@ -55,7 +54,7 @@ tournaments:
           - {kind: champion, from: 1, to: 1, note: "the combined table gives the league champion"}
           - {kind: next_phase, from: 1, to: 8, target: play-offs with places 17-24 of Premier League 2}
           - {kind: eliminated, from: 9, to: 17}
-        note: "North: 16 matches inside the zone and 8 against the south. South: 14 inside, 9 against the north and one more against a club of its zone. Twelve at home and twelve away. Label expected."
+        note: "North: 16 matches inside the zone and 8 against the south. South: 14 inside, 9 against the north and one more against a club of its zone. Twelve at home and twelve away."
       - key: round_of_16
         name: Play-offs, round of 16
         format: knockout

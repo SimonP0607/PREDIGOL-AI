@@ -16,7 +16,7 @@ import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
 import { isIdeaPick } from "@/product/ideas/ideaId";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { pickableOfCard } from "@/product/records/pickable";
-import { selectionAlone } from "@/product/shared/markets";
+import { pickAlone } from "@/product/shared/markets";
 import { PickDetails } from "./PickDetails";
 import { t as ts } from "./selectionsText";
 
@@ -71,7 +71,7 @@ export function SelectionsTable({
         </thead>
         <tbody>
           {picks.map((p) => {
-            const label = selectionAlone({
+            const label = pickAlone({
               market_key: p.market_key,
               selection: p.selection,
               line: p.line,

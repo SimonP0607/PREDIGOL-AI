@@ -323,7 +323,7 @@ def quiet(kind: str, payload: dict[str, Any], at: datetime) -> bool:
 
 
 def collect(conn: psycopg.Connection, *, at: datetime) -> list[Draft]:
-    from fbi.notify import morning
+    from fbi.notify import coherence, morning
 
     drafts: list[Draft] = []
     with conn.cursor(row_factory=dict_row) as cur:
@@ -394,6 +394,7 @@ def collect(conn: psycopg.Connection, *, at: datetime) -> list[Draft]:
                                 "El motor de tareas está detenido",
                                 f"Sin señal desde el {owner_time(hb['last_beat_at'])}: no se recogen datos nuevos. "
                                 "Avísale a PM.", {"buttons": STATE_BUTTON}))
+    drafts += coherence.drafts(conn, at=at)  # IA-650: a match whose page has said two things for too long
     drafts += morning.missing(conn, at=at)
     return drafts
 

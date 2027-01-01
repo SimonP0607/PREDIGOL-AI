@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { daySummary, recentDays, summaryText } from "./days";
+import { daySummary, recentDays, stripDays, summaryText } from "./days";
 
 describe("the day's picks navigation (REVIEW point 12)", () => {
   test("today and the six days before it, newest first", () => {
@@ -14,6 +14,19 @@ describe("the day's picks navigation (REVIEW point 12)", () => {
       "2026-10-06",
       "2026-10-05",
     ]);
+  });
+
+  test("the strip, oldest first: the last seven days, or some gone by and some to come with today in the middle (UX-617)", () => {
+    expect(stripDays("2026-10-11", "2026-10-11", 0)).toEqual(recentDays("2026-10-11").reverse());
+    const strip = stripDays("2026-12-31", "2026-12-31", 3);
+    expect(strip).toHaveLength(7);
+    expect(strip[0]).toBe("2026-12-28");
+    expect(strip[3]).toBe("2026-12-31");
+    expect(strip[6]).toBe("2027-01-03");
+    // the last day there is does not move it, and one further back brings the week it opens
+    expect(stripDays("2027-01-03", "2026-12-31", 3)).toEqual(strip);
+    expect(stripDays("2026-12-20", "2026-12-31", 3)[0]).toBe("2026-12-20");
+    expect(stripDays("2026-12-20", "2026-12-31", 3)[6]).toBe("2026-12-26");
   });
 
   test("a day's result: every pick once - won, lost, void, open - and the units (plan PICKS, D3)", () => {

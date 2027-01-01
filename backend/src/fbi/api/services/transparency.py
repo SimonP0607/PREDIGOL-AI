@@ -44,7 +44,7 @@ from __future__ import annotations
 import math
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -52,7 +52,7 @@ from typing import Any, Final, Literal, get_args
 
 import numpy as np
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_LONG, shared
 from fbi.api.contracts.transparency import (
     CalibrationBin,
     Definition,
@@ -82,6 +82,7 @@ from fbi.forecasting import score_matrix
 from fbi.market import closing_value
 from fbi.market import reader_lines as lines_gate
 from fbi.picks.daily import DAY_TZ, product_day
+from fbi.statmath import formulas as fx
 from fbi.userdata.records import period_bounds
 
 PUBLISHING_SINCE: Final = date(2026, 10, 4)
@@ -471,6 +472,21 @@ def bins_of(points: list[tuple[Decimal, bool]]) -> tuple[list[CalibrationBin], i
     return out, omitted
 
 
+def happens_of(bins: Sequence[CalibrationBin], share: float) -> tuple[int, int] | None:
+    """Of a hundred times something like ``share`` was said, how many it happened, and how many times its range was said; None for one no
+    range has. The ranges go by tens of points and a match is not a ten: between what one range said on average and what the next one did, it
+    is what lies between what both saw. It is the number the page puts beside a forecast (``happensOf`` in the web's
+    ``product/forecasts/model.ts``, UX-617), so whoever says it from here says the same (IA-693): a test holds the two to the same cases."""
+    own = next((b for b in bins if float(b.low) <= share and (share < float(b.high) or b.high >= 1)), None)
+    if own is None:
+        return None
+    said, was = float(own.predicted), float(own.observed)
+    beside = next((b for b in bins if (b.high == own.low if share < said else b.low == own.high)), None)
+    if beside is not None and beside.predicted != own.predicted:
+        was = was + (share - said) / (float(beside.predicted) - said) * (float(beside.observed) - was)
+    return fx.pct_int(was), own.n
+
+
 def both_as_told(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """IA-624: the forecasts of many matches with both teams to score as each one's page says it (``forecast.both_from_the_goals``): off the goals that
     say its calibrated result and total. A match that lacks one of the two, or that no distribution of goals says, keeps its own figure."""
@@ -579,7 +595,7 @@ def common_now(conn: Conn) -> Common:
     return common(conn, at=now())
 
 
-@shared(600)
+@shared(600, stale=STALE_LONG)
 def transparency(conn: Conn, *, tz: str) -> Transparency:
     """The page for a reader in ``tz``, kept ten minutes per time zone (the common blocks, ``COMMON_SECONDS`` for all)."""
     return assemble(conn, tz=tz, at=now(), base=common_now(conn))

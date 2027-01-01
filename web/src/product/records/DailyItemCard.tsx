@@ -17,7 +17,7 @@ import { t } from "@/lib/i18n";
 import type { DailyItem } from "@/lib/api/v1/types_records";
 import { CountryFlag, TeamName } from "@/components/football/Logos";
 import { EvBadge, ProbCompare } from "@/product/shared/Bits";
-import { marketName, selectionLabel } from "@/product/shared/markets";
+import { pickHeading } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
 import { CorrectionNote } from "./CorrectionNote";
 import { DecisionChain } from "./DecisionChain";
@@ -68,7 +68,7 @@ export function DailyItemCard({
   const admin = useAuth().showAdmin;
   const noPrices = useNoPrices();
   const m = item.match;
-  const label = selectionLabel({
+  const heading = pickHeading({
     market_key: item.market_key,
     selection: item.selection,
     line: item.line,
@@ -203,14 +203,12 @@ export function DailyItemCard({
           {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
           <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-min flex-1">
-              <div className="text-overline text-muted-foreground">
-                {marketName(item.market_key)}
-              </div>
+              <div className="text-overline text-muted-foreground">{heading.market}</div>
               <div
-                className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
+                className="mt-1 text-balance break-words font-display text-[1.375rem] font-bold leading-tight"
                 data-testid="pick-selection"
               >
-                {label}
+                {heading.choice}
               </div>
             </div>
             <div
@@ -288,7 +286,7 @@ export function DailyItemCard({
         ) : null}
         {!started && !noPrices ? (
           <span className="ml-auto">
-            <SaveToggle sel={pickableOfItem(item)} label={label} />
+            <SaveToggle sel={pickableOfItem(item)} label={heading.choice} />
           </span>
         ) : null}
       </div>

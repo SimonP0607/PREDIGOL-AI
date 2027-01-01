@@ -22,6 +22,7 @@ import pytest
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.collectors import collect_provider
 from fbi.ai.packet import PacketBuilder
+from fbi.api.repositories import center
 from fbi.ingestion.availability import AnswerReport, record_answer
 from fbi.ingestion.context_refresh import record_check
 from fbi.ingestion.details import apply_injuries
@@ -119,6 +120,24 @@ def test_a_player_the_newest_answer_no_longer_names_is_not_absent(db: psycopg.Co
     assert _players(db, w, T2 + H) == [9002], "a recovered player is not an absence"
     assert _rows(db, w, 9001) == [("LISTED", T1, *KNEE), ("CLEARED", T2, *KNEE)], (
         "the row that clears him says what was cleared")
+
+
+def test_an_absent_man_has_the_name_of_the_line_ups_in_the_packet_and_on_the_page(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """IA-656 (30 Dec 2026, Millwall - Wolves): «Zak Norton Sturge» among the absences, «Z. Sturge» everywhere else."""
+    w = _world(db)
+    men = {9001: ("Zak Norton Sturge", "Z. Sturge", "Z. Sturge"),           # all his names in the list, the short one in his card
+           9002: ("Ali Al Hamadi", "Ali Al Hamadi", "Ali Al Hamadi"),       # a surname of two words: there is no shorter name
+           9003: ("N. Sangui", "Nhoa Sangui", "N. Sangui"),                 # the list's is the short one already
+           9004: ("Mason Paul James Burstow", None, "Mason Paul James Burstow"),  # a man without a card
+           9005: ("Koke", "J. Resurreccion", "Koke")}
+    for man, (_, card, _) in men.items():
+        if card is not None:
+            db.execute("INSERT INTO core.players (provider_player_id, name) VALUES (%s, %s)", (man, card))
+    _answer(db, seed, w, T1, [AbsenceRef(w.provider_fixture, man, w.home_provider, listed, *KNEE) for man, (listed, _, _) in men.items()])
+    told = {man: name for man, (_, _, name) in men.items()}
+    assert {int(r["provider_player_id"]): r["player_name"] for r in absences_as_of(db, w.fixture, T1 + H)} == told
+    page = db.execute(center.ABSENCES, {"f": w.fixture, "home_pid": w.home_provider, "away_pid": w.away_provider, "current_only": True}).fetchall()
+    assert {int(r[8]): r[1] for r in page} == told
 
 
 def test_a_read_as_of_a_moment_sees_what_was_known_at_it_whatever_came_after(db: psycopg.Connection[Any],

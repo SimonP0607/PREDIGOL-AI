@@ -580,7 +580,12 @@
       "signup_paused": "Sign-up paused: the day's limit",
       "membership_coupon_created": "Coupon created",
       "membership_coupon_disabled": "Coupon switched off",
-      "membership_coupon_redeemed": "Coupon used"
+      "membership_coupon_redeemed": "Coupon used",
+      "membership_payment_requested": "A reader said they paid",
+      "membership_payment_request_cancelled": "Payment notice cancelled by the reader",
+      "membership_payment_request_approved": "Payment notice approved",
+      "membership_payment_request_rejected": "Payment notice rejected",
+      "membership_period_annulled": "Payment annulled"
     },
     "keys": {
       "fields": "fields",
@@ -635,7 +640,17 @@
       "active": "active",
       "ip_streak": "failures in a row from that IP",
       "checked": "how it was checked",
-      "why": "cause"
+      "why": "cause",
+      "expected": "membership price",
+      "declared": "says they paid",
+      "received": "received",
+      "matches_expected": "matches the price",
+      "due_on": "answer by",
+      "terms_version": "terms version",
+      "reference_seen": "other notices with that reference",
+      "payment_id": "payment",
+      "code": "reason",
+      "tickets_closed": "messages closed"
     },
     "values": {
       "language": "language",
@@ -666,7 +681,14 @@
       "USER": "reader",
       "SUPER_ADMIN": "administrator",
       "address_taken": "that e-mail already has another account",
-      "email_change": "change of e-mail"
+      "email_change": "change of e-mail",
+      "amount_mismatch": "the amount does not match",
+      "not_received": "the money has not arrived",
+      "duplicate": "that payment was already recorded",
+      "unreadable": "details that could not be checked",
+      "other": "other",
+      "nequi": "Nequi",
+      "transfer": "Bre-B or transfer"
     },
     "loadMore": "Load more",
     "shown": "Showing {shown} of {total}",
@@ -693,7 +715,37 @@
     "marketAverage": "Market average",
     "bestPrice": "Best price",
     "preClosing": "pre-closing",
-    "closing": "closing"
+    "closing": "closing",
+    "historicalPrices": "Historical prices",
+    "minutesBefore": "{n} min before",
+    "hoursBefore": "{n} h before",
+    "devig": {
+      "proportional": "proportional",
+      "shin": "Shin",
+      "power": "power",
+      "logarithmic": "logarithmic"
+    },
+    "matchStatus": {
+      "TBD": "To be defined",
+      "NS": "Not started",
+      "1H": "First half",
+      "HT": "Half-time",
+      "2H": "Second half",
+      "ET": "Extra time",
+      "BT": "Extra-time break",
+      "P": "Penalties",
+      "SUSP": "Suspended",
+      "INT": "Interrupted",
+      "LIVE": "In play",
+      "FT": "Finished",
+      "AET": "Finished after extra time",
+      "PEN": "Finished on penalties",
+      "PST": "Postponed",
+      "CANC": "Cancelled",
+      "ABD": "Abandoned",
+      "AWD": "Awarded",
+      "WO": "Walkover"
+    }
   },
   "shell": {
     "demoData": "Demo data",
@@ -1353,6 +1405,7 @@
       "football_provider": "The football data"
     },
     "tasks": {
+      "full": "No more new accounts fit today",
       "payments_one": "{count} payment to review",
       "payments_other": "{count} payments to review",
       "messages_one": "{count} message to answer",
@@ -1367,6 +1420,9 @@
       "books_other": "{count} bookmakers with late odds"
     },
     "notes": {
+      "full": "{n} arrived in 24 hours, the limit",
+      "away_one": "{count} attempt was left out",
+      "away_other": "{count} attempts were left out",
       "payments": "Approving it starts the membership.",
       "late_one": "{count} overdue",
       "late_other": "{count} overdue",
@@ -1385,6 +1441,47 @@
       "picks_other": "picks today",
       "accounts_one": "customer",
       "accounts_other": "customers"
+    },
+    "arrivals": {
+      "title": "Who is arriving",
+      "window": "Last 7 days",
+      "opened_one": "new account",
+      "opened_other": "new accounts",
+      "confirmed_one": "confirmed their e-mail",
+      "confirmed_other": "confirmed their e-mail",
+      "paid_one": "paid for the first time",
+      "paid_other": "paid for the first time",
+      "day": "{n} in 24 hours",
+      "left_one": "new account still fits today",
+      "left_other": "new accounts still fit today",
+      "of": "of {n} in 24 hours"
+    },
+    "opening": {
+      "title": "To open the sign-up",
+      "left_one": "{count} thing left",
+      "left_other": "{count} things left",
+      "step": {
+        "mail": "E-mails going out",
+        "legal": "The final legal texts",
+        "membership": "A membership needed to come in",
+        "payment": "Your payment details",
+        "switch": "Switching it on"
+      },
+      "note": {
+        "mail": "Without the link in the e-mail nobody confirms their account.",
+        "legal": "Whoever signs up accepts them with their version.",
+        "membership": "Without it, whoever signs up would come in free for ever.",
+        "payment": "The Bre-B key or the QR, the holder and the price.",
+        "switch": "The last step. From then on {n} new accounts fit in 24 hours."
+      },
+      "name": {
+        "mail": "the e-mails",
+        "legal": "the legal texts",
+        "membership": "the membership",
+        "payment": "the payment details",
+        "switch": "the sign-up"
+      },
+      "done": "Ready: {list}."
     }
   },
   "jobs": {
@@ -1466,6 +1563,10 @@
     "context_facts": "Rest, calendar and what is at stake",
     "pick_explanations": "The why of the picks",
     "pick_ideas": "Picks born from the reading of the match",
+    "match_seal": "What the page says of each match, kept before kick-off",
+    "match_account": "The account of each match: what was expected and what happened",
+    "club_sheets": "The memory of each club, by competition and season",
+    "learning_report": "The learning report of each Monday",
     "parlay_explanations": "The why of the parlays",
     "parlay_lab": "Parlay laboratory",
     "player_forecast_shadow": "Forecast of players (trial)",
@@ -1526,5 +1627,15 @@
     "window_probe": "Test of hours",
     "half_probe": "Test of data by half",
     "odds_flag_probe": "Test of leagues with odds"
+  },
+  "metric": {
+    "logLoss": "Log loss",
+    "brier": "Brier",
+    "ece": "ECE",
+    "overround": "Overround",
+    "roi": "ROI",
+    "btts": "BTTS",
+    "stake": "Stake",
+    "payload": "Payload"
   }
 }

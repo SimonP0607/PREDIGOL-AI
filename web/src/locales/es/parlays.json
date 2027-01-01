@@ -104,7 +104,7 @@
       "all": "Que acierten todas",
       "allHelp": "Siendo prudentes con nuestro pronóstico y contando con que los resultados de una misma competición y día suelen ir juntos.",
       "pricesAt": "Cuotas leídas {when}.",
-      "shadow": "Vista previa con picks en sombra (solo administración): no es una recomendación.",
+      "shadow": "Con picks que todavía estamos midiendo. Solo lo ves tú, y no es una recomendación.",
       "why": {
         "title": "Cómo las elegimos",
         "funnel": "De {passing} con valor en esas horas, {combinable} se pueden combinar, en {matches} partidos.",

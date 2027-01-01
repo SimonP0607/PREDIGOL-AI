@@ -18,7 +18,7 @@ import { setTimeZone } from "@/lib/time";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { Home, HomeResult } from "@/lib/api/v1/types_product";
 import type { HomeQuery } from "./LiveBlock";
-import { ResultsBlock, playedAt } from "./ResultsBlock";
+import { ResultsBlock, playedAt, resultsShown } from "./ResultsBlock";
 
 setLocale("es");
 beforeEach(() => setTimeZone("America/Bogota"));
@@ -105,6 +105,21 @@ describe("Últimos resultados", () => {
     expect(page).toContain("Liga BetPlay");
     expect(page).toContain("Hoy · 12:00");
     expect(markup).toContain('data-testid="results-list"');
+  });
+
+  test("six at most: what «Tus partidos» already shows gives its place to the next ones, the newest first (UX-602)", async () => {
+    // the server's order: its six, the newest first, and then the next ones by importance
+    const sent = [2, 3, 4, 5, 6, 7, 1, 18, 9].map((ago) => result({ at: NOW - ago * H }));
+    const ids = (...places: number[]) => places.map((i) => sent[i]?.fixture_id ?? 0);
+    expect(resultsShown(sent).map((r) => r.fixture_id)).toEqual(ids(0, 1, 2, 3, 4, 5));
+    const seen = new Set(ids(0, 2, 3));
+    const left = resultsShown(sent, seen);
+    expect(left).toHaveLength(6);
+    expect(left.map((r) => r.fixture_id)).toEqual(ids(6, 1, 4, 5, 8, 7));
+    const markup = await html(
+      <ResultsBlock query={query({ data: home(sent) })} now={NOW} hide={seen} />,
+    );
+    expect(markup.match(/data-testid="today-row"/g)).toHaveLength(6);
   });
 
   test("the line of what stood out, in the page's language; in Spanish where there is no other (UX-554)", async () => {

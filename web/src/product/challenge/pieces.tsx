@@ -1,7 +1,7 @@
 /** The pieces of «El reto del día» (UX-526) that the page and Inicio's line share. */
 import { useEffect, useState } from "react";
 import { Check, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { hasSheet, inSheet } from "@/lib/share/sheet";
 import type { Challenge } from "@/lib/api/v1/types_challenge";

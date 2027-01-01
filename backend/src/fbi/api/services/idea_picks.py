@@ -16,7 +16,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, step, text, told
+from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, market_key, step, text, told
 from fbi.api.switches import pick_ideas_kept
 from fbi.core import side_names
 from fbi.core.clock import now
@@ -53,13 +53,15 @@ SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.ma
  ORDER BY p.strength DESC, f.kickoff_at, p.id
 """
 READING_SQL: Final = """
-WITH last AS (SELECT DISTINCT ON (r.version) r.* FROM intel.pick_readings r WHERE r.fixture_id = %(f)s ORDER BY r.version DESC, r.known_at DESC)
+WITH last AS (SELECT DISTINCT ON (split_part(r.version, '-', 1)) r.* FROM intel.pick_readings r WHERE r.fixture_id = %(f)s
+               ORDER BY split_part(r.version, '-', 1) DESC, r.known_at DESC, r.id DESC)
 SELECT (SELECT max(known_at) FROM last) AS known_at, (SELECT jsonb_agg(i ORDER BY l.version DESC, n) FROM last l, jsonb_array_elements(l.ideas) WITH ORDINALITY AS x(i, n)) AS ideas,
        th.name AS home_name, ta.name AS away_name, th.is_national AS home_is_national
   FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE f.id = %(f)s AND EXISTS (SELECT 1 FROM last)
 """
-"""The last reading of each catalogue: the result and the goals first (``ideas-v1`` after ``counts-v1`` in the alphabet), and then the counts."""
+"""The last reading of each of the two catalogues, whatever the version of its rule (IA-712: a match can have been read with two): the result and the goals first (``ideas`` after
+``counts`` in the alphabet), and then the counts."""
 
 
 def _marks(r: Mapping[str, Any]) -> side_names.Marks:
@@ -78,9 +80,28 @@ def _odds(x: Any) -> float | Missing:
     return NOTHING if x is None else round(float(x), 3)
 
 
-def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks) -> c19.Idea:
+def _idea(name: str, r: Mapping[str, Any], of: side_names.Marks, *, gave: bool = True, kept: Mapping[str, Any] | None = None) -> c19.Idea:
+    """An idea by its name; ``gave``: False for one that gave no pick, which is told as what was looked for (IA-651). ``kept``: how a pick named it when it was given, which is
+    how its own text does (IA-658): «el partido favorece a Bournemouth», and not «Bournemouth es superior» over it."""
     i = BY_NAME[name]
-    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(*words.idea(i, str(r["home_name"]), str(r["away_name"])), of))
+    es, en = (words.idea if gave else words.sought)(i, str(r["home_name"]), str(r["away_name"])) if kept is None else (str(kept["es"]), str(kept["en"]))
+    return c19.Idea(key=i.key, family=i.family, side=i.side, apart=i.apart, label=_words(es, en, of))
+
+
+FAVOURED: Final = "La lectura del partido favorece a "
+"""How the text of a pick opens when it does not call its side the better one (``answers._LEAD``; a test holds the two equal)."""
+
+
+def headed(kept: Mapping[str, Any], r: Mapping[str, Any]) -> Mapping[str, Any]:
+    """IA-660: the name a pick is headed with, as its own text names its idea. The picks given on 30 Dec 2026 before 19:44 UTC kept the idea's general name beside a text
+    that opened otherwise - «Al-Hilal Saudi FC es superior» over «La lectura del partido favorece a Al-Hilal Saudi FC» -: five of the first twelve. From IA-649 on the two
+    are written alike, and IA-658 heads a pick with what it kept; what those five kept does not change, so they are headed as their text opens."""
+    label, i = kept["idea"], BY_NAME[str(r["idea"])]
+    lead = next((s for s in kept["text"] if s["role"] == "idea"), None)
+    if lead is None or i.apart or i.key != "superior" or not str(lead["es"]).startswith(FAVOURED):
+        return cast(Mapping[str, Any], label)
+    es, en = words.favoured(str(r["home_name"] if i.side == "home" else r["away_name"]))
+    return {**label, "es": es, "en": en}
 
 
 def _list[T](kind: type[T], items: list[T]) -> ItemList[T]:
@@ -130,7 +151,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
     chosen, started = kept["pick"], r["kickoff_at"] <= moment
     clv = (r["closing"] or {}).get("clv")
     selection = c19.SelectionPrivate(
-        market_key=r["market_key"], selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
+        market_key=market_key(r), selection=r["selection"], line=float(r["line"]), label=_words(chosen["es"], chosen["en"], of),
         figure=Probability.of(float(r["p_page"]), calibration="calibrada", as_of=r["p_page_at"], origin=str(chosen["origin"]), evaluation=NOTHING,
                               evaluation_version=NOTHING, interval=NOTHING),
         houses=NOTHING if chosen["houses_pct"] is None else c19.Houses(pct=chosen["houses_pct"], books=max(1, int(chosen["houses_in"]))), odds=float(r["odds"]),
@@ -142,7 +163,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
         id=int(r["id"]), match=c19.Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=c19.Competition(
                                              id=int(r["competition_id"]), name=r["competition_name"], country=r["competition_country"], flag_url=r["competition_flag"]),
                                          home=Ref(id=int(r["home_id"]), name=r["home_name"]), away=Ref(id=int(r["away_id"]), name=r["away_name"])),
-        idea=_idea(str(r["idea"]), r, of), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
+        idea=_idea(str(r["idea"]), r, of, kept=headed(kept, r)), stands=stands(life), band="prioridad" if r["band"] == "prioridad" else "alta", evidence=kept["evidence"], selection=selection,
         now=current, text=[c19.Sentence(role=s["role"], es=told(s["es"], of, spanish=True), en=told(s["en"], of, spanish=False), refs=s["refs"])
                            for s in text(kept, life[-1], started=started and r["scope"] == "pick")],  # nobody looks again at one that is only studied
         answers=[c19.Answer(n=a["n"], key=a["key"], lines=[_words(es, en, of) for es, en in zip(a["es"], a["en"], strict=True)]) for a in kept["answers"]],
@@ -166,7 +187,7 @@ def reading_of(r: Mapping[str, Any]) -> c19.MatchReading:
     of, out = _marks(r), []
     for i in r["ideas"]:
         gave = i["outcome"] == "pick"
-        out.append(c19.IdeaRead(idea=_idea(str(i["idea"]), r, of), outcome="pick" if gave else "sin_pick", why_not=None if gave else i["why_not"],
+        out.append(c19.IdeaRead(idea=_idea(str(i["idea"]), r, of, gave=gave), outcome="pick" if gave else "sin_pick", why_not=None if gave else i["why_not"],
                                 why_text=None if gave else _words(*words.why_not(i), of), reasons=len(i["for"]), contrary=len(i["against"])))
     return c19.MatchReading(read_at=r["known_at"], ideas=out)
 

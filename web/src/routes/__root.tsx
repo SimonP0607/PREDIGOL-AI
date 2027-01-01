@@ -52,7 +52,7 @@ import {
   type Reader,
 } from "@/components/layout/gate";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
-import { eventCategory, withoutNoticeMark } from "@/lib/push";
+import { dropNoticeMark, eventCategory } from "@/lib/push";
 import { GuideProvider } from "@/product/guides/GuideProvider";
 import { ReportProblemProvider } from "@/product/support/ReportProblem";
 
@@ -167,7 +167,8 @@ function RootComponent() {
       ),
     [],
   );
-  if (!mounted) return <Splash />;
+  const signIn = useAtSignIn();
+  if (!mounted) return <Splash signIn={signIn} />;
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -241,8 +242,14 @@ function UpdateToast() {
   );
 }
 
+/** The page asked for is the sign-in: while the app comes, its own frame (UX-619). */
+function useAtSignIn(): boolean {
+  return useRouterState({ select: (s) => /^\/login\/?$/.test(s.location.pathname) });
+}
+
 function Localized({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const signIn = useAtSignIn();
   setTimeZone(auth.timeZone);
   const router = useRouter();
   const locale = useLoadedLocale(auth.locale);
@@ -253,7 +260,7 @@ function Localized({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
     void router.invalidate();
   }, [locale, router]);
-  if (!locale) return <Splash />;
+  if (!locale) return <Splash signIn={signIn} />;
   return <I18nProvider locale={locale}>{children}</I18nProvider>;
 }
 
@@ -341,10 +348,13 @@ function Gate() {
   // the language drawn, which is the reader's once its words are in (UX-360)
   const { locale } = useI18n();
   const navigate = useNavigate();
+  const { history } = useRouter();
   const location = useRouterState({ select: (s) => s.location });
   // Where the reader is going: what sends them elsewhere. What frames a page is the page on screen (`shown`), which is still the one
   // before it while the page asked for is on its way (UX-396).
   const path = location.pathname;
+  // whole, with the place it names (a match's tab): it is where they come back to after signing in or after the welcome (UX-604)
+  const asked = `${path}${location.searchStr ?? ""}${location.hash ? `#${location.hash}` : ""}`;
   const shown = usePageOnScreen();
   const onLogin = path === "/login";
   // The legal texts are public (plan UX, A4): anyone reads the terms before having an account.
@@ -398,19 +408,14 @@ function Gate() {
       track("notification_opened", { category });
       noteNoticeLanding();
     }
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${window.location.pathname}${withoutNoticeMark(window.location.search)}${window.location.hash}`,
-    );
-  }, [measured, location.searchStr]);
+    dropNoticeMark(history);
+  }, [measured, location.searchStr, history]);
 
   useEffect(() => {
     if (auth.status === "anonymous" && !onLogin && !onLegal && !onAccount && !onInvite) {
-      const next = `${location.pathname}${location.searchStr ?? ""}`;
       void navigate({
         to: "/login",
-        search: { next, expired: auth.sessionExpired ? "1" : undefined } as never,
+        search: { next: asked, expired: auth.sessionExpired ? "1" : undefined } as never,
         replace: true,
       });
     } else if (auth.status === "signed-in" && onLogin) {
@@ -429,7 +434,7 @@ function Gate() {
     onLegal,
     onAccount,
     onInvite,
-    location.pathname,
+    asked,
     location.searchStr,
     navigate,
   ]);
@@ -437,16 +442,20 @@ function Gate() {
   // The welcome is owed: to /welcome, keeping where the reader was going (a link they opened) for after it.
   useEffect(() => {
     if (!owed) return;
-    const asked = `${location.pathname}${location.searchStr ?? ""}`;
     void navigate({
       to: "/welcome",
       search: (path === "/home" || path === "/" ? {} : { next: asked }) as never,
       replace: true,
     });
-  }, [owed, location.pathname, location.searchStr, path, navigate]);
+  }, [owed, asked, path, navigate]);
 
   const frame = frameOf(reader, shown);
-  if (frame === "splash") return <Opening />;
+  // The bars drawn while the app came have done their part (UX-616): what waits from here on is inside the real ones, or is another page's
+  const opened = frame !== "splash";
+  useEffect(() => {
+    if (opened) document.documentElement.removeAttribute("data-frame");
+  }, [opened]);
+  if (frame === "splash") return <Opening signIn={onLogin} />;
   if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
   if (frame === "bare") return <Outlet />;
   if (frame === "step") return <SecurityStep />;

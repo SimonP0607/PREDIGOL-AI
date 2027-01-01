@@ -5,7 +5,7 @@
  * behind one button (UX-518): the list opens on who can sign in. The coupons are in «Pagos», and a reader's privacy
  * request is answered in «Soporte», with the other messages.
  */
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useDeferredValue, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,6 +19,7 @@ import {
   Mail,
   Plus,
   RefreshCw,
+  Search,
   Send,
   ShieldCheck,
   ShieldOff,
@@ -38,11 +39,12 @@ import type {
   RoleKey,
 } from "@/lib/api/v1/types_auth";
 import { t, translateOr } from "@/lib/i18n";
+import { fmtInt } from "@/lib/i18n/format";
 import { t as tu } from "./userText";
 import { detectTimeZone, formatDateTime, formatRelative, listTimeZones } from "@/lib/time";
 import { cityOf } from "@/lib/timeZones";
 import { deviceLabel } from "@/product/profile/device";
-import { Card, ErrorState, SkeletonCards, errorMessage } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, SkeletonCards, errorMessage } from "@/product/shared/States";
 import { cn } from "@/lib/utils";
 import { AnonymiseAccount } from "./AnonymiseAccount";
 import { MembershipCell } from "./MembershipCell";
@@ -820,6 +822,23 @@ function isOff(u: AdminUser): boolean {
   return u.status === "disabled" || u.status === "deleted";
 }
 
+/** The accounts drawn at once, and the ones from which there is something to look for. */
+const PAGE = 50;
+const SEARCH_FROM = 10;
+
+/** Who runs PrediGol first and then the newest: once people open their own accounts, the one looked for just arrived (UX-633). */
+export function inOrder(users: readonly AdminUser[]): AdminUser[] {
+  const runs = (u: AdminUser) => (u.role === "SUPER_ADMIN" ? 1 : 0);
+  return [...users].sort((a, b) => runs(b) - runs(a) || (runs(a) ? a.id - b.id : b.id - a.id));
+}
+
+/** The accounts whose address or alias holds what was typed, whatever its case and its accents. */
+export function matching(users: readonly AdminUser[], typed: string): AdminUser[] {
+  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const needle = plain(typed.trim());
+  return users.filter((u) => plain(`${u.email} ${u.display_name}`).includes(needle));
+}
+
 export function UsersPage() {
   const auth = useAuth();
   const q = useQuery({ ...live.users });
@@ -869,9 +888,13 @@ export function UsersPage() {
   // one that was just disabled, with its actions still open, does not vanish from under the finger; a deleted one has none
   const off = everyone.filter((u) => isOff(u) && !(u.status === "disabled" && opened.has(u.id)));
   const visible = showOff ? everyone : everyone.filter((u) => !off.includes(u));
-  const users = dueOnly
+  const [search, setSearch] = useState("");
+  const [room, setRoom] = useState(PAGE);
+  const asked = dueOnly
     ? visible.filter((u) => DUE_STATES.includes(u.membership?.state ?? "none"))
     : visible;
+  const users = inOrder(matching(asked, useDeferredValue(search)));
+  const drawn = users.slice(0, room);
   // the views with somebody in them, and the one that is open: a view of nobody is a button for nothing
   const views = CUSTOMER_VIEWS.filter(
     (v) => v === "all" || v === view || (viewCount.get(v) ?? 0) > 0,
@@ -985,6 +1008,26 @@ export function UsersPage() {
       {view !== "accounts" ? <CustomersList key={view} view={view} /> : null}
       {view === "accounts" ? (
         <>
+          {everyone.length > SEARCH_FROM ? (
+            <label className="relative block max-w-md">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="search"
+                value={search}
+                data-testid="user-search"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setRoom(PAGE);
+                }}
+                placeholder={t("admin.customers.search")}
+                aria-label={t("admin.customers.search")}
+                className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-base focus:border-primary focus:outline-none sm:text-sm"
+              />
+            </label>
+          ) : null}
           <Card className="overflow-hidden">
             {q.isPending ? (
               <SkeletonCards className="p-4" />
@@ -1021,9 +1064,12 @@ export function UsersPage() {
                     </button>
                   ) : null}
                 </div>
+                {users.length === 0 ? <EmptyState title={t("admin.audit.empty")} /> : null}
                 {/* The table from xl only: on a tablet (768-1279 px) its actions column sat off-screen and every row
                   was a tower of buttons; there each account is a card with its actions in reach. */}
-                <div className="relative hidden overflow-x-auto xl:block">
+                <div
+                  className={cn("relative hidden overflow-x-auto", users.length > 0 && "xl:block")}
+                >
                   <table className="w-full text-sm" data-testid="users-table">
                     <thead className="text-left text-caption uppercase tracking-wider text-subtle-foreground">
                       <tr className="border-b border-border">
@@ -1042,7 +1088,7 @@ export function UsersPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {users.map((u) => {
+                      {drawn.map((u) => {
                         const isOpen = opened.has(u.id);
                         return (
                           <Fragment key={u.id}>
@@ -1134,7 +1180,7 @@ export function UsersPage() {
                   className="divide-y divide-border md:grid md:grid-cols-2 md:gap-px md:divide-y-0 md:bg-border xl:hidden"
                   data-testid="users-cards"
                 >
-                  {users.map((u) => {
+                  {drawn.map((u) => {
                     const isOpen = opened.has(u.id);
                     return (
                       <li
@@ -1206,6 +1252,24 @@ export function UsersPage() {
                     );
                   })}
                 </ul>
+                {drawn.length < users.length ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                    <p className="text-caption text-muted-foreground">
+                      {t("admin.audit.shown", {
+                        shown: fmtInt(drawn.length),
+                        total: fmtInt(users.length),
+                      })}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid="users-more"
+                      onClick={() => setRoom((n) => n + PAGE)}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    >
+                      {t("admin.audit.loadMore")}
+                    </button>
+                  </div>
+                ) : null}
               </>
             )}
           </Card>

@@ -47,7 +47,7 @@ def _entry(m: tc.Match, kickoff: datetime, *, ahead: bool) -> CalendarMatch:
     return CalendarMatch(
         provider_fixture_id=m.provider_fixture_id, kickoff_at=m.kickoff_at, days=round(delta.total_seconds() / 86400, 1),
         competition=m.competition, competition_type=m.competition_type, country=m.country, round=m.round,
-        round_name=match_round(m.league_id, m.season, m.round, m.competition_type), home=m.home,
+        round_name=match_round(m.league_id, m.season, m.round, m.competition_type, m.kickoff_at.date()), home=m.home,
         opponent=m.opponent, result=m.result() if not ahead else None, followed=m.followed)
 
 

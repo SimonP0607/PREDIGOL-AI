@@ -10,8 +10,7 @@ league_id: 1171
 competition: Coppa Italia Women
 country: Italy
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: Federazione Italiana Giuoco Calcio (FIGC)

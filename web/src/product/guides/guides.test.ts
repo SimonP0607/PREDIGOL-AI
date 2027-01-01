@@ -368,6 +368,7 @@ describe("the guides of the screens", () => {
     const src = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
     const code = [
       "home/HomeHero.tsx",
+      "home/DayMatchHero.tsx",
       "home/TodayBlocks.tsx",
       "home/UpcomingBlock.tsx",
       "home/ResultsBlock.tsx",
@@ -380,6 +381,7 @@ describe("the guides of the screens", () => {
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
       "picks/MorePicks.tsx",
+      "forecasts/DayForecasts.tsx",
       "parlays/OursBlock.tsx",
       "parlays/OwnBlock.tsx",
       "parlays/BuilderSheet.tsx",
@@ -618,10 +620,12 @@ describe("the texts", () => {
     }
   });
 
-  test("the welcome says how many steps there are, as many as the guide has", () => {
-    const n = String(GUIDES.general.steps.length);
-    expect(esGuides.general.welcome.start).toContain(n);
-    expect(enGuides.general.welcome.start).toContain(n);
+  test("the welcome says how many steps there are: the ones of this screen, counted by the card and never written in the text", () => {
+    expect(esGuides.general.welcome.start).toContain("{n}");
+    expect(enGuides.general.welcome.start).toContain("{n}");
+    const phone = (anchors: readonly string[]) => (anchors.includes("nav-my-picks") ? null : {});
+    expect(numbered(GUIDES.general, phone)).toHaveLength(4);
+    expect(numbered(GUIDES.general, () => ({}))).toHaveLength(5);
   });
 
   test("a built guide is named for Ayuda, in both languages", () => {

@@ -17,7 +17,7 @@ from typing import Any, Final
 
 import psycopg
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.center import StandingsTable, TableRow
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 from fbi.api.contracts.team_needs import MatchNeeds, NeedsMatch, NeedsReach, NeedsWish, TeamNeeds
@@ -206,7 +206,7 @@ def _build(conn: Conn, fixture_id: int, teams: Sequence[int]) -> dict[int, TeamN
     return out
 
 
-@shared(KEPT_SECONDS)
+@shared(KEPT_SECONDS, stale=STALE_DAY)
 def of_team(conn: Conn, team_id: int) -> Envelope[TeamNeeds | None]:
     """The club's next match with a table, in the next eight days (or being played)."""
     at = clock_now()
@@ -217,7 +217,7 @@ def of_team(conn: Conn, team_id: int) -> Envelope[TeamNeeds | None]:
     return ok(None, data_as_of=at)
 
 
-@shared(KEPT_SECONDS)
+@shared(KEPT_SECONDS, stale=STALE_DAY)
 def of_match(conn: Conn, fixture_id: int) -> Envelope[MatchNeeds]:
     """What each side of a match needs."""
     fx = fetch_one(conn, repo.FIXTURE, {"f": fixture_id}) or {}

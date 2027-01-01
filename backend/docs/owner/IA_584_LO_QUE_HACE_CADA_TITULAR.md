@@ -40,6 +40,20 @@ Las once pasan. «2 faltas o más» no se dice en la segunda división de Bélgi
 
 En «Da una asistencia», el tramo de 20 a 25 % tiene unos 1.400 casos y se mueve entre 1,7 y 2,3 puntos según cuánto pese el puesto; el azar solo ya da 1,1. Es la línea que más hay que mirar en el marcador.
 
+## Un titular con dos números (IA-680, 31-dic-2026)
+
+El proveedor lleva a algunos jugadores con un número en la alineación oficial y con otro en sus cifras. Buscado por el número de la alineación, un titular con meses de partidos era un desconocido: de los 187 que hubo en los 75 días hasta el 30 de diciembre, 165 no tenían ni un solo partido con ese número. Ahora se le suma lo que hizo con los dos, con la misma regla que dice quién es quién en lo demás de la página (`two-numbers-v1`): el mismo nombre dentro de su equipo, solo si es de uno solo, y nunca si los dos números estuvieron alguna vez en la misma alineación.
+
+Medido en esos 187, con lo que se sabía antes de cada partido:
+
+| | Casos | Pasó | Se esperaba antes | Se espera ahora | Mejora (milésimas) |
+|---|---:|---:|---:|---:|---|
+| Tiros al arco | 178 | 49 | 58,8 | 54,5 | 72,3 ± 17,0 |
+| Faltas | 181 | 172 | 182,0 | 175,9 | 61,3 ± 16,6 |
+| Goles | 118 | 13 | 17,6 | 16,1 | 16,9 ± 10,7 |
+| Tarjetas | 151 | 26 | 28,7 | 27,5 | 4,6 ± 4,2 |
+| Asistencias | 93 | 15 | 12,2 | 11,8 | 1,5 ± 8,8 |
+
 ## Lo que no se dice
 
 **Los tiros en total de un jugador: no evaluable.** La fuente los cuenta sin los bloqueados: los de todos los jugadores suman tres de cada cuatro tiros de su equipo. Las casas cobran ese mercado con los bloqueados dentro. Y la forma de contarlos cambió dos veces entre septiembre y diciembre.

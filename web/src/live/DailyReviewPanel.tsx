@@ -22,8 +22,9 @@ import type {
   DailyReviewPicks,
 } from "@/lib/api/v1/types_ai_layer";
 import { DayInput, Note, Stat, StatGrid, SubTitle } from "./AiBits";
-import { usd } from "./aiModel";
+import { familyName, selectionText, usd } from "./aiModel";
 import { waitText } from "./format";
+import { modelLabel } from "@/product/match/forecast";
 
 function units(x: number | null | undefined): string {
   if (x === null || x === undefined) return "—";
@@ -58,9 +59,8 @@ function PicksBlock({ p }: { p: DailyReviewPicks }) {
               <span className="font-medium">{i.match}</span>
               <span className="text-muted-foreground">
                 {" "}
-                · {i.market} {i.selection}
-                {i.line ? ` ${i.line}` : ""} · {formatOdds(i.odds)}
-                {i.model ? ` · ${i.model}` : ""}
+                · {selectionText(i.market, i.selection, i.line, i.match)} · {formatOdds(i.odds)}
+                {i.model ? ` · ${modelLabel(i.model)}` : ""}
               </span>
             </span>
             <span className="flex items-center gap-1.5">
@@ -177,7 +177,7 @@ function Body({ r }: { r: DailyReview }) {
           <ul className="grid gap-1.5 text-xs sm:grid-cols-2 xl:grid-cols-3">
             {c.shadow.by_market.map((m) => (
               <li key={m.market} className="rounded-md border border-border px-2.5 py-1.5">
-                <span className="font-medium">{m.market}</span>{" "}
+                <span className="font-medium">{familyName(m.market)}</span>{" "}
                 <span className="text-muted-foreground">
                   {t("ai.dailyReview.marketLine", {
                     n: m.settled,

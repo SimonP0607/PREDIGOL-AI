@@ -142,6 +142,12 @@ const FIRST =
 
 const STAYS: readonly RegExp[] = [...CRISIS, ...HARM, FIRST, ...BEGUN];
 
+/** Whether it says that somebody may hurt themselves: the help answers with where to call, and with nothing else. */
+export function inCrisis(typed: string): boolean {
+  const text = letters(typed);
+  return CRISIS.some((r) => r.test(text));
+}
+
 /** Whether what was typed goes nowhere: it says one of these things, or begins to say that somebody may hurt themselves. */
 export function staysHere(typed: string): boolean {
   const text = letters(typed);

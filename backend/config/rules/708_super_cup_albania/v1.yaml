@@ -9,8 +9,7 @@ league_id: 708
 competition: Super Cup
 country: Albania
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: Federata Shqiptare e Futbollit (FSHF)
@@ -41,7 +40,7 @@ tournaments:
           home: fixed
           level: [penalties]
           seeding: "No draw: the league champion v the cup winner, at the ground of the league champion (arts. 33.1, 33.2)"
-        note: "Art. 33.4: a draw goes to penalties; no extra time is named. 27 December 2026. Label expected, not seen yet."
+        note: "Art. 33.4: a draw goes to penalties; no extra time is named. 27 December 2026."
 gaps:
   - topic: format
     reason: "Art. 33.4 sends a drawn match to penalties without saying 'after 90 minutes'; no article read names extra time for the Superkupa, while arts. 26-27 and 31 do for the play-offs and the cup: coded as penalties at once. Art. 50.4 gives the extra substitution of extra time to the cup and the play-offs and does not name this match. The label 'Final' is expected, not seen."

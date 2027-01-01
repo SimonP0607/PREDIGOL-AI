@@ -15,10 +15,11 @@ import type { MarketQuote, OddsSeries, PerformanceSlice } from "@/lib/api/v1/typ
 import { int } from "@/lib/format";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { dec, decPct, relative, utcDate, utcDateTime } from "./format";
-import { bookLabel, seasonLabel } from "./labels";
+import { beforeText, bookLabel, devigLabel, seasonLabel } from "./labels";
 import { FixtureLink, StatusGroupBadge } from "./shared";
 import { localFixed } from "@/lib/i18n/format";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { modelLabel } from "@/product/match/forecast";
 
 /* ------------------------------------------------------------------------ */
 /* Odds explorer                                                            */
@@ -272,12 +273,12 @@ function FixtureOddsPanel({ id }: { id: number }) {
                         <Numeric>{dec(r.odds_decimal)}</Numeric>
                       </TD>
                       <TD>
-                        <span className="numeric text-xs">T-{r.minutes_to_ko} min</span>
+                        <span className="numeric text-xs">{beforeText(r.minutes_to_ko)}</span>
                       </TD>
                       <TD>
                         {r.is_validated_close ? (
                           <StatusBadge tone="positive">
-                            {r.close_validation_method ?? t("analytics.odds.nearClose.yes")}
+                            {t("analytics.odds.nearClose.yes")}
                           </StatusBadge>
                         ) : (
                           <StatusBadge tone="neutral">
@@ -307,7 +308,7 @@ function FixtureOddsPanel({ id }: { id: number }) {
                   <TH>{t("analytics.common.selection")}</TH>
                   <TH>{t("analytics.odds.consensus.method")}</TH>
                   <TH align="right">{t("analytics.odds.consensus.fairProbability")}</TH>
-                  <TH align="right">Overround</TH>
+                  <TH align="right">{t("admin.metric.overround")}</TH>
                   <TH align="right">{t("analytics.odds.consensus.books")}</TH>
                 </THead>
                 <tbody>
@@ -315,7 +316,7 @@ function FixtureOddsPanel({ id }: { id: number }) {
                     <TRow key={`${r.market_key}-${r.selection}-${r.line}-${r.devig_method}`}>
                       <TD className="text-xs">{marketName(r.market_key)}</TD>
                       <TD className="text-sm">{selectionLabel(r, true)}</TD>
-                      <TD className="text-xs">{r.devig_method}</TD>
+                      <TD className="text-xs">{devigLabel(r.devig_method)}</TD>
                       <TD align="right">
                         <Numeric>{decPct(r.p_fair)}</Numeric>
                       </TD>
@@ -642,6 +643,11 @@ function sliceHeader(dim: PerformanceSlice["dimension"]): string {
   }
 }
 
+/** A row of a slice: the model and the market by their name; a rule, a month and a band of prices as they come. */
+function sliceName(dim: PerformanceSlice["dimension"], key: string): string {
+  return dim === "market" ? marketName(key) : dim === "model" ? modelLabel(key) : key;
+}
+
 function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
   const dims = ["model", "market", "rule", "odds_band", "month"] as const;
   return (
@@ -662,7 +668,7 @@ function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
                   <TH align="right">{t("analytics.performance.slices.matches")}</TH>
                   <TH align="right">{t("analytics.performance.slices.hit")}</TH>
                   <TH align="right">{t("analytics.performance.slices.pnl")}</TH>
-                  <TH align="right">ROI</TH>
+                  <TH align="right">{t("admin.metric.roi")}</TH>
                   <TH align="right">{t("analytics.performance.slices.modelExpected")}</TH>
                 </THead>
                 <tbody>
@@ -678,14 +684,14 @@ function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
                               : "text-sm"
                           }
                         >
-                          {r.key}
+                          {sliceName(dim, r.key)}
                         </TD>
                         <TD align="right">
-                          <Numeric className="text-xs">{r.settled}</Numeric>
+                          <Numeric className="text-xs">{int(r.settled)}</Numeric>
                         </TD>
                         <TD align="right">
                           <Numeric muted className="text-xs">
-                            {r.fixtures != null ? r.fixtures : "—"}
+                            {r.fixtures != null ? int(r.fixtures) : "—"}
                           </Numeric>
                         </TD>
                         <TD align="right">

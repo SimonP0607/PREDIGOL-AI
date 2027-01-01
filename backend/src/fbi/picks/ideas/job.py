@@ -115,7 +115,7 @@ class Report:
 def due(conn: psycopg.Connection[Any], at: datetime) -> list[int]:
     """The matches to look at on this pass: the ones with a pick, and then the nearest first."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "all": list(cat.VERSIONS)})
+        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "all": list(cat.GIVEN)})
         rows = cur.fetchall()
     given = [int(r["id"]) for r in rows if r["given"]]
     others: list[int] = []

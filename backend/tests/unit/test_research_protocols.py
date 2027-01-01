@@ -253,13 +253,34 @@ PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b
                 "SA-IA636-COUNTS": "8a3cec946193ef6b56e7530a92e72ea408e66e9984c0c48e32bfeea896d747b1"}
 """The picks born from the reading of their match (``fbi.picks.ideas``) and, apart, the ones of the corners, the cards and the shots: what they say is held in
 tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py."""
+PINNED_IA712 = {"SA-IA712-IDEAS2": "65d15bba85f268ac06e1ee05a440406c1875823c9d0624147187684406c91d4e"}
+"""The same picks with the page's figure up to date (``ideas-v2``): the one before was closed without being looked at, and stays as it was written."""
+
+
+PINNED_IA671 = {"SA-IA671-CLUB": "d4880e5a8bb921a77fe751c700625d2eb8e0690b5e826b26cab225f8e278ae36"}
+PINNED_IA675 = {"SA-IA675-HECHOS": "51c95ffb6b6db5afa26ce2492c79ca3245072a014af7afe2d7440f6e0f58e016"}
+"""Which facts of the reading say something the page's figure does not (``aftermath.facts``): what it says is held in tests/unit/test_reading_facts_ia675.py."""
+PINNED_IA682 = {"SA-IA682-AMBOS": "101f741b5483aad2a9bfdaea36ee74fc964049583b288321cb27f2d32b0376a0"}
+"""Whether both teams to score is still said with too much confidence (``aftermath.both``): what it says is held in tests/unit/test_both_score_in_january_ia682.py."""
+
+
+def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_ia671() -> None:
+    """The owner's fourth decision (31-dic-2026): only a class of line that holds in the matches after it is called a tendency; and that moves no probability."""
+    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675) | set(PINNED_IA682)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA675, **PINNED_IA682}.items())
+    assert not set(proto.LEARNING) & (set(proto.PROTOCOLS) | set(proto.PM_LAB) | set(proto.SA_GATES))
+    p = proto.require("SA-IA671-CLUB")
+    assert proto.fingerprint(p) == PINNED_IA671[p.key] == proto.stamp(p.key)["fingerprint"]
+    assert (p.registered_on, p.seed) == ("2026-12-31", 20261231) and "se mira una vez" in p.split
+    assert "0,50" in p.pass_rule and "0,30" in p.pass_rule and "No mueve una probabilidad" in p.pass_rule
+    assert "conteo simple" in p.data and "número par de goles" in p.data and "el estudio no vale" in p.reject_rule
 
 
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635}.items())
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635) | set(PINNED_IA712)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635, **PINNED_IA712}.items())
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)

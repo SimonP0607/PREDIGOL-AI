@@ -24,7 +24,17 @@ import psycopg
 import pytest
 
 from fbi.ai.calendar import day_bounds, local_day
-from fbi.intel import calibration, cycle, decision, leakage, memory, outcomes, postmortem, report
+from fbi.intel import (
+    calibration,
+    calibration_watch,
+    cycle,
+    decision,
+    leakage,
+    memory,
+    outcomes,
+    postmortem,
+    report,
+)
 
 from .conftest import Seed
 from .helpers import scalar
@@ -117,10 +127,12 @@ class IntelWorld:
                          "(%s,%s,%s,%s,%s,'shin',%s,%s,0.05,%s,%s)",
                          (fid, market, selection, line, as_of, p_fair, books, best, self.seed.bookmaker_id))
 
-    def history(self, days: int = 12, per_day: int = 60, seed: int = 11) -> int:
+    def history(self, days: int = 12, per_day: int = 60, seed: int = 11, *, broken_for: int = 0, broken_by: float = 0.0) -> int:
+        """``broken_for``: in the last days, what happens is no longer what the market says, by ``broken_by``."""
         rng = random.Random(seed)
         n = 0
         for d in range(days, 0, -1):
+            off = broken_by if d <= broken_for else 0.0
             kickoff_base = AT - timedelta(days=d)
             for k in range(per_day // 10):
                 fid = self.fixture(kickoff_base + timedelta(minutes=10 * k))
@@ -132,7 +144,7 @@ class IntelWorld:
                         ko = kickoff_base + timedelta(minutes=10 * k)
                         pid = self.pick(fid, "OU", selection, line, p_model=p_model, p_market=p_mkt, odds=odds,
                                         created=ko - timedelta(hours=3))
-                        self.settle(pid, rng.random() < p_mkt, ko + timedelta(hours=2))
+                        self.settle(pid, rng.random() < p_mkt + off, ko + timedelta(hours=2))
                         self.line_value(pid, odds, p_mkt, ko)
                         n += 1
                         _ = j
@@ -196,6 +208,50 @@ def test_calibration_learns_the_market_and_does_not_validate_an_edge(
     # a second run the same day refits nothing (the champion is fresh) and promotes nothing
     again = calibration.run_calibration(db, at=AT + timedelta(minutes=5), commit=False)
     assert again.fitted == 0 and not again.promoted
+
+
+def nightly(db: psycopg.Connection[Any], first: int) -> list[tuple[int, calibration.CalibrationReport]]:
+    """The calibration step of every night from ``first`` days before ``AT``, as production runs it."""
+    return [(d, calibration.run_calibration(db, at=AT - timedelta(days=d), commit=False)) for d in range(first, -1, -1)]
+
+
+def test_a_champion_that_keeps_its_word_is_not_retired_by_a_bad_day(db: psycopg.Connection[Any], world: IntelWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-669: ten bands of sixty selections are never exactly right, and the average of the days' errors is far above 0.05 with a forecast that is: that is what retired 74."""
+    small_gates(monkeypatch)
+    monkeypatch.setattr(calibration_watch, "MIN_N", 200)
+    world.history(days=30)
+    nights = nightly(db, 18)
+    assert nights[0][1].promoted and [d for d, r in nights if r.retired] == []
+    with db.cursor() as cur:
+        daily = scalar(cur.execute("SELECT sum(e.n * e.ece_cal) / sum(e.n) FROM intel.calibrator_evaluations e JOIN intel.promotions p ON p.entity_id = e.calibrator_id "
+                                   "AND p.entity = 'calibrator' AND p.to_role = 'CHAMPION'"))
+    assert float(daily) > 0.08, "the rule of before would have retired it"
+    seen = nights[-1][1].summary["OU/dixon_coles"]["watch"]
+    assert seen["n"] >= 900 and seen["ece"] < seen["noise"] and not seen["off"] and not seen["worse"], "all the matches of the window together"
+
+
+def test_the_champions_that_stop_keeping_their_word_are_retired_once_and_the_next_starts_clean(
+        db: psycopg.Connection[Any], world: IntelWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    small_gates(monkeypatch)
+    monkeypatch.setattr(calibration_watch, "MIN_N", 200)
+    monkeypatch.setattr(calibration, "MIN_OOS_N", 100_000)  # nobody takes its place: what is asked here is who leaves
+    champion = {"n": 0}
+    real_gate = calibration.gate
+
+    def first_only(wf: calibration.WalkForward) -> calibration.GateVerdict:
+        monkeypatch.setattr(calibration, "MIN_OOS_N", 300 if champion["n"] < 3 else 100_000)
+        champion["n"] += 1
+        return real_gate(wf)
+
+    monkeypatch.setattr(calibration, "gate", first_only)
+    world.history(days=30, broken_for=12, broken_by=0.2)
+    nights = nightly(db, 13)
+    gone = [d for d, r in nights if r.retired]
+    assert len(gone) == 1 and 4 <= gone[0] <= 9, "within a week of the change, and once"
+    with db.cursor() as cur:
+        row = cur.execute("SELECT gate_version, criteria, reason FROM intel.promotions WHERE entity = 'calibrator' AND to_role = 'RETIRED'").fetchone()
+    assert row is not None and row[0] == calibration_watch.VERSION and "do not keep their word" in row[2]
+    assert row[1]["watch"]["off"] is True and row[1]["watch"]["days"] == 28 and row[1]["watch"]["happened"] > row[1]["watch"]["said"]
 
 
 def test_the_decision_layer_end_to_end(db: psycopg.Connection[Any], world: IntelWorld,

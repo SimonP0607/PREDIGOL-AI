@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fbi.ai.absences import one_name
 from fbi.core import match_state
 from fbi.people.spells import POSSIBLE_DATE_SQL
 
@@ -127,13 +128,13 @@ SELECT ps.provider_player_id, p.id AS player_id, ps.team_side AS side, ps.player
  ORDER BY ps.team_side DESC, ps.minutes DESC NULLS LAST, NULLIF(ps.rating, 0) DESC NULLS LAST
 """
 
-ABSENCES = """
+ABSENCES = f"""
 WITH latest AS (
     SELECT k.payload_hash FROM core.context_checks k JOIN core.fixtures f ON f.competition_season_id = k.competition_season_id
      WHERE f.id = %(f)s AND k.dataset = 'injuries'
 )
 SELECT CASE a.provider_team_id WHEN %(home_pid)s THEN 'home' WHEN %(away_pid)s THEN 'away' END AS side,
-       a.player_name AS player, p.id AS player_id, a.absence_type AS type, a.reason, p.photo_url,
+       {one_name("a.player_name", "p.name")} AS player, p.id AS player_id, a.absence_type AS type, a.reason, p.photo_url,
        p.position, a.fetched_at, a.provider_player_id
   FROM core.player_absences a
   LEFT JOIN core.players p ON p.provider_player_id = a.provider_player_id
@@ -202,17 +203,30 @@ packet reads - not by a query of the page's own: until plan F6 the page counted 
 matches stored as finished, and the packet the 90-minute score of the last eight with a result, so a 2-2 that went to penalties was
 a draw in one and a win in the other."""
 
-LIVE_STATES = """
-SELECT observed_at, 'fixture_feed' AS source, status_short AS status, elapsed, extra, goals_home, goals_away
+QUIET_BOOK_MINUTES = 20
+"""How long the prices of a match stay still, past its 90th minute, before what the odds feed says of it is no longer believed."""
+
+ODDS_STATE_HOLDS = f"""(fx.kickoff_at > %(at)s - interval '{int(match_state.LIVE_STALE_AFTER.total_seconds() // 60)} minutes'
+       AND NOT COALESCE(starts_with(lower(o.status_long), 'second half') AND o.elapsed_minute >= 90
+                        AND (SELECT max(q.changed_at) FROM market.live_odds_current q WHERE q.fixture_id = o.fixture_id)
+                            < %(at)s - interval '{QUIET_BOOK_MINUTES} minutes', false))"""
+"""Whether the odds feed's word that a match (``o``, of the fixture ``fx``) is being played is still good. The feed can leave a match that
+ended in its list for hours, read again every few seconds as if it went on: Cartaginés - Saprissa, the final of Costa Rica, was on Inicio and
+on «En vivo» at the 99th minute four hours after its kick-off (31 Dec 2026, UX-613), and no other source followed it. It is not believed longer
+than any match lasts, nor when no price has moved for a while past the 90th minute of the second half: in the last minutes of a match they never
+stop. Extra time has its own name in the feed, and only the first rule."""
+
+LIVE_STATES = f"""
+SELECT observed_at, 'fixture_feed' AS source, status_short AS status, elapsed, extra, goals_home, goals_away, true AS holds
   FROM core.fixture_live_states WHERE fixture_id = %(f)s
 UNION ALL
-SELECT captured_at, 'odds_feed', COALESCE(status_long, '?'), elapsed_minute, NULL, score_home, score_away
-  FROM market.live_fixture_current WHERE fixture_id = %(f)s
+SELECT o.captured_at, 'odds_feed', COALESCE(o.status_long, '?'), o.elapsed_minute, NULL, o.score_home, o.score_away, {ODDS_STATE_HOLDS}
+  FROM market.live_fixture_current o JOIN core.fixtures fx ON fx.id = o.fixture_id WHERE o.fixture_id = %(f)s
 ORDER BY 1 DESC LIMIT 400
 """
 """The match as it was played comes from the fixture feed, kept permanently (core.fixture_live_states). The odds
 feed adds at most ONE row - its state now, while the match is in the live book: since revision 0068 the in-play
-book keeps no history."""
+book keeps no history. ``holds``: whether that row is still good (``ODDS_STATE_HOLDS``)."""
 
 LIVE_LATEST_QUOTES = """
 SELECT o.market_key, o.provider_bet_id, o.selection, o.line, o.odds_decimal AS odds, o.is_suspended AS suspended,
@@ -264,7 +278,7 @@ WITH feed AS (
       JOIN core.fixtures fx ON fx.id = o.fixture_id
       LEFT JOIN feed fd ON fd.fixture_id = o.fixture_id
      WHERE NOT COALESCE(o.is_finished, false) AND o.at > %(at)s - interval '5 minutes'
-       AND fx.kickoff_at <= %(at)s
+       AND fx.kickoff_at <= %(at)s AND {ODDS_STATE_HOLDS}
        AND COALESCE(fd.status, '') <> ALL (ARRAY[{CLOSED}])
        AND COALESCE(fx.status_short, '') <> ALL (ARRAY[{CLOSED}])
 )

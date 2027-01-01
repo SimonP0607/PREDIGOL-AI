@@ -104,6 +104,34 @@ not be off by a point and a half); the distance over the last sixty days, where 
 probability. Set on 26 Dec 2026 before the lines were read against them: the sampling error of 3,000 matches is 0.9 of a point."""
 
 
+TAIL_LIMITS: Final[Mapping[str, float]] = {"tenth": 0.1, "matches": 300, "points": 0.03, "share": 0.25, "chance": 0.01}
+"""IA-683, the ends of a line: the tenth of its matches where the page says the most and the tenth where it says the least, among the ones it is said of (1 % - 99 %). An end is OFF when
+what was said and what happened there are further apart than three points (or a quarter of the smaller of the figure and what is left to one, if that is less) and than chance gives once
+in a hundred. A line does not hold when an end is off over all its matches and further than that, on the same side, in the most recent half of them too: what was off a year ago and
+keeps its word now is no fault of the figure it says today. With fewer than three hundred matches at an end nothing is asked of it. The mean distance by tenths (``LIMITS``: ``bands``)
+weighs each tenth by its matches, and five points at one end do not show in it. Written on 31 Dec 2026 before the ends of any line but the 29 of the goals were read."""
+
+
+def tail_limit(said: float) -> float:
+    """How far an end may be."""
+    return min(TAIL_LIMITS["points"], TAIL_LIMITS["share"] * min(said, 1.0 - said))
+
+
+def tails_hold(m: Mapping[str, Any]) -> bool:
+    """Whether no end of an outcome is off in a way that lasts. ``tails``: of all its matches and of the recent half, (matches, said, happened, whether it is further than chance)."""
+    tails = m.get("tails")
+    if not tails:
+        return True
+    for end in ("high", "low"):
+        whole, recent = tails["all"].get(end), (tails.get("recent") or {}).get(end)
+        if whole is None or recent is None:
+            continue
+        gap, now = float(whole[1]) - float(whole[2]), float(recent[1]) - float(recent[2])
+        if whole[3] and abs(gap) > tail_limit(float(whole[1])) and gap * now > 0 and abs(now) > tail_limit(float(recent[1])):
+            return False
+    return True
+
+
 LEAGUE_LIMITS: Final[Mapping[str, float]] = {"matches": 60, "ratio": 0.05, "errors": 2.5}
 """A count is not said in a competition with this many matches of the window or more when what happened there is off what was said by more
 than a twentieth and by more than two and a half errors of chance: with some seventy competitions, one in a hundred is there by chance."""
@@ -127,9 +155,9 @@ def passes(m: Mapping[str, Any]) -> bool:
 
     A bet on the goals of a half is measured twice: as it is said before the match, on the matches that had a calibrated forecast, and how
     the goals of a match fall in its halves on its own (``split``: said with the final score known, on every match of the window). It has to be
-    near both times, and one of the two samples has to have the matches the limits ask for."""
+    near both times, and one of the two samples has to have the matches the limits ask for. And its ends have to hold (``tails_hold``)."""
     told = [m] if m.get("split") is None else [m, m["split"]]
-    return max(x["matches"] for x in told) >= LIMITS["matches"] and all(_near(x) for x in told)
+    return max(x["matches"] for x in told) >= LIMITS["matches"] and all(_near(x) for x in told) and tails_hold(m)
 
 
 def error_of(m: Mapping[str, Any]) -> tuple[float, int]:
@@ -272,6 +300,12 @@ def load() -> Gate:
     return parse(json.loads(FILE.read_text(encoding="utf-8")))
 
 
+@lru_cache(maxsize=1)
+def measured_at() -> str:
+    """When the measurement in force was made: beside ``VERSION``, what says WHICH one a figure was read with (IA-668, the seal of a match)."""
+    return str(json.loads(FILE.read_text(encoding="utf-8"))["measured_at"])
+
+
 # -- a line -----------------------------------------------------------------------------------------------------------------------------------
 
 def legs(line: Decimal) -> tuple[Decimal, ...]:
@@ -373,5 +407,5 @@ class Result:
         return combine([x for x in found if x is not None]) if None not in found else None
 
 
-__all__ = ["CLIP", "ENDS", "END_LIMIT", "END_PRICE", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape",
-           "beside", "combine", "decided", "ends_hold", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]
+__all__ = ["CLIP", "ENDS", "END_LIMIT", "END_PRICE", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "TAIL_LIMITS", "VERSION", "Gate", "Ladder", "Result", "Shape",
+           "beside", "combine", "decided", "ends_hold", "is_half", "ladder", "legs", "line_of", "load", "measured_at", "out_of_step", "parse", "passes", "sayable", "tail_limit", "tails_hold"]

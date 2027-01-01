@@ -1,5 +1,5 @@
 /** Cards, section headers and the honest empty / error / loading states of the product. */
-import { PAGE_TITLE, PAGE_TITLE_QUIET, SECTION_TITLE } from "./pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "./pageTitle";
 import { useEffect, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RefreshCw } from "lucide-react";
@@ -320,12 +320,9 @@ export function PageTitle({
   subtitle,
   right,
   guide,
-  quiet = false,
   className,
 }: {
   title: string;
-  /** The quiet line at a desk too (see `pageTitle.ts`): the sheets whose desktop title is not the big display one. */
-  quiet?: boolean;
   /** Text, or text with a glossary term in it (plan UX, A3: «¿Qué es un pick?»). */
   subtitle?: ReactNode;
   right?: ReactNode;
@@ -337,14 +334,9 @@ export function PageTitle({
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
       <div className="min-w-0 flex-[1_1_10rem]">
-        <h1 className={quiet ? PAGE_TITLE_QUIET : PAGE_TITLE}>{title}</h1>
+        <h1 className={PAGE_TITLE}>{title}</h1>
         {subtitle ? (
-          <p
-            className={cn(
-              "mt-1 text-[0.8125rem] leading-snug text-muted-foreground",
-              !quiet && "lg:mt-1.5 lg:text-sm",
-            )}
-          >
+          <p className="mt-1 text-[0.8125rem] leading-snug text-muted-foreground lg:mt-1.5 lg:text-sm">
             {subtitle}
           </p>
         ) : null}

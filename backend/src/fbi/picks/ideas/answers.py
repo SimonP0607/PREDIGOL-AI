@@ -21,14 +21,15 @@ from fbi.picks.ideas import words
 from fbi.picks.ideas.catalogue import LAYERS, SIDES, Idea, Layer, Side, other
 from fbi.picks.ideas.choose import GOAL_LINE, Choice, SaidAs
 from fbi.picks.ideas.prices import Price
-from fbi.picks.ideas.reasons import Note, Signal, notes
+from fbi.picks.ideas.reasons import Note, Signal, notes, told_apart
 from fbi.picks.ideas.reasons import light as weightless
 from fbi.picks.ideas.reasons import missing as absent
 from fbi.picks.ideas.sheet import OF_WHO_PLAYS, NewsLine, Sheet, number, obj
 from fbi.picks.ideas.words import Pair, joined, num, odds, pct, sentence
 from fbi.statmath import formulas as fx
 
-VERSION: Final = "idea-answers-v1"
+VERSION: Final = "idea-answers-v2"
+"""v2 (IA-649): what the page says against a pick and its reading does not weigh is told too, and a side is called the better one only with something of its own."""
 QUESTIONS: Final = ("market", "why_market", "data", "news", "against", "probability", "risk", "changes", "when", "unknown")
 MOST_REASONS: Final = 6
 MOST_NEWS: Final = 4
@@ -39,6 +40,7 @@ HOUSES_APART: Final = 0.03
 """Three points: how far the houses have to be from the page, or from what they said when they opened, for it to be told."""
 TOLD_NEWS: Final = ("CONFIRMED", "PROBABLE")
 OF_THE_SIDE: Final = frozenset({"coach", "rotation", "discipline", "statement", "stakes"})
+COMES_BADLY: Final = frozenset({"form_bad", "winless"})
 
 _LEAD: Final[dict[str, tuple[Pair, ...]]] = {
     "superior": (("Vemos a {team} superior: {why}.", "We see {team} as the better side: {why}."),
@@ -55,7 +57,22 @@ _LEAD_COUNT: Final[tuple[Pair, ...]] = (("Esperamos un {idea}: {why}.", "We expe
 _LEAD_WHO: Final[tuple[Pair, ...]] = (("Esperamos que {team} saque más córners: {why}.", "We expect {team} to take more corners: {why}."),)
 
 
-def _lead(c: Choice, sheet: Sheet, seed: int, reason: Signal) -> Pair:
+def _better(c: Choice, apart: Sequence[Signal]) -> bool:
+    """Whether the side of an idea is called the better one (IA-649). Not when every reason told is what is wrong with its rival, nor when the rival is well ahead of it in
+    the table: then it is the match that favours it, and that is what is said. Nor when the side itself comes badly (IA-652): Bournemouth had taken 1 point of 18 and gone
+    seven matches without winning, its chronicle said so, and its pick of 30 Dec 2026 began «Vemos a Bournemouth superior». Nor one that is only studied (IA-658): it pays
+    more than three, so the same text gives it less than one in three - «Vemos a AC Milan superior… Le damos 28 %»."""
+    side = c.idea.side
+    return side is None or c.idea.apart or (c.outcome != "estudio" and any(s.side == side for s in c.reading.ordered()[:3]) and not any(s.code == "table_gap" for s in apart)
+                                            and not any(s.side == side and s.code in COMES_BADLY for s in c.reading.speaks_against))
+
+
+def _named(c: Choice, sheet: Sheet, apart: Sequence[Signal]) -> Pair:
+    """The idea as its sheet names it: «Braga es superior», or «el partido favorece a Kilmarnock»."""
+    return words.idea(c.idea, sheet.home, sheet.away) if _better(c, apart) else words.favoured(sheet.team("away" if c.idea.side == "away" else "home"))
+
+
+def _lead(c: Choice, sheet: Sheet, seed: int, reason: Signal, apart: Sequence[Signal] = ()) -> Pair:
     """The sentence that leads: the idea with its first reason. A side is named once: «Vemos a Braga superior: lleva 9 partidos sin perder»."""
     i, first = c.idea, words.clause(reason, seed)
     if i.side is not None and reason.params.get("team") == (team := sheet.team(i.side)) and all(x.startswith(f"{team} ") for x in first):
@@ -64,7 +81,8 @@ def _lead(c: Choice, sheet: Sheet, seed: int, reason: Signal) -> Pair:
         named = words.idea(i, sheet.home, sheet.away)
         es, en = _LEAD_COUNT[seed % len(_LEAD_COUNT)]
         return es.format(idea=named[0], why=first[0]), en.format(idea=named[1], why=first[1])
-    return _both(_LEAD_WHO if i.apart else _LEAD[i.key], seed, first, team="" if i.side is None else sheet.team(i.side))
+    options = _LEAD_WHO if i.apart else _LEAD[i.key] if _better(c, apart) else _LEAD[i.key][1:]
+    return _both(options, seed, first, team="" if i.side is None else sheet.team(i.side))
 
 
 def _both(options: Sequence[Pair], seed: int, *with_: Pair, team: str = "") -> Pair:
@@ -190,17 +208,17 @@ def _other_ways(c: Choice, sheet: Sheet) -> tuple[list[str], list[str]]:
     return es, en
 
 
-def _why_market(c: Choice, sheet: Sheet, said: SaidAs) -> tuple[list[str], list[str]]:
+def _why_market(c: Choice, sheet: Sheet, said: SaidAs, idea: Pair) -> tuple[list[str], list[str]]:
     """Why that market and that line, and the other ways of saying the same idea."""
-    first, ways = _why_this(c, sheet, said), _other_ways(c, sheet)
+    first, ways = _why_this(c, sheet, said, idea), _other_ways(c, sheet)
     return [first[0], *ways[0]], [first[1], *ways[1]]
 
 
-def _why_this(c: Choice, sheet: Sheet, said: SaidAs) -> Pair:
+def _why_this(c: Choice, sheet: Sheet, said: SaidAs, idea: Pair) -> Pair:
     price = c.price
     assert price is not None
     es, en = words.market(price, sheet.home, sheet.away)
-    idea_es, idea_en = words.idea(c.idea, sheet.home, sheet.away)
+    idea_es, idea_en = idea
     if c.idea.apart:
         return _why_count(c, sheet, said, (es, en), (idea_es, idea_en))
     first = f"La idea es que {idea_es}, y se dice con «{es}»." if c.idea.side is not None else f"La idea es un {idea_es}, y se dice con «{es}»."
@@ -321,17 +339,30 @@ def _clean(text: str) -> str:
     return text[:-1] if text.endswith(".") else text
 
 
-def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int, light: Pair | None = None) -> list[dict[str, Any]]:
+def _contrary(against: Sequence[Mapping[str, Any]], sheet: Sheet) -> dict[str, Any]:
+    """«En contra: …»: the heaviest of what goes against it and, after it, all that is told and not weighed (IA-649) - in one sentence, for it is one thing to know."""
+    told = [*[a for a in against if a["weight"]][:1], *(a for a in against if not a["weight"])]
+    es, en = (_listed([_lower(a, lang, sheet) for a in told], spanish=lang == "es") for lang in ("es", "en"))
+    return _said("against", (words.linked(f"En contra: {es}."), f"Against it: {en}."), *(str(a["ref"]) for a in told))
+
+
+def _listed(clauses: Sequence[str], *, spanish: bool) -> str:
+    """«a; b; y c»: whole sentences one after another."""
+    return clauses[0] if len(clauses) == 1 else f"{'; '.join(clauses[:-1])}; {'y' if spanish else 'and'} {clauses[-1]}"
+
+
+def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int, light: Pair | None = None,
+                  apart: Sequence[Signal] = ()) -> list[dict[str, Any]]:
     """Four to six sentences, each with what it is and what it rests on: the idea with its first reason, the next one or two, what goes against it, the figure and
     the price, and what it depends on."""
     price = c.price
     assert price is not None and price.pct is not None and price.least is not None
-    told = c.reading.ordered()[:3]
-    out = [_said("idea", _lead(c, sheet, seed, told[0]), told[0].ref)]
+    told = c.reading.told()[:3]
+    out = [_said("idea", _lead(c, sheet, seed, told[0], apart), told[0].ref)]
     out += [_said("reason", _both(o, seed, words.clause(s, seed + i)), s.ref) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
     danger = next((d for d in dangers if d["code"] != "doubt"), None)  # who is in doubt is told in the last sentence
     if against:
-        out.append(_said("against", (f"En contra: {_lower(against[0], 'es', sheet)}.", f"Against it: {_lower(against[0], 'en', sheet)}."), str(against[0]["ref"])))
+        out.append(_contrary(against, sheet))
     elif danger is not None:
         out.append(_said("against", (f"El riesgo: {_lower(danger, 'es', sheet)}.", f"The risk: {_lower(danger, 'en', sheet)}."), str(danger["ref"])))
     else:
@@ -407,13 +438,14 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
     price = c.price
     assert price is not None and c.said_as is not None
     seed = sheet.fixture_id
-    reasons = [_reason(s, seed) for s in c.reading.ordered()][:MOST_REASONS]
-    against = [_reason(s, seed) for s in sorted(c.reading.speaks_against, key=lambda s: -s.weight)][:MOST_REASONS]
+    reasons = [_reason(s, seed) for s in c.reading.told()][:MOST_REASONS]
+    apart = told_apart(sheet, c.reading)
+    against = [_reason(s, seed) for s in (*sorted(c.reading.speaks_against, key=lambda s: -s.weight)[:MOST_REASONS - len(apart)], *apart)]
     dangers = [_note(n) for n in (*notes(sheet, c.idea), *of_the_market(price, sheet))]
     news = [_told(n, sheet) for n in touching(sheet, c.idea)]
     leans = scorers(sheet, c.idea)
     missing = unknown(sheet, c.idea)
-    idea_es, idea_en = words.idea(c.idea, sheet.home, sheet.away)
+    idea_es, idea_en = named = _named(c, sheet, apart)
     chosen = priced(price, sheet)
     if c.idea.count is not None:
         chosen["central"] = sheet.count(c.idea.count).get("line")  # the line that parts the matches of the competition: what the reasons are set against
@@ -428,14 +460,14 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
           f"Cuota mínima: {odds(price.least, True)}."],
          [f"{sentence(chosen['en'])[:-1]}, at {odds(price.odds, False)} with {price.bookmaker}. {'One house alone prices it' if price.books == 1 else f'{price.books} houses price it'}.",
           f"Least price: {odds(price.least, False)}."]),
-        _why_market(c, sheet, c.said_as),
+        _why_market(c, sheet, c.said_as, named),
         ([str(r["es"]) for r in reasons], [str(r["en"]) for r in reasons]),
         ([_with_level(n, 0) for n in news], [_with_level(n, 1) for n in news]) if news else
         ("No hay noticias confirmadas ni probables que toquen esta idea.", "There is no confirmed or probable news that touches this idea."),
         contrary, figure, risk, changes,
         ("El análisis lleva la hora de los datos del partido, de la cifra y de la cuota.", "The analysis carries the time of the match's data, of the figure and of the price."),
         _gaps(missing)]
-    text = justification(c, sheet, against, dangers, seed, light)
+    text = justification(c, sheet, against, dangers, seed, light, apart)
     return {
         "v": VERSION, "words": words.VERSION, "idea": {"name": c.idea.name, "key": c.idea.key, "family": c.idea.family, "side": c.idea.side, "apart": c.idea.apart, "es": idea_es, "en": idea_en},
         "pick": chosen, "said_as": c.said_as, "alternatives": others, "reasons": reasons, "against": against, "notes": dangers, "news": news, "leans_on": leans,
@@ -488,6 +520,8 @@ def unbacked(kept: Mapping[str, Any]) -> list[str]:
     has = set(_ALWAYS)
     for block in DATA:
         has.update(_numbers(kept.get(block)))
+    for f in (f for block in ("reasons", "against", "notes") for f in kept.get(block) or ()):  # an average is told with its decimals (IA-702): 4,33 as 4,3
+        has.update(words.averages(str(f["code"]), f["params"], False).values())
     for n in kept.get("news") or ():  # a headline is told as it was written, with the figures it has
         for lang in ("es", "en"):
             has.update(_canonical(t) for t in _NUMBER.findall(str(n.get(lang) or "")))

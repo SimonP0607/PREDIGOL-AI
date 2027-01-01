@@ -1,8 +1,8 @@
 /**
  * Análisis, the centre of PrediGol's reading of a match (UX-275), told in the order of the match's own moments:
  *
- * before the match  the whole chronicle - or, without one, the structured reading as sentences - with its key figures, then the
- *                   whole table;
+ * before the match  its comparisons drawn, at a glance; the whole chronicle - or, without one, the structured reading as sentences -
+ *                   with its lead to read and the rest folded by parts; and the table around the two (UX-623);
  * during the match  the reading as it was written before the kick-off, kept apart, and what PrediGol says about the match
  *                   under way (nothing written afresh while it is played: the confirmed facts are in the Resumen);
  * after the match   what happened, the forecast against the result, why each pick ended as it did, the owner's post-mortem and
@@ -14,11 +14,13 @@
  */
 import { useId, type ReactNode } from "react";
 import { ReadingBlock } from "@/product/reading/ReadingBlock";
+import { useReading } from "@/product/reading/useReading";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { AnalysisBlock } from "./AnalysisBlock";
 import type { MatchCtx } from "./context";
-import { StandingsBlock } from "./ContextBlocks";
+import { Glance } from "./glance/Glance";
+import { NearTable } from "./glance/NearTable";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { PostmatchAnalysis } from "./PostmatchTab";
 import { Fold, MoreButton } from "./ui";
@@ -59,17 +61,31 @@ export function PriorReading({ ctx }: { ctx: MatchCtx }) {
   );
 }
 
+/** The comparisons of a match to come, from the same reading its chronicle is in. */
+function BeforeGlance({ ctx }: { ctx: MatchCtx }) {
+  return <Glance ctx={ctx} load={useReading(ctx)} />;
+}
+
 export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
   switch (ctx.phase) {
     case "scheduled":
       return (
-        // one moment only, so no heading of its own (UX-505): the chronicle, and the whole table it speaks of
-        <div className="space-y-4" data-testid="analysis-tab" data-phase="before">
-          <ReadingBlock ctx={ctx} />
-          {/* what each side needs of the other matches (UX-409): its last one of a table, almost never */}
-          <MatchNeeds ctx={ctx} />
-          <div data-testid="analysis-standings">
-            <StandingsBlock ctx={ctx} full />
+        // one moment only, so no heading of its own (UX-505): the match at a glance, the chronicle folded by its parts and the table around
+        // the two (UX-623)
+        <div
+          className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5"
+          data-testid="analysis-tab"
+          data-phase="before"
+        >
+          <BeforeGlance ctx={ctx} />
+          {/* at a desk the words go beside the drawings, and the table under these: one column was half a screen longer than the other */}
+          <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-5">
+            <ReadingBlock ctx={ctx} folded />
+            {/* what each side needs of the other matches (UX-409): its last one of a table, almost never */}
+            <MatchNeeds ctx={ctx} />
+          </div>
+          <div className="min-w-0" data-testid="analysis-standings">
+            <NearTable ctx={ctx} />
           </div>
         </div>
       );

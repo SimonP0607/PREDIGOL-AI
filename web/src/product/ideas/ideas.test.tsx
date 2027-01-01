@@ -25,7 +25,15 @@ import { FIRST_IDEA_PICK, isIdeaPick, tablePickId } from "./ideaId";
 import { IdeasApartView } from "./IdeasApart";
 import { IdeaPickPage } from "./IdeaPickPage";
 import { IdeaAnswer, IdeaView } from "./IdeaView";
-import { ideaPick, layersOf, resultOf, sentences, standing } from "./model";
+import {
+  ideaPick,
+  layersOf,
+  listedAs,
+  nothingAgainst,
+  resultOf,
+  sentences,
+  standing,
+} from "./model";
 
 setLocale("es");
 
@@ -63,7 +71,9 @@ describe("the page of a pick of a reading", () => {
   test("what was chosen, from what idea, and one number beside the bookmakers'", async () => {
     const html = await page(WIN);
     const text = words(html);
-    expect(text).toContain("Puerto Azul es superior Gana Puerto Azul 1,86 en Casa Uno");
+    expect(text).toContain(
+      "Puerto Azul es superior Gana Puerto Azul En las casas se llama «Resultado final (1X2)». 1,86 en Casa Uno",
+    );
     expect(text).toContain("PrediGol 55 % Las casas 55 %");
     expect(text).toContain("8 casas la cotizan");
     expect(text).toContain("Cuota mínima 1,82");
@@ -92,9 +102,56 @@ describe("the page of a pick of a reading", () => {
     expect(at("Vemos a Puerto Azul superior")).toBeLessThan(at("Además, Puerto Azul crea"));
     expect(at("Además, Puerto Azul crea")).toBeLessThan(at("En contra: Puerto Azul ganó"));
     expect(at("En contra: Puerto Azul ganó")).toBeLessThan(at("Falta la alineación oficial"));
-    expect(html).toContain('data-testid="idea-against"');
+    expect(html).toMatch(/idea-against" data-clear="false"/);
     expect(sentences(WIN, "idea", "reason")).toHaveLength(3);
     expect(layersOf(WIN)).toEqual(["llegada", "estadistica", "noticias"]);
+  });
+
+  test("«nothing against it» is good news and not a warning; a risk is one, with no reason against it", async () => {
+    const saying = (es: string, refs: string[]) =>
+      with_({
+        against: { items: [], ...NO },
+        text: WIN.text.map((s) => (s.role === "against" ? { ...s, es, en: es, refs } : s)),
+      });
+    const clear = saying("En contra no encontramos nada: miramos cómo llegan y las noticias.", []);
+    expect(nothingAgainst(clear)).toBe(true);
+    expect(await page(clear)).toMatch(/idea-against" data-clear="true"/);
+    const risk = saying("El riesgo: Puerto Azul juega a 1.200 km de su estadio.", ["P:trip"]);
+    expect(nothingAgainst(risk)).toBe(false);
+    expect(nothingAgainst(WIN)).toBe(false);
+  });
+
+  test("what the bookmakers call it, and what to choose there when they say it another way", () => {
+    const listed = (
+      es: string,
+      selection: Pick<IdeaPick["selection"], "market_key" | "selection" | "line">,
+    ) => listedAs(with_({ selection: { ...WIN.selection, ...selection, label: { es, en: es } } }));
+    expect(listedAs(WIN)).toBe("En las casas se llama «Resultado final (1X2)».");
+    expect(listedAs(CORNERS)).toBe("En las casas se llama «Más/menos córners».");
+    expect(
+      listed("Puerto Azul gana por dos goles o más", {
+        market_key: "AH",
+        selection: "Away",
+        line: -1.5,
+      }),
+    ).toBe("En las casas se llama «Hándicap asiático»: Puerto Azul −1,5.");
+    for (const [es, selection, choice] of [
+      ["marcan los dos equipos", "Yes", "Sí"],
+      ["no marcan los dos equipos", "No", "No"],
+    ] as const)
+      expect(listed(es, { market_key: "BTTS", selection, line: 0 })).toBe(
+        `En las casas se llama «Ambos marcan»: ${choice}.`,
+      );
+    expect(listed("más de 2,5 goles", { market_key: "OU", selection: "Over", line: 2.5 })).toBe(
+      "En las casas se llama «Más/Menos goles».",
+    );
+    expect(
+      listed("Puerto Azul saca más córners", {
+        market_key: ["corners_1x2", "FT", "match"].join("."),
+        selection: "Away",
+        line: 0,
+      }),
+    ).toBe("En las casas se llama «Más córners (1X2)».");
   });
 
   test("the ten questions, in their order and in both languages, closed until they are asked", async () => {

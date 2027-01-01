@@ -51,11 +51,12 @@ import psycopg
 import psycopg.errors
 from psycopg.rows import tuple_row
 
+from fbi.catalog.neutral_store import undecided
 from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.errors import ProviderError
 from fbi.core.logging import get_logger
-from fbi.ingestion.apply import apply_fixtures_payload
+from fbi.ingestion.apply import _classify_venues, apply_fixtures_payload
 from fbi.ingestion.details import apply_fixture_details
 from fbi.ingestion.fixtures import tracked_season_ids
 from fbi.ingestion.ledger import RunCounters, RunLedger
@@ -466,7 +467,10 @@ async def _follow(conn: psycopg.Connection, provider: Any, follow: list[tuple[in
                     # match stays what it was and the next pass asks again.
                     outcome = apply_fixtures_payload(conn, provider, raw.body, payload_hash=raw.payload_hash,
                                                      fetched_at=observed_at, season_ids=season_ids,
-                                                     skip_ids=impossible_ids | behind_ids)
+                                                     skip_ids=impossible_ids | behind_ids, classify=False)
+                    # Whether the ground is neutral was decided days ago, and it is looked at again with the final result. Asked here every minute,
+                    # it read every league match ever played: a second for each batch with one of a cup (BE-161).
+                    _classify_venues(conn, undecided(conn, outcome.ours_ids), payload_hash=raw.payload_hash)
                     declined = outcome.premature_ids | impossible_ids | behind_ids
                     rep = apply_fixture_details(conn, [d for d in details if d.provider_fixture_id not in declined],
                                                 payload_hash=raw.payload_hash, fetched_at=observed_at, run_id=run_id)

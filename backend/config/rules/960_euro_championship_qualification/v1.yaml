@@ -1,0 +1,79 @@
+# UEFA European Championship qualifying (provider league 960), the qualifying competition of UEFA EURO 2028: group stage 26 March to 16 November 2027, play-offs in
+# March 2028 (provider season key expected: 2027). Regulations of the UEFA European Football Championship 2026-28, edition of 29 July 2026, Chapter II (articles 12-17,
+# 22 and 23). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 960
+competition: Euro Championship - Qualification
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA European Football Championship 2026-28 (PDF)
+    url: https://documents.uefa.com/api/khub/maps/Fg9l5AdrtfTsg4qWT_64Eg/attachments/Kz1XmiYRfceKi~s__rFwKA-Fg9l5AdrtfTsg4qWT_64Eg/content
+    checked_at: 2026-12-29
+    applies_to: UEFA EURO 2028, qualifying competition
+    articles: "12.01, 13.01-13.02, 14.01-14.04, 15.01, 16.01-16.05, 17.01-17.02, 22.01-22.02, 23.01"
+    edition: 29 July 2026
+    sha256: 09ead0b565181a37a3d474645171891ecdf8607756fa54ec3a330085f0885419
+  - publisher: Union des Associations Européennes de Football
+    title: UEFA EURO 2028 qualifying draw made
+    url: https://www.uefa.com/euro2028/news/02ac-223e575c25a1-f2bcf1856137-1000--uefa-euro-2028-qualifying-draw-made/
+    checked_at: 2026-12-27
+    applies_to: UEFA EURO 2028, qualifying group stage (groups and dates)
+tournaments:
+  - key: season
+    name: UEFA EURO 2028 qualifying
+    note: "54 teams, the four hosts included, in 12 groups of four or five (13.01). Two places of the final tournament are kept for hosts that do not qualify by themselves (14.04)."
+    phases:
+      - key: groups
+        name: Group stage
+        format: groups
+        rounds: ["Qualifying Round - *", "Group Stage - *", "Group * - *"]
+        teams: 54
+        groups: 12
+        group_size: 5
+        withdrawn: 6
+        schedule: double_round_robin
+        ranking:
+          tiebreakers:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - wins
+            - away_wins
+            - {criterion: disciplinary_points, note: "players and team officials: red card 3, yellow card 1, expulsion for two yellow cards in one match 3"}
+            - {criterion: coefficient_table, note: "position in the interim overall ranking of the 2026/27 UEFA Nations League"}
+          h2h: {mode: reapply}
+          note: "15.01, on completion of the group stage: criteria a) to c) again among the teams still level, then e) to k) over all the group's matches."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: UEFA EURO 2028, note: "14.03: the 12 group winners"}
+          - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: "UEFA EURO 2028, or the play-offs", note: "14.03, 23.01: the 8 best runners-up qualify and the other 4 enter the play-offs; in groups of five the matches against the fifth do not count for that ranking"}
+        note: "Labels expected. Six groups have five teams and six have four: ``withdrawn`` says the six places that do not exist; nobody has withdrawn. A team plays 8 or 6 matches."
+      - key: playoff_semi_finals
+        name: Play-off semi-finals
+        format: knockout
+        rounds: ["Play-offs - Semi-finals", "Semi-finals"]
+        schedule: ties
+        knockout: {legs: 1, pairing: draw, home: higher_seed, level: [extra_time, penalties], seeding: "Paths of four teams drawn from four pots: pot 1 v pot 4 and pot 2 v pot 3, at the teams of pots 1 and 2 (16.04, 17.01). Two hosts go to separate paths (16.03)."}
+        note: "Labels expected. Two paths if both reserved places are used and three if one is (16.01 a-b). 22.01. March 2028."
+      - key: playoff_finals
+        name: Play-off finals
+        format: knockout
+        rounds: ["Play-offs - Final", "Play-offs - Finals", "Final"]
+        schedule: ties
+        knockout: {legs: 1, pairing: bracket, home: fixed, level: [extra_time, penalties], seeding: "The two winners of each path, at the one whose semi-final had a team of pot 1 (17.01)."}
+        note: "Labels expected. 22.01. Each winner qualifies. March 2028."
+gaps:
+  - topic: playoff
+    reason: "If no host uses a reserved place, there are no paths but four ties of two legs, with the seeded team at home in the second, then extra time and penalties (16.01 c, 17.02, 22.02). It is not known until the groups end in November 2027, so only the paths are coded."
+  - topic: table
+    reason: "The ranking of teams of different groups (23.01: place, points, goal difference, goals, away goals, wins, away wins, disciplinary points, Nations League ranking, without the matches against fifth-placed teams) is not coded as a table: the zone of the runners-up is conditional."
+  - topic: continental
+    reason: "Which hosts take the reserved places (14.04) and which teams come to the play-offs from the 2026/27 Nations League (16.02 b-d) depend on other tables: not coded."
+state: shadow
+pending: "Written from the document before its matches came in (29-dec-2026): the matches begin on 26 March 2027; compare its rounds, its season key and its groups with the provider's."

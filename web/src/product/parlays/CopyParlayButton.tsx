@@ -1,6 +1,6 @@
 /** «Copiar» under a parlay PrediGol recorded (sheet L01): its legs and combined price as text. Nothing is sent anywhere. */
 import { Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import type { ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { parlayCopyText } from "./copyText";
 import { t } from "./moreText";

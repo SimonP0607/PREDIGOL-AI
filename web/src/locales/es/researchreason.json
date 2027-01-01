@@ -1,7 +1,7 @@
 {
   "title": "Por qué tiene ese rol",
-  "campeon_mercado": "La referencia más difícil de batir: la línea base del mercado, sin su margen, con el menor log loss.",
-  "variante_mercado": "Una variante de la línea base del mercado.",
+  "campeon_mercado": "La referencia más difícil de superar: el mercado sin su margen, que es el que menos se equivoca.",
+  "variante_mercado": "Una variante de la referencia del mercado.",
   "mejor_que_mercado": "Supera a la referencia del mercado con evidencia suficiente.",
   "aporta_informacion": "Aporta información que el mercado no tiene.",
   "rechazado_peor_que_mercado": "Es peor que la referencia y no le añade nada: descartado.",

@@ -271,7 +271,7 @@ describe("the ways into a page of prices", () => {
   const SRC = join(import.meta.dir, "..", "..");
   /** The pages that ARE prices (the frame says so instead of them), the console, and what is not drawn while the mode is on. */
   const CLOSED =
-    /^(product\/(odds|picks|parlays|records|transparency|shared|wellbeing)\/|product\/match\/MarketsTab|routes?\/|routeTree|live\/|mock\/|admin\/)/;
+    /^(product\/(odds|picks|parlays|records|transparency|shared|wellbeing)\/|product\/forecasts\/NoPicksLine|product\/match\/MarketsTab|routes?\/|routeTree|live\/|mock\/|admin\/)/;
   /**
    * Words that explain PrediGol, the same for everyone: a link of theirs opens the page that says the mode is on. The search's list of
    * pages comes from nav.ts, already without them (search/pages.test.tsx).

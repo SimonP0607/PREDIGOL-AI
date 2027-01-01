@@ -163,7 +163,7 @@
     "notAvailable": "Not available for this match"
   },
   "picks": {
-    "noneShadow": "No shadow picks for this match.",
+    "noneShadow": "No picks in evaluation for this match.",
     "takenAt": "We chose it at {time}",
     "noneStarted": "This match had no picks before kick-off.",
     "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time of that moment. It does not change during the match."
@@ -911,7 +911,7 @@
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
       "not_finished": "The match is not recorded as finished yet.",
-      "not_settled_yet": "The after-match summary is put together a few hours after the final whistle, once the data have stopped changing.",
+      "not_settled_yet": "The after-match summary is put together the day after the match, once the data have stopped changing.",
       "not_followed": "PrediGol does not follow this competition, so it does not put its after-match summary together.",
       "no_build_yet": "PrediGol has not put this match's after-match summary together yet."
     },
@@ -1012,10 +1012,7 @@
   },
   "picksTab": {
     "intro": "The selections PrediGol published for this match, each with its state now; the best value first.",
-    "takenTitle": "Pre-match picks",
-    "postmortems": "AI post-mortem",
-    "postmortemsAdmin": "Admins only",
-    "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
+    "takenTitle": "Pre-match picks"
   },
   "reading": {
     "title": "The day's chronicle · before the match",
@@ -1107,7 +1104,9 @@
       "aiAtDay": "Written with AI and checked against PrediGol's data of {date}",
       "data": "Written from PrediGol's data",
       "dataAt": "Written from PrediGol's data from {time}",
-      "dataAtDay": "Written from PrediGol's data of {date}"
+      "dataAtDay": "Written from PrediGol's data of {date}",
+      "sameAt": "Checked today, {time}: nothing has changed",
+      "sameAtDay": "Checked on {date}: nothing has changed"
     },
     "incomplete": "We have not gathered all of this match's information yet.",
     "insufficient": "There is not enough data yet to tell this match.",
@@ -1433,7 +1432,7 @@
       "corrected": "It changed because the result was corrected."
     },
     "why": {
-      "cardTitle": "Why it ended this way",
+      "cardTitle": "What happened in the match",
       "outcome": {
         "win": "Won.",
         "loss": "Lost.",
@@ -1448,6 +1447,7 @@
       "chancesAlone": "PrediGol gave it a {p} chance.",
       "nothing": "Nothing out of the ordinary happened in the match to explain it.",
       "notYet": "The match analysis is not ready yet: it is written the night after.",
+      "noData": "There is not enough data on this match to tell what happened.",
       "effect": {
         "for": "For it",
         "against": "Against it"
@@ -1530,7 +1530,7 @@
       },
       "OUTDATED": {
         "label": "Outdated",
-        "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
+        "help": "Something newer superseded it, it is too old for this match, the official line-up has already answered it, or the player is in the squad after all."
       }
     },
     "tier": {
@@ -2098,5 +2098,38 @@
         "No": "Not both scored"
       }
     }
+  },
+  "glance": {
+    "title": "The match at a glance",
+    "winner": "Who wins",
+    "table": "In the table",
+    "place_one": "{rank} · {count} point",
+    "place_other": "{rank} · {count} points",
+    "form": "The last {count}",
+    "formAny": "The last matches",
+    "formOf": "of {of} points",
+    "chances": "Chances",
+    "chancesNote": "per match",
+    "goals": "Goals",
+    "goalsNote": "per match in the league",
+    "makes": "Creates",
+    "allows": "Allows",
+    "scores": "Scores",
+    "concedes": "Concedes",
+    "arrive": "How they arrive",
+    "outNone": "No known absences",
+    "doubts_one": "{count} doubt",
+    "doubts_other": "{count} doubts",
+    "rest": "{days} of rest",
+    "whole": "The whole analysis",
+    "minutes": "{count} min read",
+    "min": "{count} min",
+    "sec": "{count} s",
+    "openAll": "Read it all",
+    "closeAll": "Close it all",
+    "near": "The table, around the two",
+    "nearAll": "See the whole table",
+    "nearLess": "See only the ones around",
+    "between": "Places not shown"
   }
 }

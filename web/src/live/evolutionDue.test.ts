@@ -21,7 +21,9 @@ describe("research due reason", () => {
         v2_due_code: "new_dataset",
         v2_due_vars: { before: "", after: "DATASET_V2" },
       }),
-    ).toBe("hay una versión de datos MODEL_READY nueva (ninguna registrada → DATASET_V2)");
+    ).toBe(
+      "hay una versión de los datos nueva y lista para los modelos (ninguna registrada → DATASET_V2)",
+    );
   });
 
   test("an older backend without a code: its English sentence; nothing due: empty", () => {

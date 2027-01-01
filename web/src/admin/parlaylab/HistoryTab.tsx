@@ -26,6 +26,7 @@ import {
   structureName,
   unitsText,
 } from "./labFormat";
+import { selectionText } from "@/live/aiModel";
 
 const PAGE = 50;
 
@@ -120,9 +121,14 @@ function Detail({ id, onClose }: { id: number; onClose: () => void }) {
                           {l.home} – {l.away}
                         </p>
                         <p className="text-caption text-muted-foreground">
-                          {t("parlaylab.history.detail.leg", { n: l.leg_no })} · {l.market_key} ·{" "}
-                          {l.selection}
-                          {l.line ? ` ${l.line}` : ""} · {formatOdds(l.odds)}
+                          {t("parlaylab.history.detail.leg", { n: l.leg_no })} ·{" "}
+                          {selectionText(
+                            l.market_key,
+                            l.selection,
+                            l.line,
+                            `${l.home} - ${l.away}`,
+                          )}{" "}
+                          · {formatOdds(l.odds)}
                           {l.bookmaker
                             ? ` · ${t("parlaylab.history.detail.book", { book: l.bookmaker, count: l.n_bookmakers ?? 1 })}`
                             : ""}

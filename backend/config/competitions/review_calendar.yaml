@@ -43,13 +43,15 @@ reviews:
     title: "Lo que falta de los reglamentos de la primera tanda"
     read: "Las nueve sin documento (Argelia, Baréin, Bangladés, Myanmar, Grecia, Irlanda del Norte, Jamaica, Malasia y la Liga Femenil BBVA): volver a buscarlo. Taiwán, en sombra: si el proveedor ya cerró el AC Taipei - Hang Yuen del 26-nov (1-1). Cuántos bajan en Marruecos y en Túnez. Egipto, segunda división: si los tres puntos de El Mansura siguen descontados (unas fuentes le dan 28 y otras 31). Y leer las zonas de Bangladés y de la Liga Femenil BBVA cuando tengan tabla de esta temporada."
     known: "Leído el 28-dic-2026: 33 de las 43 tienen su reglamento activo (IA-610, IA-615 e IA-618). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática; los de Argelia no contestan (el suyo se aprobó el 23-abr-2026); Jamaica solo publica el de 2025-26. En Túnez se espera al TAS para repetir el AS Marsa - ES Sahel de la 4.ª jornada. Sin confirmar para 2026-27: los descensos de Túnez, Marruecos, Bangladés, Baréin, Myanmar, Jamaica y Malasia."
+    done: 2026-12-31
+    result: "Escritos dos: el orden de la segunda de Grecia (EPO, 30-jun-2026, art. 20; cuántos suben y bajan, sin publicar) y el de Taiwán, activo: el partido que faltaba está cerrado y la tabla coincide. Egipto, segunda: el proveedor da a El Mansura sus 31 puntos, sin descuento; el orden cambia en tres empates y sigue en sombra. Malasia, 12 clubes y 22 fechas (MFL). Marruecos y Túnez no dicen cuántos bajan. Sin documento nuevo o sin dejarse leer, los otros siete. Lectura nueva a finales de enero."
   - id: tanda-2-mercados-de-prediccion
     since: 2026-12-31
     before: 2027-01-12
     leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
     title: "Las 28 de la segunda tanda"
-    read: "Con sus partidos ya en el sistema: comparar con las rondas y las tablas los 24 reglamentos escritos, y activar los que coincidan. Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin. Y qué decide un empate en los cuartos de la Players Cup femenina (13 de enero)."
-    known: "Leído el 28-dic-2026 (IA-620): 24 reglamentos en su documento oficial, en sombra. Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata."
+    read: "Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin."
+    known: "Los 24 reglamentos escritos el 28-dic-2026 (IA-620) están activos: sus rondas y sus tablas son las del proveedor (IA-644), y desde el 31-dic también el Mineiro de 2027, la Copa de Hong Kong y la supercopa de Catar y Emiratos (IA-677). Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata. En la Players Cup femenina un empate va directo a penales tras los 90 minutos (regla 5.11), y así está escrito. El 31-dic-2026 no había documento nuevo de ninguna de las cuatro."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31
@@ -58,6 +60,8 @@ reviews:
     read: "El acta oficial de la final del 1 de enero (partido 87, m87.pdf): si dice prórroga y penales, como las 86 anteriores, escribirlo en la final del reglamento."
     known: "Kashima - Gamba Osaka, en el Estadio Nacional de Tokio. Las 86 actas, hasta semifinales, dan 90 minutos, prórroga de 30 y penales; ningún documento lo dice de la final (JFA, leído el 27-dic-2026)."
     where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m87.pdf"]
+    done: 2027-01-01
+    result: "El acta (m87.pdf) da 90 minutos, prórroga de 30 y penales: escrito en la final del reglamento (versión 4). Hizo falta todo: 0-0 tras la prórroga y título para Kashima en los penales, 4-3. Las 87 actas de la edición dicen lo mismo."
   - id: tanda-3-mercados-de-prediccion
     since: 2027-01-03
     before: 2027-01-22
@@ -202,6 +206,13 @@ reviews:
     leagues: [259, 1130, 362, 327, 489, 329, 365, 367, 389, 170]
     title: "Las que empiezan entre febrero y marzo"
     read: "Reglamento, equipos y calendario de 2027 de cada una, y sus zonas en la tabla nueva. En Georgia, el fallo sobre el Dinamo Batumi, que mueve las plazas europeas. En Letonia, el recurso de Riga FC por los tres puntos. En China, qué puestos bajan."
+  - id: tanda-1-lo-que-queda
+    since: 2027-01-25
+    before: 2027-02-08
+    leagues: [186, 417, 398, 588, 408, 322, 278, 673, 494, 200, 202, 887]
+    title: "Los reglamentos que aún no publica nadie, de la primera tanda"
+    read: "Buscar otra vez los de Argelia, Baréin, Bangladés, Myanmar, Irlanda del Norte, Jamaica, Malasia y la Liga Femenil BBVA. El aviso de la segunda división de Grecia (cuántos suben, cuántos bajan y qué decide un empate de play-off). Cuántos bajan en Marruecos y en Túnez. De la segunda división de Egipto, el documento o la tabla de la federación, para activar su reglamento."
+    known: "Leído el 31-dic-2026 (IA-677). Los formatos y los puestos de todas están en sus fichas; lo que falta es el documento que diga el orden de la tabla o los descensos. En Túnez se espera al TAS para repetir el AS Marsa - ES Sahel de la 4.ª jornada."
   - id: tanda-2-febrero-2027
     since: 2027-01-26
     before: 2027-02-09
@@ -397,6 +408,14 @@ reviews:
     leagues: [8, 1189, 666]
     title: "Mundial femenino y selecciones femeninas"
     read: "El reglamento del Mundial de Brasil (desempates, prórroga y penales), las 32 selecciones y el calendario; la sede y las fechas del campeonato femenino de la ASEAN."
+  - id: costa-rica-clausura-2027
+    since: 2027-05-17
+    before: 2027-05-25
+    leagues: [162]
+    title: "Costa Rica, Clausura 2027: la final y la Gran Final"
+    read: "Bajo qué nombre archiva el proveedor la final de la segunda fase (19 y 23 de mayo) y la Gran Final (26 y 29 de mayo, si la hay). Si pone la Gran Final bajo «Clausura - Final», como hizo en el Apertura, escribir una versión nueva de sus reglas que rija desde el día siguiente a la final, igual que la versión 2."
+    known: "En el Apertura 2026 el proveedor archivó la Gran Final (30-dic y 3-ene) bajo «Apertura - Final», el nombre de la final de la segunda fase: la página del partido decía «decide quién juega la Gran Final» del partido que daba el título, y no tenía crónica (IA-659, 31-dic-2026). Fechas del Clausura: UNAFUT, 4-dic-2026."
+    where: ["https://www.unafut.com/"]
   - id: leagues-cup-2027
     since: 2027-06-08
     before: 2027-08-03
@@ -491,3 +510,10 @@ reviews:
     leagues: [1083, 743, 24, 28, 913, 920]
     title: "Las ediciones que vienen de los torneos de selecciones"
     read: "Qué se ha publicado de la clasificación a la Eurocopa femenina de 2029, de los campeonatos de la ASEAN y de la SAFF, del Mundial sub-20 femenino de 2028 y de una nueva Finalissima."
+  - id: peru-final-2027
+    since: 2027-11-08
+    before: 2027-12-20
+    leagues: [281]
+    title: "Liga 1 de Perú 2027: ¿la «Final» es la del título?"
+    read: "Quién ganó el Apertura y el Clausura. Si fue el mismo club, es campeón sin final y la «Final» del proveedor es por un cupo a la Libertadores: llamarla por lo que decide (round_words.yaml) antes de que se juegue, y decírselo a UX, que en el Resumen de la liga da por campeón a quien la gane."
+    known: "La etiqueta es la misma los dos años. En 2025 Universitario ganó los dos torneos y la final de diciembre, Sporting Cristal contra Cusco, fue por un cupo. En 2026 ganaron Alianza Lima y Sport Huancayo, y la final, Universitario contra Alianza Lima, sí fue por el título (tablas y partidos de PrediGol, 1-ene-2027)."

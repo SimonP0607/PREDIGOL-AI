@@ -23,7 +23,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.odds_explorer import (
     BookState,
     DayKey,
@@ -197,7 +197,7 @@ class Window:
 # ── /odds/families ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_PRICE)
 def families(conn: Conn, *, hours: int, country: str | None = None, competition: int | None = None,
              day: str | None = None, at: datetime | None = None) -> Envelope[OddsFamilies]:
     """The families and markets with prices in the window, with how many matches and the most bookmakers each has."""
@@ -353,7 +353,7 @@ def _spec_of(market: Market, definitions: Mapping[int, int], definition_id: int,
     return market.specs_of(period)[0]
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_PRICE)
 def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envelope[OddsBoardPage]:
     """One market's board: a row per match of the window with the line asked for (or each match's main line), the best price
     of each selection, its bookmaker and the fair price where it means something - filtered, ordered and paged here. With ``houses``,
@@ -423,7 +423,7 @@ def _book_line(spec: BookSpec, group: Mapping[str, Any], *, state: str, kickoff_
     return OddsBookLine(line=_dec(group["line"]), selections=selections, books=line_books(sels))
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_PRICE)
 def match_book(conn: Conn, fixture_id: int, *, family: str | None = None,
                at: datetime | None = None) -> Envelope[MatchOddsBook]:
     """A match's whole book (or one family of it): every market and period with prices, every line, each selection's best

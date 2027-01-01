@@ -15,7 +15,7 @@ import { formatDate, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { TodayMatch } from "@/lib/api/v1/types_today";
 import { RowClock } from "@/product/matches/MatchRow";
-import { liveLabel } from "@/product/matches/status";
+import { rowClock } from "@/product/matches/status";
 import { factText } from "@/product/reading/text";
 import { Hour } from "@/product/shared/Hour";
 import { whole } from "@/product/shared/whole";
@@ -44,7 +44,7 @@ export function Soon({ at, now }: { at: string; now: number }) {
 
 function When({ m, now, named }: { m: TodayMatch; now: number; named: boolean }) {
   if (inPlay(m, now)) {
-    return <RowClock label={liveLabel(m.status, m.elapsed, m.extra)} />;
+    return <RowClock {...rowClock(m.status, m.elapsed, m.extra)} />;
   }
   const phase = phaseOf(m, now);
   if (phase === "finished") {
@@ -93,22 +93,28 @@ export function ForecastLine({ m }: { m: TodayMatch }) {
   const team = f.outcome === "home" ? m.home.name : f.outcome === "away" ? m.away.name : "";
   return (
     <p
-      className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption"
+      className="text-caption leading-relaxed"
       data-testid="today-forecast"
       data-outcome={f.outcome}
     >
+      {/* one line of words: with a long name the figure goes on after its last word, not alone below it (UX-612) */}
       <span className="font-medium text-foreground/90" {...hintProps(termShort("forecast"))}>
         {t(`home.today.forecast.${f.outcome}`, { team })}
+      </span>{" "}
+      <span className="numeric whitespace-nowrap font-semibold text-foreground">
+        {fmtPct(f.probability, 0)}
       </span>
-      <span className="numeric font-semibold text-foreground">{fmtPct(f.probability, 0)}</span>
       {f.calibrated ? null : (
-        <span
-          {...hintProps(termShort("calibrated"))}
-          data-testid="today-uncalibrated"
-          className="rounded-full border border-border-strong bg-elevated px-1.5 py-px font-medium text-muted-foreground"
-        >
-          {t("home.today.uncalibrated")}
-        </span>
+        <>
+          {" "}
+          <span
+            {...hintProps(termShort("calibrated"))}
+            data-testid="today-uncalibrated"
+            className="ml-0.5 inline-block whitespace-nowrap rounded-full border border-border-strong bg-elevated px-1.5 font-medium leading-normal text-muted-foreground"
+          >
+            {t("home.today.uncalibrated")}
+          </span>
+        </>
       )}
     </p>
   );

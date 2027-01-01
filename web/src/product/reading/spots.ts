@@ -50,6 +50,21 @@ export function spotMapOf(rows: readonly Pick<TableRow, "rank" | "description">[
   };
 }
 
+/**
+ * The place of each side in the match's own table, for the key figures (UX-600): the reading gives a side's place with what it plays for,
+ * and a side with nothing near it came without one. Only a table of before the match, as the reading is.
+ */
+export interface TablePlaces {
+  home: number | null;
+  away: number | null;
+}
+
+export function placesOfMatch(lines: readonly StandingLine[]): TablePlaces {
+  const of = (side: StandingLine["side"]) =>
+    lines.find((l) => l.side === side && l.before_kickoff)?.rank ?? null;
+  return { home: of("home"), away: of("away") };
+}
+
 /** The spots of the table the match's two rows come from (the first of them when the match has several). */
 export function spotMapOfMatch(
   lines: readonly StandingLine[],

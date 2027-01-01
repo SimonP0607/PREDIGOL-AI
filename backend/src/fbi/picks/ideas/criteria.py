@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
@@ -28,16 +28,21 @@ from fbi.picks.ideas.store import STANDING
 from fbi.statmath import formulas as fx
 
 LINEUPS_AT_LEAST: Final = 0.95
+NOTICE: Final = timedelta(minutes=15)
+"""How long before kick-off the two official line-ups have to be known for a pick to be asked whether it was looked at with them: what a pass takes to come round
+(``job.EVERY_MINUTES``). Until IA-653 only the matches with a packet built after them were asked, and the ones nobody had looked at again were not even counted."""
 
 PICKS_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.market_key, p.selection, p.line, p.p_page, p.known_at, p.content, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS national,
        (SELECT jsonb_agg(jsonb_build_object('at', x.at, 'event', x.event, 'lineups', x.detail->'lineups') ORDER BY x.at, x.id) FROM intel.idea_pick_events x
          WHERE x.pick_id = p.id) AS life,
-       EXISTS (SELECT 1 FROM ai.match_packets k WHERE k.fixture_id = p.fixture_id AND k.as_of < f.kickoff_at AND k.content->'lineups'->>'confirmed' = 'true'
-                AND jsonb_typeof(k.content->'lineups'->'home'->'starters') = 'array' AND jsonb_typeof(k.content->'lineups'->'away'->'starters') = 'array') AS lineups_came
+       (SELECT count(*) FROM core.fixture_lineups l WHERE l.fixture_id = p.fixture_id AND coalesce(l.first_seen_at, l.fetched_at) <= f.kickoff_at - %(notice)s) = 2 AS lineups_came
   FROM intel.idea_picks p JOIN core.fixtures f ON f.id = p.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE p.scope = 'pick' AND p.known_at >= %(since)s ORDER BY p.id
 """
+
+WRITING_SQL: Final = "SELECT min(x.known_at) AS began FROM models.match_forecasts x WHERE x.fixture_id = %(f)s AND x.known_at <= %(at)s AND x.created_at > %(at)s"
+"""When the pass that was being written at a moment had begun, of the forecasts of a match."""
 
 
 @dataclass
@@ -122,14 +127,25 @@ def looked_with_lineups(rows: Sequence[Mapping[str, Any]]) -> Asked:
 
 def with_the_page(conn: Conn, rows: Sequence[Mapping[str, Any]]) -> Asked:
     """The figure each pick was given with, against the one the page had of the same selection at that moment. One nobody prices any more cannot be asked, and is not
-    counted."""
+    counted. A forecast is of the moment its pass began and is seen when that pass has written it, up to a quarter of an hour later (31-dic-2026): a pick given in between
+    has the figure the page still showed, the one of before (``WRITING_SQL``)."""
     out = Asked()
     for r in rows:
-        p = prices.read(conn, int(r["fixture_id"]), at=r["known_at"]).get(str(r["market_key"]), str(r["selection"]), Decimal(r["line"]))
-        if p is None or p.page is None:
+        fixture, at = int(r["fixture_id"]), r["known_at"]
+
+        def page(moment: datetime, r: Mapping[str, Any] = r, fixture: int = fixture) -> float | None:
+            p = prices.read(conn, fixture, at=moment).get(str(r["market_key"]), str(r["selection"]), Decimal(r["line"]))
+            return None if p is None else p.page
+
+        def same(shown: float | None, r: Mapping[str, Any] = r) -> bool:
+            return shown is not None and abs(shown - float(r["p_page"])) < 1e-6 and r["content"]["pick"]["pct"] == fx.half_up(shown * 100)
+
+        shown = page(at)
+        if shown is None:
             continue
-        same = abs(p.page - float(r["p_page"])) < 1e-6 and r["content"]["pick"]["pct"] == fx.half_up(p.page * 100)
-        out.note(same, f"{r['id']}: {float(r['p_page']):.4f} / {p.page:.4f}")
+        if not same(shown) and (began := fetch_all(conn, WRITING_SQL, {"f": fixture, "at": at})[0]["began"]) is not None:
+            shown = page(began - timedelta(microseconds=1)) or shown
+        out.note(same(shown), f"{r['id']}: {float(r['p_page']):.4f} / {shown:.4f}")
     return out
 
 
@@ -187,7 +203,7 @@ def with_the_chronicle(conn: Conn, rows: Sequence[Mapping[str, Any]], *, at: dat
 
 def of(conn: Conn, *, since: datetime, at: datetime) -> dict[str, Any]:
     """Every criterion over the picks given since a moment."""
-    rows = fetch_all(conn, PICKS_SQL, {"since": since})
+    rows = fetch_all(conn, PICKS_SQL, {"since": since, "notice": NOTICE})
     lineups = looked_with_lineups(rows)
     asked = {"repeated": repeated(rows), "page": with_the_page(conn, rows), "answers": answered(rows), "reasons": reasoned(rows), "chronicle": with_the_chronicle(conn, rows, at=at)}
     return {"picks": len(rows), "matches": len({r["fixture_id"] for r in rows}), **{k: v.as_dict() for k, v in asked.items()}, "lineups": lineups.as_dict(),

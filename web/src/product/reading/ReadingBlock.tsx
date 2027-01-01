@@ -29,6 +29,7 @@ import {
   CircleHelp,
   Gauge,
   Info,
+  ListOrdered,
   Sparkles,
   Telescope,
   TrendingUp,
@@ -58,9 +59,11 @@ import { HelpfulVote } from "@/product/feedback/HelpfulVote";
 import { useIdeasOn } from "@/product/ideas/useIdeasOn";
 import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
+import { FoldedParts, type FoldedPart } from "./FoldedParts";
 import { factText } from "./text";
+import { keyFigures } from "./figuresModel";
 import { KeyFiguresView } from "./KeyFigures";
-import { spotMapOfMatch, type SpotMap } from "./spots";
+import { placesOfMatch, spotMapOfMatch, type SpotMap, type TablePlaces } from "./spots";
 import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
 
@@ -97,19 +100,44 @@ function writtenWith(how: "ai" | "data", iso: string | null | undefined): string
     : t(`match.readingBlock.written.${how}AtDay`, { date: formatDateTime(iso) });
 }
 
+/** How much later than a chronicle its match must have been looked at again for it to be said. */
+const LATER_MS = 3_600_000;
+
+/** «Revisado hoy a las 2:59 pm: sigue igual»: the data of a chronicle written days ago are the same today, and nobody rewrote it for that (UX-602). */
+function stillTheSame(
+  narrative: ReadingNarrative,
+  lookedAt: string | null | undefined,
+): string | null {
+  if (!lookedAt || narrative.refreshing || narrative.kept_from_before_kickoff) return null;
+  if (!(Date.parse(lookedAt) - Date.parse(narrative.data_at) >= LATER_MS)) return null;
+  return relativeDay(lookedAt) === "today"
+    ? t("match.readingBlock.written.sameAt", { time: formatTime(lookedAt) })
+    : t("match.readingBlock.written.sameAtDay", { date: formatDateTime(lookedAt) });
+}
+
 /**
  * How a chronicle was written and with data of when, under the title. IA-343: one the code wrote from the match's data
  * (`level: "basic"`) does not carry the AI's spark: only the AI's own chronicle is «Escrita con IA».
  */
-export function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+export function NarrativeLabel({
+  narrative,
+  lookedAt = null,
+}: {
+  narrative: ReadingNarrative;
+  /** When the match was last looked at, before it starts. */
+  lookedAt?: string | null | undefined;
+}) {
   // IA-589: for the minutes in which the match already knows something this chronicle does not tell, it says that the next one is on its way (UX-539)
   const next = narrative.refreshing ? (
     <span data-testid="narrative-refreshing">. {t("match.readingBlock.refreshing")}</span>
   ) : null;
+  const same = stillTheSame(narrative, lookedAt);
+  const checked = same ? <span data-testid="narrative-checked">. {whole(same)}</span> : null;
   if (narrative.level === "basic")
     return (
       <span data-level="basic">
         {whole(writtenWith("data", narrative.data_at))}
+        {checked}
         {next}
       </span>
     );
@@ -118,6 +146,7 @@ export function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
       <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
       <span>
         {whole(writtenWith("ai", narrative.data_at))}
+        {checked}
         {next}
       </span>
     </span>
@@ -206,9 +235,12 @@ function SideFacts({
 function SectionView({
   section,
   teams,
+  titled = true,
 }: {
   section: ReadingSection;
   teams?: ChronicleTeams | undefined;
+  /** False where its title is already over it. */
+  titled?: boolean;
 }) {
   const id = useId();
   const bySide = teams && BY_SIDE.includes(section.key);
@@ -223,7 +255,10 @@ function SectionView({
     >
       <h3
         id={id}
-        className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+        className={cn(
+          "text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground",
+          !titled && "sr-only",
+        )}
       >
         {t(`match.readingBlock.sections.${section.key}`)}
       </h3>
@@ -382,6 +417,8 @@ export interface ChronicleTeams {
   awayLogo?: string | null | undefined;
   /** The table's international spots, for the key figures («Europa League» instead of «plazas internacionales»). */
   spots?: SpotMap | undefined;
+  /** Each side's place in that table, for the one the reading does not say. */
+  places?: TablePlaces | undefined;
 }
 
 /** Which side a fact speaks of: the one its `team` parameter names, or none (a fact about the match). */
@@ -505,13 +542,17 @@ function onlyUnknown(section: NarrativeSection): boolean {
 }
 
 /** What marks each part of the chronicle: a side's crest, both for their history, and an icon for the rest. */
-function markOf(section: NarrativeSection, teams: ChronicleTeams | undefined): ReactNode {
+function markOf(
+  section: NarrativeSection,
+  teams: ChronicleTeams | undefined,
+  size = 40,
+): ReactNode {
   const crest = (side: "home" | "away", size: number) =>
     teams ? <TeamLogo src={teams[`${side}Logo`]} name={teams[side]} size={size} /> : null;
   switch (section.key) {
     case "home":
     case "away":
-      return crest(section.key, 40);
+      return crest(section.key, size);
     case "h2h":
       return (
         <>
@@ -607,9 +648,6 @@ export function NarrativeBody({
   teams?: ChronicleTeams | undefined;
 }) {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
-  // as Noticias names them: an address without its «www.» (UX-458)
-  const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
-  const outlets = [...new Set(names)].filter(Boolean);
   const said = CHRONICLE_KEYS.flatMap(
     (key) => sections.find((s) => s.key === key && s.sentences.length > 0) ?? [],
   );
@@ -625,19 +663,141 @@ export function NarrativeBody({
           />
         ))}
       </div>
-      {outlets.length ? (
-        <Note testId="narrative-sources">
-          {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
-        </Note>
-      ) : null}
+      <Outlets narrative={narrative} />
     </div>
   );
+}
+
+const wordsIn = (texts: readonly string[]) =>
+  texts.reduce((n, text) => n + text.split(/\s+/).filter(Boolean).length, 0);
+
+/** The chronicle's parts for the folded view (UX-623): the same paragraphs, under the same names. Its lead is read above them. */
+function chronicleParts(
+  sections: readonly NarrativeSection[],
+  teams: ChronicleTeams | undefined,
+): FoldedPart[] {
+  return CHRONICLE_KEYS.flatMap((key) => {
+    const section = sections.find((s) => s.key === key && s.sentences.length > 0);
+    if (!section || key === "summary") return [];
+    return {
+      key,
+      testId: `narrative-section-${key}`,
+      mark: key === "h2h" ? <Both teams={teams} /> : markOf(section, teams, 32),
+      title: chronicleTitle(section, teams),
+      words: wordsIn(section.sentences.map((x) => x.text)),
+      children: paragraphs(section).map((group, i) => <Paragraph key={i} sentences={group} />),
+    };
+  });
+}
+
+/** The parts written from facts, one card each, folded: what the reading has besides its chronicle, or all of it without one. */
+function factParts(
+  sections: readonly ReadingSection[],
+  teams: ChronicleTeams | undefined,
+): FoldedPart[] {
+  return sections.flatMap((s) => {
+    const texts = sentences(s.facts).map((x) => x.text);
+    if (texts.length === 0) return [];
+    const mark = CLOSING[s.key] ?? (
+      <Tile tone="info">
+        <BarChart3 />
+      </Tile>
+    );
+    return {
+      key: s.key,
+      testId: `reading-section-${s.key}`,
+      mark,
+      title: t(`match.readingBlock.sections.${s.key}`),
+      words: wordsIn(texts),
+      children: (
+        <>
+          {CLOSING[s.key] ? (
+            <FactList facts={s.facts} />
+          ) : (
+            <SectionView section={s} teams={teams} titled={false} />
+          )}
+          {s.key === "market" && s.facts.some((f) => f.code !== "market_unpriced") ? (
+            <Note>{t("match.readingBlock.marketNote")}</Note>
+          ) : null}
+        </>
+      ),
+    };
+  });
+}
+
+/** «Cómo quedaría la tabla», folded with the rest. */
+function tablePart(reading: MatchReading, teams: ChronicleTeams | undefined): FoldedPart[] {
+  const figures = keyFigures(reading, teams);
+  if (!figures?.table.length) return [];
+  return [
+    {
+      key: "table",
+      testId: "reading-section-table",
+      mark: (
+        <Tile tone="plain">
+          <ListOrdered />
+        </Tile>
+      ),
+      title: t("match.keyFigures.tableTitle"),
+      words: 30,
+      children: <KeyFiguresView reading={reading} teams={teams} only="table" />,
+    },
+  ];
+}
+
+/** Both crests in the room of one. */
+function Both({ teams }: { teams: ChronicleTeams | undefined }) {
+  return teams ? (
+    <span className="flex -space-x-1.5">
+      <TeamLogo src={teams.homeLogo} name={teams.home} size={22} />
+      <TeamLogo src={teams.awayLogo} name={teams.away} size={22} />
+    </span>
+  ) : null;
 }
 
 /** Whether the chronicle tells the forecast in words («Qué puede esperarse», IA-546), the most careful of its versions. */
 function tellsForecast(narrative: ReadingNarrative): boolean {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
   return sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
+}
+
+/** The chronicle folded (UX-623): its lead to read, and each of its parts behind its name. */
+function FoldedChronicle({
+  narrative,
+  teams,
+  more,
+}: {
+  narrative: ReadingNarrative;
+  teams: ChronicleTeams | undefined;
+  more: readonly FoldedPart[];
+}) {
+  const sections = getLocale() === "es" ? narrative.es : narrative.en;
+  const lead = sections.find((s) => s.key === "summary" && s.sentences.length > 0);
+  return (
+    <div className="space-y-5" data-testid="reading-narrative" data-version={narrative.version}>
+      {lead ? (
+        <section data-testid="narrative-section-summary" aria-label={chronicleTitle(lead, teams)}>
+          <Paragraph
+            sentences={lead.sentences}
+            className="text-[0.95rem] text-foreground sm:text-base sm:leading-7"
+          />
+        </section>
+      ) : null}
+      <FoldedParts parts={[...chronicleParts(sections, teams), ...more]} />
+      <Outlets narrative={narrative} />
+    </div>
+  );
+}
+
+/** The outlets of the news a chronicle tells, as Noticias names them: an address without its «www.» (UX-458). */
+function Outlets({ narrative }: { narrative: ReadingNarrative }) {
+  const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
+  const outlets = [...new Set(names)].filter(Boolean);
+  return outlets.length ? (
+    <Note testId="narrative-sources">
+      {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
+    </Note>
+  ) : null;
 }
 
 /** What a probability is not, once, at the foot of the reading; for who sees no picks, without speaking of them (UX-456). */
@@ -700,6 +860,7 @@ export function ReadingView({
   footer,
   teams,
   played = false,
+  folded = false,
 }: {
   load: ReadingLoad;
   /** The end of a reading shown: «¿Te sirvió?» (plan UX, B6). */
@@ -708,6 +869,8 @@ export function ReadingView({
   teams?: ChronicleTeams | undefined;
   /** The match has started, been played or will not be played as scheduled: «No hay datos suficientes», not «Todavía…». */
   played?: boolean;
+  /** Its parts folded, under the match at a glance (UX-623): the key figures are drawn there. */
+  folded?: boolean;
 }) {
   const titleId = useId();
   if (load.status === "pending") {
@@ -750,10 +913,23 @@ export function ReadingView({
       (s) => s.key === "market" || (s.key === "conclusion" && !told),
     );
     return (
-      <Frame titleId={titleId} label={<NarrativeLabel narrative={narrative} />}>
-        <KeyFiguresView reading={reading} teams={teams} />
-        <NarrativeBody narrative={narrative} teams={teams} />
-        <Closing sections={apart} />
+      <Frame
+        titleId={titleId}
+        label={<NarrativeLabel narrative={narrative} lookedAt={played ? null : reading.data_at} />}
+      >
+        {folded ? (
+          <FoldedChronicle
+            narrative={narrative}
+            teams={teams}
+            more={[...tablePart(reading, teams), ...factParts(apart, teams)]}
+          />
+        ) : (
+          <>
+            <KeyFiguresView reading={reading} teams={teams} />
+            <NarrativeBody narrative={narrative} teams={teams} />
+            <Closing sections={apart} />
+          </>
+        )}
         <Caveat />
         {footer}
       </Frame>
@@ -779,13 +955,34 @@ export function ReadingView({
           {t("match.readingBlock.incomplete")}
         </p>
       ) : null}
-      <KeyFiguresView reading={reading} teams={teams} />
-      {sections
-        .filter((s) => !CLOSING[s.key])
-        .map((s) => (
-          <SectionView key={s.key} section={s} teams={teams} />
-        ))}
-      <Closing sections={sections} />
+      {folded ? (
+        <>
+          {sections
+            .filter((s) => s.key === "summary")
+            .map((s) => (
+              <SectionView key={s.key} section={s} titled={false} />
+            ))}
+          <FoldedParts
+            parts={[
+              ...tablePart(reading, teams),
+              ...factParts(
+                sections.filter((s) => s.key !== "summary"),
+                teams,
+              ),
+            ]}
+          />
+        </>
+      ) : (
+        <>
+          <KeyFiguresView reading={reading} teams={teams} />
+          {sections
+            .filter((s) => !CLOSING[s.key])
+            .map((s) => (
+              <SectionView key={s.key} section={s} teams={teams} />
+            ))}
+          <Closing sections={sections} />
+        </>
+      )}
       <Caveat />
       {footer}
     </Frame>
@@ -796,27 +993,28 @@ export function ReadingView({
  * The Análisis tab's reading. A reading shown is a useful moment (the monthly survey may follow, B6) and ends with
  * «¿Te sirvió?» about it - the narrative's, or the facts'.
  */
-export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
+export function ReadingBlock({ ctx, folded = false }: { ctx: MatchCtx; folded?: boolean }) {
   const load = useReading(ctx);
   const reading =
     load.status === "success" && load.envelope.status === "ok" ? load.envelope.data : null;
   useUsefulMoment("analysis_opened", reading !== null);
   const ideas = useIdeasOn();
   const fixtureId = Number(ctx.fixtureId);
+  const table = ctx.center.data?.standings;
+  const lines = table?.status === "ok" ? table.data : [];
   return (
     <div className="space-y-2">
       <ReadingView
         load={load}
+        folded={folded}
         played={ctx.phase !== "scheduled" && ctx.phase !== "postponed"}
         teams={{
           home: ctx.match.home.name,
           away: ctx.match.away.name,
           homeLogo: ctx.match.home.logo_url,
           awayLogo: ctx.match.away.logo_url,
-          spots: spotMapOfMatch(
-            ctx.center.data?.standings.status === "ok" ? ctx.center.data.standings.data : [],
-            ctx.center.data?.standings_tables,
-          ),
+          spots: spotMapOfMatch(lines, ctx.center.data?.standings_tables),
+          places: placesOfMatch(lines),
         }}
         footer={
           reading ? (

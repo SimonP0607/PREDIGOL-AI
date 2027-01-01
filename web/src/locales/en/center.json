@@ -75,7 +75,8 @@
     "record": "Record",
     "when": "When",
     "facts": "Facts",
-    "computedFrom": "Computed from"
+    "computedFrom": "Computed from",
+    "delta": "Difference"
   },
   "overview": {
     "result": {
@@ -141,6 +142,13 @@
       "eloOlogit": "Elo + ordered logit",
       "baseRates": "League base rates",
       "mnlogit": "Multinomial logit"
+    },
+    "kind": {
+      "backtest": "backtest",
+      "live": "before the match",
+      "forecast": "before the match",
+      "prematch": "before the match",
+      "shadow": "on trial"
     }
   },
   "timeline": {
@@ -180,7 +188,7 @@
     },
     "label": {
       "discovered": "Fixture discovered",
-      "window": "Odds T-{window}",
+      "window": "Odds {window} before",
       "extra": "Odds capture",
       "near_close": "Near-close capture",
       "kickoff": "Kick-off",
@@ -280,7 +288,12 @@
       "subtitle": "Last six finished matches before this one, any competition.",
       "home": "v {opponent}",
       "away": "@ {opponent}",
-      "none": "No finished match stored."
+      "none": "No finished match stored.",
+      "result": {
+        "W": "W",
+        "D": "D",
+        "L": "L"
+      }
     },
     "h2h": {
       "title": "Head to head",
@@ -325,7 +338,15 @@
     },
     "movement": {
       "title": "Price movement",
-      "subtitle": "The last change of each selection in our markets while the match is played, newest first: moves and suspensions."
+      "subtitle": "The last change of each selection in our markets while the match is played, newest first: moves and suspensions.",
+      "kind": {
+        "moved": "moved",
+        "withdrawn": "withdrawn",
+        "offered": "offered",
+        "suspended": "suspended",
+        "available": "open",
+        "other": "other"
+      }
     },
     "score": {
       "halfTime": "half time",
@@ -348,5 +369,9 @@
     },
     "showFewer": "Show fewer",
     "showAll": "Show all {n} records"
+  },
+  "feedName": {
+    "prematch": "Before the match",
+    "live": "In play"
   }
 }

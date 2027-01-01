@@ -4,6 +4,7 @@ a fact of its story, and the code says it at the end of the risks of every chron
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from typing import Any
 
 from fbi.api.services import reading, story
@@ -66,7 +67,7 @@ def known(*what: str) -> story.Fact:
 
 
 def test_what_is_not_known_is_said_in_one_sentence() -> None:
-    said = un.gaps_told(inp(facts=(*FACTS, known("news", "absences", "h2h"))))
+    said = un.gaps_told(inp(facts=(*FACTS, known("news", "absences", "h2h")), news=()))
     assert said is not None and said["es"] == {
         "text": "De este partido PrediGol no tiene noticias verificadas, la lista de bajas de cada equipo ni enfrentamientos anteriores entre "
                 "los dos equipos: no puede saberse quién falta.", "refs": ["P:missing"], "by": un.BY_CODE}
@@ -79,12 +80,23 @@ def test_what_is_not_known_is_said_in_one_sentence() -> None:
     one = un.gaps_told(inp(facts=(*FACTS, known("news"))))
     assert one is not None and (one["es"]["text"], one["en"]["text"]) == ("De este partido PrediGol no tiene noticias verificadas.",
                                                                            "For this match PrediGol has no verified news.")
-    table = un.gaps_told(inp(facts=(*FACTS, known("absences", "table", "stats"))))
+    table = un.gaps_told(inp(facts=(*FACTS, known("absences", "table", "stats")), news=()))
     assert table is not None and table["es"]["text"] == ("De este partido PrediGol no tiene la lista de bajas de cada equipo, la tabla de esta "
                                                           "fase ni estadísticas de juego de sus últimos partidos.")
     assert table["en"]["text"] == ("For this match PrediGol has no list of each side's absences, no table of this stage and no match "
                                    "statistics of their latest matches.")
     assert un.gaps_told(inp()) is None and un.gaps_told(inp(facts=(*FACTS, known()))) is None
+
+
+def test_who_tells_some_absences_does_not_say_it_has_none() -> None:
+    """IA-647, Rangers - Dundee of 30 Dec 2026: five absences told, with their outlets, and «PrediGol no tiene la lista de bajas» after them."""
+    said = un.gaps_told(inp(facts=(*FACTS, known("absences", "h2h"))))
+    assert any(n.kind == "injury" for n in inp().news) and said is not None
+    assert said["es"]["text"] == ("De este partido PrediGol no tiene la lista completa de bajas de cada equipo ni enfrentamientos anteriores entre los dos "
+                                  "equipos.")
+    assert said["en"]["text"] == "For this match PrediGol has no full list of each side's absences and no earlier meeting of the two sides."
+    lineup = un.gaps_told(inp(facts=(*FACTS, known("absences")), news=tuple(replace(n, kind="lineup") for n in inp().news)))
+    assert lineup is not None and lineup["es"]["text"] == "De este partido PrediGol no tiene la lista de bajas de cada equipo.", "news of who starts, of nobody missing"
 
 
 def last(v: un.Verdict, lang: str = "es") -> tuple[str, dict[str, Any]]:
@@ -95,9 +107,9 @@ def last(v: un.Verdict, lang: str = "es") -> tuple[str, dict[str, Any]]:
 def test_it_ends_the_risks_of_the_chronicle() -> None:
     v = verdict(good(), facts=(*FACTS, known("absences", "h2h")))
     key, sentence = last(v)
-    assert key == "risks" and sentence["by"] == un.BY_CODE and sentence["text"].startswith("De este partido PrediGol no tiene la lista de bajas")
+    assert key == "risks" and sentence["by"] == un.BY_CODE and sentence["text"].startswith("De este partido PrediGol no tiene la lista completa de bajas")
     assert v.content is not None and len(v.content["es"][-1]["sentences"]) == 4, "after the three the model wrote"
-    assert last(v, "en")[1]["text"].startswith("For this match PrediGol has no list of each side's absences")
+    assert last(v, "en")[1]["text"].startswith("For this match PrediGol has no full list of each side's absences")
 
 
 def test_a_chronicle_with_no_risks_gets_the_paragraph() -> None:

@@ -8,12 +8,14 @@
  * category, and its mark leaves the address.
  */
 import { describe, expect, test } from "bun:test";
+import { createBrowserHistory } from "@tanstack/react-router";
 import type { PushSubscribeIn, PushUnsubscribeIn } from "@/lib/api/v1/types_push";
 import {
   browserFamily,
   browserSystem,
   deviceState,
   disableOnThisDevice,
+  dropNoticeMark,
   enableOnThisDevice,
   eventCategory,
   keyBytes,
@@ -362,5 +364,36 @@ describe("a notice opened", () => {
     expect(withoutNoticeMark("?notice=result")).toBe("");
     expect(withoutNoticeMark("?s=noticias&notice=lineup")).toBe("?s=noticias");
     expect(withoutNoticeMark("")).toBe("");
+  });
+
+  test("on the way from the sign-in, the page opens once and stays (UX-604)", async () => {
+    // Regression (30 Dec 2026, 4:41 p. m.): a notice opened with the session over. The browser still showed the sign-in when the page took
+    // the mark off, and what was written back was the sign-in: 348 requests of twenty events each in seven seconds, until iOS stopped it.
+    const shown = { pathname: "/login", search: "?next=%2Fmy-picks%3Fnotice%3Dresult", hash: "" };
+    const write = (state: unknown, _: string, href?: string) => {
+      browser.history.state = state;
+      if (href === undefined) return;
+      const to = new URL(href, "https://predigolai.com");
+      Object.assign(shown, { pathname: to.pathname, search: to.search, hash: to.hash });
+    };
+    const browser = {
+      location: shown,
+      history: { state: null as unknown, pushState: write, replaceState: write },
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    const history = createBrowserHistory({ window: browser });
+    const pages: string[] = [];
+    // the gate: signed in and on the sign-in, to where the reader was going; there, the mark goes
+    history.subscribe(({ location }) => {
+      pages.push(location.href);
+      if (pages.length > 9) throw new Error("round and round");
+      if (location.pathname === "/login") history.replace("/my-picks?notice=result#done");
+      else if (location.search.includes("notice=")) dropNoticeMark(history);
+    });
+    history.replace("/my-picks?notice=result#done");
+    await Promise.resolve();
+    expect(pages).toEqual(["/my-picks?notice=result#done", "/my-picks#done"]);
+    expect(shown).toEqual({ pathname: "/my-picks", search: "", hash: "#done" });
   });
 });

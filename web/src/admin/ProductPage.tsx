@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { v1 } from "@/lib/api/v1/client";
 import type { BreakdownRow, ProductOverview } from "@/lib/api/v1/types_events";
 import { t, translateOr } from "@/lib/i18n";
-import { fmtInt } from "@/lib/i18n/format";
+import { fmtInt, localDecimalText } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState } from "@/product/shared/States";
 import { FeedbackCard } from "./FeedbackCard";
@@ -227,7 +227,8 @@ function Body({ o }: { o: ProductOverview }) {
       </p>
     );
   }
-  const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : String(v));
+  const num = (v: number | null | undefined) =>
+    v === null || v === undefined ? "—" : localDecimalText(String(v));
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

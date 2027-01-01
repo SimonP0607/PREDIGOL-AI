@@ -1,5 +1,7 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { noteRefreshing, REFRESHING } from "@/lib/api/freshen";
+import { takeEarly } from "@/lib/early";
 import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
@@ -243,6 +245,7 @@ import type {
   AnnouncementPublished,
 } from "./types_announcements";
 import type {
+  Arrivals,
   AuditActionCount,
   ConsentRecord,
   Customer,
@@ -274,6 +277,7 @@ import type {
   ModelsOverview,
   NotificationsOverview,
   OddsIntelligence,
+  NationRef,
   Overview,
   PerformanceSummary,
   PicksOverview,
@@ -536,12 +540,14 @@ async function request<T>(
   if (body !== undefined) headers["content-type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(url, {
-      method,
-      headers,
-      credentials: "same-origin",
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+    res =
+      (method === "GET" ? await takeEarly(url.href) : null) ??
+      (await fetch(url, {
+        method,
+        headers,
+        credentials: "same-origin",
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      }));
   } catch {
     markTrouble(); // plan UX, B6: no survey after the API was out of reach
     throw new LiveApiError("The API is not reachable.", 0, "unreachable", null);
@@ -594,7 +600,9 @@ async function request<T>(
       details,
     );
   }
-  return nationsInWords(parsed as T);
+  const answer = nationsInWords(parsed as T);
+  if (res.headers.has(REFRESHING)) noteRefreshing(answer); // the one there was: the page asks again in a moment
+  return answer;
 }
 
 /** Exported for the screens that keep their own fetchers in their lazy chunk (plan PM, UX-178: the first visit's JS cannot grow). */
@@ -931,6 +939,11 @@ export const v1 = {
   competition: (id: number | string) => getJson<Envelope<CompetitionDetail>>(`/competitions/${id}`),
   teams: (competitionId?: number, q?: string) =>
     getJson<Envelope<TeamSummary[]>>("/teams", { competition_id: competitionId, q, limit: 200 }),
+  /** UX-630: the national side of each country named, in English and in the order asked; one without a side is left out. */
+  nations: (names: readonly string[]) =>
+    getJson<Envelope<NationRef[]>>(
+      `/teams/nations?${names.map((n) => `name=${encodeURIComponent(n)}`).join("&")}`,
+    ),
   team: (id: number | string) => getJson<Envelope<TeamDetail>>(`/teams/${id}`),
   /** C-13 (plan EA): a team's statistics in one competition season, scope and context. 404 while FBI_STATS_V2 is off. */
   teamStats: (
@@ -1570,6 +1583,8 @@ export const v1 = {
   // ── the customer's card (plan UX, B10) ──────────────────────────────────────
   customers: (q: { view?: CustomerView; q?: string; limit?: number; offset?: number } = {}) =>
     getJson<CustomerList>("/admin/customers", q as Params),
+  /** How many people open an account themselves, confirm it and pay (UX-633). */
+  arrivals: () => getJson<Envelope<Arrivals>>("/admin/customers/arrivals"),
   customer: (id: number) => getJson<Customer>(`/admin/customers/${id}`),
   addCustomerNote: (id: number, note: string) =>
     postJson<Envelope<CustomerNote>>(`/admin/customers/${id}/notes`, { note }),

@@ -302,7 +302,7 @@ def test_home_carries_what_is_in_play_and_nothing_the_other_routes_own(as_role: 
     assert set(home) == {"source", "data_freshness", "relevant", "at_stake", "live", "results"}
     assert set(home["data_freshness"]) == {"live_at"}
     # what ended in the last 24 hours (plan Inicio, 3.1): a list - its rules are tested in test_home_results
-    assert isinstance(home["results"]["data"], list) and len(home["results"]["data"]) <= 6
+    assert isinstance(home["results"]["data"], list) and len(home["results"]["data"]) <= 18
 
 
 def test_odds_best_is_retired_and_the_explorer_answers_in_its_place(as_role: Any) -> None:

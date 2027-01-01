@@ -9,10 +9,13 @@
         the picks kept, with their life and their result
     python -m scripts.ia_pick_ideas criteria [--days 14]
         what the axis is closed with, asked of the picks kept: nothing told twice, the page's number, the ten answers, the reasons, the line-ups and the chronicle
+    python -m scripts.ia_pick_ideas pages [--fixture ID] [--limit 70] [--days N]
+        what the parts of the page of the matches about to be played do not say alike, asked now (IA-650, ``fbi.api.audits.one_account``); with ``--days``, what the looks of
+        the worker have kept of the last N days: how many there were, what they compared and each difference with how long it lasted
     python -m scripts.ia_pick_ideas progress
         how many picks of each protocol there are: how many, never how they go
     python -m scripts.ia_pick_ideas look [--counts] [--second]
-        the registered look (``SA-IA635-IDEAS``; with ``--counts``, that of the corners, the cards and the shots: ``SA-IA636-COUNTS``); it refuses until its sample is there
+        the registered look (``SA-IA712-IDEAS2``; with ``--counts``, that of the corners, the cards and the shots: ``SA-IA636-COUNTS``); it refuses until its sample is there
 
 With ``--counts``, the corners, the cards and the shots too. With ``--json`` each match is a line, with everything a pick keeps of why it is one. The connection is READ ONLY with a 95-second statement timeout. Exit 0 when it
 ran, 1 when the protocol does not allow the look yet, 2 when it cannot.
@@ -33,6 +36,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.api.audits import one_account
 from fbi.api.repositories import Conn
 from fbi.core.config import settings
 from fbi.market.eligibility import CORE
@@ -224,8 +228,38 @@ def _of_kept(rows: Sequence[Mapping[str, Any]], as_json: bool) -> int:
     return OK
 
 
+LOOKS_SQL: Final = """
+SELECT c.checked_at, c.rule, c.n_checked, c.n_violations, c.examples FROM intel.audit_checks c
+ WHERE c.version = %(version)s AND c.checked_at >= %(since)s ORDER BY c.checked_at, c.id
+"""
+
+
+def _of_pages(conn: Conn, args: argparse.Namespace, at: datetime) -> int:
+    """What a look finds now, or what the looks of the last days have kept."""
+    if args.days is None:
+        found = one_account.look(conn, at=at, clock=time.monotonic, fixture_ids=None if args.fixture is None else [args.fixture], most=args.limit)
+        _print({**found.as_log(), "compared": dict(found.checked)})
+        for what, line in one_account.lines(conn, found):
+            print(f"{line['match']} {line['home']} - {line['away']} · {what} · {line['es']}")
+        return OK
+    rows = _rows(conn, LOOKS_SQL, {"version": one_account.VERSION, "since": at - timedelta(days=args.days)})
+    looks = {r["checked_at"] for r in rows}
+    matches = {m for r in rows if r["rule"] == one_account.SEEN for m in r["examples"]}
+    checked: Counter[str] = Counter()
+    apart: dict[str, tuple[str, dict[str, Any], datetime]] = {}
+    for r in rows:
+        if r["rule"] != one_account.SEEN:
+            checked[r["rule"]] += r["n_checked"]
+            apart.update({x["key"]: (r["rule"], x, r["checked_at"]) for x in r["examples"]})
+    _print({"looks": len(looks), "matches": len(matches), "compared": dict(checked), "differences": len(apart)})
+    for what, x, last in sorted(apart.values(), key=lambda v: v[2] - datetime.fromisoformat(v[1]["since"]), reverse=True):
+        minutes = int((last - datetime.fromisoformat(x["since"])).total_seconds() // 60)
+        print(f"{x['match']} {x['home']} - {x['away']} · {what} · {minutes} min · {x['es']}")
+    return OK
+
+
 PROTOCOLS: Final = {cat.VERSION: measure.PROTOCOL, cat.COUNTS_VERSION: measure.COUNTS_PROTOCOL}
-"""Each catalogue is measured by its own."""
+"""Each catalogue in force is measured by its own. The one of ``ideas-v1`` is closed (``measure.CLOSED``): its picks are counted and not looked at."""
 
 
 def _the_look(rows: Sequence[Mapping[str, Any]], *, second: bool, version: str = cat.VERSION) -> int:
@@ -256,6 +290,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.add_argument("--counts", action="store_true")
     for p in (dry, past, kept):
         p.add_argument("--json", action="store_true")
+    pages = sub.add_parser("pages")
+    pages.add_argument("--fixture", type=int)
+    pages.add_argument("--limit", type=int, default=70)
+    pages.add_argument("--days", type=int)
     sub.add_parser("progress")
     look = sub.add_parser("look")
     look.add_argument("--second", action="store_true")
@@ -268,12 +306,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.what == "criteria":
             _print(criteria.of(conn, since=at - timedelta(days=args.days), at=at))
             return OK
-        rows = _rows(conn, KEPT_SQL, {"versions": list(cat.VERSIONS), "since": at - timedelta(days=args.days) if args.what == "kept" else SINCE})
+        if args.what == "pages":
+            return _of_pages(conn, args, at)
+        rows = _rows(conn, KEPT_SQL, {"versions": list(cat.GIVEN), "since": at - timedelta(days=args.days) if args.what == "kept" else SINCE})
     if args.what == "kept":
         return _of_kept(rows, args.json)
-    of = {v: [r for r in rows if r["version"] == v] for v in cat.VERSIONS}
+    of = {v: [r for r in rows if r["version"] == v] for v in cat.GIVEN}
     if args.what == "progress":
-        for version, key in PROTOCOLS.items():
+        for version, key in {**PROTOCOLS, cat.FIRST: f"{measure.CLOSED} (cerrado el 1-ene-2027 sin mirarse)"}.items():
             _print(progress(of[version], key))
         return OK
     version = cat.COUNTS_VERSION if args.counts else cat.VERSION

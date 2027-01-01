@@ -75,7 +75,6 @@ export function MyPicksPage() {
   return (
     <div className="settles mx-auto w-full max-w-6xl space-y-6" data-testid="my-picks-page">
       <PageTitle
-        quiet
         {...(kept ? { guide: "my_picks" as const } : {})}
         title={t("records.mine.title")}
         subtitle={t("records.mine.subtitle")}
@@ -90,7 +89,6 @@ export function MyPicksPage() {
       ) : (
         <OrderedColumns
           testId="my-picks-blocks"
-          along
           main={[
             { key: "open", order: 1, node: <OpenRecords /> },
             { key: "done", order: 3, node: <Finished /> },

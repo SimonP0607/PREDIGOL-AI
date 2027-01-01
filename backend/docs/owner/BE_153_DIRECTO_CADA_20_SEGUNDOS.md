@@ -39,6 +39,51 @@ la respuesta de cada una: si otro trabajo del worker está ocupado, cada espera 
 Ahora las filas de un partido van juntas: 900 órdenes, y las mismas con 11 jugadores por equipo que con 23. Con otro trabajo ocupado todo el tiempo, esa
 lectura baja de 72 segundos a 17. Lo que queda guardado es igual, fila por fila.
 
+## Turnos cortos entre los trabajos (BE-160)
+
+Con eso en producción, el 30-dic-2026 y con 30 partidos en juego, guardar cada tanda de 20 seguía tardando 3,7 segundos de mediana y 11 en el peor 5 %. La
+fuente contesta en 0,3: el resto era esperar turno detrás del trabajo que calculaba en ese momento. En el worker, el que espera pide paso a las 5 milésimas,
+y el directo lo pide cientos de veces. Ahora lo pide a la milésima. En la nube, con un trabajo ocupado todo el tiempo, guardar 50 partidos tarda ocho
+veces menos, y con tres, seis veces menos. Cuatro trabajos distintos a la vez tardan en total lo mismo que antes.
+
+## Lo que ya estaba decidido (BE-161)
+
+Con los turnos cortos en producción se vio en qué se iba el resto. De los 2,6 segundos de una lectura con 14 partidos, uno era para decidir otra vez si el
+campo es neutral: con un solo partido de copa o continental en la tanda, contaba los estadios de todos los partidos de liga jugados, 237.000. Esa
+decisión se toma días antes y se revisa con el resultado final: de las que se escribieron en doce días, solo dos son de un partido en juego. Ahora el
+directo decide únicamente la del partido que no la tenga.
+
+## Nadie retiene el programa (BE-163)
+
+El 31-dic-2026, con 8 partidos en juego, una lectura tardó 9 segundos. No era la base: el worker entero estuvo parado. Había dos causas que los turnos
+cortos no arreglan, porque Python no puede interrumpirlas:
+
+* **Leer muchas filas de golpe.** Los picks leen la historia entera, 322.000 partidos. Convertir esas filas paraba todo casi un segundo. Ahora van de 500
+  en 500 y entre tanda y tanda corren los demás.
+* **El repaso de la memoria.** Python busca de vez en cuando objetos que ya no usa nadie, y para hacerlo se detiene entero, de 0,2 a 0,5 segundos en el
+  servidor. Saltaba tres veces en cada lectura grande. Ahora repasa con menos frecuencia.
+
+Medido en el servidor con esa misma lectura: de nueve paradas de más de una décima, la peor de 0,86 segundos, a una de 0,17. La lectura baja de 10,5
+segundos a 7,3. Vale para todos los trabajos del worker y también para la API, que prepara las páginas pesadas de la consola mientras alguien abre un
+partido. Está en `fbi/core/turns.py`.
+
+## Mientras se leen los partidos, el directo pasa antes (BE-164)
+
+Guardar 123 partidos, los que coinciden el 2 de enero a las 15:00 UTC, son 2.700 órdenes a la base, y en cada una el directo espera su turno. Con un solo
+trabajo calculando al lado le vuelve enseguida; con cinco, después de todos. El 31-dic-2026 a las 15:06 UTC, con cinco a la vez, leer seis partidos tardó
+1,9 segundos. A ese paso, 123 no caben en los 20 segundos que hay entre dos miradas a la lista.
+
+Ahora, mientras dura la lectura y solo entonces, los demás ceden a la décima de milésima. Medido en la nube con 123 partidos:
+
+| Al lado del directo | Antes | Ahora |
+|---|---|---|
+| Un trabajo que calcula | 8,9 s | 2,6 s |
+| Uno que lee la historia entera y otro que calcula | 15,7 s | 6,6 s |
+| Uno que lee la historia entera y tres que calculan | 41 s | 11 s |
+
+Los demás no salen perdiendo: ceden más a menudo, pero durante la cuarta parte del tiempo. En minuto y medio con dos lecturas de esas, los cuatro
+trabajos del último caso hicieron lo mismo que antes, con un 3 % de diferencia. Dejar el turno así todo el día sí les costaría: un tercio de su ritmo.
+
 ## Dónde se ve
 
 * Las lecturas de «solo lo que se movió» son el trabajo `live_score` («Goles y tarjetas al momento»); las del minuto siguen siendo `live_match_capture`.

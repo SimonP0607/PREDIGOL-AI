@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.product import CompetitionBadge, PickWhy, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 from fbi.api.contracts.records import (
@@ -290,7 +290,7 @@ def readers_see(rows: list[Row], source: SetSource) -> list[bool]:
     return [user_status.for_readers(item_state(r, source).status) for r in rows]
 
 
-@shared(30)
+@shared(30, stale=STALE_PRICE)
 def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datetime | None = None
                 ) -> Envelope[DailyBoard]:
     moment = at or clock_now()
@@ -327,10 +327,12 @@ def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datet
                              rule_version=s["rule_version"], status=s["status"], items=items)
     board = DailyBoard(
         day=the_day, timezone=str(DAY_TZ), source=source, evaluation_mode=include_shadow, set=daily_set,
-        daily_parlay=_parlay(conn, "daily", the_day, source), multiday_parlay=_parlay(conn, "multiday", the_day, source),
+        # IA-648: beside the picks born from a reading there is no parlay of the method of before - its legs would be picks this board does not
+        # have, and may say the contrary of the ones it has. None is built of these yet (the owner's tenth axis)
+        daily_parlay=None if ideas else _parlay(conn, "daily", the_day, source), multiday_parlay=None if ideas else _parlay(conn, "multiday", the_day, source),
         reason=None if daily_set and daily_set.items else (
             "no_shadow_picks" if include_shadow else "no_qualified_picks"),
-        previous_day_open=_previous_day_open(conn, the_day, source))
+        previous_day_open=idea_board.day_open(conn, the_day - timedelta(days=1), moment=moment) if ideas else _previous_day_open(conn, the_day, source))
     return ok(board)
 
 
@@ -541,6 +543,8 @@ def history(conn: Conn, *, user_id: int, period: userdata.Period, tz: str, inclu
     since, until = userdata.period_bounds(period, at=moment, tz=tz)
     groups = userdata.history(conn, user_id=user_id, period=period, tz=tz, at=moment,
                               include_evaluation=include_shadow)
+    if include_shadow and pick_ideas_on():  # IA-648: PrediGol's, beside his own, are the ones his board shows; no parlay is built of them yet
+        groups = {**groups, "predigol_picks": idea_board.record(conn, since=since, until=until), "predigol_parlays": userdata.GroupStats()}
     body = History(period=period, timezone=tz, since=since, until=until, evaluation_mode=include_shadow,
                    groups={name: history_group(g) for name, g in groups.items()},
                    min_sample=transparency.MIN_SAMPLE, conclusive=transparency.CONCLUSIVE)

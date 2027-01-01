@@ -12,7 +12,13 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
-import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
+import { useAhead } from "@/lib/api/ahead";
+import {
+  useAuth,
+  useMatchVizSwitches,
+  useNoPrices,
+  usePreviewParam,
+} from "@/lib/auth/AuthProvider";
 import { bringAhead, lazily, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
 import { useHold } from "@/lib/useHold";
@@ -23,7 +29,7 @@ import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
 import { ShareMatch } from "./ShareMatch";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
-import { askAgainFor, liveSnapshot, matchPhase, shownScore } from "./model";
+import { askAgainFor, lastSeen, matchPhase, phaseSeen, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
 import { useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
@@ -35,6 +41,7 @@ import { GuideButton } from "@/product/guides/GuideButton";
 import { useGuideScreen } from "@/product/guides/context";
 import { BACK_LINK } from "@/components/layout/nav";
 import { OfSide } from "@/product/shared/Women";
+import { withoutUntouched } from "@/product/shared/leagueTable";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazily(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
@@ -301,16 +308,27 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   });
   const named = view.data?.data.match;
   useNamedTab(named && `${named.home.name} – ${named.away.name}`);
+  // the forecast and the reading, which its first two tabs open on: asked for with the match and not after it
+  const preview = usePreviewParam();
+  useAhead(
+    fixtureId,
+    [live.matchForecast(fixtureId, preview), live.matchReading(fixtureId, preview)],
+    valid,
+  );
   const center = useQuery({
     ...live.center(fixtureId),
     enabled: valid,
-    refetchInterval: (q) =>
-      askAgainFor(
-        q.state.data?.data?.status_group,
-        (view.data ? Date.parse(view.data.data.match.kickoff_at) : NaN) - Date.now(),
-      ),
+    refetchInterval: (q) => {
+      const known = view.data?.data.match;
+      const seen = known && phaseSeen(known, lastSeen(q.state.data?.data));
+      return askAgainFor(
+        seen === "live" ? seen : q.state.data?.data?.status_group,
+        (known ? Date.parse(known.kickoff_at) : NaN) - Date.now(),
+      );
+    },
   });
-  const knownPhase = view.data ? matchPhase(view.data.data.match) : null;
+  const snapshot = lastSeen(center.data?.data);
+  const knownPhase = view.data ? phaseSeen(view.data.data.match, snapshot) : null;
   // plan PM, PM-14-02 (láminas I01 and I04): with FBI_MATCH_COVERAGE on, the tabs C-16 leaves - the same order, none that would
   // open on nothing; off (or C-16 silent), the six as always
   const { coverage } = useMatchVizSwitches();
@@ -339,7 +357,9 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   );
   // the guide rests on that bar: it comes up once its names are there
   useGuideScreen("match", { ready: valid && !view.isPending && !undecided });
-  const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
+  // a match only the odds follow has no statistics to open on: it opens where one still to be played does
+  const recorded = view.data ? matchPhase(view.data.data.match) : null;
+  const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), recorded);
   // the section a link opens on comes with the match's data, not after it
   useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
   // Plan UX, A6: which matches readers open, from where, and which sections they read.
@@ -372,10 +392,8 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   }
 
   const { match, venue, markets, price_status: priceStatus = [] } = view.data.data;
-  const phase = matchPhase(match);
-  const detail = center.data?.data ?? null;
-  const states = detail?.live_states.status === "ok" ? detail.live_states.data : [];
-  const snapshot = liveSnapshot(states);
+  const phase = phaseSeen(match, snapshot);
+  const detail = center.data?.data ? withoutUntouched(center.data.data) : null;
   const ctx: MatchCtx = {
     fixtureId,
     match,
@@ -412,7 +430,12 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
 
   return (
     <OfSide side={match.home.name}>
-      <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
+      <div
+        // the tabs stay under the header: a column that goes along stops under both
+        className="settles space-y-4 [--column-top:8rem]"
+        data-testid="match-center"
+        data-phase={phase}
+      >
         {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
         <div className="flex items-center justify-between gap-3">
           <BackLink />

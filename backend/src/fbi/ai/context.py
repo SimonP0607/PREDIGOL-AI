@@ -685,7 +685,6 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (100, 2026): frozenset({"relegation"}),
     (588, 2026): frozenset({"europe"}),
     (322, 2026): frozenset({"relegation"}),
-    (589, 2026): frozenset({"playoff"}),
     (327, 2026): frozenset({"europe"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
@@ -764,14 +763,13 @@ IA-499, the same day: six more, all told by their rulebooks. Three say who goes 
 and the Saudi Pro League (its federation's decision of 29-abr-2026: the first five too). Three say only the title and the relegation, because
 how the federation shares the places of 2027/28 is not published: the UAE, Qatar and Thailand.
 
-IA-605, on 27-dic-2026: three of the 43 leagues of the first batch of the prediction markets, read that day against their 2026-27 season. There
-were six: the places of Women's Super League 2, the Tweede Divisie and the Jordanian Pro League are told by their rulebooks since IA-610.
+IA-605, on 27-dic-2026: two of the 43 leagues of the first batch of the prediction markets, read that day against their 2026-27 season. There
+were six: the places of Women's Super League 2, the Tweede Divisie and the Jordanian Pro League are told by their rulebooks since IA-610, and those of
+the Taiwan Football Premier League (589, 2026), whose first two are worded «AFC Challenge League Playoff» and which has no play-off, since IA-677.
 
 * M-League of Myanmar (588, 2026): the 1st is worded «AFC Challenge League»; no source read gives Myanmar's places of 2027/28, and in 2026/27
   the 2nd had one too.
 * Jamaica Premier League (322, 2026): the 13th and the 14th are worded «Relegation», as in 2025-26; no page of 2026-27 says how many go down.
-* Taiwan Football Premier League (589, 2026): the 1st and the 2nd are worded «AFC Challenge League Playoff», which reads as the league's own
-  play-off. It has none, and the champion alone goes.
 
 IA-607, the same day: Georgia's Erovnuli Liga (327, 2026). The 1st is worded for the Champions League and the 2nd for the Conference League. UEFA
 barred the champion, Dinamo Batumi, whose appeal is decided at the end of January 2027: if it stands, the 2nd goes to the Champions League and

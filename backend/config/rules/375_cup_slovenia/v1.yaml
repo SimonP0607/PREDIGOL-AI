@@ -10,8 +10,7 @@ league_id: 375
 competition: Cup
 country: Slovenia
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 sources:
   - publisher: Nogometna zveza Slovenije (NZS), copy of MNZ Koper
@@ -97,7 +96,7 @@ tournaments:
           home: lower_division
           level: [extra_time, penalties]
           seeding: "2.2, 2.4: drawn by the NZS; between clubs of two leagues the one of the lower league is at home, unless it gives that up within 72 hours of the draw"
-        note: "12: two periods of 15 minutes, then penalties. Labels expected."
+        note: "12: two periods of 15 minutes, then penalties."
       - key: fourth_round
         name: 4th round (1/8 finala)
         format: knockout
@@ -109,7 +108,7 @@ tournaments:
           pairing: draw
           level: [extra_time, penalties]
           seeding: "2.4: drawn by the NZS; the rule of the lower league at home ends with the 3rd round (2.2) and no other is given"
-        note: "12: two periods of 15 minutes, then penalties. Labels expected."
+        note: "12: two periods of 15 minutes, then penalties."
       - key: quarter_finals
         name: 5th round (1/4 finala)
         format: knockout

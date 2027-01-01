@@ -15,10 +15,33 @@ export function isStaleModuleError(error: unknown): boolean {
 
 const AGAIN_AFTER_MS = 400;
 let again = 0;
+let reloading = false;
+
+/** The page is being loaded again (src/lib/pwa.ts): until the new one is here, a part that could not be drawn for that is not a fault. */
+export function noteReloading(on = true): void {
+  reloading = on;
+}
+
+export function isReloading(): boolean {
+  return reloading;
+}
 
 /** Whether a piece is being asked for with a second chance: its first failure is not a reason to reload the page (src/lib/pwa.ts). */
 export function hasSecondChance(): boolean {
   return again > 0;
+}
+
+/** Asks for a piece nobody is waiting for (UX-614): one that does not come changes nothing on the screen. Whether it came. */
+export async function quietly(ask: () => Promise<unknown> | undefined): Promise<boolean> {
+  again += 1;
+  try {
+    await ask();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    again -= 1;
+  }
 }
 
 /**

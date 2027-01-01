@@ -49,7 +49,7 @@
   "evaluation": {
     "badge": "Evaluation mode",
     "title": "Evaluation mode",
-    "body": "Evaluation records, built from picks of models that have not yet beaten the market. Only the administrator sees them; they are not a recommendation."
+    "body": "Picks we are still measuring. Only you see them, and they are not a recommendation."
   },
   "daily": {
     "title": "Picks of the day",
@@ -62,7 +62,7 @@
     "reason": {
       "no_qualified_picks": "No picks today",
       "no_qualified_picks_past": "There were no picks that day",
-      "no_shadow_picks": "No evaluation records for this day"
+      "no_shadow_picks": "No picks in evaluation on this day"
     },
     "previous": "Previous day",
     "next": "Next",
@@ -173,7 +173,7 @@
       "how": "Tap the odds you like and they come together here.",
       "odds": "The best odds of each match",
       "match": "Open one and choose in “Markets”",
-      "picks": "What PrediGol recommends today",
+      "picks": "What we recommend today, and what is likeliest",
       "rules": "You can add from {min} to {max} selections, one per match. If you choose another one of the same match, it replaces the first. It can be saved until the first one begins."
     },
     "error": {
@@ -417,6 +417,7 @@
     "next": "Next day",
     "today": "Today",
     "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow",
     "jump": "Go to",
     "parts": {
       "picks_one": "{count} pick",

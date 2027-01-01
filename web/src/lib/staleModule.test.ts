@@ -1,7 +1,7 @@
 // UX-372: a piece that does not arrive has a second chance before the page is reloaded.
 import { describe, expect, test } from "bun:test";
 import { reloadOnStaleChunks } from "./pwa";
-import { askTwice, hasSecondChance } from "./staleModule";
+import { askTwice, hasSecondChance, isReloading, noteReloading } from "./staleModule";
 
 const missing = () =>
   new TypeError("Failed to fetch dynamically imported module: https://predigolai.com/assets/x.js");
@@ -59,6 +59,7 @@ describe("a piece of the app that does not arrive", () => {
   test("the page does not reload while the piece has its second chance", async () => {
     const listeners: Array<(e: { preventDefault: () => void }) => void> = [];
     let reloads = 0;
+    noteReloading(false);
     const scope = globalThis as { window?: unknown };
     const before = scope.window;
     scope.window = {
@@ -77,11 +78,12 @@ describe("a piece of the app that does not arrive", () => {
         failed(); // Vite says so before the import is rejected
         throw missing();
       }, 5);
-      expect(reloads).toBe(0);
+      expect([reloads, isReloading()]).toEqual([0, false]);
       await expect(piece).rejects.toThrow();
-      expect([asked, reloads]).toEqual([2, 1]);
+      expect([asked, reloads, isReloading()]).toEqual([2, 1, true]);
     } finally {
       scope.window = before;
+      noteReloading(false);
     }
   });
 });

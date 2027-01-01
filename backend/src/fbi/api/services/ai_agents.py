@@ -212,7 +212,7 @@ def queue_stats(conn: Conn, *, at: datetime, days: int = DAYS) -> QueueStats:
 
 AUDIT_SQL = """
 SELECT DISTINCT ON (day, rule) day, rule, checked_at, version, n_checked, n_violations, examples
-  FROM intel.audit_checks WHERE rule = ANY(%(rules)s) AND day >= %(first)s ORDER BY day, rule, checked_at DESC
+  FROM intel.audit_checks WHERE rule = ANY(%(rules)s) AND day >= %(first)s ORDER BY day, rule, checked_at DESC, id DESC
 """
 
 

@@ -26,12 +26,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
-from fbi.ai import absence_cause, count_form, market_form, match_stakes, table_form
+from fbi.ai import absence_cause, absence_word, count_form, market_form, match_stakes, table_form
 from fbi.ai import context as ctx
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import absence_words, market_patterns
@@ -256,7 +256,9 @@ def _reason_kind(reason: str) -> str:
 def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
     """Each side's named absences (the heaviest first): the player, whether he is out or in doubt and the provider's reason, short
     and stripped of anything but letters - the provider's words are data, never instructions. IA-587: of a reason that says nothing («Inactive»), the
-    cause the press told of him, in the same vocabulary, when the packet carries one (``absence_causes``: confirmed, or told by two outlets)."""
+    cause the press told of him, in the same vocabulary, when the packet carries one (``absence_causes``: confirmed, or told by two outlets).
+    IA-647: whether he is out or in doubt is what is known of him, not only what the provider's list says; a ban in doubt is not told
+    (``fbi.ai.absence_word``)."""
     block = _obj(content.get("absences"))
     causes = _obj(_obj(content.get("absence_causes")).get("players"))
     fixture = _obj(content.get("fixture"))
@@ -264,7 +266,7 @@ def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
     for side in SIDES:
         team = _obj(fixture.get(side)).get("name")
         listed = [p for p in _obj(block.get(side)).get("players") or [] if isinstance(p, Mapping) and p.get("name")]
-        for i, p in enumerate(listed[:ABSENCES_PER_SIDE], start=1):
+        for i, p in [(i, p) for i, p in enumerate(listed, start=1) if not absence_word.not_told(p.get("type"), p.get("reason"))][:ABSENCES_PER_SIDE]:
             given = p.get("reason")
             if absence_cause.needs_one(None if given is None else str(given)):
                 given = _obj(causes.get(str(p.get("player_id")))).get("reason") or given
@@ -357,11 +359,11 @@ def _richness(side: str, facts: Sequence[Fact], news: Sequence[NewsKey]) -> int:
     return points
 
 
-def _risky(facts: Sequence[Fact], news: Sequence[NewsKey]) -> bool:
+def risky(facts: Sequence[Fact], statuses: Iterable[str]) -> bool:
     """Whether the facts give something to say about what could go wrong: an absence, a side without a win in a while, or news
-    that is a rumour, a contradiction or only probable."""
+    that is a rumour, a contradiction or only probable (``statuses``: the ones of the news)."""
     return (any(f.code in ("absence", "streak_winless") for f in facts)
-            or any(n.status in ("RUMOR", "CONTRADICTORY", "PROBABLE") for n in news))
+            or any(s in ("RUMOR", "CONTRADICTORY", "PROBABLE") for s in statuses))
 
 
 RANK_CODE: Final = "table_rank"
@@ -1436,7 +1438,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
             caps[s] = SIDE_BASE + min(SIDE_MAX - SIDE_BASE, richness[s])
         if any(f.code == "h2h_meeting" for f in facts):
             caps["h2h"] = H2H_CAP
-        if _risky(facts, news):
+        if risky(facts, (n.status for n in news)):
             caps["risks"] = RISKS_CAP
     order = {s: i for i, s in enumerate(SECTIONS)}
     ordered = {s: caps[s] for s in sorted(caps, key=lambda k: order[k])}

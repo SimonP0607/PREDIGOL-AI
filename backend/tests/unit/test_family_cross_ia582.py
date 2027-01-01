@@ -116,6 +116,7 @@ def test_the_name_of_the_model_says_what_was_known() -> None:
     effects = match_job.Measured(cross.parse(body()), SQUAD)
     assert match_job.spec_of(corners, None, effects) == f"{corners.spec},match={effects.cross.digest}"
     assert match_job.spec_of(corners, "sheet", effects).endswith(f",squad=sheet:{SQUAD.digest}")
+    assert match_job.spec_of(corners, "list", effects).endswith(f",squad=list:{SQUAD.digest}")
 
 
 # ── what is learnt ──────────────────────────────────────────────────────────────────────────────────────────────

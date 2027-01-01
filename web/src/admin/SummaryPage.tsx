@@ -11,8 +11,10 @@ import {
   Banknote,
   Check,
   ChevronRight,
+  Circle,
   CircleCheck,
   Coins,
+  DoorClosed,
   Hourglass,
   LifeBuoy,
   UserRound,
@@ -27,8 +29,9 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { ComponentHealth, Overview } from "@/lib/api/v1/types";
 import type { AuditEvent } from "@/lib/api/v1/types_auth";
+import type { Arrivals } from "@/lib/api/v1/types_customers";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { t } from "@/lib/i18n";
+import { intlTag, t } from "@/lib/i18n";
 import { fmtInt } from "@/lib/i18n/format";
 import { formatDateLong, formatDateTime, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -151,7 +154,30 @@ export function WaitingView({ tasks }: { tasks: readonly Task[] }) {
   );
 }
 
+const arrivals = { queryKey: ["v1", "admin", "customers", "arrivals"], queryFn: v1.arrivals };
+
+/** The day's places for new accounts are taken: whoever comes now is told to come back later (UX-633). */
+export function fullTask(a: Arrivals | undefined): Task[] {
+  if (!a?.open || a.day.opened < a.fits) return [];
+  return [
+    {
+      key: "full",
+      to: "/admin/users",
+      icon: DoorClosed,
+      text: t("admin.summary.tasks.full"),
+      note: [
+        t("admin.summary.notes.full", { n: fmtInt(a.day.opened) }),
+        a.turned_away > 0 ? t("admin.summary.notes.away", { count: a.turned_away }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      urgent: true,
+    },
+  ];
+}
+
 function useTasks(): { tasks: Task[]; ready: boolean } {
+  const door = useQuery(arrivals);
   const payments = useQuery({
     queryKey: ["admin", "payment-requests", "submitted"],
     queryFn: () => v1.adminPaymentRequests("submitted"),
@@ -184,6 +210,7 @@ function useTasks(): { tasks: Task[]; ready: boolean } {
     ];
   };
   const tasks: Task[] = [
+    ...fullTask(door.data?.data ?? undefined),
     ...(pay > 0
       ? [
           {
@@ -233,7 +260,12 @@ function useTasks(): { tasks: Task[]; ready: boolean } {
       : []),
   ];
   // «nothing waits» is said once every answer is in: one that failed is a page to open, not a peace of mind
-  const ready = payments.isSuccess && support.isSuccess && customers.isSuccess && !odds.isPending;
+  const ready =
+    door.isSuccess &&
+    payments.isSuccess &&
+    support.isSuccess &&
+    customers.isSuccess &&
+    !odds.isPending;
   return { tasks, ready };
 }
 
@@ -247,12 +279,14 @@ function Waiting() {
 function Figure({
   to,
   value,
-  label,
+  text,
+  note,
   testId,
 }: {
   to: string;
   value: number | null;
-  label: "live" | "next" | "picks" | "accounts";
+  text: string;
+  note?: string;
   testId: string;
 }) {
   return (
@@ -264,11 +298,123 @@ function Figure({
       <span className="numeric block font-display text-2xl font-bold leading-tight">
         {value === null ? "—" : fmtInt(value)}
       </span>
-      <span className="block text-caption text-muted-foreground">
-        {t(`admin.summary.figures.${label}`, { count: value ?? 0 })}
-      </span>
+      <span className="block text-caption text-muted-foreground">{text}</span>
+      {note ? <span className="block text-caption text-subtle-foreground">{note}</span> : null}
     </Link>
   );
+}
+
+const ARRIVING = [
+  ["opened", "/admin/users"],
+  ["confirmed", "/admin/users"],
+  ["paid", "/admin/payments"],
+] as const;
+
+/**
+ * Who arrives by the open registration (UX-633): the week in figures, the last day under each, and how many accounts still fit. Nothing
+ * while it is closed and nobody came by it in the week.
+ */
+export function ArrivalsView({ arrivals: a }: { arrivals: Arrivals }) {
+  if (!a.open && a.week.opened === 0) return null;
+  const left = Math.max(0, a.fits - a.day.opened);
+  return (
+    <section aria-labelledby="summary-arriving" data-testid="summary-arrivals">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 id="summary-arriving" className="text-title">
+          {t("admin.summary.arrivals.title")}
+        </h2>
+        <p className="text-caption text-muted-foreground">{t("admin.summary.arrivals.window")}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {ARRIVING.map(([what, to]) => (
+          <Figure
+            key={what}
+            to={to}
+            value={a.week[what]}
+            text={t(`admin.summary.arrivals.${what}`, { count: a.week[what] })}
+            note={t("admin.summary.arrivals.day", { n: fmtInt(a.day[what]) })}
+            testId={`summary-arrivals-${what}`}
+          />
+        ))}
+        {a.open ? (
+          <Figure
+            to="/admin/users"
+            value={left}
+            text={t("admin.summary.arrivals.left", { count: left })}
+            note={t("admin.summary.arrivals.of", { n: fmtInt(a.fits) })}
+            testId="summary-arrivals-left"
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** What the registration needs before it opens, in order, each with the codes that hold it back. The switch is the last. */
+const STEPS = [
+  ["mail", ["email_off"]],
+  ["legal", ["consent_gate_not_final", "terms_draft"]],
+  ["membership", ["membership_not_enforced"]],
+  ["payment", ["payment_not_configured", "price_not_set", "key_unavailable"]],
+  ["switch", ["switch_off"]],
+] as const;
+
+/** While the registration is closed, what is left to open it: a line for each thing, and the ones already done in one. */
+export function OpeningView({ arrivals: a }: { arrivals: Arrivals }) {
+  const held = ([, codes]: (typeof STEPS)[number]) =>
+    codes.some((code) => a.missing.includes(code));
+  const left = STEPS.filter(held);
+  const done = STEPS.filter((step) => !held(step));
+  if (left.length === 0) return null;
+  return (
+    <section aria-labelledby="summary-opening" data-testid="summary-opening">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 id="summary-opening" className="text-title">
+          {t("admin.summary.opening.title")}
+        </h2>
+        <p className="text-caption text-muted-foreground">
+          {t("admin.summary.opening.left", { count: left.length })}
+        </p>
+      </div>
+      <div className="surface-panel overflow-hidden rounded-card">
+        <ul className="divide-y divide-border">
+          {left.map(([step]) => (
+            <li key={step} className="flex min-h-14 items-center gap-3 px-4 py-3" data-step={step}>
+              <Circle aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {t(`admin.summary.opening.step.${step}`)}
+                </span>
+                <span className="block text-caption text-muted-foreground">
+                  {t(`admin.summary.opening.note.${step}`, { n: fmtInt(a.fits) })}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {done.length > 0 ? (
+          <p className="flex items-center gap-3 border-t border-border px-4 py-3 text-caption text-muted-foreground">
+            <CircleCheck aria-hidden className="h-5 w-5 shrink-0 text-positive" />
+            {t("admin.summary.opening.done", {
+              list: new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(
+                done.map(([step]) => t(`admin.summary.opening.name.${step}`)),
+              ),
+            })}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function Arriving() {
+  const found = useQuery(arrivals).data?.data;
+  return found ? (
+    <>
+      {found.open ? null : <OpeningView arrivals={found} />}
+      <ArrivalsView arrivals={found} />
+    </>
+  ) : null;
 }
 
 /** The day in four figures, each the door to its page. */
@@ -279,29 +425,29 @@ function Today({ overview: o }: { overview: Overview }) {
     queryKey: ["v1", "admin", "customers", "summary"],
     queryFn: () => v1.customers({ limit: 1 }),
   });
+  const text = (label: string, value: number | null | undefined) =>
+    t(`admin.summary.figures.${label}`, { count: value ?? 0 });
+  const inPlay = board.data?.data.matches.length ?? null;
+  const picks = day.data ? (day.data.data.set?.items.length ?? 0) : null;
+  const accounts = customers.data?.views.find((v) => v.view === "all")?.count ?? null;
   return (
     <section aria-labelledby="summary-today">
       <h2 id="summary-today" className="mb-2 text-title">
         {t("admin.summary.today")}
       </h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Figure to="/live" value={inPlay} text={text("live", inPlay)} testId="summary-live" />
         <Figure
-          to="/live"
-          value={board.data?.data.matches.length ?? null}
-          label="live"
-          testId="summary-live"
+          to="/matches"
+          value={o.fixtures.upcoming_24h}
+          text={text("next", o.fixtures.upcoming_24h)}
+          testId="summary-next"
         />
-        <Figure to="/matches" value={o.fixtures.upcoming_24h} label="next" testId="summary-next" />
-        <Figure
-          to="/picks"
-          value={day.data ? (day.data.data.set?.items.length ?? 0) : null}
-          label="picks"
-          testId="summary-picks"
-        />
+        <Figure to="/picks" value={picks} text={text("picks", picks)} testId="summary-picks" />
         <Figure
           to="/admin/users"
-          value={customers.data?.views.find((v) => v.view === "all")?.count ?? null}
-          label="accounts"
+          value={accounts}
+          text={text("accounts", accounts)}
           testId="summary-accounts"
         />
       </div>
@@ -368,7 +514,7 @@ function LastThings() {
               <span className="min-w-0 break-words">
                 {actionLabel(e.action)}
                 {(e.target_email ?? e.actor_email ?? e.email) ? (
-                  <span className="block text-caption text-muted-foreground">
+                  <span className="block text-caption text-muted-foreground [overflow-wrap:anywhere]">
                     {e.target_email ?? e.actor_email ?? e.email}
                   </span>
                 ) : null}
@@ -427,6 +573,7 @@ export function SummaryPage() {
         <div className="surface-panel h-14 animate-pulse rounded-card" aria-hidden />
       )}
       <Waiting />
+      <Arriving />
       {o ? <Today overview={o} /> : null}
       <LastThings />
     </div>

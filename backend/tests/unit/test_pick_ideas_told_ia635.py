@@ -14,6 +14,7 @@ import pytest
 
 from fbi.api.services import idea_board
 from fbi.picks.ideas import answers, choose, reasons, reviews, words
+from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.reasons import Reading
 from fbi.picks.ideas.sheet import Sheet
 
@@ -100,8 +101,8 @@ def test_a_player_the_line_up_does_not_know_is_not_told() -> None:
      "Confirmado tras una novedad sobre quién juega: Uno Díaz y Dos Ríos (Marítimo) no juegan y Mario Soto (Braga) está en duda.",
      "Confirmed after news of who plays: Uno Díaz and Dos Ríos (Marítimo) are out and Mario Soto (Braga) is a doubt."),
     ("retirado", "alineacion", "sin_razones", [("Lucas França", HOME, "starts")],
-     "Retirado con la alineación oficial: Lucas França (Marítimo) es titular; ya no quedan dos razones de capas distintas.",
-     "Withdrawn with the official line-ups: Lucas França (Marítimo) starts; two reasons of different layers are no longer there."),
+     "Retirado con la alineación oficial: Lucas França (Marítimo) es titular; ya no quedan dos razones de distinto tipo.",
+     "Withdrawn with the official line-ups: Lucas França (Marítimo) starts; two reasons of different kinds are no longer there."),
     ("cambiado", "noticia", "en_contra", [("Mario Soto", AWAY, "back")],
      "Cambiado por otro pick de este partido tras una novedad sobre quién juega: Mario Soto (Braga) ya no figura entre las bajas.",
      "Changed for another pick of this match after news of who plays: Mario Soto (Braga) is no longer listed as missing."),
@@ -175,6 +176,7 @@ def test_one_kept_to_be_studied_says_so_and_waits_for_nothing() -> None:
     kept = answers.content(c, sheet)
     assert c.outcome == "estudio" and kept["text"][-1]["es"] == "Paga más de 3,00: queda en estudio, para medirlo, y no sale como pick."
     assert not answers.unbacked(kept) and 4 <= len(kept["text"]) <= 6
+    assert kept["idea"]["es"].startswith("el partido favorece a ") and "superior" not in " ".join(s["es"] for s in kept["text"]), "28 % of a side is not called the better one (IA-658)"
 
 
 # ── «¿Por qué este pick?», in the shape the page draws ───────────────────────
@@ -183,7 +185,7 @@ def row(kept: dict[str, Any], step: dict[str, Any], **more: Any) -> dict[str, An
     names = {"m_home_id": 11, "m_home_name": HOME, "m_home_logo": None, "m_away_id": 22, "m_away_name": AWAY, "m_away_logo": None, "m_competition_id": 3,
              "m_competition_name": "Primeira Liga", "m_competition_country": "Portugal", "m_competition_logo": None, "m_competition_flag": None, "m_score_home": None,
              "m_score_away": None, "m_status_short": "NS", "m_status_group": "scheduled", "m_fixture_id": 4242, "m_kickoff_at": KICKOFF}
-    return {"pick_id": idea_board.FIRST_ID + 7, "fixture_id": 4242, "idea": AWAY_IDEA, "market_key": "1X2", "selection": "Away", "line": Decimal(0), "known_at": AT,
+    return {"pick_id": idea_board.FIRST_ID + 7, "fixture_id": 4242, "rule": cat.VERSION, "idea": AWAY_IDEA, "market_key": "1X2", "selection": "Away", "line": Decimal(0), "known_at": AT,
             "odds": Decimal("1.86"), "min_odds": Decimal("1.82"), "bookmaker": "Bet365", "p_page": Decimal("0.55"), "p_houses": Decimal("0.55"), "content": kept, "step": step,
             "home_is_national": False, "looked": True, "now_page": Decimal("0.56"), "now_houses": Decimal("0.54"), "now_odds": Decimal("1.90"), "now_bookmaker": "Bwin",
             "now_price_at": AT + timedelta(hours=1), **names} | more
@@ -206,7 +208,7 @@ def test_why_this_pick_is_answered_with_its_own_justification(monkeypatch: pytes
     m = e.market
     assert (m.p_model, m.p_market, m.published_odds, m.odds_now, m.bookmaker_now, m.value_now, m.p_low, m.p_high) == (
         Decimal("0.56"), Decimal("0.54"), Decimal("1.86"), Decimal("1.90"), "Bwin", True, None, None)
-    assert (e.user_status, e.status_reason, e.started, e.market_key, e.version, e.context, e.risks, e.day) == ("EVALUATION", "evaluation", False, "1X2", "ideas-v1", [], [], None)
+    assert (e.user_status, e.status_reason, e.started, e.market_key, e.version, e.context, e.risks, e.day) == ("EVALUATION", "evaluation", False, "1X2", "ideas-v2", [], [], None)
 
 
 def test_after_the_line_ups_and_after_the_kick_off_it_is_told_as_it_stands(monkeypatch: pytest.MonkeyPatch) -> None:

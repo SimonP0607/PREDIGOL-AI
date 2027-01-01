@@ -16,7 +16,7 @@ its own rulebook. On 22-dic-2026 that comparison, made by hand, found one league
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -147,7 +147,8 @@ def table_items(conn: psycopg.Connection[Any], *, at: datetime, library: rl.Libr
         checks = tc.check(answer.rules, season, matches, provider, decisions=decisions)
         problems = [x for x in st.apply_decisions(matches, decisions).problems if x.startswith("decision ")]
         out.extend(sw.tables(league, str(p["name"]), None if p["country"] is None else str(p["country"]), int(p["ahead"]), answer.rules, checks,
-                             tc.calendar(answer.rules, season, matches), tr.names(conn, league, season), problems=problems))
+                             tc.calendar(answer.rules, season, matches, since=at.date() - timedelta(days=sw.OVER_DAYS)),
+                             tr.names(conn, league, season), problems=problems))
     return out
 
 

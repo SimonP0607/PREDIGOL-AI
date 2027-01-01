@@ -16,7 +16,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.ai import source_record, web_players
+from fbi.ai import absence_word, exp_e10, source_record, web_players
 from fbi.ai.evidence import EvidenceIn, store
 from fbi.api.repositories import center, profile, profiles
 from fbi.api.routers import favorites
@@ -28,9 +28,11 @@ from fbi.api.services import (
     player_appearances,
     player_highlights,
     player_matches,
+    round_recap,
     season_players,
     starters,
 )
+from fbi.chronicle import account_job, club_sheet_job, seal_job
 from fbi.chronicle import review as chronicle_review
 from fbi.intel import match_review, memory, postmortem
 from fbi.knowledge import layers, reader, season_leaders
@@ -102,11 +104,16 @@ def pair(world: World) -> Pair:  # noqa: F811
 
 
 def said_of(pair: Pair, fixture: int, man: int) -> None:
-    """What was said of the match before it began: the press, that a starter of the home side would miss it; and what each of the home side would do."""
+    """What was said of the match before it began: the press and the provider's list, that a starter of the home side would miss it; and what each of the home side
+    would do."""
     db, kickoff = pair.world.db, T0 + timedelta(days=MATCH)
     store(db, EvidenceIn(fixture_id=fixture, team_id=pair.home, kind="injury", claim=f"Juan Prueba {man} se pierde el partido.", origin="web", source_name="Diario",
                          retrieved_at=kickoff - timedelta(hours=5), source_url="https://diario.ejemplo.invalid/nota", story_key=f"web:{fixture}:home:{man}", assertion="out",
                          attributes={"player_name": f"Juan Prueba {man}", "squad_player_id": man}), at=kickoff - timedelta(hours=5))
+    db.execute("INSERT INTO core.player_availability_obs (fixture_id, source, provider_player_id, observed_at, status, provider_fixture_id, provider_team_id, player_name, "
+               "absence_type, reason, payload_hash, origin, normalizer_version) SELECT f.id, 'api-football', %s, %s, 'LISTED', f.provider_fixture_id, t.provider_team_id, 'x', "
+               "'Missing Fixture', 'Knee Injury', (SELECT payload_hash FROM core.fixture_lineups WHERE fixture_id = f.id LIMIT 1), 'answer', 'test' "
+               "FROM core.fixtures f JOIN core.teams t ON t.id = f.home_team_id WHERE f.id = %s", (man, kickoff - timedelta(hours=5), fixture))
     version = scalar(db.execute("SELECT max(id) FROM models.model_versions"))
     for each in pair.men[pair.home]:
         db.execute("INSERT INTO intel.starter_forecasts (fixture_id, team_id, side, provider_player_id, position, stat, known_at, kickoff_at, side_mean, part, minutes, mean, p_over, "
@@ -122,6 +129,7 @@ def reads(pair: Pair) -> dict[str, Read]:
     man = pair.men[pair.home][1]
     his_id = int(scalar(db.execute("SELECT id FROM core.players WHERE provider_player_id = %s", (man,))))
     cs = pair.world.club_season
+    competition, season = db.execute("SELECT competition_id, season FROM core.competition_seasons WHERE id = %s", (cs,)).fetchone()  # type: ignore[misc]
     one, some = {"f": fid}, {"ids": [fid]}
     side = {"ids": [fid], "sides": ["home"]}
     search = {"src": "áéíóú", "dst": "aeiou", "prefix": "juan%", "pattern": f"%prueba {man}%", "days": 40_000, "limit": 5}
@@ -156,6 +164,7 @@ def reads(pair: Pair) -> dict[str, Read]:
         "player_matches.SHEETS_SQL": Read(player_matches.SHEETS_SQL, {**side, "numbers": [man]}),
         "player_matches.GOAL_SQL": Read(player_matches.GOAL_SQL, {"numbers": [pair.men[pair.home][0]], "ids": [fid]}),
         "player_matches.FIRSTS_SQL": Read(player_matches.FIRSTS_SQL, some),
+        "round_recap.RATED_SQL": Read(round_recap.RATED_SQL, {"fixtures": [fid]}),
         "season_players.SUMS_SQL": Read(season_players.SUMS_SQL, {"cs": cs, "now": now, **{f"first_{c}": now for _, c in season_players.COUNTS}}),
         "season_leaders.EVENTS_SQL": Read(season_leaders.EVENTS_SQL, some),
         "season_leaders.SHEETS_SQL": Read(season_leaders.SHEETS_SQL, some),
@@ -169,13 +178,22 @@ def reads(pair: Pair) -> dict[str, Read]:
         "review.LINEUP_SQL": Read(chronicle_review.LINEUP_SQL, {"fixture": fid}),
         "review.STATS_SQL": Read(chronicle_review.STATS_SQL, {"fixture": fid}),
         "match_review.LINEUP_SQL": Read(match_review.LINEUP_SQL, {"fixture": fid}),
+        "seal_job.OFFICIAL_SQL": Read(seal_job.OFFICIAL_SQL, one),  # IA-668: the official eleven the seal of a match keeps
+        "account_job.SQUADS_SQL": Read(account_job.SQUADS_SQL, one),  # IA-672: who was in each squad, for the account of the match
+        "account_job.MEN_SQL": Read(account_job.MEN_SQL, one),
+        # IA-673: who scored first, who coached and who started each match, for the memory of the clubs
+        "club_sheet_job.MATCHES_SQL": Read(club_sheet_job.MATCHES_SQL, {"competition": competition, "seasons": [season], "at": now}, but=frozenset({L})),
+        "club_sheet_job.STARTERS_SQL": Read(club_sheet_job.STARTERS_SQL, some),
         "match_review.REGULARS_SQL": Read(match_review.REGULARS_SQL, {"team": pair.home, "kickoff": now}),
         "postmortem.EVENTS_SQL": Read(postmortem.EVENTS_SQL, {"fixtures": [fid]}),
         "memory.LINEUPS_SQL": Read(memory.LINEUPS_SQL, {"fixtures": [fid]}),
         "web_players.SEEN_SQL": Read(web_players.SEEN_SQL, {"teams": [pair.home, pair.away], "lists_since": since, "reports_since": since}),
         "source_record.RECORD_SQL": Read(source_record.RECORD_SQL, {"since": since, "until": now, "whole": 5}),
+        "absence_word.RECORD_SQL": Read(absence_word.RECORD_SQL, {"season": cs, "since": since, "until": now, "whole": 5}),
+        "absence_word.SQUAD_SQL": Read(absence_word.SQUAD_SQL, {"fixtures": [fid], "at": now + timedelta(days=36_500)}),  # the sheets of this world are of today
         "source_record.LISTS_SQL": Read(source_record.LISTS_SQL, {"fixtures": [fid]}),
         "starters.SAID_SQL": Read(starters.SAID_SQL, {"f": fid, "version": starters.VERSION}),
+        "exp_e10.LISTS_SQL": Read(exp_e10.LISTS_SQL, {"fixtures": [fid]}, but=frozenset({K})),  # IA-688: the official lists EXP-E10 looks for the regular starters in
         "lab.SHEET_SQL": Read(lab.SHEET_SQL, one),
         "lab.STATS_SQL": Read(lab.STATS_SQL, one),
         "reader.EVENTS_SQL": Read(reader.EVENTS_SQL, some),

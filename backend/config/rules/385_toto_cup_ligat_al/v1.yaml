@@ -10,8 +10,7 @@ league_id: 385
 competition: Toto Cup Ligat Al
 country: Israel
 version: 1
-state: shadow
-pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -42,7 +41,7 @@ tournaments:
       - key: group_stage
         name: Group stage
         format: groups
-        rounds: ["Group Stage - *", "Group Stage"]
+        rounds: ["Group Stage - *", "Group Stage", "Regular season - *"]
         teams: 10
         groups: 2
         group_size: 5
@@ -64,11 +63,11 @@ tournaments:
         zones:
           - {kind: next_phase, from: 1, to: 1, per_group: true, target: semi-finals, note: "section 7"}
           - {kind: eliminated, from: 2, to: 5, per_group: true, note: "section 7: out of the title, each plays one match for a place, the 2nd for 5th to 8th, the 3rd for 9th, the 4th for 11th, the 5th for 13th"}
-        note: "Section 3: one round, home sides by lot, groups made by the League and Cup Committee with geography in mind. From 25 July 2026. Label expected, not yet used by the provider."
+        note: "Section 3: one round, home sides by lot, groups made by the League and Cup Committee with geography in mind. From 25 July 2026."
       - key: european_ties
         name: Matches of the clubs in UEFA competitions
         format: knockout
-        rounds: ["Quarter-finals", "Play-offs"]
+        rounds: ["Quarter-finals", "Play-offs", "Qualification - Play Offs", "European Qualifiers Play-offs"]
         teams: 4
         schedule: ties
         knockout:
@@ -77,19 +76,6 @@ tournaments:
           level: [penalties]
           seeding: "Section 5: the champions' match, which is the Israel Super Cup, and one match between the other two clubs, at the one better placed in the league the season before."
         note: "Section 6: penalties, no extra time. The winners go to the semi-finals. July 2026. Label not known: the provider may file the champions' match under the Super Cup alone."
-      - key: placement
-        name: Matches for places 5 to 14
-        format: knockout
-        rounds: ["*Place*"]
-        teams: 10
-        schedule: ties
-        knockout:
-          legs: 1
-          pairing: by_rank
-          home: draw
-          level: [penalties]
-          seeding: "Section 7: the losers of the two European matches v the two runners-up (places 5-6 and 7-8); 3rd v 3rd, 4th v 4th and 5th v 5th of the groups for places 9, 11 and 13. Section 8: a draw says which side hosts."
-        note: "Five single matches; they give no title. Label expected, not yet used by the provider."
       - key: semi_finals
         name: Semi-finals
         format: knockout
@@ -102,7 +88,7 @@ tournaments:
           home: draw
           level: [penalties]
           seeding: "Section 7: winner of the champions' match v the lower group winner; winner of the other European match v the higher one (by points, then by the place of the season before). Section 8: one draw says whether the two European clubs or the other two host."
-        note: "Section 7: no extra time. Label expected, not yet used by the provider."
+        note: "Section 7: no extra time."
       - key: final
         name: Final
         format: knockout
@@ -114,7 +100,20 @@ tournaments:
           home: neutral
           level: [penalties]
           seeding: "The two semi-final winners, on a ground set by the IFA, which organises the match (section 9 and section 21 of the regulations)."
-        note: "Section 7: no extra time in the final either. 29 October 2026. Label expected, not yet used by the provider."
+        note: "Section 7: no extra time in the final either. 29 October 2026."
+      - key: placement
+        name: Matches for places 5 to 14
+        format: knockout
+        rounds: ["*Place*"]
+        teams: 10
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          home: draw
+          level: [penalties]
+          seeding: "Section 7: the losers of the two European matches v the two runners-up (places 5-6 and 7-8); 3rd v 3rd, 4th v 4th and 5th v 5th of the groups for places 9, 11 and 13. Section 8: a draw says which side hosts."
+        note: "Five single matches; they give no title."
 gaps:
   - topic: table
     reason: "Which group winner and which runner-up is the higher one goes by points and then by the place of the season before (section 7): the schema has no ranking across groups, so the pairs of the semi-finals and of places 5 to 8 are not computed. Appendix B does not state the points per result: they are those of section 49 of the Championship Regulations, for every league."

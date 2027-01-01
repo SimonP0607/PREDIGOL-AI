@@ -14,7 +14,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
 import { CountryFlag, TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
-import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
+import type { CompetitionSummary, NationRef } from "@/lib/api/v1/types";
 import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { intlTag, t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
@@ -83,11 +83,10 @@ export function countsCountries(region: Region): boolean {
 export const NATIONS_SHOWN = 6;
 
 /**
- * The national side a shortcut stands for among the answers of the search: the team of that country (the provider's English
- * name) named after it, in the reader's language or in the provider's, never a club that merely contains the word. None when
- * the search has not answered or knows no such side.
+ * The national side a shortcut stands for among the ones that came: the team of that country (the provider's English name) named after it,
+ * in the reader's language or in the provider's, never a club that merely contains the word. None when there is no answer yet or no such side.
  */
-export function nationOf(results: readonly TeamSummary[], english: string): TeamSummary | null {
+export function nationOf(results: readonly NationRef[], english: string): NationRef | null {
   const want = plain(english);
   return results.find((r) => isNation(r) && plain(r.country ?? "") === want) ?? null;
 }
@@ -164,7 +163,7 @@ export function TeamsPage() {
   const tab = search.tab === "players" ? "players" : "teams";
   const header = (
     <>
-      <PageTitle quiet title={th("playershub.title")} />
+      <PageTitle title={th("playershub.title")} />
       <HubTabs
         value={tab}
         onChange={(v) =>
@@ -264,10 +263,8 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
     aliased.map((a) => a.data?.data ?? []),
     aliases,
   );
-  // «Selecciones»: each shortcut asks the same search the page already has (GET /teams?q) for its shield and its profile
-  const nationQueries = useQueries({
-    queries: NATION_SHORTCUTS.map((en) => ({ ...live.teamSearch(en), enabled: open })),
-  });
+  // «Selecciones»: the shield and the profile of all of them in one answer, not in eight searches (UX-630)
+  const nations = useQuery({ ...live.nations(NATION_SHORTCUTS), enabled: open });
   const comps = useQuery({ ...live.competitions, enabled: open });
   const groups = useMemo(() => byCountry(comps.data?.data ?? []), [comps.data]);
   const regions = useMemo(() => byRegion(groups), [groups]);
@@ -288,11 +285,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
       {header ?? (
-        <PageTitle
-          quiet
-          title={t("profiles.teams.title")}
-          subtitle={t("profiles.teams.subtitle")}
-        />
+        <PageTitle title={t("profiles.teams.title")} subtitle={t("profiles.teams.subtitle")} />
       )}
       <label className="relative block">
         <span className="sr-only">{t("profiles.teams.search")}</span>
@@ -455,7 +448,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           {NATION_SHORTCUTS.map((en, i) => {
             if (!allNations && i >= NATIONS_SHOWN) return null;
             const label = countryName(en) ?? en;
-            const team = nationOf(nationQueries[i]?.data?.data ?? [], en);
+            const team = nationOf(nations.data?.data ?? [], en);
             // «Netherlands» is whole in a third of a 360 px phone (UX-427)
             const card =
               "card-surface flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-card px-2 py-3 text-center hover:bg-elevated";

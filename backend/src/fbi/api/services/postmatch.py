@@ -5,6 +5,12 @@ Reading only: nothing here settles, builds a post-mortem, re-prices a pick or ca
 * each pick PrediGol published for the match (the owner's preview adds the shadow ones): how it ended (``picks.pick_results``, the
   settlement) and why - the facts of the match its post-mortem found (``intel.selection_postmortems``, pm-v6: a man sent off, a penalty,
   an early goal, the chances each side made), as codes and figures, and the market's fair probability at its close.
+* a pick born from the reading of its match (IA-635; the owner's preview while ``FBI_PICK_IDEAS`` is on) has no post-mortem: that one judges the
+  selections of the method of before. Its facts are found when the page is asked, by the same rule and from the same reads
+  (``fbi.intel.postmortem.match_causes``), once the match has been read again after it ended (``core.detail_asks``, some two and a half hours
+  after the kick-off). Until IA-662 such a pick said «the analysis is not written yet» for ever. A match read again with neither events nor
+  statistics says so (IA-665, ``reason``): nothing can be said of what happened in it. What became of each of its reasons is in its own sheet
+  (contract C-19).
 
 What the post-mortem JUDGES never leaves it: its verdict, the class of a loss, the quality of the decision, the price against the close,
 what the AI's review decided and its sentences are not even selected (``PM_SQL``), and a cause keeps only the figures of its code (``cause``).
@@ -24,6 +30,7 @@ from typing import Any, Final, get_args
 from fbi.api.cache import shared
 from fbi.api.contracts.postmatch import (
     CauseCode,
+    NoFacts,
     PickResult,
     PostMatch,
     PostmatchCause,
@@ -33,9 +40,12 @@ from fbi.api.envelope import Envelope, ok, unavailable
 from fbi.api.errors import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.repositories import product as repo
+from fbi.api.services import idea_board
 from fbi.api.services.knowledge import users_may_see
 from fbi.api.services.records import user_picks_of_fixture
+from fbi.api.switches import pick_ideas_on
 from fbi.core.clock import now
+from fbi.intel import postmortem
 
 VERSION: Final = "postmatch-v1"
 CODES: Final[tuple[str, ...]] = get_args(CauseCode)
@@ -103,10 +113,44 @@ def published_pick(r: Row, pm: Mapping[str, Any] | None) -> PostmatchPick:
         causes=causes_of(pm["causes"]) if analysed and pm is not None else [])
 
 
+READ_AFTER_SQL = "SELECT max(asked_at) AS at FROM core.detail_asks WHERE fixture_id = %(f)s"
+"""When the match was last read again after it ended (the post-match job: its final statistics and its events); null while it has not been."""
+
+
+NO_MATCH_DATA: Final[NoFacts] = "sin_datos_del_partido"
+"""IA-665: the match was read again after it ended and it has neither events nor statistics. The page said «the analysis is not written yet» of it for ever."""
+
+
+def born_pick(r: Row, read_at: datetime | None = None, facts: Any = None) -> PostmatchPick:
+    """A pick born from the reading of its match (IA-635) that stood when it began, and how it ended. ``read_at``: when the match was read again after it ended
+    (IA-662); ``facts``: what happened in it behind this selection, None of a match with neither events nor statistics. Of that one the page has a sentence of its
+    own (UX-626), so it is «analysed» like the rest, and ``reason`` says why there are no facts (IA-665). What became of each reason of the pick is asked of its
+    sheet (C-19). Pure."""
+    result = r["result_status"] if r["result_status"] in RESULTS else None
+    analysed = read_at is not None and result not in (None, "pending")
+    return PostmatchPick(
+        pick_id=int(r["pick_id"]), market_key=idea_board.market_key(r), selection=str(r["selection"]), line=Decimal(r["line"]), status="shadow",
+        result=result, p_model=Decimal(r["p_model"]), p_close=None, analysed=analysed, analysed_at=read_at if analysed else None,
+        causes=causes_of(facts) if analysed else [], reason=NO_MATCH_DATA if analysed and facts is None else None)
+
+
+def born(conn: Conn, fixture_id: int, *, at: datetime) -> list[PostmatchPick]:
+    """The picks born from the reading of a match that stood when it began, each with the facts of the match behind how it ended."""
+    rows = repo.idea_started(conn, now=at, since=at, fixture_id=fixture_id)
+    settled = [r for r in rows if r["result_status"] in RESULTS and r["result_status"] != "pending"]
+    read = fetch_one(conn, READ_AFTER_SQL, {"f": fixture_id}) if settled else None
+    read_at = None if read is None else read["at"]
+    found = None if read_at is None else postmortem.match_causes(
+        conn, fixture_id, [{"market_key": idea_board.market_key(r), "selection": r["selection"], "line": r["line"]} for r in rows])
+    return [born_pick(r, read_at, None if found is None else found[i]) for i, r in enumerate(rows)]
+
+
 @shared(60)
 def published(conn: Conn, fixture_id: int, *, preview: bool, at: datetime) -> list[PostmatchPick]:
     """The picks published for the match (the owner's preview adds the shadow ones), as they were taken, with result and why. The same
     for every reader: kept a minute."""
+    if preview and pick_ideas_on():  # IA-648: the picks his page showed before the match, and not the ones of the method of before
+        return born(conn, fixture_id, at=at)
     rows = repo.started_picks(conn, now=at, since=at, include_shadow=preview, fixture_id=fixture_id)
     pms = {_key(p["market_key"], p["selection"], p["line"]): p for p in fetch_all(conn, PM_SQL, {"f": fixture_id})}
     return [published_pick(r, pms.get(_key(r["market_key"], r["selection"], r["line"]))) for r in rows]

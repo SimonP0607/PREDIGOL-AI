@@ -15,9 +15,12 @@ import { cn } from "@/lib/utils";
 import { Matchup } from "@/components/football/Logos";
 import { currentAbsence } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
+import { LiveMinute } from "@/product/shared/Bits";
 import { matchHead } from "./matchHead";
 import { Block } from "./ProfileBlock";
 import { formPoints, formSummary, playedMatches } from "./playerModel";
+import { LiveScore } from "./PlayingNow";
+import { usePlayingNow, type Playing } from "./playing";
 import { nextOf, playerNextApi, stateFor, type PlayerState } from "./playerNext";
 import { t } from "./profileText";
 import { useOfWomen } from "@/product/shared/Women";
@@ -64,6 +67,46 @@ export function StateTile({ state }: { state: PlayerState }) {
   );
 }
 
+/** The way to a match, beside its title. */
+function SeeMatch({ id, testId }: { id: number; testId: string }) {
+  return (
+    <Link
+      to="/matches/$fixtureId"
+      params={{ fixtureId: String(id) }}
+      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+      data-testid={testId}
+    >
+      {t("playerprofile.sheet.seeMatch")}
+      <ChevronRight aria-hidden className="h-4 w-4" />
+    </Link>
+  );
+}
+
+/** «En vivo», over his next match while his team plays (UX-608): the score and its minute, where the hour goes. */
+export function PlayingCard({ playing }: { playing: Playing }) {
+  const { match: m, seen } = playing;
+  return (
+    <Block
+      title={base("common.status.live")}
+      testId="player-playing"
+      aside={<SeeMatch id={m.id} testId="player-playing-link" />}
+    >
+      <p className="text-caption text-muted-foreground">{matchHead(m)}</p>
+      <div className="flex items-center justify-between gap-4 max-[339px]:gap-2">
+        <Matchup
+          home={{ name: m.home.name, logo: m.home.logo_url }}
+          away={{ name: m.away.name, logo: m.away.logo_url }}
+          className="flex-1"
+        />
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          <LiveScore playing={playing} className="text-title font-bold" />
+          <LiveMinute status={seen.status} elapsed={seen.elapsed} extra={seen.extra} />
+        </div>
+      </div>
+    </Block>
+  );
+}
+
 /** The card without its reads. */
 export function NextMatchCard({
   m,
@@ -86,17 +129,7 @@ export function NextMatchCard({
     <Block
       title={base("profiles.next")}
       testId="player-next"
-      aside={
-        <Link
-          to="/matches/$fixtureId"
-          params={{ fixtureId: String(m.id) }}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-          data-testid="player-next-link"
-        >
-          {t("playerprofile.sheet.seeMatch")}
-          <ChevronRight aria-hidden className="h-4 w-4" />
-        </Link>
-      }
+      aside={<SeeMatch id={m.id} testId="player-next-link" />}
     >
       <p className="text-caption text-muted-foreground">{matchHead(m)}</p>
       <div className="flex items-center justify-between gap-4 max-[339px]:gap-2">
@@ -124,9 +157,10 @@ export function NextMatchCard({
 export function PlayerNextMatch({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const teamId = d.player.team_id ?? null;
   const team = useQuery({ ...live.team(String(teamId)), enabled: teamId !== null });
+  const playing = usePlayingNow(team.data?.data, true);
   const m = nextOf(team.data?.data?.upcoming);
   const profile = useQuery({ ...playerNextApi.profile(playerId), enabled: m !== null });
-  if (!m) return null;
+  if (!m) return playing ? <PlayingCard playing={playing} /> : null;
   const matches = d.matches?.data ?? [];
   const absent =
     currentAbsence(
@@ -135,12 +169,19 @@ export function PlayerNextMatch({ d, playerId }: { d: PlayerDetail; playerId: st
       playedMatches(matches).map((x) => x.kickoff_at),
     ) !== null;
   const { starts, played } = formSummary(formPoints(matches, 10));
-  return (
+  const next = (
     <NextMatchCard
       m={m}
       state={stateFor(profile.data?.data, m.id, absent)}
       starts={starts}
       played={played}
     />
+  );
+  if (!playing) return next;
+  return (
+    <div className="flex flex-col gap-4">
+      <PlayingCard playing={playing} />
+      {next}
+    </div>
   );
 }

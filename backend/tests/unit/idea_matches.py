@@ -121,10 +121,14 @@ def news_item(key: str = "n1", **changes: Any) -> NewsLine:
     return NewsLine(**given)
 
 
+OF_THE_PRICES = {"CORNERS_OU": "corners_over_under.FT.match", "CORNERS_1X2": "corners_1x2.FT.match"}
+"""The key by which the prices name a market of the counts: the one a page knows (IA-656)."""
+
+
 def price(market: str, selection: str, line: float | str = 0, *, odds: float, page: float | None, houses: float | None = None, books: int = 8, state: str = "evaluable",
           asked: timedelta = timedelta(minutes=20), at: datetime = AT) -> Price:
     houses = page if houses is None else houses
-    return Price(market, f"{market}.FT.match", selection, Decimal(str(line)), state, Decimal(str(odds)).quantize(Decimal("0.01")), 8, "Bet365", books, at - asked,
+    return Price(market, OF_THE_PRICES.get(market, f"{market}.FT.match"), selection, Decimal(str(line)), state, Decimal(str(odds)).quantize(Decimal("0.01")), 8, "Bet365", books, at - asked,
                  Decimal(str(odds)) - Decimal("0.03"), page, None if page is None else int(fx.half_up(page * 100)), None if page is None else at - timedelta(minutes=30),
                  "calibrated_with_market", "forecast-v1", houses, None if houses is None else int(fx.half_up(houses * 100)), books)
 

@@ -110,6 +110,7 @@ export function LeagueRow({
               <Link
                 to="/competitions/$competitionId"
                 params={{ competitionId: String(competition.id) }}
+                search={{ tab: "table" }}
                 data-testid="league-table-link"
                 className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11"
               >

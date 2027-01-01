@@ -7,11 +7,9 @@
  * it judges; how what the reader saved ended, with its units; and the news published once it had started.
  * Facts only: the forecast is not re-written after the fact and a pick is never re-priced.
  */
-import { Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookmarkCheck, ChevronRight, Newspaper, Scale } from "lucide-react";
-import { lazily } from "@/lib/onDemand";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
@@ -22,7 +20,7 @@ import type { UserPick } from "@/lib/api/v1/types_records";
 import { NewsCard } from "@/product/news/NewsCard";
 import { useNews } from "@/product/news/useNews";
 import { OriginLabel, ResultBadge, Units } from "@/product/records/Badges";
-import { selectionLabel } from "@/product/shared/markets";
+import { pickHeading, selectionLabel } from "@/product/shared/markets";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { ExpectedBlock } from "./Expected";
@@ -41,7 +39,6 @@ import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen"
 import { Block } from "./ui";
 
 // only the admin sees them: a reader does not download them (UX-349)
-const Postmortems = lazily(() => import("./Postmortems").then((m) => ({ default: m.Postmortems })));
 
 function sidesOf(ctx: MatchCtx): Sides {
   return { home: ctx.match.home.name, away: ctx.match.away.name };
@@ -239,13 +236,15 @@ function PickReasons({ ctx, picks }: { ctx: MatchCtx; picks: PostmatchPick[] }) 
             data-testid="postmatch-pick-reason"
           >
             <p className="break-words text-sm font-semibold">
-              {selectionLabel({
-                market_key: pick.market_key,
-                selection: pick.selection,
-                line: pick.line,
-                home: sides.home,
-                away: sides.away,
-              })}
+              {
+                pickHeading({
+                  market_key: pick.market_key,
+                  selection: pick.selection,
+                  line: pick.line,
+                  home: sides.home,
+                  away: sides.away,
+                }).choice
+              }
             </p>
             <PublishedWhy pick={pick} sides={sides} />
           </li>
@@ -288,15 +287,6 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
         <PickReasons ctx={ctx} picks={data.published} />
       ) : null,
       order: 3,
-    },
-    {
-      key: "postmortems",
-      node: ctx.showAdmin ? (
-        <Suspense fallback={<LoadingBlock className="h-24" />}>
-          <Postmortems ctx={ctx} />
-        </Suspense>
-      ) : null,
-      order: 4,
     },
   ];
   const side: OrderedBlock[] = [

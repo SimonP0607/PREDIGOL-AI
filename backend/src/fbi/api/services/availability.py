@@ -15,7 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal, cast
 
-from fbi.api.cache import shared
+from fbi.api.cache import STALE_DAY, shared
 from fbi.api.contracts.intelligence.availability import (
     Availability,
     AvailabilityPrivate,
@@ -273,7 +273,7 @@ def _guard() -> None:
         raise ApiError(404, "not_found", "not found")
 
 
-@shared(CACHE_SECONDS)
+@shared(CACHE_SECONDS, stale=STALE_DAY)
 def _public_cached(conn: Conn, scope: str, competition_id: int | None, fixture_id: int | None) -> Envelope[Availability]:
     return ok(to_public(build(conn, scope, competition_id=competition_id, fixture_id=fixture_id), Availability))
 

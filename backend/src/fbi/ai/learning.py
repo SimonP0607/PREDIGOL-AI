@@ -14,12 +14,14 @@ and the evidence of that day, the notes (``ai.learning_notes``, once per day and
                many bookmaker prices moved against the price taken (a price move; never averaged with the CLV)
     model      the model against the closing market on the studied selections
     sources    the day's sources: how often they came up, what was kept and what discarded
-    lesson     at most three lessons a language model draws from the notes above, each citing the notes it rests on
-               (refused when it cites none)
 
 An observation is not a rule: OBSERVATION -> PATTERN -> HYPOTHESIS -> SAMPLE -> EXPERIMENT -> BACKTEST -> SHADOW ->
-MARKET COMPARISON -> the owner's approval. This module stops at the first step; patterns over many days become
-hypotheses (``fbi.ai.patterns``), and nothing here changes a model, a rule or a pick.
+MARKET COMPARISON -> the owner's approval. This module stops at the first step, and nothing here changes a
+model, a rule or a pick.
+
+NO LESSON IS WRITTEN BY A LANGUAGE MODEL (IA-666; the owner's axis 8, 31 Dec 2026). Until then a model drew up to three lessons a day from
+the notes above: a day teaches nothing by itself, and a model finds an explanation for everything. The lessons it wrote stay where they are
+(``ai.learning_notes``, kind ``lesson``).
 """
 
 from __future__ import annotations
@@ -30,19 +32,13 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
-import httpx
 import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from fbi.ai.calendar import day_bounds
-from fbi.ai.config import AiSettings
 from fbi.ai.gates import typed_visible
-from fbi.ai.prompts import LEARNING_SCHEMA, LEARNING_SYSTEM, LEARNING_VERSION
-from fbi.ai.providers.base import JsonRequest, LlmProvider
-from fbi.ai.text import CLASS_ES, TIER_ES, fit, plain, selection_es, words
-from fbi.ai.usage import UsageLedger, call_json
+from fbi.ai.text import CLASS_ES, TIER_ES, fit, selection_es
 from fbi.intel.match_review import VERSION as MATCH_REVIEW_VERSION
 from fbi.intel.pm_facts import AI_ROLES
 from fbi.intel.pm_questions import stored_clv
@@ -225,44 +221,19 @@ def notes_for(pms: list[dict[str, Any]], checks: list[dict[str, Any]], sources: 
     return out
 
 
-class Lesson(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    title: str = Field(min_length=3, max_length=160)
-    body: str = Field(min_length=3, max_length=600)
-    note_refs: list[int] = Field(min_length=1, max_length=10)
-    n: int = Field(ge=0)
-
-
-class Lessons(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    lessons: list[Lesson] = Field(default_factory=list, max_length=3)
-
-
-@dataclass
-class LearningReport:
-    notes: int = 0
-    lessons: int = 0
-    rejected: list[str] = field(default_factory=list)
-
-
-def _store(conn: psycopg.Connection[Any], note: Note, *, day: date, at: datetime, engine: str, key: str,
-           usage_ids: list[int] | None = None) -> int | None:
+def _store(conn: psycopg.Connection[Any], note: Note, *, day: date, at: datetime) -> bool:
+    """One note a day and kind, written by the rules of this module. Whether it was new."""
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute("INSERT INTO ai.learning_notes (day, created_at, version, kind, title, body, n, evidence, engine, "
-                    "usage_ids, dedup_key) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                    "usage_ids, dedup_key) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'rules', %s, %s) "
                     "ON CONFLICT (dedup_key) DO NOTHING RETURNING id",
                     (day, at, VERSION, note.kind, note.title[:200], note.body[:1200], note.n,
-                     Jsonb(json.loads(json.dumps(note.evidence, default=str))), engine, usage_ids or [], key))
-        row = cur.fetchone()
-    return None if row is None else int(row[0])
+                     Jsonb(json.loads(json.dumps(note.evidence, default=str))), [], f"ln:{day}:{note.kind}"))
+        return cur.fetchone() is not None
 
 
-def learn_day(conn: psycopg.Connection[Any], *, day: date, at: datetime, settings: AiSettings | None = None,
-              use_llm: bool = True, ledger: UsageLedger | None = None, provider: tuple[LlmProvider, str] | None = None,
-              transport: httpx.BaseTransport | None = None) -> LearningReport:
-    """The notes of one Bogotá day's results (once per day and kind) and at most three lessons."""
-    settings = settings or AiSettings.from_env()
-    report = LearningReport()
+def learn_day(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> int:
+    """The notes of one Bogotá day's results, once per day and kind: how many were new. No language model is asked."""
     start, end = day_bounds(day)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PM_SQL, {"start": start, "end": end, "ai_roles": sorted(AI_ROLES)})
@@ -272,37 +243,4 @@ def learn_day(conn: psycopg.Connection[Any], *, day: date, at: datetime, setting
         cur.execute("SELECT domain, tier, results, evidence, useful, discarded, cost_usd FROM ai.source_stats "
                     "WHERE day = %s", (day,))
         sources = [dict(r) for r in cur.fetchall()]
-    stored: dict[int, Note] = {}
-    for note in notes_for(pms, checks, sources):
-        nid = _store(conn, note, day=day, at=at, engine="rules", key=f"ln:{day}:{note.kind}")
-        if nid is not None:
-            stored[nid] = note
-            report.notes += 1
-    if not (use_llm and stored and (settings.llm_configured or provider is not None)):
-        return report
-    body = json.dumps({"day": day.isoformat(), "notes": [{"id": i, "kind": n.kind, "title": n.title, "body": n.body,
-                                                          "n": n.n} for i, n in stored.items()]},
-                      ensure_ascii=False)
-    call = call_json(conn, settings, tier="analysis", purpose="learning",
-                     request=JsonRequest(LEARNING_SYSTEM, body, LEARNING_SCHEMA, "submit_lessons", max_tokens=4000),
-                     at=at, prompt_version=LEARNING_VERSION, input_hash=f"{VERSION}:{day}", ledger=ledger,
-                     transport=transport, provider=provider)
-    if call.result is None:
-        return report
-    try:
-        parsed = Lessons.model_validate(call.result.data)
-    except ValidationError:
-        report.rejected.append("invalid output")
-        return report
-    for i, lesson in enumerate(parsed.lessons):
-        refs = [r for r in lesson.note_refs if r in stored]
-        if not refs:
-            report.rejected.append(lesson.title)
-            continue
-        if _store(conn, Note("lesson", words(plain(lesson.title)), words(plain(lesson.body)), lesson.n,
-                             {"note_refs": refs}), day=day,
-                  at=at,
-                  engine="llm", key=f"ln:{day}:lesson:{i}",
-                  usage_ids=[call.usage_id] if call.usage_id else []) is not None:
-            report.lessons += 1
-    return report
+    return sum(_store(conn, note, day=day, at=at) for note in notes_for(pms, checks, sources))

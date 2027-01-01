@@ -202,10 +202,32 @@ def test_the_vocabularies_are_the_ones_of_the_code() -> None:
     ("cuota_baja", {"odds": 1.21, "page": 0.85}, "Paga 1,21, menos de 1,30: no sale como pick suelto."),
     ("cifra_en_contra", {"odds": 2.4, "page": 0.38}, "La lectura lo dice y nuestra cifra no: 38 %."),
     ("condiciones", {"odds": 2.4, "page": 0.45}, "De 2,20 a 3,00 pedimos más, y le falta un hecho confirmado de este partido y algo en contra que se pueda decir."),
-    ("sin_razones", None, "No hay dos razones de capas distintas a favor.")])
+    ("sin_razones", None, "No hay dos razones de distinto tipo a favor.")])
 def test_why_there_is_no_pick_is_said_in_words(code: str, price_: dict[str, Any] | None, es: str) -> None:
     told = words.why_not({"why_not": code, "price": price_, "unmet": ["hecho_confirmado", "en_contra_escrito"] if code == "condiciones" else []})
     assert told[0] == es and "{" not in told[1]
+
+
+def test_a_pick_is_headed_as_its_own_text_names_its_idea() -> None:
+    """IA-658: «Bournemouth es superior» was over «La lectura del partido favorece a Bournemouth», and over the 27 % of a match that is only studied."""
+    made = after_the_match()
+    studied, = made.studied.items
+    assert studied.idea.label.es == "el partido favorece a Puerto Azul" and studied.text[0].es.startswith("La lectura del partido favorece a Puerto Azul: ")
+    assert [p.idea.label.es for p in made.picks.items] == ["Puerto Azul es superior", "partido con goles"]
+
+
+def test_a_pick_kept_with_another_name_is_headed_as_its_text_opens() -> None:
+    """IA-660: five of the first twelve picks (30 Dec 2026, before IA-649) kept «… es superior» beside a text that opens «La lectura del partido favorece a …»."""
+    assert any(es.startswith(service.FAVOURED) for es, _en in answers._LEAD["superior"]), "the opening the service looks for is one the text has"
+    row = {"idea": "superior:away", "home_name": "Al-Nassr", "away_name": "Al-Hilal Saudi FC"}
+    kept = {"idea": {"name": "superior:away", "es": "Al-Hilal Saudi FC es superior", "en": "Al-Hilal Saudi FC are the better side"},
+            "text": [{"role": "idea", "es": "La lectura del partido favorece a Al-Hilal Saudi FC: crea ocasiones para 2,61 goles por partido.", "en": "…"}]}
+    headed = service.headed(kept, row)
+    assert (headed["es"], headed["en"], headed["name"]) == ("el partido favorece a Al-Hilal Saudi FC", "the match favours Al-Hilal Saudi FC", "superior:away")
+    as_it_says = {**kept, "text": [{"role": "idea", "es": "Vemos a Al-Hilal Saudi FC superior: ganó 7 de 9.", "en": "…"}]}
+    assert service.headed(as_it_says, row) == kept["idea"], "a text that calls it the better side keeps its name"
+    goals = {"idea": {"es": "partido con goles", "en": "a match with goals"}, "text": [{"role": "idea", "es": "La lectura apunta a un partido con goles: …", "en": "…"}]}
+    assert service.headed(goals, {"idea": "abierto", "home_name": "A", "away_name": "B"}) == goals["idea"]
 
 
 @pytest.mark.parametrize(("args", "es"), [
@@ -219,3 +241,17 @@ def test_each_step_of_a_life_is_said_in_words(args: tuple[Any, ...], es: str) ->
     kind, by, reason, price_, least, lineups = args
     told = words.step(kind, by, reason, price=price_, least=least, lineups=lineups)
     assert told[0] == es and "{" not in told[1]
+
+
+def test_an_idea_that_gave_no_pick_is_told_as_what_was_looked_for_and_never_as_so() -> None:
+    """IA-651: «Aston Villa es superior» and, two lines down, «Liverpool es superior», under «No hay pick en este partido»."""
+    for i in catalogue.IDEAS + catalogue.COUNT_IDEAS:
+        es, en = words.sought(i, *NAMES)
+        assert es.startswith("que ") and " es superior" not in es and en != words.idea(i, *NAMES)[1], i
+    row = {"known_at": AT, "home_name": NAMES[0], "away_name": NAMES[1], "home_is_national": False,
+           "ideas": [{"idea": "superior:home", "outcome": "sin_pick", "why_not": "sin_razones", "for": ["a"], "against": []},
+                     {"idea": "superior:away", "outcome": "sin_pick", "why_not": "sin_razones", "for": ["b"], "against": []},
+                     {"idea": "abierto", "outcome": "pick", "why_not": None, "for": ["a", "b"], "against": []}]}
+    told = [(x.idea.label.es, None if x.why_text is None else x.why_text.es) for x in service.reading_of(row).ideas]
+    assert told == [("que gane Costa Verde", "No hay dos razones de distinto tipo a favor."), ("que gane Puerto Azul", "No hay dos razones de distinto tipo a favor."),
+                    ("partido con goles", None)], "and the one that gave a pick, by its name"
