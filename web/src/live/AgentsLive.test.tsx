@@ -464,7 +464,7 @@ describe("the states of the matches", () => {
     expect(html).toContain("Estados escritos 40");
     expect(html).toContain("Partidos 20");
     expect(html).toContain("Con algo que bloquea a un agente 3");
-    expect(html).toContain("120 ms · 1.3 s · 1 min");
+    expect(html).toContain("120 ms · 1,3 s · 1 min");
     expect(html).toContain("6 correctos · 2 parciales · 1 fallidos · 0 en curso");
   });
 
