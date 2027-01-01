@@ -263,10 +263,12 @@ function About({
 export function WelcomePage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const guides = useGuides();
+  const { request } = useGuides();
   const record = useOnboardingState();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
-  const steps = welcomeSteps(auth.user);
+  // the account owes no step once the welcome is done: the page that is leaving stays as it was, not back at its first step (UX-636)
+  const [kept, setKept] = useState<readonly WelcomeStep[] | null>(null);
+  const steps = kept ?? welcomeSteps(auth.user);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -276,6 +278,8 @@ export function WelcomePage() {
   const skipped = useRef(0);
   const started = useRef(false);
   const finishing = useRef(false);
+  /** The short tour was asked for: Inicio opens with its first step. */
+  const touring = useRef(false);
   const due = Boolean(auth.user?.welcome_due);
   useEffect(() => {
     if (!due) return;
@@ -290,8 +294,13 @@ export function WelcomePage() {
   // The welcome was recorded as done: leave it once the account the gate reads agrees (same render), never before.
   const exit = welcomeExit(due, leaving);
   useEffect(() => {
-    if (exit !== null) void navigate({ to: exit as never, replace: true });
-  }, [exit, navigate]);
+    if (exit === null) return;
+    // the tour waits for the account as the rest do: asked for at the API's answer, the gate sent the reader back here (UX-636)
+    if (touring.current) {
+      touring.current = false;
+      request("general", 1, { replace: true });
+    } else void navigate({ to: exit as never, replace: true });
+  }, [exit, navigate, request]);
 
   // each step starts at its top, and a screen reader goes on from there: the button that led to it is gone
   const body = useRef<HTMLDivElement>(null);
@@ -308,22 +317,25 @@ export function WelcomePage() {
   async function finish(then: "next" | "tour" | "transparency" | "how") {
     setBusy(true);
     setFailure(null);
+    setKept(steps);
     finishing.current = true;
     try {
       const state = await v1.completeOnboarding();
       track("onboarding_completed", { skipped: skipped.current });
       record(state);
-      if (then === "tour") guides.request("general", 1);
-      else
-        setLeaving(
-          then === "transparency"
-            ? "/transparency"
-            : then === "how"
-              ? HOW_PATH
+      touring.current = then === "tour";
+      setLeaving(
+        then === "transparency"
+          ? "/transparency"
+          : then === "how"
+            ? HOW_PATH
+            : then === "tour"
+              ? "/home"
               : afterWelcome(searchStr),
-        );
+      );
     } catch (err) {
       finishing.current = false;
+      setKept(null);
       setFailure(err);
       setBusy(false);
     }
