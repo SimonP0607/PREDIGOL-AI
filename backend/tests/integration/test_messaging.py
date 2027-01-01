@@ -38,6 +38,7 @@ from fbi.messaging import notices, outbox, runner, templates, webhooks
 from fbi.messaging.legal_change import enqueue_legal_changes
 from fbi.messaging.provider import Outgoing, ProviderError
 from fbi.messaging.templates import Copy, Template, TemplateError
+from fbi.notify.service import Draft
 from tests.integration.as_the_messenger import as_the_messenger
 from tests.integration.conftest import XDIST_WORKER
 from tests.integration.helpers import forget_memberships, forget_sign_in_failures
@@ -699,7 +700,7 @@ def test_a_mail_kept_for_tomorrow_on_a_full_day_is_not_told_as_stuck(fresh: str,
     at = datetime.now(UTC)
     kept = queue(conn)
 
-    def put(values: str) -> list[notices.Draft]:
+    def put(values: str) -> list[Draft]:
         with psycopg.connect(fresh) as maint:
             maint.execute("SET LOCAL fbi.customer_maintenance = 'on'")
             maint.execute(f"UPDATE customer.messages_outbox SET created_at = now() - interval '3 hours', {values} WHERE id = %s", (kept,))
