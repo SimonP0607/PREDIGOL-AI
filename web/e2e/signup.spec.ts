@@ -192,6 +192,13 @@ test("a friend's link to a «polla»: the account is opened from it, and once it
   const email = `e2e.friend.${Date.now()}@predigol.local`;
 
   try {
+    // what the chat draws under the link: the invitation's words and its picture, and not the group's name
+    const shown = await (await api.get(invite)).text();
+    expect(shown).toContain('property="og:title" content="Te invitaron a una polla"');
+    expect(shown).toContain("/share-1/polla.jpg");
+    expect(shown).not.toContain("La polla de la oficina");
+    expect((await api.get("/share-1/polla.jpg")).headers()["content-type"]).toBe("image/jpeg");
+
     await page.goto(invite);
     await expect(page.getByTestId("pool-invite-page")).toContainText(
       `Los primeros ${options.body.trial_days} días son gratis`,
