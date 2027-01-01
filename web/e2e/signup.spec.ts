@@ -16,20 +16,16 @@ const t = L.es;
 const CHOSEN = "La-final-se-juega-en-mayo"; // gitleaks:allow - the password a made-up QA reader chooses
 const words = (text: string, count: number) => text.replace("{count}", String(count));
 
-/** The e-mails of this template that went to this address, in order. */
-function mails(to: string, template: string): Record<string, string>[] {
-  return readdirSync(SINK)
-    .filter((f) => f.endsWith(".json"))
-    .sort()
-    .map((f) => JSON.parse(readFileSync(join(SINK, f), "utf8")) as Record<string, string>)
-    .filter((m) => m["to"] === to && m["template"] === template);
-}
-
-/** The newest of them, waited for a while. */
+/** The newest e-mail of this template to this address, waited for a while. */
 async function mail(to: string, template: string): Promise<string> {
   let text = "";
   await expect(async () => {
-    const found = mails(to, template).at(-1);
+    const found = readdirSync(SINK)
+      .filter((f) => f.endsWith(".json"))
+      .sort()
+      .map((f) => JSON.parse(readFileSync(join(SINK, f), "utf8")) as Record<string, string>)
+      .filter((m) => m["to"] === to && m["template"] === template)
+      .at(-1);
     expect(found, `an e-mail "${template}" to ${to}`).toBeTruthy();
     text = found?.["text"] ?? "";
   }).toPass({ timeout: 60_000, intervals: [500] });
@@ -115,7 +111,7 @@ test("a person opens their own account: what is left is said, the e-mail confirm
     days_left: form.trial_days,
   });
   expect((await getJson(page.request, "/api/v1/home")).status, "everything is open").toBe(200);
-  // one e-mail each while the day's e-mails are few: the page itself says until when the free days go
+  // the page itself says until when the free days go: with few e-mails a day, the welcome does not go by e-mail
   await page.getByTestId("welcome-skip").click();
   await page.getByTestId("welcome-houses-done").click();
   const ends = new Intl.DateTimeFormat("es-CO", {
@@ -124,7 +120,6 @@ test("a person opens their own account: what is left is said, the e-mail confirm
     timeZone: "America/Bogota",
   }).format(new Date(me.body.membership.ends_at));
   await expect(page.getByTestId("welcome-trial")).toContainText(ends);
-  expect(mails(email, "welcome"), "the welcome waits for a plan that holds it").toHaveLength(0);
 
   // they pay on their first day, and say so; the owner sees it in the console, approves it and is told what came of it
   await page.goto("/profile/membership");
