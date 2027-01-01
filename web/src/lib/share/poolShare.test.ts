@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import es from "@/locales/es/pools.json";
-import { signedOut, type Preview } from "./preview";
+import { anyPage, PICTURE, signedOut, type Preview } from "./preview";
 import { invitation, poolHead } from "./poolShare";
 
 const matches = [{ loaderData: { locale: "es" } }];
@@ -50,6 +50,15 @@ describe("UX-632 · the preview of an invitation", () => {
   test("the picture is there, of the size it says and light enough for a chat to draw it", async () => {
     const { image } = await invitation();
     const file = readFileSync(join(import.meta.dir, "../../../public", image));
+    expect(sizeOf(file)).toEqual({ width: 1200, height: 630 });
+    expect(file.length).toBeLessThan(300_000);
+  });
+
+  test("any other page brings PrediGol's own picture, and one with its own puts it in the same place", async () => {
+    const general = anyPage().map((m) => ("property" in m ? m.property : m.name));
+    const own = head(await invitation()).map((m) => m["property"] ?? m["name"]);
+    for (const tag of general) expect(own).toContain(tag);
+    const file = readFileSync(join(import.meta.dir, "../../../public", PICTURE));
     expect(sizeOf(file)).toEqual({ width: 1200, height: 630 });
     expect(file.length).toBeLessThan(300_000);
   });
