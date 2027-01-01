@@ -87,6 +87,8 @@ FORMS = throttle.FailureWindow(max_failures=60, window_s=3600)
 DAY = timedelta(hours=24)
 WAITING_MOST = 10
 """How many of the accounts one connection opened in a day may be waiting to be confirmed."""
+SOON = timedelta(minutes=30)
+"""What the next one is told to wait then, at most: as soon as one of those ten confirms there is room, and nearly everybody does so in minutes."""
 SHARE_LEAST = 10
 """What one connection may open in a day is a third of what fits, and never fewer than these."""
 BACK_MOST = 10
@@ -204,12 +206,13 @@ def come_back(forms: Sequence[Form]) -> int:
 
 
 def _connection_full(forms: Sequence[Form], ip: str | None, at: datetime) -> AuthError | None:
-    """The refusal for a connection that opened its share of the day, or whose last ones nobody has confirmed: until the oldest of them is a day old."""
+    """The refusal for a connection that opened its share of the day, or whose last ones nobody has confirmed. Until the oldest of them is a day old,
+    or somebody confirms."""
     here = [f for f in forms if f.connection == throttle.connection(ip)]
-    for found, most in ((here, share()), ([f for f in here if not f.confirmed], WAITING_MOST)):
+    for found, most, longest in ((here, share(), DAY), ([f for f in here if not f.confirmed], WAITING_MOST, SOON)):
         if len(found) >= most:
             log.warning("auth.signup_connection_full", entered=len(here), waiting=sum(not f.confirmed for f in here))
-            return AuthError(429, "too_many_attempts", retry_after=max(1, ceil((found[-most].at + DAY - at).total_seconds())))
+            return AuthError(429, "too_many_attempts", retry_after=max(1, ceil(min(found[-most].at + DAY - at, longest).total_seconds())))
     return None
 
 

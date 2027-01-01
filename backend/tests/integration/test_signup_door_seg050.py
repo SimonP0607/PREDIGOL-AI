@@ -95,7 +95,7 @@ def test_ten_that_nobody_confirmed_stop_a_connection_and_one_that_is_confirmed_o
     link = link_of(next(m for m in deliver(fresh) if m.to == f"nlast@{DOMAIN}"))
     full = enter(c, "more")
     assert full.status_code == 429 and error(full) == "too_many_attempts"
-    assert abs(int(full.headers["retry-after"]) - 4 * 3600) < 60, "until the oldest of the ten is a day old"
+    assert int(full.headers["retry-after"]) == 1800, "the oldest is a day old in four hours, but one that confirms makes room before"
     assert enter(from_(THERE), "there").status_code == 202
     assert rows(fresh, "SELECT 1 FROM auth.users WHERE email = %s", (f"nmore@{DOMAIN}",)) == []
     assert c.post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
