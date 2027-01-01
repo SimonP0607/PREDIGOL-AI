@@ -530,7 +530,6 @@ reviews:
     title: "Liga 1 de Perú 2027: ¿la «Final» es la del título?"
     read: "Quién ganó el Apertura y el Clausura. Si fue el mismo club, es campeón sin final y la «Final» del proveedor es por un cupo a la Libertadores: llamarla por lo que decide (round_words.yaml) antes de que se juegue, y decírselo a UX, que en el Resumen de la liga da por campeón a quien la gane."
     known: "La etiqueta es la misma los dos años. En 2025 Universitario ganó los dos torneos y la final de diciembre, Sporting Cristal contra Cusco, fue por un cupo. En 2026 ganaron Alianza Lima y Sport Huancayo, y la final, Universitario contra Alianza Lima, sí fue por el título (tablas y partidos de PrediGol, 1-ene-2027)."
-
   - id: finales-de-2027
     since: 2028-01-15
     before: 2028-02-10
