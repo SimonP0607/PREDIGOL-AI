@@ -23,10 +23,11 @@ import type {
 } from "@/lib/api/v1/types_outlook";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { fmtInt } from "@/lib/i18n/format";
-import { dayKey, formatDateLong, formatDay, formatTime } from "@/lib/time";
+import { formatDateLong, formatDay, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { competitionApi } from "./api";
+import { Club, Star } from "./OutlookClub";
 import { Panel } from "./RecapTab";
 import {
   apart,
@@ -36,13 +37,13 @@ import {
   isAgainst,
   linesFor,
   markOf,
-  openLine,
   shortLabel,
   shortName,
+  softened,
   strength,
 } from "./outlookModel";
 import { labelOf, saying, timesOf } from "./outlookWords";
-import { t } from "./text";
+import { t } from "./outlookText";
 
 /** The lines of a race, in the order of who has more of the title now. */
 const RACE = [
@@ -51,96 +52,6 @@ const RACE = [
   "var(--color-chart-2)",
   "var(--color-chart-4)",
 ] as const;
-
-/** The day of a match inside a sentence: «hoy», «mañana», «el sábado 9 de enero». */
-function whenOf(iso: string): string {
-  const day = dayKey(Date.parse(iso));
-  const now = Date.now();
-  if (day === dayKey(now)) return t("competitions.outlook.next.today");
-  if (day === dayKey(now + 86_400_000)) return t("competitions.outlook.next.tomorrow");
-  return t("competitions.outlook.next.on", { day: formatDateLong(iso) });
-}
-
-/** What changes with each result of its next match, on the line it still plays for. */
-function Results({ club, line }: { club: OutlookTeam; line: number }) {
-  const next = club.next;
-  if (!next) return null;
-  const boxes = (["win", "draw", "loss"] as const).flatMap((k) => {
-    const share = next[k]?.[line];
-    return share === undefined || share === null ? [] : [{ k, x: { share, decided: null } }];
-  });
-  if (boxes.length < 2) return null;
-  return (
-    <div className="space-y-2">
-      <p className="text-caption text-muted-foreground">
-        {t(`competitions.outlook.next.${next.home ? "home" : "away"}`, {
-          rival: next.rival.name,
-          when: whenOf(next.kickoff_at),
-        })}
-      </p>
-      <dl className="grid grid-cols-3 gap-2" data-testid="outlook-results">
-        {boxes.map(({ k, x }) => {
-          const { mark, n } = markOf(x);
-          return (
-            <div key={k} className="rounded-control bg-foreground/[0.04] px-2 py-2.5 text-center">
-              <dt className="text-caption text-muted-foreground">
-                {t(`competitions.outlook.next.${k}`)}
-              </dt>
-              <dd className="numeric mt-0.5 text-xl font-bold">
-                {mark === "little" ? "<1" : mark === "nearly" ? ">99" : n}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-    </div>
-  );
-}
-
-/** What there is of one club: what it plays for, what its next match changes and with how many points it ends. */
-function Club({
-  club,
-  lines,
-  overline,
-}: {
-  club: OutlookTeam;
-  lines: readonly OutlookLine[];
-  /** Whose it is, with its crest; none in the table, where its name is the button that opened it. */
-  overline?: string;
-}) {
-  const open = openLine(club);
-  const sure = club.lines.findIndex((x) => x.decided === "in");
-  const line = open ?? (sure >= 0 ? sure : null);
-  const ends = club.ends_with;
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        {overline ? <TeamLogo src={club.team.logo_url} name={club.team.name} size={36} /> : null}
-        <div className="min-w-0">
-          {overline ? <p className="text-caption text-muted-foreground">{overline}</p> : null}
-          <p className="text-balance text-[0.9375rem] font-semibold leading-snug">
-            {line !== null
-              ? saying(club.team.name, lines[line]!, club.lines[line]!)
-              : t("competitions.outlook.quiet", { team: club.team.name })}
-          </p>
-        </div>
-      </div>
-      {open !== null ? <Results club={club} line={open} /> : null}
-      {ends ? (
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {ends.low === ends.high
-            ? t("competitions.outlook.endsAt", { count: ends.low })
-            : t("competitions.outlook.ends", { low: ends.low, high: ends.high })}
-        </p>
-      ) : null}
-      {club.second_team ? (
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("competitions.outlook.second")}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 function Race({ table }: { table: OutlookTable }) {
   const race = table.race;
@@ -158,7 +69,7 @@ function Race({ table }: { table: OutlookTable }) {
   const times = (i: number) => timesOf({ share: leader.shares[i] ?? null, decided: null });
   const reading = {
     kind: "text" as const,
-    sentence: t("competitions.outlook.raceReading", {
+    sentence: t("outlook.raceReading", {
       team: names.get(leader.team_id) ?? "",
       day: formatDateLong(day(since)),
       from: times(since),
@@ -171,7 +82,7 @@ function Race({ table }: { table: OutlookTable }) {
     <EvidenceChart
       evidence="E3"
       review={READER_REVIEW}
-      title={t("competitions.outlook.race")}
+      title={t("outlook.race")}
       reading={reading}
       className="rounded-card p-4 sm:p-5"
       testId="outlook-race"
@@ -186,7 +97,7 @@ function Race({ table }: { table: OutlookTable }) {
             { at: 1, label: formatDay(day(last)), anchor: "end" },
           ]}
           spots={at}
-          label={t("competitions.outlook.raceLabel")}
+          label={t("outlook.raceLabel")}
           tip={(i) => (
             <>
               <p className="text-caption text-muted-foreground">{formatDay(day(i))}</p>
@@ -250,10 +161,10 @@ function Race({ table }: { table: OutlookTable }) {
       {/* what the lines draw, as a table for a screen reader */}
       <div className="sr-only">
         <table>
-          <caption>{t("competitions.outlook.raceLabel")}</caption>
+          <caption>{t("outlook.raceLabel")}</caption>
           <thead>
             <tr>
-              <th scope="col">{t("competitions.outlook.col.day")}</th>
+              <th scope="col">{t("outlook.col.day")}</th>
               {race.clubs.map((c) => (
                 <th key={c.team_id} scope="col">
                   {names.get(c.team_id)}
@@ -339,10 +250,10 @@ function Cell({
             <span aria-hidden>—</span>
             <span className="sr-only">
               {mark === "little"
-                ? t("competitions.outlook.times.little")
+                ? t("outlook.times.little")
                 : mark === "out"
-                  ? t("competitions.outlook.times.out")
-                  : t("competitions.outlook.times.unsaid")}
+                  ? t("outlook.times.out")
+                  : t("outlook.times.unsaid")}
             </span>
           </>
         )}
@@ -367,45 +278,44 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
     ),
   );
   return (
-    <Panel
-      title={t("competitions.outlook.table")}
-      note={t("competitions.outlook.tableNote")}
-      testId="outlook-table"
-    >
+    <Panel title={t("outlook.table")} note={t("outlook.tableNote")} testId="outlook-table">
       <p className="-mt-1.5 mb-3 text-caption text-muted-foreground @min-[26rem]:hidden">
-        {t("competitions.outlook.tap")}
+        {t("outlook.tap")}
       </p>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="align-bottom text-caption text-muted-foreground">
-            <th scope="col" className="w-5 pb-2 text-left font-normal @min-[36rem]:w-6">
-              <span className="sr-only">{t("competitions.outlook.col.place")}</span>
+            <th
+              scope="col"
+              className="w-5 pb-2 text-left font-normal @max-[18rem]:w-4 @min-[36rem]:w-6"
+            >
+              <span className="sr-only">{t("outlook.col.place")}</span>
             </th>
             <th scope="col" className="pb-2 text-left font-normal">
-              {t("competitions.outlook.col.team")}
+              {t("outlook.col.team")}
             </th>
             <th
               scope="col"
-              className="w-8 pb-2 pr-1 text-right font-normal @min-[36rem]:w-9 @min-[36rem]:pr-0"
+              className="w-8 pb-2 pr-1 text-right font-normal @max-[18rem]:w-6 @min-[36rem]:w-9 @min-[36rem]:pr-0"
             >
-              {t("competitions.outlook.col.points")}
+              {t("outlook.col.points")}
             </th>
             <th
               scope="col"
               className="hidden w-20 pb-2 text-center font-normal @min-[36rem]:table-cell"
             >
-              {t("competitions.outlook.col.ends")}
+              {t("outlook.col.ends")}
             </th>
             {shown.map(({ line, i }) => (
               <th
                 key={i}
                 scope="col"
                 className={cn(
-                  "w-[3.125rem] px-0.5 pb-2 text-center font-normal leading-tight [hyphens:auto] @max-[18rem]:w-[2.625rem] @min-[36rem]:w-[4.25rem]",
+                  "w-[3.125rem] px-0.5 pb-2 text-center font-normal leading-tight @max-[18rem]:w-[2.625rem] @min-[36rem]:w-[4.25rem]",
                   !phone.has(i) && "hidden @min-[36rem]:table-cell",
                 )}
               >
-                <span className="@min-[36rem]:hidden">{shortLabel(labelOf(line))}</span>
+                <span className="@min-[36rem]:hidden">{softened(shortLabel(labelOf(line)))}</span>
                 <span className="hidden @min-[36rem]:inline">{labelOf(line)}</span>
                 {line.conditional ? "*" : ""}
               </th>
@@ -482,14 +392,13 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
                   <tr id={detail} data-testid="outlook-club">
                     <td colSpan={across} className="pb-4 pt-1">
                       <div className="rounded-control border border-border bg-elevated/40 p-4">
-                        <Club club={club} lines={table.lines} />
-                        <AllLines club={club} lines={table.lines} />
+                        <Club club={club} lines={table.lines} all />
                         <Link
                           to="/teams/$teamId"
                           params={{ teamId: String(club.team.id) }}
                           className="tap-y relative mt-3 inline-flex text-sm font-medium text-primary hover:underline"
                         >
-                          {t("competitions.outlook.toClub", { team: club.team.name })}
+                          {t("outlook.toClub", { team: club.team.name })}
                         </Link>
                       </div>
                     </td>
@@ -502,8 +411,8 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
       </table>
       <div className="mt-3 text-caption text-subtle-foreground">
         <p>
-          {t("competitions.outlook.legend.little")}
-          {sure ? ` ${t("competitions.outlook.legend.sure")}` : ""}
+          {t("outlook.legend.little")}
+          {sure ? ` ${t("outlook.legend.sure")}` : ""}
         </p>
         <div className="@min-[36rem]:hidden">
           <Star lines={shown.filter(({ i }) => phone.has(i)).map(({ line }) => line)} />
@@ -516,48 +425,6 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
   );
 }
 
-/** What the star of a line means: a place that a cup, or the rules, may still move. */
-function Star({ lines }: { lines: readonly OutlookLine[] }) {
-  const starred = lines.filter((x) => x.conditional);
-  const cup = starred.some((x) => x.kind === "continental");
-  return (
-    <>
-      {cup ? <p className="mt-1">* {t("competitions.outlook.legend.cup")}</p> : null}
-      {starred.some((x) => x.kind !== "continental") ? (
-        <p className="mt-1">* {t("competitions.outlook.legend.rule")}</p>
-      ) : null}
-    </>
-  );
-}
-
-/** Every line of a club, also the ones with no column of their own. */
-function AllLines({ club, lines }: { club: OutlookTeam; lines: readonly OutlookLine[] }) {
-  const told = lines
-    .map((line, i) => ({ line, x: club.lines[i]! }))
-    .filter(({ x }) => !["out", "little", "unsaid"].includes(markOf(x).mark));
-  if (told.length < 2) return null;
-  return (
-    <div className="mt-3 border-t border-border" data-testid="outlook-lines">
-      <ul className="divide-y divide-border text-sm">
-        {told.map(({ line, x }) => (
-          <li key={`${line.kind}${line.label.es}`} className="flex justify-between gap-4 py-2">
-            <span className="text-muted-foreground">
-              {labelOf(line)}
-              {line.conditional ? "*" : ""}
-            </span>
-            <span className="numeric text-right font-medium">
-              {x.decided === "in" ? t("competitions.outlook.times.sure") : timesOf(x)}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="text-caption text-subtle-foreground">
-        <Star lines={told.map(({ line }) => line)} />
-      </div>
-    </div>
-  );
-}
-
 function Head({ table, played }: { table: OutlookTable; played: number }) {
   const first = firstOf(table.lines, table.teams);
   return (
@@ -565,9 +432,7 @@ function Head({ table, played }: { table: OutlookTable; played: number }) {
       className="surface-pitch min-w-0 rounded-feature px-5 py-5 sm:px-6"
       data-testid="outlook-head"
     >
-      <p className="text-overline text-primary">
-        {t("competitions.outlook.played", { n: fmtInt(played) })}
-      </p>
+      <p className="text-overline text-primary">{t("outlook.played", { n: fmtInt(played) })}</p>
       {first ? (
         <div className="mt-3 flex items-center gap-4">
           <TeamLogo src={first.team.team.logo_url} name={first.team.team.name} size={56} />
@@ -577,7 +442,7 @@ function Head({ table, played }: { table: OutlookTable; played: number }) {
         </div>
       ) : null}
       <p className="mt-3 text-sm leading-relaxed text-foreground-soft">
-        {t("competitions.outlook.how", { count: table.left })}
+        {t("outlook.how", { count: table.left })}
       </p>
     </section>
   );
@@ -587,11 +452,11 @@ function Head({ table, played }: { table: OutlookTable; played: number }) {
 function Measure({ told, table }: { told: SeasonOutlook; table: OutlookTable }) {
   const r = table.record;
   return (
-    <Panel title={t("competitions.outlook.measure.title")} testId="outlook-measure">
+    <Panel title={t("outlook.measure.title")} testId="outlook-measure">
       <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
         {r ? (
           <p>
-            {t("competitions.outlook.measure.text", {
+            {t("outlook.measure.text", {
               low: r.low,
               high: r.high,
               happened: Math.round(r.happened),
@@ -601,7 +466,7 @@ function Measure({ told, table }: { told: SeasonOutlook; table: OutlookTable }) 
           </p>
         ) : null}
         <p>
-          {t("competitions.outlook.measure.asOf", {
+          {t("outlook.measure.asOf", {
             day: formatDateLong(told.as_of),
             time: formatTime(told.as_of),
           })}
@@ -624,7 +489,7 @@ export function OutlookView({
   const [chosen, setChosen] = useState<string | null>(null);
   const own = told.tables.find((x) => x.teams.some((c) => mine.has(c.team.id)));
   const table = told.tables.find((x) => x.key === chosen) ?? own ?? told.tables[0];
-  if (!table) return <EmptyState title={t("competitions.outlook.none")} />;
+  if (!table) return <EmptyState title={t("outlook.none")} />;
   const clubs = table.teams.filter((c) => mine.has(c.team.id)).slice(0, 3);
   return (
     <div className="space-y-4" data-testid="outlook">
@@ -635,7 +500,7 @@ export function OutlookView({
             className="min-w-max"
             value={table.key}
             onChange={setChosen}
-            label={t("competitions.outlook.tables")}
+            label={t("outlook.tables")}
             testId="outlook-tables"
             options={told.tables.map((x) => ({ value: x.key, label: x.group ?? x.name }))}
           />
@@ -647,7 +512,7 @@ export function OutlookView({
           <Race table={table} />
           {clubs.map((club) => (
             <Card key={club.team.id} className="p-4 sm:p-5" data-testid="outlook-mine">
-              <Club club={club} lines={table.lines} overline={t("competitions.outlook.mine")} />
+              <Club club={club} lines={table.lines} overline={t("outlook.mine")} />
             </Card>
           ))}
           <div className="hidden lg:block">
@@ -680,7 +545,7 @@ export function OutlookTab({ id }: { id: string }) {
   if (!told)
     return (
       <Card className="p-4">
-        <EmptyState title={t("competitions.outlook.none")} />
+        <EmptyState title={t("outlook.none")} />
       </Card>
     );
   const mine = new Set((favorites.data?.teams ?? []).map((x) => x.id));

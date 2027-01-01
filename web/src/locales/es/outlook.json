@@ -1,0 +1,83 @@
+{
+  "played": "Jugamos el final {n} veces",
+  "how_one": "Con nuestro pronóstico del partido que falta. Cada vez miramos cómo queda la tabla.",
+  "how_other": "Con nuestro pronóstico de los {count} partidos que faltan. Cada vez miramos cómo queda la tabla.",
+  "say": {
+    "champion": "{team} sería campeón en {times}",
+    "promotion": "{team} sube de división en {times}",
+    "relegation": "{team} desciende en {times}",
+    "cup": "{team} entra a la {line} en {times}",
+    "zone": "{team} acaba en zona de {line} en {times}",
+    "eliminated": "{team} se queda por fuera de la fase final en {times}"
+  },
+  "sure": {
+    "champion": "{team} ya es campeón",
+    "promotion": "{team} ya subió de división",
+    "relegation": "{team} ya descendió",
+    "cup": "{team} ya está en la {line}",
+    "zone": "{team} ya aseguró su puesto: {line}",
+    "eliminated": "{team} ya quedó por fuera de la fase final"
+  },
+  "quiet": "{team} ya no pelea por el título ni por el descenso",
+  "times": {
+    "of": "{n} de cada 100",
+    "nearly": "más de 99 de cada 100",
+    "little": "menos de 1 de cada 100",
+    "out": "ya no puede",
+    "unsaid": "no lo decimos",
+    "sure": "ya es seguro"
+  },
+  "race": "La carrera por el título",
+  "raceLabel": "La carrera por el título, de cada 100 veces",
+  "raceReading": "El {day}, {team} era campeón en {from}; ahora, en {to}.",
+  "mine": "Tu equipo",
+  "next": {
+    "home": "Recibe a {rival} {when}",
+    "away": "Visita a {rival} {when}",
+    "today": "hoy",
+    "tomorrow": "mañana",
+    "on": "el {day}",
+    "win": "Si gana",
+    "draw": "Si empata",
+    "loss": "Si pierde"
+  },
+  "ends": "Termina entre {low} y {high} puntos 8 de cada 10 veces.",
+  "endsAt_one": "Termina con un punto 8 de cada 10 veces.",
+  "endsAt_other": "Termina con {count} puntos 8 de cada 10 veces.",
+  "places": {
+    "title": "En qué puesto acaba",
+    "often": "{place}: {times}",
+    "between": "8 de cada 10 veces acaba entre el {low} y el {high}.",
+    "at": "8 de cada 10 veces acaba {place}.",
+    "points": "En puntos, entre {low} y {high}.",
+    "pointsAt": "En puntos, {n}.",
+    "now": "hoy, {place}"
+  },
+  "second": "Es el segundo equipo de un club: no puede subir de división, y su lugar pasa al siguiente.",
+  "toClub": "Ver {team}",
+  "allClubs": "Toda la liga",
+  "ofClub": "Cómo termina su temporada",
+  "table": "Dónde acaba cada uno",
+  "tableNote": "veces de cada 100",
+  "tap": "Toca un equipo para ver más de él.",
+  "tables": "Qué torneo o grupo se ve",
+  "col": {
+    "place": "Puesto",
+    "team": "Equipo",
+    "points": "Pts",
+    "ends": "Puntos al final",
+    "day": "Día"
+  },
+  "legend": {
+    "little": "— menos de 1 de cada 100, o ya no puede.",
+    "sure": "✓ ya es seguro.",
+    "cup": "Puede cambiar según quién gane la copa del país o una de las continentales.",
+    "rule": "También depende de una condición del reglamento."
+  },
+  "measure": {
+    "title": "Cuánto acierta esta cuenta",
+    "text": "De los clubes a los que daba entre {low} y {high} de cada 100 de ser campeones, lo fueron {happened}. Lo medimos en {seasons} torneos de {leagues} ligas que no había visto.",
+    "asOf": "Con lo que se sabía el {day}, a las {time}."
+  },
+  "none": "De esta temporada todavía no podemos decir cómo termina."
+}

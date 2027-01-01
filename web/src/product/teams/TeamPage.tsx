@@ -28,6 +28,8 @@ import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
 import { TeamServes } from "@/product/serves/blocks";
 import { t as st } from "@/product/serves/text";
+import { TeamOutlook } from "@/product/competitions/OutlookClub";
+import { t as ot } from "@/product/competitions/outlookText";
 import { DifficultyLine } from "./DifficultyBlock";
 import { TeamNewsTab } from "./TeamNewsTab";
 import { useScheduleDifficulty } from "./useScheduleDifficulty";
@@ -810,6 +812,23 @@ function Body({
         </Section>
       ),
     },
+    {
+      // UX-635: where its league leaves it at the end, with what its next match changes
+      key: "outlook",
+      order: 7,
+      node:
+        competition && kind === "club" ? (
+          <TeamOutlook
+            competitionId={competition}
+            teamId={id}
+            title={(all, body) => (
+              <Section title={ot("outlook.ofClub")} right={all} testId="profile-outlook">
+                {body}
+              </Section>
+            )}
+          />
+        ) : null,
+    },
   ];
   const side: OrderedBlock[] = [
     {
@@ -826,7 +845,7 @@ function Body({
     },
     {
       key: "calendar",
-      order: 7,
+      order: 8,
       node:
         coming.length > 1 ? (
           <Section
@@ -858,7 +877,7 @@ function Body({
     },
     {
       key: "season",
-      order: 8,
+      order: 9,
       node: (
         <Section title={t("profiles.stats")}>
           <Card className="p-4 sm:p-5">
@@ -869,7 +888,7 @@ function Body({
     },
     {
       key: "honours",
-      order: 9,
+      order: 10,
       node:
         extras && extras.leagues.length > 0 ? (
           <Section

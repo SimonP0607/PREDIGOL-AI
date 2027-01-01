@@ -7,16 +7,11 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type {
-  OutlookLine,
-  OutlookLineKind,
-  OutlookShare,
-  OutlookTeam,
-  SeasonOutlook,
-} from "@/lib/api/v1/types_outlook";
+import type { OutlookLine, SeasonOutlook } from "@/lib/api/v1/types_outlook";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import { competitionTabs } from "./model";
+import { club, line, LINES, told, x } from "./outlookFixture";
 import { OutlookView } from "./OutlookTab";
 import {
   apart,
@@ -28,63 +23,12 @@ import {
   openLine,
   shortLabel,
   shortName,
+  softened,
+  spreadOf,
+  worthOf,
 } from "./outlookModel";
 import { saying } from "./outlookWords";
 
-const line = (kind: OutlookLineKind, es: string, over: Partial<OutlookLine> = {}): OutlookLine => ({
-  kind,
-  label: { es, en: es },
-  first: 1,
-  last: 1,
-  conditional: false,
-  by: "table",
-  ...over,
-});
-const LINES = [
-  line("champion", "Campeón"),
-  line("continental", "Champions League", { last: 4 }),
-  line("continental", "Europa League", { first: 5, last: 5, conditional: true }),
-  line("relegation", "Descenso", { first: 18, last: 20 }),
-];
-const x = (share: number | null, decided: OutlookShare["decided"] = null): OutlookShare => ({
-  share,
-  decided,
-});
-const club = (id: number, name: string, lines: OutlookShare[], over = {}): OutlookTeam => ({
-  team: { id, name, provider_team_id: id, logo_url: null },
-  place: id,
-  points: 50 - id,
-  played: 18,
-  left: 20,
-  second_team: false,
-  lines,
-  places: null,
-  ends_with: { low: 60, mid: 66, high: 72 },
-  next: null,
-  ...over,
-});
-const told = (teams: OutlookTeam[], over = {}): SeasonOutlook => ({
-  version: "season-outlook-v1",
-  competition: { id: 1, name: "Premier League", country: "England" },
-  season: 2026,
-  as_of: "2027-01-01T08:00:00Z",
-  seasons_played: 10_000,
-  tables: [
-    {
-      key: "season.league",
-      name: "Premier League",
-      group: null,
-      has_split: false,
-      played: 180,
-      left: 200,
-      lines: LINES,
-      teams,
-      race: null,
-      record: { low: 50, high: 60, happened: 55.4, seasons: 292, leagues: 141 },
-      ...over,
-    },
-  ],
-});
 const TEAMS = [
   club(1, "Arsenal", [x(0.593), x(0.97), x(0.02), x(0, "out")]),
   club(5, "Leeds", [x(0.002), x(0.39), x(0.11), x(0.0001)], {
@@ -195,9 +139,30 @@ describe("what has room", () => {
     expect(shortName("Estudiantes de La Plata")).toBe("Estudiantes");
     expect(shortLabel("Champions League")).toBe("Champions");
     expect(shortLabel("Libertadores, fase de grupos")).toBe("Libertadores");
+    expect(softened("Champions")).toBe("Cham\u00adpions");
+    expect(softened("Championship group")).toBe("Cham\u00adpion\u00adship group");
+    expect(softened("Cuartos de final")).toBe("Cuartos de final");
     expect(apart([100, 104, 20], 18, 0, 110)).toEqual([92, 110, 20]);
     expect(dayPlaces(["2026-08-14", "2026-08-16", "2026-08-24"])).toEqual([0, 0.2, 1]);
     expect(dayPlaces(["2026-08-14"])).toEqual([0]);
+  });
+
+  test("between which places it ends eight of ten times, the one that comes most, and what each one gives", () => {
+    expect(spreadOf([0.04, 0.1, 0.15, 0.3, 0.2, 0.11, 0.06, 0.04])).toEqual({
+      low: 2,
+      high: 6,
+      most: 4,
+    });
+    expect(spreadOf([1, 0, 0])).toEqual({ low: 1, high: 1, most: 1 });
+    expect(spreadOf(null)).toBeNull();
+    expect(spreadOf([0, 0, 0])).toBeNull();
+    expect([1, 4, 5, 9, 18].map((p) => worthOf(LINES, p))).toEqual([
+      "good",
+      "good",
+      "good",
+      null,
+      "bad",
+    ]);
   });
 
   test("the axis of the race ends in the first round number that holds every share", () => {

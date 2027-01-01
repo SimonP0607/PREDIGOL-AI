@@ -1,0 +1,83 @@
+{
+  "played": "We played the rest of it {n} times",
+  "how_one": "With our forecast of the match left. Each time we look at how the table ends.",
+  "how_other": "With our forecast of the {count} matches left. Each time we look at how the table ends.",
+  "say": {
+    "champion": "{team} would be champions in {times}",
+    "promotion": "{team} go up in {times}",
+    "relegation": "{team} go down in {times}",
+    "cup": "{team} get into the {line} in {times}",
+    "zone": "{team} end in the places of the {line} in {times}",
+    "eliminated": "{team} miss the finals in {times}"
+  },
+  "sure": {
+    "champion": "{team} are champions",
+    "promotion": "{team} have gone up",
+    "relegation": "{team} have gone down",
+    "cup": "{team} are in the {line}",
+    "zone": "{team} are sure of their place: {line}",
+    "eliminated": "{team} are out of the finals"
+  },
+  "quiet": "{team} no longer play for the title or against relegation",
+  "times": {
+    "of": "{n} of every 100",
+    "nearly": "more than 99 of every 100",
+    "little": "fewer than 1 of every 100",
+    "out": "no longer possible",
+    "unsaid": "we do not say",
+    "sure": "already sure"
+  },
+  "race": "The race for the title",
+  "raceLabel": "The race for the title, of every 100 times",
+  "raceReading": "On {day}, {team} were champions in {from}; now, in {to}.",
+  "mine": "Your team",
+  "next": {
+    "home": "They host {rival} {when}",
+    "away": "They visit {rival} {when}",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "on": "on {day}",
+    "win": "If they win",
+    "draw": "If they draw",
+    "loss": "If they lose"
+  },
+  "ends": "They end with {low} to {high} points 8 times of every 10.",
+  "endsAt_one": "They end with one point 8 times of every 10.",
+  "endsAt_other": "They end with {count} points 8 times of every 10.",
+  "places": {
+    "title": "The place it ends in",
+    "often": "{place}: {times}",
+    "between": "8 of every 10 times it ends between {low} and {high}.",
+    "at": "8 of every 10 times it ends {place}.",
+    "points": "In points, between {low} and {high}.",
+    "pointsAt": "In points, {n}.",
+    "now": "now, {place}"
+  },
+  "second": "It is the second team of a club: it cannot go up, and its place passes to the next one.",
+  "toClub": "See {team}",
+  "allClubs": "The whole league",
+  "ofClub": "How its season ends",
+  "table": "Where each one ends",
+  "tableNote": "times of every 100",
+  "tap": "Tap a team to see more of it.",
+  "tables": "Which tournament or group is shown",
+  "col": {
+    "place": "Place",
+    "team": "Team",
+    "points": "Pts",
+    "ends": "Points at the end",
+    "day": "Day"
+  },
+  "legend": {
+    "little": "— fewer than 1 of every 100, or no longer possible.",
+    "sure": "✓ already sure.",
+    "cup": "It may change with who wins the cup of the country or a continental one.",
+    "rule": "It also depends on a condition of the regulation."
+  },
+  "measure": {
+    "title": "How often this count is right",
+    "text": "Of the clubs it gave between {low} and {high} of every 100 of being champions, {happened} were. We measured it on {seasons} tournaments of {leagues} leagues it had not seen.",
+    "asOf": "With what was known on {day}, at {time}."
+  },
+  "none": "We cannot say yet how this season ends."
+}

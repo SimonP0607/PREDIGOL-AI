@@ -13,6 +13,7 @@ import type {
   StandingsTable,
   TableRow,
 } from "@/lib/api/v1/types_center";
+import { club, told, x } from "@/product/competitions/outlookFixture";
 import { TableExcerpt, TeamPage } from "./TeamPage";
 
 setLocale("es");
@@ -69,8 +70,35 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     // at a desk its season by competition closes the narrow column, under where it stands and what comes next (UX-590)
     const blocks = (part: string) => [...part.matchAll(/data-block="(\w+)"/g)].map((m) => m[1]);
     const side = html.indexOf("<aside");
-    expect(blocks(html.slice(0, side))).toEqual(["next", "serves", "absences", "form"]);
+    expect(blocks(html.slice(0, side))).toEqual(["next", "serves", "absences", "form", "outlook"]);
     expect(blocks(html.slice(side))).toEqual(["table", "calendar", "season", "honours"]);
+    // nothing is said of how its season ends until there is something to say
+    expect(html).not.toContain('data-testid="profile-outlook"');
+  });
+
+  test("how its season ends, with what its next match changes and the way to the whole league (UX-635)", async () => {
+    const it = club(5, "Bucaramanga", [x(0.04), x(0.39), x(0.11), x(0.001)], {
+      place: 3,
+      places: [0.04, 0.1, 0.15, 0.3, 0.2, 0.11, 0.06, 0.04],
+      ends_with: { low: 28, mid: 32, high: 36 },
+    });
+    const draw = (d: TeamDetail, id = "5") =>
+      renderPage(<TeamPage teamId={id} />, (c) => {
+        c.setQueryData(["auth", "me"], { id: 1, role: "USER", profiles: true });
+        c.setQueryData(["v1", "team", id], { status: "ok", data: d });
+        c.setQueryData(["v1", "season-outlook", "49"], { status: "ok", data: told([it]) });
+      });
+    const html = await draw(detail);
+    const block = html.slice(html.indexOf('data-testid="profile-outlook"'));
+    expect(block).toContain("Cómo termina su temporada");
+    expect(block).toContain('href="/competitions/49?tab=outlook"');
+    expect(block).toContain("Bucaramanga entra a la Champions League en 39 de cada 100");
+    expect(block).toContain(
+      "8 de cada 10 veces acaba entre el 2.º y el 6.º. En puntos, entre 28 y 36.",
+    );
+    // a club that is not in that league's figures has no block
+    const other = { ...detail, team: { ...detail.team, id: 6, name: "Otro" } } as TeamDetail;
+    expect(await draw(other, "6")).not.toContain('data-testid="profile-outlook"');
   });
 });
 

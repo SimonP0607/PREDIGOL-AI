@@ -32,6 +32,7 @@ import "@/product/match/marketsV3Text";
 import "@/product/match/needs/needsText";
 import "@/live/pipelineText";
 import "@/product/competitions/text";
+import "@/product/competitions/outlookText";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
 import "@/product/teams/profileText";

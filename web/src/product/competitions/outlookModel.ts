@@ -104,6 +104,34 @@ export function apart(ys: readonly number[], gap: number, top: number, bottom: n
   return out;
 }
 
+export interface Spread {
+  /** Between which places it ends eight of ten times. */
+  low: number;
+  high: number;
+  /** The one it ends in most. */
+  most: number;
+}
+
+/** What the share of each place says; null when nothing was counted of them. */
+export function spreadOf(shares: readonly number[] | null): Spread | null {
+  const all = (shares ?? []).reduce((a, b) => a + b, 0);
+  if (!shares || shares.length < 2 || all < 0.9) return null;
+  const upTo = (part: number) => {
+    let sum = 0;
+    return shares.findIndex((s) => (sum += s / all) >= part - 1e-9) + 1;
+  };
+  return { low: upTo(0.1), high: upTo(0.9), most: shares.indexOf(Math.max(...shares)) + 1 };
+}
+
+/** What a place of the table gives: something everybody wants, something nobody does, or neither. */
+export function worthOf(lines: readonly OutlookLine[], place: number): "good" | "bad" | null {
+  const here = lines.filter(
+    (x) => x.first !== null && x.last !== null && place >= x.first && place <= x.last,
+  );
+  if (here.some((x) => isAgainst(x.kind))) return "bad";
+  return here.length > 0 ? "good" : null;
+}
+
 /** The round numbers of the race's axis, from zero to the first one that holds every share («0, 20, 40, 60»). */
 export function axisOf(shares: readonly (number | null)[]): number[] {
   const top = Math.max(0, ...shares.map((s) => s ?? 0)) * 100;
@@ -121,6 +149,31 @@ export function dayPlaces(days: readonly string[]): number[] {
 /** The name of a line at the head of a narrow column: «Champions», «Libertadores». */
 export function shortLabel(label: string): string {
   return label.split(",")[0]!.replace(/ League$/, "");
+}
+
+/** Where the long words of the lines break: not every browser knows how to break one, and a column is as wide as its longest. */
+const BREAKS = [
+  "Cam·peón",
+  "Cham·pion·ship",
+  "Cham·pion",
+  "Confe·rence",
+  "Cuadran·gular",
+  "Des·censo",
+  "Liber·tadores",
+  "Promo·tion",
+  "Rele·gation",
+  "Repe·chaje",
+  "Semi·finales",
+  "Sudame·ricana",
+  "perma·nencia",
+];
+
+/** A label that may break inside its long words, with a hyphen that only shows where it does. */
+export function softened(label: string): string {
+  return BREAKS.reduce(
+    (s, b) => s.replace(b.replaceAll("·", ""), b.replaceAll("·", "\u00ad")),
+    label,
+  );
 }
 
 /** A club's name beside the end of its line: its first words while they fit, and no small word left hanging. */
