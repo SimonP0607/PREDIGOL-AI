@@ -2649,8 +2649,50 @@ SA_IA696: Final = Protocol(
     seed=20261116,
 )
 
-LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682, SA_IA696)}
-"""What the owner's eighth axis learns from the matches already played, and whether how a season ends is still said well (IA-696), registered before the data are looked at (IA-671,
+SA_IA699: Final = Protocol(
+    "SA-IA699-FINALES",
+    version="proto-sa-ia699-finales-v2",
+    title="«Cómo termina la temporada»: quién es campeón o sube donde lo decide una fase final, ¿se cumple también en las de 2027?",
+    question=(
+        "Donde la liga se parte en grupos, o el título o el último ascenso salen de eliminatorias, cada temporada jugada sigue después de su tabla. El 31-dic-2026 se cumplió en 123 temporadas de 29 ligas que se parten y "
+        "en 136 torneos de 29 ligas con eliminatorias, mirados una vez. ¿Se cumple en las fases finales que terminen desde el 1-ene-2027?"
+    ),
+    null="En las fases finales nuevas lo que dice y lo que pasa se separan: las del examen salieron bien por ser las que eran.",
+    alternative="En las fases finales nuevas pasa lo que dice, franja por franja, y falla menos que dar la misma fuerza a todos los clubes.",
+    unit="Una fase final ya terminada: lo que se decía de cada club desde antes de la primera fecha hasta que empezó (en las ligas que se parten, hasta el 80 % de los grupos), y si se cumplió.",
+    data=(
+        "Las fases finales cuyo último partido (ligas que se parten) o cuyo primer partido (eliminatorias) se jugó después de las 05:00 UTC del 1-ene-2027, de las ligas del examen, calculadas con el código en producción "
+        "y lo que se sabía en cada momento. Las dos partes se miran por separado."
+    ),
+    split="Ningún número se elige con estas fases finales ni con las del examen: los de la fuerza son los de IA-696 y lo demás es lo que dice cada reglamento.",
+    primary_metric="Por familia (campeón; en las que se parten, también los primeros y los últimos) y por franjas de diez: la distancia entre lo dicho y lo ocurrido, con las cifras de una misma temporada juntas.",
+    pass_rule=(
+        "SE CUMPLE si no falla ninguna comprobación: (1) ninguna franja con 100 casos y 20 temporadas se aparta más de 5 puntos y de tres errores a la vez, lo que da 90 o más no se queda corto en más de 3 ni lo que da 10 o menos "
+        "se pasa en más de 2; (2) la distancia media es de 3 puntos o menos en cada familia y fase; (3) en la primera fase, y en las eliminatorias en sus dos mitades, falla menos que dar la misma fuerza a todos; "
+        "(4) en las que se parten, los puntos finales caen en el rango de ocho de cada diez entre 76 y 90 de cada 100 veces."
+    ),
+    reject_rule=(
+        "NO SE CUMPLE si fallan tres comprobaciones o más de una parte: se le dice al dueño con sus cifras y la página deja de enseñar esa parte. EN DUDA con una o dos: la página no cambia, se dice, y se mira otra vez el "
+        "15-ene-2029 con los dos años juntos; entonces no se cumple con dos o más."
+    ),
+    secondary=("Lo mismo con las filas que el servidor escribió cada día (intel.season_outlooks sin las rehechas): que lo publicado sea lo examinado.",),
+    min_sample="15 temporadas de ligas que se parten y 18 torneos con eliminatorias. En 2025 terminaron 24 y 25.",
+    power_note=(
+        "Sorteando lo que pasa con lo que dice la cuenta, 100 veces: con 17 temporadas y 20 torneos, una cuenta exacta no falla nunca tres comprobaciones, y una que dijera 75 y pasara 66 las falla 20 y 76 veces; con dos años, "
+        "la exacta falla dos o más en 2 y 3, y la otra siempre."
+    ),
+    exclusions=(
+        "Una fase final con partidos sin resultado o que no se jugó como dice su reglamento.",
+        "Un momento en que la liga no llegaba a cien partidos conocidos.",
+    ),
+    stopping="Una mirada el 15-ene-2028; otra el 15-ene-2029 solo si queda en duda. Otra manera de jugar la fase final es otra versión y otro protocolo.",
+    segments=("Las ligas que se parten.", "Los títulos y los ascensos en eliminatorias."),
+    registered_on="2026-12-31",
+    seed=20261116,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682, SA_IA696, SA_IA699)}
+"""What the owner's eighth axis learns from the matches already played, and whether how a season ends is still said well (IA-696, IA-699), registered before the data are looked at (IA-671,
 31-dic-2026): out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,

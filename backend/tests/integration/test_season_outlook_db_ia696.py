@@ -89,7 +89,7 @@ def test_a_step_of_the_engine_leaves_how_the_season_ends(season: psycopg.Connect
     assert now is not None and now["as_of"] == AT
     [table] = now["content"]["tables"]
     assert (table["played"], table["left"], len(table["teams"])) == (190, 190, 20) and now["content"]["without"] == []
-    assert [(z["kind"], z["first"], z["last"]) for z in table["zones"]][:2] == [("champion", 1, 1), ("continental", 1, 4)]
+    assert [(z["kind"], z["first"], z["last"], z["label"]["es"]) for z in table["zones"]][:2] == [("champion", 1, 1, "Campeón"), ("continental", 1, 4, "Champions League")]
     told = {t["team"]: o["probabilidad"] for t in reading["tables"][0]["teams"] for o in t["objetivos"] if o["objetivo"] == "titulo"}
     assert {t["team"]: t["zones"][0] for t in table["teams"]} == pytest.approx(told, abs=1e-4), "the same seasons as the reading's"
     assert store.write(season, store.compute(prepared), code_version="test") is None and len(rows(season)) == 1, "the same inputs are written once"
@@ -109,11 +109,11 @@ def test_a_past_day_is_worked_out_with_what_was_known_that_day_and_once(season: 
                            (NOW, line[2]["as_of"])).fetchall()
     season.execute("UPDATE core.fixture_results SET goals_home = 9, goals_away = 0 WHERE fixture_id = ANY(%s)", ([i for i, in later],))
     prepared = store.prepare(season, LEAGUE, 2026, at=line[2]["as_of"], sims=SIMS, focus=(), rebuilt=True)
-    assert prepared is not None and store.compute(prepared)["outlook"]["tables"] == line[2]["content"]["tables"]
+    assert prepared is not None and so.named(store.compute(prepared)["outlook"]["content"]) == line[2]["content"]
 
 
 def test_the_line_keeps_the_last_of_each_day_and_the_newest_is_the_one_of_now(season: psycopg.Connection[Any]) -> None:
-    content = {"tables": [{"key": "k"}], "without": []}
+    content = {"tables": [{"key": "k", "zones": []}], "without": []}
     for hour, mark in ((3, "a"), (12, "b"), (20, "c")):
         so.write(season, competition_season_id=NOW, league_id=LEAGUE, season=2026, at=AT.replace(hour=hour), sims=1, input_hash=mark * 64, content=content)
     so.write(season, competition_season_id=NOW, league_id=LEAGUE, season=2026, at=AT - timedelta(days=9), sims=1, input_hash="d" * 64, content=content, rebuilt=True)
@@ -122,6 +122,39 @@ def test_the_line_keeps_the_last_of_each_day_and_the_newest_is_the_one_of_now(se
     assert newest is not None and newest["as_of"].hour == 20 and not newest["rebuilt"], "a past day worked out later is not the one of now"
     assert so.newest(season, BEFORE) is None and so.line(season, BEFORE) == []
     assert so.write(season, competition_season_id=NOW, league_id=LEAGUE, season=2026, at=AT, sims=1, input_hash="e" * 64, content={"tables": [], "without": []}) is None
+
+
+def test_the_last_thing_said_of_a_season_is_how_it_ended(season: psycopg.Connection[Any]) -> None:
+    """IA-699: with no match left on its calendar the engine's step does not read it any more, and its newest figures would be the ones of the eve."""
+    sooner = START + timedelta(days=7 * 37) - (AT - timedelta(days=1))  # the whole season is played: its last round was yesterday
+    season.execute("UPDATE core.fixtures SET kickoff_at = kickoff_at - %s, created_at = created_at - %s, status_short = 'FT', status_group = 'finished' "
+                   "WHERE competition_season_id = %s", (sooner, sooner, NOW))
+    season.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away) SELECT f.id, 1, 0 FROM core.fixtures f WHERE f.competition_season_id = %s "
+                   "AND NOT EXISTS (SELECT 1 FROM core.fixture_results r WHERE r.fixture_id = f.id)", (NOW,))
+    season.execute("UPDATE core.fixture_results r SET settled_at = f.kickoff_at + interval '2 hours' FROM core.fixtures f WHERE f.id = r.fixture_id AND f.competition_season_id = %s",
+                   (NOW,))
+    assert store.last_word(season, at=AT, sims=SIMS) == {"seasons": 0, "written": 0, "errors": []}, "nothing was ever said of it"
+    eve = store.prepare(season, LEAGUE, 2026, at=AT - timedelta(days=5), sims=SIMS)
+    assert eve is not None and store.write(season, store.compute(eve), code_version="test") is not None
+    before = so.newest(season, NOW)
+    assert before is not None and before["content"]["tables"][0]["left"] == 10 and before["sims"] == SIMS
+    assert store.last_word(season, at=AT, sims=SIMS, code_version="test") == {"seasons": 1, "written": 1, "errors": []}
+    newest = so.newest(season, NOW)
+    assert newest is not None and (newest["as_of"], newest["sims"], newest["rebuilt"]) == (AT, 0, False), "nothing was left to play out"
+    [table] = newest["content"]["tables"]
+    assert (table["played"], table["left"]) == (380, 0) and [t["decided"][0] for t in table["teams"]] == ["in"] + ["out"] * 19
+    assert store.last_word(season, at=AT + timedelta(hours=1), sims=SIMS) == {"seasons": 1, "written": 0, "errors": []}, "once"
+    assert store.last_word(season, at=AT + timedelta(days=40), sims=SIMS)["seasons"] == 0, "and for a month"
+
+
+def test_a_second_team_is_told_by_its_name_and_a_change_of_it_is_another_reading(season: psycopg.Connection[Any]) -> None:
+    before = store.prepare(season, LEAGUE, 2026, at=AT, sims=SIMS)
+    season.execute("UPDATE core.teams SET name = 'Real Sociedad II' WHERE id = %s", (CLUBS[3],))
+    after = store.prepare(season, LEAGUE, 2026, at=AT, sims=SIMS)
+    assert before is not None and after is not None
+    assert not before.inputs.barred and sorted(after.inputs.barred) == [CLUBS[3]] and before.hash != after.hash
+    [table] = store.compute(after)["outlook"]["content"]["tables"]
+    assert [t["team"] for t in table["teams"] if t["second_team"]] == [CLUBS[3]]
 
 
 def _cfg() -> Config:

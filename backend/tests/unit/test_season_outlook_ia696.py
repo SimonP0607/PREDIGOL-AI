@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from fbi.competitions import after_the_table
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
 from fbi.competitions import season_outlook as so
@@ -40,14 +41,35 @@ def season(played: int, *, clubs: list[int] = CLUBS, **rules: Any) -> tuple[list
     return reads, reading, kickoffs
 
 
+def test_a_table_that_is_over_stays_with_what_it_decided() -> None:
+    reads, reading, kickoffs = season(90)
+    [table] = so.content_of(reads, reading["skipped"], kickoffs)["tables"]
+    assert (table["played"], table["left"], table["has_split"]) == (90, 0, False) and [t["place"] for t in table["teams"]] == list(range(1, 11))
+    for t in table["teams"]:
+        assert t["places"][t["place"] - 1] == 1 and sum(t["places"]) == 1 and t["next"] is None
+        assert t["zones"] == [float(t["place"] == 1), float(t["place"] <= 3), float(t["place"] >= 9)]
+        assert t["decided"] == ["in" if z else "out" for z in t["zones"]]
+
+
+def test_a_tie_that_no_criterion_breaks_is_shared() -> None:
+    """Every match goalless: ten clubs level on everything, and the last criterion is the lots."""
+    fx = [replace(f, home_goals=0, away_goals=0) for f in fixtures(round_robin(CLUBS), {})]
+    reads: list[sc.TableRead] = []
+    sc.evaluate(coded(make_rules(10, ZONES)), fx, at=AT, each=reads.append)
+    [table] = so.content_of(reads, [], {f.id: AT for f in fx})["tables"]
+    assert all(t["zones"][0] == pytest.approx(0.1, abs=0.04) and t["decided"][0] is None for t in table["teams"])
+    assert sum(t["zones"][0] for t in table["teams"]) == pytest.approx(1)
+
+
 @pytest.mark.parametrize("played", [0, 45, 84])
 def test_the_shares_add_up_and_are_the_ones_of_the_reading(played: int) -> None:
     reads, reading, kickoffs = season(played)
     content = so.content_of(reads, reading["skipped"], kickoffs)
     [table] = content["tables"]
     assert content["without"] == [] and (table["played"], table["left"], table["size"]) == (played, 90 - played, 10)
-    assert [(z["kind"], z["first"], z["last"], z["conditional"]) for z in table["zones"]] == [
-        ("champion", 1, 1, False), ("continental", 1, 3, True), ("relegation", 9, 10, False)]
+    assert [(z["kind"], z["first"], z["last"], z["conditional"], z["by"]) for z in table["zones"]] == [
+        ("champion", 1, 1, False, "table"), ("continental", 1, 3, True, "table"), ("relegation", 9, 10, False, "table")]
+    assert [t["place"] is None for t in table["teams"]] == [played == 0] * 10, "before the first match nobody has a place"
     places = np.array([t["places"] for t in table["teams"]])
     assert np.allclose(places.sum(axis=1), 1, atol=0.002) and np.allclose(places.sum(axis=0), 1, atol=0.002)
     shares = np.array([t["zones"] for t in table["teams"]])
@@ -105,13 +127,12 @@ def test_a_table_nobody_examined_has_no_figure_and_says_why() -> None:
     small, reading, kickoffs = season(10, clubs=CLUBS[:6])
     content = so.content_of(small, reading["skipped"], kickoffs)
     assert content["tables"] == [] and [(w["key"], w["reason"]) for w in content["without"]] == [("season.league", "sin_medir")]
-    reads, _, _ = season(45)
-    spec, sim = reads[0].spec, reads[0].sim
-    assert so.why_not(spec, sim) is None
-    assert so.why_not(spec, sc.Simulation("calendario_incompleto")) == "calendario_incompleto"
-    assert spec.matches_per_team is None and so.why_not(replace(spec, fixtures=spec.fixtures[1:]), sim) == "calendario_incompleto", "listed, not whole"
-    assert so.why_not(spec, sc.Simulation("sin_partidos")) == "terminada"
-    assert so.why_not(spec, sc.Simulation("desactivada")) == so.why_not(spec, sc.Simulation("sin_modelo")) == "sin_historia"
+    [read], _, _ = season(45)
+    assert so.why_not(read) is None
+    assert so.why_not(replace(read, sim=sc.Simulation("calendario_incompleto"))) == "calendario_incompleto"
+    whole = read.spec
+    assert whole.matches_per_team is None and so.why_not(replace(read, spec=replace(whole, fixtures=whole.fixtures[1:]))) == "calendario_incompleto", "listed, not whole"
+    assert so.why_not(replace(read, sim=sc.Simulation("desactivada"))) == so.why_not(replace(read, sim=sc.Simulation("sin_modelo"))) == "sin_historia"
     skipped = [{"key": "season.groups", "name": "Groups", "reason": "grupos_no_identificados"}]
     assert so.content_of([], skipped, {})["without"] == [{"key": "season.groups", "name": "Groups", "group": None, "reason": "sin_medir"}]
 
@@ -121,9 +142,9 @@ def test_a_match_for_the_title_between_two_level_clubs_is_not_a_zone() -> None:
     zones = [{"kind": "champion", "from": 1, "to": 1}, {"kind": "title_playoff", "from": 1, "to": 2, "conditional": True},
              {"kind": "relegation_playoff", "from": 8, "to": 9, "conditional": True}, {"kind": "relegation", "last": 2}]
     [(_, phase)] = make_rules(10, zones).phases()
-    assert [so.of_a_tie(z) for z in phase.zones] == [False, True, True, False]
+    assert [after_the_table.of_a_tie(z) for z in phase.zones] == [False, True, True, False]
     [(_, other)] = make_rules(10, [{"kind": "relegation_playoff", "from": 8, "to": 8, "target": "against the third of the division below"}]).phases()
-    assert not so.of_a_tie(other.zones[0])
+    assert not after_the_table.of_a_tie(other.zones[0])
 
 
 @pytest.mark.parametrize("legs", [1, 2])

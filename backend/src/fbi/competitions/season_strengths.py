@@ -219,37 +219,61 @@ def _low_scores(home: NDArray[np.int64], away: NDArray[np.int64], expected_home:
     return home, np.where(nil, 0, np.where(level, 1, away)).astype(np.int64)
 
 
-def play(strengths: Strengths, matches: Sequence[Left], *, sims: int, seed: int) -> dict[int, Goals]:
-    """The goals of every match left in ``sims`` seasons. In each one the clubs are as strong as their matches allow (one draw per season) and
-    that changes week by week until the day of the match. A match of a club the fit does not know is left out: it has no goals."""
-    s, n = strengths.settings, len(strengths.teams)
-    index = {t: i for i, t in enumerate(strengths.teams)}
-    normal = np.empty((2 * n + 2, sims))
-    normal[:2] = _draws(seed, 1, 0, shape=(2, sims), normal=True)
-    for t, i in index.items():
-        normal[[2 + i, 2 + n + i]] = _draws(seed, 2, t, shape=(2, sims), normal=True)
-    theta = strengths.mode[:, None] + np.linalg.solve(np.linalg.cholesky(strengths.precision).T, normal)
-    mu, home = theta[0], theta[1]
+class Seasons:
+    """The seasons played out from a fit: in each one the clubs are as strong as their matches allow (one draw per season) and that changes week by
+    week. ``goals`` plays a match between two clubs; ``meeting`` (IA-699), one whose clubs are not the same in every season - of a phase decided by
+    the places of a table."""
 
-    now = math.floor(strengths.at.timestamp() / WEEK.total_seconds())
-    walked: dict[int, list[NDArray[np.float64]]] = {}
+    def __init__(self, strengths: Strengths, *, sims: int, seed: int) -> None:
+        self.strengths, self.sims, self.seed = strengths, sims, seed
+        n = len(strengths.teams)
+        self.index = {t: i for i, t in enumerate(strengths.teams)}
+        normal = np.empty((2 * n + 2, sims))
+        normal[:2] = _draws(seed, 1, 0, shape=(2, sims), normal=True)
+        for t, i in self.index.items():
+            normal[[2 + i, 2 + n + i]] = _draws(seed, 2, t, shape=(2, sims), normal=True)
+        self._theta = strengths.mode[:, None] + np.linalg.solve(np.linalg.cholesky(strengths.precision).T, normal)
+        self._now = math.floor(strengths.at.timestamp() / WEEK.total_seconds())
+        self._walked: dict[int, list[NDArray[np.float64]]] = {}
 
-    def strength(team: int, weeks: int) -> NDArray[np.float64]:
+    def strength(self, team: int, weeks: int) -> NDArray[np.float64]:
         """(attack, defence) of a club in each season, ``weeks`` from now."""
-        path = walked.setdefault(team, [theta[[2 + index[team], 2 + n + index[team]]]])
+        i, n = self.index[team], len(self.index)
+        path = self._walked.setdefault(team, [self._theta[[2 + i, 2 + n + i]]])
         while len(path) <= weeks:
-            path.append(path[-1] + s.tau * _draws(seed, 3, team, now + len(path), shape=(2, sims), normal=True))
+            path.append(path[-1] + self.strengths.settings.tau * _draws(self.seed, 3, team, self._now + len(path), shape=(2, self.sims), normal=True))
         return path[weeks]
 
-    out: dict[int, Goals] = {}
-    for m in matches:
-        if m.home not in index or m.away not in index:
-            continue
-        weeks = max(math.floor((m.kickoff_at - strengths.at) / WEEK), 0)
-        (attack_h, defence_h), (attack_a, defence_a) = strength(m.home, weeks), strength(m.away, weeks)
-        expected_home = np.exp(np.clip(mu + (0.0 if m.neutral else home) + attack_h - defence_a, _LOW, _HIGH))
-        expected_away = np.exp(np.clip(mu + attack_a - defence_h, _LOW, _HIGH))
-        luck = _draws(seed, 4 if m.fixture_id >= 0 else 5, abs(m.fixture_id), shape=(3, sims), normal=False)
-        out[m.fixture_id] = _low_scores(_scored(expected_home, luck[0]), _scored(expected_away, luck[1]), expected_home, expected_away,
-                                        s.rho, luck[2])
-    return out
+    def weeks_to(self, day: datetime) -> int:
+        return max(math.floor((day - self.strengths.at) / WEEK), 0)
+
+    def _score(self, home: NDArray[np.float64], away: NDArray[np.float64], luck: NDArray[np.float64], *, neutral: bool, share: float = 1.0) -> Goals:
+        mu, at_home = self._theta[0], self._theta[1]
+        expected_home = share * np.exp(np.clip(mu + (0.0 if neutral else at_home) + home[0] - away[1], _LOW, _HIGH))
+        expected_away = share * np.exp(np.clip(mu + away[0] - home[1], _LOW, _HIGH))
+        return _low_scores(_scored(expected_home, luck[0]), _scored(expected_away, luck[1]), expected_home, expected_away, self.strengths.settings.rho, luck[2])
+
+    def goals(self, m: Left) -> Goals | None:
+        """The goals of a match of the calendar in each season. None when the fit does not know a club of it."""
+        if m.home not in self.index or m.away not in self.index:
+            return None
+        weeks = self.weeks_to(m.kickoff_at)
+        luck = _draws(self.seed, 4 if m.fixture_id >= 0 else 5, abs(m.fixture_id), shape=(3, self.sims), normal=False)
+        return self._score(self.strength(m.home, weeks), self.strength(m.away, weeks), luck, neutral=m.neutral)
+
+    def meeting(self, clubs: Sequence[int], home: NDArray[np.int64], away: NDArray[np.int64], *, weeks: int, slot: Sequence[int], neutral: bool = False,
+                share: float = 1.0) -> Goals:
+        """The goals of a match whose home and away sides are, in each season, ``clubs[home]`` and ``clubs[away]``. ``slot``: what the match is (its
+        phase, its place in it), so that its luck is always the same. ``share``: the part of a match it lasts (an extra time is a third)."""
+        every, season = np.stack([self.strength(t, weeks) for t in clubs]), np.arange(self.sims)
+        luck = _draws(self.seed, 6, *slot, shape=(3, self.sims), normal=False)
+        return self._score(every[home, :, season].T, every[away, :, season].T, luck, neutral=neutral, share=share)
+
+    def chance(self, *slot: int, size: int = 1) -> NDArray[np.float64]:
+        """What is left to luck and is not a match - a draw, a shoot-out -: ``size`` numbers between 0 and 1 in each season, always the same."""
+        return _draws(self.seed, 7, *slot, shape=(size, self.sims), normal=False)
+
+
+def play(seasons: Seasons, matches: Iterable[Left]) -> dict[int, Goals]:
+    """The goals of every match left in each season. A match of a club the fit does not know is left out: it has no goals."""
+    return {m.fixture_id: goals for m in matches if (goals := seasons.goals(m)) is not None}

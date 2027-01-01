@@ -32,7 +32,8 @@ from typing import Any, Final, Literal
 
 from fbi.ai.reviewed_words import REVIEWED_WORDS
 from fbi.competitions import zone_words
-from fbi.competitions.reserves import has_own_name
+from fbi.competitions.reserves import cannot_go_up as cannot_go_up
+from fbi.competitions.reserves import reserve_team as reserve_team
 
 # ── rest and congestion ──────────────────────────────────────────────────────
 
@@ -389,32 +390,6 @@ def part_ranked_anew(row: Mapping[str, Any], rank: int) -> bool:
         return False
     teams = row.get("teams")
     return not isinstance(teams, int) or isinstance(teams, bool) or rank <= teams
-
-
-_RESERVE: Final = re.compile(r"^jong\s+\S|\s(?:b|ii|u19|u21|u23|reserves?)$")
-NOT_RESERVES: Final = frozenset({"willem ii"})
-"""Club names that only look like a reserve side («Willem II» is a club of its own)."""
-
-
-def reserve_team(name: str | None) -> bool:
-    """IA-312: a club's second team - «Sporting CP B», «Real Sociedad II», «Jong Ajax», «KAA Gent II», «Chelsea U21» - by the words its
-    name carries, or by the name when it carries none («FC Liefering», IA-510: ``fbi.competitions.reserves``). Pure."""
-    n = " ".join((name or "").lower().split())
-    return bool(n) and n not in NOT_RESERVES and (_RESERVE.search(n) is not None or has_own_name(n))
-
-
-RESERVES_GO_UP: Final[frozenset[tuple[int, int]]] = frozenset({(435, 2026), (436, 2026), (138, 2026), (942, 2026), (943, 2026)})
-"""IA-605: the league seasons whose reserve sides take a promotion place as any other side: a third division whose reserve sides are all of
-clubs of the first, so that going up still leaves them below their first team. Primera Federación 2026-27 (RFEF, rules of the competition,
-art. 11: a reserve side does not go up when its first team is in the Segunda or falling to it; the first teams of its five are in LaLiga)
-and Serie C 2026-27 (FIGC, C.U. 222/A: a second team may go up to Serie B and never to its first team's division; the three are of Serie A
-clubs). Read on 27-dic-2026; the first teams' divisions, from their matches of the season."""
-
-
-def cannot_go_up(name: str | None, league_season: tuple[int, int]) -> bool:
-    """Whether a side takes no promotion place in that league season: a reserve side (``reserve_team``), except where it may go up
-    (``RESERVES_GO_UP``). Pure."""
-    return league_season not in RESERVES_GO_UP and reserve_team(name)
 
 
 def without_promotion(st: Stakes) -> Stakes:

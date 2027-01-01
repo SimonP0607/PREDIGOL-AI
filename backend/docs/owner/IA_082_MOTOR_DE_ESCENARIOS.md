@@ -17,6 +17,7 @@ están y siguen siendo lo que leen los paquetes y las crónicas. No usa ningún 
 | Motor | `fbi/competitions/scenarios.py` | Lee el reglamento, arma cada tabla que decide algo (fase, grupos, tabla anual), certifica lo decidido y simula el resto. Puro: no toca la base de datos. |
 | Datos y modelo | `fbi/competitions/scenario_store.py` | Lee la temporada **tal como se conocía en un momento**, ajusta la fuerza de cada club (`season_strengths.py`, IA-696) y guarda las lecturas. Interruptor `FBI_SCENARIOS`. |
 | Cómo termina la temporada | `fbi/competitions/season_outlook.py` | De las mismas temporadas jugadas, lo que enseña una página: zonas, puestos, puntos finales y su próximo partido (IA-696, tabla `intel.season_outlooks`). |
+| Después de la tabla | `fbi/competitions/after_the_table.py`, `season_finals.py` | Los grupos de una liga que se parte y las eliminatorias que dan un título o un ascenso, jugados desde cada tabla simulada (IA-699). Solo para «cómo termina la temporada»: nada se demuestra con ellos. |
 | Comparación | `fbi/competitions/scenario_compare.py` | Dice qué afirmaciones de `stakes-v5` contradice el motor, lado por lado. |
 | Repetición | `fbi/competitions/scenario_replay.py` | Recorre una temporada cerrada jornada a jornada y comprueba que nada de lo «decidido» resultó falso. |
 | Registro | tabla `intel.scenario_readings` (migración **0147**) | Cada lectura en sombra, de solo añadido. |

@@ -78,13 +78,14 @@ LEVEL: Final = 0.97
 MATCHES_SQL: Final = """
 SELECT c.provider_league_id AS league, c.gender, s.id AS cs, s.season, f.id, f.round, extract(epoch FROM f.kickoff_at)::bigint AS ko, f.home_team_id AS home,
        f.away_team_id AS away, (coalesce(f.is_neutral, false) OR coalesce(c.neutral_venue, false))::int AS neutral, f.status_short AS status,
-       coalesce(r.reg_goals_home, r.goals_home) AS gh, coalesce(r.reg_goals_away, r.goals_away) AS ga
+       coalesce(r.reg_goals_home, r.goals_home) AS gh, coalesce(r.reg_goals_away, r.goals_away) AS ga, r.goals_home AS fh, r.goals_away AS fa,
+       r.pen_home AS ph, r.pen_away AS pa
   FROM core.fixtures f JOIN core.competition_seasons s ON s.id = f.competition_season_id JOIN core.competitions c ON c.id = s.competition_id
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
  WHERE c.type = 'league' ORDER BY c.id, f.kickoff_at, f.id
 """
 TABLES_SQL: Final = """
-SELECT st.competition_season_id AS cs, st.group_key AS grp, st.team_id AS team, st.points, st.played
+SELECT st.competition_season_id AS cs, st.group_key AS grp, st.team_id AS team, st.rank, st.points, st.played
   FROM core.standings st
   JOIN (SELECT competition_season_id AS cs, max(snapshot_at) AS at FROM core.standings GROUP BY 1) l ON l.cs = st.competition_season_id AND l.at = st.snapshot_at
 """
@@ -132,7 +133,7 @@ class Closed:
         return "first" if last >= TUNED_UNTIL else "tuning"
 
 
-def _rows(path: Path) -> list[dict[str, str]]:
+def read_rows(path: Path) -> list[dict[str, str]]:
     with gzip.open(path, "rt", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
@@ -156,6 +157,17 @@ def standing(clubs: Sequence[int], matches: Iterable[Match]) -> NDArray[np.int64
     return out
 
 
+def match_of(r: Mapping[str, str]) -> Match:
+    return Match(int(r["id"]), int(r["league"]), int(r["season"]), datetime.fromtimestamp(int(r["ko"]), UTC), int(r["home"]), int(r["away"]), int(r["gh"]), int(r["ga"]),
+                 r["neutral"] == "1")
+
+
+def played(rows: Sequence[Mapping[str, str]]) -> list[Match]:
+    """The matches played of ``rows``, in the order they were; one the provider wrote twice counts once."""
+    once = {(r["round"], r["home"], r["away"]): r for r in reversed(rows) if r["status"] in DONE and r["gh"]}
+    return sorted((match_of(r) for r in once.values()), key=lambda m: (m.kickoff_at, m.id))
+
+
 def closed_tables(rows: Sequence[Mapping[str, str]], provider: Sequence[Mapping[str, str]]) -> list[Closed]:
     """Every table of the matches that can be examined (module). Pure."""
     tables: dict[str, dict[str, dict[int, tuple[int, int]]]] = defaultdict(lambda: defaultdict(dict))
@@ -168,11 +180,9 @@ def closed_tables(rows: Sequence[Mapping[str, str]], provider: Sequence[Mapping[
     for (cs, phase), mine in phases.items():
         if KNOCKOUT.search(phase):
             continue
-        played = {(r["round"], r["home"], r["away"]): r for r in reversed(mine) if r["status"] in DONE and r["gh"]}
-        if any(r["status"] not in DONE | {"CANC"} and (r["round"], r["home"], r["away"]) not in played for r in mine) or len(played) < 30:
+        matches, over = played(mine), {(r["round"], r["home"], r["away"]) for r in mine if r["status"] in DONE and r["gh"]}
+        if any(r["status"] not in DONE | {"CANC"} and (r["round"], r["home"], r["away"]) not in over for r in mine) or len(matches) < 30:
             continue
-        matches = sorted((Match(int(r["id"]), int(r["league"]), int(r["season"]), datetime.fromtimestamp(int(r["ko"]), UTC), int(r["home"]), int(r["away"]),
-                                int(r["gh"]), int(r["ga"]), r["neutral"] == "1") for r in played.values()), key=lambda m: (m.kickoff_at, m.id))
         for group in together(matches):
             own = tuple(m for m in matches if m.home in group)
             each = Counter(t for m in own for t in (m.home, m.away))
@@ -191,7 +201,7 @@ def closed_tables(rows: Sequence[Mapping[str, str]], provider: Sequence[Mapping[
 # ── one table ─────────────────────────────────────────────────────────────────
 
 
-def _places(table: NDArray[Any], rng: np.random.Generator) -> NDArray[np.int64]:
+def places(table: NDArray[Any], rng: np.random.Generator) -> NDArray[np.int64]:
     """Each club's place (0 = first) in each season of ``table`` (seasons x clubs x 3); what is still level is drawn."""
     key = table[..., 0] * 1e6 + (table[..., 1] + 500) * 1e3 + table[..., 2] + rng.random(table.shape[:-1]) * 0.5
     return np.asarray(np.argsort(np.argsort(-key, axis=-1), axis=-1), dtype=np.int64)
@@ -206,6 +216,14 @@ def truth(final: NDArray[np.int64]) -> dict[Line, NDArray[np.float64]]:
     return {(side, k): np.array([np.mean([(p < k) if side == "top" else (p >= n - k) for p in spans[i]]) for i in range(n)]) for side, k in lines}
 
 
+@dataclass(frozen=True, slots=True)
+class Known:
+    """What was known of a league at a moment: its results, and where the clubs new to it came from."""
+
+    results: list[ss.Played]
+    new: dict[int, ss.Arrival]
+
+
 class Leagues:
     """Every match of every league, and where each club played: what a table is examined with."""
 
@@ -214,8 +232,7 @@ class Leagues:
         self.where: dict[int, dict[int, list[datetime]]] = defaultdict(lambda: defaultdict(list))
         for r in rows:
             if r["status"] in DONE and r["gh"]:
-                m = Match(int(r["id"]), int(r["league"]), int(r["season"]), datetime.fromtimestamp(int(r["ko"]), UTC), int(r["home"]), int(r["away"]), int(r["gh"]),
-                          int(r["ga"]), r["neutral"] == "1")
+                m = match_of(r)
                 self.matches[m.league].append(m)
                 for t in (m.home, m.away):
                     self.where[t][m.league].append(m.kickoff_at)
@@ -228,6 +245,14 @@ class Leagues:
                 and (days := [d for d in all_days if start - store.CAME_WITHIN <= d < start])]
         return store.came_from(ladder.get(league), seen, ladder)
 
+    def known(self, table: Closed, clubs: Sequence[int], *, at: datetime, start: datetime, settings: ss.Settings) -> Known:
+        """``start``: the first match of the season in the league."""
+        history = [m for m in self.matches[table.league] if at - timedelta(days=settings.window_days) <= m.kickoff_at < at - ss.RESULT_AVAILABLE_AFTER]
+        before = {t for m in history if m.season < table.season for t in (m.home, m.away)}
+        here = {*clubs, *(t for m in history for t in (m.home, m.away))}
+        return Known([ss.Played(m.kickoff_at, m.home, m.away, m.gh, m.ga, m.neutral) for m in history],
+                     {t: self.arrival(t, table.league, start, women=table.women) for t in here - before} if before else {})
+
 
 def examine(leagues: Leagues, table: Closed, *, sims: int) -> list[dict[str, Any]]:
     """What was said of the table at each moment, and what happened."""
@@ -235,33 +260,28 @@ def examine(leagues: Leagues, table: Closed, *, sims: int) -> list[dict[str, Any
     index = {t: i for i, t in enumerate(clubs)}
     final = standing(clubs, table.matches)
     happened, settings = truth(final), ss.settings_of("women" if table.women else "men")
-    league = leagues.matches[table.league]
-    start = min(m.kickoff_at for m in league if m.season == table.season)
+    start = min(m.kickoff_at for m in leagues.matches[table.league] if m.season == table.season)
     for moment in MOMENTS:
         at = table.matches[min(math.ceil(moment * len(table.matches)), len(table.matches) - 1)].kickoff_at
         done, left = [m for m in table.matches if m.kickoff_at < at], [m for m in table.matches if m.kickoff_at >= at]
-        history = [m for m in league if at - timedelta(days=settings.window_days) <= m.kickoff_at < at - ss.RESULT_AVAILABLE_AFTER]
         if len(left) < 3:
             continue
-        before = {t for m in history if m.season < table.season for t in (m.home, m.away)}
-        here = {*clubs, *(t for m in history for t in (m.home, m.away))}
-        new = {t: leagues.arrival(t, table.league, start, women=table.women) for t in here - before} if before else {}
-        results = [ss.Played(m.kickoff_at, m.home, m.away, m.gh, m.ga, m.neutral) for m in history]
+        seen = leagues.known(table, clubs, at=at, start=start, settings=settings)
         said: dict[str, Any] = {}
         for name, numbers in (("model", settings), ("equal", EQUAL)):
-            strengths = ss.fit(results, clubs, new, at=at, settings=numbers)
+            strengths = ss.fit(seen.results, clubs, seen.new, at=at, settings=numbers)
             if strengths is None:
                 break
             if name == "equal":  # every club the same and nothing left to know: the league's mean and its home advantage alone
                 strengths = replace(strengths, precision=strengths.precision * 1e9)
-            goals = ss.play(strengths, [ss.Left(m.id, m.kickoff_at, m.home, m.away, m.neutral) for m in left], sims=sims, seed=SEED)
+            goals = ss.play(ss.Seasons(strengths, sims=sims, seed=SEED), [ss.Left(m.id, m.kickoff_at, m.home, m.away, m.neutral) for m in left])
             ends = np.repeat(standing(clubs, done)[None, :, :], sims, axis=0)
             for m in left:
                 gh, ga = goals[m.id]
                 for club, mine, theirs in ((m.home, gh, ga), (m.away, ga, gh)):
                     ends[:, index[club]] += np.stack([np.where(mine > theirs, 3, np.where(mine == theirs, 1, 0)), mine - theirs, mine], axis=1)
-            places = _places(ends, np.random.default_rng(1))
-            said[name] = {(side, k): np.mean((places < k) if side == "top" else (places >= len(clubs) - k), axis=0) for side, k in happened}
+            ended = places(ends, np.random.default_rng(1))
+            said[name] = {(side, k): np.mean((ended < k) if side == "top" else (ended >= len(clubs) - k), axis=0) for side, k in happened}
             if name == "model":
                 low, high = np.quantile(ends[:, :, 0], [0.1, 0.9], axis=0)
                 said["inside"] = (final[:, 0] >= low) & (final[:, 0] <= high)
@@ -274,9 +294,9 @@ def examine(leagues: Leagues, table: Closed, *, sims: int) -> list[dict[str, Any
 # ── the rule ─────────────────────────────────────────────────────────────────
 
 
-def _joined(rows: Sequence[Mapping[str, Any]], lines: Sequence[Line], moment: float | None = None, who: str = "model"
+def _joined(rows: Sequence[Mapping[str, Any]], lines: Sequence[Line], moments: Sequence[float] | None = None, who: str = "model"
             ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64]]:
-    picked = [(r[who][k], r["happened"][k], r["season"]) for r in rows if moment is None or r["moment"] == moment for k in lines if k in r["happened"]]
+    picked = [(r[who][k], r["happened"][k], r["season"]) for r in rows if moments is None or r["moment"] in moments for k in lines if k in r["happened"]]
     return (np.concatenate([p for p, _, _ in picked]), np.concatenate([y for _, y, _ in picked]), np.concatenate([np.full(len(p), s) for p, _, s in picked]))
 
 
@@ -299,10 +319,10 @@ def distance(said: NDArray[np.float64], happened: NDArray[np.float64]) -> float:
     return 100 * float(sum(len(g) / said.size * abs(said[g].mean() - happened[g].mean()) for g in np.array_split(order, 10) if len(g)))
 
 
-def better(rows: Sequence[Mapping[str, Any]], lines: Sequence[Line], moment: float) -> tuple[float, float, float]:
+def better(rows: Sequence[Mapping[str, Any]], lines: Sequence[Line], moments: Sequence[float]) -> tuple[float, float, float]:
     """How much less it misses (Brier) than with every club equal, and its interval: whole seasons drawn again."""
-    said, happened, seasons = _joined(rows, lines, moment)
-    equal, _, _ = _joined(rows, lines, moment, "equal")
+    said, happened, seasons = _joined(rows, lines, moments)
+    equal, _, _ = _joined(rows, lines, moments, "equal")
     _, which = np.unique(seasons, return_inverse=True)
     ours, theirs = np.bincount(which, weights=(said - happened) ** 2), np.bincount(which, weights=(equal - happened) ** 2)
     draw = np.random.default_rng(SEED).integers(0, ours.size, size=(REPS, ours.size))
@@ -310,28 +330,45 @@ def better(rows: Sequence[Mapping[str, Any]], lines: Sequence[Line], moment: flo
     return float(1 - ours.sum() / theirs.sum()), float(low), float(high)
 
 
-def failures(rows: Sequence[Mapping[str, Any]], *, interval: bool = True) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class When:
+    """Moments of a season looked at together: what is asked of what was said then."""
+
+    name: str
+    moments: tuple[float, ...]
+    early: bool
+    """Whether it has to miss less than with every club equal, and not only not to miss more."""
+    inside: tuple[float, float] = (0.76, 0.9)
+    """Between which shares the final points have to fall inside the range of eight in ten."""
+
+
+ALONE: Final = tuple(When(f"{m:.0%} played", (m,), m <= 0.5, (0.8, 1.0) if m > 0.75 else (0.76, 0.9)) for m in MOMENTS)
+"""Each moment by itself."""
+
+
+def failures(rows: Sequence[Mapping[str, Any]], *, interval: bool = True, families: Mapping[str, Sequence[Line]] = FAMILIES, when: Sequence[When] = ALONE) -> list[str]:
     """What of the rule does not hold (module docstring); without ``interval``, a sample by itself has only to miss less than with all clubs equal.
     Empty: it passes."""
     out = []
-    for name, lines in FAMILIES.items():
+    for name, lines in families.items():
         for b in bands(*_joined(rows, lines)):
             if b["cases"] < 100 or b["tables"] < 20:
                 continue
             gap = b["happened"] - b["said"]
             if (abs(gap) > 5 and abs(gap) > 3 * b["error"]) or (b["from"] == 90 and gap < -3) or (b["from"] == 0 and gap > 2):
                 out.append(f"{name}, {b['from']} to {b['to']}: said {b['said']:.1f}, happened {b['happened']:.1f}")
-        for moment in MOMENTS:
-            said, happened, _ = _joined(rows, lines, moment)
+        for w in when:
+            said, happened, _ = _joined(rows, lines, w.moments)
             if distance(said, happened) > 3:
-                out.append(f"{name}, {moment:.0%} played: distance {distance(said, happened):.1f}")
-            gain, low, _ = better(rows, lines, moment)
-            if ((low if interval else gain) <= 0) if moment <= 0.5 else (interval and gain <= -0.02):
-                out.append(f"{name}, {moment:.0%} played: {gain:.3f} better than with every club equal, down to {low:.3f}")
-    for moment in MOMENTS:
-        inside = float(np.mean(np.concatenate([r["inside"] for r in rows if r["moment"] == moment])))
-        if inside < (0.76 if moment <= 0.75 else 0.8) or (moment <= 0.75 and inside > 0.9):
-            out.append(f"points, {moment:.0%} played: inside {100 * inside:.1f} of every 100")
+                out.append(f"{name}, {w.name}: distance {distance(said, happened):.1f}")
+            gain, low, _ = better(rows, lines, w.moments)
+            if ((low if interval else gain) <= 0) if w.early else (interval and gain <= -0.02):
+                out.append(f"{name}, {w.name}: {gain:.3f} better than with every club equal, down to {low:.3f}")
+    for w in when:
+        if inside := [r["inside"] for r in rows if r["moment"] in w.moments and "inside" in r]:
+            share = float(np.mean(np.concatenate(inside)))
+            if not w.inside[0] <= share <= w.inside[1]:
+                out.append(f"points, {w.name}: inside {100 * share:.1f} of every 100")
     return out
 
 
@@ -342,6 +379,15 @@ def verdict_of(sample: str, tables: int, failed: Sequence[str]) -> str:
     return "passes" if not failed else "in doubt" if sample == "next" and len(failed) == 1 else "does not pass"
 
 
+def bands_of(rows: Sequence[Mapping[str, Any]], families: Mapping[str, Sequence[Line]] = FAMILIES) -> dict[str, list[dict[str, Any]]]:
+    return {name: [{k: round(v, 1) if isinstance(v, float) else v for k, v in b.items() if k != "error"} for b in bands(*_joined(rows, lines))]
+            for name, lines in families.items()}
+
+
+def inside_of(rows: Sequence[Mapping[str, Any]], moments: Sequence[float] = MOMENTS) -> dict[str, float]:
+    return {str(round(100 * m)): round(100 * float(np.mean(np.concatenate([r["inside"] for r in rows if r["moment"] == m]))), 1) for m in moments}
+
+
 def record_of(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """What a page shows of the examination (``season_outlook.record``)."""
     return {
@@ -350,16 +396,14 @@ def record_of(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "tables": len({r["table"] for r in rows}), "leagues": len({r["league"] for r in rows}),
         "moments_pct_played": [round(100 * m) for m in MOMENTS],
         "lines": {"champion": "first", "top": "within the first 2, 3, 4, 6 or 8", "bottom": "within the last 1, 2, 3 or 4"},
-        "bands": {name: [{k: round(v, 1) if isinstance(v, float) else v for k, v in b.items() if k != "error"} for b in bands(*_joined(rows, lines))]
-                  for name, lines in FAMILIES.items()},
-        "points_inside": {str(round(100 * m)): round(100 * float(np.mean(np.concatenate([r["inside"] for r in rows if r["moment"] == m]))), 1) for m in MOMENTS}}
+        "bands": bands_of(rows), "points_inside": inside_of(rows)}
 
 
 _LEAGUES: list[Leagues] = []
 
 
 def _start(folder: str) -> None:
-    _LEAGUES.append(Leagues(_rows(Path(folder) / "matches.csv.gz")))
+    _LEAGUES.append(Leagues(read_rows(Path(folder) / "matches.csv.gz")))
 
 
 def _one(job: tuple[Closed, int]) -> list[dict[str, Any]]:
@@ -381,7 +425,7 @@ def cmd_dump(args: argparse.Namespace) -> int:
 
 
 def cmd_exam(args: argparse.Namespace) -> int:
-    tables = closed_tables(_rows(args.folder / "matches.csv.gz"), _rows(args.folder / "tables.csv.gz"))
+    tables = closed_tables(read_rows(args.folder / "matches.csv.gz"), read_rows(args.folder / "tables.csv.gz"))
     wanted = {"both": ("first", "second")}.get(args.sample, (args.sample,))
     jobs = [(t, args.sims) for t in tables if t.sample in wanted]
     with ProcessPoolExecutor(args.workers, initializer=_start, initargs=(str(args.folder),)) as pool:

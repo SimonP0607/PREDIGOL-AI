@@ -104,12 +104,12 @@ def test_the_luck_of_a_match_is_its_own() -> None:
     """Another match less on the list, or the order of the list: the goals of the rest are the same."""
     s = fitted(league())
     matches = left({0: 3, 1: 3, 2: 17, 3: 60})
-    whole = ss.play(s, matches, sims=500, seed=9)
-    part = ss.play(s, list(reversed(matches[1:])), sims=500, seed=9)
+    whole = ss.play(ss.Seasons(s, sims=500, seed=9), matches)
+    part = ss.play(ss.Seasons(s, sims=500, seed=9), list(reversed(matches[1:])))
     assert set(whole) == {100, 101, 102, 103} and set(part) == {101, 102, 103}
     for k, (gh, ga) in part.items():
         assert (gh == whole[k][0]).all() and (ga == whole[k][1]).all()
-    other = ss.play(s, matches, sims=500, seed=10)
+    other = ss.play(ss.Seasons(s, sims=500, seed=10), matches)
     assert (other[100][0] != whole[100][0]).any()
 
 
@@ -118,18 +118,18 @@ def test_a_season_carries_one_strength_from_match_to_match_and_it_moves_with_the
     is more to change, and a little more spread."""
     s = fitted(league(1)[-110:])
     matches = [ss.Left(i, AT + timedelta(days=7 * i), 1, 7, neutral=True) for i in range(40)]
-    drawn = ss.play(s, matches, sims=6000, seed=4)
+    drawn = ss.play(ss.Seasons(s, sims=6000, seed=4), matches)
     together = np.corrcoef(drawn[0][0], drawn[1][0])[0, 1]
     assert together > 0.03, "known strengths would give two independent matches"
-    sure = ss.play(replace(s, precision=s.precision * 1e9, settings=replace(ss.MEN, tau=0.0)), matches, sims=6000, seed=4)
+    sure = ss.play(ss.Seasons(replace(s, precision=s.precision * 1e9, settings=replace(ss.MEN, tau=0.0)), sims=6000, seed=4), matches)
     assert abs(float(np.corrcoef(sure[0][0], sure[1][0])[0, 1])) < 0.04
     assert float(drawn[39][0].var()) > float(drawn[0][0].var()) > float(sure[0][0].var())
 
 
 def test_a_club_the_fit_does_not_know_has_no_goals() -> None:
     s = fitted(league())
-    assert ss.play(s, [ss.Left(7, AT + timedelta(days=1), 1, 99)], sims=10, seed=1) == {}
-    gh, ga = ss.play(s, [ss.Left(-8, AT - timedelta(days=3), 1, 2)], sims=10, seed=1)[-8]
+    assert ss.play(ss.Seasons(s, sims=10, seed=1), [ss.Left(7, AT + timedelta(days=1), 1, 99)]) == {}
+    gh, ga = ss.play(ss.Seasons(s, sims=10, seed=1), [ss.Left(-8, AT - timedelta(days=3), 1, 2)])[-8]
     assert gh.shape == ga.shape == (10,), "one put off (its day went by) and one that is not on the calendar are played too"
 
 

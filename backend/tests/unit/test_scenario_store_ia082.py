@@ -126,7 +126,7 @@ def test_the_hash_is_known_before_anything_is_computed(monkeypatch: pytest.Monke
     assert ("error" in reading["model"]) == (simulate and results < ss.MIN_TRAIN), "a league with few results is read and not played out"
     if simulate:  # IA-696: who is new is part of what the strengths are made of; the match of an hour ago is not known yet
         assert reading["model"]["n_train"] == results and reading["model"]["new"] == {"10": "from_below"}
-        [table] = reading["outlook"]["tables"] or [None]
+        [table] = reading["outlook"]["content"]["tables"] or [None]
         assert (table is None) == (results < ss.MIN_TRAIN) and (table is None or (table["left"], len(table["teams"])) == (5, 10))
     else:
         assert "outlook" not in reading
@@ -163,6 +163,7 @@ def test_a_season_whose_inputs_did_not_change_is_not_computed(monkeypatch: pytes
     kept: list[str] = []
     monkeypatch.setattr(store, "newest_hash", lambda *_: kept[-1] if kept else None)
     monkeypatch.setattr(store, "write", lambda _, reading, **__: kept.append(reading["input_hash"]))
+    monkeypatch.setattr(store, "last_word", lambda *_, **__: {"seasons": 0, "errors": []})
     first = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
     assert (first["seasons"], first["written"], first["unchanged"], first["errors"]) == (1, 1, 0, [])
 
@@ -172,6 +173,10 @@ def test_a_season_whose_inputs_did_not_change_is_not_computed(monkeypatch: pytes
     monkeypatch.setattr(store, "compute", never)
     again = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
     assert (again["seasons"], again["written"], again["unchanged"], again["errors"], len(kept)) == (1, 0, 1, [], 1)
+    # IA-699: a season that is over and cannot be worked out is a failure of the step like any other
+    monkeypatch.setattr(store, "last_word", lambda *_, **__: {"seasons": 1, "written": 0, "errors": ["210/2025: ValueError: x"]})
+    failed = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
+    assert (failed["errors"], failed["ended"]) == (["210/2025: ValueError: x"], {"seasons": 1, "written": 0})
 
 
 # ── against stakes-v5 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

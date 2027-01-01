@@ -523,3 +523,10 @@ reviews:
     leagues: [1083, 743, 24, 28, 913, 920]
     title: "Las ediciones que vienen de los torneos de selecciones"
     read: "Qué se ha publicado de la clasificación a la Eurocopa femenina de 2029, de los campeonatos de la ASEAN y de la SAFF, del Mundial sub-20 femenino de 2028 y de una nueva Finalissima."
+  - id: finales-de-2027
+    since: 2028-01-15
+    before: 2028-02-10
+    leagues: [179, 119, 218, 345, 283, 262, 239, 188, 40, 141]
+    title: "Cómo termina la temporada: si se cumplió en las fases finales de 2027"
+    read: "Medir otra vez quién era campeón o subía donde lo decide una fase final, con las que terminaron en 2027 y el protocolo SA-IA699-FINALES: python -m scripts.lab_season_outlook dump y después lab_season_finals split y knockout con --sample 2027, fuera del servidor. Con tres fallos o más en una parte, la página deja de enseñarla; con uno o dos, otra mirada el 15-ene-2029."
+    known: "El 31-dic-2026 cumplió en 123 temporadas de ligas que se parten y en 136 torneos con eliminatorias (2018 a 2026). En las eliminatorias casi ningún club pasa de 60 de cada 100 antes de que empiecen: por encima de eso hay pocos casos."

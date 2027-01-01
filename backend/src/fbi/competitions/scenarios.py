@@ -956,6 +956,9 @@ class Simulation:
     """Each match left's result in each simulated season: 0 home win, 1 draw, 2 away win."""
     points: dict[int, NDArray[np.int64]] = field(default_factory=dict)
     """IA-696: each member's points at the end of each simulated season, sanctions and starting points counted."""
+    difference: dict[int, NDArray[np.int64]] = field(default_factory=dict)
+    scored: dict[int, NDArray[np.int64]] = field(default_factory=dict)
+    """IA-699: and its goal difference and goals, which a phase played after the table can carry."""
     missing: list[int] = field(default_factory=list)
     open_ties: int = 0
     """Seasons whose final table left a tie open (lots, fair play, a play-off) and was drawn at random."""
@@ -1005,7 +1008,7 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
         goals.append((gh.astype(np.int64), ga.astype(np.int64)))
         outcomes[f.id] = np.where(gh > ga, 0, np.where(gh == ga, 1, 2)).astype(np.int8)
     positions = {t: np.zeros(sims, dtype=np.int64) for t in spec.members}
-    ends = {t: np.zeros(sims, dtype=np.int64) for t in spec.members}
+    ends = {t: np.zeros((3, sims), dtype=np.int64) for t in spec.members}
     members = spec.ranked
     counted = [*(f for f in spec.fixtures if f.played), *pending]
     open_ties = 0
@@ -1029,8 +1032,9 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
                 positions[t][i] = place
         for p in table.places:
             if p.team in ends:
-                ends[p.team][i] = p.row.points
-    return Simulation("ok", sims, s, positions, outcomes, ends, open_ties=open_ties)
+                ends[p.team][:, i] = p.row.points, p.row.goal_difference, p.row.goals_for
+    points_of, difference, scored = ({t: of[k] for t, of in ends.items()} for k in range(3))
+    return Simulation("ok", sims, s, positions, outcomes, points_of, difference, scored, open_ties=open_ties)
 
 
 # ── the whole reading ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1106,6 +1110,11 @@ class TableRead:
     """The places each club ends in, once every match is played."""
     sure: bool
     """Whether a proof can be told (``decidido``): not with more matches on the calendar than the regulation allows."""
+
+    @property
+    def over(self) -> bool:
+        """Whether every match of the table is played and none is missing from the calendar."""
+        return all(f.played for f in self.spec.fixtures) and not any(self.boards[0].phantom.values())
 
     def proved(self, team: int, within: int) -> State:
         """Whether the club ends within the first ``within`` places, whatever happens in the matches left."""
@@ -1260,13 +1269,14 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
              provider: Mapping[str, Sequence[ProviderRow]] | None = None, adjustments: Mapping[int, int] | None = None,
              sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED, focus: Iterable[int] = (), include_closed: bool = False,
              sanctions: Mapping[str, Mapping[int, int]] | None = None, drawn: Mapping[int, Goals] | None = None,
-             unlisted: Sequence[Fixture] = (), each: Callable[[TableRead], None] | None = None) -> dict[str, Any]:
+             unlisted: Sequence[Fixture] = (), each: Callable[[TableRead], None] | None = None,
+             over: Callable[[TableRead], None] | None = None) -> dict[str, Any]:
     """The reading of a competition season at ``at``: every table that decides something, each team's objectives, the fact
     ``SIN_OBJETIVO_DEMOSTRADO`` where it is proved, and, for each match of ``focus``, what each result does. ``fixtures`` must be the
     season as known at ``at`` (results recorded by then; the calendar as it stood). ``adjustments``: points added or taken in every table;
     ``sanctions`` (IA-492): by phase (``tournament.phase``), counted in the tables that add that phase up. ``drawn`` (IA-696): the goals of
     every match left in each simulated season, instead of ``scores``; ``unlisted`` (IA-698): the matches drawn and not listed yet; ``each`` is
-    called with every table read (``TableRead``)."""
+    called with every table read (``TableRead``), and ``over`` (IA-699) with the ones of the season that are over and the reading leaves out."""
     base: dict[str, Any] = {"version": VERSION, "at": at.isoformat(), "league_id": answer.league_id, "season": answer.season}
     if not isinstance(answer, Coded):
         return {**base, "status": NOT_CODED, "rules": answer.as_json(), "tables": [], "skipped": [], "teams": {}}
@@ -1275,6 +1285,9 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
     live = [s for s in specs if not _closed(s, rules.points)]
     closed = [s.key for s in specs if s not in live]
     if live and not include_closed:  # a tournament already over (the Apertura while the Clausura is played) is history, not what is at stake
+        if over is not None:
+            for s in (_started(x, rules.points, sanctions) for x in specs if x not in live):
+                read_table(s, rules.points, adjustments=_adjusted(s, adjustments, sanctions), each=over)
         specs = live
         skipped = [k for k in skipped if not k.teams or set(k.teams) & {t for s in live for t in s.members}]
     focus_ids = list(focus)

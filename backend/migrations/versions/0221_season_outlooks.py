@@ -8,7 +8,8 @@ points, and the same with each result of the next match -, and the same on each 
 
 intel.season_outlooks   one row a reading that played a season out: what was known at ``as_of`` and the figures of every table that can have them (``content.tables``), with the
                         ones that cannot and why (``content.without``). The newest ``as_of`` of a season is the one of now; the newest of each day is its line.
-                        ``rebuilt``: a past day worked out later, with the results of that day and nothing after. Append-only.
+                        ``rebuilt``: a past day worked out later, with the results of that day and nothing after. ``sims``: the seasons played out, 0 when nothing was left
+                        to play. Append-only.
 
 Additive only: one new table. No row written, no existing table changed. Privileges: ``deploy/vps/db/grants.sql`` (the worker writes, the API reads).
 Downgrade drops it only while it is empty.
@@ -40,7 +41,7 @@ def upgrade() -> None:
             rebuilt                BOOLEAN      NOT NULL,
             version                TEXT         NOT NULL CHECK (version ~ '^season-outlook-v[0-9]+$'),
             model                  TEXT         NOT NULL CHECK (model ~ '^season-strengths-v[0-9]+$'),
-            sims                   INTEGER      NOT NULL CHECK (sims > 0),
+            sims                   INTEGER      NOT NULL CHECK (sims >= 0),
             input_hash             TEXT         NOT NULL CHECK (input_hash ~ '^[0-9a-f]{64}$'),
             content                JSONB        NOT NULL CHECK (jsonb_typeof(content->'tables') = 'array' AND content->'tables' <> '[]'::jsonb),
             code_version           TEXT,

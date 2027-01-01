@@ -14,8 +14,9 @@ that was not in the league the seasons before starts where the ones that come fr
 below, from the one above). Fitting is in memory: no row is written to ``models``.
 
 HOW THE SEASON ENDS (IA-696). Every reading that played the season out leaves its figures in ``intel.season_outlooks`` too
-(``fbi.competitions.season_outlook``, migration 0221): the same seasons, so the two never say different things. ``rebuild`` works out a past
-day with the results of that day, for the line of the season.
+(``fbi.competitions.season_outlook``, migration 0221): the same seasons, so the two never say different things. IA-699: and what comes after a table
+(``after_the_table``) is played on from them. A season with nothing left to play is worked out once more, so that the last thing said of it is how it
+ended (``last_word``). ``rebuild`` works out a past day with the results of that day, for the line of the season.
 
 IN SHADOW. ``FBI_SCENARIOS`` is ``off`` by default (and anything unknown means off): the worker's job does nothing. With ``shadow``
 it writes, every hour, one reading per live coded competition season (not computed when nothing changed since the newest one). Since
@@ -35,7 +36,7 @@ import json
 import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -45,11 +46,12 @@ from numpy.typing import NDArray
 from psycopg.rows import tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.competitions import drawn_calendar, sheet
+from fbi.competitions import after_the_table, drawn_calendar, sheet
 from fbi.competitions import rules as rl
 from fbi.competitions import scenarios as sc
 from fbi.competitions import season_outlook as so
 from fbi.competitions import season_strengths as ss
+from fbi.competitions.reserves import cannot_go_up
 from fbi.competitions.season_tables import DECIDED, load_decisions
 from fbi.competitions.side_division import divisions
 from fbi.core.env import environment
@@ -84,6 +86,8 @@ FALLBACK: Final = "poisson"
 TABLE: Final = "intel.scenario_readings"
 LIVE_WINDOW: Final = timedelta(days=45)
 """A season is live when it has a match left and a match within this window of the moment (either side)."""
+ENDED_WITHIN: Final = timedelta(days=30)
+"""IA-699: how long after its last figures a season with no match left is still looked at."""
 CAME_WITHIN: Final = timedelta(days=400)
 """A club new to a league comes from the one it played in during the year before."""
 LEFT_BEHIND_AFTER: Final = timedelta(days=2)
@@ -202,6 +206,12 @@ SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t 
 """
 """The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492), and of a calendar drawn (IA-698)."""
 
+NAMES_SQL: Final = """
+SELECT DISTINCT t.id, t.name FROM core.fixtures f JOIN core.teams t ON t.id IN (f.home_team_id, f.away_team_id)
+ WHERE f.competition_season_id = %(cs)s
+"""
+"""IA-699: the clubs of a season by name, which tells a second team (``reserves.cannot_go_up``)."""
+
 PROVIDER_SQL: Final = """
 SELECT st.group_key, st.team_id, st.points, st.played
   FROM core.standings st
@@ -238,6 +248,15 @@ SELECT x.team, c.provider_league_id, max(f.kickoff_at)
 """
 """IA-696: the leagues whose division is known that a club played in during the year before a season."""
 
+ENDED_SQL: Final = f"""
+SELECT DISTINCT o.league_id, o.season, o.competition_season_id FROM {so.TABLE} o
+ WHERE o.as_of > %(since)s AND NOT o.rebuilt
+   AND NOT EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = o.competition_season_id AND f.status_group = 'scheduled'
+                      AND f.kickoff_at > %(at)s)
+ ORDER BY 1, 2
+"""
+"""IA-699: the seasons that had figures in the last weeks and have no match left on their calendar: over, or waiting for the next phase to be listed."""
+
 LIVE_SQL: Final = """
 SELECT s.season FROM core.competitions c JOIN core.competition_seasons s ON s.competition_id = c.id
  WHERE c.provider_league_id = %(league)s
@@ -273,6 +292,8 @@ class SeasonInputs:
     gender: str | None = None
     unlisted: tuple[sc.Fixture, ...] = ()
     """IA-698: the matches the league has drawn and the provider does not list yet."""
+    barred: frozenset[int] = frozenset()
+    """IA-699: the second teams, which cannot go up."""
 
 
 def left_behind(fixtures: Sequence[sc.Fixture], kickoffs: Mapping[int, datetime], at: datetime) -> set[int]:
@@ -308,7 +329,9 @@ def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at
         provider: dict[str, list[sc.ProviderRow]] = {}
         for g, team, pts, played in cur.fetchall():
             provider.setdefault(str(g), []).append(sc.ProviderRow(int(team), int(pts or 0), int(played or 0)))
-    return SeasonInputs(cs, comp, fixtures, kickoffs, provider, gender, drawn_matches(conn, league_id, season, cs, fixtures))
+        cur.execute(NAMES_SQL, {"cs": cs})
+        barred = frozenset(int(t) for t, name in cur.fetchall() if cannot_go_up(name, (league_id, season)))
+    return SeasonInputs(cs, comp, fixtures, kickoffs, provider, gender, drawn_matches(conn, league_id, season, cs, fixtures), barred)
 
 
 def drawn_matches(conn: psycopg.Connection[Any], league_id: int, season: int, competition_season_id: int, fixtures: Sequence[sc.Fixture]
@@ -399,7 +422,7 @@ def input_hash(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapp
     doc = {"engine": sc.VERSION, "reading": READING, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
            "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
            "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
-           "model": {k: v for k, v in model.items() if k in ("model", "spec", "n_train", "train_hash", "new")}}
+           "model": {k: v for k, v in model.items() if k in ("model", "spec", "n_train", "train_hash", "new", "unlisted", "after")}}
     if docked:
         doc["sanctions"] = {k: sorted(v.items()) for k, v in sorted(docked.items())}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
@@ -417,6 +440,26 @@ def proofs(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapping[
            "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
            "sanctions": {k: sorted(v.items()) for k, v in sorted((docked or {}).items())}}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def begun(answer: rl.Answer, fixtures: Sequence[sc.Fixture]) -> frozenset[str]:
+    """IA-699: the phases of a season with a result. Pure."""
+    if not isinstance(answer, rl.Coded):
+        return frozenset()
+    return frozenset(f"{t.key}.{p.key}" for t, p in answer.rules.phases() if any(f.played and p.covers(f.round) for f in fixtures))
+
+
+def finishing(answer: rl.Answer, inputs: SeasonInputs, after: Mapping[str, after_the_table.After]) -> frozenset[int]:
+    """IA-699: the clubs of the tables that are over and whose next phase has not begun: their strengths are needed though their table has no match left.
+    Pure."""
+    if not isinstance(answer, rl.Coded) or not after:
+        return frozenset()
+    done, out = begun(answer, inputs.fixtures), set[int]()
+    for spec in sc.tables_of(answer.rules, inputs.fixtures, provider=inputs.provider, unlisted=inputs.unlisted)[0]:
+        a = after.get(spec.phases[-1]) if spec.kind == "phase" and spec.group is None and spec.phases else None
+        if a is not None and all(f.played for f in spec.fixtures) and any(phases and not set(phases) & done for phases in (a.group_phases, a.knockout_phases)):
+            out |= set(spec.members)
+    return frozenset(out)
 
 
 @dataclass(frozen=True, slots=True)
@@ -442,6 +485,12 @@ class Prepared:
     sims: int
     seed: int
     hash: str
+    played_out: bool = False
+    """IA-699: whether the season is played out (a reading of the proofs alone is not)."""
+    after: Mapping[str, after_the_table.After] = field(default_factory=dict)
+    """IA-699: what follows each of its tables, by phase."""
+    finishing: frozenset[int] = frozenset()
+    """IA-699: the clubs of a table that is over and whose next phase has not begun."""
 
     @property
     def proofs(self) -> str:
@@ -462,11 +511,13 @@ def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: d
     if focus is None:
         focus = [f.id for f in inputs.fixtures if not f.played and at < inputs.kickoffs[f.id] <= at + ahead]
     wanted = sc.to_simulate(answer, inputs.fixtures, inputs.provider, inputs.unlisted) if simulate else {}
+    after = after_the_table.every(answer.rules) if simulate and isinstance(answer, rl.Coded) else {}
+    ending = finishing(answer, inputs, after)
     settings = ss.settings_of(inputs.gender)
     past, new, model = History((), frozenset()), dict[int, ss.Arrival](), dict[str, Any](model=None)
-    if wanted:
+    if wanted or ending:
         past = history(conn, inputs.competition_id, season, at, settings, rebuilt=rebuilt)
-        clubs = {t for m in wanted.values() for t in (m.fixture.home, m.fixture.away)}
+        clubs = ending | {t for m in wanted.values() for t in (m.fixture.home, m.fixture.away)}
         if past.before:
             new = arrivals(conn, league_id, inputs.competition_id, clubs - past.before, start=min(inputs.kickoffs.values()), gender=inputs.gender)
         digest = sorted((m.kickoff_at.isoformat(), m.home, m.away, m.home_goals, m.away_goals) for m in past.played)
@@ -476,9 +527,11 @@ def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: d
         if inputs.unlisted:  # IA-698: another calendar drawn is another reading
             drawn = json.dumps([(f.round, f.home, f.away) for f in inputs.unlisted])
             model["unlisted"] = hashlib.sha256(drawn.encode()).hexdigest()[:16]
+    if after or (simulate and inputs.barred):  # IA-699: and another way of ending it, another one
+        model["after"] = hashlib.sha256(repr((sorted(after.items()), sorted(inputs.barred))).encode()).hexdigest()[:16]
     docked = sanctions(conn, league_id, season, inputs.competition_season_id, at)
     return Prepared(league_id, season, at, answer, inputs, tuple(focus), wanted, settings, past.played, new, model, docked, sims, seed,
-                    input_hash(answer, inputs.fixtures, inputs.provider, model, sims=sims, seed=seed, focus=focus, docked=docked))
+                    input_hash(answer, inputs.fixtures, inputs.provider, model, sims=sims, seed=seed, focus=focus, docked=docked), simulate, after, ending)
 
 
 def matches_left(wanted: Mapping[int, sc.ToPlay], kickoffs: Mapping[int, datetime], *, at: datetime) -> list[ss.Left]:
@@ -500,27 +553,31 @@ def matches_left(wanted: Mapping[int, sc.ToPlay], kickoffs: Mapping[int, datetim
 
 def compute(p: Prepared) -> dict[str, Any]:
     """The reading of what ``prepare`` read: the strengths fitted, the matches left played out and what is decided - and, in ``outlook``, how
-    the season ends (IA-696). Pure."""
+    the season ends (IA-696), with what comes after its tables (IA-699). Pure."""
     drawn: dict[int, ss.Goals] | None = None
-    model = dict(p.model)
-    if p.wanted:
+    seasons: ss.Seasons | None = None
+    model, kickoffs = dict(p.model), dict(p.inputs.kickoffs)
+    if p.wanted or p.finishing:
         left = matches_left(p.wanted, p.inputs.kickoffs, at=p.at)
-        strengths = ss.fit(p.train, {t for m in left for t in (m.home, m.away)}, p.new, at=p.at, settings=p.settings)
+        strengths = ss.fit(p.train, p.finishing | {t for m in left for t in (m.home, m.away)}, p.new, at=p.at, settings=p.settings)
         if strengths is None:
             model["error"] = f"fewer than {ss.MIN_TRAIN} results in the window, or the fit did not converge"
         else:
-            drawn = ss.play(strengths, left, sims=p.sims, seed=p.seed)
+            seasons = ss.Seasons(strengths, sims=p.sims, seed=p.seed)
+            drawn = ss.play(seasons, left)
+            kickoffs |= {m.fixture_id: m.kickoff_at for m in left}
     reads: list[sc.TableRead] = []
     reading = sc.evaluate(p.answer, p.inputs.fixtures, at=p.at, drawn=drawn if drawn is not None else {} if p.wanted else None,
                           provider=p.inputs.provider, sims=p.sims if drawn else 0, seed=p.seed, focus=p.focus, sanctions=p.docked,
-                          unlisted=p.inputs.unlisted, each=reads.append)
+                          unlisted=p.inputs.unlisted, each=reads.append, over=reads.append if p.played_out else None)
     reading["competition_season_id"] = p.inputs.competition_season_id
     reading["seed"] = p.seed
     reading["model"] = model
     reading["input_hash"] = p.hash
     reading["certified_from"] = p.proofs  # IA-517
-    if p.wanted:
-        reading["outlook"] = so.content_of(reads, reading["skipped"], p.inputs.kickoffs)
+    if p.played_out:
+        beyond = so.Beyond(p.after, seasons, begun(p.answer, p.inputs.fixtures), p.inputs.barred)
+        reading["outlook"] = {"sims": 0 if seasons is None else p.sims, "content": so.content_of(reads, reading["skipped"], kickoffs, beyond)}
     return reading
 
 
@@ -590,9 +647,31 @@ def write(conn: psycopg.Connection[Any], reading: Mapping[str, Any], *, code_ver
             "reading": Jsonb(reading), "code": code_version})
         out = cur.fetchone()
     if outlook is not None:
-        so.write(conn, competition_season_id=cs, league_id=int(reading["league_id"]), season=int(reading["season"]), at=at, sims=sims,
-                 input_hash=str(reading["input_hash"]), content=outlook, code_version=code_version)
+        so.write(conn, competition_season_id=cs, league_id=int(reading["league_id"]), season=int(reading["season"]), at=at,
+                 input_hash=str(reading["input_hash"]), code_version=code_version, **outlook)
     return None if out is None else int(out[0])
+
+
+def last_word(conn: psycopg.Connection[Any], *, at: datetime, sims: int = sc.DEFAULT_SIMS, code_version: str | None = None) -> dict[str, Any]:
+    """IA-699: how the seasons that have no match left on their calendar ended - or, between the last match of a table and the day its next phase is
+    listed, how they go on -, written once. Without it the last figures of a season would be the ones of the eve of its last match. Each on its own."""
+    out: dict[str, Any] = {"seasons": 0, "written": 0, "errors": []}
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(ENDED_SQL, {"at": at, "since": at - ENDED_WITHIN})
+        ended = [(int(league), int(season), int(cs)) for league, season, cs in cur.fetchall()]
+    for league, season, cs in ended:
+        out["seasons"] += 1
+        try:
+            with conn.transaction():
+                prepared, kept = prepare(conn, league, season, at=at, sims=sims, focus=()), so.newest(conn, cs)
+                if prepared is None or (kept is not None and kept["input_hash"] == prepared.hash):
+                    continue
+                made = so.write(conn, competition_season_id=cs, league_id=league, season=season, at=at, input_hash=prepared.hash, code_version=code_version,
+                                **compute(prepared)["outlook"])
+                out["written"] += made is not None
+        except (psycopg.Error, ValueError, KeyError) as exc:
+            out["errors"].append(f"{league}/{season}: {type(exc).__name__}: {exc}"[:300])
+    return out
 
 
 def rebuild(conn: psycopg.Connection[Any], league_id: int, season: int, *, now: datetime, sims: int = sc.DEFAULT_SIMS, limit: int | None = None,
@@ -614,9 +693,9 @@ def rebuild(conn: psycopg.Connection[Any], league_id: int, season: int, *, now: 
         with conn.transaction():
             prepared = prepare(conn, league_id, season, at=at, sims=sims, focus=(), rebuilt=True)
             reading = None if prepared is None else compute(prepared)
-            made = None if reading is None or "outlook" not in reading else so.write(
-                conn, competition_season_id=inputs.competition_season_id, league_id=league_id, season=season, at=at, sims=sims,
-                input_hash=str(reading["input_hash"]), content=reading["outlook"], rebuilt=True, code_version=code_version)
+            made = None if reading is None else so.write(
+                conn, competition_season_id=inputs.competition_season_id, league_id=league_id, season=season, at=at,
+                input_hash=str(reading["input_hash"]), rebuilt=True, code_version=code_version, **reading["outlook"])
         out["without" if made is None else "written"] += 1
     return out
 
@@ -654,4 +733,7 @@ def run_shadow(conn: psycopg.Connection[Any], *, at: datetime, code_version: str
                 report["written"] += 1
         except (psycopg.Error, ValueError, KeyError) as exc:
             report["errors"].append(f"{league}/{season}: {type(exc).__name__}: {exc}"[:300])
+    ended = last_word(conn, at=at, sims=sims, code_version=code_version)
+    report["errors"] += ended.pop("errors")
+    report["ended"] = ended
     return report
