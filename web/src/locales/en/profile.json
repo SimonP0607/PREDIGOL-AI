@@ -229,7 +229,7 @@
       },
       "submit": "Send the notice",
       "waitingTitle": "We are checking your payment",
-      "waitingBody": "We got your notice. By {date} at the latest we confirm that the money arrived and activate your access.",
+      "waitingBody": "We got your notice. By {date} at the latest we confirm that the money arrived and activate your membership.",
       "waitingNoRepay": "Do not pay again or send another notice. If you got a detail wrong, cancel this one and send another.",
       "sentAmount": "You paid",
       "sentDate": "Day",
