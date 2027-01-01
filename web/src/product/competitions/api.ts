@@ -7,6 +7,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Availability } from "@/lib/api/v1/types_availability";
 import type { Champion } from "@/lib/api/v1/types_champion";
 import type { CompetitionFormat } from "@/lib/api/v1/types_competition_format";
+import type { SeasonOutlook } from "@/lib/api/v1/types_outlook";
 import type { RoundRecap } from "@/lib/api/v1/types_round_recap";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 
@@ -48,6 +49,12 @@ export const competitionApi = {
   champion: (id: string) => ({
     queryKey: ["v1", "champion", id],
     queryFn: () => getJson<Envelope<Champion | null>>(`/competitions/${id}/champion`),
+    staleTime: 5 * MINUTE,
+  }),
+  /** UX-635: how the season being played ends; null without figures, and once it is over. Kept 5 min by the API. */
+  outlook: (id: string) => ({
+    queryKey: ["v1", "season-outlook", id],
+    queryFn: () => getJson<Envelope<SeasonOutlook | null>>(`/competitions/${id}/season-outlook`),
     staleTime: 5 * MINUTE,
   }),
 };

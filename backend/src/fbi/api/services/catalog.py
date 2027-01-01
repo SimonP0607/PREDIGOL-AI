@@ -23,7 +23,7 @@ from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok
 from fbi.api.repositories import Conn
 from fbi.api.repositories import catalog as repo
 from fbi.api.repositories import fixtures as fixtures_repo
-from fbi.api.services import unsaid_hours
+from fbi.api.services import season_outlook, unsaid_hours
 from fbi.api.services.matches import summary
 from fbi.core.clock import now
 from fbi.intel.day_priority import group_of
@@ -69,6 +69,7 @@ def competition_detail(conn: Conn, competition_id: int) -> Envelope[CompetitionD
         competition=_summary(rows[0]),
         seasons=[SeasonSummary(**s) for s in repo.seasons_of(conn, competition_id)],
         teams=[TeamRef(**t) for t in repo.teams_of(conn, competition_id)],
+        outlook=season_outlook.told(conn, competition_id),
     ))
 
 

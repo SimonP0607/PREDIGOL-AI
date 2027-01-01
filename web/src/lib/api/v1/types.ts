@@ -366,6 +366,8 @@ export interface CompetitionDetail {
   competition: CompetitionSummary;
   seasons: SeasonSummary[];
   teams: TeamRef[];
+  /** Its page can tell how its season ends (UX-635). */
+  outlook?: boolean;
 }
 
 export interface TeamSummary {

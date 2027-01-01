@@ -696,7 +696,7 @@ describe("the tab", () => {
   }
 
   test("it goes after the leaders, and is not there for the friendlies", () => {
-    const has = { recap: false, table: true, leaders: true };
+    const has = { recap: false, table: true, outlook: false, leaders: true };
     expect(competitionTabs({ ...has, format: true })).toEqual([
       "table",
       "calendar",

@@ -46,6 +46,7 @@ class CompetitionDetail(Contract):
     competition: CompetitionSummary
     seasons: list[SeasonSummary]
     teams: list[TeamRef]
+    outlook: bool = Field(description="Its page can tell how its season ends (``/season-outlook``).")
 
 
 class TeamSummary(Contract):

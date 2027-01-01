@@ -64,6 +64,7 @@ import { ExpectedTableView } from "./ExpectedTableBlock";
 import { expectedToShow } from "./expectedModel";
 import { FormatTab } from "./FormatTab";
 import { matchdayText } from "./matchday";
+import { OutlookTab } from "./OutlookTab";
 import { RecapTab } from "./RecapTab";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
@@ -519,6 +520,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   const tabs = competitionTabs({
     recap: !!(told.day ?? told.champion),
     table: hasTable,
+    outlook: detail.data.data.outlook === true,
     leaders: hasLeaders,
     format: format.isPending || unread(format) || hasFormat(format.data?.data),
   });
@@ -592,6 +594,8 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
           </div>
         ) : tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
+        ) : tab === "outlook" ? (
+          <OutlookTab id={competitionId} />
         ) : tab === "leaders" && ref ? (
           <OfSide women={genderOf(c) === "women"}>
             <LeadersTab reference={ref} />

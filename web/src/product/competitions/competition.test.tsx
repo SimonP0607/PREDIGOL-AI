@@ -46,7 +46,13 @@ async function html(node: ReactNode, client = new QueryClient()): Promise<string
 
 describe("the tabs follow their own data", () => {
   test("a league: its table, its matches, its leaders and how it is played", () => {
-    const tabs = competitionTabs({ recap: false, table: true, leaders: true, format: true });
+    const tabs = competitionTabs({
+      recap: false,
+      table: true,
+      outlook: false,
+      leaders: true,
+      format: true,
+    });
     expect(tabs).toEqual(["table", "calendar", "leaders", "format"]);
     expect(chosenTab(undefined, tabs)).toBe("table");
   });
@@ -55,6 +61,7 @@ describe("the tabs follow their own data", () => {
     const tabs = competitionTabs({
       recap: false,
       table: false,
+      outlook: false,
       leaders: false,
       format: false,
     });
@@ -63,7 +70,13 @@ describe("the tabs follow their own data", () => {
   });
 
   test("UX-511: no tab says how much data it brings; an old link to it opens the first one", () => {
-    const tabs = competitionTabs({ recap: false, table: true, leaders: false, format: true });
+    const tabs = competitionTabs({
+      recap: false,
+      table: true,
+      outlook: false,
+      leaders: false,
+      format: true,
+    });
     expect(tabs).toEqual(["table", "calendar", "format"]);
     expect(chosenTab("coverage", tabs)).toBe("table");
     expect(familyLevel(null, "base")).toBeNull();

@@ -128,7 +128,7 @@ async function html(
   await router.load();
   return renderToStaticMarkup(<RouterProvider router={router} />);
 }
-const ALL = { recap: true, table: true, leaders: true, format: true };
+const ALL = { recap: true, table: true, outlook: false, leaders: true, format: true };
 const text = (markup: string) => {
   let out = "";
   new HTMLRewriter()
