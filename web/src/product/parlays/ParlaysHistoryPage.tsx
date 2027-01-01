@@ -15,7 +15,7 @@ import { ParlayLine } from "@/product/records/mine/ParlayLine";
 import { parlayOutcome } from "@/product/records/model";
 import { HISTORY_DAYS } from "@/product/records/parlayDays";
 import { isSettled } from "@/product/records/ParlayRecordCard";
-import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
+import { PAGE_TITLE } from "@/product/shared/pageTitle";
 import { Card, EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 import { parlayTitle } from "./parlayText";
@@ -131,7 +131,7 @@ export function ParlaysHistoryPage() {
         {t("parlayhist.back")}
       </Link>
       <div>
-        <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("parlayhist.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("parlayhist.days", { count: HISTORY_DAYS })}
         </p>

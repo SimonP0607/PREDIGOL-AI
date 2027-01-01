@@ -203,7 +203,6 @@ export function DirectoryView({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="directory-page">
       <PageTitle
-        quiet
         title={t("competitions.directory.title")}
         subtitle={t("competitions.directory.subtitle")}
       />
@@ -306,7 +305,7 @@ export function DirectoryPage() {
   if (catalogue.isPending || catalogue.isError || favorites.isLoading)
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-        <PageTitle quiet title={t("competitions.directory.title")} />
+        <PageTitle title={t("competitions.directory.title")} />
         {catalogue.isError ? (
           <Card>
             <ErrorState error={catalogue.error} onRetry={() => void catalogue.refetch()} />
