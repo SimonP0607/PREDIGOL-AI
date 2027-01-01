@@ -9,6 +9,7 @@ import { TeamLogo } from "@/components/football/Logos";
 import type { Champion } from "@/lib/api/v1/types_champion";
 import type { RecapMatch } from "@/lib/api/v1/types_round_recap";
 import { formatDay } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { stageLabel } from "@/product/shared/rounds";
 import { tournamentOf, wayOf } from "./championModel";
 import { Next, Panel, ToldRow } from "./RecapTab";
@@ -38,45 +39,53 @@ export function ChampionBlock({
   const { key, score, pens } = wayOf(told);
   return (
     <>
-      <section
-        className="surface-pitch rounded-feature px-5 py-5 sm:px-6"
-        data-testid="champion"
-        data-round={told.round}
-      >
-        <p className="flex items-center gap-1.5 text-overline text-primary">
-          <Trophy aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-          {tournament
-            ? t("competitions.champion.ofTournament", {
-                tournament: stageLabel(tournament),
-                season: told.season,
-              })
-            : t("competitions.champion.ofSeason", { season: told.season })}
-        </p>
-        <div className="mt-3 flex items-center gap-4">
-          <TeamLogo src={champion.logo_url} name={champion.name} size={56} />
-          <div className="min-w-0">
-            <h2 className="font-display text-[1.375rem] font-bold leading-tight tracking-tight sm:text-2xl">
-              <Link
-                to="/teams/$teamId"
-                params={{ teamId: String(champion.id) }}
-                className="rounded-md [overflow-wrap:anywhere] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {champion.name}
-              </Link>
-            </h2>
-            <p className="mt-1 text-sm leading-snug text-foreground-soft">
-              {t(`competitions.champion.won.${key}`, { second: second.name, score, pens })}
-            </p>
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+        <section
+          className="surface-pitch flex min-w-0 flex-col justify-center rounded-feature px-5 py-5 sm:px-6"
+          data-testid="champion"
+          data-round={told.round}
+        >
+          <p className="flex items-center gap-1.5 text-overline text-primary">
+            <Trophy aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+            {tournament
+              ? t("competitions.champion.ofTournament", {
+                  tournament: stageLabel(tournament),
+                  season: told.season,
+                })
+              : t("competitions.champion.ofSeason", { season: told.season })}
+          </p>
+          <div className="mt-3 flex items-center gap-4">
+            <TeamLogo src={champion.logo_url} name={champion.name} size={56} />
+            <div className="min-w-0">
+              <h2 className="font-display text-[1.375rem] font-bold leading-tight tracking-tight sm:text-2xl">
+                <Link
+                  to="/teams/$teamId"
+                  params={{ teamId: String(champion.id) }}
+                  className="rounded-md [overflow-wrap:anywhere] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {champion.name}
+                </Link>
+              </h2>
+              <p className="mt-1 text-sm leading-snug text-foreground-soft">
+                {t(`competitions.champion.won.${key}`, { second: second.name, score, pens })}
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
-      <Panel title={t("competitions.recap.said.title")} testId="champion-told">
-        <ul>
-          {told.matches.map((m, i) => (
-            <ToldRow key={m.id} told={toldOf(m)} caption={caption(m, i, told.matches.length)} />
-          ))}
-        </ul>
-      </Panel>
+        </section>
+        <Panel title={t("competitions.champion.final")} testId="champion-told">
+          {/* its two matches side by side where one column would leave a name far from its goals (a tablet) */}
+          <ul
+            className={cn(
+              told.matches.length > 1 &&
+                "@min-[42rem]:grid @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-8",
+            )}
+          >
+            {told.matches.map((m, i) => (
+              <ToldRow key={m.id} told={toldOf(m)} caption={caption(m, i, told.matches.length)} />
+            ))}
+          </ul>
+        </Panel>
+      </div>
       {last && told.next ? <Next next={told.next} same={false} onMatches={onMatches} /> : null}
     </>
   );

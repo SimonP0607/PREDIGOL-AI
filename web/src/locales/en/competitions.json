@@ -84,6 +84,7 @@
     },
     "moves": {
       "title": "Who went up and who went down",
+      "groups": "each in its group",
       "none": "Nobody changed place.",
       "up": "Up",
       "down": "Down",
@@ -100,6 +101,7 @@
   "champion": {
     "ofTournament": "Champion · {tournament} {season}",
     "ofSeason": "Champion · {season} season",
+    "final": "The final",
     "ninety": "score after 90 minutes",
     "won": {
       "one": {

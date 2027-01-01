@@ -84,6 +84,7 @@
     },
     "moves": {
       "title": "Quién subió y quién bajó",
+      "groups": "cada uno en su grupo",
       "none": "Nadie cambió de puesto.",
       "up": "Sube",
       "down": "Baja",
@@ -100,6 +101,7 @@
   "champion": {
     "ofTournament": "Campeón · {tournament} {season}",
     "ofSeason": "Campeón · Temporada {season}",
+    "final": "La final",
     "ninety": "marcador a los 90 minutos",
     "won": {
       "one": {

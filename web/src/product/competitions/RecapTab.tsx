@@ -261,8 +261,15 @@ function Eleven({ eleven }: { eleven: RecapEleven }) {
 
 function Moves({ recap, onTable }: { recap: RoundRecap; onTable: (() => void) | null }) {
   const { up, down } = movesOf(recap.moves ?? [], 3);
+  // two clubs in the same place are of two groups: without saying it, it reads as a mistake
+  const places = [...up, ...down].map((m) => m.after);
+  const grouped = new Set(places).size < places.length;
   return (
-    <Panel title={t("competitions.recap.moves.title")} testId="recap-moves">
+    <Panel
+      title={t("competitions.recap.moves.title")}
+      note={grouped ? t("competitions.recap.moves.groups") : null}
+      testId="recap-moves"
+    >
       {up.length + down.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("competitions.recap.moves.none")}</p>
       ) : (
