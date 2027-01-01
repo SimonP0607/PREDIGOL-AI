@@ -40,7 +40,7 @@ from fbi.api.audits import one_account
 from fbi.api.repositories import Conn
 from fbi.core.config import settings
 from fbi.market.eligibility import CORE
-from fbi.picks.ideas import answers, criteria, job, measure, store, words
+from fbi.picks.ideas import answers, criteria, job, measure, store, units, words
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.measure import Settled
@@ -93,7 +93,7 @@ def looked(conn: Conn, fixture_id: int, at: datetime, *, counted: bool = False) 
     if seen is None:
         return None
     s = seen.sheet
-    picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(kept), "content": kept}
+    picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(kept), "content": {**kept, "stake": units.weigh(c, s, seen.board).kept()}}
              for c in seen.choices if c.outcome != "sin_pick" for kept in (answers.content(c, s),)]
     return {"fixture": fixture_id, "home": s.home, "away": s.away, "competition": s.competition, "kickoff": s.kickoff_at.isoformat(), "read_at": at.isoformat(), "kind": s.kind,
             "has_stats": s.has_stats, "lineups": s.lineups, "looked": sorted(s.looked), "ideas": [summed(c, s) for c in seen.choices], "picks": picks,

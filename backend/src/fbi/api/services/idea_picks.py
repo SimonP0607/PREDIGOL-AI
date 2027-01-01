@@ -20,7 +20,7 @@ from fbi.api.services.idea_board import FIRST_ID, LEVELS, TOP_WINDOW, market_key
 from fbi.api.switches import pick_ideas_kept
 from fbi.core import side_names
 from fbi.core.clock import now
-from fbi.picks.ideas import answers, words
+from fbi.picks.ideas import answers, units, words
 from fbi.picks.ideas.catalogue import BY_NAME, FRONT, VERSION
 from fbi.statmath import formulas as fx
 
@@ -144,6 +144,23 @@ def _reasons(r: Row, speaks: str, rows: list[Mapping[str, Any]], of: side_names.
     return [c19.Reason(layer=x["layer"], text=_words(x["es"], x["en"], of), confirmed=x["confirmed"], came_true=came_true(i)) for i, x in enumerate(rows)]
 
 
+def stake(r: Mapping[str, Any], kept: Mapping[str, Any], of: side_names.Marks) -> c19.Stake | None:
+    """How much of a unit a pick carries, as it was given, and why, in words (IA-722); None of one given before the rule."""
+    s = kept.get("stake")
+    if s is None:
+        return None
+    side = BY_NAME[str(r["idea"])].side
+    team, rival = (None, None) if side is None else (str(r[f"{side}_name"]), str(r["away_name" if side == "home" else "home_name"]))
+    none, bound = s["none"], s["bound_by"]
+    return c19.Stake(
+        rule=s["rule"], units=s["units"], weighed=s["weighed"], worth_pct=s["worth"],
+        parts=[c19.StakePart(code=p["code"], points=p["points"], text=_words(*units.part_words(p["code"], float(p["points"]), p["params"], team=team, rival=rival), of))
+               for p in s["parts"]],
+        held_by=[c19.StakeHeld(code=h["code"], text=_words(*units.held_words(h["code"], h["params"]), of)) for h in s["held"]],
+        fails=[c19.StakeRisk(code=f["code"], pct=int(fx.half_up(float(f["p"]) * 100)), text=_words(*units.fail_words(f["code"], team=team, rival=rival, line=float(r["line"])), of)) for f in s["fails"]],
+        bound_by=bound, bound_text=None if bound is None else _words(*units.BOUND_WORDS[bound], of), none=none, none_text=None if none is None else _words(*units.NONE_WORDS[none], of))
+
+
 def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickPrivate:
     """One pick, as it was given, with its life and what it is worth now."""
     life, of = r["life"], _marks(r)
@@ -174,7 +191,7 @@ def pick(r: Row, moment: datetime, related: Sequence[int] = ()) -> c19.IdeaPickP
         alternatives=_list(c19.Alternative, [c19.Alternative(role=a["role"], label=_words(a["es"], a["en"], of), pct=int(a["pct"]), odds=a["odds"]) for a in kept["alternatives"]]),
         times=c19.Times(given_at=r["known_at"], data_at=kept["times"]["data_at"], figure_at=r["p_page_at"], price_at=r["price_at"]),
         life=[_step(e, of) for e in life], replaced_by=next((int(e["replaced_by"]) for e in reversed(life) if e["replaced_by"]), NOTHING), related=_list(int, list(related)), result=_result(r),
-        strength=int(r["strength"]), layers_for=kept["layers_for"], layers_against=kept["layers_against"], closing_value_pct=NOTHING if clv is None else round(float(clv) * 100, 1))
+        strength=int(r["strength"]), layers_for=kept["layers_for"], layers_against=kept["layers_against"], closing_value_pct=NOTHING if clv is None else round(float(clv) * 100, 1), stake=stake(r, kept, of))
 
 
 def reading(conn: Conn, fixture_id: int) -> c19.MatchReading | Missing:
