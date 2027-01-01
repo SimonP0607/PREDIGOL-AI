@@ -33,6 +33,8 @@ export default defineConfig({
       "/flags-1/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
       // and neither do the public page's pictures (UX-624)
       "/landing-1/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+      // what a chat shows under a link (UX-632): another picture goes in another folder
+      "/share-1/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
       // the crest and the name, in every page: without this each visit asked again whether they had changed (UX-620)
       "/brand/**": {
         headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=2592000" },

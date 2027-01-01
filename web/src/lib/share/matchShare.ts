@@ -8,13 +8,9 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { localeOfMatches, pageTitle } from "@/lib/i18n/head";
+import { previewMeta, signedOut, type Preview } from "./preview";
 
-export interface MatchShare {
-  title: string;
-  description: string;
-  /** The picture's path on PrediGol's own origin. */
-  image: string;
-}
+export type MatchShare = Preview;
 
 /** The API as the web's container reaches it; the development server's own when it says where. */
 const API: string =
@@ -37,7 +33,7 @@ export function shareOf(body: unknown): MatchShare | null {
 
 /** Does this visitor need the preview? A number for a match, and no session. */
 export function needsPreview(fixtureId: string, cookie: string | null | undefined): boolean {
-  return /^[1-9]\d{0,9}$/.test(fixtureId) && !/predigol_session=/.test(cookie ?? "");
+  return /^[1-9]\d{0,9}$/.test(fixtureId) && signedOut(cookie);
 }
 
 export const matchShare = createIsomorphicFn()
@@ -67,24 +63,9 @@ export function matchHead({
   loaderData?: MatchShare | null | undefined;
 }) {
   const title = { title: pageTitle(localeOfMatches(matches), "nav.matches") };
-  if (!loaderData) return { meta: [title] };
-  const origin = String(import.meta.env["VITE_API_BASE_URL"] ?? "").replace(/\/$/, "");
-  const said = (property: string, content: string) => ({ property, content });
   return {
-    meta: [
-      title,
-      said("og:type", "website"),
-      said("og:site_name", "PrediGol"),
-      said("og:locale", "es_CO"),
-      said("og:url", `${origin}/matches/${params.fixtureId}`),
-      said("og:title", loaderData.title),
-      said("og:description", loaderData.description),
-      said("og:image", `${origin}${loaderData.image}`),
-      said("og:image:type", "image/png"),
-      said("og:image:width", "1200"),
-      said("og:image:height", "630"),
-      said("og:image:alt", `${loaderData.title}. ${loaderData.description}`),
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+    meta: loaderData
+      ? [title, ...previewMeta(`/matches/${params.fixtureId}`, loaderData)]
+      : [title],
   };
 }

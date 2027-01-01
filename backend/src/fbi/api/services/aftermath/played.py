@@ -175,7 +175,7 @@ def absences(content: Mapping[str, Any], after: After) -> list[dict[str, Any]]:
         return []
     out = []
     for r in rows:
-        fate = after.squad(r["side"]).fate(int(r["id"]))
+        fate = after.squad(r["side"]).fate(after.listed(r["side"], int(r["id"]), r["name"]))
         out.append({"side": r["side"], "id": r["id"], "name": after.name(int(r["id"]), r["name"]), "level": r["level"], "by": r["from"], "firm": r["firm"], "key": r["key"],
                     "told": r["told"], "fate": fate, "held": held(r["level"], fate)})
     return out

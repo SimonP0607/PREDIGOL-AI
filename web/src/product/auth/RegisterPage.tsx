@@ -32,6 +32,7 @@ import { meantAddress } from "./emailTypo";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
 import { waitText } from "./wait";
+import { keepWay } from "./wayBack";
 
 type Sent = "idle" | "sent";
 
@@ -101,7 +102,7 @@ export function whyNot(err: unknown, theirs: boolean): string {
   return stepError(err);
 }
 
-export function RegisterPage() {
+export function RegisterPage({ next }: { next?: string | undefined }) {
   const { locale } = useI18n();
   const boxes = useQuery({
     queryKey: ["auth", "signup", "consents", locale],
@@ -179,6 +180,7 @@ export function RegisterPage() {
       setPassword("");
       setRepeat("");
       setKept(nickname.trim());
+      keepWay(next);
       setState("sent");
     } catch (err) {
       if (err instanceof LiveApiError && err.code === "legal_text_changed") {

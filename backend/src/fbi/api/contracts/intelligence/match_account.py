@@ -8,7 +8,7 @@ what is known of the match changes later. ``changes`` says what is not as it was
 
 HOW TO DRAW IT, block by block, in the order of the answer
 
-* ``happened``: the facts. Score, figures of the two sides, minutes ahead, everything with a minute, what each man did.
+* ``happened``: the facts. Score, every figure of the two sides the provider gives, minutes ahead, everything with a minute, what each man did.
 * ``expected``: each thing the page tells by its name, with its own words written (``label``, ``found``): what the page gave it, the houses beside, whether it happened, and how often
   one like it does (``like_it``): of who wins, the number the page says beside the forecast. Under it, what the match had of it (``seen``) and what is usually seen (``usual``, IA-704):
   «Las ocasiones daban para 2,13 goles entre los dos, con 8 tiros al arco: entraron unos dos más de los que daban». Two whole sentences, and the second never without the first.
@@ -48,7 +48,8 @@ ACCOUNT_VERSION: Final = r"^account-v\d+$"
 QUESTIONS: Final = 8
 
 Stage = Literal["provisional", "firme", "corregida"]
-StatKey = Literal["shots", "on_target", "xg", "possession", "corners", "fouls", "offsides", "yellow", "red", "saves"]
+StatKey = Literal["shots", "on_target", "off_target", "blocked", "in_box", "xg", "possession", "passes", "passes_ok", "corners", "fouls", "offsides", "yellow", "red", "saves"]
+"""1.4.0 (IA-721) brings ``off_target``, ``blocked``, ``in_box`` (from inside the box), ``passes`` and ``passes_ok`` (the ones that arrived): a figure nobody told is not in the list."""
 EventKind = Literal["goal", "own_goal", "penalty_goal", "penalty_missed", "red", "second_yellow", "sub", "var_goal_cancelled", "var_goal_confirmed", "var_penalty_awarded",
                     "var_penalty_cancelled", "var_card_upgraded", "var_card_cancelled"]
 Told = Literal["1X2", "OU", "BTTS", "corners", "cards", "goals_1h"]
@@ -123,6 +124,12 @@ class Man(IntelligenceModel):
     red: int | None = None
     saves: int | None = None
     rating: float | None = None
+    passes: int | None = Field(default=None, exclude_if=_absent, description="1.4.0 (IA-721), like the five below: absent when the provider does not say it of him.")
+    key_passes: int | None = Field(default=None, exclude_if=_absent, description="The ones that left a team-mate to shoot.")
+    tackles: int | None = Field(default=None, exclude_if=_absent)
+    duels: int | None = Field(default=None, exclude_if=_absent)
+    duels_won: int | None = Field(default=None, exclude_if=_absent)
+    dribbles: int | None = Field(default=None, exclude_if=_absent, description="The ones that came off.")
 
 
 class Happened(IntelligenceModel):
@@ -393,7 +400,7 @@ class MatchAccount(IntelligenceContract):
     """C-20, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-20"
-    CONTRACT_VERSION: ClassVar[str] = "1.3.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.4.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match

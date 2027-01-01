@@ -15,7 +15,8 @@ from fbi.picks.ideas.words import num, sentence
 
 BEFORE: Final[Pair] = ("en la cuenta anterior", "in the account before")
 STATS: Final[Mapping[str, Pair]] = {
-    "shots": ("Tiros", "Shots"), "on_target": ("Tiros al arco", "Shots on target"), "xg": ("Goles que daban las ocasiones", "Goals the chances were worth"),
+    "shots": ("Tiros", "Shots"), "on_target": ("Tiros al arco", "Shots on target"), "off_target": ("Tiros fuera", "Shots off target"), "blocked": ("Tiros bloqueados", "Blocked shots"),
+    "in_box": ("Tiros dentro del área", "Shots inside the box"), "xg": ("Goles que daban las ocasiones", "Goals the chances were worth"),
     "possession": ("Posesión", "Possession"), "corners": ("Córners", "Corners"), "fouls": ("Faltas", "Fouls"), "offsides": ("Fueras de lugar", "Offsides"),
     "yellow": ("Amarillas", "Yellow cards"), "red": ("Rojas", "Red cards"), "saves": ("Atajadas", "Saves")}
 EVENTS: Final[Mapping[str, Pair]] = {
