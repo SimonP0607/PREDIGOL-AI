@@ -59,7 +59,7 @@ export function relativeEn(iso: string | null | undefined, now: number = Date.no
 export function durationMs(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return EMPTY;
   if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  if (ms < 60_000) return `${localFixed(ms / 1000, 1)} s`;
   return `${Math.round(ms / 60_000)} min`;
 }
 

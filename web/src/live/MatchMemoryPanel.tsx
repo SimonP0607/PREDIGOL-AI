@@ -17,6 +17,7 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { MatchMemory, MemoryFilters } from "@/lib/api/v1/types_ai_layer";
 import { Note } from "./AiBits";
+import { localFixed } from "@/lib/i18n/format";
 
 const INPUT =
   "h-8 w-full rounded-md border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
@@ -134,7 +135,7 @@ function Row({ m }: { m: MatchMemory }) {
               pnl:
                 m.pnl_units === null
                   ? "—"
-                  : `${m.pnl_units > 0 ? "+" : ""}${m.pnl_units.toFixed(2)} u`,
+                  : `${m.pnl_units > 0 ? "+" : ""}${localFixed(m.pnl_units, 2)} u`,
             })}
           </p>
           <p className="mt-1 flex flex-wrap gap-1 text-caption">
