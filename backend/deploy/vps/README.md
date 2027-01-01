@@ -765,7 +765,8 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
 | `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh`, `security_alerts_bots.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy, del diario de `sshd` y de lo que Telegram dice de nuestros bots; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
-| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto y hasta qué día alcanza el disco |
+| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto y hasta qué día alcanza el disco. Calla cuando lo cuenta el bot del dueño, con lo que le deja `owner-side.sh` |
+| `bin/owner-side.sh` | lo que el servidor le deja cada hora al bot del dueño, en `audit.owner_side`: la última copia que está fuera, el disco y las fallas de siete días (OPS-052) |
 | `bin/incident.sh`, `incident-dump.sh` | el registro de incidentes: la pluma del dueño (`predigolctl incident`) y su copia a la base cada 10 minutos |
 | `bin/alert-test.sh`, `alert-drill.sh`, `../../scripts/sentry_drill.py` | probar el camino de los avisos: un mensaje de prueba, los simulacros de cada aviso y el error inventado a Sentry |
 | `bin/import.sh` | el corte, en el servidor |

@@ -1630,6 +1630,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`. Cad
 | OPS-049 | **La copia de cada noche se restaura de prueba esa misma noche,** en cuanto acaba, y no un día a la semana. Cada copia que sale del servidor queda comprobada en unas horas. Y el primer lanzamiento de la mañana, si solo cambia código, sale con ella (OPS-028) en unos diez minutos: hasta ahora la última copia probada tenía más de doce horas y ese lanzamiento hacía y probaba la suya, hora y media con la página abierta. La lanza la propia copia por su unidad de siempre, así que un fallo suyo no toca la copia y avisa al dueño como hasta ahora. El monitor avisa a los tres días sin prueba, y no a los ocho. El temporizador del lunes se queda por si una noche faltara. Sin migración ni interruptores | en curso | este PR | OPS-005, OPS-028, OPS-042 |
 | OPS-050 | Un ciclo del mensajero que corta un despliegue ya no se lee como un fallo. Si al pararlo está en el arranque de un ciclo, que con la base ocupada pasa de medio minuto, se va sin escribir su final: esa línea quedaba abierta un cuarto de hora, el estado decía «algo por dentro no va bien» y el dueño recibía el aviso (el 30-dic-2026, a las 11:07 a. m.). El mensajero que arranca, que es el único porque tiene el candado, cierra lo que dejó el anterior. Con los permisos que ya tiene. Sin migración ni interruptores | en curso | este PR | SEG-020, OPS-045 |
 | OPS-051 | La prueba de una copia escribe la mitad en el disco de la base viva. El servidor de usar y tirar donde se restaura llevaba su diario de cambios, y nadie va a recuperarlo: era la mitad de lo que escribía. Medido con Docker y una base de 2,3 GB, tres veces cada uno: 7,4 GB con el diario y 3,7 sin él, en el mismo tiempo. En el servidor, donde el disco es lo que manda, se verá en los segundos que apunta cada prueba (`state/restore-test.json`). Restaura y compara lo mismo que antes. Sin migración ni interruptores | en curso | este PR | OPS-049, OPS-034 |
+| OPS-052 | **El bot del dueño también dice cómo está el servidor.** Lo pidió UX para «PrediGol avisos» (UX-603): el programa que le contesta no ve la máquina. El monitor deja cada hora una fila con cifras en `audit.owner_side`: cuándo fue la última copia que está fuera y comprobada, cómo va el disco y hasta qué día alcanza, y las fallas de siete días (cuántas, la más larga y las que siguen). Con eso el bot dice «Copia de seguridad de anoche, lista». Y como el dueño quiere un solo mensaje a la semana, el resumen de los lunes del servidor calla mientras esa fila esté al día, y vuelve solo si falta. Donde no está la tabla (0218), no hace nada. Sin migración ni interruptor | en curso | este PR | UX-603, OPS-039, OPS-041 |
 
 Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identifica por su fase: F11 (familias), S1 a S4 (seguridad), UX A1 y siguientes.
 
@@ -1645,7 +1646,7 @@ BE-165
 
 FE-015
 
-OPS-052
+OPS-053
 
 DOC-020
 
