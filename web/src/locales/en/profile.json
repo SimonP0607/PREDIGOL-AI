@@ -175,7 +175,9 @@
         "odds": "The best odds of every match, compared across bookmakers",
         "news": "The news of the teams that play",
         "myPicks": "My picks: save yours and see how you do",
-        "explain": "Explain it to me: ask what you do not understand about a match"
+        "explain": "Explain it to me: ask what you do not understand about a match",
+        "games": "The score pool with your friends and the daily challenge",
+        "notices": "Notices on your phone and help on Telegram"
       },
       "how": "There are no automatic charges: you pay only when you want to go on.",
       "notBets": "You pay for the analysis. PrediGol is not a bookmaker and does not take money for bets."

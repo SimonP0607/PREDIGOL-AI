@@ -41,12 +41,12 @@ describe("the price in words", () => {
 });
 
 describe("what it includes", () => {
-  test("open for whoever is deciding: six lines, the price and that nothing is charged by itself", () => {
+  test("open for whoever is deciding: eight lines, the price and that nothing is charged by itself", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<MembershipPlan plan={PLAN} />);
     expect(out).toContain("150.000 COP o 50 USD al mes");
     expect(out).toContain('data-testid="membership-includes"');
-    expect(out.match(/<li /g)).toHaveLength(6);
+    expect(out.match(/<li /g)).toHaveLength(8);
     expect(out).not.toContain("<details");
     // one title under the page's own (UX-470)
     expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2"]);
@@ -77,7 +77,16 @@ describe("what it includes", () => {
         expect(t(`profile.membership.plan.${key}`, { prices: "x" })).not.toContain(
           "profile.membership.plan",
         );
-      for (const key of ["matches", "picks", "odds", "news", "myPicks", "explain"])
+      for (const key of [
+        "matches",
+        "picks",
+        "odds",
+        "news",
+        "myPicks",
+        "explain",
+        "games",
+        "notices",
+      ])
         expect(t(`profile.membership.plan.includes.${key}`)).not.toContain("profile.membership");
     }
   });
