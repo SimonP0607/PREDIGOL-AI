@@ -284,6 +284,8 @@ export interface AccountOptions {
   self_service: boolean;
   /** A person may create their own account (FBI_SIGNUP on and every lock behind it closed): «Crear cuenta». */
   signup: boolean;
+  /** The free days it would start with; null while the registration is closed. */
+  trial_days?: number | null;
 }
 
 /** One required consent of the registration form: its exact sentence, the text it points at and the version in force. */

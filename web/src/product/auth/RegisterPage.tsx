@@ -23,6 +23,7 @@ import { AccountShell, FormSection, Notice, SideLink, accountInput } from "./Acc
 import { meantAddress } from "./emailTypo";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
+import { keepWay } from "./wayBack";
 
 type Sent = "idle" | "sent";
 
@@ -40,7 +41,7 @@ export function whatIsMissing(blank: readonly string[], boxes: number): string {
     .join(" ");
 }
 
-export function RegisterPage() {
+export function RegisterPage({ next }: { next?: string | undefined }) {
   const { locale } = useI18n();
   const boxes = useQuery({
     queryKey: ["auth", "signup", "consents", locale],
@@ -118,6 +119,7 @@ export function RegisterPage() {
       setPassword("");
       setRepeat("");
       setKept(nickname.trim());
+      keepWay(next);
       setState("sent");
     } catch (err) {
       if (err instanceof LiveApiError && err.code === "legal_text_changed") {

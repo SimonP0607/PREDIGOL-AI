@@ -2,8 +2,9 @@
  * Whoever opens their own account (UX-038, UX-631), in the browser against the API: from the sign-in page to the product, on a phone, with the
  * free days the terms promise, and to their first paid month, which the owner approves in the console. It needs the QA stack with the registration open - FBI_SIGNUP=1 and what must stand behind it: the e-mail
  * (E2E_MAIL_SINK), the consent gate final, the membership enforced and the owner's payment details - and is skipped otherwise. The API takes
- * five registrations an hour from one client and keeps the count while it runs: this walk makes two.
+ * five registrations an hour from one client and keeps the count while it runs: these walks make three.
  */
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request, test } from "@playwright/test";
@@ -14,6 +15,10 @@ const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const SINK = process.env["E2E_MAIL_SINK"] ?? "";
 const t = L.es;
 const CHOSEN = "La-final-se-juega-en-mayo"; // gitleaks:allow - the password a made-up QA reader chooses
+const DB = (process.env["E2E_DATABASE_URL"] ?? "").replace("postgresql+psycopg", "postgresql");
+/** One statement in the QA database, and its first value. */
+const sql = (statement: string): string =>
+  execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-qtAc", statement]).toString().trim();
 const words = (text: string, count: number) => text.replace("{count}", String(count));
 
 /** The newest e-mail of this template to this address, waited for a while. */
@@ -159,5 +164,73 @@ test("a person opens their own account: what is left is said, the e-mail confirm
   const admin = await request.newContext({ baseURL: BASE, storageState: statePath("admin") });
   await sendJson(admin, "POST", `/api/v1/admin/users/${me.body.id}/anonymise`, { confirm: email });
   await admin.dispose();
+  await api.dispose();
+});
+
+test("a friend's link to a «polla»: the account is opened from it, and once it is confirmed they are brought back to it (UX-632)", async ({
+  page,
+}) => {
+  const api = await request.newContext({
+    baseURL: BASE,
+    extraHTTPHeaders: { "x-requested-with": "predigol" },
+  });
+  const options = await getJson<{ signup: boolean; trial_days: number | null }>(
+    api,
+    "/api/v1/auth/options",
+  );
+  test.skip(!options.body.signup || !SINK, "the QA API runs with the registration closed");
+  test.skip(
+    !DB,
+    "no E2E_DATABASE_URL: the seed's competitions are not long enough to make one from the page",
+  );
+  const code = `e2e${String(Date.now()).slice(-9)}`;
+  const pool = sql(
+    "INSERT INTO customer.pools (code, name, official, competition_season_id, tournament, since) " +
+      `SELECT '${code}', 'La polla de la oficina', true, max(id), '${code}', now() FROM core.competition_seasons RETURNING id`,
+  );
+  const invite = `/polla/i/${code}`;
+  const email = `e2e.friend.${Date.now()}@predigol.local`;
+
+  try {
+    await page.goto(invite);
+    await expect(page.getByTestId("pool-invite-page")).toContainText(
+      `Los primeros ${options.body.trial_days} días son gratis`,
+    );
+    await page.getByTestId("pool-register").click();
+    await expect(page).toHaveURL(new RegExp(`/register\\?next=${encodeURIComponent(invite)}$`));
+    await page.getByTestId("signup-first-name").fill("Andrés");
+    await page.getByTestId("signup-last-name").fill("Mejía");
+    await page.getByTestId("signup-email").fill(email);
+    await page.getByTestId("signup-phone").fill("301 234 56 78");
+    await page.getByTestId("signup-nickname").fill(`Andres ${String(Date.now()).slice(-6)}`);
+    for (const field of await page.locator('input[type="password"]').all())
+      await field.fill(CHOSEN);
+    for (const box of await page.locator('[data-testid^="signup-consent-"]').all())
+      await box.click();
+    await page.getByTestId("signup-submit").click();
+    await expect(page.getByTestId("signup-sent")).toContainText(email);
+    const link = /\/verify-email#t=[A-Za-z0-9_-]{43}/.exec(await mail(email, "email_verification"));
+    await page.goto(link?.[0] ?? "/verify-email");
+    await page.locator('input[type="password"]').fill(CHOSEN);
+    await page.getByRole("button", { name: t.auth.verify.submit }).click();
+
+    // the welcome keeps it, and after it, there they are: one tap from playing
+    await page.waitForURL(/\/welcome/);
+    for (const step of ["football", "houses"]) {
+      await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", step);
+      await page.getByTestId("welcome-skip").click();
+    }
+    await page.getByTestId("welcome-enter").click();
+    await expect(page).toHaveURL(new RegExp(`${invite}$`));
+    await page.getByTestId("pool-enter").click();
+    await expect(page).toHaveURL(new RegExp(`/polla/${pool}$`));
+
+    const { body: me } = await getJson<{ id: number }>(page.request, "/api/v1/auth/me");
+    const admin = await request.newContext({ baseURL: BASE, storageState: statePath("admin") });
+    await sendJson(admin, "POST", `/api/v1/admin/users/${me.id}/anonymise`, { confirm: email });
+    await admin.dispose();
+  } finally {
+    sql(`DELETE FROM customer.pools WHERE code = '${code}'`);
+  }
   await api.dispose();
 });

@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { AnnouncementBanner } from "@/product/announcements/AnnouncementBanner";
 import { LoginContact } from "@/product/support/LoginContact";
 import { tooManyAttempts } from "./wait";
+import { registerPath } from "./wayBack";
 import { fieldVariants } from "@/components/ui/field";
 
 /** The refusal in the reader's words; a lock says the real wait, in minutes (plan UX, A1, defect F01). */
@@ -26,7 +27,7 @@ function loginError(error: unknown): string {
   return t("errors.generic");
 }
 
-export function LoginPage({ expired }: { expired: boolean }) {
+export function LoginPage({ expired, next }: { expired: boolean; next?: string | undefined }) {
   const auth = useAuth();
   // Recovery and unlocking by e-mail (plan UX, A7) are offered only while they work (FBI_SELF_SERVICE).
   const options = useQuery({
@@ -37,6 +38,7 @@ export function LoginPage({ expired }: { expired: boolean }) {
   const selfService = options.data?.self_service === true;
   // Registration (UX-038) is offered only while the API says it is open.
   const signup = options.data?.signup === true;
+  const days = options.data?.trial_days;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -269,11 +271,11 @@ export function LoginPage({ expired }: { expired: boolean }) {
             </form>
             {signup ? (
               <a
-                href="/register"
+                href={registerPath(next)}
                 data-testid="signup-link"
                 className="tap-y relative mt-4 block text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
               >
-                {t("auth.createLink")}
+                {days ? t("auth.createFree", { count: days }) : t("auth.createLink")}
               </a>
             ) : (
               <p className="mt-4 text-center text-caption text-subtle-foreground">
