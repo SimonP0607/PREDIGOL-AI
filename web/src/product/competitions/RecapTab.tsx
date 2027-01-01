@@ -74,12 +74,18 @@ export function headline(recap: RoundRecap, day: Day): string {
   return t(`competitions.recap.${recap.lead?.stage_over ? "first" : "both"}`, { line, lead });
 }
 
-/** «Así quedó la fecha 18», with its tournament or its phase where the season has more than one. */
-function title(recap: RoundRecap): string {
+/**
+ * «Así quedó la fecha 18», with its tournament or its phase where the season has more than one; and with its season when it is not the
+ * page's, the last match day of a league whose next season is already drawn (UX-628).
+ */
+export function title(recap: RoundRecap, current: number | null): string {
   const stage = recap.round.replace(/\s*-\s*\d+\s*$/, "");
-  return /^regular season$/i.test(stage)
+  const own = /^regular season$/i.test(stage)
     ? t("competitions.recap.title", { n: recap.matchday })
     : t("competitions.recap.titleOf", { stage: stageLabel(stage), n: recap.matchday });
+  return current !== null && recap.season !== current
+    ? `${t("competitions.season", { season: recap.season })} · ${own}`
+    : own;
 }
 
 function Figure({ value, children }: { value: string; children: ReactNode }) {
@@ -337,10 +343,13 @@ function Next({ recap, onMatches }: { recap: RoundRecap; onMatches: () => void }
 
 export function RecapTab({
   recap,
+  current,
   tabs,
   onTab,
 }: {
   recap: RoundRecap;
+  /** The season in play of the league. */
+  current: number | null;
   tabs: readonly CompetitionTab[];
   onTab: (tab: CompetitionTab) => void;
 }) {
@@ -353,7 +362,7 @@ export function RecapTab({
   return (
     <div className="space-y-4 sm:space-y-5" data-testid="round-recap" data-round={recap.round}>
       <section className="surface-pitch rounded-feature px-5 py-5 sm:px-6">
-        <p className="text-overline text-primary">{title(recap)}</p>
+        <p className="text-overline text-primary">{title(recap, current)}</p>
         <h2 className="mt-1.5 text-balance font-display text-[1.375rem] font-bold leading-tight tracking-tight sm:text-2xl">
           {headline(recap, day)}
         </h2>

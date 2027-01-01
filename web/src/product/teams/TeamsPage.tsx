@@ -164,7 +164,7 @@ export function TeamsPage() {
   const tab = search.tab === "players" ? "players" : "teams";
   const header = (
     <>
-      <PageTitle quiet title={th("playershub.title")} />
+      <PageTitle title={th("playershub.title")} />
       <HubTabs
         value={tab}
         onChange={(v) =>
@@ -288,11 +288,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
       {header ?? (
-        <PageTitle
-          quiet
-          title={t("profiles.teams.title")}
-          subtitle={t("profiles.teams.subtitle")}
-        />
+        <PageTitle title={t("profiles.teams.title")} subtitle={t("profiles.teams.subtitle")} />
       )}
       <label className="relative block">
         <span className="sr-only">{t("profiles.teams.search")}</span>

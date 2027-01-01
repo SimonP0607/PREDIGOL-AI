@@ -99,7 +99,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 | `FBI_LINKS_PURGE` | `dry` | Los enlaces de un solo uso ya vencidos |
 | `FBI_EMAIL_DAILY_CAP` | 90 | Correos por día (Resend gratis envía 100) |
 | `FBI_DIGEST_DAILY_CAP` | 30 | Resúmenes por día |
-| `FBI_TRIAL_DAYS` | 20 | Prueba de una cuenta nueva, entre 7 y 20 |
+| `FBI_TRIAL_DAYS` | 15 | Prueba de una cuenta nueva, entre 7 y 20 |
 | `FBI_MEMBERSHIP_PRICE_COP` | 150000 | Precio mensual en pesos colombianos que ve el lector; `0` o `off` esconde esa moneda |
 | `FBI_MEMBERSHIP_PRICE_USD` | 50 | Precio mensual en dólares que ve el lector; `0` o `off` esconde esa moneda |
 | `FBI_LOYALTY_PERCENT` | 20 | Descuento por fidelidad que propone la consola en cada pago de quien ya pagó los meses indicados; `0` o `off` lo apaga |
