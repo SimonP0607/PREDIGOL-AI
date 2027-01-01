@@ -17,7 +17,7 @@ import { MembershipPlan } from "@/product/membership/MembershipPlan";
 
 afterAll(() => setLocale("es"));
 
-const PLAN: Plan = { trial_days: 20, prices: [{ currency: "COP", amount: "150000" }] };
+const PLAN: Plan = { trial_days: 15, prices: [{ currency: "COP", amount: "150000" }] };
 
 /** What every surface must say, by language. Each phrase is a lower-case fragment of the sentence. */
 const SAYS = {

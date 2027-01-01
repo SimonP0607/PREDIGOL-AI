@@ -1,4 +1,4 @@
-"""Membership (plan UX, A8; section 22): one full plan, a trial of 20 days (the owner's decision of 5-nov-2026; it was 14), seven states computed from dates, the
+"""Membership (plan UX, A8; section 22): one full plan, a trial of 15 days (the owner's decision of 31-dec-2026; it was 20), seven states computed from dates, the
 notices around a period's end, and the owner's manual renewal - the reader pays outside PrediGol, the owner records it
 here in under a minute, in rows a payment gateway (C4) could write later.
 
@@ -63,7 +63,7 @@ TRIAL_WARN = timedelta(days=3)
 WARN = timedelta(days=7)
 GRACE = timedelta(days=3)
 RENEWED_FOR = timedelta(days=7)
-TRIAL_DAYS_MIN, TRIAL_DAYS_MAX, TRIAL_DAYS_DEFAULT = 7, 20, 20
+TRIAL_DAYS_MIN, TRIAL_DAYS_MAX, TRIAL_DAYS_DEFAULT = 7, 20, 15
 COURTESY_DAYS_MAX = 90
 MONTHS_MAX = 12
 METHODS: tuple[str, ...] = ("transfer", "nequi", "daviplata", "cash", "card", "paypal", "other")
@@ -84,7 +84,7 @@ def enforced() -> bool:
 
 
 def trial_days() -> int:
-    """FBI_TRIAL_DAYS: 20 unless the owner says otherwise, between 7 and 20."""
+    """FBI_TRIAL_DAYS: 15 unless the owner says otherwise, between 7 and 20."""
     raw = os.environ.get("FBI_TRIAL_DAYS", "").strip()
     try:
         days = int(raw) if raw else TRIAL_DAYS_DEFAULT
