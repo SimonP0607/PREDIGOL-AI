@@ -507,7 +507,7 @@ export function OutlookView({
         </div>
       ) : null}
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-        <div className="min-w-0 space-y-4 sm:space-y-5">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <Head table={table} played={told.seasons_played} />
           <Race table={table} />
           {clubs.map((club) => (
@@ -519,7 +519,7 @@ export function OutlookView({
             <Measure told={told} table={table} />
           </div>
         </div>
-        <div className="min-w-0 space-y-4 sm:space-y-5">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <Table key={table.key} table={table} mine={mine} />
           <div className="lg:hidden">
             <Measure told={told} table={table} />
