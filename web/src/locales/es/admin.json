@@ -1455,6 +1455,33 @@
       "left_one": "cuenta nueva cabe todavía hoy",
       "left_other": "cuentas nuevas caben todavía hoy",
       "of": "de {n} en 24 horas"
+    },
+    "opening": {
+      "title": "Para abrir el registro",
+      "left_one": "falta {count} cosa",
+      "left_other": "faltan {count} cosas",
+      "step": {
+        "mail": "Que salgan los correos",
+        "legal": "Los textos legales definitivos",
+        "membership": "Que haga falta la membresía para entrar",
+        "payment": "Tus datos de cobro",
+        "switch": "Encenderlo"
+      },
+      "note": {
+        "mail": "Sin el enlace del correo nadie confirma su cuenta.",
+        "legal": "Quien se registra los acepta con su versión.",
+        "membership": "Sin ella, quien se registra entraría gratis para siempre.",
+        "payment": "La llave Bre-B o el QR, a nombre de quién están y el precio.",
+        "switch": "Es lo último. Desde ahí caben {n} cuentas nuevas en 24 horas."
+      },
+      "name": {
+        "mail": "los correos",
+        "legal": "los textos legales",
+        "membership": "la membresía",
+        "payment": "los datos de cobro",
+        "switch": "el registro"
+      },
+      "done": "Listo: {list}."
     }
   },
   "jobs": {

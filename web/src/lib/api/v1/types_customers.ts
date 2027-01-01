@@ -60,6 +60,8 @@ export interface ArrivalCounts {
 export interface Arrivals {
   /** The registration takes accounts now. */
   open: boolean;
+  /** While it is closed, what it still needs, in the codes of the server. */
+  missing: string[];
   /** How many accounts fit in 24 hours. */
   fits: number;
   /** Attempts of the last 24 hours that found it full. */

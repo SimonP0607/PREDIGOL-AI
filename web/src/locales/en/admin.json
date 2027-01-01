@@ -1455,6 +1455,33 @@
       "left_one": "new account still fits today",
       "left_other": "new accounts still fit today",
       "of": "of {n} in 24 hours"
+    },
+    "opening": {
+      "title": "To open the sign-up",
+      "left_one": "{count} thing left",
+      "left_other": "{count} things left",
+      "step": {
+        "mail": "E-mails going out",
+        "legal": "The final legal texts",
+        "membership": "A membership needed to come in",
+        "payment": "Your payment details",
+        "switch": "Switching it on"
+      },
+      "note": {
+        "mail": "Without the link in the e-mail nobody confirms their account.",
+        "legal": "Whoever signs up accepts them with their version.",
+        "membership": "Without it, whoever signs up would come in free for ever.",
+        "payment": "The Bre-B key or the QR, whose name they are in and the price.",
+        "switch": "The last step. From then on {n} new accounts fit in 24 hours."
+      },
+      "name": {
+        "mail": "the e-mails",
+        "legal": "the legal texts",
+        "membership": "the membership",
+        "payment": "the payment details",
+        "switch": "the sign-up"
+      },
+      "done": "Ready: {list}."
     }
   },
   "jobs": {

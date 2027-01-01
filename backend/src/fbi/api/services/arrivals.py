@@ -1,6 +1,7 @@
 """Who arrives by the open registration, for the owner's «Resumen» (UX-633): how many people opened an account themselves, how many confirmed
 their address and how many paid for the first time - in the last 24 hours and the last 7 days -, and how many accounts fit in a day
-(``signup.daily_cap``), which is what turns people away when it fills. Counts, never a name; nothing here is written."""
+(``signup.daily_cap``), which is what turns people away when it fills. While it is closed, what it still needs to open. Counts and codes, never a
+name; nothing here is written."""
 
 from __future__ import annotations
 
@@ -33,5 +34,6 @@ def read(conn: psycopg.Connection[Any], *, at: datetime) -> Arrivals:
     def counts(window: int) -> ArrivalCounts:
         return ArrivalCounts(**{what: found.get(what, (0, 0))[window] for what in ArrivalCounts.model_fields})
 
-    return Arrivals(open=signup.is_open(), fits=signup.daily_cap(), turned_away=found.get("turned_away", (0, 0))[0],
+    missing = signup.locks() + ([] if signup.enabled() else ["switch_off"])
+    return Arrivals(open=not missing, missing=missing, fits=signup.daily_cap(), turned_away=found.get("turned_away", (0, 0))[0],
                     day=counts(0), week=counts(1))

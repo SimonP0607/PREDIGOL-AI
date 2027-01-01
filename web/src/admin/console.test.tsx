@@ -28,6 +28,7 @@ import {
   firstProblem,
   fullTask,
   newsOf,
+  OpeningView,
   SystemLine,
   WaitingView,
   type Task,
@@ -119,6 +120,7 @@ describe("«Resumen»", () => {
 
   const arriving = (over: Partial<Arrivals> = {}): Arrivals => ({
     open: true,
+    missing: [],
     fits: 36,
     turned_away: 0,
     day: { opened: 12, confirmed: 9, paid: 0 },
@@ -138,6 +140,40 @@ describe("«Resumen»", () => {
       words(<ArrivalsView arrivals={arriving({ open: false, day: none, week: none })} />),
     ).toBe("");
     expect(words(<ArrivalsView arrivals={arriving({ open: false })} />)).not.toContain("caben");
+  });
+
+  test("while it is closed, what is left to open it: a line for each thing, and what is done in one", () => {
+    const closed = (missing: string[]) =>
+      words(<OpeningView arrivals={arriving({ open: false, missing })} />);
+    expect(closed(["payment_not_configured", "price_not_set", "switch_off"])).toBe(
+      "Para abrir el registro faltan 2 cosas Tus datos de cobro La llave Bre-B o el QR, a nombre de quién están y el precio. " +
+        "Encenderlo Es lo último. Desde ahí caben 36 cuentas nuevas en 24 horas. " +
+        "Listo: los correos, los textos legales y la membresía.",
+    );
+    expect(closed(["switch_off"])).toContain("falta 1 cosa Encenderlo");
+    expect(closed(["switch_off"])).toContain(
+      "Listo: los correos, los textos legales, la membresía y los datos de cobro.",
+    );
+    // everything in place, or a reason this page does not know: no empty box
+    expect(closed([])).toBe("");
+    expect(closed(["something_new"])).toBe("");
+  });
+
+  test("the codes that hold it back are the server's own", () => {
+    const signup = readFileSync(join(BACKEND, "src/fbi/auth/signup.py"), "utf8");
+    const payments = readFileSync(join(BACKEND, "src/fbi/customer/payment_requests.py"), "utf8");
+    const own = [signup, payments].flatMap((src) => {
+      const from = src.indexOf("def locks()");
+      return [
+        ...src.slice(from, src.indexOf("\ndef ", from)).matchAll(/append\("([a-z_]+)"\)/g),
+      ].map((m) => m[1]!);
+    });
+    expect(own.length).toBeGreaterThan(5);
+    for (const code of own)
+      expect([
+        code,
+        words(<OpeningView arrivals={arriving({ open: false, missing: [code] })} />),
+      ]).not.toEqual([code, ""]);
   });
 
   test("the day's places taken wait for the owner, with how many were left out; before that, no line", () => {

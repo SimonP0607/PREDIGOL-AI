@@ -11,6 +11,7 @@ import {
   Banknote,
   Check,
   ChevronRight,
+  Circle,
   CircleCheck,
   Coins,
   DoorClosed,
@@ -30,7 +31,7 @@ import type { ComponentHealth, Overview } from "@/lib/api/v1/types";
 import type { AuditEvent } from "@/lib/api/v1/types_auth";
 import type { Arrivals } from "@/lib/api/v1/types_customers";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { t } from "@/lib/i18n";
+import { intlTag, t } from "@/lib/i18n";
 import { fmtInt } from "@/lib/i18n/format";
 import { formatDateLong, formatDateTime, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -349,9 +350,71 @@ export function ArrivalsView({ arrivals: a }: { arrivals: Arrivals }) {
   );
 }
 
+/** What the registration needs before it opens, in order, each with the codes that hold it back. The switch is the last. */
+const STEPS = [
+  ["mail", ["email_off"]],
+  ["legal", ["consent_gate_not_final", "terms_draft"]],
+  ["membership", ["membership_not_enforced"]],
+  ["payment", ["payment_not_configured", "price_not_set", "key_unavailable"]],
+  ["switch", ["switch_off"]],
+] as const;
+
+/** While the registration is closed, what is left to open it: a line for each thing, and the ones already done in one. */
+export function OpeningView({ arrivals: a }: { arrivals: Arrivals }) {
+  const held = ([, codes]: (typeof STEPS)[number]) =>
+    codes.some((code) => a.missing.includes(code));
+  const left = STEPS.filter(held);
+  const done = STEPS.filter((step) => !held(step));
+  if (left.length === 0) return null;
+  return (
+    <section aria-labelledby="summary-opening" data-testid="summary-opening">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 id="summary-opening" className="text-title">
+          {t("admin.summary.opening.title")}
+        </h2>
+        <p className="text-caption text-muted-foreground">
+          {t("admin.summary.opening.left", { count: left.length })}
+        </p>
+      </div>
+      <div className="surface-panel overflow-hidden rounded-card">
+        <ul className="divide-y divide-border">
+          {left.map(([step]) => (
+            <li key={step} className="flex min-h-14 items-center gap-3 px-4 py-3" data-step={step}>
+              <Circle aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {t(`admin.summary.opening.step.${step}`)}
+                </span>
+                <span className="block text-caption text-muted-foreground">
+                  {t(`admin.summary.opening.note.${step}`, { n: fmtInt(a.fits) })}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {done.length > 0 ? (
+          <p className="flex items-center gap-3 border-t border-border px-4 py-3 text-caption text-muted-foreground">
+            <CircleCheck aria-hidden className="h-5 w-5 shrink-0 text-positive" />
+            {t("admin.summary.opening.done", {
+              list: new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(
+                done.map(([step]) => t(`admin.summary.opening.name.${step}`)),
+              ),
+            })}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function Arriving() {
   const found = useQuery(arrivals).data?.data;
-  return found ? <ArrivalsView arrivals={found} /> : null;
+  return found ? (
+    <>
+      {found.open ? null : <OpeningView arrivals={found} />}
+      <ArrivalsView arrivals={found} />
+    </>
+  ) : null;
 }
 
 /** The day in four figures, each the door to its page. */
