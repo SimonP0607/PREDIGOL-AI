@@ -311,11 +311,33 @@ def test_a_name_keeps_its_capital_after_a_colon_and_a_word_does_not(names: tuple
     assert answers._lower(referee, "es", sheet_of(names=names)) == "el árbitro, A. Mateu, saca 3 tarjetas por partido"
 
 
-def test_an_average_of_one_goal_is_told_as_an_average() -> None:
-    told = words.clause(Signal("result", "home", "estadistica", "chances_ahead", 1, "P:x", "home", {
-        "team": HOME, "rival": AWAY, "made": 1.0, "allowed": 0.65, "rival_made": 0.58, "rival_allowed": 1.0, "n": 10, "rival_n": 10}))
-    assert told[0] == f"{HOME} crea ocasiones para 1,0 goles por partido y concede para 0,65; {AWAY}, para 0,58 y 1,0" and "1.0 goals" in told[1]
-    assert "1.0" in set(answers._numbers(1.0)) and "2.95" not in set(answers._numbers(Decimal("2.9")))
+def test_the_averages_of_a_sentence_are_told_with_the_same_decimals() -> None:
+    """IA-702. The chances with two and the rest with one, as the page of the match has them; and the check of the figures takes them for what they are."""
+    chances = Signal("result", "home", "estadistica", "chances_ahead", 1, "P:x", "home", {
+        "team": HOME, "rival": AWAY, "made": 1.0, "allowed": 0.65, "rival_made": 0.58, "rival_allowed": 1.4, "n": 10, "rival_n": 10})
+    told = words.clause(chances)
+    assert told[0] == f"{HOME} crea ocasiones para 1,00 goles por partido y concede para 0,65; {AWAY}, para 0,58 y 1,40" and "1.00 goals" in told[1]
+    shots = Signal("result", "home", "estadistica", "shots_ahead", 1, "P:x", "home", {
+        "team": HOME, "rival": AWAY, "made": 6.0, "allowed": 2.5, "rival_made": 4.25, "rival_allowed": 5.22, "n": 10, "rival_n": 9})
+    assert words.clause(shots)[0] == f"{HOME} hace 6,0 tiros al arco por partido y recibe 2,5; {AWAY}, 4,3 y 5,2"
+    assert words.clause(Signal("goals", "open", "estadistica", "stands_out", 1, "P:x", "home", {
+        "team": HOME, "metric": "goals_for", "end": "most", "value": 2.4, "total": 24, "n": 10, "teams": 18}))[0].endswith("de su tabla: 24 en 10 partidos"), "a count is no average"
+    assert words.note(Note("rotation", "P:x", "home", {"team": HOME, "days": 3, "repeated_short": 7.0, "repeated_longer": 8.4}))[0].endswith("repite 7,0 titulares en promedio en vez de 8,4")
+    kept = {"reasons": [answers._reason(shots, 0)], "answers": [{"es": [answers._reason(shots, 0)["es"]], "en": [answers._reason(shots, 0)["en"]]}], "text": []}
+    assert answers.unbacked(kept) == []
+    assert answers.unbacked(kept | {"answers": [{"es": ["Hace 4,4 tiros al arco por partido."], "en": []}]}) == ["4.4"]
+    assert "1.0" in set(answers._numbers(1.0)) and "2.95" not in set(answers._numbers(Decimal("2.9"))), "a pick of before is checked as it was told"
+
+
+def test_every_average_that_is_told_has_its_decimals() -> None:
+    """A code whose sentence tells an average and is not in the list would go back to telling «4,4; 4,33»."""
+    assert set(words.AVERAGES) <= words.CODES | {"rotation"}
+    for code, (_places, keys) in words.AVERAGES.items():
+        told = {"stands_out": [w[0] for w in words._STANDS_OUT.values()], "rotation": [words._NOTES["rotation"][0]]}.get(code)
+        if told is None:
+            s = Signal("result", "more", "estadistica", code, 1, "P:x", "home", {"ground": "home", "metric": "corners", "end": "most"})
+            told = [words._BY_CODE[code](s, 0)[0] if code in words._BY_CODE else count_words.CLAUSES[code](s)[0] if code in count_words.CLAUSES else words._FIXED[code][0]]
+        assert all(f"{{{k}}}" in " ".join(told) for k in keys), code
 
 
 def test_a_scorer_of_a_single_match_is_told_with_it() -> None:

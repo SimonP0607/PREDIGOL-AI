@@ -268,15 +268,15 @@ def test_with_the_ball_alone_nobody_dominates() -> None:
 
 
 @pytest.mark.parametrize(("goals", "xg", "on_target", "answer", "es"), [
-    (1, 2.3, 3, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 2,3. Tuvo 3 tiros al arco."),
-    (2, 0.86, 8, "si", "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,9. Tuvo 8 tiros al arco."),
-    (1, 0.6, 1, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,6. Tuvo un tiro al arco."),
-    (2, 1.74, 7, "no", "No: Costa Verde marcó 2 goles y sus ocasiones daban para 1,7. Tuvo 7 tiros al arco."),
-    (1, 0.97, 2, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 1,0. Tuvo 2 tiros al arco."),
-    (1, 0.53, 6, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,5. Tuvo 6 tiros al arco."),
+    (1, 2.3, 3, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 2,30. Tuvo 3 tiros al arco."),
+    (2, 0.86, 8, "si", "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,86. Tuvo 8 tiros al arco."),
+    (1, 0.6, 1, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,60. Tuvo un tiro al arco."),
+    (2, 1.74, 7, "no", "No: Costa Verde marcó 2 goles y sus ocasiones daban para 1,74. Tuvo 7 tiros al arco."),
+    (1, 0.97, 2, "no", "No: Costa Verde marcó un gol y sus ocasiones daban para 0,97. Tuvo 2 tiros al arco."),
+    (1, 0.53, 6, "si", "Sí: Costa Verde marcó un gol y sus ocasiones daban para 0,53. Tuvo 6 tiros al arco."),
     (1, None, 2, "si", "Sí: Costa Verde marcó un gol con 2 tiros al arco."),
     (3, None, 7, "no", "No fueron pocas: Costa Verde tuvo 7 tiros al arco y marcó 3 goles."),
-    (0, 0.14, 0, "no", "Costa Verde no marcó. Sus ocasiones daban para 0,1. No tuvo tiros al arco."),
+    (0, 0.14, 0, "no", "Costa Verde no marcó. Sus ocasiones daban para 0,14. No tuvo tiros al arco."),
     (0, None, 3, "no", "Costa Verde no marcó. Tuvo 3 tiros al arco.")])
 def test_a_rival_makes_the_most_of_few_chances_when_it_scores_more_than_they_were_worth(goals: int, xg: float | None, on_target: int, answer: str, es: str) -> None:
     """IA-676, read in the accounts of 29 to 31 December 2026: «Sí: Tottenham marcó un gol con 3 tiros al arco. Sus ocasiones daban para 2,3.»"""
@@ -289,7 +289,7 @@ def test_an_own_goal_is_nobody_s_chance() -> None:
                   stats={"home": {**STATS["home"], "shots_on_target": 1, "expected_goals": 0.2}, "away": STATS["away"]})["pocas_ocasiones"]
     assert own[0] == "no" and (own[1]["goals"], own[1]["own"]) == (0, 1)
     assert say.answered({"key": "pocas_ocasiones", "answer": "no", "facts": own[1]}, TEAMS)[0] == (
-        "Costa Verde no marcó. Sus ocasiones daban para 0,2. Tuvo un tiro al arco. Un autogol de Puerto Azul.")
+        "Costa Verde no marcó. Sus ocasiones daban para 0,20. Tuvo un tiro al arco. Un autogol de Puerto Azul.")
 
 
 def test_where_nobody_lists_who_is_out_nobody_knows() -> None:
@@ -398,39 +398,79 @@ def test_a_sentence_that_would_say_why_is_found(sentence: str) -> None:
 
 def test_the_words_of_the_eight_answers() -> None:
     told = {q["key"]: say.answered(q, TEAMS) for q in the_account()["surprise"]["questions"]}
-    assert told["expulsiones"][0] == "Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0."
-    assert told["bajas"][0] == "Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado."
+    assert told["expulsiones"][0] == "Sí: Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0."
+    assert told["bajas"][0] == "Sí: Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado."
     assert told["gol_temprano"][0] == "Sí: Costa Verde marcó en el minuto 9. Al descanso iban 1-0."
-    assert told["domino"][0] == ("Tiró 18 veces contra 7, y 5 al arco contra 3. Sus ocasiones daban para 2,1 goles y las del rival para 0,9. Tuvo la pelota el 62 % del tiempo y sacó 9 córners "
+    assert told["domino"][0] == ("Sí. Tiró 18 veces contra 7, y 5 al arco contra 3. Sus ocasiones daban para 2,10 goles y las del rival, para 0,90. Tuvo la pelota el 62 % del tiempo y sacó 9 córners "
                                  "contra 2. Nunca estuvo por delante.")
-    assert told["pocas_ocasiones"][0] == "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,9. Tuvo 3 tiros al arco."
-    assert told["senales"][0].startswith("Decían otra cosa: ") and told["senales"][0].endswith("A lo que pasó, las casas le daban un 18 %.")
-    assert told["cifra_inflada"][0].startswith("Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas un 55 %.")
+    assert told["pocas_ocasiones"][0] == "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,90. Tuvo 3 tiros al arco."
+    assert told["senales"][0].startswith("No: ") and told["senales"][0].endswith("Las casas le daban un 18 % a que ganara Costa Verde.")
+    assert told["cifra_inflada"][0].startswith("Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas, un 55 %.")
     assert told["variable"][0] == ("No se sabe. Queda anotado, de lo que pasó, lo que nadie mira antes de un partido: Beto Lira (Puerto Azul), titular, salió en el minuto 20; Iván Ferro (Puerto Azul) "
-                                   "falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90.")
+                                   "falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90+3."), (
+        "the added time as in the list of goals (IA-702)")
     assert "Costa Verde marcó al menos un gol más de los que daban sus ocasiones. Se ve en" in say.supposed(the_account()["surprise"]["hypotheses"][2], TEAMS, "away")[0]
 
 
-def signs(answer: str, **facts: Any) -> str:
-    told = {"what": None, "houses": None, "told": 8, "there": 0, "elsewhere": 0, "sides": None, "main": [], **facts}
+DRAW: dict[str, Any] = {"market": "1X2", "selection": "Draw", "p": 0.2}
+
+
+def signs(answer: str, what: dict[str, Any] = DRAW, **facts: Any) -> str:
+    told = {"what": what, "houses": None, "told": 8, "there": 0, "elsewhere": 0, "sides": None, "main": [], **facts}
     return say.answered({"key": "senales", "answer": answer, "facts": told}, TEAMS)[0]
 
 
 def test_the_signs_are_counted_and_weighed() -> None:
     """The weight decides, and what is counted says so when it does not go with it (IA-676: «Apuntaban a Treasure Beach: 4 datos a su favor y 4 a favor de Humble Lion»)."""
     assert signs("no", sides={"home": 4, "away": 4}, to="away") == (
-        "Apuntaban a Puerto Azul: 4 datos de antes del partido a su favor y 4 a favor de Costa Verde, de menos peso.")
-    assert signs("no", sides={"home": 1, "away": 4}, to="away") == "Apuntaban a Puerto Azul: 4 datos de antes del partido a su favor y uno a favor de Costa Verde."
+        "No: apuntaban a Puerto Azul, con cuatro datos de antes del partido a su favor y cuatro a favor de Costa Verde, de menos peso.")
+    assert signs("no", sides={"home": 1, "away": 4}, to="away") == "No: apuntaban a Puerto Azul, con cuatro datos de antes del partido a su favor y uno a favor de Costa Verde."
     assert signs("a_medias", sides={"home": 1, "away": 0}, to=None) == "Casi no había: un dato de antes del partido a favor de Costa Verde y ninguno a favor de Puerto Azul."
-    assert signs("a_medias", sides={"home": 3, "away": 4}, to=None) == "Iban repartidas: 3 datos de antes del partido a favor de Costa Verde y 4 a favor de Puerto Azul."
-    assert signs("si", there=1, elsewhere=2) == "Sí: un dato de antes del partido apuntaba a lo que pasó y 2 a otra cosa, de menos peso."
-    assert signs("si", there=4, elsewhere=0) == "Sí: 4 datos de antes del partido apuntaban a lo que pasó y ninguno a otra cosa."
-    assert signs("no", there=2, elsewhere=2) == "Decían otra cosa: 2 datos de antes del partido apuntaban a otra cosa y 2 a lo que pasó, de menos peso."
+    assert signs("a_medias", sides={"home": 3, "away": 4}, to=None) == "Iban repartidas: tres datos de antes del partido a favor de Costa Verde y cuatro a favor de Puerto Azul."
+    assert signs("si", there=1, elsewhere=2) == "Sí: un dato de antes del partido apuntaba al empate y dos a otra cosa, de menos peso."
+
+
+@pytest.mark.parametrize(("market", "selection", "es", "en"), [
+    ("1X2", "Draw", "al empate", "the draw"), ("1X2", "Home", "a que ganara Costa Verde", "Costa Verde winning"), ("BTTS", "Yes", "a que marcaran los dos", "both scoring"),
+    ("BTTS", "No", "a que no marcaran los dos", "not both scoring"), ("OU", "Under", "a menos de 2,5 goles", "under 2.5 goals")])
+def test_what_happened_is_named_and_never_what_happened(market: str, selection: str, es: str, en: str) -> None:
+    """IA-702, read in the first accounts: «un dato apuntaba a lo que pasó… A lo que pasó, las casas le daban un 43 %», of a 1-0, and nobody could tell of what."""
+    what = {"market": market, "selection": selection, "p": 0.3}
+    assert signs("si", what, there=4, elsewhere=0, houses=0.43) == f"Sí: cuatro datos de antes del partido apuntaban {es} y ninguno a otra cosa. Las casas le daban un 43 % {es}."
+    assert signs("no", what, there=2, elsewhere=12) == f"No: 12 datos de antes del partido apuntaban a otra cosa y dos {es}."
+    told = say.answered({"key": "senales", "answer": "si", "facts": {"what": what, "houses": 0.43, "told": 1, "there": 1, "elsewhere": 0, "sides": None, "main": []}}, TEAMS)[1]
+    assert told == f"Yes: one fact from before the match pointed to {en} and none elsewhere. The houses gave {en} 43%."
+
+
+def test_who_was_missing_is_told_as_it_is_said() -> None:
+    def missing(**facts: Any) -> tuple[str, str]:
+        return say.answered({"key": "bajas", "answer": "si", "facts": {"side": "home", "out": 0, "key": [], "unannounced": [], "line_up_known": True, "rival_out": 0, **facts}}, TEAMS)
+
+    men = [{"id": i, "name": n} for i, n in enumerate(("N. Pijnaker", "R. Wynne", None, None), 1)]
+    assert missing(key=men[:2], out=2)[0] == "Sí: Costa Verde no tuvo a N. Pijnaker ni a R. Wynne, de los que más pesan en el equipo."
+    assert missing(key=men, out=4)[0] == "Sí: Costa Verde no tuvo a N. Pijnaker, a R. Wynne ni a dos titulares habituales, de los que más pesan en el equipo."
+    assert missing(key=men[:1], out=1, unannounced=men[1:2]) == (
+        "Sí: Costa Verde no tuvo a N. Pijnaker, de los que más pesan en el equipo. R. Wynne no estuvo en la lista de Costa Verde, y nadie lo había anunciado.",
+        "Yes: Costa Verde were without N. Pijnaker, among those who weigh most in the side. R. Wynne was not in the squad of Costa Verde, and nobody had said so.")
+    assert missing(out=2) == ("Ninguna de peso. Dos bajas conocidas en Costa Verde y ninguna en Puerto Azul.", "Nobody who weighs much. Two known absences at Costa Verde and none at Puerto Azul.")
+    assert missing(rival_out=3)[0] == "Ninguna de peso. Ninguna baja conocida en Costa Verde y tres en Puerto Azul."
+
+
+@pytest.mark.parametrize(("answer", "es"), [("si", "Sí. "), ("no", "No. "), ("a_medias", "A medias. "), ("no_se_sabe", "No se sabe. ")])
+def test_whether_it_dominated_is_answered_before_the_figures(answer: str, es: str) -> None:
+    facts = {"side": "home", "shots": [14, 12], "on_target": [4, 4], "xg": [1.47, 0.66], "minutes_ahead": 30}
+    assert say.answered({"key": "domino", "answer": answer, "facts": facts}, TEAMS)[0] == (
+        f"{es}Tiró 14 veces contra 12, y 4 al arco contra 4. Sus ocasiones daban para 1,47 goles y las del rival, para 0,66. Estuvo por delante 30 minutos.")
 
 
 def test_a_man_nobody_names_is_a_man_of_his_side() -> None:
     red = {"side": "away", "minute": 59, "player": {"id": 1, "name": None}, "score": [1, 0]}
-    assert say.answered({"key": "expulsiones", "answer": "si", "facts": {"red": [red]}}, TEAMS)[0] == "Un jugador de Puerto Azul, en el minuto 59, con 1-0."
+    late = {**red, "minute": 45, "extra": 3}
+    assert say.answered({"key": "expulsiones", "answer": "si", "facts": {"red": [late]}}, TEAMS) == (
+        "Sí: un jugador de Puerto Azul, en el minuto 45+3, con 1-0.", "Yes: a player of Puerto Azul, in minute 45+3, at 1-0.")
+    first = {"first_goal": {"side": "away", "minute": 45, "extra": 2}, "half_time": {"home": 0, "away": 1}}
+    assert say.answered({"key": "gol_temprano", "answer": "no", "facts": first}, TEAMS)[0] == "No. El primero fue de Puerto Azul, en el minuto 45+2. Al descanso iban 0-1."
+    assert say.answered({"key": "expulsiones", "answer": "si", "facts": {"red": [red]}}, TEAMS)[0] == "Sí: un jugador de Puerto Azul, en el minuto 59, con 1-0."
 
 
 @pytest.mark.parametrize(("market", "outcome", "line", "es"), [

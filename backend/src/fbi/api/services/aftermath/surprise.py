@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import lines, seal
-from fbi.api.services.aftermath.happened import DISMISSALS, value
+from fbi.api.services.aftermath.happened import DISMISSALS, SCORES, value
 from fbi.knowledge import events as ev
 from fbi.statmath import formulas as fx
 
@@ -129,7 +129,7 @@ def measured(market: str) -> list[dict[str, float]]:
 def _sent_off(m: Match, _side: str) -> dict[str, Any]:
     if m.happened["events"] is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    reds = [{"side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
+    reds = [{"side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
     return {"answer": _yes(bool(reds)), "facts": {"red": reds}}
 
 
@@ -153,6 +153,8 @@ def _early_goal(m: Match, side: str) -> dict[str, Any]:
     if first is None and (result is None or result["home"] + result["away"] > 0):
         return {"answer": NOBODY_KNOWS, "facts": {}}
     half = result["half_time"] if result else None
+    if first is not None:  # 45 and 2: the story of the scoreboard counts minutes of the match and not of its added time
+        first = {**first, "extra": next((e["extra"] for e in m.happened["events"] or () if e["kind"] in SCORES and e["minute"] == first["minute"]), None)}
     return {"answer": _yes(first is not None and first["side"] != side and int(first["minute"]) <= EARLY), "facts": {"side": side, "first_goal": first, "half_time": half}}
 
 
@@ -229,10 +231,11 @@ def _inflated(m: Match, _side: str) -> dict[str, Any]:
 
 def _variable(m: Match, _side: str) -> dict[str, Any]:
     """Whether something was missing from the reading nobody knows, and it is always answered so. What happened that no reading looks at beforehand is noted beside it."""
-    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or () if e["kind"] in UNSEEN]
-    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
+    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or ()
+             if e["kind"] in UNSEEN]
+    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
               if e["kind"] == ev.SUBSTITUTION and int(e["minute"]) < SOON and e["other"]]
-    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: int(n["minute"]))} if noted else {}}
+    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: (int(n["minute"]), int(n["extra"] or 0)))} if noted else {}}
 
 
 ASKED: Final[Mapping[str, Callable[[Match, str], dict[str, Any]]]] = {
