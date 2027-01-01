@@ -1,0 +1,55 @@
+# Premier League (provider league 39). Parameters read from the official Handbook, Section C; the text is not reproduced.
+# IA-697 (31-dec-2026): the places abroad, from the list and the page named in `sources`; conditional, never certified from the table. Version 1 is of 2025/26.
+schema: competition-rules/1
+league_id: 39
+competition: Premier League
+country: England
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Football Association Premier League Limited
+    title: Premier League Handbook 2026/27, Section C (The League Competition)
+    url: https://resources.premierleague.pulselive.com/premierleague/document/2026/10/22/24902579-d9e8-44b3-a9e4-777c7b3d7134/TM2040_PL-Handbook-and-Collateral-2026-27_Digital_21.10.pdf
+    checked_at: 2026-11-16
+    applies_to: season 2026/27
+    articles: C.1, C.2, C.5, C.6, C.7, C.11, C.14, C.17
+  - publisher: The Football Association Premier League Limited
+    title: European qualification explained
+    url: https://www.premierleague.com/en/european-qualification-explained
+    checked_at: 2026-12-31
+    applies_to: "which place of the league gives which competition; the page names no season"
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-31
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 1 England: CH N2 N3 N4; CW N5; N6"
+tournaments:
+  - key: season
+    name: Premier League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, when: decisive, note: "C.17.1, only when the title, relegation or qualification for other competitions depends on it"}
+            - {criterion: h2h_away_goals_for, when: decisive, note: "C.17.2"}
+            - {criterion: playoff, when: decisive, note: "C.17.3, two clubs still level: play-off on neutral ground"}
+          note: "C.7: clubs level on points, goal difference and goals scored otherwise share the position."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 4, conditional: true, target: UEFA Champions League, note: "UEFA list, 1 England: CH N2 N3 N4; the 5th too when England is one of the two associations with the best season in Europe"}
+          - {kind: continental, from: 5, to: 5, conditional: true, target: UEFA Europa League, note: "UEFA list, 1 England: N5; the FA Cup winner has the other Europa League place, and when it is among the first five the next club takes it"}
+          - {kind: relegation, from: 18, to: 20, target: EFL Championship, note: "C.14 (the bottom three)"}
+gaps:
+  - topic: continental
+    reason: "The Conference League place is the EFL Cup winner's: it goes to the best placed club without a place only when the winner has one already, so no place of the table is written for it."

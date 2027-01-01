@@ -66,7 +66,7 @@ Entre octubre y noviembre usted aceptó, o dejó en estudio, doce hipótesis cua
 | 2 | Si ayuda saber que falta un titular que nadie había anunciado | Es la misma pregunta que otra que sí tiene su prueba, y contesta en enero |
 | 1 | Si los tiros y los goles esperados mejoran el modelo | Se probó una vez, el 11 de noviembre, en 2.738 partidos: no añadieron nada a lo que dicen las casas |
 
-Con su sí se archivan, cada una con su razón. No se borra nada, y usted puede sacar cualquiera del archivo. **Lo que queda vivo son nueve hipótesis, todas con su prueba escrita.**
+Con su sí del 1 de enero de 2027 se archivan, cada una con su razón. No se borra nada, y usted puede sacar cualquiera del archivo. **Lo que queda vivo son nueve hipótesis, todas con su prueba escrita.**
 
 ### Cuando una prueba contesta
 

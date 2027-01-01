@@ -85,7 +85,7 @@ UNREPORTED: Final = "ai:485bcb5f89c0c1013829f3b2"
 _CORRECTED: Final = "la corrección de cada noche ya le quita esa exageración a la cifra del modelo, que queda casi igual a la de las casas y no les gana"
 """Walk-forward of 25 to 30-dec-2026 (log loss, raw -> corrected, the houses): 1X2 0,614 -> 0,595, 0,595 (5.925); more or less goals 0,668 -> 0,627, 0,626 (28.370)."""
 _WHO_PLAYS: Final = "pregunta lo mismo que la número {id}, que tiene su prueba escrita: qué cambia cuando falta un titular y nadie lo había dicho"
-SETTLED_ON: Final = date(2026, 12, 31)
+SETTLED_ON: Final = date(2027, 1, 1)
 """The day the owner said yes to the list."""
 SETTLED: Final[Mapping[str, Settled]] = {
     "audit:price_only:v1": Settled("metodo_de_antes", "medía los picks del método de antes; hoy un pick sale de la lectura del partido y tiene su cuota mínima"),

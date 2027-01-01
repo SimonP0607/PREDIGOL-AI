@@ -41,6 +41,7 @@ import { GuideButton } from "@/product/guides/GuideButton";
 import { useGuideScreen } from "@/product/guides/context";
 import { BACK_LINK } from "@/components/layout/nav";
 import { OfSide } from "@/product/shared/Women";
+import { withoutUntouched } from "@/product/shared/leagueTable";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazily(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
@@ -392,7 +393,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
 
   const { match, venue, markets, price_status: priceStatus = [] } = view.data.data;
   const phase = phaseSeen(match, snapshot);
-  const detail = center.data?.data ?? null;
+  const detail = center.data?.data ? withoutUntouched(center.data.data) : null;
   const ctx: MatchCtx = {
     fixtureId,
     match,
