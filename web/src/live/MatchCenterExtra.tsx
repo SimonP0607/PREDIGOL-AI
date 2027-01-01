@@ -567,7 +567,7 @@ export function ContextTab({ c, sides }: { c: MatchCenter; sides: Sides }) {
                       data-testid="admin-h2h-weight"
                     >
                       {t("center.context.h2h.weight", {
-                        weight: m.weight.toFixed(2),
+                        weight: localFixed(m.weight, 2),
                         scope: t(`center.context.h2h.scope.${m.scope}`),
                         ground: t(`center.context.h2h.ground.${m.home_side_was}`),
                       })}
