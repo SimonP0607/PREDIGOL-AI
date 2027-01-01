@@ -11,10 +11,20 @@ import pytest
 
 from fbi.api.contracts.intelligence import match_account as c20
 from fbi.api.services import match_account as service
-from fbi.api.services.aftermath import account, learning, say, surprise
+from fbi.api.services.aftermath import account, ideas, learning, say, surprise
 from fbi.knowledge import events as ev
 
-from .account_matches import KICKOFF, NAMES, OUTCOME, TEAMS, content, event, the_account, what
+from .account_matches import (
+    KICKOFF,
+    NAMES,
+    OUTCOME,
+    TEAMS,
+    content,
+    event,
+    reading,
+    the_account,
+    what,
+)
 from .test_match_account_contract_ia672 import served
 
 
@@ -151,6 +161,23 @@ def test_an_idea_looked_into_for_its_price_was_never_a_pick() -> None:
     told = served(kept, "firme", sealed=sealed)
     assert [p.id for p in told.picks.items] == [901] and not any(i.gave_a_pick for i in told.reading.items if i.side == "home")
     assert service._given(kept, None) == kept["picks"] and service._given(kept, {"picks": {"missing_reason": "no_se_pudo_leer"}}) == kept["picks"]
+
+
+@pytest.mark.parametrize(("lines", "shots", "cards"), [
+    (None, None, None), ({"corners": 9.5, "cards": 4.5, "shots": 24.5}, True, True), ({"cards": 5.5, "shots": 25.5}, False, False), ({"shots": None}, None, None)])
+def test_an_idea_no_fact_of_which_names_a_line_is_asked_with_the_one_of_its_competition(lines: dict[str, Any] | None, shots: bool | None, cards: bool | None) -> None:
+    """«Que haya muchas tarjetas · no se sabe», of Millwall 2-0 Wolves, over «6 tarjetas»: what spoke for it was that both fight for promotion, which says many and no number."""
+    m = ideas.match_of(what(), on_the_pitch=(), started=())
+    assert m is not None
+    held = {i["idea"]: i["held"] for i in ideas.ideas([{**reading(), **({} if lines is None else {"lines": lines})}], m)}
+    assert (held["muchos_tiros"], held["muchas_tarjetas"]) == (shots, cards), "25 shots and five cards"
+    assert held["pocos_tiros"] is (None if shots is None else not shots)
+
+
+def test_the_line_a_fact_names_is_the_one_it_is_asked_with() -> None:
+    idea = {"idea": "muchos_corners", "for": [{"params": {"line": 10.5}}], "against": []}
+    assert ideas._central(idea, {"corners": 9.5}) == 10.5 and ideas._central({**idea, "for": []}, {"corners": 9.5}) == 9.5
+    assert ideas._central({"idea": "superior:home", "for": [], "against": []}, {"corners": 9.5}) is None
 
 
 # ── who was in doubt, and the goal at 90+6 ─────────────────────────────────────

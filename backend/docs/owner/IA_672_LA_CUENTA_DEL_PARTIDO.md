@@ -66,6 +66,8 @@ Leí enteras las 45 cuentas de la tarde del 1 de enero antes de preparar su mues
 
 Las cuentas ya hechas se leen así también: lo guardado no se toca, y las frases se escriben al leerlo. El informe de los lunes cuenta las señales de la misma manera.
 
+Y una respuesta que faltaba. En 25 de 55 partidos la cuenta decía de una idea sobre tarjetas o tiros que «no se sabe» si se cumplió, con las tarjetas contadas más arriba: lo que hablaba a su favor («los dos pelean por ascender») no dice desde cuántas son muchas. Ahora se pregunta con lo habitual en su liga, lo que la página ya sabía antes del partido. Vale para las cuentas que se hagan desde que esto entra.
+
 ## El mismo número en los dos sitios
 
 Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.
