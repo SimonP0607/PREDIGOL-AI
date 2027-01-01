@@ -107,7 +107,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 | `FBI_MEMBERSHIP_CURRENCY` | COP | Moneda que propone la consola al registrar un pago |
 | `FBI_USER_NARRATIVE_MINUTES` | 10 | Cada cuánto el worker busca narrativas por escribir |
 | `FBI_PRODUCT_MIN_SUBJECTS` | 20 | Lectores activos mínimos para mostrar cifras globales |
-| `FBI_API_RATE_LIMIT` | 240 | Peticiones por minuto de un lector (su sesión) o, sin ella, de una conexión. Todas las de una misma red, cinco veces eso (SEG-050) |
+| `FBI_API_RATE_LIMIT` | 240 (600 en el servidor) | Peticiones por minuto de un lector (su sesión) o, sin ella, de una conexión. Todas las de una misma red, cinco veces eso (SEG-050) |
 | `FBI_EVENTS_RATE_LIMIT` | 120 | Eventos por minuto y cliente |
 | `FBI_MONITORING_RATE_LIMIT`, `FBI_MONITORING_HOURLY_CAP`, `FBI_MONITORING_DAILY_CAP` | 20 · 10 · 20 | Lo que deja pasar el túnel de Sentry de la web |
 | `FBI_SENTRY_ENVIRONMENT` | `FBI_ENV` (production en el servidor) | La etiqueta de entorno de los dos proyectos de Sentry |

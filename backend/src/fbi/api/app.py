@@ -121,8 +121,8 @@ AUTH_STEP_PATHS = frozenset({"/api/v1/auth/login", "/api/v1/auth/mfa/verify",
                              # and those of a change of address (UX-544)
                              "/api/v1/auth/email-change", "/api/v1/auth/email-change/check", "/api/v1/auth/email-change/keep"})
 PEOPLE_BEHIND_ONE_ADDRESS = 5
-"""How many readers may be reading at once from one address - a house, an office, a mobile network - before it is asked to wait. Until SEG-050 they
-shared what one may ask: two of them in a hurry got an error."""
+"""How many readers may each be asking for all that one may, at the same moment and from one address - a house, an office, a mobile network - before it
+is asked to wait. Until SEG-050 they all shared what one may ask."""
 SELF_AUDITED = ("/api/v1/admin/users",)
 """Account management records its own, more precise events (user.created, password.reset, ...)."""
 
