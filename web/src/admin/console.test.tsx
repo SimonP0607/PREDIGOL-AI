@@ -146,11 +146,11 @@ describe("«Resumen»", () => {
     const closed = (missing: string[]) =>
       words(<OpeningView arrivals={arriving({ open: false, missing })} />);
     expect(closed(["payment_not_configured", "price_not_set", "switch_off"])).toBe(
-      "Para abrir el registro faltan 2 cosas Tus datos de cobro La llave Bre-B o el QR, a nombre de quién están y el precio. " +
-        "Encenderlo Es lo último. Desde ahí caben 36 cuentas nuevas en 24 horas. " +
+      "Para abrir el registro faltan 2 cosas Tus datos de cobro La llave Bre-B o el QR, el titular y el precio. " +
+        "Encender el registro Es lo último. Desde ahí caben 36 cuentas nuevas en 24 horas. " +
         "Listo: los correos, los textos legales y la membresía.",
     );
-    expect(closed(["switch_off"])).toContain("falta 1 cosa Encenderlo");
+    expect(closed(["switch_off"])).toContain("falta 1 cosa Encender el registro");
     expect(closed(["switch_off"])).toContain(
       "Listo: los correos, los textos legales, la membresía y los datos de cobro.",
     );

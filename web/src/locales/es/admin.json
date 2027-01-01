@@ -1465,13 +1465,13 @@
         "legal": "Los textos legales definitivos",
         "membership": "Que haga falta la membresía para entrar",
         "payment": "Tus datos de cobro",
-        "switch": "Encenderlo"
+        "switch": "Encender el registro"
       },
       "note": {
         "mail": "Sin el enlace del correo nadie confirma su cuenta.",
         "legal": "Quien se registra los acepta con su versión.",
         "membership": "Sin ella, quien se registra entraría gratis para siempre.",
-        "payment": "La llave Bre-B o el QR, a nombre de quién están y el precio.",
+        "payment": "La llave Bre-B o el QR, el titular y el precio.",
         "switch": "Es lo último. Desde ahí caben {n} cuentas nuevas en 24 horas."
       },
       "name": {

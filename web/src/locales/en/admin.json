@@ -1471,7 +1471,7 @@
         "mail": "Without the link in the e-mail nobody confirms their account.",
         "legal": "Whoever signs up accepts them with their version.",
         "membership": "Without it, whoever signs up would come in free for ever.",
-        "payment": "The Bre-B key or the QR, whose name they are in and the price.",
+        "payment": "The Bre-B key or the QR, the holder and the price.",
         "switch": "The last step. From then on {n} new accounts fit in 24 hours."
       },
       "name": {
