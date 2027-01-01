@@ -164,7 +164,7 @@ def test_the_owner_reads_any_of_them_and_nobody_else_does(db: psycopg.Connection
     newest = LearningReport.model_validate(ask(db).json()["data"])
     assert newest.week == MONDAY + timedelta(days=7) and newest.weeks == [MONDAY + timedelta(days=7), MONDAY]
     first = LearningReport.model_validate(ask(db, f"?week={MONDAY}").json()["data"])
-    assert first.week == MONDAY and first.conclusions.items[0].rung == "adelante" and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
+    assert first.week == MONDAY and [c.rung for c in first.conclusions.items][:2] == ["prueba", "adelante"] and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
     listed, = first.unexpected.items
     assert (listed.match.fixture_id, listed.pct, listed.match.kickoff_at) == (fid, round(100 * ACCOUNT["surprise"]["least"]["p"]), END - timedelta(days=1)) and listed.what.es and listed.match.home.name
     assert newest.unexpected.items == [], "that match is not of the week after"

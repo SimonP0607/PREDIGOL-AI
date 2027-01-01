@@ -1,6 +1,6 @@
 {
   "contract": "C-20",
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-30T00:27:00Z",
@@ -363,6 +363,14 @@
         "like_it": {
           "matches": 892,
           "pct": 60
+        },
+        "seen": {
+          "es": "Las ocasiones de Puerto Azul daban para 2,10 goles y las de Costa Verde, para 0,90.",
+          "en": "The chances of Puerto Azul were worth 2.10 goals and those of Costa Verde, 0.90."
+        },
+        "usual": {
+          "es": "Cuando gana el que la página ve más probable, sus ocasiones dan para 2,07 goles de promedio y las del rival, para 1,00; cuando no, para 1,49 y 1,38 (3.638 partidos).",
+          "en": "When the side the page sees as likelier wins, their chances are worth 2.07 goals on average and their rivals' 1.00; when not, 1.49 and 1.38 (3,638 matches)."
         }
       },
       {
@@ -385,6 +393,14 @@
         "like_it": {
           "matches": 3485,
           "pct": 58
+        },
+        "seen": {
+          "es": "Las ocasiones daban para 3,00 goles entre los dos, con 8 tiros al arco: entró uno menos de los que daban. Además hubo un autogol.",
+          "en": "The chances were worth 3.00 goals between the two, with 8 shots on target: one fewer went in than they were worth. And there was an own goal."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que haya más de 2,5 goles y los hay, las ocasiones dan para 3,44 de promedio y hay 10,9 tiros al arco; cuando no, para 2,60 y 8,0 (3.033 partidos).",
+          "en": "When the page sees over 2.5 goals as likelier and there are, the chances are worth 3.44 on average and there are 10.9 shots on target; when not, 2.60 and 8.0 (3,033 matches)."
         }
       },
       {
@@ -407,6 +423,14 @@
         "like_it": {
           "matches": 3691,
           "pct": 53
+        },
+        "seen": {
+          "es": "Costa Verde, el que tuvo menos ocasiones, marcó dos goles, con 3 tiros al arco y ocasiones para 0,90.",
+          "en": "Costa Verde, the side with fewer chances, scored two goals, with 3 shots on target and chances worth 0.90."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que marquen los dos y marcan, las ocasiones del que menos tiene dan para 1,16 goles de promedio; cuando no, para 0,82 (2.302 partidos).",
+          "en": "When the page sees both scoring as likelier and both do, the chances of the side with fewer are worth 1.16 goals on average; when not, 0.82 (2,302 matches)."
         }
       },
       {
@@ -429,6 +453,14 @@
         "like_it": {
           "matches": 18774,
           "pct": 65
+        },
+        "seen": {
+          "es": "Hubo 25 tiros entre los dos.",
+          "en": "There were 25 shots between the two."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que los córners pasen de la línea y pasan, hay 27,1 tiros entre los dos de promedio; cuando no, 24,2 (9.246 partidos).",
+          "en": "When the page sees the corners over the line as likelier and they are, there are 27.1 shots between the two on average; when not, 24.2 (9,246 matches)."
         }
       },
       {
@@ -450,6 +482,14 @@
         "like_it": {
           "matches": 4153,
           "pct": 68
+        },
+        "seen": {
+          "es": "Hubo 24 faltas entre los dos y una expulsión.",
+          "en": "There were 24 fouls between the two and one man sent off."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que las tarjetas no lleguen a la línea y se cumple, hay 23,5 faltas entre los dos de promedio y una expulsión en 13 de cada 100 partidos; cuando no, 26,5 y en 35 (9.117 partidos).",
+          "en": "When the page sees the cards under the line as likelier and they are, there are 23.5 fouls between the two on average and a sending-off in 13 of every 100 matches; when not, 26.5 and in 35 (9,117 matches)."
         }
       },
       {

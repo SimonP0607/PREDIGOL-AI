@@ -32,6 +32,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from fbi.api.services.aftermath import both, facts, learning_say, lines, seal, surprise
+from fbi.api.services.aftermath.say import Pair
 from fbi.intel import calibration_watch as cw
 from fbi.research.learned import Study
 
@@ -146,7 +147,7 @@ def _figures(g: cw.Group, until: datetime) -> dict[str, Any]:
     return {"n": g.n, "matches": g.matches, "said": round(g.said, 4), "happened": round(g.happened, 4), "error": round(g.error, 4), "z": round(g.z, 2), "until": until.isoformat()}
 
 
-def _conclusion(key: str, rung: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> dict[str, Any]:
+def _conclusion(key: str, rung: str, figures: Mapping[str, Any], names: Mapping[int, Pair]) -> dict[str, Any]:
     (es, en), (sample_es, sample_en), (next_es, next_en) = learning_say.group(key, figures, names), learning_say.sample(figures["matches"]), learning_say.follows(rung)
     return {"key": key, "rung": rung, "es": es, "en": en, "sample_es": sample_es, "sample_en": sample_en, "next_es": next_es, "next_en": next_en, "figures": dict(figures)}
 
@@ -156,7 +157,7 @@ def looked(accounts: Iterable[Account], *, until: datetime) -> list[cw.Group]:
     return cw.by_group([t for a in accounts if until - WINDOW <= a.kickoff < until for t in told(a)], least=LEAST)
 
 
-def figures(groups: Iterable[cw.Group], names: Mapping[int, str]) -> list[dict[str, Any]]:
+def figures(groups: Iterable[cw.Group], names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """What was said and what happened of every group looked at, question by question: the ones that keep their word too."""
     rows = []
     for g in groups:
@@ -165,12 +166,12 @@ def figures(groups: Iterable[cw.Group], names: Mapping[int, str]) -> list[dict[s
     return sorted(rows, key=lambda r: (learning_say.KINDS.index(r["key"].partition(":")[0]), learning_say.place(r["key"]), r["name_es"]))
 
 
-def observations(groups: Iterable[cw.Group], *, until: datetime, closed: frozenset[str], names: Mapping[int, str]) -> list[dict[str, Any]]:
+def observations(groups: Iterable[cw.Group], *, until: datetime, closed: frozenset[str], names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """The groups that are away. ``closed``: the ones that are waiting to be looked at again, or were not long ago."""
     return [_conclusion(str(g.group), "observacion", _figures(g, until), names) for g in groups if g.away and abs(g.happened - g.said) >= GAP and str(g.group) not in closed]
 
 
-def again(accounts: Iterable[Account], waiting: Iterable[Open], *, until: datetime, names: Mapping[int, str]) -> list[dict[str, Any]]:
+def again(accounts: Iterable[Account], waiting: Iterable[Open], *, until: datetime, names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """Each observation of before, looked at once more in the matches after the ones that showed it, when there are as many."""
     held, out = list(accounts), []
     for o in waiting:
@@ -233,8 +234,8 @@ class Given:
     """The Monday."""
     until: datetime
     accounts: Sequence[Account]
-    names: Mapping[int, str]
-    """How each competition is called."""
+    names: Mapping[int, Pair]
+    """How each competition is called, in Spanish and in English."""
     studies: Sequence[Study] = ()
     verdicts: Sequence[Mapping[str, Any]] = ()
     withdrawals: Sequence[Mapping[str, Any]] = ()
@@ -248,16 +249,26 @@ class Given:
         return self.until - timedelta(days=7)
 
 
+LOOKED_AGAIN: Final = ("se_repite", "no_se_repite")
+"""The rungs an observation of the accounts ends on."""
+
+
+def _of_the_accounts(c: Mapping[str, Any]) -> bool:
+    """Whether a conclusion is an observation of the weekly accounts, that has a day it was looked up to. A study may stand on one of the same rungs, and it is told once like any other
+    (IA-704): the second report of one that «se repite» asked it for that day."""
+    return "until" in c["figures"]
+
+
 def standing(earlier: Iterable[Mapping[str, Any]], until: datetime) -> tuple[list[Open], frozenset[str]]:
     """The observations nobody has looked at again, and every group that cannot be observed anew: those, and the ones closed in the last four weeks."""
     waiting: dict[str, Open] = {}
     closed: dict[str, datetime] = {}
     for report in earlier:
-        for c in (*report["conclusions"], *report["held_back"]):
+        for c in filter(_of_the_accounts, (*report["conclusions"], *report["held_back"])):
             f = c["figures"]
             if c["rung"] == "observacion":
                 waiting[c["key"]] = Open(c["key"], datetime.fromisoformat(f["until"]), int(f["matches"]), f["happened"] > f["said"])
-            elif c["rung"] in ("se_repite", "no_se_repite"):
+            elif c["rung"] in LOOKED_AGAIN:
                 waiting.pop(c["key"], None)
                 closed[c["key"]] = datetime.fromisoformat(f["until"])
     return list(waiting.values()), frozenset(waiting) | {k for k, at in closed.items() if at > until - WINDOW}
@@ -279,15 +290,15 @@ def report(g: Given) -> dict[str, Any]:
     everything = [*(g.earlier[-1]["held_back"] if g.earlier else ()), *(of_study(s) for s in g.studies), *(c for v in g.verdicts if (c := of_verdict(v)) is not None), *(of_withdrawal(r) for r in g.withdrawals), *of_facts(look), *of_both(scored),
                   *again(g.accounts, waiting, until=g.until, names=g.names), *observations(groups, until=g.until, closed=closed, names=g.names)]
     once = {(c["key"], c["rung"]): c for c in reversed(everything)}
-    new = [c for k, c in once.items() if c["rung"] in ("se_repite", "no_se_repite", "observacion") or k not in told_before]
+    new = [c for k, c in once.items() if (c["rung"] in (*LOOKED_AGAIN, "observacion") and _of_the_accounts(c)) or k not in told_before]
     new.sort(key=lambda c: (ORDER.index(c["rung"]), -abs(float(c["figures"].get("z", 0.0))), c["key"]))
     rest = [c for c in new[MOST:] if c["rung"] != "observacion"]
     week = [a for a in g.accounts if g.since <= a.kickoff < g.until]
     blocks = [a.content["surprise"] for a in week if a.content.get("surprise") is not None and a.content["surprise"]["unexpected"] is not None]
-    seen_again = {c["key"] for c in new if c["rung"] in ("se_repite", "no_se_repite")}
+    seen_again = {c["key"] for c in new if c["rung"] in LOOKED_AGAIN}
     return {"week": g.week.isoformat(), "accounts": {"matches": len(week), "with_figures": len(blocks), "unexpected": sum(1 for b in blocks if b["unexpected"]), "usual": round(USUAL_UNEXPECTED, 4)},
             "conclusions": new[:MOST], "held_back": rest, "waiting": sorted(o.key for o in waiting if o.key not in seen_again), "questions": surprise.count(blocks), "not_expected": not_expected(week), "figures": figures(groups, g.names),
             "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look, "both": scored}
 
 
-__all__ = ["LEAST", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]
+__all__ = ["LEAST", "LOOKED_AGAIN", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]

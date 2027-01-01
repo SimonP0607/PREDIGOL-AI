@@ -28,6 +28,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services import transparency
 from fbi.api.services.aftermath import account, say, seal, surprise
+from fbi.api.services.aftermath.seen import seen
 from fbi.api.services.idea_board import told
 from fbi.core import side_names
 from fbi.core.clock import now
@@ -133,14 +134,15 @@ def _like_it(e: Mapping[str, Any], record: Record) -> c20.LikeIt | Missing:
     return NOTHING if seen is None else c20.LikeIt(matches=seen[1], pct=100 - seen[0] if other else seen[0])
 
 
-def _expected(rows: Sequence[Mapping[str, Any]], t: _Told, record: Record) -> list[c20.Expected]:
+def _expected(rows: Sequence[Mapping[str, Any]], happened: Mapping[str, Any], t: _Told, record: Record) -> list[c20.Expected]:
     out = []
     for e in rows:
+        there, usual = seen(e, happened, t.teams)
         out.append(c20.Expected(
             market=e["market"], label=t.words(say.thing(e["market"], e["outcome"], e["line"], t.teams)), pct=_sure(e["p"] / seal.WHOLE),
             houses=NOTHING if e["houses"] is None else Houses(pct=_sure(e["houses"]["p"] / seal.WHOLE), books=max(1, int(e["houses"]["books"]))),
             happened=_or_nothing(e["happened"]), found=NOTHING if e["found"] is None else t.words(say.was(e["market"], e["found"], t.teams)), in_chronicle=e["in_chronicle"],
-            like_it=_like_it(e, record)))
+            like_it=_like_it(e, record), seen=None if there is None else t.words(there), usual=None if usual is None else t.words(usual)))
     return out
 
 
@@ -255,7 +257,7 @@ def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, M
         stage=r["stage"], version=r["version"], made_at=r["made_at"], data_at=r["data_at"],
         firm_at=r["kickoff_at"] + account.FIRM_BY if r["stage"] == account.PROVISIONAL else None,
         seal=NOTHING if r["sealed_at"] is None else c20.Sealed(at=r["sealed_at"], complete=r["complete"]), happened=_happened(content["happened"], t),
-        expected=_list(c20.Expected, _expected(content["expected"], t, record or {})), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
+        expected=_list(c20.Expected, _expected(content["expected"], content["happened"], t, record or {})), lines=_lines(content["lines"], r["sealed"]), reading=_list(c20.IdeaAccount, _reading(content["reading"], t)),
         picks=_list(c20.PickAccount, _picks(content["picks"], picks, t)), chronicle=_chronicle(content["chronicle"]), played=_played(content["played"], t),
         surprise=_surprise(content["surprise"], t), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
 
