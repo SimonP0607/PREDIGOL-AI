@@ -621,6 +621,31 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     expect(out).not.toContain("No league table");
   });
 
+  test("a season drawn and not begun shows how the last one ended, and says so (UX-628)", async () => {
+    const client = new QueryClient();
+    const drawn = {
+      ...(table as object),
+      season: 2027,
+      seasons: [2027, 2026, 2025],
+      tables: [
+        {
+          ...(table as unknown as { tables: object[] }).tables[0],
+          rows: [1, 2, 3].map((n) => ({ ...row(n, n), team: `Por jugar ${n}`, played: 0 })),
+        },
+      ],
+    };
+    client.setQueryData(live.standings("16").queryKey, { status: "ok", data: drawn } as never);
+    client.setQueryData(live.standings("16", 2026).queryKey, {
+      status: "ok",
+      data: table,
+    } as never);
+    const latest = live.matches({ competition_id: 16, order: "desc", limit: 100 });
+    client.setQueryData(latest.queryKey, { status: "ok", data: both } as never);
+    const out = await html(<TableTab id="16" season={undefined} current={2027} />, client);
+    expect(out).toContain("De la temporada 2026: la 2027 todavía no ha empezado.");
+    expect(out).not.toContain("Por jugar");
+  });
+
   test("IA-508: a table of the last season says so under a header that names the next one", async () => {
     const client = new QueryClient();
     client.setQueryData(live.standings("16").queryKey, { status: "ok", data: table } as never);

@@ -1,5 +1,6 @@
 {
   "groupOf": "{team}'s group",
+  "season": "Season {season}",
   "after_one": "After {count} match",
   "after_other": "After {count} matches",
   "unresolved": "We cannot yet separate {team}'s group from the others of this stage. We would rather not show a table that is not theirs.",

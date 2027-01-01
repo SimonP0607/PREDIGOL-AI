@@ -142,6 +142,21 @@ describe("the pieces", () => {
     expect(renderToStaticMarkup(<PrivateBand />)).toContain("no visible para usuarios");
   });
 
+  test("a competition's emblem stands on a light tile: the Premier League's was dark on black (UX-628)", () => {
+    const html = renderToStaticMarkup(
+      <EntityHeader
+        kind="competition"
+        name="Premier League"
+        logo="/media/football/leagues/39.png"
+      />,
+    );
+    expect(html).toContain("bg-white/90");
+    expect(html).toContain("rounded-2xl");
+    expect(
+      renderToStaticMarkup(<EntityHeader kind="club" name="Leeds" logo="/x.png" />),
+    ).not.toContain("bg-white/90");
+  });
+
   test("a player's head never shows a photo, only his initials", () => {
     const html = renderToStaticMarkup(<EntityHeader kind="player" name="James Rodríguez" />);
     expect(html).not.toContain("<img");

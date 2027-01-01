@@ -30,6 +30,7 @@ import { LeagueStar } from "@/product/favorites/LeagueStar";
 import { countryLabel } from "@/product/matches/country";
 import { Face } from "@/product/players/pieces";
 import { EntityHeader } from "@/product/shared/intelligence/Pieces";
+import { useLeagueTable } from "@/product/shared/leagueTable";
 import { leaderFigure } from "@/product/shared/reference";
 import {
   defaultSection,
@@ -269,7 +270,7 @@ export function TableTab({
   current: number | null;
 }) {
   const { competitionTables, whatIf, expectedTable } = usePmReaderSwitches();
-  const standings = useQuery(live.standings(id));
+  const { table: standings, begun } = useLeagueTable(id, season);
   // PM-09-06 (UX-333): the expected table of the season the provider's table shows, while FBI_EXPECTED_TABLE is on
   const expected = useQuery({
     ...live.competitionExpectedTable(id, standings.data?.data?.season),
@@ -303,7 +304,11 @@ export function TableTab({
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
           <>
-            <LastSeasonNote of={standings.data.data.season} current={current} what="table" />
+            <LastSeasonNote
+              of={standings.data.data.season}
+              current={current}
+              what={begun ? "table" : "tables"}
+            />
             <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
           </>
         ) : standings.isError && !missing(standings.error) ? (
@@ -549,7 +554,8 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<CompetitionTab>
             full={false}
-            className="min-w-max"
+            // five of them fit on a phone of 360 points, the commonest here (UX-628)
+            className="min-w-max max-[379px]:[&>button]:px-2 max-[379px]:[&>button]:tracking-normal"
             value={tab}
             onChange={open}
             label={t("competitions.tabsLabel")}
@@ -561,7 +567,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       {/* there from the start, so what it asks for is asked at once */}
       <div hidden={undecided}>
         {tab === "recap" && recap.data?.data ? (
-          <RecapTab recap={recap.data.data} tabs={tabs} onTab={open} />
+          <RecapTab recap={recap.data.data} current={c.current_season} tabs={tabs} onTab={open} />
         ) : tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
         ) : tab === "leaders" && ref ? (
