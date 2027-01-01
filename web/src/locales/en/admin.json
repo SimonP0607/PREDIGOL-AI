@@ -1451,7 +1451,7 @@
       "confirmed_other": "confirmed their e-mail",
       "paid_one": "paid for the first time",
       "paid_other": "paid for the first time",
-      "day": "{n} in the last 24 hours",
+      "day": "{n} in 24 hours",
       "left_one": "new account still fits today",
       "left_other": "new accounts still fit today",
       "of": "of {n} in 24 hours"

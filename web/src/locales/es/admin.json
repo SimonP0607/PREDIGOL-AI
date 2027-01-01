@@ -1451,7 +1451,7 @@
       "confirmed_other": "confirmaron su correo",
       "paid_one": "pagó por primera vez",
       "paid_other": "pagaron por primera vez",
-      "day": "{n} en las últimas 24 horas",
+      "day": "{n} en 24 horas",
       "left_one": "cuenta nueva cabe todavía hoy",
       "left_other": "cuentas nuevas caben todavía hoy",
       "of": "de {n} en 24 horas"

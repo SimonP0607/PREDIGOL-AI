@@ -128,8 +128,8 @@ describe("«Resumen»", () => {
 
   test("who arrives: the week, the last day under each figure and how many still fit (UX-633)", () => {
     expect(words(<ArrivalsView arrivals={arriving()} />)).toBe(
-      "Los que llegan Últimos 7 días 48 cuentas nuevas 12 en las últimas 24 horas " +
-        "41 confirmaron su correo 9 en las últimas 24 horas 1 pagó por primera vez 0 en las últimas 24 horas " +
+      "Los que llegan Últimos 7 días 48 cuentas nuevas 12 en 24 horas " +
+        "41 confirmaron su correo 9 en 24 horas 1 pagó por primera vez 0 en 24 horas " +
         "24 cuentas nuevas caben todavía hoy de 36 en 24 horas",
     );
     const none = { opened: 0, confirmed: 0, paid: 0 };
