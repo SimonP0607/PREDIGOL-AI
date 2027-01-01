@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 import os
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -84,6 +83,7 @@ from fbi.api.services import (
 )
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
+from fbi.api.services.reading import spelled
 from fbi.api.services.round_names import match_round
 from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
@@ -788,7 +788,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
 def leader_name(ours: str | None, matches: str | None) -> str | None:
     """The name of his page, unless it is stored with its accents broken; then the one the matches write."""
     name = matches if not ours or season_leaders.MISREAD.search(ours) else ours
-    return html.unescape(name) if name else None
+    return spelled(name) if name else None
 
 
 def competition_reference(conn: Conn, competition_id: int, *, season: int | None = None,

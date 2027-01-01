@@ -22,6 +22,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas import words
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Signal
@@ -131,10 +132,15 @@ def as_row(c: Choice) -> dict[str, Any]:
 
 
 def digest_of(choices: Sequence[Choice]) -> str:
-    """What a reading says, without what moves by the minute: a price that comes and goes, or a figure a point up, is the same reading."""
-    body = [[c.idea.name, "precio" if c.outcome == "pick" or c.why_not in OF_THE_PRICE else c.why_not,
-             sorted((s.code, s.side or "", s.weight) for s in c.reading.speaks_for), sorted((s.code, s.side or "", s.weight) for s in c.reading.speaks_against)]
-            for c in choices]
+    """What a reading says, without what moves by the minute: a price that comes and goes, or a figure a point up, is the same reading.
+
+    Each fact counts as it is TOLD, with its numbers (IA-719). By its code alone a reading stayed as it was first kept while the averages behind it moved, and as each catalogue is kept
+    on its own, one page said twice how many goals the chances of two sides were worth and gave two numbers: of the 11 matches of 31 December and 1 January that said it twice, 8 did
+    («3,16 goles» for the goals, «3,01» for the shots)."""
+    def told(signals: Sequence[Signal]) -> list[tuple[str, str, int, str]]:
+        return sorted((s.code, s.side or "", s.weight, words.clause(s)[0]) for s in signals)
+
+    body = [[c.idea.name, "precio" if c.outcome == "pick" or c.why_not in OF_THE_PRICE else c.why_not, told(c.reading.speaks_for), told(c.reading.speaks_against)] for c in choices]
     return hashlib.sha256(json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 

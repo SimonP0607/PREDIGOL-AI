@@ -16,15 +16,16 @@ from fbi.knowledge import events as ev
 from fbi.knowledge.layers import Inputs, Knowledge
 
 SIDES: Final = ("home", "away")
-STATS: Final = ("shots", "on_target", "xg", "possession", "corners", "fouls", "offsides", "yellow", "red", "saves")
-"""The figures of the account, in the order they are told."""
+STATS: Final = ("shots", "on_target", "off_target", "blocked", "in_box", "xg", "possession", "passes", "passes_ok", "corners", "fouls", "offsides", "yellow", "red", "saves")
+"""The figures of the account, in the order they are told: every one the provider gives of a side (IA-721; the shots from outside the box are the ones left)."""
 SCORES: Final = frozenset({ev.GOAL, ev.OWN_GOAL, ev.PENALTY_GOAL})
 DISMISSALS: Final = frozenset({ev.RED, ev.SECOND_YELLOW})
 TOLD: Final = SCORES | DISMISSALS | {ev.PENALTY_MISSED, ev.SUBSTITUTION, ev.VAR_GOAL_CANCELLED, ev.VAR_GOAL_CONFIRMED, ev.VAR_PENALTY_AWARDED, ev.VAR_PENALTY_CANCELLED,
                                      ev.VAR_CARD_UPGRADED, ev.VAR_CARD_CANCELLED}
 """What has a line in the story of the match. A booking counts among the figures; a shoot-out is the result's."""
 MEN: Final = (("minutes", "minutes"), ("goals", "goals"), ("assists", "assists"), ("shots", "shots"), ("shots_on", "on_target"), ("fouls", "fouls"), ("yellow_cards", "yellow"),
-              ("red_cards", "red"), ("saves", "saves"), ("rating", "rating"))
+              ("red_cards", "red"), ("saves", "saves"), ("rating", "rating"), ("passes", "passes"), ("passes_key", "key_passes"), ("tackles", "tackles"), ("duels_total", "duels"),
+              ("duels_won", "duels_won"), ("dribbles_success", "dribbles"))
 
 
 def result(known: Knowledge) -> dict[str, Any] | None:

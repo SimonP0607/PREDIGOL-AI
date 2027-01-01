@@ -208,7 +208,7 @@ def test_the_account_has_them_ready_to_be_drawn() -> None:
 def test_no_word_of_them_says_why() -> None:
     for es, en in (*changed.STATS.values(), *changed.EVENTS.values(), *changed.DECIDED.values(), *changed.ENDED.values(), changed.BEFORE, changed.UNKNOWN):
         assert not say.causal(es) and not say.causal(en)
-    assert set(service.SAID.values()) == {"baja", "duda", "vuelve"} and set(changed.EVENTS) == happened.TOLD and set(changed.STATS) == set(happened.STATS)
+    assert set(service.SAID.values()) == {"baja", "duda", "vuelve"} and set(changed.EVENTS) == happened.TOLD and set(changed.STATS) == set(happened.STATS) - account.PASSES
 
 
 def test_a_surname_is_not_written_small() -> None:
