@@ -303,7 +303,7 @@ def test_the_last_time_they_met_is_told_once_with_what_the_page_saw_and_what_was
     assert not [s for s in told.home.sentences.items if s.kind == "ultimo_partido"], "what the two did is told once"
     assert told.away.sentences.items[0].text.es.startswith("Viene de empatar 0-0 con Bahía Serena"), "the other side has played since, and that is told"
     assert not [s for s in told.between.sentences if say.causal(s.es) or say.causal(s.en)]
-    assert isinstance(with_memory().between, Missing)
+    assert with_memory().between is None
 
 
 def test_without_an_account_there_is_only_how_it_ended() -> None:

@@ -319,7 +319,7 @@ def match_memory(r: Row, sheets: Mapping[int, Mapping[str, Any]], last: Mapping[
         freshness=Freshness(generated_at=moment, stale=False),
         match=Match(fixture_id=int(r["id"]), kickoff_at=r["kickoff_at"], competition=Competition(id=int(r["competition_id"]), name=r["competition"], country=r["country"], flag_url=r["flag_url"]),
                     home=home, away=away),
-        between=NOTHING if met is None else meeting(met, int(r["competition_id"])),
+        between=None if met is None else meeting(met, int(r["competition_id"])),
         home=side_memory(home, sheets.get(home.id), last.get(home.id), place.get(away.id), int(r["competition_id"]), met=there),
         away=side_memory(away, sheets.get(away.id), last.get(away.id), place.get(home.id), int(r["competition_id"]), met=there))
 

@@ -511,12 +511,6 @@
         "in_chronicle": false,
         "like_it": {
           "missing_reason": "sin_datos"
-        },
-        "seen": {
-          "missing_reason": "sin_datos"
-        },
-        "usual": {
-          "missing_reason": "sin_datos"
         }
       }
     ]

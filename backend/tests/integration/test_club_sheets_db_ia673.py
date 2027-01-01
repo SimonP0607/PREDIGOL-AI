@@ -14,7 +14,6 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.api.app import create_app
-from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.contracts.intelligence.club_memory import ClubMemory, LastMatch, MatchMemory, Meeting
 from fbi.api.deps import get_db
 from fbi.api.security import optional_principal
@@ -300,4 +299,4 @@ def test_the_last_time_the_two_met_whoever_was_at_home(league: League) -> None:
     if isinstance(before.between, Meeting):
         assert before.between.kickoff_at < moment(first.day), "what was played after it is never told of it"
     far = MatchMemory.model_validate(ask(league, f"matches/{league.next_again(11, 99, END + timedelta(days=400))}/memory").json()["data"])
-    assert isinstance(far.between, Missing), "two sides that met longer ago have changed"
+    assert far.between is None, "two sides that met longer ago have changed"

@@ -36,6 +36,7 @@ from fbi.api.contracts.intelligence.base import (
     ItemList,
     Missing,
     UtcDatetime,
+    _absent,
 )
 from fbi.api.contracts.intelligence.idea_picks import Houses, IdeaKey, Layer, Match, Side, Words
 from fbi.api.contracts.intelligence.vocab import SettlementResult
@@ -148,13 +149,15 @@ class Expected(IntelligenceModel):
     found: Words | Missing = Field(description="What there was: «ganó Preston», «15 córners».")
     in_chronicle: bool = Field(description="«Qué puede esperarse» said it.")
     like_it: LikeIt | Missing
-    seen: Words | Missing = Field(description="What the match had of it, with its figures: of the goals, what the chances were worth and the shots on target; of the corners, the shots; of the "
-                                              "cards, the fouls. ``sin_datos``: its figures did not come, or nobody gives them, as of the goals before half-time.")
-    usual: Words | Missing = Field(description="What is usually seen of the same when it comes true and when it does not, with the matches it was measured in. Given only beside ``seen``.")
+    seen: Words | None = Field(default=None, exclude_if=_absent, description=(
+        "1.1.0 (IA-704). What the match had of it, with its figures: of the goals, what the chances were worth and the shots on target; of the corners, the shots; of the cards, the fouls. "
+        "Absent when its figures did not come, or nobody gives them, as of the goals before half-time."))
+    usual: Words | None = Field(default=None, exclude_if=_absent, description=(
+        "1.1.0 (IA-704). What is usually seen of the same when it comes true and when it does not, with the matches it was measured in. Given only beside ``seen``."))
 
     @model_validator(mode="after")
     def _beside(self) -> Expected:
-        if isinstance(self.seen, Missing) and not isinstance(self.usual, Missing):
+        if self.seen is None and self.usual is not None:
             raise ValueError("what is usually seen is only told beside what was seen")
         return self
 

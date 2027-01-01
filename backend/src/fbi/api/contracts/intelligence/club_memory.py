@@ -24,6 +24,7 @@ from fbi.api.contracts.intelligence.base import (
     ItemList,
     Missing,
     UtcDatetime,
+    _absent,
 )
 from fbi.api.contracts.intelligence.idea_picks import Competition, Match, Words
 from fbi.api.contracts.intelligence.stats_profile import Ref
@@ -132,8 +133,9 @@ class MatchMemory(IntelligenceContract):
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match
-    between: Meeting | Missing = Field(description="The last time the two met, when it was in the last year. When it is also the last match of a side, that side does not tell it again among its "
-                                                   "``sentences``; its ``last`` still names it.")
+    between: Meeting | None = Field(default=None, exclude_if=_absent, description=(
+        "1.1.0 (IA-705). The last time the two met; absent when it was not in the last year. When it is also the last match of a side, that side does not tell it again among its "
+        "``sentences``; its ``last`` still names it."))
     home: SideMemory
     away: SideMemory
 

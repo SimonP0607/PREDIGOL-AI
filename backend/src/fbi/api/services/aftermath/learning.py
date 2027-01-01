@@ -248,16 +248,26 @@ class Given:
         return self.until - timedelta(days=7)
 
 
+LOOKED_AGAIN: Final = ("se_repite", "no_se_repite")
+"""The rungs an observation of the accounts ends on."""
+
+
+def _of_the_accounts(c: Mapping[str, Any]) -> bool:
+    """Whether a conclusion is an observation of the weekly accounts, that has a day it was looked up to. A study may stand on one of the same rungs, and it is told once like any other
+    (IA-704): the second report of one that «se repite» asked it for that day."""
+    return "until" in c["figures"]
+
+
 def standing(earlier: Iterable[Mapping[str, Any]], until: datetime) -> tuple[list[Open], frozenset[str]]:
     """The observations nobody has looked at again, and every group that cannot be observed anew: those, and the ones closed in the last four weeks."""
     waiting: dict[str, Open] = {}
     closed: dict[str, datetime] = {}
     for report in earlier:
-        for c in (*report["conclusions"], *report["held_back"]):
+        for c in filter(_of_the_accounts, (*report["conclusions"], *report["held_back"])):
             f = c["figures"]
             if c["rung"] == "observacion":
                 waiting[c["key"]] = Open(c["key"], datetime.fromisoformat(f["until"]), int(f["matches"]), f["happened"] > f["said"])
-            elif c["rung"] in ("se_repite", "no_se_repite"):
+            elif c["rung"] in LOOKED_AGAIN:
                 waiting.pop(c["key"], None)
                 closed[c["key"]] = datetime.fromisoformat(f["until"])
     return list(waiting.values()), frozenset(waiting) | {k for k, at in closed.items() if at > until - WINDOW}
@@ -279,15 +289,15 @@ def report(g: Given) -> dict[str, Any]:
     everything = [*(g.earlier[-1]["held_back"] if g.earlier else ()), *(of_study(s) for s in g.studies), *(c for v in g.verdicts if (c := of_verdict(v)) is not None), *(of_withdrawal(r) for r in g.withdrawals), *of_facts(look), *of_both(scored),
                   *again(g.accounts, waiting, until=g.until, names=g.names), *observations(groups, until=g.until, closed=closed, names=g.names)]
     once = {(c["key"], c["rung"]): c for c in reversed(everything)}
-    new = [c for k, c in once.items() if c["rung"] in ("se_repite", "no_se_repite", "observacion") or k not in told_before]
+    new = [c for k, c in once.items() if (c["rung"] in (*LOOKED_AGAIN, "observacion") and _of_the_accounts(c)) or k not in told_before]
     new.sort(key=lambda c: (ORDER.index(c["rung"]), -abs(float(c["figures"].get("z", 0.0))), c["key"]))
     rest = [c for c in new[MOST:] if c["rung"] != "observacion"]
     week = [a for a in g.accounts if g.since <= a.kickoff < g.until]
     blocks = [a.content["surprise"] for a in week if a.content.get("surprise") is not None and a.content["surprise"]["unexpected"] is not None]
-    seen_again = {c["key"] for c in new if c["rung"] in ("se_repite", "no_se_repite")}
+    seen_again = {c["key"] for c in new if c["rung"] in LOOKED_AGAIN}
     return {"week": g.week.isoformat(), "accounts": {"matches": len(week), "with_figures": len(blocks), "unexpected": sum(1 for b in blocks if b["unexpected"]), "usual": round(USUAL_UNEXPECTED, 4)},
             "conclusions": new[:MOST], "held_back": rest, "waiting": sorted(o.key for o in waiting if o.key not in seen_again), "questions": surprise.count(blocks), "not_expected": not_expected(week), "figures": figures(groups, g.names),
             "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look, "both": scored}
 
 
-__all__ = ["LEAST", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]
+__all__ = ["LEAST", "LOOKED_AGAIN", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]

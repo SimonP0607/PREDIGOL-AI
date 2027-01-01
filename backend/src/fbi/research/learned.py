@@ -73,7 +73,7 @@ STUDIES: Final[tuple[Study, ...]] = (
           "21 hipótesis", "21 hypotheses",
           "Ninguna se borró: usted puede sacar del archivo la que quiera.", "None was deleted: the owner can take any of them out of the archive.",
           "docs/owner/IA_669_APRENDER_SIN_CONFUNDIR_EL_AZAR.md"),
-    Study("estudio:lo_que_acompana_a_los_goles", date(2027, 1, 1), "se_repite",
+    Study("estudio:lo_que_acompana_a_los_goles", date(2027, 1, 1), "publicado",
           "Cuando hay más goles de los que la página veía más probables, o menos, cambian las ocasiones y los tiros al arco. Lo demás es igual en los dos lados: los córners, la posesión y las "
           "expulsiones por partido; el gol temprano, el penalti y el autogol por cada 100 goles.",
           "When there are more goals than the page saw as likelier, or fewer, the chances and the shots on target change. The rest is the same on both sides: corners, possession and sendings-off a "

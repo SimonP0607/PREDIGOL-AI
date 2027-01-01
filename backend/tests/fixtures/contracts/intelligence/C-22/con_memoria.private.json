@@ -25,9 +25,6 @@
       "name": "Costa Verde"
     }
   },
-  "between": {
-    "missing_reason": "sin_datos"
-  },
   "home": {
     "team": {
       "id": 44,

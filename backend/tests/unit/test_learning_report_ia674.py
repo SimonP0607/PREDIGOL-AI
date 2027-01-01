@@ -161,7 +161,15 @@ def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> No
     assert learned.standing([later, study(1, "su_si")]) == [later], "by its day, whatever the order they are written in"
     first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
     assert sorted(keys(first)) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
-                                   ("estudio:lineas_del_club", "publicado")]
+                                   ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado")]
+
+
+def test_a_study_that_was_seen_twice_is_told_once_and_the_next_report_can_be_made() -> None:
+    """IA-704: «se repite» is also a rung of the observations of the accounts, that carry the day they were looked up to. A study has none."""
+    first = learning.report(given([], studies=[study(1, "se_repite")]))
+    assert keys(first) == [("estudio:1", "se_repite")]
+    second = learning.report(given([], studies=[study(1, "se_repite")], earlier=[first]))
+    assert keys(second) == [] and second["waiting"] == []
 
 
 # ── what comes from elsewhere ─────────────────────────────────────────────────────────────────────

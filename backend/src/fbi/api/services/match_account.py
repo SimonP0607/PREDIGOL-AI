@@ -142,7 +142,7 @@ def _expected(rows: Sequence[Mapping[str, Any]], happened: Mapping[str, Any], t:
             market=e["market"], label=t.words(say.thing(e["market"], e["outcome"], e["line"], t.teams)), pct=_sure(e["p"] / seal.WHOLE),
             houses=NOTHING if e["houses"] is None else Houses(pct=_sure(e["houses"]["p"] / seal.WHOLE), books=max(1, int(e["houses"]["books"]))),
             happened=_or_nothing(e["happened"]), found=NOTHING if e["found"] is None else t.words(say.was(e["market"], e["found"], t.teams)), in_chronicle=e["in_chronicle"],
-            like_it=_like_it(e, record), seen=NOTHING if there is None else t.words(there), usual=NOTHING if usual is None else t.words(usual)))
+            like_it=_like_it(e, record), seen=None if there is None else t.words(there), usual=None if usual is None else t.words(usual)))
     return out
 
 
