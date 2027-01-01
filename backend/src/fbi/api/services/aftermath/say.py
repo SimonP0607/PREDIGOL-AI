@@ -112,35 +112,83 @@ def _sent_off(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
     return f"Sí: {'; '.join(es)}.", f"Yes: {'; '.join(en)}."
 
 
-def _missing(f: Mapping[str, Any], teams: Mapping[str, str], doubts: int) -> Pair:
+def _were(men: Sequence[Mapping[str, Any]], es: str, en: str) -> Pair:
+    """«M. Harris y Peter Kioso estaban» and «M. Harris and Peter Kioso were», with what comes after."""
+    many = len(men) > 1
+    return f"{_names(men, True)}{es.format(estaba='estaban' if many else 'estaba')}", f"{_names(men, False)}{en.format(was='were' if many else 'was')}"
+
+
+def _in_doubt(men: Sequence[Mapping[str, Any]]) -> Pair | None:
+    """Of the ones a side was without, who had been in doubt until the line-ups (IA-719); None when nobody had."""
+    unsure = [m for m in men if m.get("doubt")]
+    if unsure and len(unsure) == len(men):
+        return ("Estaban en duda.", "They were in doubt.") if len(men) > 1 else ("Estaba en duda.", f"{_names(men, False)} was in doubt.")
+    return _were(unsure, " {estaba} en duda.", " {was} in doubt.") if unsure else None
+
+
+def _known_out(f: Mapping[str, Any], rival: str) -> list[Pair]:
+    """How many were known to be out on each side and, of the ones in doubt, how many were on no list."""
+    mine, theirs, unsure, their_unsure = (int(f.get(k) or 0) for k in ("out", "rival_out", "doubts_out", "rival_doubts_out"))
+    said, doubts = [], unsure + their_unsure
+    if mine or theirs:
+        def of(n: int, spanish: bool) -> str:
+            return ("ninguna" if spanish else "none") if not n else ("una" if spanish else "one") if n == 1 else number(n, spanish)
+
+        said.append((f"Bajas {'seguras' if doubts else 'conocidas'}: {of(mine, True)} {'suyas' if mine > 1 else 'suya'} y {of(theirs, True)} de {rival}.",
+                     f"{'Certain' if doubts else 'Known'} absences: {of(mine, False)} of theirs and {of(theirs, False)} of {rival}."))
+    else:
+        said.append((f"No se conocía ninguna baja{' segura' if doubts else ''}, ni suya ni de {rival}.", f"No {'certain ' if doubts else ''}absence was known, of theirs or of {rival}."))
+    if doubts:
+        def some(n: int, spanish: bool) -> str:
+            return ("uno" if spanish else "one") if n == 1 else number(n, spanish)
+
+        es = [f"{some(unsure, True)} {'suyo' if unsure == 1 else 'suyos'}"] * bool(unsure) + [f"{some(their_unsure, True)} de {rival}"] * bool(their_unsure)
+        en = [f"{some(unsure, False)} of theirs"] * bool(unsure) + [f"{some(their_unsure, False)} of {rival}"] * bool(their_unsure)
+        was_es, doubt_es, was_en = ("estuvo", "estaba", "was") if doubts == 1 else ("estuvieron", "estaban", "were")
+        said.append((f"No {was_es} en la lista {' y '.join(es)} que {doubt_es} en duda.", sentence(f"{' and '.join(en)} who {was_en} in doubt {was_en} on no list")))
+    return said
+
+
+def _nobody_knows_who(f: Mapping[str, Any], doubts: int) -> Pair:
+    """Why nobody can tell whether a side was without somebody who weighs: what was not known, and what was."""
+    if f.get("unsure"):
+        es, en = _were(f["unsure"], ", de los que más pesan en el equipo, {estaba} en duda y la alineación oficial no llegó.",
+                       ", among those who weigh most in the side, {was} in doubt and the official line-up did not come.")
+        return f"No se sabe: {es}", f"It is not known: {en}"
+    if f["line_up_known"]:
+        return ("No se sabe: de ninguno de los dos se conocía una baja, y no hay un once calculado antes del partido con el que comparar la alineación oficial.",
+                "It is not known: no absence was known at either side, and no eleven had been worked out before the match to set the official line-up against.")
+    if doubts:  # the account lists them below, one by one: that nobody was out is not all that was known
+        return (f"No se sabe: de ninguno de los dos se conocía una baja segura, había {number(doubts, True) if doubts > 1 else 'uno'} en duda y la alineación oficial no llegó.",
+                f"It is not known: no absence was certain at either side, {number(doubts, False)} {'were' if doubts > 1 else 'was'} in doubt and the official line-up did not come.")
+    return ("No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.",
+            "It is not known: no absence was known at either side, and the official line-up did not come.")
+
+
+def _missing(f: Mapping[str, Any], teams: Mapping[str, str], answer: str, doubts: int) -> Pair:
+    """Who of the ones who weigh was not there, and beside it who the rival was without: «Ninguna de peso» alone stood over eight men out of Al-Nassr, four of them among its heaviest
+    (IA-719)."""
+    if answer == sp.NOBODY_KNOWS:
+        return _nobody_knows_who(f, doubts)
     team, rival = teams[f["side"]], teams[sp.other(f["side"])]
-    es, en = [], []
-    if not (f["line_up_known"] or f["out"] or f["rival_out"]):
-        if doubts:  # the account lists them below, one by one: that nobody was out is not all that was known
-            return (f"No se sabe: de ninguno de los dos se conocía una baja segura, había {number(doubts, True) if doubts > 1 else 'uno'} en duda y la alineación oficial no llegó.",
-                    f"It is not known: no absence was certain at either side, {number(doubts, False)} {'were' if doubts > 1 else 'was'} in doubt and the official line-up did not come.")
-        return ("No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.",
-                "It is not known: no absence was known at either side, and the official line-up did not come.")
+    told: list[Pair] = []
     if f["key"]:
-        es.append(f"Sí: {team} no tuvo {_without(f['key'])}, de los que más pesan en el equipo.")
-        en.append(f"Yes: {team} were without {_names(f['key'], False)}, among those who weigh most in the side.")
+        told.append((f"Sí: {team} no tuvo {_without(f['key'])}, de los que más pesan en el equipo.", f"Yes: {team} were without {_names(f['key'], False)}, among those who weigh most in the side."))
+        told += [x for x in (_in_doubt(f["key"]),) if x is not None]
     if f["unannounced"]:
         many = len(f["unannounced"]) > 1
-        told_es = f"{_names(f['unannounced'], True)} no {'estuvieron' if many else 'estuvo'} en la lista de {team}, y nadie lo había anunciado."
-        told_en = f"{_names(f['unannounced'], False)} {'were' if many else 'was'} not in the squad of {team}, and nobody had said so."
-        es.append(sentence(told_es) if es else f"Sí: {told_es}")
-        en.append(sentence(told_en) if en else f"Yes: {told_en}")
-    if not es:
-        out, theirs = int(f["out"]), int(f["rival_out"])
-        there_es, there_en = ("ninguna", "none") if not theirs else ("una", "one") if theirs == 1 else (number(theirs, True), number(theirs, False))
-        known_es = "Una baja conocida" if out == 1 else f"{number(out, True).capitalize()} bajas conocidas" if out else "Ninguna baja conocida"
-        known_en = "One known absence" if out == 1 else f"{number(out, False).capitalize()} known absences" if out else "No known absence"
-        es.append(f"Ninguna de peso. {known_es} en {team} y {there_es} en {rival}.")
-        en.append(f"Nobody who weighs much. {known_en} at {team} and {there_en} at {rival}.")
-    if not f["line_up_known"]:
-        es.append("No se sabe si faltó un titular sin aviso.")
-        en.append("It is not known whether a regular was missing unannounced.")
-    return " ".join(es), " ".join(en)
+        es = f"{_names(f['unannounced'], True)} no {'estuvieron' if many else 'estuvo'} en la lista de {team}, y nadie lo había anunciado."
+        en = f"{_names(f['unannounced'], False)} {'were' if many else 'was'} not in the squad of {team}, and nobody had said so."
+        told.append((sentence(es), sentence(en)) if told else (f"Sí: {es}", f"Yes: {en}"))
+    if not told:
+        told += [(f"Ninguna de peso en {team}.", f"Nobody who weighs much at {team}."), *_known_out(f, rival)]
+    if theirs := f.get("rival_key") or ():
+        n, men_es, men_en = len(theirs), _names(theirs, True), _names(theirs, False)
+        told.append((f"A {rival} le {'faltó uno' if n == 1 else f'faltaron {number(n, True)}'} de los que más pesan: {men_es}.",
+                     f"{rival} were without {number(n, False)} of those who weigh most: {men_en}."))
+    if not (f["line_up_known"] and f.get("compared", True)):
+        told.append(("No se sabe si faltó un titular sin aviso.", "It is not known whether a regular was missing unannounced."))
+    return " ".join(es for es, _ in told), " ".join(en for _, en in told)
 
 
 def _early_goal(f: Mapping[str, Any], teams: Mapping[str, str], answer: str, went_on: bool) -> Pair:
@@ -357,7 +405,7 @@ def answered(question: Mapping[str, Any], teams: Mapping[str, str], beside: Besi
     if key == "expulsiones":
         return _sent_off(facts, teams)
     if key == "bajas":
-        return _missing(facts, teams, beside.doubts)
+        return _missing(facts, teams, answer, beside.doubts)
     if key == "gol_temprano":
         return _early_goal(facts, teams, answer, beside.went_on)
     if key == "domino":

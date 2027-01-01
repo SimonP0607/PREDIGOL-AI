@@ -19,7 +19,9 @@ from fbi.api.audits.one_account import (
     Said,
     compared,
     of_forecast,
+    of_ideas,
     of_pick,
+    of_reading,
     of_tabs,
     tenths,
     told,
@@ -86,6 +88,40 @@ def test_a_pick_says_its_figure_its_price_and_every_figure_of_its_reasons() -> N
         ("odds", "result_1x2.FT.match|Home|0"): (Decimal("2.17"), "gana Kilmarnock"), ("house", "result_1x2.FT.match|Home|0@2.17"): ("Dafabet", "gana Kilmarnock"),
         ("waits", "1000000000000"): ("to_come", "gana Kilmarnock"), ("six", "home"): (13, "Kilmarnock"), ("man", "11"): ("out", "B. Spencer"), ("man", "12"): ("out", "R. Strain"),
         ("place", "away"): (5, "Falkirk"), ("points", "away"): (28, "Falkirk"), ("place", "home"): (12, "Kilmarnock"), ("points", "home"): (12, "Kilmarnock")}
+
+
+def idea(name: str, *facts: dict[str, Any], against: tuple[dict[str, Any], ...] = ()) -> dict[str, Any]:
+    return {"idea": name, "for": list(facts), "against": list(against)}
+
+
+def worth(code: str, total: float) -> dict[str, Any]:
+    return {"code": code, "side": None, "who": [], "params": {"total": total}}
+
+
+def test_the_ideas_of_a_match_are_asked_what_a_pick_is_whether_they_gave_one_or_not() -> None:
+    """IA-720: until then only the facts behind a pick were, in some ten matches of the seventy of a look."""
+    kept = pick()["content"]
+    said = {(s.what, s.of, s.part): s.value for s in of_ideas([idea("superior:home", *kept["reasons"], against=tuple(kept["against"]))])}
+    assert said == {(s.what, s.of, "lectura"): s.value for s in of_pick(pick()) if s.what in ("place", "points", "six", "man")}
+    table = Said("place", "away", "tabla", 6, "Falkirk")
+    assert [told(d) for d in compared(7, [*of_ideas([idea("superior:home", against=tuple(kept["against"]))]), table])[1]] == ["La lectura del partido dice que Falkirk es 5.º y la tabla, que es 6.º."]
+
+
+def test_one_thing_told_by_the_two_catalogues_of_ideas_is_one_number() -> None:
+    """IA-719: «ocasiones para 3,16 goles» among the goals of Walsall - Cheltenham and «para 3,01» among its shots, each catalogue as it was last kept."""
+    def both(goals: float, shots: float) -> list[Said]:
+        return list(of_ideas([idea("abierto", worth("chances_total", goals)), idea("muchos_tiros", worth("chances_volume", shots))]))
+
+    assert apart(*both(3.16, 3.01)) == [("total", "lectura", "conteos")] and compared(7, both(3.16, 3.16)) == ({"total": 1}, [])
+
+
+def test_the_analysis_says_what_the_chances_of_the_two_are_worth_when_it_has_them_of_both() -> None:
+    def said(*sides: str) -> dict[str, Any]:
+        facts = [SimpleNamespace(code="xg", params={"side": side, "xg_for": 1.81, "xg_against": 0.89}) for side in sides]
+        r = SimpleNamespace(narrative=None, narrative_state="insufficient", sections=[SimpleNamespace(facts=facts)])
+        return {s.what: s.value for s in of_reading(r, [], {"fixture": {"home": {"name": "A"}, "away": {"name": "B"}}})}  # type: ignore[arg-type]
+
+    assert said("home", "away")["total"] == 2.7 and "total" not in said("home")
 
 
 def test_a_pick_that_waits_for_line_ups_already_out_is_a_difference() -> None:
@@ -180,6 +216,7 @@ def test_the_forecast_says_every_outcome_and_the_likely_one_as_the_chronicle_doe
     ("odds", "x", ("pick", "2.10"), ("mercados", "2.17"), "El pick paga 2,10 por «Falkirk» y la pestaña Mercados, 2,17."),
     ("house", "x", ("pick", "Pinnacle"), ("mercados", "Dafabet"), "La mejor cuota de «Falkirk» es de Pinnacle en el pick y de Dafabet en la pestaña Mercados."),
     ("chances", "away", ("analisis", 1), ("pick", 2), "El análisis y el pick no dan los mismos goles esperados de Falkirk."),
+    ("total", "", ("lectura", 3.16), ("conteos", 3.01), "La lectura del partido da ocasiones para 3,16 goles entre los dos y la lectura de córners, tarjetas y tiros, para 3,01."),
     ("words", "", ("analisis", "now"), ("cronica", "before"), "La crónica es de antes de los últimos datos, que el análisis ya tiene."),
     ("written", "", ("analisis", "yes"), ("cronica", "no"), "El análisis tiene los datos del partido y la crónica no está a la vista."),
     ("board", "9", ("inicio", "lo enseña"), ("picks", "no lo tiene"), "Inicio lo enseña y Picks no lo tiene.")])

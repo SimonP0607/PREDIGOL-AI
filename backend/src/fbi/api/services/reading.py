@@ -193,12 +193,20 @@ DOT: Final = re.compile(r"(?<![lL])\u00b7|\u00b7(?![lL])")
 """A middle dot that is no Catalan double l."""
 
 
+STRAY: Final = re.compile(r"\\[tnr]")
+"""A tab or an end of line that came written out, as two characters."""
+STUCK: Final = re.compile(r"\b([^\W\d_])\.(?=[^\W\d_]{2})")
+"""An initial stuck to the surname: «A.Malanda», and not the first of «J.P. Guzmán»."""
+
+
 def spelled(name: Any) -> str:
     """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
     «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
     as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name.
-    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's."""
-    return " ".join(DOT.sub(" ", html.unescape(str(name))).split())
+    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's.
+    IA-719: 21 end in a tab written out, «Delano McCoy-Splatt\\t», and 40 have the initial stuck to the surname."""
+    written = STRAY.sub(" ", DOT.sub(" ", html.unescape(str(name))))
+    return " ".join(STUCK.sub(r"\1. ", written).split())
 
 
 SCORER_GOALS: Final = 2
