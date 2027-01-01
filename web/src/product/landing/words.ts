@@ -224,13 +224,13 @@ const es: Words = {
     body: "Elige un porcentaje. Cada luz es una de cada 100 veces que dijimos eso; las encendidas son las que pasaron.",
     legend: "Cuando dijimos",
     lit: (n) => `${n} luces encendidas de 100`,
-    said: ["Dijimos ", " %. Pasó ", " de cada 100 veces."],
+    said: ["Dijimos ", "\u00a0%. Pasó ", " de cada 100 veces."],
     small: [
       "Las otras ",
       ", no pasó: eso es lo que significa un ",
-      " %. Son las ",
+      "\u00a0%. Son las ",
       " veces que dijimos entre ",
-      " %, en los 90 días que terminan el 31 de diciembre de 2026.",
+      "\u00a0%, en los 90 días que terminan el 31 de diciembre de 2026.",
     ],
     between: (low, high) => `${low} y ${high}`,
   },
@@ -341,7 +341,7 @@ const es: Words = {
       },
       {
         title: "¿Me asegura que voy a ganar?",
-        body: "No, y nadie puede. Un 70 % falla tres de cada diez veces. Por eso te enseñamos cuántas veces se cumple lo que decimos, también cuando no nos favorece.",
+        body: "No, y nadie puede. Un 70\u00a0% falla tres de cada diez veces. Por eso te enseñamos cuántas veces se cumple lo que decimos, también cuando no nos favorece.",
       },
       {
         title: "¿Qué es un pick?",

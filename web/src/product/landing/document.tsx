@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { READER_KEY } from "@/lib/early";
 import type { Locale } from "@/lib/i18n/catalogs";
-import { localeFromAcceptLanguage } from "@/lib/i18n/negotiate";
+import { LANG_KEY, localeFromAcceptLanguage } from "@/lib/i18n/negotiate";
 import { LandingPage, PICTURES } from "./LandingPage";
 import { WORDS } from "./words";
 
@@ -20,8 +20,15 @@ export interface Parts {
   titles: string;
 }
 
-/** A reader who came from another site goes on to Inicio before the page is drawn. */
-const ALREADY_READER = `try{if(localStorage.getItem(${JSON.stringify(READER_KEY)})&&!/[?&]ver\\b/.test(location.search))location.replace("/home")}catch(e){}`;
+/**
+ * Before the page is drawn, and only with what this browser keeps: a reader who came from another site goes on to Inicio. For the rest, the
+ * language they touch here («EN», `?lang=`) is the one the registration speaks next, and the one they chose there is this page's (UX-638).
+ */
+const BEFORE =
+  `try{var s=localStorage,q=location.search,v=/[?&]ver\\b/.test(q),a=/[?&]lang=(es|en)\\b/.exec(q),k=${JSON.stringify(LANG_KEY)},l=s.getItem(k);` +
+  `if(s.getItem(${JSON.stringify(READER_KEY)})&&!v)location.replace("/home");` +
+  `else if(a)s.setItem(k,a[1]);` +
+  `else if((l==="es"||l==="en")&&l!==document.documentElement.lang)location.replace("/?lang="+l+(v?"&ver":""))}catch(e){}`;
 
 /** The language asked for in the address, else the browser's. */
 export function landingLocale(request: Request): Locale {
@@ -43,7 +50,7 @@ export function landingDocument(locale: Locale, nonce: string, parts: Parts): st
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ALREADY_READER }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BEFORE }} />
         <title>{w.meta.title}</title>
         <meta name="description" content={w.meta.description} />
         {/* the only page search engines may keep (the owner, 31-Dec-2026; crawlPolicy.test.ts) */}

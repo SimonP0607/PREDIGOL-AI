@@ -179,6 +179,7 @@ export function ActivatePage() {
         data-testid="activate-form"
       >
         <NewPassword
+          first
           email={email}
           name={name}
           value={password}

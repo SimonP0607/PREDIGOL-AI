@@ -10,6 +10,7 @@ import { Loader2, Mail } from "lucide-react";
 import { v1 } from "@/lib/api/v1/client";
 import { t } from "@/lib/i18n";
 import { AccountShell, Notice, SideLink, accountButton, accountInput } from "./AccountShell";
+import { OpenMailbox } from "./Mailbox";
 import { stepError } from "./stepError";
 import { LoginContact } from "@/product/support/LoginContact";
 
@@ -56,9 +57,12 @@ export function ForgotPasswordPage() {
           <LoginContact />
         </>
       ) : sent ? (
-        <Notice tone="ok" testId="forgot-sent">
-          {t("auth.account.forgotSent")}
-        </Notice>
+        <>
+          <Notice tone="ok" testId="forgot-sent">
+            {t("auth.account.forgotSent")}
+          </Notice>
+          <OpenMailbox email={email} />
+        </>
       ) : (
         <form
           onSubmit={(e) => void submit(e)}

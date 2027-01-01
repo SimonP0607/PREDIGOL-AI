@@ -20,6 +20,7 @@ export function NewPassword({
   repeat,
   onRepeat,
   hideEmail = false,
+  first = false,
 }: {
   email: string;
   name?: string | undefined;
@@ -30,6 +31,8 @@ export function NewPassword({
   onRepeat: (v: string) => void;
   /** The page has its own address field (registration): the read-only copy for the password manager is left out. */
   hideEmail?: boolean;
+  /** Their first password here: «Contraseña», with nothing old to tell it from. */
+  first?: boolean;
 }) {
   const id = useId();
   const [show, setShow] = useState(false);
@@ -56,7 +59,7 @@ export function NewPassword({
       )}
       <label className="block" htmlFor={`${id}-new`}>
         <span className="text-xs font-medium text-muted-foreground">
-          {t("auth.account.newPassword")}
+          {t(first ? "auth.password" : "auth.account.newPassword")}
         </span>
         <span className="relative mt-1 block">
           <input

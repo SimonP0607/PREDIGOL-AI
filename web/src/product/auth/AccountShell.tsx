@@ -41,6 +41,7 @@ export function AccountShell({
   children,
   testId,
   sections = false,
+  scene,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -48,21 +49,29 @@ export function AccountShell({
   testId: string;
   /** The page draws its own cards, one per group of fields (sheet A03, «Crea tu cuenta»): no card around them. */
   sections?: boolean;
+  /** At a desk, the half on the left, as in the sign-in (sheet A02): it carries the crest, and the form stands on the right. */
+  scene?: ReactNode;
 }) {
-  return (
-    <div
-      className="pitch-glow relative flex min-h-screen flex-col bg-background"
-      data-testid={testId}
-    >
+  const page = (
+    <>
       <AccountTopBar>
         <LanguageSwitch />
       </AccountTopBar>
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
         <div className={cn("w-full", sections ? "max-w-md" : "max-w-sm")}>
-          <div className="flex flex-col items-center text-center">
-            <BrandCrest size={96} />
-            <h1 className="mt-4 text-display text-balance">{title}</h1>
-            {subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p> : null}
+          <div
+            className={cn(
+              "flex flex-col items-center text-center",
+              scene && "lg:items-start lg:text-left",
+            )}
+          >
+            <span className={scene ? "lg:hidden" : undefined}>
+              <BrandCrest size={96} />
+            </span>
+            <h1 className={cn("mt-4 text-display text-balance", scene && "lg:mt-0")}>{title}</h1>
+            {subtitle ? (
+              <p className="mt-1.5 text-sm text-balance text-muted-foreground">{subtitle}</p>
+            ) : null}
           </div>
           {sections ? (
             <div className="mt-6 space-y-3.5">{children}</div>
@@ -74,6 +83,18 @@ export function AccountShell({
           <Disclaimer className="mt-6 text-center text-caption text-subtle-foreground" />
         </div>
       </main>
+    </>
+  );
+  return (
+    <div
+      className={cn(
+        "pitch-glow relative flex min-h-screen bg-background",
+        scene ? "lg:items-start" : "flex-col",
+      )}
+      data-testid={testId}
+    >
+      {scene}
+      {scene ? <div className="flex min-h-screen min-w-0 flex-1 flex-col">{page}</div> : page}
     </div>
   );
 }
