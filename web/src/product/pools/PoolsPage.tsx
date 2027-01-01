@@ -1,5 +1,5 @@
 /** «La polla» (UX-563): the reader's groups, what they have still to say, and the way to make one or to enter PrediGol's own. */
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Medal } from "lucide-react";
@@ -10,6 +10,7 @@ import { live } from "@/lib/api/v1/queries";
 import type { PoolCard as Item, PoolHead, PoolMissing, Pools } from "@/lib/api/v1/types_pools";
 import { fmtInt } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
+import { keepSteps } from "@/product/home/newcomer";
 import { ordinal } from "@/product/shared/ordinal";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
@@ -183,6 +184,8 @@ export function PoolsView({
 }
 
 export function PoolsPage() {
+  // «Arma la polla con tus amigos» (UX-640) is done, however they came here
+  useEffect(() => void keepSteps(["pool"]), []);
   const query = useQuery(live.pools);
   const client = useQueryClient();
   const navigate = useNavigate();

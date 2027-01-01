@@ -61,6 +61,34 @@
     "body": "Elige tus equipos y verás primero sus partidos y noticias.",
     "action": "Elegir"
   },
+  "first": {
+    "label": "Primeros pasos",
+    "count": "{n} de {total}",
+    "hide": "Ocultar los primeros pasos",
+    "team": {
+      "title": "¿De qué equipo eres?",
+      "body": "Búscalo: sus partidos y sus noticias salen primero, y te podemos avisar de sus goles.",
+      "action": "Buscar mi equipo"
+    },
+    "notices": {
+      "titleMany": "¿Te avisamos de los goles de tus equipos?"
+    },
+    "install": {
+      "title": "Pon PrediGol en tu pantalla de inicio",
+      "body": "Se abre como una app y, en iPhone, es como te llegan los avisos.",
+      "action": "Ver cómo"
+    },
+    "match": {
+      "title": "Mira un partido por dentro",
+      "body": "{home} – {away}, {when}: qué es lo más probable, cómo llegan y qué se juegan.",
+      "action": "Ver el partido"
+    },
+    "pool": {
+      "title": "Arma la polla con tus amigos",
+      "body": "Pongan sus marcadores y miren la tabla. PrediGol también juega, y a veces pierde.",
+      "action": "Armar la polla"
+    }
+  },
   "players": {
     "title": "Tus jugadores",
     "next": "{home} – {away} · {when}",

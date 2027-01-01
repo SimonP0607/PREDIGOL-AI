@@ -186,6 +186,8 @@ interface Props {
   choice: Choice;
   limits: Limits;
   onChange: (next: Choice) => void;
+  /** Opened to look for a team («Buscar mi equipo», UX-640): the search has the keyboard from the start. */
+  searching?: boolean;
 }
 
 /** Within two of a limit: the point where the counts are worth saying (AP-B04). */
@@ -635,7 +637,7 @@ export function FavoritesPicker({ inDialog = false, ...props }: Props & { inDial
   );
 }
 
-function Picker({ choice, limits, onChange }: Props) {
+function Picker({ choice, limits, onChange, searching: toSearch = false }: Props) {
   const id = useId();
   const [text, setText] = useState("");
   const q = text.trim();
@@ -682,6 +684,7 @@ function Picker({ choice, limits, onChange }: Props) {
               maxLength={40}
               onChange={(e) => setText(e.currentTarget.value)}
               placeholder={t("onboarding.picker.searchPlaceholder")}
+              autoFocus={toSearch}
               data-testid="fav-search"
               className={cn(fieldVariants(), "pl-9")}
             />
