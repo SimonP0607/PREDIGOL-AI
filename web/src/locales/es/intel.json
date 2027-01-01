@@ -834,7 +834,13 @@
       "slice_known": "Cada parte sabía solo lo de su momento",
       "agent_known": "Cada agente sabía solo lo de su momento",
       "shadow_review_known": "Cada revisión en prueba sabía solo lo de su momento",
-      "memory_known": "Cada nota de memoria sabía solo lo de su momento"
+      "memory_known": "Cada nota de memoria sabía solo lo de su momento",
+      "scenarios_rank_explained": "Puestos entre clubes empatados, explicados",
+      "tactics_reread_explained": "Partidos vueltos a leer, explicados",
+      "tactics_half_time_explained": "Descansos que llegaron o se quitaron después, explicados",
+      "forecast_pass_open_explained": "Pronósticos que se estaban escribiendo, explicados",
+      "h2h_reread_explained": "Cruces vueltos a leer, explicados",
+      "slice_moved_explained": "Partidos que la liga adelantó, explicados"
     }
   }
 }
