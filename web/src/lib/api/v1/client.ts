@@ -245,6 +245,7 @@ import type {
   AnnouncementPublished,
 } from "./types_announcements";
 import type {
+  Arrivals,
   AuditActionCount,
   ConsentRecord,
   Customer,
@@ -1582,6 +1583,8 @@ export const v1 = {
   // ── the customer's card (plan UX, B10) ──────────────────────────────────────
   customers: (q: { view?: CustomerView; q?: string; limit?: number; offset?: number } = {}) =>
     getJson<CustomerList>("/admin/customers", q as Params),
+  /** How many people open an account themselves, confirm it and pay (UX-633). */
+  arrivals: () => getJson<Envelope<Arrivals>>("/admin/customers/arrivals"),
   customer: (id: number) => getJson<Customer>(`/admin/customers/${id}`),
   addCustomerNote: (id: number, note: string) =>
     postJson<Envelope<CustomerNote>>(`/admin/customers/${id}/notes`, { note }),

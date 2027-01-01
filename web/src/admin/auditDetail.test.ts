@@ -19,6 +19,30 @@ describe("audit detail", () => {
     expect(detailText({ reason: "unknown_email" })).toBe("motivo: ese correo no tiene cuenta");
   });
 
+  test("a payment in words: what was asked, what the reader says and why it was not approved", () => {
+    setLocale("es");
+    expect(actionLabel("membership.payment_requested")).toBe("Un lector avisó de su pago");
+    expect(
+      detailText({
+        request_id: 7,
+        method: "nequi",
+        declared: "149000.00",
+        expected: "150000.00",
+        reference_seen: 0,
+        terms_version: "v3",
+      }),
+    ).toBe("dice que pagó: 149.000 · valor de la membresía: 150.000");
+    expect(detailText({ reference_seen: 2 })).toBe("otros avisos con esa referencia: 2");
+    // an account that is deleted: what went with it, and not what it never had
+    expect(detailText({ picks: 0, parlays: 0, sessions: 1, tickets_closed: 2 })).toBe(
+      "sesiones: 1 · mensajes cerrados: 2",
+    );
+    expect(detailText({ left: 0 })).toBe("quedan: 0");
+    expect(detailText({ request_id: 7, code: "amount_mismatch" })).toBe(
+      "motivo: el valor no coincide",
+    );
+  });
+
   test("an action by its name, never by its code", () => {
     setLocale("es");
     expect(actionLabel("admin.write")).toBe("Cambio desde la consola");
@@ -53,15 +77,19 @@ describe("audit detail", () => {
 describe("the actions of the trail", () => {
   const BACKEND = join(import.meta.dir, "..", "..", "..", "backend", "src", "fbi");
 
-  /** What the API writes: record_event(conn, "user.created", …) and, for memberships and coupons, _audit(conn, "coupon_created", …). */
+  /**
+   * What the API writes: record_event(conn, "user.created", …) and, for memberships, coupons and payments, _audit(conn, "coupon_created", …)
+   * or the payments' own _log(conn, "payment_requested", …).
+   */
   function written(): Set<string> {
     const out = new Set<string>();
     for (const file of readdirSync(BACKEND, { recursive: true, encoding: "utf8" })) {
       if (!file.endsWith(".py")) continue;
       const src = readFileSync(join(BACKEND, file), "utf8");
       for (const m of src.matchAll(/record_event\(\s*\w+,\s*"([a-z_]+\.[a-z_]+)"/g)) out.add(m[1]!);
-      if (!src.includes('f"membership.{action}"')) continue;
-      for (const m of src.matchAll(/_audit\(\s*\w+,\s*"([a-z_]+)"/g)) out.add(`membership.${m[1]}`);
+      if (!src.includes('f"membership.{action}"') && !src.includes("membership._audit(")) continue;
+      for (const m of src.matchAll(/_(?:audit|log)\(\s*\w+,\s*"([a-z_]+)"/g))
+        out.add(`membership.${m[1]}`);
     }
     return out;
   }
@@ -70,6 +98,8 @@ describe("the actions of the trail", () => {
     const actions = [...written()];
     expect(actions).toContain("user.role_changed");
     expect(actions).toContain("membership.coupon_created");
+    expect(actions).toContain("membership.payment_request_approved");
+    expect(actions).toContain("membership.period_annulled");
     for (const names of [es.audit.actions, en.audit.actions] as Array<Record<string, string>>) {
       expect(actions.filter((a) => !names[a.replace(/\./g, "_")])).toEqual([]);
     }
