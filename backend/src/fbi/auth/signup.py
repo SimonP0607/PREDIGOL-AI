@@ -23,7 +23,8 @@ things stay apart: registered, e-mail confirmed, payment requested, payment veri
   sha256 and the sentence, or neither exists.
 * **Limits.** Per client, five registrations an hour (in memory, a salted hash of the IP, as recovery does); per day,
   ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) and never more than the day's e-mails can confirm
-  (``FBI_EMAIL_DAILY_CAP``: with the 90 of the free plan, 36) - the door pauses itself, it does not need the owner awake.
+  (``FBI_EMAIL_DAILY_CAP``: with the 90 of the free plan, 72 on a day with no other e-mail) - ``places`` counts the ones
+  that are left and the door pauses itself, it does not need the owner awake.
 * **Unconfirmed accounts do not pile up.** After seven days an account that never confirmed is closed (its row stays,
   as the consents point at it): ``purge_unconfirmed``, born in ``dry`` (``FBI_SIGNUP_PURGE``), run by the messenger.
 * **Only what is needed.** The mobile number is for the owner's records and is never used to send anything. The
@@ -67,8 +68,6 @@ log = structlog.get_logger("auth.signup")
 SWITCH = "FBI_SIGNUP"
 DAILY_CAP_ENV = "FBI_SIGNUP_DAILY_CAP"
 DEFAULT_DAILY_CAP = 100
-MAILS_EACH = 2
-"""The e-mails a new account needs on its first day: the link that confirms it and the welcome with the end of its trial."""
 PURGE_ENV = "FBI_SIGNUP_PURGE"
 UNCONFIRMED_DAYS = 7
 """An account that never confirmed its address is closed after this many days."""
@@ -113,13 +112,29 @@ def require_open() -> None:
         raise AuthError(404, "not_found")
 
 
-def daily_cap() -> int:
-    """The accounts a day, and never more than the day's e-mails can confirm (UX-631): each one needs its link and its welcome, and a fifth of
-    the e-mails is kept for everybody else - a forgotten password, a payment. Past the e-mails' cap a person would wait for a link that
-    leaves the next day, and not know why; past this one the door says so."""
+def asked_cap() -> int:
+    """FBI_SIGNUP_DAILY_CAP: the new accounts in 24 hours, whatever the e-mails hold."""
     raw = os.environ.get(DAILY_CAP_ENV, "").strip()
-    asked = int(raw) if raw.isdigit() and 1 <= int(raw) <= 10000 else DEFAULT_DAILY_CAP
-    return min(asked, outbox.daily_cap() * 4 // 5 // MAILS_EACH)
+    return int(raw) if raw.isdigit() and 1 <= int(raw) <= 10000 else DEFAULT_DAILY_CAP
+
+
+def mails_each() -> int:
+    """The e-mails a new account spends on its first day: the link that confirms it and, with a plan that holds it, the welcome. With the
+    free plan the page welcomes, and says until when the free days go: one e-mail each is twice as many people a day (UX-631)."""
+    return 2 if outbox.roomy() else 1
+
+
+def daily_cap() -> int:
+    """The accounts a whole day holds: the ones asked for, and never more than its e-mails can confirm (UX-631). A fifth of the e-mails is kept for
+    everybody else - a forgotten password, a payment."""
+    return min(asked_cap(), outbox.daily_cap() * 4 // 5 // mails_each())
+
+
+def places(conn: Any, at: datetime) -> int:
+    """How many new accounts still fit now. Past the day's e-mails a person would wait for a link that leaves the next day, and not know why; the
+    door says so first. What other people's e-mails spent today counts too: on a day with many of them fewer accounts fit."""
+    mails = (outbox.left_today(conn, at) - outbox.daily_cap() // 5) // mails_each()
+    return max(0, min(asked_cap() - _today_count(conn), mails))
 
 
 def purge_mode() -> PurgeMode:
@@ -246,7 +261,7 @@ def register(data: Registration, *, ip: str | None) -> None:
     require_open()
     hashed = passwords.hash_password(data.password)  # the same work whether or not the address exists
     with write_connection() as conn:
-        paused = _today_count(conn) >= daily_cap()
+        paused = places(conn, datetime.now(UTC)) < 1
         if paused:
             store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap()})
     if paused:  # raised once the row is committed. Before the address is looked at: past the day's cap everybody gets the same
@@ -370,7 +385,7 @@ def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
                 # as the activation of an invitation: the owner's figures count both doors, and the trial starts with the account
                 events.record_server(conn, user_id, "account_activated")
                 trial = membership.start_trial(conn, user_id)
-                if trial is not None:  # the welcome says when it ends, as an invitation's does: one e-mail, not two
+                if trial is not None and mails_each() > 1:  # the page says when it ends; the e-mail too, when the day holds it
                     membership.tell(conn, user_id, "welcome", f"welcome:{user_id}", trial)
                 fresh = store.user_by_id(conn, user_id)
                 assert fresh is not None

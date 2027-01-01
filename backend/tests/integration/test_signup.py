@@ -28,6 +28,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
+from fbi.api.services import arrivals
 from fbi.auth import crypto, recovery, service, signup, throttle, tokens
 from fbi.auth.settings import reset as reset_auth_settings
 from fbi.core.config import reset_cache
@@ -478,11 +479,37 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_starts_the_f
     assert again.status_code == 410 and error(again) == "link_invalid"
     assert anon().post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}
                        ).status_code == 200
-    # UX-631: one trial, of the days of every new account, and one e-mail that says when it ends
+    # UX-631: one trial, of the days of every new account. With the 90 e-mails a day of the free plan, one each: the page welcomes
     periods = rows(fresh, "SELECT kind, ends_at - starts_at AS lasts FROM customer.membership_periods WHERE user_id = %s", (u["id"],))
     assert [(p["kind"], p["lasts"].days) for p in periods] == [("trial", membership.trial_days())]
     sent = rows(fresh, "SELECT template FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (u["id"],))
-    assert [m["template"] for m in sent] == ["email_verification", "welcome"]
+    assert [m["template"] for m in sent] == ["email_verification"]
+
+
+def test_with_a_plan_of_e_mails_that_holds_it_the_welcome_says_when_the_trial_ends(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "1500")
+    link = registered(fresh)
+    assert anon().post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
+    sent = rows(fresh, "SELECT template, params FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (user(fresh)["id"],))
+    assert [m["template"] for m in sent] == ["email_verification", "welcome"] and set(sent[1]["params"]) == {"ends"}
+
+
+def test_the_door_counts_the_e_mails_that_are_left_today(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-631: past the day's e-mails a person would wait for a link that leaves tomorrow. Everybody else's count too, and a fifth is kept for them."""
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "10")
+    with psycopg.connect(fresh) as conn:
+        assert signup.places(conn, datetime.now(UTC)) == 8
+        first = registered(fresh, email=f"uno@{DOMAIN}", nickname="Uno11")
+        assert first and signup.places(conn, datetime.now(UTC)) == 7
+        conn.execute("""
+            INSERT INTO customer.messages_outbox (user_id, category, template, locale, params, dedup_key, status, sent_at, provider_id)
+            SELECT %s, 'membership', 'membership_expiring', 'es', '{}', 'another:' || n, 'sent', now(), 'x' || n FROM generate_series(1, 7) n
+        """, (user(fresh, f"uno@{DOMAIN}")["id"],))
+        conn.commit()
+        assert signup.places(conn, datetime.now(UTC)) == 0
+    signup.reset_all()
+    full = attempt(anon(), email=f"dos@{DOMAIN}", nickname="Dos222")
+    assert full.status_code == 503 and error(full) == "signup_paused"
 
 
 def test_a_confirmed_registration_reads_everything_while_its_trial_lasts(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -676,6 +703,41 @@ def test_the_owner_sees_the_pending_account_in_the_list(fresh: str) -> None:
     assert r.status_code == 200, r.text
     listed = {u["email"]: u for u in r.json()["data"]}
     assert listed[f"maria@{DOMAIN}"]["status"] == "pending"
+
+
+def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-633: accounts opened, confirmed and paid for the first time, in a day and in a week; and who found the door full."""
+    def told() -> dict[str, Any]:
+        r = owner.get("/api/v1/admin/customers/arrivals")
+        assert r.status_code == 200, r.text
+        return dict(r.json()["data"])
+
+    owner = anon()
+    assert owner.post("/api/v1/auth/login", json={"email": OWNER, "password": PASSWORD}).status_code == 200
+    nobody = {"opened": 0, "confirmed": 0, "paid": 0}
+    assert told() == {"open": True, "missing": [], "fits": 72, "left": 72, "turned_away": 0, "day": nobody, "week": nobody}
+
+    assert anon().post("/api/v1/auth/verify", json={"token": registered(fresh), "password": CHOSEN}).status_code == 200
+    registered(fresh, email=f"nueva@{DOMAIN}", nickname="Nueva1")
+    membership.record_payment(int(user(fresh, OWNER)["id"]), int(user(fresh)["id"]), amount=150000, currency_code="COP",
+                              method="transfer", reference="B-633-1", months=1, idempotency_key=uuid.uuid4().hex)
+    monkeypatch.setenv(signup.DAILY_CAP_ENV, "2")
+    assert error(register(anon(), email=f"tarde@{DOMAIN}", nickname="Tarde1")) == "signup_paused"
+    came = {"opened": 2, "confirmed": 1, "paid": 1}
+    assert told() == {"open": True, "missing": [], "fits": 2, "left": 0, "turned_away": 1, "day": came, "week": came}
+    with psycopg.connect(fresh) as conn:
+        later = [arrivals.read(conn, at=datetime.now(UTC) + timedelta(days=days)) for days in (3, 8)]
+    assert [(a.turned_away, a.day.model_dump(), a.week.model_dump()) for a in later] == [(0, nobody, came), (0, nobody, nobody)]
+
+    # while it is closed, what it still needs, the switch last; who came before is still counted
+    monkeypatch.delenv("FBI_PAYMENT_BREB_KEY")
+    monkeypatch.delenv(signup.SWITCH)
+    closed = told()
+    assert (closed["open"], closed["missing"], closed["week"]) == (False, ["payment_not_configured", "switch_off"], came)
+
+    reader = anon()
+    assert reader.post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}).status_code == 200
+    assert reader.get("/api/v1/admin/customers/arrivals").status_code == 403
 
 
 # ── closing what was never confirmed ──────────────────────────────────────────────────

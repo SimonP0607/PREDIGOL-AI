@@ -14,6 +14,7 @@ import {
   membershipQuiet,
   renewsFrom,
   showsDaysLeft,
+  trialUntil,
   wayIn,
   whatsappLink,
 } from "./membership";
@@ -38,6 +39,20 @@ describe("the membership in words", () => {
   afterAll(() => {
     setSystemTime();
     setLocale("es");
+  });
+
+  test("the welcome says until when the free days go, and only to who is in them (UX-631)", () => {
+    setLocale("es");
+    setTimeZone("America/Bogota");
+    expect(trialUntil(m({}))).toBe("sábado, 7 de noviembre");
+    for (const other of [
+      m({ kind: "paid", state: "active" }),
+      m({ state: "expired", limited: true }),
+      m({ state: "none", kind: null, ends_at: null }),
+      null,
+      undefined,
+    ])
+      expect(trialUntil(other)).toBeNull();
   });
 
   test("the card says each state with its date, in the reader's zone", () => {

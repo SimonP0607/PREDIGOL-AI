@@ -16,7 +16,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { t, translateOr } from "./texts/ai";
-import { formatOdds, localInt } from "@/lib/i18n/format";
+import { formatOdds, localFixed, localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { shiftDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -756,7 +756,7 @@ export function CloseTab({
                     won: d.daily_won,
                     lost: d.daily_lost,
                     pending: d.daily_pending,
-                    pnl: `${d.daily_pnl_units > 0 ? "+" : ""}${d.daily_pnl_units.toFixed(2)} u`,
+                    pnl: `${d.daily_pnl_units > 0 ? "+" : ""}${localFixed(d.daily_pnl_units, 2)} u`,
                     cost: usd(d.ai_usd),
                   })}
                 </span>

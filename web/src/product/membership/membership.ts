@@ -32,6 +32,13 @@ export function onTrial(m: Pick<MembershipSummary, "kind">): boolean {
   return m.kind === "trial";
 }
 
+/** The day the free days end, for who is in them; null for anybody else. */
+export function trialUntil(
+  m: Pick<MembershipSummary, "kind" | "ends_at" | "limited"> | null | undefined,
+): string | null {
+  return m && onTrial(m) && !m.limited && m.ends_at ? day(m.ends_at) : null;
+}
+
 /** What the way to the payment is called: it starts where nothing was paid yet, and is renewed where something was. */
 export function wayIn(m: Pick<MembershipSummary, "kind" | "state">): "start" | "renew" {
   return m.state === "none" || onTrial(m) ? "start" : "renew";
