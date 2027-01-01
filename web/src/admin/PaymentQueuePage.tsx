@@ -30,6 +30,7 @@ import {
   flagsOf,
   needsTick,
   noteOk,
+  spokenPhone,
   who,
   type Flag,
 } from "./paymentQueue";
@@ -359,8 +360,17 @@ function Row({ r }: { r: AdminPaymentRequest }) {
           </Link>
           <p className="break-all text-xs text-muted-foreground">{r.email}</p>
           {r.phone ? (
-            <p className="break-all text-xs text-muted-foreground" data-testid="payment-phone">
-              {r.phone}
+            <p className="text-xs">
+              {/* what is not clear in a payment is asked in the chat they already have (UX-633) */}
+              <a
+                href={`https://wa.me/${r.phone.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap-y relative text-primary hover:underline"
+                data-testid="payment-phone"
+              >
+                {spokenPhone(r.phone)} · WhatsApp
+              </a>
             </p>
           ) : null}
         </div>
