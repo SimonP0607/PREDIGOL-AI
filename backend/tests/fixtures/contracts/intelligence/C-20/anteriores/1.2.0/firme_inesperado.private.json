@@ -1,0 +1,1396 @@
+{
+  "contract": "C-20",
+  "contract_version": "1.2.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-30T00:27:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "match": {
+    "fixture_id": 4242,
+    "kickoff_at": "2026-12-28T22:00:00Z",
+    "competition": {
+      "id": 3,
+      "name": "Liga del Litoral",
+      "country": "Litoral",
+      "flag_url": null
+    },
+    "home": {
+      "id": 11,
+      "name": "Costa Verde"
+    },
+    "away": {
+      "id": 22,
+      "name": "Puerto Azul"
+    }
+  },
+  "stage": "firme",
+  "version": "account-v2",
+  "made_at": "2026-12-30T00:22:00Z",
+  "data_at": "2026-12-30T00:01:00Z",
+  "firm_at": null,
+  "seal": {
+    "at": "2026-12-28T21:54:00Z",
+    "complete": true
+  },
+  "happened": {
+    "result": {
+      "score": {
+        "home": 2,
+        "away": 1
+      },
+      "winner": "home",
+      "half_time": {
+        "home": 1,
+        "away": 0
+      },
+      "decided_by": "regulation",
+      "after_extra_time": null,
+      "shootout": null
+    },
+    "figures": {
+      "items": [
+        {
+          "key": "shots",
+          "home": 7.0,
+          "away": 18.0
+        },
+        {
+          "key": "on_target",
+          "home": 3.0,
+          "away": 5.0
+        },
+        {
+          "key": "xg",
+          "home": 0.9,
+          "away": 2.1
+        },
+        {
+          "key": "possession",
+          "home": 38.0,
+          "away": 62.0
+        },
+        {
+          "key": "corners",
+          "home": 2.0,
+          "away": 9.0
+        },
+        {
+          "key": "fouls",
+          "home": 14.0,
+          "away": 10.0
+        },
+        {
+          "key": "offsides",
+          "home": 1.0,
+          "away": 3.0
+        },
+        {
+          "key": "yellow",
+          "home": 3.0,
+          "away": 1.0
+        },
+        {
+          "key": "red",
+          "home": 0.0,
+          "away": 1.0
+        },
+        {
+          "key": "saves",
+          "home": 5.0,
+          "away": 1.0
+        }
+      ]
+    },
+    "story": {
+      "home_ahead": 81,
+      "level": 9,
+      "away_ahead": 0,
+      "first_goal": {
+        "minute": 9,
+        "side": "home"
+      }
+    },
+    "events": {
+      "items": [
+        {
+          "kind": "goal",
+          "minute": 9,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "other": {
+            "id": 5008,
+            "name": "Bruno Oca"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "sub",
+          "minute": 20,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": null,
+            "name": "Elías Norte"
+          },
+          "other": {
+            "id": 5033,
+            "name": "Beto Lira"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "penalty_missed",
+          "minute": 34,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": 5007,
+            "name": "Iván Ferro"
+          },
+          "other": null,
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "red",
+          "minute": 58,
+          "extra": null,
+          "side": "away",
+          "player": {
+            "id": 5036,
+            "name": "Dani Cruz"
+          },
+          "other": null,
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "sub",
+          "minute": 61,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "other": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "score": {
+            "home": 1,
+            "away": 0
+          }
+        },
+        {
+          "kind": "goal",
+          "minute": 77,
+          "extra": null,
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "other": null,
+          "score": {
+            "home": 2,
+            "away": 0
+          }
+        },
+        {
+          "kind": "own_goal",
+          "minute": 90,
+          "extra": 3,
+          "side": "away",
+          "player": {
+            "id": 5004,
+            "name": "Lino Vara"
+          },
+          "other": null,
+          "score": {
+            "home": 2,
+            "away": 1
+          }
+        }
+      ]
+    },
+    "home_men": {
+      "items": [
+        {
+          "player": {
+            "id": 5008,
+            "name": "Bruno Oca"
+          },
+          "started": true,
+          "minutes": 90,
+          "goals": null,
+          "assists": 1,
+          "shots": null,
+          "on_target": null,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 7.1
+        },
+        {
+          "player": {
+            "id": 5009,
+            "name": "Teo Rial"
+          },
+          "started": true,
+          "minutes": 61,
+          "goals": 1,
+          "assists": null,
+          "shots": 2,
+          "on_target": 2,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 7.8
+        },
+        {
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "started": false,
+          "minutes": 29,
+          "goals": 1,
+          "assists": null,
+          "shots": 1,
+          "on_target": 1,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": null
+        }
+      ]
+    },
+    "away_men": {
+      "items": [
+        {
+          "player": {
+            "id": 5007,
+            "name": "Iván Ferro"
+          },
+          "started": true,
+          "minutes": 90,
+          "goals": null,
+          "assists": null,
+          "shots": 6,
+          "on_target": 3,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": 6.2
+        },
+        {
+          "player": {
+            "id": 5036,
+            "name": "Dani Cruz"
+          },
+          "started": true,
+          "minutes": 58,
+          "goals": null,
+          "assists": null,
+          "shots": null,
+          "on_target": null,
+          "fouls": 3,
+          "yellow": null,
+          "red": 1,
+          "saves": null,
+          "rating": null
+        },
+        {
+          "player": {
+            "id": null,
+            "name": "Elías Norte"
+          },
+          "started": false,
+          "minutes": 70,
+          "goals": null,
+          "assists": null,
+          "shots": 2,
+          "on_target": null,
+          "fouls": null,
+          "yellow": null,
+          "red": null,
+          "saves": null,
+          "rating": null
+        }
+      ]
+    }
+  },
+  "expected": {
+    "items": [
+      {
+        "market": "1X2",
+        "label": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 61,
+        "houses": {
+          "pct": 55,
+          "books": 9
+        },
+        "happened": false,
+        "found": {
+          "es": "ganó Costa Verde",
+          "en": "Costa Verde won"
+        },
+        "in_chronicle": true,
+        "like_it": {
+          "matches": 892,
+          "pct": 60
+        },
+        "seen": {
+          "es": "Las ocasiones de Puerto Azul daban para 2,10 goles y las de Costa Verde, para 0,90.",
+          "en": "The chances of Puerto Azul were worth 2.10 goals and those of Costa Verde, 0.90."
+        },
+        "usual": {
+          "es": "Cuando gana el que la página ve más probable, sus ocasiones dan para 2,07 goles de promedio y las del rival, para 1,00; cuando no, para 1,49 y 1,38 (3.638 partidos).",
+          "en": "When the side the page sees as likelier wins, their chances are worth 2.07 goals on average and their rivals' 1.00; when not, 1.49 and 1.38 (3,638 matches)."
+        }
+      },
+      {
+        "market": "OU",
+        "label": {
+          "es": "más de 2,5 goles",
+          "en": "over 2.5 goals"
+        },
+        "pct": 58,
+        "houses": {
+          "pct": 56,
+          "books": 9
+        },
+        "happened": true,
+        "found": {
+          "es": "3 goles",
+          "en": "3 goals"
+        },
+        "in_chronicle": true,
+        "like_it": {
+          "matches": 3485,
+          "pct": 58
+        },
+        "seen": {
+          "es": "Las ocasiones daban para 3,00 goles entre los dos, con 8 tiros al arco: entró uno menos de los que daban. Además hubo un autogol.",
+          "en": "The chances were worth 3.00 goals between the two, with 8 shots on target: one fewer went in than they were worth. And there was an own goal."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que haya más de 2,5 goles y los hay, las ocasiones dan para 3,44 de promedio y hay 10,9 tiros al arco; cuando no, para 2,60 y 8,0 (3.033 partidos).",
+          "en": "When the page sees over 2.5 goals as likelier and there are, the chances are worth 3.44 on average and there are 10.9 shots on target; when not, 2.60 and 8.0 (3,033 matches)."
+        }
+      },
+      {
+        "market": "BTTS",
+        "label": {
+          "es": "marcan los dos",
+          "en": "both score"
+        },
+        "pct": 52,
+        "houses": {
+          "pct": 53,
+          "books": 8
+        },
+        "happened": true,
+        "found": {
+          "es": "marcaron los dos",
+          "en": "both scored"
+        },
+        "in_chronicle": false,
+        "like_it": {
+          "matches": 3691,
+          "pct": 53
+        },
+        "seen": {
+          "es": "Costa Verde, el que tuvo menos ocasiones, marcó dos goles, con 3 tiros al arco y ocasiones para 0,90.",
+          "en": "Costa Verde, the side with fewer chances, scored two goals, with 3 shots on target and chances worth 0.90."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que marquen los dos y marcan, las ocasiones del que menos tiene dan para 1,16 goles de promedio; cuando no, para 0,82 (2.302 partidos).",
+          "en": "When the page sees both scoring as likelier and both do, the chances of the side with fewer are worth 1.16 goals on average; when not, 0.82 (2,302 matches)."
+        }
+      },
+      {
+        "market": "corners",
+        "label": {
+          "es": "más de 8,5 córners",
+          "en": "over 8.5 corners"
+        },
+        "pct": 63,
+        "houses": {
+          "pct": 61,
+          "books": 4
+        },
+        "happened": true,
+        "found": {
+          "es": "11 córners",
+          "en": "11 corners"
+        },
+        "in_chronicle": true,
+        "like_it": {
+          "matches": 18774,
+          "pct": 65
+        },
+        "seen": {
+          "es": "Hubo 25 tiros entre los dos.",
+          "en": "There were 25 shots between the two."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que los córners pasen de la línea y pasan, hay 27,1 tiros entre los dos de promedio; cuando no, 24,2 (9.246 partidos).",
+          "en": "When the page sees the corners over the line as likelier and they are, there are 27.1 shots between the two on average; when not, 24.2 (9,246 matches)."
+        }
+      },
+      {
+        "market": "cards",
+        "label": {
+          "es": "menos de 4,5 tarjetas",
+          "en": "under 4.5 cards"
+        },
+        "pct": 62,
+        "houses": {
+          "missing_reason": "sin_datos"
+        },
+        "happened": false,
+        "found": {
+          "es": "5 tarjetas",
+          "en": "5 cards"
+        },
+        "in_chronicle": false,
+        "like_it": {
+          "matches": 4153,
+          "pct": 68
+        },
+        "seen": {
+          "es": "Hubo 24 faltas entre los dos y una expulsión.",
+          "en": "There were 24 fouls between the two and one man sent off."
+        },
+        "usual": {
+          "es": "Cuando la página ve más probable que las tarjetas no lleguen a la línea y se cumple, hay 23,5 faltas entre los dos de promedio y una expulsión en 13 de cada 100 partidos; cuando no, 26,5 y en 35 (9.117 partidos).",
+          "en": "When the page sees the cards under the line as likelier and they are, there are 23.5 fouls between the two on average and a sending-off in 13 of every 100 matches; when not, 26.5 and in 35 (9,117 matches)."
+        }
+      },
+      {
+        "market": "goals_1h",
+        "label": {
+          "es": "algún gol antes del descanso",
+          "en": "a goal before half-time"
+        },
+        "pct": 73,
+        "houses": {
+          "missing_reason": "sin_datos"
+        },
+        "happened": true,
+        "found": {
+          "es": "un gol antes del descanso",
+          "en": "one goal before half-time"
+        },
+        "in_chronicle": false,
+        "like_it": {
+          "missing_reason": "sin_datos"
+        }
+      }
+    ]
+  },
+  "lines": {
+    "told": 7,
+    "happened": 5,
+    "expected": 4.25,
+    "markets": {
+      "items": [
+        {
+          "code": "result_1x2.FT.match",
+          "unit": "1X2",
+          "told": 1,
+          "happened": 0,
+          "expected": 0.61,
+          "rows": [
+            {
+              "selection": "Home",
+              "line": 0.0,
+              "pct": 17,
+              "houses_pct": 18,
+              "how": "se_dio"
+            },
+            {
+              "selection": "Draw",
+              "line": 0.0,
+              "pct": 22,
+              "houses_pct": 23,
+              "how": "no_se_dio"
+            },
+            {
+              "selection": "Away",
+              "line": 0.0,
+              "pct": 61,
+              "houses_pct": 55,
+              "how": "no_se_dio"
+            }
+          ]
+        },
+        {
+          "code": "goals_over_under.FT.match",
+          "unit": "OU",
+          "told": 3,
+          "happened": 3,
+          "expected": 1.87,
+          "rows": [
+            {
+              "selection": "Over",
+              "line": 1.5,
+              "pct": 79,
+              "houses_pct": 78,
+              "how": "se_dio"
+            },
+            {
+              "selection": "Over",
+              "line": 2.5,
+              "pct": 58,
+              "houses_pct": 56,
+              "how": "se_dio"
+            },
+            {
+              "selection": "Over",
+              "line": 2.75,
+              "pct": 50,
+              "houses_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "how": "se_dio_a_medias"
+            },
+            {
+              "selection": "Under",
+              "line": 1.5,
+              "pct": 21,
+              "houses_pct": 22,
+              "how": "no_se_dio"
+            },
+            {
+              "selection": "Under",
+              "line": 2.5,
+              "pct": 42,
+              "houses_pct": 44,
+              "how": "no_se_dio"
+            },
+            {
+              "selection": "Under",
+              "line": 2.75,
+              "pct": 50,
+              "houses_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "how": "fallo_a_medias"
+            }
+          ]
+        },
+        {
+          "code": "goals_btts.FT.match",
+          "unit": "BTTS",
+          "told": 1,
+          "happened": 1,
+          "expected": 0.52,
+          "rows": [
+            {
+              "selection": "Yes",
+              "line": 0.0,
+              "pct": 52,
+              "houses_pct": 53,
+              "how": "se_dio"
+            },
+            {
+              "selection": "No",
+              "line": 0.0,
+              "pct": 48,
+              "houses_pct": 47,
+              "how": "no_se_dio"
+            }
+          ]
+        },
+        {
+          "code": "corners_over_under.FT.match",
+          "unit": "CORNERS_OU",
+          "told": 1,
+          "happened": 1,
+          "expected": 0.63,
+          "rows": [
+            {
+              "selection": "Over",
+              "line": 8.5,
+              "pct": 63,
+              "houses_pct": 61,
+              "how": "se_dio"
+            },
+            {
+              "selection": "Under",
+              "line": 8.5,
+              "pct": 37,
+              "houses_pct": 39,
+              "how": "no_se_dio"
+            }
+          ]
+        },
+        {
+          "code": "cards_over_under.FT.match",
+          "unit": "CARDS_OU",
+          "told": 1,
+          "happened": 0,
+          "expected": 0.62,
+          "rows": [
+            {
+              "selection": "Over",
+              "line": 4.5,
+              "pct": 38,
+              "houses_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "how": "se_dio"
+            },
+            {
+              "selection": "Under",
+              "line": 4.5,
+              "pct": 62,
+              "houses_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "how": "no_se_dio"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "reading": {
+    "items": [
+      {
+        "key": "superior",
+        "side": "home",
+        "label": {
+          "es": "que gane Costa Verde",
+          "en": "Costa Verde to win"
+        },
+        "gave_a_pick": false,
+        "held": true,
+        "reasons": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada",
+                "en": "Puerto Azul won only 1 of their 8 matches away from home this season"
+              },
+              "came_true": true
+            }
+          ]
+        },
+        "against": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde sumó apenas 1 de los últimos 18 puntos",
+                "en": "Costa Verde took only 1 of the last 18 points"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde ganó solo 1 de sus 7 partidos en casa esta temporada",
+                "en": "Costa Verde won only 1 of their 7 matches at home this season"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde lleva 7 partidos sin ganar",
+                "en": "Costa Verde have gone 7 matches without a win"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul sumó 13 de los últimos 18 puntos",
+                "en": "Puerto Azul took 13 of the last 18 points"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9",
+                "en": "Puerto Azul are 4th with 28 points and Costa Verde 17th with 9"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "noticias",
+              "text": {
+                "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción)",
+                "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "Puerto Azul ganó 6 de los últimos 8 cruces entre los dos",
+                "en": "Puerto Azul won 6 of the last 8 meetings between the two"
+              },
+              "came_true": false
+            }
+          ]
+        }
+      },
+      {
+        "key": "superior",
+        "side": "away",
+        "label": {
+          "es": "que gane Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "gave_a_pick": true,
+        "held": false,
+        "reasons": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde sumó apenas 1 de los últimos 18 puntos",
+                "en": "Costa Verde took only 1 of the last 18 points"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde ganó solo 1 de sus 7 partidos en casa esta temporada",
+                "en": "Costa Verde won only 1 of their 7 matches at home this season"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Costa Verde lleva 7 partidos sin ganar",
+                "en": "Costa Verde have gone 7 matches without a win"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul sumó 13 de los últimos 18 puntos",
+                "en": "Puerto Azul took 13 of the last 18 points"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9",
+                "en": "Puerto Azul are 4th with 28 points and Costa Verde 17th with 9"
+              },
+              "came_true": false
+            },
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "noticias",
+              "text": {
+                "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción)",
+                "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "Puerto Azul ganó 6 de los últimos 8 cruces entre los dos",
+                "en": "Puerto Azul won 6 of the last 8 meetings between the two"
+              },
+              "came_true": false
+            }
+          ]
+        },
+        "against": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada",
+                "en": "Puerto Azul won only 1 of their 8 matches away from home this season"
+              },
+              "came_true": true
+            }
+          ]
+        }
+      },
+      {
+        "key": "abierto",
+        "side": null,
+        "label": {
+          "es": "que haya goles",
+          "en": "goals"
+        },
+        "gave_a_pick": true,
+        "held": true,
+        "reasons": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "hubo tres goles o más en 8 de los últimos 10 partidos de Costa Verde y en 7 de los de Puerto Azul, cuando lo habitual en esta competencia es 50 de cada 100",
+                "en": "there were three goals or more in 8 of the last 10 matches of Costa Verde and in 7 of those of Puerto Azul, where 50 in 100 is usual in this competition"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "en los partidos de los dos hay ocasiones para 3,45 goles en promedio",
+                "en": "the matches of the two have chances worth 3.45 goals on average"
+              },
+              "came_true": true
+            },
+            {
+              "layer": "noticias",
+              "text": {
+                "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción)",
+                "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)"
+              },
+              "came_true": true
+            }
+          ]
+        },
+        "against": {
+          "items": [],
+          "missing_reason": "sin_datos"
+        }
+      },
+      {
+        "key": "muchos_tiros",
+        "side": null,
+        "label": {
+          "es": "que haya muchos tiros",
+          "en": "many shots"
+        },
+        "gave_a_pick": false,
+        "held": {
+          "missing_reason": "sin_datos"
+        },
+        "reasons": {
+          "items": [
+            {
+              "layer": "estadistica",
+              "text": {
+                "es": "en los partidos de los dos hay ocasiones para 3,45 goles en promedio",
+                "en": "the matches of the two have chances worth 3.45 goals on average"
+              },
+              "came_true": true
+            }
+          ]
+        },
+        "against": {
+          "items": [],
+          "missing_reason": "sin_datos"
+        }
+      }
+    ]
+  },
+  "picks": {
+    "items": [
+      {
+        "id": 901,
+        "label": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "odds": 1.8,
+        "pct": 61,
+        "stands": true,
+        "result": "loss",
+        "profit_units": -1.0,
+        "closing_value_pct": 3.1
+      }
+    ]
+  },
+  "chronicle": {
+    "written_by": "modelo",
+    "written_at": "2026-12-28T16:30:00Z",
+    "hours_before": 5.5,
+    "sentences": 31,
+    "with_news": 3,
+    "outlets": 2,
+    "with_line_ups": false,
+    "versions": 4,
+    "refused": 1,
+    "sentences_refused": 2,
+    "announced": {
+      "so": 2,
+      "of": 3
+    },
+    "men": {
+      "so": 2,
+      "of": 2
+    }
+  },
+  "played": {
+    "home": {
+      "official": true,
+      "eleven": {
+        "right": 10,
+        "missed": {
+          "items": [
+            {
+              "player": {
+                "id": 5013,
+                "name": "Omar Luz"
+              },
+              "pct": 84,
+              "fate": "no_convocado"
+            }
+          ]
+        },
+        "instead": {
+          "items": [
+            {
+              "id": 5011,
+              "name": "Saúl Prat"
+            }
+          ]
+        }
+      },
+      "unannounced": {
+        "items": [
+          {
+            "player": {
+              "id": 5013,
+              "name": "Omar Luz"
+            },
+            "pct": 84,
+            "fate": "no_convocado"
+          }
+        ]
+      },
+      "changes": {
+        "items": [
+          {
+            "minute": 61,
+            "extra": null,
+            "on": {
+              "id": 5014,
+              "name": "Nico Faro"
+            },
+            "off": {
+              "id": 5009,
+              "name": "Teo Rial"
+            },
+            "score": {
+              "home": 1,
+              "away": 0
+            }
+          }
+        ]
+      }
+    },
+    "away": {
+      "official": true,
+      "eleven": {
+        "right": 9,
+        "missed": {
+          "items": [
+            {
+              "player": {
+                "id": 5040,
+                "name": "Ugo Mar"
+              },
+              "pct": 86,
+              "fate": "no_convocado"
+            },
+            {
+              "player": {
+                "id": 5031,
+                "name": "Mario Soto"
+              },
+              "pct": 62,
+              "fate": "suplente"
+            }
+          ]
+        },
+        "instead": {
+          "items": [
+            {
+              "id": 5041,
+              "name": "Raúl Peña"
+            },
+            {
+              "id": 5042,
+              "name": "Joel Vidal"
+            }
+          ]
+        }
+      },
+      "unannounced": {
+        "items": [
+          {
+            "player": {
+              "id": 5040,
+              "name": "Ugo Mar"
+            },
+            "pct": 86,
+            "fate": "no_convocado"
+          }
+        ]
+      },
+      "changes": {
+        "items": [
+          {
+            "minute": 20,
+            "extra": null,
+            "on": {
+              "id": null,
+              "name": "Elías Norte"
+            },
+            "off": {
+              "id": 5033,
+              "name": "Beto Lira"
+            },
+            "score": {
+              "home": 1,
+              "away": 0
+            }
+          }
+        ]
+      }
+    },
+    "absences": {
+      "items": [
+        {
+          "side": "home",
+          "player": {
+            "id": 5090,
+            "name": "Lucas Prado"
+          },
+          "said": "baja",
+          "by": [
+            "informe"
+          ],
+          "firm": true,
+          "weighs": true,
+          "in_chronicle": true,
+          "fate": "no_convocado",
+          "held": true
+        },
+        {
+          "side": "away",
+          "player": {
+            "id": 5048,
+            "name": "Gael Roca"
+          },
+          "said": "baja",
+          "by": [
+            "informe",
+            "noticias"
+          ],
+          "firm": true,
+          "weighs": false,
+          "in_chronicle": true,
+          "fate": "no_convocado",
+          "held": true
+        },
+        {
+          "side": "away",
+          "player": {
+            "id": 5031,
+            "name": "Mario Soto"
+          },
+          "said": "duda",
+          "by": [
+            "informe"
+          ],
+          "firm": false,
+          "weighs": false,
+          "in_chronicle": true,
+          "fate": "suplente",
+          "held": {
+            "missing_reason": "sin_datos"
+          }
+        }
+      ]
+    },
+    "goals_by_substitutes": {
+      "items": [
+        {
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "minute": 77,
+          "came_on": 61
+        }
+      ]
+    }
+  },
+  "surprise": {
+    "version": "unexpected-v3",
+    "unexpected": true,
+    "at_most_pct": 20,
+    "least": {
+      "label": {
+        "es": "gana Costa Verde",
+        "en": "Costa Verde to win"
+      },
+      "pct": 17
+    },
+    "favourite": {
+      "side": "away",
+      "pct": 61,
+      "houses_pct": 55
+    },
+    "about": "away",
+    "questions": [
+      {
+        "key": "expulsiones",
+        "ask": {
+          "es": "¿Hubo expulsiones?",
+          "en": "Was anybody sent off?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí: Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0.",
+          "en": "Yes: Dani Cruz of Puerto Azul, in minute 58, at 1-0."
+        }
+      },
+      {
+        "key": "bajas",
+        "ask": {
+          "es": "¿Tenía bajas importantes?",
+          "en": "Did they miss anybody important?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí: Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado.",
+          "en": "Yes: Ugo Mar was not in the squad of Puerto Azul, and nobody had said so."
+        }
+      },
+      {
+        "key": "gol_temprano",
+        "ask": {
+          "es": "¿Recibió un gol temprano?",
+          "en": "Did they concede early?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí: Costa Verde marcó en el minuto 9. Al descanso iban 1-0.",
+          "en": "Yes: Costa Verde scored in minute 9. It was 1-0 at half-time."
+        }
+      },
+      {
+        "key": "domino",
+        "ask": {
+          "es": "¿Dominó?",
+          "en": "Did they have more of the match?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí. Tiró 18 veces contra 7, y 5 al arco contra 3. Sus ocasiones daban para 2,10 goles y las del rival, para 0,90. Tuvo la pelota el 62 % del tiempo y sacó 9 córners contra 2. Nunca estuvo por delante.",
+          "en": "Yes. They had 18 shots to 7, 5 on target to 3. Their chances were worth 2.10 goals and their rivals' 0.90. They had the ball 62% of the time and took 9 corners to 2. They were never ahead."
+        }
+      },
+      {
+        "key": "pocas_ocasiones",
+        "ask": {
+          "es": "¿El rival aprovechó pocas ocasiones?",
+          "en": "Did their rivals score from few chances?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,90. Tuvo 3 tiros al arco.",
+          "en": "Yes: Costa Verde scored 2 goals and their chances were worth 0.90. They had 3 shots on target."
+        }
+      },
+      {
+        "key": "senales",
+        "ask": {
+          "es": "¿Había señales previas?",
+          "en": "Were there signs beforehand?"
+        },
+        "answer": "no",
+        "text": {
+          "es": "No: ocho datos de antes del partido apuntaban a otra cosa y uno a que ganara Costa Verde. Lo que más pesaba: Costa Verde sumó apenas 1 de los últimos 18 puntos; Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9. Las casas le daban un 18 % a que ganara Costa Verde.",
+          "en": "No: eight facts from before the match pointed elsewhere and one to Costa Verde winning. What weighed most: Costa Verde took only 1 of the last 18 points; Puerto Azul are 4th with 28 points and Costa Verde 17th with 9. The houses gave Costa Verde winning 18%."
+        }
+      },
+      {
+        "key": "cifra_inflada",
+        "ask": {
+          "es": "¿La cifra estaba inflada?",
+          "en": "Was the figure too high?"
+        },
+        "answer": "si",
+        "text": {
+          "es": "Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas, un 55 %. De los equipos a los que la página da algo así ganan 60 de cada 100.",
+          "en": "Yes next to the houses: the page gave Puerto Azul 61% and the houses 55%. Of the teams the page gives something like it, 60 in every 100 win."
+        }
+      },
+      {
+        "key": "variable",
+        "ask": {
+          "es": "¿Faltó alguna variable?",
+          "en": "Was something not looked at?"
+        },
+        "answer": "no_se_sabe",
+        "text": {
+          "es": "No se sabe. Queda anotado, de lo que pasó, lo que nadie mira antes de un partido: Beto Lira (Puerto Azul), titular, salió en el minuto 20; Iván Ferro (Puerto Azul) falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90+3.",
+          "en": "It is not known. Noted, of what happened, what nobody looks at before a match: Beto Lira (Puerto Azul), a starter, went off in minute 20; Iván Ferro (Puerto Azul) missed a penalty in minute 34, at 1-0; Lino Vara (Costa Verde) scored an own goal in minute 90+3."
+        }
+      }
+    ],
+    "hypotheses": {
+      "items": [
+        {
+          "key": "favourite_sent_off",
+          "text": {
+            "es": "Puerto Azul jugó con uno menos. Se ve en 10 de cada 100 derrotas de un favorito y en 6 de cada 100 de sus victorias.",
+            "en": "Puerto Azul had a man sent off. It is seen in 10 of every 100 defeats of a favourite and in 6 of every 100 of its wins."
+          },
+          "won": {
+            "seen": 113,
+            "of": 1942
+          },
+          "drew": {
+            "seen": 58,
+            "of": 623
+          },
+          "lost": {
+            "seen": 50,
+            "of": 480
+          }
+        },
+        {
+          "key": "early_goal_against",
+          "text": {
+            "es": "Costa Verde marcó en los primeros quince minutos. Se ve en 25 de cada 100 derrotas de un favorito y en 6 de cada 100 de sus victorias.",
+            "en": "Costa Verde scored in the first fifteen minutes. It is seen in 25 of every 100 defeats of a favourite and in 6 of every 100 of its wins."
+          },
+          "won": {
+            "seen": 122,
+            "of": 1942
+          },
+          "drew": {
+            "seen": 71,
+            "of": 623
+          },
+          "lost": {
+            "seen": 118,
+            "of": 480
+          }
+        },
+        {
+          "key": "rival_over_its_chances",
+          "text": {
+            "es": "Costa Verde marcó al menos un gol más de los que daban sus ocasiones. Se ve en 41 de cada 100 derrotas de un favorito y en 4 de cada 100 de sus victorias.",
+            "en": "Costa Verde scored at least one goal more than their chances were worth. It is seen in 41 of every 100 defeats of a favourite and in 4 of every 100 of its wins."
+          },
+          "won": {
+            "seen": 55,
+            "of": 1253
+          },
+          "drew": {
+            "seen": 43,
+            "of": 411
+          },
+          "lost": {
+            "seen": 123,
+            "of": 300
+          }
+        },
+        {
+          "key": "favourite_under_its_chances",
+          "text": {
+            "es": "Puerto Azul marcó al menos un gol menos de los que daban sus ocasiones. Se ve en 44 de cada 100 derrotas de un favorito y en 9 de cada 100 de sus victorias.",
+            "en": "Puerto Azul scored at least one goal fewer than their chances were worth. It is seen in 44 of every 100 defeats of a favourite and in 9 of every 100 of its wins."
+          },
+          "won": {
+            "seen": 118,
+            "of": 1253
+          },
+          "drew": {
+            "seen": 129,
+            "of": 411
+          },
+          "lost": {
+            "seen": 133,
+            "of": 300
+          }
+        },
+        {
+          "key": "scored_with_few_on_target",
+          "text": {
+            "es": "Costa Verde marcó con tres tiros al arco o menos. Se ve en 30 de cada 100 derrotas de un favorito y en 24 de cada 100 de sus victorias.",
+            "en": "Costa Verde scored with three shots on target or fewer. It is seen in 30 of every 100 defeats of a favourite and in 24 of every 100 of its wins."
+          },
+          "won": {
+            "seen": 351,
+            "of": 1480
+          },
+          "drew": {
+            "seen": 145,
+            "of": 477
+          },
+          "lost": {
+            "seen": 105,
+            "of": 354
+          }
+        }
+      ]
+    },
+    "unproven": {
+      "es": "Son hipótesis sin comprobar: lo que se vio en este partido, y cada cuánto se ve lo mismo en otros. No se afirma nada más.",
+      "en": "These are untested hypotheses: what was seen in this match, and how often the same is seen in others. Nothing more is claimed."
+    }
+  },
+  "changes": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  }
+}

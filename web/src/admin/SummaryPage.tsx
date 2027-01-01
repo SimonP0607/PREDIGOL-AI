@@ -158,7 +158,7 @@ const arrivals = { queryKey: ["v1", "admin", "customers", "arrivals"], queryFn: 
 
 /** The day's places for new accounts are taken: whoever comes now is told to come back later (UX-633). */
 export function fullTask(a: Arrivals | undefined): Task[] {
-  if (!a?.open || a.day.opened < a.fits) return [];
+  if (!a?.open || a.left > 0) return [];
   return [
     {
       key: "full",
@@ -316,7 +316,6 @@ const ARRIVING = [
  */
 export function ArrivalsView({ arrivals: a }: { arrivals: Arrivals }) {
   if (!a.open && a.week.opened === 0) return null;
-  const left = Math.max(0, a.fits - a.day.opened);
   return (
     <section aria-labelledby="summary-arriving" data-testid="summary-arrivals">
       <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -339,8 +338,8 @@ export function ArrivalsView({ arrivals: a }: { arrivals: Arrivals }) {
         {a.open ? (
           <Figure
             to="/admin/users"
-            value={left}
-            text={t("admin.summary.arrivals.left", { count: left })}
+            value={a.left}
+            text={t("admin.summary.arrivals.left", { count: a.left })}
             note={t("admin.summary.arrivals.of", { n: fmtInt(a.fits) })}
             testId="summary-arrivals-left"
           />

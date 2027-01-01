@@ -74,24 +74,23 @@ def test_a_pick_is_explained_only_by_a_post_mortem_of_its_own_settlement() -> No
 
 def test_a_match_read_again_with_nothing_in_it_is_told_apart_from_one_nobody_read_again() -> None:
     """IA-665. Under a finished pick born from the reading of its match the page said «the analysis is not written yet» for ever when the match has neither events
-    nor statistics. The answer says which it is; and it does not say «analysed» with no facts, which the page words as «nothing out of the ordinary happened»."""
-    read = AT
+    nor statistics. The answer says which it is: it was looked at (the page has a sentence for it since UX-626) and ``reason`` tells why there are no facts."""
     facts = [{"code": "early_goal", "minute": 9, "side": "home", "effect": "for"}]
 
     def row(result: str | None) -> dict[str, Any]:
         return {"pick_id": 7, "idea": "superior:home", "market_key": "1X2", "selection": "Home", "line": Decimal(0), "result_status": result, "p_model": Decimal("0.5500")}
 
-    told = born_pick(row("win"), (read, facts))
-    assert (told.analysed, told.analysed_at, [c.code for c in told.causes], told.reason) == (True, read, ["early_goal"], None)
-    plain = born_pick(row("win"), (read, []))
+    told = born_pick(row("win"), AT, facts)
+    assert (told.analysed, told.analysed_at, [c.code for c in told.causes], told.reason) == (True, AT, ["early_goal"], None)
+    plain = born_pick(row("win"), AT, [])
     assert (plain.analysed, plain.causes, plain.reason) == (True, [], None), "read, and nothing a model could not see"
     waiting = born_pick(row("win"))
-    assert (waiting.analysed, waiting.causes, waiting.reason) == (False, [], None), "nobody has read the match again yet"
-    bare = born_pick(row("loss"), nothing_to_read=True)
-    assert (bare.analysed, bare.analysed_at, bare.causes, bare.reason) == (False, None, [], "sin_datos_del_partido")
+    assert (waiting.analysed, waiting.analysed_at, waiting.causes, waiting.reason) == (False, None, [], None), "nobody has read the match again yet"
+    bare = born_pick(row("loss"), AT)
+    assert (bare.analysed, bare.analysed_at, bare.causes, bare.reason) == (True, AT, [], "sin_datos_del_partido")
     for result in (None, "pending", "lost"):
-        assert born_pick(row(result), nothing_to_read=True).reason is None, f"a pick without its result has nothing to explain: {result}"
-    assert born_pick(row("win"), (read, facts), nothing_to_read=True).reason is None, "facts were found: there is something to say"
+        none = born_pick(row(result), AT)
+        assert (none.analysed, none.analysed_at, none.reason) == (False, None, None), f"a pick without its result has nothing to explain: {result}"
     before = {**row("win"), "pick_status": "qualified"}
     assert all(published_pick(before, given).reason is None for given in (None, pm("win"))), "the picks of the method of before have their post-mortem"
     assert get_args(PostmatchPick.model_fields["reason"].annotation) == (NoFacts, type(None)) and get_args(NoFacts) == (postmatch.NO_MATCH_DATA,)

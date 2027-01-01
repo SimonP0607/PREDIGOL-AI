@@ -22,8 +22,9 @@ export interface GuidesValue {
   seen: (guide: GuideKey) => GuideState | undefined;
   /** Start a guide now (the reader asked: «?», Ayuda). */
   start: (guide: GuideKey, trigger?: Trigger, from?: number) => void;
-  /** Take the reader to the guide's screen and start it there, once the screen has its data (Ayuda > «Ver»). */
-  request: (guide: GuideKey, from?: number) => void;
+  /** Take the reader to the guide's screen and start it there, once the screen has its data (Ayuda > «Ver»); `replace`: the page
+   * they leave is done with and is not one to come back to (the welcome). */
+  request: (guide: GuideKey, from?: number, options?: { replace?: boolean }) => void;
   next: () => void;
   back: () => void;
   skip: (method?: LeaveMethod) => void;

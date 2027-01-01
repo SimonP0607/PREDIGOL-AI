@@ -19,7 +19,7 @@ from fbi.picks.ideas.prices import Price, least_odds
 from fbi.picks.ideas.reasons import Note, Signal
 from fbi.statmath import formulas as fx
 
-VERSION: Final = "idea-words-v1"
+VERSION: Final = "idea-words-v2"
 Pair = tuple[str, str]
 """Spanish and English."""
 
@@ -80,17 +80,33 @@ def sentence(text: str) -> str:
     return f"{text[:1].upper()}{text[1:]}{'' if text.endswith(('.', '?', '!')) else '.'}"
 
 
-_RATES: Final = frozenset({"made", "allowed", "rival_made", "rival_allowed", "value", "total", "cards"})
-"""The figures that are an average of several matches."""
+_MADE: Final = ("made", "allowed", "rival_made", "rival_allowed")
+AVERAGES: Final[Mapping[str, tuple[int, tuple[str, ...]]]] = {
+    "chances_ahead": (2, _MADE), "chances_total": (2, ("total",)), "chances_volume": (2, ("total",)),
+    "shots_ahead": (1, _MADE), "shots_total": (1, ("total",)), "shots_volume": (1, ("mean",)), "stands_out": (2, ("value",)), "count_stands_out": (2, ("value",)),
+    "referee": (1, ("cards",)), "corners_ahead": (1, _MADE), "corners_ground": (1, ("made", "rival_made")), "rotation": (1, ("repeated_short", "repeated_longer"))}
+"""The averages a fact tells, by its code, and with how many decimals: as the reader finds the same figure on the page of the match - the chances with two and the
+shots, the corners and the cards with one, in its table; the one a side stands out by with two, in the chronicle. All the averages of a sentence with the same
+(IA-702): on 1 Jan 2027 a pick said «saca 7,2 córners por partido y concede 4,4; Auckland, 4,33 y 5,22»."""
 
 
-def _read(p: Mapping[str, Any], spanish: bool) -> dict[str, Any]:
+def average(x: Any, spanish: bool, places: int) -> str:
+    """An average with its decimals, the half up as the page rounds it: 4,25 is 4,3; and «6,0», never «6»."""
+    return num(fx.half_up(float(x), places), spanish, places=places)
+
+
+def averages(code: str, p: Mapping[str, Any], spanish: bool) -> dict[str, str]:
+    """The averages of a fact as its sentence tells them."""
+    places, keys = AVERAGES.get(code, (0, ()))
+    return {k: average(p[k], spanish, places) for k in keys if isinstance(p.get(k), int | float | Decimal)}
+
+
+def _read(code: str, p: Mapping[str, Any], spanish: bool) -> dict[str, Any]:
     """The figures of a fact as they are read; a distance with its thousands apart."""
-    out = {k: num(v, spanish) if isinstance(v, int | float | Decimal) and not isinstance(v, bool) else v for k, v in p.items()}
-    out |= {k: num(v, spanish, places=1) for k, v in p.items() if k in _RATES and isinstance(v, float) and v == 1}  # «1,0 goles por partido», never «1 goles»
+    out: dict[str, Any] = {k: num(v, spanish) if isinstance(v, int | float | Decimal) and not isinstance(v, bool) else v for k, v in p.items()}
     if isinstance(p.get("km"), int):
         out["km"] = f"{p['km']:,}".replace(",", "." if spanish else ",")
-    return out
+    return out | averages(code, p, spanish)
 
 
 def _of(options: Sequence[Pair], seed: int) -> Pair:
@@ -264,7 +280,7 @@ def clause(s: Signal, seed: int = 0) -> Pair:
     else:
         es, en = _BY_CODE[s.code](s, seed) if s.code in _BY_CODE else count_words.CLAUSES[s.code](s) if s.code in count_words.CLAUSES else _FIXED[s.code]
     ranks = {f"{k}_en": ordinal(s.params[k], False) for k in ("rank", "rival_rank", "first", "last") if s.params.get(k) is not None}
-    return linked(es.format(**_read(s.params, True))), en.format(**(_read(s.params, False) | ranks))
+    return linked(es.format(**_read(s.code, s.params, True))), en.format(**(_read(s.code, s.params, False) | ranks))
 
 
 _NOTES: Final[dict[str, Pair]] = {
@@ -308,7 +324,7 @@ def note(n: Note) -> Pair:
     ranks = {} if nth is None else {"nth_es": BEFORE_A_MATCH.get(int(nth), ordinal(nth, True)), "nth_en": ordinal(nth, False)}
     figure = any(int(p[f"{who}days"]) >= len(COUNT) for who in ("", "rival_") if p.get(f"{who}days") is not None)
     rested = [{f"{who}rested": _days(p[f"{who}days"], spanish, figure=figure) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
-    return linked(es.format(**(_read(p, True) | rested[0] | ranks))), en.format(**(_read(p, False) | rested[1] | ranks))
+    return linked(es.format(**(_read(n.code, p, True) | rested[0] | ranks))), en.format(**(_read(n.code, p, False) | rested[1] | ranks))
 
 
 # ── the idea and its market ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -384,6 +400,8 @@ _WHY_NOT: Final[dict[str, Pair]] = {
     "cuota_atipica": ("Una casa paga muy por encima de las demás: parece un error suyo.", "One house pays far more than the others: it looks like a mistake of theirs."),
     "cuota_baja": ("Paga {odds}, menos de {lowest}: no sale como pick suelto.", "It pays {odds}, under {lowest}: it is no pick by itself."),
     "precio_corto": ("Lectura clara, sin pick: la mejor cuota es {odds} y lo justo es {least}.", "A clear reading, no pick: the best price is {odds} and the fair one {least}."),
+    "cifra_atrasada": ("Las casas le bajaron {fall} puntos desde que se hizo nuestra cifra, y un pick no sale con una cifra atrasada.",
+                       "The houses have come down {fall} points on it since our figure was made, and no pick is given with a figure that is behind."),
     "condiciones": ("De {priority} a {highest} pedimos más, y le falta {unmet}.", "From {priority} to {highest} we ask for more, and it lacks {unmet}."),
     "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
     "en_duda": ("Depende de que juegue {waits}: espera a la alineación oficial.", "It depends on {waits} playing: it waits for the official line-ups."),
@@ -401,6 +419,7 @@ def why_not(row: Mapping[str, Any]) -> Pair:
     for i, spanish in ((0, True), (1, False)):
         said = {"odds": odds(price["odds"], spanish) if price.get("odds") else "", "least": odds(least_odds(page), spanish) if page else "",
                 "pct": pct(int(fx.half_up(page * 100)), spanish) if page else "", "lowest": odds(cat.LOWEST, spanish), "priority": odds(cat.PRIORITY_TO, spanish),
+                "fall": average(100 * float(price.get("behind") or 0), spanish, 1),
                 "highest": odds(cat.HIGHEST, spanish), "unmet": joined([CONDITIONS[c][i] for c in row.get("unmet") or ()], spanish),
                 "waits": joined([str(n) for n in row.get("waits_for") or ()], spanish)}
         text = (_NO_PAGE if code == "cifra_en_contra" and not page else _OF_THE_RIVAL if code == "razones_ajenas" and str(row.get("idea") or "").startswith("superior")
@@ -412,7 +431,8 @@ def why_not(row: Mapping[str, Any]) -> Pair:
 _BECAUSE: Final[dict[str, Pair]] = {
     "en_contra": ("ya hay tanto en contra como a favor", "there is now as much against it as for it"),
     "sin_razones": ("ya no quedan dos razones de distinto tipo", "two reasons of different kinds are no longer there"),
-    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it")}
+    "cifra_en_contra": ("nuestra cifra ya no lo respalda", "our figure no longer backs it"),
+    "sin_cifra": ("la página ya no da una cifra de esto", "the page no longer gives a figure for it")}
 _BY: Final[dict[str, Pair]] = {"alineacion": ("con la alineación oficial", "with the official line-ups"), "noticia": ("tras una novedad sobre quién juega", "after news of who plays"),
                                "dato": ("con los datos nuevos", "with the new data"), "cuota": ("por su cuota", "for its price"), "pase": ("", "")}
 

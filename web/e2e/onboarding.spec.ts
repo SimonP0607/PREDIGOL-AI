@@ -209,6 +209,28 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
   }
 });
 
+test("the short tour from the last step of the welcome: Inicio opens with its first step, and the welcome does not come back (UX-636)", async ({
+  page,
+}) => {
+  const admin = await owner();
+  const { id, email } = await account(admin, "tour");
+  try {
+    await signIn(page, email);
+    await consents(page);
+    await page.getByTestId("welcome-skip").click();
+    await page.getByTestId("welcome-houses-done").click();
+    await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", "about");
+    await page.getByTestId("welcome-tour").click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByTestId("guide-card")).toContainText(t.guides.general.home.title);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/welcome/);
+  } finally {
+    await remove(admin, id, email);
+    await admin.dispose();
+  }
+});
+
 test("an account from before: one screen of favourites; skipping keeps the suggested ones, labelled, with the way to choose", async ({
   page,
 }) => {

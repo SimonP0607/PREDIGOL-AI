@@ -9,7 +9,7 @@ import { CalendarClock } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { bannerText } from "./membership";
+import { bannerText, wayIn } from "./membership";
 
 export function MembershipBanner() {
   const auth = useAuth();
@@ -43,9 +43,7 @@ export function MembershipBanner() {
           data-testid="membership-banner-action"
           className="tap-y relative inline-flex min-w-11 justify-center font-medium text-primary underline-offset-2 hover:underline"
         >
-          {m.state === "none"
-            ? t("profile.membership.banner.noneAction")
-            : t("profile.membership.banner.action")}
+          {t(`profile.membership.${wayIn(m)}`)}
         </Link>
       </div>
     </div>

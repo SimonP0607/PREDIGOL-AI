@@ -3,8 +3,10 @@ new confirmation link.
 
 What this is, and what it is not. Registering makes an account that is ``pending``: it cannot sign in, has no
 membership, no trial and no access to anything. Confirming the address (a one-use link, 24 hours, and the password the
-person chose) makes it ``active``. Neither step gives access to PrediGol: that is the owner's act, later (the payment
-request, UX-037 onwards). Four things stay apart: registered, e-mail confirmed, payment requested, payment verified.
+person chose) makes it ``active`` and starts its one free trial, as the activation of an invitation does (UX-631: the
+terms say «Empiezas con una prueba gratuita, con acceso completo y sin tarjeta»; until then it was for the invited
+only). What comes after the trial is the owner's act, as for everybody (the payment request, UX-037 onwards). Four
+things stay apart: registered, e-mail confirmed, payment requested, payment verified.
 
 * **A switch with locks.** ``FBI_SIGNUP``, born off: off, these routes do not exist (404). On, it opens only if what
   must stand behind an open door stands: the e-mail works (``FBI_SELF_SERVICE``), the consent gate is on with no text
@@ -20,7 +22,9 @@ request, UX-037 onwards). Four things stay apart: registered, e-mail confirmed, 
   the text shown; they are written in the same transaction as the account (source ``signup``), with the version, the
   sha256 and the sentence, or neither exists.
 * **Limits.** Per client, five registrations an hour (in memory, a salted hash of the IP, as recovery does); per day,
-  ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) - the door pauses itself, it does not need the owner awake.
+  ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) and never more than the day's e-mails can confirm
+  (``FBI_EMAIL_DAILY_CAP``: with the 90 of the free plan, 72 on a day with no other e-mail) - ``places`` counts the ones
+  that are left and the door pauses itself, it does not need the owner awake.
 * **Unconfirmed accounts do not pile up.** After seven days an account that never confirmed is closed (its row stays,
   as the consents point at it): ``purge_unconfirmed``, born in ``dry`` (``FBI_SIGNUP_PURGE``), run by the messenger.
 * **Only what is needed.** The mobile number is for the owner's records and is never used to send anything. The
@@ -55,7 +59,7 @@ from fbi.auth.service import (
     valid_timezone,
 )
 from fbi.auth.settings import auth_settings
-from fbi.customer import consents, legal, membership, payment_requests
+from fbi.customer import consents, events, legal, membership, payment_requests
 from fbi.customer.db import CustomerError
 from fbi.messaging import outbox
 
@@ -108,9 +112,29 @@ def require_open() -> None:
         raise AuthError(404, "not_found")
 
 
-def daily_cap() -> int:
+def asked_cap() -> int:
+    """FBI_SIGNUP_DAILY_CAP: the new accounts in 24 hours, whatever the e-mails hold."""
     raw = os.environ.get(DAILY_CAP_ENV, "").strip()
     return int(raw) if raw.isdigit() and 1 <= int(raw) <= 10000 else DEFAULT_DAILY_CAP
+
+
+def mails_each() -> int:
+    """The e-mails a new account spends on its first day: the link that confirms it and, with a plan that holds it, the welcome. With the
+    free plan the page welcomes, and says until when the free days go: one e-mail each is twice as many people a day (UX-631)."""
+    return 2 if outbox.roomy() else 1
+
+
+def daily_cap() -> int:
+    """The accounts a whole day holds: the ones asked for, and never more than its e-mails can confirm (UX-631). A fifth of the e-mails is kept for
+    everybody else - a forgotten password, a payment."""
+    return min(asked_cap(), outbox.daily_cap() * 4 // 5 // mails_each())
+
+
+def places(conn: Any, at: datetime) -> int:
+    """How many new accounts still fit now. Past the day's e-mails a person would wait for a link that leaves the next day, and not know why; the
+    door says so first. What other people's e-mails spent today counts too: on a day with many of them fewer accounts fit."""
+    mails = (outbox.left_today(conn, at) - outbox.daily_cap() // 5) // mails_each()
+    return max(0, min(asked_cap() - _today_count(conn), mails))
 
 
 def purge_mode() -> PurgeMode:
@@ -237,7 +261,7 @@ def register(data: Registration, *, ip: str | None) -> None:
     require_open()
     hashed = passwords.hash_password(data.password)  # the same work whether or not the address exists
     with write_connection() as conn:
-        paused = _today_count(conn) >= daily_cap()
+        paused = places(conn, datetime.now(UTC)) < 1
         if paused:
             store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap()})
     if paused:  # raised once the row is committed. Before the address is looked at: past the day's cap everybody gets the same
@@ -314,8 +338,8 @@ def check(link: str, *, ip: str | None) -> dict[str, Any]:
 
 def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
             replace_password: bool = False) -> tuple[str, Principal]:
-    """The address is proven and the password is given again: the account becomes active and signed in. It has no
-    membership: what it can see is decided by the membership's rules, not by this.
+    """The address is proven and the password is given again: the account becomes active and signed in, and its free
+    trial starts, once per account (UX-631). What it can see is decided by the membership's rules, not by this.
 
     ``replace_password`` is for the person who no longer remembers the one chosen when registering (UX-084): the link
     is the proof of the mailbox, exactly as for a reset, so the password given now REPLACES the stored one - judged by
@@ -358,6 +382,11 @@ def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
                 tokens.revoke_open(conn, user_id, ("verify",), "superseded")
                 store.record_event(conn, "user.email_verified", actor_user_id=user_id, target_user_id=user_id,
                                    email=address, ip=ip, detail={"password_replaced": True} if replace_password else None)
+                # as the activation of an invitation: the owner's figures count both doors, and the trial starts with the account
+                events.record_server(conn, user_id, "account_activated")
+                trial = membership.start_trial(conn, user_id)
+                if trial is not None and mails_each() > 1:  # the page says when it ends; the e-mail too, when the day holds it
+                    membership.tell(conn, user_id, "welcome", f"welcome:{user_id}", trial)
                 fresh = store.user_by_id(conn, user_id)
                 assert fresh is not None
                 result = _open_session(conn, fresh, stage=_next_stage(fresh, mfa_done=False), ip=ip,
