@@ -20,9 +20,13 @@ Los lectores lo ven al momento: nada se reinicia y nadie tiene que desplegar. Te
 | **Quién los lee** | La API, y solo leer: la carpeta entra en ella sin permiso para escribir. Ningún otro servicio la ve |
 | **Por qué no se cambian en la consola** | Quien entrara en ella, o en la API, mandaría a otra cuenta lo que pagan los lectores. Con tus datos en el servidor no le basta con eso |
 | **Si el fichero se estropea** | La página deja de enseñar datos de pago y no deja avisar de un pago. Nunca enseña los de antes ni unos a medias |
+| **Si alguien los cambia** | Cada cambio te llega a Telegram, a cualquier hora. Y si alguien tocara el fichero sin pasar por aquí, en cinco minutos te llega «alguien cambió ajustes del servidor a mano: pago.json» |
 | **Por dónde pasan** | De tu computador a tu servidor, cifrados. Ni por un chat, ni por el repositorio, ni por un registro |
 
 `FBI_PAYMENT_HOLDER`, `FBI_PAYMENT_BREB_KEY` y `FBI_PAYMENT_QR_FILE`, las tres líneas de antes en `app.env`, solo cuentan mientras ese fichero no exista.
+
+En el servidor lo hace `predigolctl payment`: mira que los datos tengan sentido, los pone, le pregunta a la API qué enseña y, si no es eso, vuelve a lo de antes. Lo que se publicó cada día queda en
+`/srv/predigol/state/payment/`.
 
 ## El fichero
 
