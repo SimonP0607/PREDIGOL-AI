@@ -121,18 +121,17 @@ NO_MATCH_DATA: Final[NoFacts] = "sin_datos_del_partido"
 """IA-665: the match was read again after it ended and it has neither events nor statistics. The page said «the analysis is not written yet» of it for ever."""
 
 
-def born_pick(r: Row, facts: tuple[datetime, Any] | None = None, *, nothing_to_read: bool = False) -> PostmatchPick:
-    """A pick born from the reading of its match (IA-635) that stood when it began, and how it ended. ``facts``: when the match was read again after it ended and
-    what happened in it behind this selection (IA-662); None until then, or of a match with neither events nor statistics - which ``nothing_to_read`` tells apart
-    (IA-665: ``reason``; ``analysed`` stays false, for the page words «analysed and no facts» as «nothing out of the ordinary happened», and of this match nobody
-    knows). What became of each reason of the pick is asked of its sheet (C-19). Pure."""
+def born_pick(r: Row, read_at: datetime | None = None, facts: Any = None) -> PostmatchPick:
+    """A pick born from the reading of its match (IA-635) that stood when it began, and how it ended. ``read_at``: when the match was read again after it ended
+    (IA-662); ``facts``: what happened in it behind this selection, None of a match with neither events nor statistics. Of that one the page has a sentence of its
+    own (UX-626), so it is «analysed» like the rest, and ``reason`` says why there are no facts (IA-665). What became of each reason of the pick is asked of its
+    sheet (C-19). Pure."""
     result = r["result_status"] if r["result_status"] in RESULTS else None
-    settled = result not in (None, "pending")
-    analysed = facts is not None and settled
+    analysed = read_at is not None and result not in (None, "pending")
     return PostmatchPick(
         pick_id=int(r["pick_id"]), market_key=idea_board.market_key(r), selection=str(r["selection"]), line=Decimal(r["line"]), status="shadow",
-        result=result, p_model=Decimal(r["p_model"]), p_close=None, analysed=analysed, analysed_at=facts[0] if analysed and facts is not None else None,
-        causes=causes_of(facts[1]) if analysed and facts is not None else [], reason=NO_MATCH_DATA if nothing_to_read and settled and not analysed else None)
+        result=result, p_model=Decimal(r["p_model"]), p_close=None, analysed=analysed, analysed_at=read_at if analysed else None,
+        causes=causes_of(facts) if analysed else [], reason=NO_MATCH_DATA if analysed and facts is None else None)
 
 
 def born(conn: Conn, fixture_id: int, *, at: datetime) -> list[PostmatchPick]:
@@ -143,8 +142,7 @@ def born(conn: Conn, fixture_id: int, *, at: datetime) -> list[PostmatchPick]:
     read_at = None if read is None else read["at"]
     found = None if read_at is None else postmortem.match_causes(
         conn, fixture_id, [{"market_key": idea_board.market_key(r), "selection": r["selection"], "line": r["line"]} for r in rows])
-    return [born_pick(r, None if found is None or read_at is None else (read_at, found[i]), nothing_to_read=read_at is not None and found is None)
-            for i, r in enumerate(rows)]
+    return [born_pick(r, read_at, None if found is None else found[i]) for i, r in enumerate(rows)]
 
 
 @shared(60)

@@ -19,7 +19,7 @@ from fbi.picks.ideas.prices import Price, least_odds
 from fbi.picks.ideas.reasons import Note, Signal
 from fbi.statmath import formulas as fx
 
-VERSION: Final = "idea-words-v1"
+VERSION: Final = "idea-words-v2"
 Pair = tuple[str, str]
 """Spanish and English."""
 
@@ -80,17 +80,33 @@ def sentence(text: str) -> str:
     return f"{text[:1].upper()}{text[1:]}{'' if text.endswith(('.', '?', '!')) else '.'}"
 
 
-_RATES: Final = frozenset({"made", "allowed", "rival_made", "rival_allowed", "value", "total", "cards"})
-"""The figures that are an average of several matches."""
+_MADE: Final = ("made", "allowed", "rival_made", "rival_allowed")
+AVERAGES: Final[Mapping[str, tuple[int, tuple[str, ...]]]] = {
+    "chances_ahead": (2, _MADE), "chances_total": (2, ("total",)), "chances_volume": (2, ("total",)),
+    "shots_ahead": (1, _MADE), "shots_total": (1, ("total",)), "shots_volume": (1, ("mean",)), "stands_out": (2, ("value",)), "count_stands_out": (2, ("value",)),
+    "referee": (1, ("cards",)), "corners_ahead": (1, _MADE), "corners_ground": (1, ("made", "rival_made")), "rotation": (1, ("repeated_short", "repeated_longer"))}
+"""The averages a fact tells, by its code, and with how many decimals: as the reader finds the same figure on the page of the match - the chances with two and the
+shots, the corners and the cards with one, in its table; the one a side stands out by with two, in the chronicle. All the averages of a sentence with the same
+(IA-702): on 1 Jan 2027 a pick said «saca 7,2 córners por partido y concede 4,4; Auckland, 4,33 y 5,22»."""
 
 
-def _read(p: Mapping[str, Any], spanish: bool) -> dict[str, Any]:
+def average(x: Any, spanish: bool, places: int) -> str:
+    """An average with its decimals, the half up as the page rounds it: 4,25 is 4,3; and «6,0», never «6»."""
+    return num(fx.half_up(float(x), places), spanish, places=places)
+
+
+def averages(code: str, p: Mapping[str, Any], spanish: bool) -> dict[str, str]:
+    """The averages of a fact as its sentence tells them."""
+    places, keys = AVERAGES.get(code, (0, ()))
+    return {k: average(p[k], spanish, places) for k in keys if isinstance(p.get(k), int | float | Decimal)}
+
+
+def _read(code: str, p: Mapping[str, Any], spanish: bool) -> dict[str, Any]:
     """The figures of a fact as they are read; a distance with its thousands apart."""
-    out = {k: num(v, spanish) if isinstance(v, int | float | Decimal) and not isinstance(v, bool) else v for k, v in p.items()}
-    out |= {k: num(v, spanish, places=1) for k, v in p.items() if k in _RATES and isinstance(v, float) and v == 1}  # «1,0 goles por partido», never «1 goles»
+    out: dict[str, Any] = {k: num(v, spanish) if isinstance(v, int | float | Decimal) and not isinstance(v, bool) else v for k, v in p.items()}
     if isinstance(p.get("km"), int):
         out["km"] = f"{p['km']:,}".replace(",", "." if spanish else ",")
-    return out
+    return out | averages(code, p, spanish)
 
 
 def _of(options: Sequence[Pair], seed: int) -> Pair:
@@ -264,7 +280,7 @@ def clause(s: Signal, seed: int = 0) -> Pair:
     else:
         es, en = _BY_CODE[s.code](s, seed) if s.code in _BY_CODE else count_words.CLAUSES[s.code](s) if s.code in count_words.CLAUSES else _FIXED[s.code]
     ranks = {f"{k}_en": ordinal(s.params[k], False) for k in ("rank", "rival_rank", "first", "last") if s.params.get(k) is not None}
-    return linked(es.format(**_read(s.params, True))), en.format(**(_read(s.params, False) | ranks))
+    return linked(es.format(**_read(s.code, s.params, True))), en.format(**(_read(s.code, s.params, False) | ranks))
 
 
 _NOTES: Final[dict[str, Pair]] = {
@@ -308,7 +324,7 @@ def note(n: Note) -> Pair:
     ranks = {} if nth is None else {"nth_es": BEFORE_A_MATCH.get(int(nth), ordinal(nth, True)), "nth_en": ordinal(nth, False)}
     figure = any(int(p[f"{who}days"]) >= len(COUNT) for who in ("", "rival_") if p.get(f"{who}days") is not None)
     rested = [{f"{who}rested": _days(p[f"{who}days"], spanish, figure=figure) for who in ("", "rival_") if p.get(f"{who}days") is not None} for spanish in (True, False)]
-    return linked(es.format(**(_read(p, True) | rested[0] | ranks))), en.format(**(_read(p, False) | rested[1] | ranks))
+    return linked(es.format(**(_read(n.code, p, True) | rested[0] | ranks))), en.format(**(_read(n.code, p, False) | rested[1] | ranks))
 
 
 # ── the idea and its market ────────────────────────────────────────────────────────────────────────────────────────────────────────────
