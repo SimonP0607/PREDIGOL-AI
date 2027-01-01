@@ -45,7 +45,8 @@ Db = Annotated[psycopg.Connection[Any], Depends(get_db)]
 @router.get("/options", response_model=AccountOptions)
 def options() -> AccountOptions:
     """What the sign-in page may offer: recovery and unlocking by e-mail only while they work."""
-    return AccountOptions(self_service=tokens.self_service_enabled(), signup=signup.is_open())
+    opened = signup.is_open()
+    return AccountOptions(self_service=tokens.self_service_enabled(), signup=opened, trial_days=membership.trial_days() if opened else None)
 
 
 @router.post("/activate/check", response_model=ActivationInfo)
