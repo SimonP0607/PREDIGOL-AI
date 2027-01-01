@@ -1,5 +1,9 @@
 {
   "items": {
+    "roundRecap": {
+      "title": "How the round ended",
+      "body": "On each league’s page, “Overview” tells its last round: what we said and what happened in each match, the eleven with the best ratings, and who went up and who went down in the table."
+    },
     "glance": {
       "title": "The analysis of a match, at a glance",
       "body": "Before a match, “Analysis” opens with what matters most, drawn: who wins, where they are in the table, their last matches, the chances they create and how they arrive. The full analysis is still there, in parts: open only the one you want to read."

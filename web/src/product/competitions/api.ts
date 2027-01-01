@@ -6,6 +6,7 @@ import { getJson } from "@/lib/api/v1/client";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { Availability } from "@/lib/api/v1/types_availability";
 import type { CompetitionFormat } from "@/lib/api/v1/types_competition_format";
+import type { RoundRecap } from "@/lib/api/v1/types_round_recap";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 
 const MINUTE = 60_000;
@@ -35,5 +36,11 @@ export const competitionApi = {
     queryKey: ["v1", "competition-format", id],
     queryFn: () => getJson<Envelope<CompetitionFormat | null>>(`/competitions/${id}/format`),
     staleTime: 60 * MINUTE,
+  }),
+  /** UX-625: what its last match day came to; null without one that is over. Kept 5 min by the API. */
+  recap: (id: string) => ({
+    queryKey: ["v1", "round-recap", id],
+    queryFn: () => getJson<Envelope<RoundRecap | null>>(`/competitions/${id}/round-recap`),
+    staleTime: 5 * MINUTE,
   }),
 };

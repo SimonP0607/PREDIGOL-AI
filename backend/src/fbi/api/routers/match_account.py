@@ -19,4 +19,4 @@ Db = Annotated[psycopg.Connection[Any], Depends(get_db)]
 @admin_router.get("/intelligence/matches/{fixture_id}/account", response_model=Envelope[MatchAccount])
 def get_match_account(conn: Db, fixture_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[MatchAccount]:
     """C-20, private projection: what was expected and what happened, the newest account there is. 404 until the match is over and an hour has passed."""
-    return match_account.private_match(conn, fixture_id)
+    return match_account.private_match(conn, fixture_id, record=match_account.page_record)

@@ -19,6 +19,7 @@ import { getLocale, t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
 import { groundName } from "@/product/shared/venue";
 import { t as tt } from "./teamTableText";
+import { untouched, useLeagueTable } from "@/product/shared/leagueTable";
 import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { useNamedTab } from "@/lib/useNamedTab";
 import { cn } from "@/lib/utils";
@@ -391,7 +392,8 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
     enabled: competition !== null,
   });
   const data = q.data?.data;
-  if (!data) return null;
+  // nobody has a place in a season that has not begun (UX-628)
+  if (!data || untouched(data.rows)) return null;
   const matches = [...detail.recent, ...detail.upcoming];
   const phase = phaseTable(data, detail.team.id, matches);
   const own = phase.rows.find((r) => r.team_id === detail.team.id);
@@ -428,7 +430,7 @@ export function TableExcerpt({
   teamName: string;
   matches: readonly MatchSummary[];
 }) {
-  const q = useQuery(live.standings(String(competitionId)));
+  const { table: q, begun } = useLeagueTable(String(competitionId));
   const data = q.data?.data ?? null;
   if (q.isPending) return <SkeletonCards count={1} />;
   const phase = data ? phaseTable(data, teamId, matches) : null;
@@ -440,6 +442,8 @@ export function TableExcerpt({
         </Card>
       </Section>
     );
+  // a club that was not in the league last season, before this one begins: there is no table of it to show
+  if (!begun && !phase?.rows.length) return null;
   if (!phase || phase.rows.length === 0)
     return (
       <Section title={tt("teamtable.tableTitle")}>
@@ -468,7 +472,9 @@ export function TableExcerpt({
       right={
         own ? (
           <span className="text-caption text-muted-foreground">
-            {tt("teamtable.after", { count: own.played })}
+            {begun || !data
+              ? tt("teamtable.after", { count: own.played })
+              : tt("teamtable.season", { season: data.season })}
           </span>
         ) : null
       }

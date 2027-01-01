@@ -31,7 +31,7 @@ import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
 import { Banner } from "@/components/ui/banner";
-import { TeamLogo, PlayerPhoto } from "@/components/football/Logos";
+import { CompetitionLogo, PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import {
   clampShare,
   type Calibration,
@@ -380,7 +380,7 @@ export function EntityHeader({
   facts,
   actions,
 }: {
-  /** «competition»: a competition's page (plan PM, PM-09-04), with its emblem like a club's crest. */
+  /** «competition»: a competition's page (plan PM, PM-09-04), with its emblem on a light tile. */
   kind: "club" | "nation" | "player" | "competition";
   name: string;
   logo?: string | null | undefined;
@@ -398,6 +398,10 @@ export function EntityHeader({
     >
       {kind === "player" ? (
         <PlayerPhoto src={null} name={name} size={64} className="rounded-full" />
+      ) : kind === "competition" && logo ? (
+        // on its light tile, as on every other page: many are drawn in dark ink - the Premier League's lion, the Serie A's - and here
+        // they were on black (UX-628)
+        <CompetitionLogo src={logo} name={name} size={64} className="rounded-2xl p-1.5" />
       ) : (
         <TeamLogo src={logo} name={name} size={64} />
       )}
