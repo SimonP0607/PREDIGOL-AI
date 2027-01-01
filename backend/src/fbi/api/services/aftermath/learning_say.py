@@ -33,6 +33,7 @@ MADE: Final[Mapping[str, Pair]] = {
     "noticias:con": ("con noticias del partido", "with news of the match"), "noticias:sin": ("sin noticias del partido", "without news of the match"),
     "autor:modelo": ("escrita por el modelo de lenguaje", "written by the language model"), "autor:codigo": ("escrita por reglas", "written by rules")}
 """How a chronicle had been made."""
+NAMELESS: Final[Pair] = ("—", "—")
 NAMED: Final[Mapping[str, Pair]] = {
     "1X2": ("Resultado", "Result"), "OU": ("Goles", "Goals"), "BTTS": ("Marcan los dos, o no", "Both to score, or not"), "corners": ("Córners", "Corners"), "cards": ("Tarjetas", "Cards"),
     "goals_1h": ("Goles antes del descanso", "Goals before half-time")}
@@ -109,14 +110,14 @@ def place(key: str) -> tuple[int, int]:
     return 0, _edges(rest)[0] if kind == "once" else 0
 
 
-def name(key: str, names: Mapping[int, str]) -> Pair:
+def name(key: str, names: Mapping[int, Pair]) -> Pair:
     """A group by its name: «Resultado, entre 60 y 70 %»."""
     kind, _, rest = key.partition(":")
     if kind == "tramo":
         market, _, edges = rest.partition(":")
         return f"{NAMED[market][0]}, {_between(edges)[0]}", f"{NAMED[market][1]}, {_between(edges)[1]}"
     if kind == "liga":
-        return names.get(int(rest), "—"), names.get(int(rest), "—")
+        return names.get(int(rest), NAMELESS)
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         with_es, with_en = ("con dos hechos o más", "with two facts or more") if reasons == "con" else ("sin dos hechos", "without two facts")
@@ -129,7 +130,7 @@ def name(key: str, names: Mapping[int, str]) -> Pair:
     return "Partidos inesperados", "Unexpected matches"
 
 
-def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pair:
+def group(key: str, figures: Mapping[str, Any], names: Mapping[int, Pair]) -> Pair:
     """What was said of a group and what happened."""
     (said_es, said_en), (was_es, was_en) = _hundred(figures["said"]), _hundred(figures["happened"])
     kind, _, rest = key.partition(":")
@@ -139,8 +140,8 @@ def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pai
         (thing_es, thing_en), (between_es, between_en) = THINGS[market], _between(edges)
         return f"Cuando la página daba {between_es} {thing_es}, {tail[0]}", f"When the page gave {between_en} to {thing_en}, {tail[1]}"
     if kind == "liga":
-        league = names.get(int(rest), "—")
-        return f"En {league}, lo que la página daba por más probable {tail[0]}", f"In {league}, what the page saw likeliest: {tail[1]}"
+        league_es, league_en = names.get(int(rest), NAMELESS)
+        return f"En {league_es}, lo que la página daba por más probable {tail[0]}", f"In {league_en}, what the page saw likeliest: {tail[1]}"
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         es, en = IDEAS[idea]
@@ -221,13 +222,57 @@ def after_both(look: Mapping[str, Any]) -> Pair:
     }[look["answer"]]
 
 
-def verdict(title: str, passed: bool) -> Pair:
-    return (f"«{title}»: {'cumplió' if passed else 'no cumplió'} lo que pedía su prueba, escrita antes de mirar los datos.",
-            f"«{title}»: it {'met' if passed else 'did not meet'} what its test asked, written before the data were looked at.")
+ANSWERED: Final[Mapping[str, tuple[Pair, Pair]]] = {
+    "EXP-E1": (("En alguna clase de liga el modelo, sin leer ninguna cuota, acierta casi lo mismo que las casas.",
+                "In some class of league the model, without reading any odds, does almost as well as the houses."),
+               ("En ninguna clase de liga el modelo, sin leer ninguna cuota, acierta casi lo mismo que las casas.",
+                "In no class of league does the model, without reading any odds, do almost as well as the houses.")),
+    "EXP-E2": (("Una baja clave en la alineación oficial cambia el resultado más de lo que ya decían las cuotas de antes.",
+                "A key man missing from the official line-up changes the result more than the odds of before it already said."),
+               ("Una baja clave en la alineación oficial no cambia el resultado más de lo que ya decían las cuotas de antes.",
+                "A key man missing from the official line-up does not change the result more than the odds of before it already said.")),
+    "EXP-E3": (("En los córners o en las tarjetas el modelo, sin leer ninguna cuota, acierta casi lo mismo que las casas.",
+                "On the corners or on the cards the model, without reading any odds, does almost as well as the houses."),
+               ("Ni en los córners ni en las tarjetas el modelo, sin leer ninguna cuota, acierta casi lo mismo que las casas.",
+                "Neither on the corners nor on the cards does the model, without reading any odds, do almost as well as the houses.")),
+    "EXP-E4": (("El modelo nuevo de tarjetas acierta más que el que usa la página, en la mayoría de las ligas.", "The new model of the cards does better than the one the page uses, in most leagues."),
+               ("El modelo nuevo de tarjetas no acierta más que el que usa la página.", "The new model of the cards does no better than the one the page uses.")),
+    "EXP-E5": (("Contar con el marcador del descanso acerca la cifra de la segunda mitad a la de las casas.", "Counting on the score at half-time brings the figure of the second half close to the houses'."),
+               ("Contar con el marcador del descanso no acerca la cifra de la segunda mitad a la de las casas.",
+                "Counting on the score at half-time does not bring the figure of the second half close to the houses'.")),
+    "EXP-E6": (("Después de una racha de diez partidos, las cuotas de goles se equivocan siempre hacia el mismo lado.", "After a run of ten matches the odds on goals are always wrong on the same side."),
+               ("Después de una racha de diez partidos, las cuotas de goles no se equivocan más de lo normal.", "After a run of ten matches the odds on goals are no more wrong than usual.")),
+    "EXP-E9": (("Los picks que la revisión marca con alguna de sus seis señales acaban con peor precio que los demás de su día.",
+                "The picks the review marks with one of its six signals end at a worse price than the others of their day."),
+               ("Los picks que la revisión marca con alguna de sus seis señales no acaban con peor precio que los demás de su día.",
+                "The picks the review marks with one of its six signals do not end at a worse price than the others of their day.")),
+    "EXP-E10": (("Contar los titulares que faltan sin aviso mejora la cifra del resultado en esos partidos.", "Counting the regulars who are missing without notice improves the figure of the result in those matches."),
+                ("Contar los titulares que faltan sin aviso no mejora la cifra del resultado en esos partidos.",
+                 "Counting the regulars who are missing without notice does not improve the figure of the result in those matches.")),
+    "EXP-E11": (("Cuando el modelo se aleja mucho de las cuotas en pocos goles o en que no marquen los dos, quedarse a medio camino acierta más que la cifra publicada.",
+                 "When the model is far from the odds on few goals or on not both scoring, staying halfway does better than the published figure."),
+                ("Cuando el modelo se aleja mucho de las cuotas en pocos goles o en que no marquen los dos, quedarse a medio camino no acierta más que la cifra publicada.",
+                 "When the model is far from the odds on few goals or on not both scoring, staying halfway does no better than the published figure."))}
+"""What each test of the plan answers when it meets what it asked and when it does not (``exp_protocol``: its pass rule and its reject rule), in the words of somebody who has not read it
+(IA-707). EXP-E7 and EXP-E8 describe and have no such answer."""
+
+
+def verdict(experiment: str, title: str, passed: bool) -> Pair:
+    """What a test answered; one nobody has put in words is told by its title."""
+    if (told := ANSWERED.get(experiment)) is not None:
+        return told[0 if passed else 1]
+    return (f"«{title}»: {'cumplió' if passed else 'no cumplió'} lo que pedía su prueba.", f"«{title}»: it {'met' if passed else 'did not meet'} what its test asked.")
+
+
+def of_the_test(matches: int) -> Pair:
+    """The matches behind a test (IA-688: whatever it counts), which was written before looking at them."""
+    es, en = sample(matches)
+    return f"{es}, con la prueba escrita antes de mirarlos", f"{en}, with the test written before looking at them"
 
 
 def after_verdict(passed: bool) -> Pair:
-    return ("Sigue la propuesta para su sí.", "The proposal for the owner comes next.") if passed else ("Queda cerrada. Se vuelve a abrir solo con datos nuevos.", "It is closed. Only new data open it again.")
+    return ("Sigue la propuesta para su sí.", "The proposal for the owner comes next.") if passed else (
+        "La página sigue igual. Se vuelve a mirar solo con datos nuevos.", "The page stays as it is. It is looked at again only with new data.")
 
 
 def withdrawn(market: str, said: float, happened: float, off: bool) -> Pair:

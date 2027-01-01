@@ -12,11 +12,11 @@ import pytest
 
 from fbi.api.services.aftermath import learning, learning_say, say, surprise
 from fbi.core.calendar import day_start
-from fbi.research import learned
+from fbi.research import exp_protocol, learned
 
 MONDAY = date(2027, 1, 18)
 UNTIL = day_start(date(2027, 1, 17))
-NAMES = {5: "Liga del Litoral (Litoral)", 6: "Copa del Mar"}
+NAMES = {5: ("Liga del Litoral (Litoral)", "Liga del Litoral (Litoral)"), 6: ("Copa del Mar", "Copa del Mar")}
 
 
 def questions(yes: Iterable[str] = ()) -> list[dict[str, Any]]:
@@ -154,6 +154,24 @@ def test_a_conclusion_is_told_again_only_when_it_moves_up() -> None:
     assert keys(learning.report(given([], studies=[study(1, "su_si"), study(1, "publicado")], earlier=[first]))) == [("estudio:1", "publicado")]
 
 
+def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> None:
+    """IA-703, read in a rehearsal of the first report: «the correction is tested and waits for your yes», of one that had failed its second test that same evening."""
+    yes, later = replace(study(1, "su_si"), on=date(2027, 1, 1)), replace(study(1, "adelante"), on=date(2027, 1, 1))
+    assert learned.standing([yes, study(2), later]) == [later, study(2)] or learned.standing([yes, study(2), later]) == [study(2), later]
+    assert learned.standing([later, study(1, "su_si")]) == [later], "by its day, whatever the order they are written in"
+    first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
+    assert sorted((c["key"], c["rung"]) for c in (*first["conclusions"], *first["held_back"])) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
+                                   ("estudio:la_cifra_de_ayer", "publicado"), ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba")]
+
+
+def test_a_study_that_was_seen_twice_is_told_once_and_the_next_report_can_be_made() -> None:
+    """IA-704: «se repite» is also a rung of the observations of the accounts, that carry the day they were looked up to. A study has none."""
+    first = learning.report(given([], studies=[study(1, "se_repite")]))
+    assert keys(first) == [("estudio:1", "se_repite")]
+    second = learning.report(given([], studies=[study(1, "se_repite")], earlier=[first]))
+    assert keys(second) == [] and second["waiting"] == []
+
+
 # ── what comes from elsewhere ─────────────────────────────────────────────────────────────────────
 
 def verdict(answer: str, **more: Any) -> dict[str, Any]:
@@ -163,11 +181,23 @@ def verdict(answer: str, **more: Any) -> dict[str, Any]:
 
 def test_what_a_test_answered() -> None:
     done = learning.report(given([], verdicts=[verdict("exito")]))["conclusions"][0]
-    assert (done["key"], done["rung"], done["es"]) == ("prueba:EXP-E4:3", "prueba", "«Modelo jerárquico de tarjetas»: cumplió lo que pedía su prueba, escrita antes de mirar los datos.")
-    assert done["next_es"] == "Sigue la propuesta para su sí." and done["sample_es"] == "4.153 partidos"
-    assert "no cumplió" in learning.report(given([], verdicts=[verdict("abandono")]))["conclusions"][0]["es"]
+    assert (done["key"], done["rung"], done["es"]) == ("prueba:EXP-E4:3", "prueba", "El modelo nuevo de tarjetas acierta más que el que usa la página, en la mayoría de las ligas.")
+    assert done["next_es"] == "Sigue la propuesta para su sí." and done["sample_es"] == "4.153 partidos, con la prueba escrita antes de mirarlos"
+    closed = learning.report(given([], verdicts=[verdict("abandono")]))["conclusions"][0]
+    assert closed["es"] == "El modelo nuevo de tarjetas no acierta más que el que usa la página." and closed["next_es"] == "La página sigue igual. Se vuelve a mirar solo con datos nuevos."
     without = learning.report(given([], verdicts=[verdict("insuficiente", mean=None, low=None, high=None)]))
     assert without["conclusions"] == [] and without["tests_without_sample"] == 1 and "una prueba corrió y aún no tiene muestra" in learning_say.message(without)[1]
+
+
+def test_every_test_of_the_plan_has_its_answer_in_plain_words() -> None:
+    """IA-707: the owner read «Modelo jerárquico de tarjetas: no cumplió lo que pedía su prueba», which says how it ended and not what was found out."""
+    describe = {"EXP-E7", "EXP-E8"}  # they measure, and ask nothing
+    assert set(learning_say.ANSWERED) == set(exp_protocol.EXPERIMENTS) - describe
+    for which, (yes, no) in learning_say.ANSWERED.items():
+        assert learning_say.verdict(which, "x", True) == yes != no == learning_say.verdict(which, "x", False)
+        for text in (*yes, *no):
+            assert text.endswith(".") and not say.causal(text) and "EXP" not in text and "logar" not in text
+    assert learning_say.verdict("EXP-E99", "Otra cosa", False)[0] == "«Otra cosa»: no cumplió lo que pedía su prueba."
 
 
 def test_what_the_alarm_withdrew() -> None:
@@ -177,9 +207,12 @@ def test_what_the_alarm_withdrew() -> None:
         "La alarma retiró una corrección de ambos marcan: se apartaba de lo que pasó más de lo que da el azar (decía 55,2 de cada 100 y pasó 49,8).")
     worse = learning.report(given([], withdrawals=[{**row, "market": "CORNERS", "criteria": {**row["criteria"], "off": False}}]))["conclusions"][0]
     assert "acertaba menos que la cifra que corregía" in worse["es"]
-    whole = learning.report(given([], studies=learned.STUDIES, verdicts=[verdict("abandono")], withdrawals=[row]))
+    whole = learning.report(given([], studies=[*learned.standing(learned.STUDIES), study(1, "su_si")], verdicts=[verdict("abandono")], withdrawals=[row]))
     rungs = [c["rung"] for c in whole["conclusions"]]
-    assert rungs[:4] == ["su_si", "su_si", "prueba", "seguimiento"] and set(rungs[4:]) == {"publicado"}, "what happened that week does not wait behind a study of an earlier day"
+    assert rungs == ["su_si", "prueba", "prueba", "adelante", "seguimiento"] and whole["conclusions"][-1]["key"] == "alarma:8", (
+        "what happened that week does not wait behind a study of an earlier day")
+    published = sum(s.rung == "publicado" for s in learned.standing(learned.STUDIES))
+    assert published and [c["rung"] for c in whole["held_back"]] == ["seguimiento", *["publicado"] * published]
 
 
 # ── in words ──────────────────────────────────────────────────────────────────────────────────────
@@ -204,10 +237,17 @@ def test_every_group_is_said_in_plain_words(key: str, es: str) -> None:
     assert told[0] == es and "55" in told[1] and "61.2" in told[1] and not any(say.causal(t) for t in told)
 
 
+def test_a_league_is_called_in_each_language_by_its_own_name() -> None:
+    names = {7: ("Copa del Emperador (Japón)", "Emperor's Cup (Japan)")}
+    assert learning_say.name("liga:7", names) == names[7] and learning_say.name("liga:8", names) == ("—", "—")
+    es, en = learning_say.group("liga:7", FIGURES, names)
+    assert es.startswith("En Copa del Emperador (Japón), lo que") and en.startswith("In Emperor's Cup (Japan), what")
+
+
 def test_no_sentence_of_the_report_says_why() -> None:
     texts = [t for s in learned.STUDIES for t in (s.es, s.en, s.next_es, s.next_en)]
     texts += [t for pair in (*learning_say.FOLLOWS.values(), learning_say.NOTHING) for t in pair]
-    texts += [t for passed in (True, False) for t in (*learning_say.verdict("x", passed), *learning_say.after_verdict(passed))]
+    texts += [t for passed in (True, False) for t in (*learning_say.verdict("EXP-E99", "x", passed), *learning_say.after_verdict(passed))]
     texts += [t for off in (True, False) for t in learning_say.withdrawn("OU", 0.5, 0.4, off)]
     assert not [t for t in texts if say.causal(t)] and set(learning_say.RUNGS) == set(learning.ORDER)
 

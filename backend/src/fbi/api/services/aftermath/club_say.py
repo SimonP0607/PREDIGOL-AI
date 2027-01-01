@@ -6,13 +6,14 @@ line that were proved to go on. And no sentence says why (``say.causal`` passes 
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Final
 
 from fbi.api.services.aftermath.say import Pair
 from fbi.core.calendar import local_day
-from fbi.picks.ideas.words import num
+from fbi.picks.ideas.words import average, num
+from fbi.statmath import formulas as fx
 
 BLOCKS: Final[Mapping[str, Pair]] = {
     "rivales": ("Rivales, según su puesto en la tabla", "Rivals, by their place in the table"), "casa_fuera": ("En casa y fuera", "Home and away"),
@@ -35,8 +36,13 @@ RESTART: Final[Mapping[str, Pair]] = {
     "tecnico": ("La temporada anterior no cuenta: cambió de técnico.", "Last season does not count: they changed their coach."),
     "jugadores": ("La temporada anterior no cuenta: más de la mitad de las titularidades son de jugadores nuevos.", "Last season does not count: more than half the starts are of new players.")}
 TWO_SEASONS: Final[Pair] = ("Cuenta esta temporada y la anterior.", "It counts this season and the one before.")
+HERE_TOO: Final[Pair] = ("Aquí cuenta también la temporada anterior.", "Here last season counts too.")
+"""The same of a sheet that has just said last season does not count: with a coach and before him are told over the two."""
+FIVES: Final[Pair] = ("Primero, todos sus partidos; después, de cinco en cinco.", "First, all their matches; then, five by five.")
 NO_TABLE: Final[Pair] = ("En esta competición no hay una tabla de todos contra todos.", "In this competition not everybody plays everybody: there is no table.")
 NO_LINE_UPS: Final[Pair] = ("No hay alineaciones suficientes para saber quién es titular habitual.", "There are not enough line-ups to tell who the regulars are.")
+FULL_MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"), ("junio", "June"), ("julio", "July"), ("agosto", "August"),
+                      ("septiembre", "September"), ("octubre", "October"), ("noviembre", "November"), ("diciembre", "December"))
 MONTHS: Final = (("ene", "Jan"), ("feb", "Feb"), ("mar", "Mar"), ("abr", "Apr"), ("may", "May"), ("jun", "Jun"), ("jul", "Jul"), ("ago", "Aug"), ("sep", "Sep"), ("oct", "Oct"), ("nov", "Nov"),
                  ("dic", "Dec"))
 
@@ -48,8 +54,15 @@ def day(days: float) -> Pair:
     return f"{d.day} {es} {d.year}", f"{d.day} {en} {d.year}"
 
 
+def _hundred(p: float) -> int:
+    """How many of every hundred, the half up as the page rounds it."""
+    return int(fx.half_up(100 * p))
+
+
 def _points(x: float, spanish: bool) -> str:
-    n = num(round(x, 2), spanish)
+    """Points a match with the two decimals of the table they are read in, but for a whole number: «1,50», «3» (``num``: «1,5» beside the «1,33» of its league read as another measure)."""
+    n = average(x, spanish, 2)
+    n = n[:-3] if n.endswith("00") else n
     return f"{n} {'punto' if spanish else 'point'}{'' if n == '1' else 's'} {'por partido' if spanish else 'a match'}"
 
 
@@ -77,8 +90,8 @@ def worth(made: float | None, allowed: float | None) -> Pair | None:
     """What the chances of a side were worth a match, and the ones it allowed."""
     if made is None or allowed is None:
         return None
-    return (f"Crea ocasiones para {num(made, True, places=2)} goles por partido y concede para {num(allowed, True, places=2)}.",
-            f"They make chances worth {num(made, False, places=2)} goals a match and allow {num(allowed, False, places=2)}.")
+    return (f"Crea ocasiones para {average(made, True, 2)} goles por partido y concede para {average(allowed, True, 2)}.",
+            f"They make chances worth {average(made, False, 2)} goals a match and allow {average(allowed, False, 2)}.")
 
 
 def _among(league: bool) -> Pair:
@@ -98,7 +111,7 @@ def usual_points(x: float | None, league: bool = True) -> Pair | None:
 
 def of_100(x: float | None, league: bool = True) -> Pair | None:
     es, en = _there(league)
-    return None if x is None else (f"{es}, {round(100 * x)} de cada 100.", f"{en}, {round(100 * x)} in every 100.")
+    return None if x is None else (f"{es}, {_hundred(x)} de cada 100.", f"{en}, {_hundred(x)} in every 100.")
 
 
 def _in(k: int, n: int) -> Pair:
@@ -128,16 +141,16 @@ def stretch(r: Mapping[str, Any]) -> tuple[Pair, Pair]:
 
 
 def chances(value: float, usual: float | None, made: bool, league: bool = True) -> tuple[Pair, Pair | None]:
-    es = f"{'Crea' if made else 'Concede'} ocasiones para {num(value, True, places=2)} goles por partido."
-    en = f"They {'make' if made else 'allow'} chances worth {num(value, False, places=2)} goals a match."
+    es = f"{'Crea' if made else 'Concede'} ocasiones para {average(value, True, 2)} goles por partido."
+    en = f"They {'make' if made else 'allow'} chances worth {average(value, False, 2)} goals a match."
     where = _there(league)
-    return (es, en), None if usual is None else (f"{where[0]}, para {num(usual, True, places=2)}.", f"{where[1]}, {num(usual, False, places=2)}.")
+    return (es, en), None if usual is None else (f"{where[0]}, para {average(usual, True, 2)}.", f"{where[1]}, {average(usual, False, 2)}.")
 
 
 def proven(remains: float, low: float, high: float) -> Pair:
     """What was proved of a kind of line: how much of what stands out stays in the next ten matches."""
-    return (f"Se mantiene: de lo que se aparta queda el {round(100 * remains)} % en sus diez partidos siguientes (entre el {round(100 * low)} y el {round(100 * high)} %).",
-            f"It goes on: {round(100 * remains)}% of what stands out stays in their next ten matches (between {round(100 * low)} and {round(100 * high)}%).")
+    return (f"Suele mantenerse: en los diez partidos siguientes queda el {_hundred(remains)} % de esa diferencia (entre el {_hundred(low)} y el {_hundred(high)} %).",
+            f"It tends to last: {_hundred(remains)}% of that difference is still there in the next ten matches (between {_hundred(low)} and {_hundred(high)}%).")
 
 
 def hardly_missed(k: int) -> Pair | None:
@@ -158,21 +171,21 @@ def expected(e: Mapping[str, Any]) -> list[tuple[Pair, Pair, int]]:
     if f["n"]:
         es, en = _how(int(f["won"]), int(f["drawn"]), int(f["lost"]))
         out.append((("Cuando era favorito", "When they were the favourites"), (
-            f"{es[:1].upper()}{es[1:]}. La página le daba un {round(100 * f['p'])} %{'' if f['n'] == 1 else ' en promedio'}.",
-            f"{en[:1].upper()}{en[1:]}. The page gave them {round(100 * f['p'])}%{'' if f['n'] == 1 else ' on average'}."), int(f["n"])))
+            f"{es[:1].upper()}{es[1:]}. La página le daba un {_hundred(f['p'])} %{'' if f['n'] == 1 else ' en promedio'}.",
+            f"{en[:1].upper()}{en[1:]}. The page gave them {_hundred(f['p'])}%{'' if f['n'] == 1 else ' on average'}."), int(f["n"])))
     return out
 
 
-def surprises(rows: Sequence[Mapping[str, Any]], names: Mapping[int, str], thing: Any) -> list[tuple[Pair, Pair]]:
-    """The matches nobody expected, one by one: the day, the rival, the score and what the page had given it. ``thing``: how a selection is called (``say.thing``)."""
+def surprises(rows: Sequence[Mapping[str, Any]], names: Mapping[int, str], given: Callable[[Mapping[str, Any]], Pair]) -> list[tuple[Pair, Pair]]:
+    """The matches nobody expected, one by one: the day, the rival, the score and what the page had given it. ``given``: what it was given to, as the account says it (``say.given_to``)."""
     out = []
     for r in rows:
         rival = names.get(int(r["rival"]), "")
         when, (a, b) = day(r["day"]), r["score"]
-        what = thing(r)
+        what = given(r)
         place = ("en casa", "at home") if r["home"] else ("fuera", "away")
         out.append(((f"{when[0]}, {rival}", f"{when[1]}, {rival}"), (
-            f"Terminó {a}-{b} {place[0]}. La página le daba un {round(100 * r['p'])} % a «{what[0]}».", f"It ended {a}-{b} {place[1]}. The page gave {round(100 * r['p'])}% to «{what[1]}».")))
+            f"Terminó {a}-{b} {place[0]}. La página le daba un {_hundred(r['p'])} % {what[0]}.", f"It ended {a}-{b} {place[1]}. The page gave {what[1]} {_hundred(r['p'])}%.")))
     return out
 
 
@@ -194,16 +207,16 @@ _AMONG: Final[Mapping[str, Pair]] = {"alto": ("del tercio alto", "top third"), "
 def tendency(name: str, value: float, usual: float) -> Pair:
     """The one thing the chronicle may call by its name: what a club makes or allows, that was proved to go on."""
     es, en = _MORE[(name, value > usual)]
-    return (f"{es}: dan para {num(value, True, places=2)} goles por partido, contra {num(usual, True, places=2)}.",
-            f"{en}: worth {num(value, False, places=2)} goals a match, against {num(usual, False, places=2)}.")
+    return (f"{es}: dan para {average(value, True, 2)} goles por partido, contra {average(usual, True, 2)}.",
+            f"{en}: worth {average(value, False, 2)} goals a match, against {average(usual, False, 2)}.")
 
 
 def counted(key: str, over: float | None, k: int, n: int, usual: float, league: bool = True) -> Pair:
     """A line that stands apart and is not a tendency, as it was counted: «En 7 de sus 24 partidos hubo más de 3,5 goles; en su liga, 34 de cada 100»."""
     (es, en), there = _WAS[key], _among(league)
     where_es, where_en = ("En ninguno de", "In none of") if k == 0 else ("En", "In all") if k == n else (f"En {k} de", f"In {k} of")
-    return (f"{where_es} sus {n} partidos {es.format(n=num(over or 0, True))}; {there[0]}, en {round(100 * usual)} de cada 100.",
-            f"{where_en} their {n} matches {en.format(n=num(over or 0, False))}; {there[1]}, in {round(100 * usual)} of every 100.")
+    return (f"{where_es} sus {n} partidos {es.format(n=num(over or 0, True))}; {there[0]}, en {_hundred(usual)} de cada 100.",
+            f"{where_en} their {n} matches {en.format(n=num(over or 0, False))}; {there[1]}, in {_hundred(usual)} of every 100.")
 
 
 def against(third: str, r: Mapping[str, Any]) -> Pair:
@@ -231,8 +244,8 @@ def last_match(*, own: int, theirs: int, rival: str, at_home: bool, of: Pair | N
         es, en = f"{es}, en el tiempo extra", f"{en}, in extra time"
     es, en = (f"{es}.", f"{en}.") if of is None else (f"{es} ({of[0]}).", f"{en} ({of[1]}).")
     if favourite is not None and p is not None:
-        es += f" Era favorito, con {round(100 * p)} %." if favourite else f" El favorito era su rival, con {round(100 * p)} %."
-        en += f" They were the favourites, at {round(100 * p)}%." if favourite else f" Their rivals were the favourites, at {round(100 * p)}%."
+        es += f" Era favorito, con {_hundred(p)} %." if favourite else f" El favorito era su rival, con {_hundred(p)} %."
+        en += f" They were the favourites, at {_hundred(p)}%." if favourite else f" Their rivals were the favourites, at {_hundred(p)}%."
     elif p is not None:
         es, en = f"{es} La página no veía un favorito claro.", f"{en} The page saw no clear favourite."
     did: list[Pair] = []
@@ -240,7 +253,7 @@ def last_match(*, own: int, theirs: int, rival: str, at_home: bool, of: Pair | N
         n, on = int(shots), int(on_target)
         did.append((f"tiró {'una vez' if n == 1 else f'{n} veces'}, {on or 'ninguna'} al arco", f"had {'one shot' if n == 1 else f'{n} shots'}, {on or 'none'} on target"))
     if ball is not None:
-        did.append((f"tuvo la pelota el {round(ball)} % del tiempo", f"had the ball {round(ball)}% of the time"))
+        did.append((f"tuvo la pelota el {_hundred(ball / 100)} % del tiempo", f"had the ball {_hundred(ball / 100)}% of the time"))
     if did:
         told = ", y ".join(d[0] for d in did)
         es += f" {told[:1].upper()}{told[1:]}."
@@ -248,6 +261,44 @@ def last_match(*, own: int, theirs: int, rival: str, at_home: bool, of: Pair | N
     return es, en
 
 
-__all__ = ["BLOCKS", "CHANCES", "CONDITIONS", "MARKETS", "NO_LINE_UPS", "NO_TABLE", "RESTART", "TAGS", "THIRDS", "TWO_SEASONS", "WHERE", "against", "chances", "counted", "day", "expected",
-           "hardly_missed", "last_match", "market", "of_100", "proven", "record",
+YEAR_TOLD: Final = 180
+"""Days from which the day of a meeting goes with its year, when it is not the one of the match it is told before: on 2 January, «el 12 de enero» is read as the week after next."""
+
+
+def met(*, home: str, away: str, goals: tuple[int, int], on: datetime, before: datetime, neutral: bool, of: Pair | None, extra: bool, shootout: tuple[int, int] | None) -> Pair:
+    """The last time the two of a match met (IA-705): «Se enfrentaron el 12 de noviembre, en casa de Costa Verde, y ganó Puerto Azul 2-1.» ``before``: the match it is told before;
+    ``of``: the competition, when it is not the one of that match."""
+    d, then = local_day(on), local_day(before)
+    month_es, month_en = FULL_MONTHS[d.month - 1]
+    es, en = f"Se enfrentaron el {d.day} de {month_es}", f"They met on {d.day} {month_en}"
+    if d.year != then.year and (then - d).days > YEAR_TOLD:
+        es, en = f"{es} de {d.year}", f"{en} {d.year}"
+    if not neutral:
+        es, en = f"{es}, en casa de {home},", f"{en}, at the ground of {home},"
+    one, other = goals
+    if one == other:
+        es, en = f"{es} y empataron {one}-{other}", f"{en} and drew {one}-{other}"
+    elif one > other and not neutral:
+        es, en = f"{es} que ganó {one}-{other}", f"{en} who won {one}-{other}"
+    else:
+        won, score = (home, f"{one}-{other}") if one > other else (away, f"{other}-{one}")
+        es, en = f"{es} y ganó {won} {score}", f"{en} and {won} won {score}"
+    if extra:
+        es, en = f"{es} en el tiempo extra", f"{en} in extra time"
+    if shootout is not None and shootout[0] != shootout[1]:
+        mine, his = shootout
+        through, kicks = (home, f"{mine}-{his}") if mine > his else (away, f"{his}-{mine}")
+        es, en = f"{es}; en los penaltis ganó {through} {kicks}", f"{en}; {through} won {kicks} on penalties"
+    return (f"{es}.", f"{en}.") if of is None else (f"{es} ({of[0]}).", f"{en} ({of[1]}).")
+
+
+def seen_before(favourite: str | None, p: float) -> Pair:
+    """Whom the page had seen as the favourite of a match, or that it saw none."""
+    if favourite is None:
+        return "La página no veía un favorito claro.", "The page saw no clear favourite."
+    return f"La página veía favorito a {favourite}, con {_hundred(p)} %.", f"The page saw {favourite} as the favourites, at {_hundred(p)}%."
+
+
+__all__ = ["BLOCKS", "CHANCES", "CONDITIONS", "FIVES", "HERE_TOO", "MARKETS", "NO_LINE_UPS", "NO_TABLE", "RESTART", "TAGS", "THIRDS", "TWO_SEASONS", "WHERE", "against", "chances", "counted", "day", "expected",
+           "hardly_missed", "last_match", "market", "met", "of_100", "proven", "record", "seen_before",
            "stretch", "surprises", "tendency", "times", "usual_points", "worth"]

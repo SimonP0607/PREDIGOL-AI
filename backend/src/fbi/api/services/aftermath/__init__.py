@@ -6,6 +6,7 @@
     played     who was expected and who played
     ideas      what became of each idea of the reading and of each fact behind it
     surprise   the rule of the unexpected, the owner's eight questions, and apart the hypotheses with how often each thing is seen (``rates.json``)
+    seen       of each thing the page told by its name, what the match had of it and what is usually seen (IA-704)
     account    the whole sheet of a match (IA-672, ``account-v2``), and what is not as it was in the one before
     say        all of it in words, in the two languages, and the guard against the ones that would say why
 

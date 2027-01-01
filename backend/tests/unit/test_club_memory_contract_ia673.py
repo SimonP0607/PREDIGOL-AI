@@ -44,13 +44,28 @@ def memory(club: int) -> c21.ClubMemory:
 
 def came_from(**given: Any) -> dict[str, Any]:
     """The last match of a side as ``LAST_SQL`` gives it: Costa Verde 2-1 Puerto Azul, whose account is the one of IA-672."""
-    return {"fixture_id": 4242, "kickoff_at": KICKOFF, "at_home": True, "home_id": 11, "home": "Costa Verde", "away_id": 22, "away": "Puerto Azul", "competition": "Liga del Litoral", "competition_id": 3, "league": 990,
+    return {"fixture_id": 4242, "kickoff_at": KICKOFF, "at_home": True, "home_id": 11, "home": "Costa Verde", "away_id": 22, "away": "Puerto Azul", "competition": "Liga del Litoral", "country": "Litoral", "competition_id": 3, "league": 990,
             "goals_home": 2, "goals_away": 1, "reg_goals_home": 2, "reg_goals_away": 1, "pen_home": None, "pen_away": None, "unexpected": True, "content": the_account(), **given}
 
 
-def match(home: int, away: int, last: Mapping[int, Mapping[str, Any] | None], sheets: Mapping[int, Mapping[str, Any]] | None = None) -> c21.MatchMemory:
+def match(home: int, away: int, last: Mapping[int, Mapping[str, Any] | None], sheets: Mapping[int, Mapping[str, Any]] | None = None, met: Mapping[str, Any] | None = None) -> c21.MatchMemory:
     r = {"id": 4300, "kickoff_at": KICKOFF + timedelta(days=6), **LEAGUE, "home_id": home, "home": cm.CLUBS[home], "away_id": away, "away": cm.CLUBS[away]}
-    return service.match_memory(r, SHEETS if sheets is None else sheets, last, moment=KICKOFF + timedelta(days=5))
+    return service.match_memory(r, SHEETS if sheets is None else sheets, last, met, moment=KICKOFF + timedelta(days=5))
+
+
+AGAIN = KICKOFF + timedelta(days=7)
+
+
+def met_before(**given: Any) -> dict[str, Any]:
+    """The last time Costa Verde and Puerto Azul met, as ``MET_SQL`` gives it."""
+    return {k: v for k, v in came_from().items() if k != "at_home"} | {"neutral": False} | given
+
+
+def again() -> c21.MatchMemory:
+    """Puerto Azul gets Costa Verde a week after losing there: the last match of one of them is also the last time the two met; the other has played since."""
+    since = came_from(fixture_id=4260, kickoff_at=KICKOFF + timedelta(days=3), at_home=True, home_id=11, home="Costa Verde", away_id=33, away="Bahía Serena", goals_home=0, goals_away=0, reg_goals_home=0,
+                      reg_goals_away=0, unexpected=None, content=None)
+    return match(22, 11, {22: came_from(at_home=False), 11: since}, met=met_before())
 
 
 def with_memory() -> c21.MatchMemory:
@@ -61,7 +76,7 @@ def with_memory() -> c21.MatchMemory:
 
 
 CASES = {("C-21", "con_tendencias"): lambda: memory(11), ("C-21", "tecnico_nuevo"): lambda: memory(22), ("C-21", "sin_hojas"): lambda: memory(500),
-         ("C-22", "con_memoria"): with_memory, ("C-22", "sin_memoria"): lambda: match(66, 88, {}, {})}
+         ("C-22", "con_memoria"): with_memory, ("C-22", "se_vuelven_a_ver"): again, ("C-22", "sin_memoria"): lambda: match(66, 88, {}, {})}
 
 
 @pytest.mark.parametrize(("contract", "case"), sorted(CASES))
@@ -141,7 +156,7 @@ def test_the_eight_blocks_come_in_their_order_and_with_their_words() -> None:
     assert [b.key for b in sheet.blocks] == list(get_args(c21.BlockKey)) == list(club_say.BLOCKS) and sheet.record.es == "Ganó 10, empató 5 y perdió 3: 1,94 puntos por partido."
     assert lines(11, "ataque_defensa")["chances"] == ("Crea ocasiones para 1,90 goles por partido.", "En su liga, para 1,44.", 18, "Tendencia")
     assert lines(11, "mercados")["corners_high"][1:] == ("En su liga, 47 de cada 100.", 18, "Lo normal")
-    assert lines(11, "ausencias") == {"sin_1101": ("Ganó 2, empató 6 y no perdió: 1,5 puntos por partido. Con él: ganó 18, empató 4 y perdió 6: 2,07 puntos por partido.", None, 8,
+    assert lines(11, "ausencias") == {"sin_1101": ("Ganó 2, empató 6 y no perdió: 1,50 puntos por partido. Con él: ganó 18, empató 4 y perdió 6: 2,07 puntos por partido.", None, 8,
                                                    "Sin diferencia clara")}
     assert next(b.note.es for b in sheet.blocks if b.key == "ausencias" and b.note) == (
         "Cuenta esta temporada y la anterior. Otros 10 titulares habituales han faltado muy pocas veces para contarlo.")
@@ -153,9 +168,52 @@ def test_a_new_coach_says_since_when_and_what_there_was_before_him() -> None:
     assert sheet.before.counts is False and sheet.before.text is not None and "cambió de técnico" in sheet.before.text.es
     coach = next(b for b in sheet.blocks if b.key == "tecnico")
     assert [(r.code, r.label.es) for r in coach.lines.items] == [("con_el", "Con Olmo Rivas, desde el 3 oct 2026 en esta competición"), ("antes", "Antes de él")]
-    assert coach.note is not None and coach.note.es == "Cuenta esta temporada y la anterior."
+    assert coach.note is not None and coach.note.es == "Aquí cuenta también la temporada anterior.", "the sheet has just said that it does not count in the rest"
     alone = service.sheet(row(22, {**SHEETS[22], "tecnico": {**SHEETS[22]["tecnico"], "old": 0}}), "Puerto Azul", {}, cm.CLUBS)
     assert next(b.note for b in alone.blocks if b.key == "tecnico") is None
+
+
+@pytest.mark.parametrize(("points", "told"), [(1.5, "1,50 puntos"), (1.625, "1,63 puntos"), (4 / 3, "1,33 puntos"), (3.0, "3 puntos"), (1.0, "1 punto"), (0.0, "0 puntos")])
+def test_points_are_told_with_the_decimals_of_their_column(points: float, told: str) -> None:
+    assert club_say.record({"n": 8, "won": 4, "drawn": 1, "lost": 3, "points": points})[0] == f"Ganó 4, empató 1 y perdió 3: {told} por partido."
+
+
+def test_a_match_nobody_expected_says_what_it_was_given_to() -> None:
+    told = {"market": "1X2", "selection": "Draw"}, {"market": "OU", "selection": "Under"}, {"market": "1X2", "selection": "Away"}, {"market": "BTTS", "selection": "No"}
+    rows = [{"match": i, "rival": 22, "day": 20_800.0, "score": (1, 1), "home": True, "p": 0.19, **r} for i, r in enumerate(told)]
+    said = service._expected({"n": 1, "happened": 0, "favourite": {"n": 0, "won": 0, "drawn": 0, "lost": 0, "p": None}, "unexpected": rows}, cm.CLUBS, "Costa Verde")[1:]
+    assert [r.told.es for r in said] == [f"Terminó 1-1 en casa. La página le daba un 19 % {to}." for to in (
+        "al empate", "a menos de 2,5 goles", "a que ganara Puerto Azul", "a que no marcaran los dos")]
+    assert said[0].told.en == "It ended 1-1 at home. The page gave the draw 19%."
+
+
+def test_the_stretches_of_five_are_announced() -> None:
+    (sheet,) = memory(11).sheets.items
+    b = next(b for b in sheet.blocks if b.key == "ataque_defensa")
+    assert b.note is not None and b.note.es == "Primero, todos sus partidos; después, de cinco en cinco." and any(r.code.startswith("tramo_") for r in b.lines.items)
+
+
+def test_the_memory_of_a_club_is_of_what_it_plays_now() -> None:
+    """IA-709: on 1 Jan 2027 Málaga's began with its 46 matches of the second division of the season before, and not with the league it plays."""
+    def kept(competition: int, as_of: datetime, matches: int) -> dict[str, Any]:
+        return {"competition_id": competition, "as_of": as_of, "matches": matches}
+
+    league, cup, before = kept(3, KICKOFF, 18), kept(8, KICKOFF - timedelta(days=60), 4), kept(5, KICKOFF - timedelta(days=185), 46)
+    assert service.in_play([before, cup, league]) == [league, cup]
+    assert service.in_play([before]) == [before], "out of season, the one that ended"
+    assert service.in_play([]) == []
+
+
+def test_a_kept_line_without_a_match_of_this_season_is_called_nothing() -> None:
+    """IA-709: what was kept before the rule is read with it, and the match of a club whose league gives no chances this season can be told."""
+    kept = SHEETS[11]
+    attack = {**kept["ataque_defensa"], "chances": {**kept["ataque_defensa"]["chances"], "value": None, "n": 0}}
+    none_yet = {"n": 0, "won": 0, "drawn": 0, "lost": 0, "points": None, "scored": None, "conceded": None, "tag": "indicio"}
+    content = {**kept, "ataque_defensa": attack, "condiciones": [{**kept["condiciones"][0], **none_yet}]}
+    assert [s.text.es for s in service.sentences(content, None, None) if s.kind == "tendencia"] == ["Concede menos ocasiones de lo normal en su liga: dan para 1,04 goles por partido, contra 1,44."]
+    blocks = {b.key: b.lines.items for b in service.sheet(row(11, content), "Costa Verde", {}, cm.CLUBS).blocks}
+    assert [(r.told.es, r.sample, r.tag) for r in blocks["condiciones"]] == [("Ningún partido todavía.", 0, "sin_muestra")]
+    assert "chances" not in {r.code for r in blocks["ataque_defensa"]}, "and the chances nobody gives are not told"
 
 
 def test_a_day_is_the_one_of_the_owner() -> None:
@@ -277,6 +335,63 @@ def test_the_shoot_out_and_the_score_are_told_from_its_side() -> None:
     assert service.last_match(friendly) == ("Viene de ganarle 2-1 a Puerto Azul, en casa (amistoso).", "They come from a 2-1 win at home against Puerto Azul (friendly).")
     late = came_from(at_home=False, goals_home=1, goals_away=2, reg_goals_home=1, reg_goals_away=1, content=None, unexpected=None)
     assert service.last_match(late)[0] == "Viene de ganarle 2-1 a Costa Verde, fuera, en el tiempo extra."
+
+
+# ── the last time the two met (IA-705) ────────────────────────────────────────────────────────────
+
+def test_the_last_time_they_met_is_told_once_with_what_the_page_saw_and_what_was_seen() -> None:
+    told = again()
+    assert isinstance(told.between, c21.Meeting) and (told.between.home.name, told.between.home_goals, told.between.away_goals) == ("Costa Verde", 2, 1) and told.between.unexpected is True
+    assert [s.es for s in told.between.sentences] == [
+        "Se enfrentaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1.", "La página veía favorito a Puerto Azul, con 61 %.",
+        "Fue un partido inesperado: la página le daba un 17 % a que ganara Costa Verde.", "Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10."]
+    assert isinstance(told.home.last, c21.LastMatch) and told.home.last.fixture_id == told.between.fixture_id
+    assert not [s for s in told.home.sentences.items if s.kind == "ultimo_partido"], "what the two did is told once"
+    assert told.away.sentences.items[0].text.es.startswith("Viene de empatar 0-0 con Bahía Serena"), "the other side has played since, and that is told"
+    assert not [s for s in told.between.sentences if say.causal(s.es) or say.causal(s.en)]
+    assert with_memory().between is None
+
+
+def test_without_an_account_there_is_only_how_it_ended() -> None:
+    bare = service.meeting(met_before(content=None, unexpected=None), 3, before=AGAIN)
+    assert [s.es for s in bare.sentences] == ["Se enfrentaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1."] and isinstance(bare.unexpected, Missing)
+    figures = service.meeting(met_before(content=None, unexpected=None, xg_home=0.9, xg_away=2.1, on_target_home=3, on_target_away=5), 3, before=AGAIN)
+    assert [s.es for s in figures.sentences][1:] == ["Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10."], "a meeting of before the accounts has its figures too"
+    shots = service.meeting(met_before(content=None, unexpected=None, xg_home=None, xg_away=None, on_target_home=3, on_target_away=1), 3, before=AGAIN)
+    assert [s.es for s in shots.sentences][1:] == ["Costa Verde tiró 3 veces al arco y Puerto Azul tiró una vez al arco."]
+    unsaid = service.meeting(met_before(content={**the_account(), "surprise": None}, unexpected=None), 3, before=AGAIN)
+    assert [s.es[:12] for s in unsaid.sentences] == ["Se enfrentar", "Las ocasione"], "nothing had been said before it"
+    cup = service.meeting(met_before(content=None, unexpected=None, competition="Copa del Mar", competition_id=8, neutral=True), 3, before=AGAIN)
+    assert cup.sentences[0].es == "Se enfrentaron el 28 de diciembre y ganó Costa Verde 2-1 (Copa del Mar)."
+
+
+@pytest.mark.parametrize(("name", "country", "es", "en"), [
+    ("League Cup", "England", "EFL Cup", "EFL Cup"), ("FA Cup", "Scotland", "Copa de Escocia", "Scottish Cup"), ("UEFA Europa Conference League", "World", "UEFA Conference League", "UEFA Conference League"),
+    ("Copa del Rey", "Spain", "Copa del Rey", "Copa del Rey")])
+def test_another_competition_is_called_by_the_name_the_page_gives_it(name: str, country: str, es: str, en: str) -> None:
+    of = {"competition": name, "country": country, "competition_id": 8, "content": None, "unexpected": None}
+    cup = service.meeting(met_before(**of), 3, before=AGAIN).sentences[0]
+    assert cup.es.endswith(f" ({es}).") and cup.en.endswith(f" ({en}).")
+    came = service.last_match(came_from(**of), 3)
+    assert came[0].endswith(f" ({es}).") and came[1].endswith(f" ({en}).")
+
+
+@pytest.mark.parametrize(("given", "es", "en"), [
+    ({}, "Se enfrentaron el 12 de noviembre, en casa de Faro, y ganó Ancla 2-1.", "They met on 12 November, at the ground of Faro, and Ancla won 2-1."),
+    ({"goals": (3, 0)}, "Se enfrentaron el 12 de noviembre, en casa de Faro, que ganó 3-0.", "They met on 12 November, at the ground of Faro, who won 3-0."),
+    ({"goals": (1, 1), "shootout": (3, 4)}, "Se enfrentaron el 12 de noviembre, en casa de Faro, y empataron 1-1; en los penaltis ganó Ancla 4-3.",
+     "They met on 12 November, at the ground of Faro, and drew 1-1; Ancla won 4-3 on penalties."),
+    ({"extra": True, "of": ("amistoso", "friendly"), "neutral": True}, "Se enfrentaron el 12 de noviembre y ganó Ancla 2-1 en el tiempo extra (amistoso).",
+     "They met on 12 November and Ancla won 2-1 in extra time (friendly)."),
+    ({"before": datetime(2027, 1, 20, 20, tzinfo=UTC)}, "Se enfrentaron el 12 de noviembre, en casa de Faro, y ganó Ancla 2-1.", "They met on 12 November, at the ground of Faro, and Ancla won 2-1."),
+    ({"before": datetime(2027, 11, 2, 20, tzinfo=UTC)}, "Se enfrentaron el 12 de noviembre de 2026, en casa de Faro, y ganó Ancla 2-1.",
+     "They met on 12 November 2026, at the ground of Faro, and Ancla won 2-1."),
+    ({"on": datetime(2026, 1, 12, 20, tzinfo=UTC)}, "Se enfrentaron el 12 de enero, en casa de Faro, y ganó Ancla 2-1.", "They met on 12 January, at the ground of Faro, and Ancla won 2-1."),
+])
+def test_how_the_two_met_is_told_as_facts(given: dict[str, Any], es: str, en: str) -> None:
+    usual: dict[str, Any] = {"home": "Faro", "away": "Ancla", "goals": (1, 2), "on": datetime(2026, 11, 13, 1, tzinfo=UTC), "before": datetime(2026, 12, 20, 20, tzinfo=UTC), "neutral": False,
+                             "of": None, "extra": False, "shootout": None}
+    assert club_say.met(**{**usual, **given}) == (es, en), "the day is the one of the owner's own calendar"
 
 
 def test_a_side_without_memory_says_nothing() -> None:

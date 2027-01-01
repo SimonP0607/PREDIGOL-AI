@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import lines, seal
-from fbi.api.services.aftermath.happened import DISMISSALS, value
+from fbi.api.services.aftermath.happened import DISMISSALS, SCORES, value
 from fbi.knowledge import events as ev
 from fbi.statmath import formulas as fx
 
@@ -111,12 +111,6 @@ def favourite(content: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"side": side, "p": round(said[word], 4), "houses": None if houses is None else round(houses, 4)}
 
 
-def band(market: str, p: float) -> dict[str, int] | None:
-    """How often a figure like this one happens: of the matches in which the page gave as much, tens by tens, how many it did. None with too few of them."""
-    row = rates()["bands"].get(market, {}).get(f"{min(int(p * 10), 8) / 10:.1f}")
-    return None if row is None or row[0] < LEAST_MATCHES else {"matches": int(row[0]), "happened": int(row[1])}
-
-
 def measured(market: str) -> list[dict[str, float]]:
     """The ranges of a market as they were measured, for whoever reads between two of them (IA-693): from where to where, what was said on average, how often it happened and in how
     many. The last one goes from 80 up."""
@@ -129,7 +123,7 @@ def measured(market: str) -> list[dict[str, float]]:
 def _sent_off(m: Match, _side: str) -> dict[str, Any]:
     if m.happened["events"] is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    reds = [{"side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
+    reds = [{"side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
     return {"answer": _yes(bool(reds)), "facts": {"red": reds}}
 
 
@@ -153,6 +147,8 @@ def _early_goal(m: Match, side: str) -> dict[str, Any]:
     if first is None and (result is None or result["home"] + result["away"] > 0):
         return {"answer": NOBODY_KNOWS, "facts": {}}
     half = result["half_time"] if result else None
+    if first is not None:  # 45 and 2: the story of the scoreboard counts minutes of the match and not of its added time
+        first = {**first, "extra": next((e["extra"] for e in m.happened["events"] or () if e["kind"] in SCORES and e["minute"] == first["minute"]), None)}
     return {"answer": _yes(first is not None and first["side"] != side and int(first["minute"]) <= EARLY), "facts": {"side": side, "first_goal": first, "half_time": half}}
 
 
@@ -219,20 +215,21 @@ def _main(facts: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
 
 
 def _inflated(m: Match, _side: str) -> dict[str, Any]:
-    """What the page gave the favourite beside what the houses did, and how often one like it wins. One match does not say whether a figure is inflated."""
+    """What the page gave the favourite beside what the houses did. One match does not say whether a figure is inflated; how often one like it wins is told when it is read, off the
+    record of the page (``match_account``)."""
     f = favourite(m.content)
     if f is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    facts = {**f, "like_it": band("1X2", f["p"])}
-    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": facts}
+    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": f}
 
 
 def _variable(m: Match, _side: str) -> dict[str, Any]:
     """Whether something was missing from the reading nobody knows, and it is always answered so. What happened that no reading looks at beforehand is noted beside it."""
-    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or () if e["kind"] in UNSEEN]
-    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
+    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or ()
+             if e["kind"] in UNSEEN]
+    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
               if e["kind"] == ev.SUBSTITUTION and int(e["minute"]) < SOON and e["other"]]
-    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: int(n["minute"]))} if noted else {}}
+    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: (int(n["minute"]), int(n["extra"] or 0)))} if noted else {}}
 
 
 ASKED: Final[Mapping[str, Callable[[Match, str], dict[str, Any]]]] = {
@@ -315,4 +312,4 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]

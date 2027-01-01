@@ -189,7 +189,7 @@ def test_a_count_never_says_the_contrary_of_the_chronicle() -> None:
 
 
 def test_a_count_takes_the_room_the_others_leave_and_never_theirs() -> None:
-    """What ``SA-IA635-IDEAS`` measures cannot depend on the corners of a match."""
+    """What ``SA-IA712-IDEAS2`` measures cannot depend on the corners of a match."""
     board = Board({**usual_board().prices, **board_of(*corners(0.6)).prices})
     one = chosen(sheet_of(better_away, MANY_CORNERS, MUCH_SHOOTING), board)
     assert {n for n, c in one.items() if c.outcome == "pick"} == {"superior:away", "muchos_corners"}
@@ -217,12 +217,14 @@ def _s(code: str, points: str = "more", **params: Any) -> Signal:
     (_s("count_seen", "fewer", count="cards", line=4.5, home=8, away=9, n=10, usual=48),
      "hubo menos de 4,5 tarjetas en 8 de los últimos 10 partidos de Marítimo y en 9 de los de Braga, cuando lo habitual en esta competencia es 48 de cada 100"),
     (_s("shots_volume", mean=28.8, line=24.5), "en los últimos partidos de los dos se tira mucho: 28,8 tiros en promedio, con 24,5 como referencia de esta competencia"),
-    (_s("count_stands_out", metric="corners", end="most", value=6.8), "Marítimo es el que más córners saca de su tabla: 6,8 por partido"),
+    (_s("count_stands_out", metric="corners", end="most", value=6.8), "Marítimo es el que más córners saca de su tabla: 6,80 por partido"),
     (_s("referee", referee="Soares Dias", cards=6.4, matches=31, line=4.5), "el árbitro, Soares Dias, saca 6,4 tarjetas por partido en 31 partidos, con 4,5 como referencia de esta competencia"),
     (_s("rivalry", es="el derbi del Miño", en="the Minho derby"), "es el derbi del Miño"), (_s("same_fight", pressure="relegation"), "los dos pelean por no descender"),
     (_s("chase", gap=1), "Marítimo llega a la vuelta un gol abajo y tiene que salir a buscarlo"), (_s("chase", gap=2), "Marítimo llega a la vuelta dos goles abajo y tiene que salir a buscarlo"),
-    (_s("corners_ahead", made=6.6, allowed=3.8, rival_made=3.9, rival_allowed=6), "Marítimo saca 6,6 córners por partido y concede 3,8; Braga, 3,9 y 6"),
-    (_s("corners_ground", ground="away", made=6.4, rival_made=4), "Marítimo saca 6,4 córners por partido fuera y Braga, 4 en casa, en los últimos cinco de cada uno")])
+    (_s("corners_ahead", made=6.6, allowed=3.8, rival_made=3.9, rival_allowed=6), "Marítimo saca 6,6 córners por partido y concede 3,8; Braga, 3,9 y 6,0"),
+    (_s("corners_ground", ground="away", made=6.4, rival_made=4), "Marítimo saca 6,4 córners por partido fuera y Braga, 4,0 en casa, en los últimos cinco de cada uno"),
+    (_s("corners_ahead", made=7.2, allowed=4.4, rival_made=4.33, rival_allowed=5.25), "Marítimo saca 7,2 córners por partido y concede 4,4; Braga, 4,3 y 5,3"),
+    (_s("chances_volume", total=3.1), "en los partidos de los dos hay ocasiones para 3,10 goles en promedio")])
 def test_the_words_of_a_count(signal: Signal, es: str) -> None:
     told = words.clause(signal)
     assert told[0] == es and "{" not in told[1]
@@ -261,11 +263,11 @@ def test_the_counts_are_measured_apart_by_the_same_two_questions() -> None:
     assert protocol.fingerprint(p) == FINGERPRINT and p.registered_on == "2026-12-28" and "30-dic-2026 a las 05:00 UTC" in p.data
     assert cat.COUNTS_VERSION in p.unit and cat.COUNTS_VERSION not in other.unit and p.min_sample == other.min_sample and p.pass_rule.startswith(other.pass_rule.split(". ")[0])
     assert "tres casas" in p.pass_rule and "la decisión es del dueño" in p.pass_rule and p.seed != other.seed
-    assert dict(tool.PROTOCOLS) == {cat.VERSION: "SA-IA635-IDEAS", cat.COUNTS_VERSION: "SA-IA636-COUNTS"}
+    assert dict(tool.PROTOCOLS) == {cat.VERSION: "SA-IA712-IDEAS2", cat.COUNTS_VERSION: "SA-IA636-COUNTS"}
 
 
 def test_a_catalogue_does_not_touch_the_other() -> None:
-    assert {i.version for i in cat.IDEAS} == {"ideas-v1"} and {i.version for i in cat.COUNT_IDEAS} == {"counts-v1"} and not {i.family for i in cat.IDEAS} & {i.family for i in cat.COUNT_IDEAS}
+    assert {i.version for i in cat.IDEAS} == {cat.VERSION} and {i.version for i in cat.COUNT_IDEAS} == {"counts-v1"} and not {i.family for i in cat.IDEAS} & {i.family for i in cat.COUNT_IDEAS}
     assert len(cat.BY_NAME) == len(cat.EVERY) == 12 and all(i.apart == (i.version == cat.COUNTS_VERSION) for i in cat.EVERY)
     pairs = {(a.name, b.name) for a in cat.EVERY for b in cat.EVERY if a.opposite(b)}
     assert ("muchos_corners", "pocos_corners") in pairs and ("mas_corners:home", "mas_corners:away") in pairs and ("superior:home", "mas_corners:away") not in pairs

@@ -27,7 +27,7 @@
     "welcome": {
       "title": "Welcome to PrediGol",
       "body": "Shall we show you where everything is?",
-      "start": "Start (5 steps)"
+      "start": "Start ({n} steps)"
     },
     "home": {
       "title": "Home",

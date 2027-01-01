@@ -49,11 +49,15 @@ Un club que «en sus partidos siempre marcan los dos» es casi siempre una coinc
 
 ## La temporada anterior
 
-Cuenta para la palabra, cada vez menos: la mitad cada seis meses. Y **no cuenta** cuando el club cambió de técnico o cuando más de la mitad de las titularidades son de jugadores nuevos; la hoja lo dice. Los conteos son siempre de esta temporada, salvo el del técnico y el de los titulares, que avisan cuando toman las dos.
+La memoria de un club son las hojas de lo que juega hoy. La de una división que dejó no se enseña (IA-709); fuera de temporada se ven las de la que terminó.
+
+Cuenta para la palabra, cada vez menos: la mitad cada seis meses. Y **no cuenta** cuando el club cambió de técnico o cuando más de la mitad de las titularidades son de jugadores nuevos; la hoja lo dice. Los conteos son siempre de esta temporada, salvo el del técnico y el de los titulares, que avisan cuando toman las dos. Una línea sin ningún partido de esta temporada es «Sin muestra», diga lo que diga la anterior (IA-709).
 
 ## Lo que deja para la crónica del próximo partido
 
 De cada equipo, frases ya escritas: su último partido como hecho («Viene de perder 0-6 con Preston, en casa. Era favorito, con 67 %. Tiró 14 veces, 2 al arco, y tuvo la pelota el 67 % del tiempo.»), sus tendencias por su nombre, y como conteo simple las dos líneas que más se apartan y cómo le va contra los equipos que están donde está su rival. Ninguna dice por qué pasó algo.
+
+**Y de los dos juntos, la última vez que se enfrentaron** (IA-705), si fue en el último año; un amistoso, solo si no se vieron en otra cosa: «Se enfrentaron el 28 de diciembre, en casa de Costa Verde, que ganó 2-1. La página veía favorito a Puerto Azul, con 61 %. Fue un partido inesperado: la página le daba un 17 % a que ganara Costa Verde. Las ocasiones de Costa Verde daban para 0,90 goles y las de Puerto Azul, para 2,10.» A quién veía favorito y si fue inesperado salen de la cuenta de aquel partido, que la tienen los jugados desde el 31 de diciembre de 2026; lo demás, de cualquiera que trajera estadísticas. De los 251 partidos de las 36 horas siguientes al 1 de enero, en 215 los dos se habían enfrentado en el último año. Al equipo que no ha vuelto a jugar desde entonces no se le cuenta dos veces.
 
 ## En la lectura de los picks
 

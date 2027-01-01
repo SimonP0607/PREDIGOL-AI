@@ -60,9 +60,10 @@ Level = Literal["confirmada", "probable"]
 """How firm a piece of news is. A rumour is never one of a pick."""
 Outcome = Literal["pick", "sin_pick"]
 WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota", "pocas_casas",
-                 "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
+                 "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gave no pick, in the order it is asked (``fbi.picks.ideas.catalogue.WhyNot``: a test holds the two equal). ``precio_corto`` is «lectura clara, sin pick»:
-the reading holds, and the price already has it."""
+the reading holds, and the price already has it. ``cifra_atrasada`` (1.1.0, IA-712): it holds, but the houses came down after the page's figure was made, and the price only seems to
+pay its worth; it is asked again with the next figure."""
 
 
 class Words(IntelligenceModel):
@@ -277,7 +278,7 @@ class IdeaPicks(IntelligenceContract):
     """C-19, public projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-19"
-    CONTRACT_VERSION: ClassVar[str] = "1.0.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
 
     catalogue: str = Field(pattern=CATALOGUE_PATTERN, description="The version of the ideas and of their rules.")
     picks: ItemList[IdeaPick]

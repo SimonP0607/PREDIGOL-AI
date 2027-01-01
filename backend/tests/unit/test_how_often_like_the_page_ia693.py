@@ -15,7 +15,7 @@ from fbi.api.contracts.intelligence import match_account as c20
 from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.contracts.transparency import CalibrationBin
 from fbi.api.services import match_account, transparency
-from fbi.api.services.aftermath import surprise
+from fbi.api.services.aftermath import say, surprise
 
 WEB = Path(__file__).resolve().parents[3] / "web" / "src" / "product" / "forecasts"
 BIN = re.compile(r'bin\("([\d.]+)", "([\d.]+)", "([\d.]+)", "([\d.]+)"\)')
@@ -70,6 +70,18 @@ def test_without_a_record_and_for_the_counts_it_is_what_was_measured() -> None:
     assert often(row("corners", "over", 6600, 8.5), corners=BINS) == (65, 18774), "the record has no corners: a range alone says its own"
     assert often(row("cards", "over", 7100, 2.5)) == (71, 14164)
     assert often(row("BTTS", "yes", 7500)) is None, "33 matches say nothing"
+
+
+def test_the_question_on_the_figure_says_the_number_that_stands_beside_the_favourite() -> None:
+    """The account of the Emperor's Cup final said «se cumplen 44 de cada 100» of Kashima's 43 % and, among the questions, «ganan 46 de cada 100» (IA-710)."""
+    sides = match_account._Told({"home_name": "Puerto Azul", "away_name": "Costa Verde"}, {})
+    asked = {"key": "cifra_inflada", "answer": "no", "facts": {"side": "away", "p": 0.61, "houses": 0.6}}
+    es, en = match_account._answered(asked, sides, {"1X2": BINS})
+    assert often(row("1X2", "away", 6100), result=BINS) == (60, 500)
+    assert es == "No frente a las casas: la página le daba un 61 % a Costa Verde y las casas, un 60 %. De los equipos a los que la página da algo así ganan 60 de cada 100."
+    assert en.endswith("Of the teams the page gives something like it, 60 in every 100 win.")
+    nobody = match_account._answered({**asked, "answer": "no_se_sabe", "facts": {}}, sides, {"1X2": BINS})
+    assert nobody == say.NOBODY_KNOWS, "without a favourite there is no figure to count"
 
 
 def test_the_ranges_that_were_measured_are_whole() -> None:

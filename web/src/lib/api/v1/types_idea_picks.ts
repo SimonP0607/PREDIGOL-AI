@@ -66,6 +66,7 @@ export type IdeaWhyNot =
   | "cuota_baja"
   /** «Lectura clara, sin pick»: the reading holds, and the price already has it. */
   | "precio_corto"
+  | "cifra_atrasada"
   | "condiciones"
   | "en_estudio"
   /** It hangs on a player in doubt: it waits for the official line-ups. */

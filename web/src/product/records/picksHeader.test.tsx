@@ -56,6 +56,7 @@ describe("the head of Picks", () => {
   test("whose day it is, to a reader whose clock is not on Bogotá's, whatever the day holds (UX-630)", () => {
     const strip = () =>
       renderToStaticMarkup(<DayStrip day={TODAY} today={TODAY} onDay={() => {}} ahead={3} />);
+    setTimeZone("America/Bogota"); // and not the one the file before this one left: run alone, there was none (IA-702)
     expect(strip()).not.toContain("daily-zone");
     setTimeZone("Europe/Madrid");
     try {

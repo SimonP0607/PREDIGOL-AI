@@ -15,6 +15,7 @@ from typing import Any
 from fbi.api.services.aftermath import account, happened, lines, played, seal
 from fbi.knowledge import layers
 from fbi.knowledge.events import RawEvent
+from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas import choose, counts, reasons, store
 
 from .idea_matches import KICKOFF as KICKOFF
@@ -100,7 +101,7 @@ def figures() -> list[dict[str, Any]]:
 def reading() -> dict[str, Any]:
     """The reading of the match, as ``intel.pick_readings`` keeps it."""
     sheet, board = sheet_of(invented, news=NEWS, names=(TEAMS["home"], TEAMS["away"])), prices()
-    return {"id": 700, "version": "ideas-v1", "ideas": json.loads(json.dumps([store.as_row(c) for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)]))}
+    return {"id": 700, "version": cat.VERSION, "ideas": json.loads(json.dumps([store.as_row(c) for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at)]))}
 
 
 PICK = {"es": "gana Puerto Azul", "en": "Puerto Azul to win"}
@@ -118,7 +119,7 @@ def content(**changes: Any) -> dict[str, Any]:
         "stated": [told("1X2", 0, Home=1700, Draw=2200, Away=6100), told("OU", 2.5, Over=5800, Under=4200), told("BTTS", 0, Yes=5200, No=4800)],
         "expects": {"1X2": {"outcome": "away", "line": None, "p": 6100}, "OU": {"outcome": "over", "line": 2.5, "p": 5800}, "BTTS": {"outcome": "yes", "line": None, "p": 5200},
                     "corners": {"outcome": "over", "line": 8.5, "p": 6300}, "cards": {"outcome": "under", "line": 4.5, "p": 6200}, "goals_1h": {"outcome": "over", "line": 0.5, "p": 7300}},
-        "reading": [{"id": 700, "version": "ideas-v1", "known_at": SEALED.isoformat(), "outcome": "picks"}],
+        "reading": [{"id": 700, "version": cat.VERSION, "known_at": SEALED.isoformat(), "outcome": "picks"}],
         "picks": [{"id": 901, "idea": "superior:away", "family": "resultado", "scope": "pick", "market": "1X2", "selection": "Away", "line": 0, "given_at": SEALED.isoformat(), "p": 6100, "odds": 1.8,
                    "least": 1.72, "state": "confirmado", "since": SEALED.isoformat(), "moved_by": "alineacion", "with_lineups": True, "stands": True, "now": {"p": 6100, "odds": 1.8, "at": None}}],
         "chronicle": {"version": "user-narrative-v3", "level": "full", "written_at": (KICKOFF - timedelta(hours=5, minutes=30)).isoformat(), "data_at": None, "refreshing": False,

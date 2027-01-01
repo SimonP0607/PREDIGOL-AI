@@ -335,6 +335,7 @@ PROVIDER_COUNTRY: Final[Mapping[str, str]] = {
     'Indonesia': 'ID',
     'Iran': 'IR',
     'Iraq': 'IQ',
+    'Ireland': 'IE',
     'Israel': 'IL',
     'Italy': 'IT',
     'Ivory Coast': 'CI',
@@ -465,7 +466,7 @@ PROVIDER_COUNTRY: Final[Mapping[str, str]] = {
     'Wales': 'GB-WLS',
 }
 """The provider's name of a national team, without its age or women's mark -> its country. Names the provider gives to clubs
-it marks national by mistake («Alo Egypt», «France Aizenay», «Mação») are left out on purpose."""
+it marks national by mistake («Alo Egypt», «France Aizenay», «Mação») are left out on purpose. «Ireland» is what it calls the country of that league (IA-705)."""
 
 _TEAM = re.compile(r"^(?P<base>.+?)(?P<women> W)?(?: U(?P<age>\d{2}))?$")
 """A provider name of a national team: the country, then « W» for women's teams, then « U17» … « U23» for an age group."""
