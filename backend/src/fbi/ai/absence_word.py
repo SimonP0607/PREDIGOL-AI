@@ -327,8 +327,9 @@ def answered(claim: str, side: str | None, *, known: Known) -> bool:
 
 
 CITED_SQL: Final = """
-SELECT e.id, e.status, e.attributes->>'assertion' AS assertion, (e.attributes->>'squad_player_id')::bigint AS player, e.attributes->>'player_name' AS name
-  FROM ai.evidence e
+SELECT e.id, e.status, e.attributes->>'assertion' AS assertion, (e.attributes->>'squad_player_id')::bigint AS player, e.attributes->>'player_name' AS name,
+       CASE e.team_id WHEN f.home_team_id THEN 'home' WHEN f.away_team_id THEN 'away' END AS side
+  FROM ai.evidence e LEFT JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.id = ANY(%(ids)s) AND e.origin = 'web' AND (e.subject_type IS NULL OR %(typed)s) AND e.kind IN ('injury', 'suspension', 'doubtful', 'lineup')
 """
 

@@ -1,4 +1,4 @@
-"""The account of a match (IA-672, ``account-v2`` since IA-676): what was expected and what happened, once it is over. Pure.
+"""The account of a match (IA-672, ``account-v3`` since IA-718): what was expected and what happened, once it is over. Pure.
 
 WHY. The owner's 11.1 (31-dic-2026): «Quiero que cada encuentro permita comparar lo esperado con lo observado.» What a match left was spread over a dozen tables, twenty-six hours
 late, and judged the method of picks he had replaced. This is one sheet a match, made of the seal of before (``seal``) and of what was written down of it:
@@ -8,7 +8,8 @@ late, and judged the method of picks he had replaced. This is one sheet a match,
     lines       every selection of the seal with a letter: how it was settled; and of each market how many of the likelier sides happened beside how many were to be expected
     reading     each idea of the reading and each fact behind it, in every match that had one (``ideas``)
     picks       each pick given and how it ended
-    chronicle   who wrote it, how long before, with how much news, with the line-ups or without them, what the checks refused of it; and of what it said of who plays, how much held
+    chronicle   who wrote it, how long before, with how much news, with the line-ups or without them, what the checks refused of it; and what it had said of who plays before the
+                official line-ups were in, with what became of each man
     played      the eleven expected against the official one, each absence with what became of the man, the regulars missing unannounced, each change with its minute and score (``played``)
     surprise    whether it was unexpected, the eight questions, and apart the hypotheses with their frequencies (``surprise``)
 
@@ -27,8 +28,9 @@ from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import ideas, lines, played, seal, surprise
 
-VERSION: Final = "account-v2"
-"""``v1`` took a man the provider files under two numbers for two men, and answered of a rival with more chances than goals that it had made the most of few (31-dic-2026)."""
+VERSION: Final = "account-v3"
+"""``v1`` took a man the provider files under two numbers for two men, and answered of a rival with more chances than goals that it had made the most of few (31-dic-2026). ``v2``
+counted how the chronicle did with who plays on what the page said once the official line-ups were in, and nobody can be wrong there (IA-718, ``played``)."""
 Stage = Literal["provisional", "firme", "corregida"]
 PROVISIONAL: Final = "provisional"
 FIRM: Final = "firme"
@@ -61,6 +63,8 @@ class Finished:
     results: Mapping[int, Pick] = field(default_factory=dict)
     attempts: Mapping[str, int] = field(default_factory=dict)
     """How many chronicles were written of the match before it, how many the checks refused, and how many sentences."""
+    said: Sequence[Mapping[str, Any]] = ()
+    """Who the chronicle had out, in doubt or back before the official line-ups were in (``played.said_of_men``)."""
 
 
 def _made(content: Mapping[str, Any], kickoff: datetime, attempts: Mapping[str, int]) -> dict[str, Any] | None:
@@ -77,11 +81,12 @@ def _made(content: Mapping[str, Any], kickoff: datetime, attempts: Mapping[str, 
             "sentences_refused": int(attempts.get("sentences", 0))}
 
 
-def _kept_its_word(expected: Iterable[Mapping[str, Any]], absences: Iterable[Mapping[str, Any]]) -> dict[str, list[int]]:
-    """Of what the chronicle announced, how much happened; of the men it said were out or back, of how many it was so. Each as [so many, of so many that can be told]."""
+def _kept_its_word(expected: Iterable[Mapping[str, Any]], told: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Of what the chronicle announced, how much happened; of the men it had out or back before the official line-ups as certain, of how many it was so. Each as [so many, of so many
+    that can be told], and ``told`` has them one by one, with the ones it left in the mouth of their outlet."""
     announced = [e["happened"] for e in expected if e["in_chronicle"] and e["happened"] is not None]
-    men = [a["held"] for a in absences if a["told"] and a["held"] is not None]
-    return {"announced": [sum(announced), len(announced)], "men": [sum(men), len(men)]}
+    men = [t["held"] for t in told if t["firm"] and t["held"] is not None]
+    return {"announced": [sum(announced), len(announced)], "men": [sum(men), len(men)], "told": list(told)}
 
 
 def _picks(content: Mapping[str, Any], results: Mapping[int, Pick]) -> list[dict[str, Any]]:
@@ -110,7 +115,7 @@ def account(content: Mapping[str, Any] | None, f: Finished) -> dict[str, Any]:
     made = _made(content, f.kickoff_at, f.attempts)
     return {
         "seal": seal.VERSION, "happened": f.happened, "expected": expected, "lines": None if not graded else {**lines.tally(content, graded), "graded": graded},
-        "reading": read, "picks": _picks(content, f.results), "chronicle": None if made is None else {**made, **_kept_its_word(expected, people["absences"])}, "played": people,
+        "reading": read, "picks": _picks(content, f.results), "chronicle": None if made is None else {**made, **_kept_its_word(expected, played.told(f.said, f.after))}, "played": people,
         "surprise": surprise.surprise(surprise.Match(content, f.outcome, f.happened, people, None if read is None else ideas.signals(read)))}
 
 

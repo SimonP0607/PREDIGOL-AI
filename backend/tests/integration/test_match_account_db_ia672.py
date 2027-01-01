@@ -69,7 +69,7 @@ def golden(db: psycopg.Connection[Any], seed: Seed) -> tuple[World, int]:
                        (fid, side, man))
     for side, man in (("home", 504), ("home", 506), ("away", 616)):
         db.execute("INSERT INTO core.fixture_lineup_players (fixture_id, team_side, source, provider_player_id, is_starter) VALUES (%s, %s, 'api-football', %s, false)", (fid, side, man))
-    db.execute("INSERT INTO core.players (provider_player_id, name) VALUES (501, 'Un goleador'), (619, 'Uno que faltó')")
+    db.execute("INSERT INTO core.players (provider_player_id, name) VALUES (501, 'Un goleador'), (619, 'Hugo Ausente')")
     packet(db, fid)
     sealed(db, fid)
     return w, fid
@@ -130,6 +130,53 @@ def test_an_hour_after_the_match_and_again_the_next_day(db: psycopg.Connection[A
     assert a_pass(db, next_day + timedelta(hours=3)).due == 0
 
 
+LISTS = KICKOFF - 50 * MINUTES
+"""When the official line-ups of the golden match came in."""
+
+
+def about(db: psycopg.Connection[Any], fid: int, man: int, assertion: str) -> int:
+    """A piece of news about a man of the away side, already answered by the official line-up: what it says now is not what it said then."""
+    return int(scalar(db.execute(
+        "INSERT INTO ai.evidence (fixture_id, team_id, kind, claim, origin, source_name, source_url, source_domain, source_tier, retrieved_at, story_key, content_hash, attributes, confidence, "
+        "relevance, status, status_reason, status_changed_at) SELECT f.id, f.away_team_id, 'injury', 'Un hecho de prueba', 'web', 'Un medio', 'https://medio.example/a', 'medio.example', 'media', "
+        "%(at)s, %(key)s, %(key)s, %(what)s, 0.7, 0.7, 'OUTDATED', 'answered by the official line-up', %(at)s FROM core.fixtures f WHERE f.id = %(f)s RETURNING id",
+        {"f": fid, "at": KICKOFF - timedelta(hours=9), "key": f"{man:064x}", "what": Jsonb({"assertion": assertion, "player_name": f"Hombre {man}", "squad_player_id": man})})))
+
+
+def chronicle(db: psycopg.Connection[Any], fid: int, packet_id: int, at: datetime, *refs: str, story: str = "a", version: str = "user-narrative-v3", **more: Any) -> None:
+    body: dict[str, Any] = {lang: [{"key": "home", "sentences": [{"text": "…", "refs": list(refs)}]}] for lang in ("es", "en")} | {"sources": []} | more
+    db.execute("INSERT INTO ai.user_narratives (fixture_id, created_at, version, packet_id, data_at, reading_hash, input_hash, status, content, rejected, attempts, usage_ids, cost_usd) "
+               "VALUES (%s, %s, %s, %s, %s, %s, %s, 'ok', %s, '[]', 1, '{}', 0)", (fid, at, version, packet_id, at, story * 64, story * 64, Jsonb(body)))
+
+
+def test_who_the_chronicle_had_out_is_what_it_said_before_the_line_ups(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:
+    """IA-718. Once the line-ups are in the page reads who is missing off them, and a man the chronicle had out who turns up in one is nowhere: it can only be right."""
+    _, fid = golden
+    early = KICKOFF - timedelta(hours=5)
+    sure, outlet = about(db, fid, 611, "out"), about(db, fid, 620, "out")
+    listed = {"home": {"players": [{"player_id": 504, "name": "Uno que entró", "type": "Missing Fixture"}]}, "away": {"players": []}}
+    had = scalar(db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content, missing) VALUES (%s, 'packet-v8', %s, %s, %s, %s, '{}') RETURNING id",
+                            (fid, early, early, "b" * 64, Jsonb({"absences": listed, "evidence": [{"id": sure, "status": "RUMOR"}, {"id": outlet, "status": "PROBABLE"}],
+                                                                 "news_certainty": {str(sure): "CONFIRMED"}}))))
+
+    def told() -> list[tuple[Any, ...]]:
+        made = account_job.look(db, fid, content=said()).content["chronicle"]
+        return [(t["id"], t["level"], t["firm"], t["fate"], t["held"]) for t in made["told"]]
+
+    assert told() == [], "nothing was written before the line-ups"
+    chronicle(db, fid, had, KICKOFF - timedelta(hours=8), "P:absences.home.1", story="0")
+    chronicle(db, fid, had, early, "P:absences.home.1", version="user-narrative-v0")
+    chronicle(db, fid, had, early, "P:absences.home.1", f"E:{sure}", f"E:{outlet}")
+    chronicle(db, fid, had, early, rechecked={"of": 1, "at": (LISTS + 10 * MINUTES).isoformat()})
+    chronicle(db, fid, had, LISTS + 12 * MINUTES, f"E:{outlet}", story="c")
+    there = [(611, "out", True, "titular", False), (620, "out", False, "no_convocado", True), (504, "out", True, "entro", False)]
+    assert told() == there, "the last one of before the line-ups; the same without the sentences they answered is of after them"
+    made = account_job.look(db, fid, content=said()).content["chronicle"]
+    assert made["men"] == [0, 2], "the word of an outlet is not its own"
+    chronicle(db, fid, had, early, withdrawn=True, rechecked={"of": 3, "at": (early + timedelta(hours=1)).isoformat()})
+    assert told() == [(504, "out", True, "entro", False)], "the checks took it back, and the page had the one of the code"
+
+
 def test_what_the_provider_corrects_afterwards_makes_a_third_and_the_first_two_stay(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:
     w, fid = golden
     late = KICKOFF + timedelta(hours=28)
@@ -169,7 +216,7 @@ def test_every_figure_of_before_is_the_one_of_the_seal(db: psycopg.Connection[An
     assert {e["market"]: e["p"] for e in told["expected"]} == {name: e["p"] for name, e in said()["expects"].items()}
     assert told["seal"] == seal.VERSION and told["surprise"]["favourite"] == {"side": "away", "p": 0.61, "houses": 0.55}
     away = told["played"]["away"]
-    assert (away["eleven"]["right"], [m["name"] for m in away["unannounced"]]) == (10, ["Uno que faltó"]), "his name is on no list of the match: it is the one of his card"
+    assert (away["eleven"]["right"], [m["name"] for m in away["unannounced"]]) == (10, ["Hugo Ausente"]), "his name is on no list of the match: it is the one of his card"
     assert told["played"]["absences"][0]["fate"] == "no_convocado" and told["played"]["absences"][0]["held"] is True
     assert [e["kind"] for e in told["happened"]["events"]] == ["goal", "second_yellow", "penalty_goal", "sub", "goal", "var_goal_cancelled"]
     assert {q["key"]: q["answer"] for q in told["surprise"]["questions"]} | {} == {

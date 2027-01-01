@@ -150,8 +150,8 @@ def group(key: str, figures: Mapping[str, Any], names: Mapping[int, Pair]) -> Pa
                 f"When the reading {with_en} for {en}, it happened {was_en} times in 100; the page's figure said {said_en}.")
     if kind == "once":
         es, en = _between(rest)
-        return (f"De los jugadores a los que la página daba {es} de ser titulares, lo fueron {was_es} de cada 100; decía {said_es}.",
-                f"Of the players the page gave {en} of starting, {was_en} in 100 did; it said {said_en}.")
+        return (f"De los jugadores a los que nuestra cuenta de la víspera daba {es} de ser titulares, lo fueron {was_es} de cada 100; decía {said_es}.",
+                f"Of the players our estimate of the day before gave {en} of starting, {was_en} in 100 did; it said {said_en}.")
     if kind == "cronica":
         es, en = name(key, names)
         return f"{es} {tail[0]}", f"{en}: {tail[1]}"

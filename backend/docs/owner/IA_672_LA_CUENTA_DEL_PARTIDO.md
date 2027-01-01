@@ -68,6 +68,39 @@ Las cuentas ya hechas se leen así también: lo guardado no se toca, y las frase
 
 Y una respuesta que faltaba. En 25 de 55 partidos la cuenta decía de una idea sobre tarjetas o tiros que «no se sabe» si se cumplió, con las tarjetas contadas más arriba: lo que hablaba a su favor («los dos pelean por ascender») no dice desde cuántas son muchas. Ahora se pregunta con lo habitual en su liga, lo que la página ya sabía antes del partido. Vale para las cuentas que se hagan desde que esto entra.
 
+## Lo que la crónica había dicho de quién juega (1 de enero, IA-718)
+
+La cuenta decía: «De los 5 jugadores que dio por fuera, acertó 5». Siempre: 105 de 105 en los 57 partidos que tenían cuenta. No podía ser de otra manera, y por eso no decía nada. Cuando sale la alineación oficial, la página lee en ella quién falta. Si un hombre dado por baja aparece en la lista, deja de estar entre las bajas, y la cuenta ya no lo veía.
+
+Ahora se mira lo que la crónica decía **antes** de que saliera la alineación. En los partidos del 31 de diciembre y el 1 de enero:
+
+| Cómo lo dijo | Dados por fuera | No estuvieron en la lista | Sí estaban |
+|---|---|---|---|
+| Como cosa segura | 117 | 108 | 9 (5 fueron titulares) |
+| Citando al medio que lo decía | 66 | 62 | 4 (1 fue titular) |
+
+Y dice quiénes: «Antes de la alineación oficial dio por fuera a cuatro jugadores, y tres no estuvieron en la lista. R. Hedges fue titular.»
+
+Tres cosas más, del mismo repaso:
+
+- **El once esperado es de la víspera.** Se calcula entre 24 y 12 horas antes, y las noticias de las bajas llegan después. De los 189 titulares esperados que no empezaron, 31 ya los había dado la página por baja o en duda. La cuenta lo dice al lado: «Mukhtar Ali, 75 % la víspera; después se supo que era baja».
+- **Cada hombre, con un solo nombre.** La alineación dice «D. Lopy» y la lista de cambios, «Dion Lopy»: en la misma hoja parecían dos. Pasaba con 552 de los 1.673 jugadores de esos 57 partidos. Queda el que trae el nombre entero.
+- **Qué cambió entre la cuenta provisional y la firme, en frases:** «Goles que daban las ocasiones: 1,37-0,66; en la cuenta anterior, 1,47-0,66.» Antes solo quedaba el código del dato.
+
+Las cuentas de los últimos siete días se hacen otra vez con esta regla (`account-v3`); las de antes se quedan como están.
+
+### ¿Se puede saber cuáles van a fallar?
+
+Del 18 de diciembre al 1 de enero la crónica dio por fuera como cosa segura a 802 jugadores, y 67 estaban en la lista: 8 de cada 100. En la League One de Inglaterra fueron 35 de 181, 19 de cada 100; en todas las demás juntas, 32 de 621, 5 de cada 100. Busqué una regla que las separara, solo con partidos anteriores a diciembre (5.030 jugadores dados de baja en octubre y noviembre):
+
+| Qué tenía de particular | Jugadores | Estaban en la lista | Qué hago |
+|---|---|---|---|
+| Su equipo llevaba 18 días o más sin jugar | 94 | 54 (57 %) | Nada: 51 de los 54 son de la misma semana, la del 7 al 12 de octubre. Después, 3 de 32 |
+| Faltó al partido anterior, o a los dos anteriores, sin que nadie lo diera de baja | 598 | 106 (18 %) | Nada: cuatro de cada cinco sí faltaron, y decir «es duda» de ellos sería contarlo peor |
+| Una lesión muscular, o sin decir cuál | 1.047 | 113 (11 %) | Nada: se parece demasiado a las demás |
+
+Ninguna pasa. Se queda la regla de ahora (IA-647): donde el parte de una liga falla más de una de cada cinco veces, su palabra sola es una duda. La cuenta de cada partido deja escrito quién falló, y con eso se vuelve a mirar cuando haya el doble.
+
 ## El mismo número en los dos sitios
 
 Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.
