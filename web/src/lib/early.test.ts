@@ -390,6 +390,7 @@ describe("the app takes them", () => {
       () => v1.competitionReference("7"),
       ask(competitionApi.format("7")),
       ask(competitionApi.recap("7")),
+      ask(competitionApi.champion("7")),
       v1.competitions,
       () => v1.nations(NATION_SHORTCUTS),
       () => v1.team("7"),
