@@ -225,6 +225,8 @@ def choose(reading: Reading, sheet: Sheet, board: Board, *, at: datetime) -> Cho
         return replace(base, why_not="cuota_baja")
     if (price.over_fair or 0) < 0:
         return replace(base, why_not="precio_corto")
+    if price.stale:  # it seems to pay its worth only because its figure is of before the houses moved: it is asked again with the next one (IA-712)
+        return replace(base, why_not="cifra_atrasada")
     if band == "alta" and (lacks := unmet(reading, sheet, price)):
         return replace(base, why_not="condiciones", unmet=lacks)
     if doubts := waits_for(sheet, idea):

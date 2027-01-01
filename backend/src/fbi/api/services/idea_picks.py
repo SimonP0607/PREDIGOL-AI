@@ -53,13 +53,15 @@ SELECT p.id, p.fixture_id, p.idea, p.scope, p.band, p.strength, p.known_at, p.ma
  ORDER BY p.strength DESC, f.kickoff_at, p.id
 """
 READING_SQL: Final = """
-WITH last AS (SELECT DISTINCT ON (r.version) r.* FROM intel.pick_readings r WHERE r.fixture_id = %(f)s ORDER BY r.version DESC, r.known_at DESC)
+WITH last AS (SELECT DISTINCT ON (split_part(r.version, '-', 1)) r.* FROM intel.pick_readings r WHERE r.fixture_id = %(f)s
+               ORDER BY split_part(r.version, '-', 1) DESC, r.known_at DESC, r.id DESC)
 SELECT (SELECT max(known_at) FROM last) AS known_at, (SELECT jsonb_agg(i ORDER BY l.version DESC, n) FROM last l, jsonb_array_elements(l.ideas) WITH ORDINALITY AS x(i, n)) AS ideas,
        th.name AS home_name, ta.name AS away_name, th.is_national AS home_is_national
   FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE f.id = %(f)s AND EXISTS (SELECT 1 FROM last)
 """
-"""The last reading of each catalogue: the result and the goals first (``ideas-v1`` after ``counts-v1`` in the alphabet), and then the counts."""
+"""The last reading of each of the two catalogues, whatever the version of its rule (IA-712: a match can have been read with two): the result and the goals first (``ideas`` after
+``counts`` in the alphabet), and then the counts."""
 
 
 def _marks(r: Mapping[str, Any]) -> side_names.Marks:

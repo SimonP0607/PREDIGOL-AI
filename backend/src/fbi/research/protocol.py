@@ -2436,7 +2436,68 @@ SA_IA636: Final = Protocol(
     seed=20261229,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636)}
+SA_IA712: Final = Protocol(
+    "SA-IA712-IDEAS2",
+    version="proto-sa-ia712-ideas2-v1",
+    title="Picks nacidos de la lectura del partido, con la cifra al día (ideas-v2): ¿ocurre lo que decimos y la cuota tomada aguanta el cierre?",
+    question=(
+        "Un pick que nace de la lectura de su partido (fbi.picks.ideas, ideas-v2: la regla de ideas-v1 con una condición más) ¿ocurre tan a menudo como dice su cifra, y vale su "
+        "cuota al cierre lo que se pagó por ella? La condición: no se da mientras las casas hayan bajado esa selección 1,5 puntos o más desde que se hizo la cifra de la página, que se "
+        "renueva unas 24, 12, 6 y 3 horas antes del partido; las cuotas se leen cada tres horas y, en las seis últimas, cada hora. ideas-v1 no la tenía: de sus 22 primeros picks en que se puede mirar, seis nacieron "
+        "así. Medido el 1-ene-2027 con la regla escrita antes (SA-IA712-CIFRA), en los 3.560 partidos desde el 23-oct-2026 en que las casas se movieron tanto: la cifra de antes decía 46,1 % "
+        "y pasó 42,1 %; la siguiente, 43,3 %. Este protocolo empieza de cero: los picks de ideas-v1 quedan en SA-IA635-IDEAS, que se cierra sin mirarse, y no cuentan aquí."
+    ),
+    null="Lo que decimos no ocurre (la cifra promete de más) o la cuota a la que se da el pick vale, de media, menos que la de cierre.",
+    alternative="Los picks ocurren tan a menudo como dice su cifra, y la cuota a la que se dan vale al cierre lo que se pagó o más.",
+    unit=(
+        "Un pick de intel.idea_picks con version = 'ideas-v2' y scope = 'pick', tal como se dio. Cuentan todos: el que gana y el que pierde, y también el que después se "
+        "confirmó, se cambió o se retiró."
+    ),
+    data=(
+        "Picks dados con ideas-v2, que entra en producción tras este registro, con su partido terminado y liquidados ganados o perdidos (nulos y "
+        "devueltos se excluyen). La cifra, la probabilidad de las casas y la cuota son las guardadas en la fila al dar el pick, que no se reescribe. Valor al cierre: esa "
+        "cuota por el último consenso de las casas sin margen antes del inicio, menos 1 (intel.idea_pick_results, clv-v1). Nada posterior al momento de darlo entra en la "
+        "elección, salvo ese consenso y el resultado."
+    ),
+    split=(
+        "Prospectivo: solo picks dados después del registro. Una simulación con partidos ya jugados se informa aparte, sirve para ver cuántos salen y cómo se leen, y no "
+        "cuenta aquí ni cambia un umbral de ideas-v2."
+    ),
+    primary_metric=(
+        "Dos, las de la novena decisión del dueño (28-dic-2026). D = media de (ganado 1, perdido 0) menos la cifra dada. V = media del valor al cierre. Intervalos al 95 % "
+        "por bootstrap agrupado por día de Bogotá (2.000 remuestreos, semilla fija)."
+    ),
+    pass_rule=(
+        "PASA si el extremo superior del intervalo de D es 0 o más (lo que decimos ocurre) y la media de V es 0 o más con el extremo inferior de su intervalo por encima de "
+        "-1 %. Pasar no publica nada: se le presenta al dueño con los números delante, y él decide si los picks llegan a los lectores."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo superior del intervalo de D es menor que 0 (prometemos más de lo que ocurre) o el extremo superior del de V es menor que 0 (la cuota tomada "
+        "vale menos que la de cierre): se le dice así al dueño y una versión nueva de las ideas lleva su propio protocolo. INCONCLUSO en otro caso: una sola ampliación a "
+        "400 picks."
+    ),
+    secondary=(
+        "Rendimiento a una unidad fija a la cuota dada y a la segunda mejor, con su margen de error: se informa y no decide.",
+        "D y V por idea (un equipo superior, partido abierto, partido cerrado), por rango de cuota, por fuerza de la evidencia y por capas a favor.",
+        "D y V de los que llegaron en pie al inicio frente a los retirados, y de los confirmados con la alineación oficial.",
+        "D de los picks con un hecho confirmado de su partido entre sus razones: es la hipótesis del dueño (la diferencia viene de las noticias).",
+        "El método de antes sobre los mismos partidos: su cifra, lo ocurrido y su valor al cierre.",
+        "Los de más de 3,00, en estudio, aparte y solo descriptivo: alimentan el eje 8.",
+        "Los picks de ideas-v1, aparte y solo descriptivo.",
+    ),
+    min_sample="200 picks liquidados con valor al cierre y al menos 21 días de Bogotá con algún pick; la ampliación, 400.",
+    power_note=(
+        "Con 200 picks el error típico de D ronda 3,5 puntos: se vería una promesa de más de unos 7 puntos, y el método de antes prometía 14,7 de más. El de V ronda 0,4 "
+        "puntos, porque el valor al cierre de un pick varía unos 5,8. El rendimiento pediría miles de picks para una diferencia de 2 puntos."
+    ),
+    exclusions=("Partidos aplazados, suspendidos o sin resultado, nulos por la regla de liquidación.", "En V, los picks sin consenso de cierre."),
+    stopping="Una evaluación el primer día con la muestra mínima y, si queda inconclusa, la ampliación única. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones con estadística de partido.", "Por idea, rango de cuota y evidencia (secundario)."),
+    registered_on="2027-01-01",
+    seed=20270101,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
