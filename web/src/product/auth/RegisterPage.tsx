@@ -23,6 +23,7 @@ import { AccountShell, FormSection, Notice, SideLink, accountInput } from "./Acc
 import { meantAddress } from "./emailTypo";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
+import { waitText } from "./wait";
 
 type Sent = "idle" | "sent";
 
@@ -38,6 +39,17 @@ export function whatIsMissing(blank: readonly string[], boxes: number): string {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/** What the form says of a registration sent back: the nickname that stayed in their own first try, the connection's attempts, or the rest. */
+export function whyNot(err: unknown, theirs: boolean): string {
+  if (err instanceof LiveApiError) {
+    if (err.code === "display_name_taken" && theirs) return t("auth.signup.nicknameKept");
+    // in a mobile network many people share an address: whoever reads this may have tried once
+    if (err.code === "too_many_attempts")
+      return t("auth.signup.tooMany", { wait: waitText(err.retryAfter) });
+  }
+  return stepError(err);
 }
 
 export function RegisterPage() {
@@ -124,15 +136,7 @@ export function RegisterPage() {
         setTicked(new Set());
         setFailure(t("auth.signup.textChanged"));
         await boxes.refetch();
-      } else if (
-        err instanceof LiveApiError &&
-        err.code === "display_name_taken" &&
-        nickname.trim() === kept
-      ) {
-        setFailure(t("auth.signup.nicknameKept"));
-      } else {
-        setFailure(stepError(err));
-      }
+      } else setFailure(whyNot(err, nickname.trim() === kept));
     } finally {
       setBusy(false);
     }

@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale, t } from "@/lib/i18n";
 import { meantAddress } from "./emailTypo";
-import { whatIsMissing } from "./RegisterPage";
+import { LiveApiError } from "@/lib/api/v1/client";
+import { whatIsMissing, whyNot } from "./RegisterPage";
 
 afterEach(() => setLocale("es"));
 
@@ -62,5 +63,18 @@ describe("opening an account", () => {
       "ana@proton.me",
     ])
       expect([email, meantAddress(email)]).toEqual([email, null]);
+  });
+
+  test("a registration sent back says what to do: another nickname, another network, or the server's reason", () => {
+    setLocale("es");
+    const no = (code: string, details = {}) => new LiveApiError("x", 409, code, null, [], details);
+    expect(whyNot(no("display_name_taken"), true)).toBe(
+      "Ese apodo quedó en tu primer intento. Elige otro.",
+    );
+    expect(whyNot(no("display_name_taken"), false)).toBe(t("errors.code.display_name_taken"));
+    // whoever reads it may have tried once: many people share an address in a mobile network
+    expect(whyNot(no("too_many_attempts", { retry_after: 2401 }), false)).toBe(
+      "Desde esta conexión ya hubo varios registros en la última hora. Cambia de red (de datos a wifi, por ejemplo) o vuelve a probar en 40 minutos.",
+    );
   });
 });
