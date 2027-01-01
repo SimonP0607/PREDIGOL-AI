@@ -217,12 +217,14 @@ def _s(code: str, points: str = "more", **params: Any) -> Signal:
     (_s("count_seen", "fewer", count="cards", line=4.5, home=8, away=9, n=10, usual=48),
      "hubo menos de 4,5 tarjetas en 8 de los últimos 10 partidos de Marítimo y en 9 de los de Braga, cuando lo habitual en esta competencia es 48 de cada 100"),
     (_s("shots_volume", mean=28.8, line=24.5), "en los últimos partidos de los dos se tira mucho: 28,8 tiros en promedio, con 24,5 como referencia de esta competencia"),
-    (_s("count_stands_out", metric="corners", end="most", value=6.8), "Marítimo es el que más córners saca de su tabla: 6,8 por partido"),
+    (_s("count_stands_out", metric="corners", end="most", value=6.8), "Marítimo es el que más córners saca de su tabla: 6,80 por partido"),
     (_s("referee", referee="Soares Dias", cards=6.4, matches=31, line=4.5), "el árbitro, Soares Dias, saca 6,4 tarjetas por partido en 31 partidos, con 4,5 como referencia de esta competencia"),
     (_s("rivalry", es="el derbi del Miño", en="the Minho derby"), "es el derbi del Miño"), (_s("same_fight", pressure="relegation"), "los dos pelean por no descender"),
     (_s("chase", gap=1), "Marítimo llega a la vuelta un gol abajo y tiene que salir a buscarlo"), (_s("chase", gap=2), "Marítimo llega a la vuelta dos goles abajo y tiene que salir a buscarlo"),
-    (_s("corners_ahead", made=6.6, allowed=3.8, rival_made=3.9, rival_allowed=6), "Marítimo saca 6,6 córners por partido y concede 3,8; Braga, 3,9 y 6"),
-    (_s("corners_ground", ground="away", made=6.4, rival_made=4), "Marítimo saca 6,4 córners por partido fuera y Braga, 4 en casa, en los últimos cinco de cada uno")])
+    (_s("corners_ahead", made=6.6, allowed=3.8, rival_made=3.9, rival_allowed=6), "Marítimo saca 6,6 córners por partido y concede 3,8; Braga, 3,9 y 6,0"),
+    (_s("corners_ground", ground="away", made=6.4, rival_made=4), "Marítimo saca 6,4 córners por partido fuera y Braga, 4,0 en casa, en los últimos cinco de cada uno"),
+    (_s("corners_ahead", made=7.2, allowed=4.4, rival_made=4.33, rival_allowed=5.25), "Marítimo saca 7,2 córners por partido y concede 4,4; Braga, 4,3 y 5,3"),
+    (_s("chances_volume", total=3.1), "en los partidos de los dos hay ocasiones para 3,10 goles en promedio")])
 def test_the_words_of_a_count(signal: Signal, es: str) -> None:
     told = words.clause(signal)
     assert told[0] == es and "{" not in told[1]

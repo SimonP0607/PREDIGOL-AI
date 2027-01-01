@@ -62,8 +62,7 @@ export interface PostmatchPick {
   /**
    * IA-665, of a pick born from the reading of its match: why there will be no facts of the match
    * behind it. The match was read again after it ended and has neither events nor statistics, so
-   * nothing can be said of what happened in it. `analysed` stays false with it until this page has
-   * a sentence of its own for it.
+   * nothing can be said of what happened in it. `analysed` is true with it: it was looked at.
    */
   reason?: "sin_datos_del_partido" | null;
 }
