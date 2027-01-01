@@ -1,4 +1,4 @@
-"""What was not expected (IA-672, ``unexpected-v3``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
+"""What was not expected (IA-672, ``unexpected-v4``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
 hypotheses with how often each thing happens and how those matches ended. Pure.
 
 THE RULE, approved by the owner on 31 December 2026 and written before any account was made: a match is unexpected when something happened in it that the page gave 20 in 100 or
@@ -25,10 +25,11 @@ from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import ideas, lines, seal
 from fbi.api.services.aftermath.happened import DISMISSALS, SCORES, value
+from fbi.api.services.aftermath.played import LEFT_OUT
 from fbi.knowledge import events as ev
 from fbi.statmath import formulas as fx
 
-VERSION: Final = "unexpected-v3"
+VERSION: Final = "unexpected-v4"
 AT_MOST: Final = 0.20
 EARLY: Final = 15
 """A goal against is early up to this minute."""
@@ -36,6 +37,8 @@ FEW: Final = 3
 """Few shots on target: this many or fewer."""
 SURPLUS: Final = 0.5
 """From here a side scored more than its chances were worth."""
+SOME: Final = 0.3
+"""With few shots on target, from here. Of the 35 matches with statistics of 31 December and 1 January one goal from chances worth 0.95 was «Sí» and one from 0.90 «No» (IA-719)."""
 ABOVE: Final = 1.0
 """A side scores over its chances from this many goals more than its expected goals."""
 INFLATED: Final = 0.05
@@ -130,18 +133,32 @@ def _sent_off(m: Match, _side: str) -> dict[str, Any]:
     return {"answer": _yes(bool(reds)), "facts": {"red": reds}}
 
 
+def _absent(men: Iterable[Mapping[str, Any]], side: str) -> list[Mapping[str, Any]]:
+    """The men of a side who were named before the match and were not there: on no list of it or, when it never came, given out. One given out whom the list has was there."""
+    return [a for a in men if a["side"] == side and (a["fate"] == LEFT_OUT or (a["fate"] == NOBODY_KNOWS and a["level"] == "out"))]
+
+
 def _missing(m: Match, side: str) -> dict[str, Any]:
-    """Of the side that was expected to win: who was out and weighs in it, and which regular was missing and nobody had said so."""
-    known = isinstance(m.content.get("absences"), list)
-    official = bool(m.played[side]["official"])
+    """Of the side that was expected to win: who weighs in it and was not there, and which regular was missing and nobody had said so; and beside it who the rival was without.
+
+    A man in doubt who was on no list was missing like one given out (IA-719): of the 58 accounts of 31 December and 1 January three said «Ninguna de peso», or named another, over a list
+    where a man of the ones who weigh most was in doubt and on no list. And where the line-ups came but nobody lists who is out nor had an eleven been worked out to set them against,
+    nobody knows who was missing: three Welsh matches and one of the A-League Women said that nobody was."""
+    known, official = isinstance(m.content.get("absences"), list), bool(m.played[side]["official"])
     if not known and not official:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    out = [a for a in m.played["absences"] if a["side"] == side and a["level"] == "out"]
-    key, sudden = ([{"id": a["id"], "name": a["name"]} for a in men] for men in ([a for a in out if a["key"]], m.played[side]["unannounced"]))
-    rival = sum(1 for a in m.played["absences"] if a["side"] != side and a["level"] == "out")
-    told = official or bool(out) or rival > 0  # in many leagues nobody lists who is out: a match with no absence known and no line-up says nothing (IA-676)
-    return {"answer": _yes(bool(key or sudden)) if told else NOBODY_KNOWS,
-            "facts": {"side": side, "out": len(out), "key": key, "unannounced": sudden, "line_up_known": official, "rival_out": rival}}
+    listed, rival = m.played["absences"], other(side)
+    gone = {s: _absent(listed, s) for s in (side, rival)}
+    key = {s: [{"id": a["id"], "name": a["name"], "doubt": a["level"] == "doubt"} for a in men if a["key"]] for s, men in gone.items()}
+    out = {s: sum(1 for a in men if a["level"] == "out") for s, men in gone.items()}
+    doubts = {s: sum(1 for a in men if a["level"] == "doubt" and a["fate"] == LEFT_OUT) for s, men in gone.items()}
+    sudden = [{"id": a["id"], "name": a["name"]} for a in m.played[side]["unannounced"]]
+    unsure = [{"id": a["id"], "name": a["name"]} for a in listed if a["side"] == side and a["key"] and a["level"] == "doubt" and a["fate"] == NOBODY_KNOWS]
+    compared = official and m.played[side]["eleven"] is not None
+    told = any(out.values()) or (official and (compared or bool(listed)))  # in many leagues nobody lists who is out: with nobody known and nothing to compare it says nothing (IA-676)
+    return {"answer": YES if key[side] or sudden else NO if told and not unsure else NOBODY_KNOWS,
+            "facts": {"side": side, "out": out[side], "key": key[side], "unannounced": sudden, "unsure": unsure, "line_up_known": official, "compared": compared, "rival_out": out[rival],
+                      "rival_key": key[rival], "doubts_out": doubts[side], "rival_doubts_out": doubts[rival]}}
 
 
 def _early_goal(m: Match, side: str) -> dict[str, Any]:
@@ -170,7 +187,7 @@ def _dominated(m: Match, side: str) -> dict[str, Any]:
 
 
 def _few_chances(m: Match, side: str) -> dict[str, Any]:
-    """Whether the rival scored more than it had made: half a goal more than its chances were worth, or anything more from few shots on target. Where nobody measures the chances,
+    """Whether the rival scored more than it had made: half a goal more than its chances were worth or, from few shots on target, a third of one. Where nobody measures the chances,
     whether it scored with few shots on target. An own goal is not a chance of its own, and is told apart (IA-676: «Sí: marcó un gol con 3 tiros al arco. Sus ocasiones daban para 2,3»)."""
     rival, result = other(side), m.happened["result"]
     shots, worth = value(m.happened["stats"], "on_target", rival), value(m.happened["stats"], "xg", rival)
@@ -181,7 +198,7 @@ def _few_chances(m: Match, side: str) -> dict[str, Any]:
     goals = max(0, int(end[rival]) - own)
     few = shots is not None and shots <= FEW
     surplus = None if worth is None else round(goals - round(worth, 1), 1)  # as it is read: «marcó un gol y sus ocasiones daban para 0,5»
-    more = few if surplus is None else surplus >= SURPLUS or (few and surplus > 0)
+    more = few if surplus is None else surplus >= (SOME if few else SURPLUS)
     return {"answer": _yes(goals >= 1 and more), "facts": {"side": rival, "goals": goals, "own": own, "on_target": None if shots is None else int(shots), "xg": worth}}
 
 

@@ -32,8 +32,10 @@ NAMES = {1: "Abel Mora", 4: "Lino Vara", 8: "Bruno Oca", 9: "Teo Rial", 11: "Sa√
 HOME = played.Squad(frozenset(range(1, 7)) | frozenset(range(8, 13)) - {12} | {17}, frozenset({12, 14, 15, 16, 18}), frozenset({14}))
 AWAY = played.Squad(frozenset({7, *range(32, 40), 41, 42}), frozenset({31, 43, 44, 45, 46}), frozenset({45}))
 STATS: Mapping[str, Mapping[str, float]] = {
-    "home": {"shots": 7, "shots_on_target": 3, "expected_goals": 0.9, "possession_pct": 38.0, "corners": 2, "fouls": 14, "offsides": 1, "yellow_cards": 3, "red_cards": 0, "saves": 5},
-    "away": {"shots": 18, "shots_on_target": 5, "expected_goals": 2.1, "possession_pct": 62.0, "corners": 9, "fouls": 10, "offsides": 3, "yellow_cards": 1, "red_cards": 1, "saves": 1}}
+    "home": {"shots": 7, "shots_on_target": 3, "expected_goals": 0.9, "possession_pct": 38.0, "corners": 2, "fouls": 14, "offsides": 1, "yellow_cards": 3, "red_cards": 0, "saves": 5,
+             "shots_off_target": 2, "shots_blocked": 2, "shots_inside_box": 5, "shots_outside_box": 2, "passes": 312, "passes_accurate": 236},
+    "away": {"shots": 18, "shots_on_target": 5, "expected_goals": 2.1, "possession_pct": 62.0, "corners": 9, "fouls": 10, "offsides": 3, "yellow_cards": 1, "red_cards": 1, "saves": 1,
+             "shots_off_target": 8, "shots_blocked": 5, "shots_inside_box": 11, "shots_outside_box": 7, "passes": 538, "passes_accurate": 471}}
 OUTCOME: Mapping[str, Any] = {"goals_ft_home": 2, "goals_ft_away": 1, "goals_1h_home": 1, "goals_1h_away": 0, "goals_2h_home": 1, "goals_2h_away": 1, "corners_ft_home": 2,
                               "corners_ft_away": 9, "cards_lines_ft_home": 3, "cards_lines_ft_away": 2, "shots_ft_home": 7, "shots_ft_away": 18}
 """The numbers every market is settled on. The cards are counted a day later: ``provisional`` leaves them out."""
@@ -64,7 +66,8 @@ def man(number: int, side: str, minutes: int, *, substitute: bool = False, **did
             "shots_on": None, "fouls": None, "yellow_cards": None, "red_cards": None, "saves": None} | did
 
 
-MEN = (man(9, "home", 61, goals=1, shots=2, shots_on=2, rating=Decimal("7.8")), man(8, "home", 90, assists=1, rating=Decimal("7.1")), man(14, "home", 29, substitute=True, goals=1, shots=1, shots_on=1),
+MEN = (man(9, "home", 61, goals=1, shots=2, shots_on=2, rating=Decimal("7.8"), passes=14, duels_total=11, duels_won=6, dribbles_success=1),
+       man(8, "home", 90, assists=1, rating=Decimal("7.1"), passes=31, passes_key=2, tackles=4, duels_total=9, duels_won=5), man(14, "home", 29, substitute=True, goals=1, shots=1, shots_on=1),
        man(7, "away", 90, shots=6, shots_on=3, rating=Decimal("6.2")), man(36, "away", 58, red_cards=1, fouls=3), man(45, "away", 70, substitute=True, shots=2), man(31, "away", 0, substitute=True))
 
 

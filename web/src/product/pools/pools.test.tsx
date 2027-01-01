@@ -486,7 +486,7 @@ describe("the link", () => {
     );
 
   test("without an account: what it is, how it is played, and the way in with the address to come back to", async () => {
-    const html = await draw({ kind: "nobody" });
+    const html = await draw({ kind: "nobody", free: null });
     const text = words(html);
     expect(text).toContain(
       "Te invitaron a una polla La polla de la oficina · Liga BetPlay · Apertura",
@@ -511,13 +511,22 @@ describe("the link", () => {
     expect(unnamed).toMatch(/disabled=""[^>]*data-testid="pool-enter"/);
   });
 
+  test("while an account can be opened: that first, with its free days and the address to come back to (UX-632)", async () => {
+    const html = await draw({ kind: "nobody", free: 15 });
+    const text = words(html);
+    expect(text).toContain("Crear mi cuenta gratis Entrar con mi cuenta");
+    expect(text).toContain("Los primeros 15 días son gratis, sin tarjeta.");
+    expect(text).not.toContain("con la membresía activa");
+    expect(html).toContain('href="/register?next=%2Fpolla%2Fi%2Fabcdefghjkmn"');
+  });
+
   test("full or over it says so, and there is no way in", async () => {
     expect([
       shut(INVITE),
       shut({ state: "open", full: true }),
       shut({ state: "closed", full: false }),
     ]).toEqual([null, "Esta polla ya está llena: caben 50 personas.", "Esta polla ya terminó."]);
-    const text = words(await draw({ kind: "nobody" }, { full: true }));
+    const text = words(await draw({ kind: "nobody", free: 15 }, { full: true }));
     expect(text).toContain("Esta polla ya está llena");
     expect(text).not.toContain("Entrar con mi cuenta");
   });
