@@ -2497,7 +2497,50 @@ SA_IA712: Final = Protocol(
     seed=20270101,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712)}
+SA_IA715: Final = Protocol(
+    "SA-IA715-HORA",
+    version="proto-sa-ia715-hora-v1",
+    title="La cifra de la página con las cuotas de ahora: ¿acierta más en partidos que nadie ha visto?",
+    question=(
+        "La página corrige su modelo con lo que dan las casas en la última captura, unas 72, 48, 24, 12, 6 y 3 horas antes del partido. Las cuotas se siguen leyendo después. Si en cada "
+        "pasada usara las cuotas en vigor cuando son más nuevas que la captura, ¿acertaría más su última cifra antes del saque? La misma pregunta se hizo con cinco semanas ya jugadas y su "
+        "regla escrita antes (SA-IA713-ULTIMA-HORA, 1-ene-2027, 922 partidos) y pasó: 5,4 milésimas menos de pérdida por partido [0,4, 10,4], todas en quién gana. Aquí se confirma con la "
+        "cifra que el producto escribe de verdad, en sombra (forecast-v1-fresh, FBI_FORECAST_FRESH), y con partidos nuevos."
+    ),
+    null="Con las cuotas de ahora la página no acierta más, o acierta menos.",
+    alternative="Con las cuotas de ahora la última cifra de la página pierde menos en quién gana, y no pierde más en los 2,5 goles.",
+    unit="Un partido terminado con las dos cifras calibradas y enteras antes de su saque: la última de forecast-v1 y la última de forecast-v1-fresh.",
+    data=(
+        "models.match_forecasts, desde que se enciende la sombra, y el marcador de los 90 minutos. Mercados: quién gana y 2,5 goles; «ambos marcan» no entra, porque la página lo saca de los "
+        "otros dos. Ninguna cifra se recalcula: se leen las guardadas, y ninguna es de después del saque."
+    ),
+    split="Prospectivo: solo partidos que empiezan después de encender la sombra. Los de SA-IA713 no cuentan.",
+    primary_metric=(
+        "Por partido, la pérdida logarítmica con las cuotas de ahora menos la de la página, en quién gana, en milésimas. Media e intervalo al 95 % sorteando los días enteros de Bogotá 2.000 "
+        "veces, semilla fija (fbi.research.fresh_figure)."
+    ),
+    pass_rule=(
+        "PASA si en quién gana la media es menor que 0 y el extremo superior del intervalo no llega a +2 milésimas, y en los 2,5 goles el extremo superior no llega a +4. Pide menos que el "
+        "primer estudio a propósito: aquel ya separó la mejora de cero, y este comprueba que sigue y que no empeora nada. Pasar no publica: se le lleva al dueño."
+    ),
+    reject_rule="NO PASA si en quién gana la media es 0 o más: la sombra se apaga y la página se queda como está. INCONCLUSO en otro caso: una sola ampliación a 800 partidos.",
+    secondary=(
+        "Los 2,5 goles, con su intervalo.",
+        "Donde las casas bajaron o subieron 1,5 puntos o más después de la última cifra de la página: qué dijo cada una y qué pasó.",
+    ),
+    min_sample="400 partidos con las dos cifras y 14 días de Bogotá; la ampliación, 800.",
+    power_note=(
+        "En el primer estudio el error típico de quién gana fue de 1,6 milésimas con 951 partidos: con 400 ronda 2,5. Si la mejora es la de entonces (4,8), quién gana pasa en unas 79 "
+        "de cada 100 veces a la primera; si no hubiera ninguna, pasaría en unas 13."
+    ),
+    exclusions=("Partidos aplazados, suspendidos o sin resultado.", "Los que no tienen las dos cifras calibradas y enteras.",),
+    stopping="Una evaluación el primer día con la muestra mínima y, si queda inconclusa, la ampliación única. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2027-01-01",
+    seed=20270102,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
