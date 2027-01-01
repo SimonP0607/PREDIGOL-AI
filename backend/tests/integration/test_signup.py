@@ -478,11 +478,37 @@ def test_confirming_with_the_chosen_password_activates_signs_in_and_starts_the_f
     assert again.status_code == 410 and error(again) == "link_invalid"
     assert anon().post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}
                        ).status_code == 200
-    # UX-631: one trial, of the days of every new account, and one e-mail that says when it ends
+    # UX-631: one trial, of the days of every new account. With the 90 e-mails a day of the free plan, one each: the page welcomes
     periods = rows(fresh, "SELECT kind, ends_at - starts_at AS lasts FROM customer.membership_periods WHERE user_id = %s", (u["id"],))
     assert [(p["kind"], p["lasts"].days) for p in periods] == [("trial", membership.trial_days())]
     sent = rows(fresh, "SELECT template FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (u["id"],))
-    assert [m["template"] for m in sent] == ["email_verification", "welcome"]
+    assert [m["template"] for m in sent] == ["email_verification"]
+
+
+def test_with_a_plan_of_e_mails_that_holds_it_the_welcome_says_when_the_trial_ends(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "1500")
+    link = registered(fresh)
+    assert anon().post("/api/v1/auth/verify", json={"token": link, "password": CHOSEN}).status_code == 200
+    sent = rows(fresh, "SELECT template, params FROM customer.messages_outbox WHERE user_id = %s ORDER BY id", (user(fresh)["id"],))
+    assert [m["template"] for m in sent] == ["email_verification", "welcome"] and set(sent[1]["params"]) == {"ends"}
+
+
+def test_the_door_counts_the_e_mails_that_are_left_today(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-631: past the day's e-mails a person would wait for a link that leaves tomorrow. Everybody else's count too, and a fifth is kept for them."""
+    monkeypatch.setenv("FBI_EMAIL_DAILY_CAP", "10")
+    with psycopg.connect(fresh) as conn:
+        assert signup.places(conn, datetime.now(UTC)) == 8
+        first = registered(fresh, email=f"uno@{DOMAIN}", nickname="Uno11")
+        assert first and signup.places(conn, datetime.now(UTC)) == 7
+        conn.execute("""
+            INSERT INTO customer.messages_outbox (user_id, category, template, locale, params, dedup_key, status, sent_at, provider_id)
+            SELECT %s, 'membership', 'membership_expiring', 'es', '{}', 'another:' || n, 'sent', now(), 'x' || n FROM generate_series(1, 7) n
+        """, (user(fresh, f"uno@{DOMAIN}")["id"],))
+        conn.commit()
+        assert signup.places(conn, datetime.now(UTC)) == 0
+    signup.reset_all()
+    full = attempt(anon(), email=f"dos@{DOMAIN}", nickname="Dos222")
+    assert full.status_code == 503 and error(full) == "signup_paused"
 
 
 def test_a_confirmed_registration_reads_everything_while_its_trial_lasts(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
