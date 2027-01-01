@@ -16,7 +16,7 @@ from fbi.research import learned
 
 MONDAY = date(2027, 1, 18)
 UNTIL = day_start(date(2027, 1, 17))
-NAMES = {5: "Liga del Litoral (Litoral)", 6: "Copa del Mar"}
+NAMES = {5: ("Liga del Litoral (Litoral)", "Liga del Litoral (Litoral)"), 6: ("Copa del Mar", "Copa del Mar")}
 
 
 def questions(yes: Iterable[str] = ()) -> list[dict[str, Any]]:
@@ -222,6 +222,13 @@ FIGURES = {"n": 900, "matches": 1234, "said": 0.612, "happened": 0.55}
 def test_every_group_is_said_in_plain_words(key: str, es: str) -> None:
     told = learning_say.group(key, FIGURES, NAMES)
     assert told[0] == es and "55" in told[1] and "61.2" in told[1] and not any(say.causal(t) for t in told)
+
+
+def test_a_league_is_called_in_each_language_by_its_own_name() -> None:
+    names = {7: ("Copa del Emperador (Japón)", "Emperor's Cup (Japan)")}
+    assert learning_say.name("liga:7", names) == names[7] and learning_say.name("liga:8", names) == ("—", "—")
+    es, en = learning_say.group("liga:7", FIGURES, names)
+    assert es.startswith("En Copa del Emperador (Japón), lo que") and en.startswith("In Emperor's Cup (Japan), what")
 
 
 def test_no_sentence_of_the_report_says_why() -> None:

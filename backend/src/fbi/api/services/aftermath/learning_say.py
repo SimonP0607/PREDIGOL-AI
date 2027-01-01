@@ -33,6 +33,7 @@ MADE: Final[Mapping[str, Pair]] = {
     "noticias:con": ("con noticias del partido", "with news of the match"), "noticias:sin": ("sin noticias del partido", "without news of the match"),
     "autor:modelo": ("escrita por el modelo de lenguaje", "written by the language model"), "autor:codigo": ("escrita por reglas", "written by rules")}
 """How a chronicle had been made."""
+NAMELESS: Final[Pair] = ("—", "—")
 NAMED: Final[Mapping[str, Pair]] = {
     "1X2": ("Resultado", "Result"), "OU": ("Goles", "Goals"), "BTTS": ("Marcan los dos, o no", "Both to score, or not"), "corners": ("Córners", "Corners"), "cards": ("Tarjetas", "Cards"),
     "goals_1h": ("Goles antes del descanso", "Goals before half-time")}
@@ -109,14 +110,14 @@ def place(key: str) -> tuple[int, int]:
     return 0, _edges(rest)[0] if kind == "once" else 0
 
 
-def name(key: str, names: Mapping[int, str]) -> Pair:
+def name(key: str, names: Mapping[int, Pair]) -> Pair:
     """A group by its name: «Resultado, entre 60 y 70 %»."""
     kind, _, rest = key.partition(":")
     if kind == "tramo":
         market, _, edges = rest.partition(":")
         return f"{NAMED[market][0]}, {_between(edges)[0]}", f"{NAMED[market][1]}, {_between(edges)[1]}"
     if kind == "liga":
-        return names.get(int(rest), "—"), names.get(int(rest), "—")
+        return names.get(int(rest), NAMELESS)
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         with_es, with_en = ("con dos hechos o más", "with two facts or more") if reasons == "con" else ("sin dos hechos", "without two facts")
@@ -129,7 +130,7 @@ def name(key: str, names: Mapping[int, str]) -> Pair:
     return "Partidos inesperados", "Unexpected matches"
 
 
-def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pair:
+def group(key: str, figures: Mapping[str, Any], names: Mapping[int, Pair]) -> Pair:
     """What was said of a group and what happened."""
     (said_es, said_en), (was_es, was_en) = _hundred(figures["said"]), _hundred(figures["happened"])
     kind, _, rest = key.partition(":")
@@ -139,8 +140,8 @@ def group(key: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> Pai
         (thing_es, thing_en), (between_es, between_en) = THINGS[market], _between(edges)
         return f"Cuando la página daba {between_es} {thing_es}, {tail[0]}", f"When the page gave {between_en} to {thing_en}, {tail[1]}"
     if kind == "liga":
-        league = names.get(int(rest), "—")
-        return f"En {league}, lo que la página daba por más probable {tail[0]}", f"In {league}, what the page saw likeliest: {tail[1]}"
+        league_es, league_en = names.get(int(rest), NAMELESS)
+        return f"En {league_es}, lo que la página daba por más probable {tail[0]}", f"In {league_en}, what the page saw likeliest: {tail[1]}"
     if kind == "idea":
         idea, _, reasons = rest.partition(":")
         es, en = IDEAS[idea]

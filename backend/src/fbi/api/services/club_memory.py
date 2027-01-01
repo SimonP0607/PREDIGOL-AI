@@ -15,6 +15,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
+from fbi.api.services import competition_words
 from fbi.api.services.aftermath import club_say, say
 from fbi.api.services.aftermath.seen import seen
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
@@ -49,7 +50,7 @@ SELECT DISTINCT ON (s.team_id) s.team_id, s.content FROM intel.club_sheets s WHE
 """
 LAST_SQL: Final = """
 SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id = %(t)s AS at_home, h.id AS home_id, h.name AS home, w.id AS away_id, w.name AS away, c.name AS competition,
-       c.id AS competition_id, c.provider_league_id AS league, r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away, a.unexpected, a.content
+       c.country, c.id AS competition_id, c.provider_league_id AS league, r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away, a.unexpected, a.content
   FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams w ON w.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
   LEFT JOIN LATERAL (SELECT x.unexpected, x.content FROM intel.match_accounts x WHERE x.fixture_id = f.id AND x.kickoff_at = f.kickoff_at ORDER BY x.made_at DESC, x.id DESC LIMIT 1) a ON true
@@ -59,7 +60,7 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id = %(t)s AS at_home, h.id
 """The last match of a side, with an account or without one: «it comes from» is never said of the one before the last."""
 MET_SQL: Final = """
 SELECT f.id AS fixture_id, f.kickoff_at, coalesce(f.is_neutral, false) AS neutral, h.id AS home_id, h.name AS home, w.id AS away_id, w.name AS away, c.name AS competition,
-       c.id AS competition_id, c.provider_league_id AS league, r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away, a.unexpected, a.content,
+       c.country, c.id AS competition_id, c.provider_league_id AS league, r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away, a.unexpected, a.content,
        sh.expected_goals::float8 AS xg_home, sa.expected_goals::float8 AS xg_away, sh.shots_on_target AS on_target_home, sa.shots_on_target AS on_target_away
   FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams w ON w.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
@@ -266,8 +267,10 @@ def sentences(content: Mapping[str, Any] | None, last: Mapping[str, Any] | None,
 
 
 def _of(r: Mapping[str, Any], competition: int | None) -> tuple[str, str] | None:
-    """How the competition of a past match is called beside it, when it is not the one of the match it is told before."""
-    return ("amistoso", "friendly") if r["league"] in FRIENDLY_LEAGUES else None if competition is None or r["competition_id"] == competition else (r["competition"], r["competition"])
+    """How the competition of a past match is called beside it, when it is not the one of the match it is told before: by the name the page gives it («EFL Cup», not «League Cup»)."""
+    if r["league"] in FRIENDLY_LEAGUES:
+        return "amistoso", "friendly"
+    return None if competition is None or r["competition_id"] == competition else competition_words.told(r["competition"], r["country"])
 
 
 def _figures(r: Mapping[str, Any]) -> dict[str, Any]:

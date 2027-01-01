@@ -44,7 +44,7 @@ def memory(club: int) -> c21.ClubMemory:
 
 def came_from(**given: Any) -> dict[str, Any]:
     """The last match of a side as ``LAST_SQL`` gives it: Costa Verde 2-1 Puerto Azul, whose account is the one of IA-672."""
-    return {"fixture_id": 4242, "kickoff_at": KICKOFF, "at_home": True, "home_id": 11, "home": "Costa Verde", "away_id": 22, "away": "Puerto Azul", "competition": "Liga del Litoral", "competition_id": 3, "league": 990,
+    return {"fixture_id": 4242, "kickoff_at": KICKOFF, "at_home": True, "home_id": 11, "home": "Costa Verde", "away_id": 22, "away": "Puerto Azul", "competition": "Liga del Litoral", "country": "Litoral", "competition_id": 3, "league": 990,
             "goals_home": 2, "goals_away": 1, "reg_goals_home": 2, "reg_goals_away": 1, "pen_home": None, "pen_away": None, "unexpected": True, "content": the_account(), **given}
 
 
@@ -317,6 +317,17 @@ def test_without_an_account_there_is_only_how_it_ended() -> None:
     assert [s.es[:12] for s in unsaid.sentences] == ["Se cruzaron ", "Las ocasione"], "nothing had been said before it"
     cup = service.meeting(met_before(content=None, unexpected=None, competition="Copa del Mar", competition_id=8, neutral=True), 3)
     assert cup.sentences[0].es == "Se cruzaron el 28 de diciembre y ganó Costa Verde 2-1 (Copa del Mar)."
+
+
+@pytest.mark.parametrize(("name", "country", "es", "en"), [
+    ("League Cup", "England", "EFL Cup", "EFL Cup"), ("FA Cup", "Scotland", "Copa de Escocia", "Scottish Cup"), ("UEFA Europa Conference League", "World", "UEFA Conference League", "UEFA Conference League"),
+    ("Copa del Rey", "Spain", "Copa del Rey", "Copa del Rey")])
+def test_another_competition_is_called_by_the_name_the_page_gives_it(name: str, country: str, es: str, en: str) -> None:
+    of = {"competition": name, "country": country, "competition_id": 8, "content": None, "unexpected": None}
+    cup = service.meeting(met_before(**of), 3).sentences[0]
+    assert cup.es.endswith(f" ({es}).") and cup.en.endswith(f" ({en}).")
+    came = service.last_match(came_from(**of), 3)
+    assert came[0].endswith(f" ({es}).") and came[1].endswith(f" ({en}).")
 
 
 @pytest.mark.parametrize(("given", "es", "en"), [

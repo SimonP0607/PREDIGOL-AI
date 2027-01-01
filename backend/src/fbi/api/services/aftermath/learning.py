@@ -32,6 +32,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from fbi.api.services.aftermath import both, facts, learning_say, lines, seal, surprise
+from fbi.api.services.aftermath.say import Pair
 from fbi.intel import calibration_watch as cw
 from fbi.research.learned import Study
 
@@ -146,7 +147,7 @@ def _figures(g: cw.Group, until: datetime) -> dict[str, Any]:
     return {"n": g.n, "matches": g.matches, "said": round(g.said, 4), "happened": round(g.happened, 4), "error": round(g.error, 4), "z": round(g.z, 2), "until": until.isoformat()}
 
 
-def _conclusion(key: str, rung: str, figures: Mapping[str, Any], names: Mapping[int, str]) -> dict[str, Any]:
+def _conclusion(key: str, rung: str, figures: Mapping[str, Any], names: Mapping[int, Pair]) -> dict[str, Any]:
     (es, en), (sample_es, sample_en), (next_es, next_en) = learning_say.group(key, figures, names), learning_say.sample(figures["matches"]), learning_say.follows(rung)
     return {"key": key, "rung": rung, "es": es, "en": en, "sample_es": sample_es, "sample_en": sample_en, "next_es": next_es, "next_en": next_en, "figures": dict(figures)}
 
@@ -156,7 +157,7 @@ def looked(accounts: Iterable[Account], *, until: datetime) -> list[cw.Group]:
     return cw.by_group([t for a in accounts if until - WINDOW <= a.kickoff < until for t in told(a)], least=LEAST)
 
 
-def figures(groups: Iterable[cw.Group], names: Mapping[int, str]) -> list[dict[str, Any]]:
+def figures(groups: Iterable[cw.Group], names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """What was said and what happened of every group looked at, question by question: the ones that keep their word too."""
     rows = []
     for g in groups:
@@ -165,12 +166,12 @@ def figures(groups: Iterable[cw.Group], names: Mapping[int, str]) -> list[dict[s
     return sorted(rows, key=lambda r: (learning_say.KINDS.index(r["key"].partition(":")[0]), learning_say.place(r["key"]), r["name_es"]))
 
 
-def observations(groups: Iterable[cw.Group], *, until: datetime, closed: frozenset[str], names: Mapping[int, str]) -> list[dict[str, Any]]:
+def observations(groups: Iterable[cw.Group], *, until: datetime, closed: frozenset[str], names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """The groups that are away. ``closed``: the ones that are waiting to be looked at again, or were not long ago."""
     return [_conclusion(str(g.group), "observacion", _figures(g, until), names) for g in groups if g.away and abs(g.happened - g.said) >= GAP and str(g.group) not in closed]
 
 
-def again(accounts: Iterable[Account], waiting: Iterable[Open], *, until: datetime, names: Mapping[int, str]) -> list[dict[str, Any]]:
+def again(accounts: Iterable[Account], waiting: Iterable[Open], *, until: datetime, names: Mapping[int, Pair]) -> list[dict[str, Any]]:
     """Each observation of before, looked at once more in the matches after the ones that showed it, when there are as many."""
     held, out = list(accounts), []
     for o in waiting:
@@ -233,8 +234,8 @@ class Given:
     """The Monday."""
     until: datetime
     accounts: Sequence[Account]
-    names: Mapping[int, str]
-    """How each competition is called."""
+    names: Mapping[int, Pair]
+    """How each competition is called, in Spanish and in English."""
     studies: Sequence[Study] = ()
     verdicts: Sequence[Mapping[str, Any]] = ()
     withdrawals: Sequence[Mapping[str, Any]] = ()
