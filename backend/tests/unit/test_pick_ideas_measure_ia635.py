@@ -28,7 +28,7 @@ from tests.unit.idea_matches import (
 )
 from tests.unit.idea_matches import board_of as board
 
-FINGERPRINT = "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b4fea8a6624830074fc5"
+FINGERPRINT = "c299d1b37474c3109fb8f0eb30fff612a6ea21910b999ddf181d46153188bf17"
 FIRST = date(2026, 12, 30)
 
 
@@ -48,13 +48,24 @@ def many(n: int, *, said: float, happens: float, value: float, days: int = 30, s
 def test_it_is_registered_before_the_first_pick_and_says_the_numbers_of_the_code() -> None:
     p = protocol.require(measure.PROTOCOL)
     assert protocol.fingerprint(p) == FINGERPRINT == protocol.stamp(measure.PROTOCOL)["fingerprint"]
-    assert p.registered_on == "2026-12-28" and datetime(2026, 12, 30, 5, tzinfo=UTC) == tool.SINCE and "30-dic-2026 a las 05:00 UTC" in p.data
+    assert p.registered_on == "2027-01-01" and "tras este registro" in p.data and "1,5 puntos" in p.question and cat.BEHIND == 0.015
     assert cat.VERSION in p.unit and cat.VERSION in p.question and "Prospectivo" in p.split
     assert f"{measure.LOOKS[0]} picks" in p.min_sample and str(measure.LOOKS[1]) in p.min_sample and f"{measure.MIN_DAYS} días" in p.min_sample
     assert "2.000 remuestreos" in p.primary_metric and measure.DRAWS == 2000
     assert "-1 %" in p.pass_rule and measure.V_FLOOR == -0.01
     assert "Pasar no publica nada" in p.pass_rule and "él decide" in p.pass_rule, "readers see a pick when the owner says so"
     assert "también el que después se confirmó, se cambió o se retiró" in p.unit.replace("  ", " "), "a pick is never left out for how it went"
+
+
+def test_the_first_protocol_was_closed_as_it_was_written_and_its_picks_count_for_no_other() -> None:
+    """A new version of the ideas carries its own protocol (IA-712): the picks of ``ideas-v1`` are kept, told and settled, and only counted."""
+    first = protocol.require(measure.CLOSED)
+    assert (first.registered_on, datetime(2026, 12, 30, 5, tzinfo=UTC)) == ("2026-12-28", tool.SINCE) and cat.FIRST in first.unit and "30-dic-2026 a las 05:00 UTC" in first.data
+    assert "una versión nueva de las ideas lleva su propio protocolo" in first.reject_rule
+    assert cat.OF_THE_IDEAS == (cat.FIRST, cat.VERSION) and cat.FIRST not in cat.VERSIONS and set(cat.GIVEN) == {cat.FIRST, *cat.VERSIONS}
+    assert cat.FIRST not in tool.PROTOCOLS and measure.CLOSED not in tool.PROTOCOLS.values()
+    for x in ("null", "alternative", "primary_metric", "pass_rule", "reject_rule", "min_sample", "exclusions", "stopping"):
+        assert getattr(protocol.require(measure.PROTOCOL), x) == getattr(first, x), x
 
 
 # ── what is measured ───────────────────────────────────────────────────────────────────�
@@ -146,7 +157,7 @@ def test_a_pick_is_read_as_it_was_given_and_only_when_it_was_won_or_lost() -> No
     done = tool.settled(rows)
     assert [(r.pick_id, r.won, r.stood, r.confirmed, r.closing) for r in done] == [(1, True, True, True, 0.54), (2, False, False, True, None)], "a withdrawn pick counts like the rest"
     assert done[0].day == date(2027, 1, 3), "the day is Bogotá's"
-    assert tool.progress(rows) == {"protocol": "SA-IA635-IDEAS", "given": 5, "settled": 2, "with_close": 1, "days": 1, "needs": {"picks": [200, 400], "days": 21}}
+    assert tool.progress(rows) == {"protocol": "SA-IA712-IDEAS2", "given": 5, "settled": 2, "with_close": 1, "days": 1, "needs": {"picks": [200, 400], "days": 21}}
 
 
 def test_the_look_of_the_script_refuses_and_says_how_many_there_are(capsys: pytest.CaptureFixture[str]) -> None:

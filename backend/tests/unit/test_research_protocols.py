@@ -253,6 +253,8 @@ PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b
                 "SA-IA636-COUNTS": "8a3cec946193ef6b56e7530a92e72ea408e66e9984c0c48e32bfeea896d747b1"}
 """The picks born from the reading of their match (``fbi.picks.ideas``) and, apart, the ones of the corners, the cards and the shots: what they say is held in
 tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py."""
+PINNED_IA712 = {"SA-IA712-IDEAS2": "c299d1b37474c3109fb8f0eb30fff612a6ea21910b999ddf181d46153188bf17"}
+"""The same picks with the page's figure up to date (``ideas-v2``): the one before was closed without being looked at, and stays as it was written."""
 
 
 PINNED_IA671 = {"SA-IA671-CLUB": "d4880e5a8bb921a77fe751c700625d2eb8e0690b5e826b26cab225f8e278ae36"}
@@ -277,8 +279,8 @@ def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_i
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635}.items())
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635) | set(PINNED_IA712)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635, **PINNED_IA712}.items())
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)

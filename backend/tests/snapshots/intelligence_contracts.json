@@ -61323,7 +61323,7 @@
    ]
   },
   "C-19": {
-   "version": "1.0.0",
+   "version": "1.1.0",
    "public": [
     "$ :: object",
     "$.catalogue",
@@ -62685,6 +62685,7 @@
     "$.reading|MatchReading.ideas[].why_not|null :: null",
     "$.reading|MatchReading.ideas[].why_not|string :: string",
     "$.reading|MatchReading.ideas[].why_not|string = \"amistoso\"",
+    "$.reading|MatchReading.ideas[].why_not|string = \"cifra_atrasada\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"cifra_en_contra\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"condiciones\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"contra_cronica\"",
@@ -64201,6 +64202,7 @@
     "$.reading|MatchReading.ideas[].why_not|null :: null",
     "$.reading|MatchReading.ideas[].why_not|string :: string",
     "$.reading|MatchReading.ideas[].why_not|string = \"amistoso\"",
+    "$.reading|MatchReading.ideas[].why_not|string = \"cifra_atrasada\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"cifra_en_contra\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"condiciones\"",
     "$.reading|MatchReading.ideas[].why_not|string = \"contra_cronica\"",
@@ -69915,6 +69917,10 @@
   {
    "date": "2027-01-01",
    "reason": "1.1.0 de C-20 (IA-704: en cada cosa que la pagina decia, lo que hubo de ella en el partido, seen, y lo que suele verse, usual) y de C-22 (IA-705: la ultima vez que los dos se cruzaron, between). Campos nuevos que faltan cuando no hay con que decirlos; nada se quita."
+  },
+  {
+   "date": "2027-01-01",
+   "reason": "IA-712: C-19 1.1.0 dice también que un pick espera a la cifra siguiente (cifra_atrasada)"
   }
  ]
 }

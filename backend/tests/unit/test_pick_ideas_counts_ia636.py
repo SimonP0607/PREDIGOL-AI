@@ -189,7 +189,7 @@ def test_a_count_never_says_the_contrary_of_the_chronicle() -> None:
 
 
 def test_a_count_takes_the_room_the_others_leave_and_never_theirs() -> None:
-    """What ``SA-IA635-IDEAS`` measures cannot depend on the corners of a match."""
+    """What ``SA-IA712-IDEAS2`` measures cannot depend on the corners of a match."""
     board = Board({**usual_board().prices, **board_of(*corners(0.6)).prices})
     one = chosen(sheet_of(better_away, MANY_CORNERS, MUCH_SHOOTING), board)
     assert {n for n, c in one.items() if c.outcome == "pick"} == {"superior:away", "muchos_corners"}
@@ -263,11 +263,11 @@ def test_the_counts_are_measured_apart_by_the_same_two_questions() -> None:
     assert protocol.fingerprint(p) == FINGERPRINT and p.registered_on == "2026-12-28" and "30-dic-2026 a las 05:00 UTC" in p.data
     assert cat.COUNTS_VERSION in p.unit and cat.COUNTS_VERSION not in other.unit and p.min_sample == other.min_sample and p.pass_rule.startswith(other.pass_rule.split(". ")[0])
     assert "tres casas" in p.pass_rule and "la decisión es del dueño" in p.pass_rule and p.seed != other.seed
-    assert dict(tool.PROTOCOLS) == {cat.VERSION: "SA-IA635-IDEAS", cat.COUNTS_VERSION: "SA-IA636-COUNTS"}
+    assert dict(tool.PROTOCOLS) == {cat.VERSION: "SA-IA712-IDEAS2", cat.COUNTS_VERSION: "SA-IA636-COUNTS"}
 
 
 def test_a_catalogue_does_not_touch_the_other() -> None:
-    assert {i.version for i in cat.IDEAS} == {"ideas-v1"} and {i.version for i in cat.COUNT_IDEAS} == {"counts-v1"} and not {i.family for i in cat.IDEAS} & {i.family for i in cat.COUNT_IDEAS}
+    assert {i.version for i in cat.IDEAS} == {cat.VERSION} and {i.version for i in cat.COUNT_IDEAS} == {"counts-v1"} and not {i.family for i in cat.IDEAS} & {i.family for i in cat.COUNT_IDEAS}
     assert len(cat.BY_NAME) == len(cat.EVERY) == 12 and all(i.apart == (i.version == cat.COUNTS_VERSION) for i in cat.EVERY)
     pairs = {(a.name, b.name) for a in cat.EVERY for b in cat.EVERY if a.opposite(b)}
     assert ("muchos_corners", "pocos_corners") in pairs and ("mas_corners:home", "mas_corners:away") in pairs and ("superior:home", "mas_corners:away") not in pairs

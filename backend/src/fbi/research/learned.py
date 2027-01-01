@@ -91,6 +91,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "Nada cambia. Un efecto pequeño no se vería con tan pocos casos: se pregunta otra vez en marzo, con el doble de partidos.",
           "Nothing changes. A small effect would not be seen in so few cases: it is asked again in March, with twice the matches.",
           "claude/PROTOCOLO_SA_IA706_LO_QUE_LA_PAGINA_NO_MIRA_20270101.md"),
+    Study("estudio:la_cifra_de_ayer", date(2027, 1, 1), "publicado",
+          "Un pick ya no nace de una cifra de ayer. Cuando las casas bajan una probabilidad 1,5 puntos o más después de que se hizo la nuestra, la nuestra promete de más: decía 46,1 y pasó 42,1. "
+          "La siguiente decía 43,3.",
+          "A pick is no longer born of yesterday's figure. When the houses bring a probability down 1.5 points or more after ours was made, ours promises too much: it said 46.1 and 42.1 happened. "
+          "The next one said 43.3.",
+          "3.560 partidos desde el 23 de octubre, igual en las dos mitades", "3,560 matches since 23 October, the same in both halves",
+          "Ese pick espera a la cifra siguiente. Los que salgan con esta regla se miden aparte, desde cero.", "That pick waits for the next figure. The ones given with this rule are measured apart, from "
+          "scratch.",
+          "docs/owner/IA_712_UN_PICK_ESPERA_A_SU_CIFRA.md"),
 )
 
 

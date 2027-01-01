@@ -18,7 +18,7 @@ Antes, el orden era: diferencia con la cuota, después el pick y al final la raz
 | 6 | Diez respuestas y una justificación de cuatro a seis frases, armadas con datos guardados | `answers.py`, `words.py` |
 | 7 | Después del partido: cómo terminó, cuánto valía la cuota al cierre y qué razón se cumplió | `settle.py`, `grade.py` |
 
-Todo vive en `fbi.picks.ideas`. El catálogo de ideas y todos sus números están en `catalogue.py`, con versión (`ideas-v1`). Cambiar un número es una versión nueva.
+Todo vive en `fbi.picks.ideas`. El catálogo de ideas y todos sus números están en `catalogue.py`, con versión (`ideas-v2` desde el 1-ene-2027). Cambiar un número es una versión nueva.
 
 El método de antes sigue corriendo por debajo, sin mostrarse, para poder compararlos con los mismos partidos.
 
@@ -47,6 +47,7 @@ Los goles se nombran igual que en la crónica. Para ella «un partido abierto» 
 | Liga con estadística | Cinco partidos o más con estadística de los últimos diez de cada equipo |
 | Tres casas o más y cuota reciente | Menos de tres horas el último día; menos de doce si falta más |
 | La cuota paga lo justo o más | Con la cifra de la página. Si no: «lectura clara, sin pick» |
+| La cifra está al día (`ideas-v2`, IA-712) | Las casas no han bajado esa selección 1,5 puntos o más desde que se hizo la cifra. Si han bajado, espera a la siguiente: la cifra se renueva unas 24, 12 y 3 horas antes del partido |
 | Nadie clave en duda | Si la idea depende de un arquero o un goleador en duda, espera a la alineación oficial |
 
 Las razones nunca suben la probabilidad. La cifra es la que la página muestra al lado de la cuota (contrato C-14).

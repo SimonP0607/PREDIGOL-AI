@@ -71,7 +71,7 @@ at worst, and a duplicated tick costs nothing at all.
     each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``pick_ideas``  every 15 min, only while ``FBI_PICK_IDEAS`` is not off (off by default): the matches of the next two days, the nearest ones more often, read
     from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
-    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
+    (``fbi.picks.ideas.job``, IA-635, ``ideas-v2``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
     only, and no language model.
   * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
     sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.

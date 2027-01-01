@@ -1,7 +1,7 @@
-"""The ideas a match can give, ``ideas-v1`` (IA-635) and ``counts-v1`` (IA-636). Data and nothing else: what each idea says, what holds it up, which markets say it,
+"""The ideas a match can give, ``ideas-v2`` (IA-635, IA-712) and ``counts-v1`` (IA-636). Data and nothing else: what each idea says, what holds it up, which markets say it,
 what it needs.
 
-An idea is a sentence about how the match will be: «Braga es superior», «partido con goles». ``ideas-v1`` has the ones of the result and of the goals. ``counts-v1`` has
+An idea is a sentence about how the match will be: «Braga es superior», «partido con goles». ``ideas-v2`` has the ones of the result and of the goals. ``counts-v1`` has
 the ones of the corners, the cards and the shots, on the same rules and with two differences the owner decided (his seventh decision, 28-dic-2026): one house is enough
 to price them, because hardly anybody else does, and they are measured apart. A catalogue is measured by itself: a count never takes the place of a pick of the other.
 
@@ -16,10 +16,17 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Final, Literal, get_args
 
-VERSION: Final = "ideas-v1"
+VERSION: Final = "ideas-v2"
+FIRST: Final = "ideas-v1"
+"""The rule of 30 and 31 December 2026 and of the first hours of 1 January 2027. It gave a pick with the page's figure of hours before and the price of now (IA-712): when the houses
+came down on a selection its price went up, its figure did not, and it seemed to pay its worth. What it gave keeps its life and its result, and is counted apart."""
+OF_THE_IDEAS: Final = (FIRST, VERSION)
+"""The versions of the catalogue of the result and the goals, the one in force last."""
 COUNTS_VERSION: Final = "counts-v1"
 VERSIONS: Final = (VERSION, COUNTS_VERSION)
-"""The two catalogues, the one that comes first when a match has room for one pick more."""
+"""The two catalogues in force, the one that comes first when a match has room for one pick more."""
+GIVEN: Final = (*OF_THE_IDEAS, COUNTS_VERSION)
+"""The ones whose picks are still on a page: a pick goes on being looked at, told and settled whatever the rule that gave it."""
 
 Side = Literal["home", "away"]
 SIDES: Final[tuple[Side, Side]] = ("home", "away")
@@ -193,6 +200,10 @@ FRESH_FAR: Final = timedelta(hours=12)
 NEAR: Final = timedelta(hours=24)
 """How old a price may be: three hours on the day before the match (the same limit as the parlays' gate) and twelve while it is further away, when the prices of
 the houses are read a few times a day."""
+BEHIND: Final = 0.015
+"""How far the houses may have come down on a selection since the page's figure of it was made: a point and a half (IA-712). The figure is made again some twenty-four, twelve and three
+hours before the match, with what the houses say then, and the prices are read every half an hour. In the 3,560 matches since 23 October 2026 where they moved as much in between, the page
+had said 46.1 % and 42.1 % came true; with its next figure, 43.3 %. Of the ones that would have been a pick at the best price, it said 59.7 % and 54.7 % came true."""
 MAX_OVER_HOUSES: Final = 0.25
 """A best price this far over what the houses together say is one house's mistake (the same limit as the parlays')."""
 LOWEST: Final = Decimal("1.30")
@@ -221,10 +232,10 @@ EXPECTED_FROM: Final = 0.55
 equal): no pick says the contrary of what that paragraph leans to."""
 
 WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota",
-                 "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
+                 "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gives no pick, a closed list, in the order it is asked: a friendly; a league without match statistics; fewer than three layers to look at; one
 layer or none for it; as much against it as for it; reasons that do not speak of what the market counts (a corner asks for corners) or, of a side that is the better one, only of what is wrong with the other; no figure of the page, or one that does not agree; a chronicle that leans the other way; no price in force,
-too few houses, an old one, one house's mistake, one under 1,30, one that pays less than fair («lectura clara, sin pick»); the five conditions of 2,20 to 3,00;
+too few houses, an old one, one house's mistake, one under 1,30, one that pays less than fair («lectura clara, sin pick»); a figure of the page made before the houses came down (``BEHIND``); the five conditions of 2,20 to 3,00;
 over 3,00; a goalkeeper or a scorer in doubt that the idea hangs on, until the official line-ups are in; and another idea of the same family with more behind it."""
 
 

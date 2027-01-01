@@ -32,7 +32,7 @@ MovedBy = Literal["pase", "noticia", "alineacion", "cuota", "dato"]
 Conn = psycopg.Connection[Any]
 STANDING: Final = ("publicado", "confirmado")
 """The events after which a pick stands."""
-OF_THE_PRICE: Final = frozenset({"sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones"})
+OF_THE_PRICE: Final = frozenset({"sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones"})
 """The reasons for no pick that come and go with the price: one thing to a reading, which is kept again only when what it says of the match changes."""
 
 LAST_READING_SQL: Final = """
@@ -118,6 +118,7 @@ def _plain(x: Any) -> Any:
 def _price(p: Price | None) -> dict[str, Any] | None:
     return None if p is None else {
         "market": p.market, "selection": p.selection, "line": float(p.line), "odds": float(p.odds), "books": p.books, "page": p.page, "houses": p.houses,
+        "behind": None if p.behind is None else round(p.behind, 6),
         "asked_at": p.asked_at.isoformat()}
 
 
@@ -190,7 +191,7 @@ def say_now(conn: Conn, pick_id: int, price: Price | None, *, at: datetime) -> N
 def held(conn: Conn, fixture_id: int) -> list[Held]:
     """The picks already given of a match, each with how it stands."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(HELD_SQL, {"f": fixture_id, "v": list(cat.VERSIONS)})
+        cur.execute(HELD_SQL, {"f": fixture_id, "v": list(cat.GIVEN)})
         return [Held(id=int(r["id"]), fixture_id=int(r["fixture_id"]), idea=str(r["idea"]), family=str(r["family"]), scope=str(r["scope"]), known_at=r["known_at"],
                      kickoff_at=r["kickoff_at"], market=str(r["market_key"]), selection=str(r["selection"]), line=Decimal(r["line"]), odds=Decimal(r["odds"]),
                      least=Decimal(r["min_odds"]), page=float(r["p_page"]), event=str(r["event"]), moved_by=str(r["moved_by"]), event_at=r["event_at"],
