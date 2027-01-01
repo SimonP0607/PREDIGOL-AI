@@ -58,6 +58,12 @@ class TeamSummary(Contract):
     logo_url: str | None = None
 
 
+class NationRef(TeamRef):
+    """A country's own national side: the senior one, named after it («Colombia», of Colombia), never its women's nor its youth teams."""
+
+    country: str = Field(description="As the provider writes it («South-Africa»).")
+
+
 class TeamRecord(Contract):
     """Counted from recorded results only - a fixture without a score is not a draw. The final score
     decides (extra time included); a match settled on penalties stays a draw, as in a league table.

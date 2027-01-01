@@ -8,6 +8,9 @@ import { READER_KEY } from "./early";
 /** The first answers of each page, by its address: what it asks for before it can draw anything, whatever its tab. What it draws first, first: on a slow network only those are asked for ahead. */
 const DAY = "/matches?kickoff_after={from}&kickoff_before={to}&order=asc&limit=200&offset=0";
 const ODDS = "/odds/board?day=today&market={market}&sort=competition&limit=200";
+/** The national sides «Equipos» opens with (`NATION_SHORTCUTS`). */
+const NATIONS =
+  "/teams/nations?name=Colombia&name=Brazil&name=Spain&name=Germany&name=Netherlands&name=South%20Africa&name=Argentina&name=England";
 export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^\/home\/?$/, ["/today", "/home", "/daily", "/today/news", "/me/today"]],
   [/^\/matches\/?$/, [DAY, "/me/favorites"]],
@@ -48,6 +51,7 @@ export const FIRST_ASKED: ReadonlyArray<readonly [RegExp, readonly string[]]> = 
       "/competitions/$1/champion",
     ],
   ],
+  [/^\/teams\/?$/, ["/competitions?limit=200", "/me/favorites", NATIONS, "/today"]],
   [/^\/(?:teams|nations)\/(\d+)\/?(?:\?|$)/, ["/teams/$1", "/teams/$1/profile"]],
   [
     /^\/players\/(\d+)\/?$/,
