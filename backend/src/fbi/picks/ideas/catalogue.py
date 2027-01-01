@@ -201,8 +201,8 @@ NEAR: Final = timedelta(hours=24)
 """How old a price may be: three hours on the day before the match (the same limit as the parlays' gate) and twelve while it is further away, when the prices of
 the houses are read a few times a day."""
 BEHIND: Final = 0.015
-"""How far the houses may have come down on a selection since the page's figure of it was made: a point and a half (IA-712). The figure is made again some twenty-four, twelve and three
-hours before the match, with what the houses say then, and the prices are read every half an hour. In the 3,560 matches since 23 October 2026 where they moved as much in between, the page
+"""How far the houses may have come down on a selection since the page's figure of it was made: a point and a half (IA-712). The figure is made again some twenty-four, twelve, six and
+three hours before the match, with what the houses say then; the prices are asked every three hours and, in the last six, every hour. In the 3,560 matches since 23 October 2026 where they moved as much in between, the page
 had said 46.1 % and 42.1 % came true; with its next figure, 43.3 %. Of the ones that would have been a pick at the best price, it said 59.7 % and 54.7 % came true."""
 MAX_OVER_HOUSES: Final = 0.25
 """A best price this far over what the houses together say is one house's mistake (the same limit as the parlays')."""

@@ -157,7 +157,8 @@ _OF_MANY: Final[dict[str, Pair]] = {
     "cifra_en_contra": ("La lectura lo dice y nuestra cifra no.", "The reading says so and our figure does not."),
     "cuota_baja": ("Paga menos de {lowest}: no sale como pick suelto.", "It pays under {lowest}: it is no pick by itself."),
     "precio_corto": ("Lectura clara, sin pick: la mejor cuota no llega a lo justo.", "A clear reading, no pick: the best price is short of the fair one."),
-    "cifra_atrasada": ("Las casas se movieron después de nuestra cifra: espera a la siguiente.", "The houses moved after our figure was made: it waits for the next one."),
+    "cifra_atrasada": ("Las casas se movieron después de nuestra cifra, y un pick no sale con una cifra atrasada.",
+                       "The houses moved after our figure was made, and no pick is given with a figure that is behind."),
     "condiciones": ("De {priority} a {highest} pedimos más, y no lo cumple.", "From {priority} to {highest} we ask for more, and it falls short."),
     "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
     "en_duda": ("Depende de un jugador en duda: espera a la alineación oficial.", "It depends on a player in doubt: it waits for the official line-ups.")}

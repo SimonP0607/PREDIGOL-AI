@@ -80,9 +80,9 @@ def test_it_is_told_with_how_far_they_came_down() -> None:
     held = chosen(sheet_of(better_away), moved(usual_board(), 0.0353))["superior:away"]
     kept = store.as_row(held)
     assert kept["price"]["behind"] == pytest.approx(0.0353)
-    assert words.why_not(kept) == ("Las casas le bajaron 3,5 puntos desde que se hizo nuestra cifra: espera a la siguiente.",
-                                   "The houses have come down 3.5 points on it since our figure was made: it waits for the next one.")
-    assert day.of_many("cifra_atrasada")[0] == "Las casas se movieron después de nuestra cifra: espera a la siguiente."
+    assert words.why_not(kept) == ("Las casas le bajaron 3,5 puntos desde que se hizo nuestra cifra, y un pick no sale con una cifra atrasada.",
+                                   "The houses have come down 3.5 points on it since our figure was made, and no pick is given with a figure that is behind.")
+    assert day.of_many("cifra_atrasada")[0] == "Las casas se movieron después de nuestra cifra, y un pick no sale con una cifra atrasada."
     assert day.REACHED.index("precio_corto") < day.REACHED.index("cifra_atrasada") < day.REACHED.index("en_duda")
     short = chosen(sheet_of(better_away), usual_board(away_odds=1.72))["superior:away"]
     assert store.digest_of([held]) == store.digest_of([short]), "it comes and goes with the prices: the same reading of the match"

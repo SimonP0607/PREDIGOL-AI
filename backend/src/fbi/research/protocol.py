@@ -2443,7 +2443,7 @@ SA_IA712: Final = Protocol(
     question=(
         "Un pick que nace de la lectura de su partido (fbi.picks.ideas, ideas-v2: la regla de ideas-v1 con una condición más) ¿ocurre tan a menudo como dice su cifra, y vale su "
         "cuota al cierre lo que se pagó por ella? La condición: no se da mientras las casas hayan bajado esa selección 1,5 puntos o más desde que se hizo la cifra de la página, que se "
-        "renueva unas 24, 12 y 3 horas antes del partido mientras las cuotas se leen cada media hora. ideas-v1 no la tenía: de sus 22 primeros picks en que se puede mirar, seis nacieron "
+        "renueva unas 24, 12, 6 y 3 horas antes del partido; las cuotas se leen cada tres horas y, en las seis últimas, cada hora. ideas-v1 no la tenía: de sus 22 primeros picks en que se puede mirar, seis nacieron "
         "así. Medido el 1-ene-2027 con la regla escrita antes (SA-IA712-CIFRA), en los 3.560 partidos desde el 23-oct-2026 en que las casas se movieron tanto: la cifra de antes decía 46,1 % "
         "y pasó 42,1 %; la siguiente, 43,3 %. Este protocolo empieza de cero: los picks de ideas-v1 quedan en SA-IA635-IDEAS, que se cierra sin mirarse, y no cuentan aquí."
     ),

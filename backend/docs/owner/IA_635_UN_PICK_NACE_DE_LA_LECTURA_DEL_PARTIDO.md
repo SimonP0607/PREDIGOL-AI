@@ -47,7 +47,7 @@ Los goles se nombran igual que en la crónica. Para ella «un partido abierto» 
 | Liga con estadística | Cinco partidos o más con estadística de los últimos diez de cada equipo |
 | Tres casas o más y cuota reciente | Menos de tres horas el último día; menos de doce si falta más |
 | La cuota paga lo justo o más | Con la cifra de la página. Si no: «lectura clara, sin pick» |
-| La cifra está al día (`ideas-v2`, IA-712) | Las casas no han bajado esa selección 1,5 puntos o más desde que se hizo la cifra. Si han bajado, espera a la siguiente: la cifra se renueva unas 24, 12 y 3 horas antes del partido |
+| La cifra está al día (`ideas-v2`, IA-712) | Las casas no han bajado esa selección 1,5 puntos o más desde que se hizo la cifra. Si han bajado, no sale hasta que la cifra se renueve: unas 24, 12, 6 y 3 horas antes del partido |
 | Nadie clave en duda | Si la idea depende de un arquero o un goleador en duda, espera a la alineación oficial |
 
 Las razones nunca suben la probabilidad. La cifra es la que la página muestra al lado de la cuota (contrato C-14).

@@ -97,8 +97,8 @@ STUDIES: Final[tuple[Study, ...]] = (
           "A pick is no longer born of yesterday's figure. When the houses bring a probability down 1.5 points or more after ours was made, ours promises too much: it said 46.1 and 42.1 happened. "
           "The next one said 43.3.",
           "3.560 partidos desde el 23 de octubre, igual en las dos mitades", "3,560 matches since 23 October, the same in both halves",
-          "Ese pick espera a la cifra siguiente. Los que salgan con esta regla se miden aparte, desde cero.", "That pick waits for the next figure. The ones given with this rule are measured apart, from "
-          "scratch.",
+          "Ese pick no sale con la cifra vieja. Los que salgan con esta regla se miden aparte, desde cero.", "That pick is not given with the old figure. The ones given with this rule are measured "
+          "apart, from scratch.",
           "docs/owner/IA_712_UN_PICK_ESPERA_A_SU_CIFRA.md"),
 )
 

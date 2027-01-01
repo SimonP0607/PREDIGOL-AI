@@ -1,6 +1,6 @@
 # IA-712 · Un pick espera a su cifra
 
-**Séptimo eje.** La página renueva su cifra unas 24, 12 y 3 horas antes del partido, con lo que dan las casas en ese momento. Las cuotas se leen cada media hora. Si entre medias las casas bajan una probabilidad, la cuota sube y la cifra no: parece que paga más de lo justo, y no lo paga.
+**Séptimo eje.** La página renueva su cifra unas 24, 12, 6 y 3 horas antes del partido, con lo que dan las casas en ese momento. Las cuotas se leen más a menudo: cada tres horas y, en las seis últimas, cada hora. Si entre medias las casas bajan una probabilidad, la cuota sube y la cifra no: parece que paga más de lo justo, y no lo paga.
 
 **Visto el 1 de enero de 2027.** De los 22 primeros picks en que se puede mirar, seis nacieron así. Brighton - Manchester United salió a 1,82 con un 55,7 % y se retiró quince minutos después, cuando la cifra se renovó y dijo 51,8 %. Las casas ya lo habían bajado 3,5 puntos.
 
@@ -19,7 +19,7 @@ La pregunta y su regla se escribieron antes de mirar (`SA-IA712-CIFRA`). Son las
 
 ## La regla
 
-Un pick de resultado o de goles no se da mientras las casas hayan bajado su selección **1,5 puntos o más** desde que se hizo la cifra de la página (`catalogue.BEHIND`). Se vuelve a mirar en cada pasada y sale, si sigue pagando lo justo, con la cifra siguiente. Se dice así: «Las casas le bajaron 3,5 puntos desde que se hizo nuestra cifra: espera a la siguiente.»
+Un pick de resultado o de goles no se da mientras las casas hayan bajado su selección **1,5 puntos o más** desde que se hizo la cifra de la página (`catalogue.BEHIND`). Se vuelve a mirar en cada pasada y sale, si sigue pagando lo justo, con la cifra siguiente. La última se hace unas tres horas antes: si las casas bajan después, ese pick ya no sale. Se dice así: «Las casas le bajaron 3,5 puntos desde que se hizo nuestra cifra, y un pick no sale con una cifra atrasada.»
 
 - El hándicap mira lo que bajó la victoria de ese equipo, y cualquier línea de goles, la de 2,5.
 - Un pick ya dado no cambia por esto: sigue en pie hasta que la cifra nueva diga algo. Uno retirado no vuelve mientras su cifra sea de antes.

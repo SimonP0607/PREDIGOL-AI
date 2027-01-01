@@ -28,7 +28,7 @@ from tests.unit.idea_matches import (
 )
 from tests.unit.idea_matches import board_of as board
 
-FINGERPRINT = "c299d1b37474c3109fb8f0eb30fff612a6ea21910b999ddf181d46153188bf17"
+FINGERPRINT = "65d15bba85f268ac06e1ee05a440406c1875823c9d0624147187684406c91d4e"
 FIRST = date(2026, 12, 30)
 
 

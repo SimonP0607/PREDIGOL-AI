@@ -253,7 +253,7 @@ PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b
                 "SA-IA636-COUNTS": "8a3cec946193ef6b56e7530a92e72ea408e66e9984c0c48e32bfeea896d747b1"}
 """The picks born from the reading of their match (``fbi.picks.ideas``) and, apart, the ones of the corners, the cards and the shots: what they say is held in
 tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py."""
-PINNED_IA712 = {"SA-IA712-IDEAS2": "c299d1b37474c3109fb8f0eb30fff612a6ea21910b999ddf181d46153188bf17"}
+PINNED_IA712 = {"SA-IA712-IDEAS2": "65d15bba85f268ac06e1ee05a440406c1875823c9d0624147187684406c91d4e"}
 """The same picks with the page's figure up to date (``ideas-v2``): the one before was closed without being looked at, and stays as it was written."""
 
 
