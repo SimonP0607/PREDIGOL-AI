@@ -312,9 +312,9 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
     await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   await expect(page.getByTestId("daily-item")).toHaveCount(items.length);
   if (items.length === 0) {
-    // plan UX, A9: today's empty set says why, as Inicio does - in one line, with the day's forecasts under it (UX-617)
+    // plan UX, A9: today's empty set says why, as Inicio does - in one line, with the day's forecasts under it, or that there are none (UX-617)
     await expect(page.getByTestId("no-pick")).toBeVisible();
-    await expect(page.getByTestId("day-forecasts")).toBeVisible();
+    await expect(page.getByRole("region", { name: t.picks.forecasts.title })).toBeVisible();
   }
   const started = items.filter((i) => Date.parse(i.match.kickoff_at) <= Date.now()).length;
   if (started > 0)

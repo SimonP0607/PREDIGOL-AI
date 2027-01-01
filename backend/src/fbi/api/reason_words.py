@@ -97,6 +97,7 @@ SAID: Final[tuple[tuple[str, str], ...]] = (
     ("The catalogue is empty.", "El catálogo está vacío."),
     ("No team matches these filters.", "Ningún equipo cumple esos filtros."),
     ("No teams have been ingested yet.", "Todavía no hay equipos cargados."),
+    ("No such national side.", "No hay ninguna selección con esos nombres."),
     ("No fixtures have been ingested yet.", "Todavía no hay partidos cargados."),
     (rf"No fixture {_ANY} is stored\.", "Ese partido no está en PrediGol."),
     (rf"No player {_ANY} is stored\.", "Ese jugador no está en PrediGol."),
