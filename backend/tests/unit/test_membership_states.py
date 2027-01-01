@@ -146,7 +146,7 @@ def test_the_notices_of_an_end() -> None:
 
 
 def test_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    for raw, days in (("", 20), ("10", 10), ("3", 7), ("40", 20), ("x", 20), ("14", 14), ("20", 20)):
+    for raw, days in (("", 15), ("10", 10), ("3", 7), ("40", 20), ("x", 15), ("14", 14), ("20", 20)):
         monkeypatch.setenv("FBI_TRIAL_DAYS", raw)
         assert ms.trial_days() == days, raw
     monkeypatch.delenv("FBI_MEMBERSHIP_CURRENCY", raising=False)

@@ -112,9 +112,9 @@ test("from the trial to the renewal: the profile says it, the notice comes befor
     const card = page.getByTestId("membership-card");
     await expect(card).toHaveAttribute("data-state", "trial");
     await expect(card.getByTestId("membership-line")).toContainText("En prueba hasta el");
-    // the trial lasts FBI_TRIAL_DAYS, 20 by default (fbi.customer.membership.TRIAL_DAYS_DEFAULT; it was 14)
+    // the trial lasts FBI_TRIAL_DAYS, 15 by default (fbi.customer.membership.TRIAL_DAYS_DEFAULT; it was 20)
     await expect(card.getByTestId("membership-days-left")).toContainText(
-      process.env["E2E_TRIAL_DAYS"] ?? "20",
+      process.env["E2E_TRIAL_DAYS"] ?? "15",
     );
     await page.goto("/home");
     await settle(page);

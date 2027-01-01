@@ -13,7 +13,7 @@ import { MembershipPlan } from "./MembershipPlan";
 afterAll(() => setLocale("es"));
 
 const PLAN: Plan = {
-  trial_days: 20,
+  trial_days: 15,
   prices: [
     { currency: "COP", amount: "150000" },
     { currency: "USD", amount: "50" },
@@ -65,7 +65,7 @@ describe("what it includes", () => {
 
   test("with no price set it shows none", () => {
     setLocale("es");
-    const out = renderToStaticMarkup(<MembershipPlan plan={{ trial_days: 20, prices: [] }} />);
+    const out = renderToStaticMarkup(<MembershipPlan plan={{ trial_days: 15, prices: [] }} />);
     expect(out).not.toContain('data-testid="membership-price"');
     expect(out).toContain('data-testid="membership-includes"');
   });
