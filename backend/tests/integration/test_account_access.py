@@ -400,10 +400,11 @@ def test_asking_for_a_new_password_answers_the_same_whatever_the_address(fresh: 
                (f"%unknown@{DOMAIN}%",))["n"] == 0, "an address without an account leaves no trace"
 
 
-def test_the_limits_per_client_and_per_account(fresh: str) -> None:
+def test_the_limits_per_client_and_per_account(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
     account(f"cap@{DOMAIN}")
+    monkeypatch.setenv("FBI_API_LOGIN_RATE_LIMIT", "1000")  # the per-minute limit of the API is not what this tests
     c = anon()
-    for i in range(10):
+    for i in range(30):
         assert c.post("/api/v1/auth/password/forgot", json={"email": f"cap@{DOMAIN}" if i < 5 else f"u{i}@x.y"}
                       ).status_code == 202
     r = c.post("/api/v1/auth/password/forgot", json={"email": f"another@{DOMAIN}"})

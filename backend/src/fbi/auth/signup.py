@@ -17,14 +17,20 @@ things stay apart: registered, e-mail confirmed, payment requested, payment veri
 * **The same answer whatever the address.** Registering answers 202 whether the address is new, awaits confirmation
   or already has an account: a new one is created and sent its link, one awaiting confirmation is sent a new link, and
   an active one is told by e-mail that it already has an account. The nickname is checked first, for every address, so
-  that its refusal says nothing about addresses.
+  that its refusal says nothing about addresses. Another spelling of a mailbox that has an account is that account
+  (SEG-050, ``fbi.auth.mailbox``): one mailbox, one account, one free trial.
 * **Consent at the point of collection.** The four required consents are ticked on the form, each with the version of
   the text shown; they are written in the same transaction as the account (source ``signup``), with the version, the
   sha256 and the sentence, or neither exists.
-* **Limits.** Per client, five registrations an hour (in memory, a salted hash of the IP, as recovery does); per day,
-  ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) and never more than the day's e-mails can confirm
+* **Limits.** Per day, ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) and never more than the day's e-mails can confirm
   (``FBI_EMAIL_DAILY_CAP``: with the 90 of the free plan, 72 on a day with no other e-mail) - ``places`` counts the ones
   that are left and the door pauses itself, it does not need the owner awake.
+* **Nobody alone fills the day, and nobody is left out for sharing a network** (SEG-050). Behind the address of a mobile network there are
+  many people, so a connection may send sixty forms an hour - a taken nickname and a weak password are forms too; until then it was five -,
+  and what is counted is what gets in, in the security trail, which both processes of the API read and a release does not forget: a third of the
+  day's places for one connection, and ten that nobody has confirmed. Whoever invents addresses confirms none; whoever has just arrived does in a minute.
+* **The e-mail of everybody is not put at risk.** The service that sends it stops an account when more than 4 in 100 go to addresses that do not
+  exist, and with it the e-mail of who forgot a password. When the confirmation e-mails of a day come back (``come_back``), the door closes before that.
 * **Unconfirmed accounts do not pile up.** After seven days an account that never confirmed is closed (its row stays,
   as the consents point at it): ``purge_unconfirmed``, born in ``dry`` (``FBI_SIGNUP_PURGE``), run by the messenger.
 * **Only what is needed.** The mobile number is for the owner's records and is never used to send anything. The
@@ -35,14 +41,18 @@ from __future__ import annotations
 
 import os
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Any, Literal, cast
+from zoneinfo import ZoneInfo
 
 import structlog
+from psycopg.types.json import Jsonb
 
-from fbi.auth import account_mail, names, passwords, store, throttle, tokens
+from fbi.auth import account_mail, mailbox, names, passwords, store, throttle, tokens
 from fbi.auth.db import write_connection
 from fbi.auth.recovery import accept_link, client_key, link_invalid
 from fbi.auth.service import (
@@ -72,8 +82,17 @@ PURGE_ENV = "FBI_SIGNUP_PURGE"
 UNCONFIRMED_DAYS = 7
 """An account that never confirmed its address is closed after this many days."""
 
-SIGNUPS = throttle.FailureWindow(max_failures=5, window_s=3600)
-"""Registrations one client may attempt in an hour, whatever the addresses (every attempt counts)."""
+FORMS = throttle.FailureWindow(max_failures=60, window_s=3600)
+"""Forms one connection may send in an hour, whatever becomes of them."""
+DAY = timedelta(hours=24)
+WAITING_MOST = 10
+"""How many of the accounts one connection opened in a day may be waiting to be confirmed."""
+SHARE_LEAST = 10
+"""What one connection may open in a day is a third of what fits, and never fewer than these."""
+BACK_MOST = 10
+"""From this many confirmation e-mails of a day that came back, and more than one in ten of them, the door closes."""
+BACK_EACH = 2
+"""And no more than these of one connection are counted for it: closing the door to the others costs as many connections as filling it (``WAITING_MOST``)."""
 
 DEFAULT_TIMEZONE = "America/Bogota"
 NAME_RE = re.compile(r"^[^\W\d_]+(?:[ '\u2019\-][^\W\d_]+)*$")
@@ -131,10 +150,67 @@ def daily_cap() -> int:
 
 
 def places(conn: Any, at: datetime) -> int:
-    """How many new accounts still fit now. Past the day's e-mails a person would wait for a link that leaves the next day, and not know why; the
-    door says so first. What other people's e-mails spent today counts too: on a day with many of them fewer accounts fit."""
+    """How many new accounts still fit now: none while the e-mails of the last ones come back (``come_back``)."""
+    return 0 if come_back(last_day(conn, at)) else _fit(conn, at)
+
+
+def _fit(conn: Any, at: datetime) -> int:
+    """Past the day's e-mails a person would wait for a link that leaves the next day, and not know why; the door says so first. What other people's
+    e-mails spent today counts too: on a day with many of them fewer accounts fit."""
     mails = (outbox.left_today(conn, at) - outbox.daily_cap() // 5) // mails_each()
     return max(0, min(asked_cap() - _today_count(conn), mails))
+
+
+def share() -> int:
+    """How many accounts one connection may open in a day: a third of the ones a whole day holds."""
+    return max(SHARE_LEAST, daily_cap() // 3)
+
+
+@dataclass(frozen=True, slots=True)
+class Form:
+    """A form that got in, whatever its address had: one of these is written each time, so how many there are says nothing about addresses."""
+
+    connection: str
+    at: datetime
+    opened: bool
+    """It made an account."""
+    confirmed: bool
+    back: bool
+    """The e-mail for its account came back: there is no such address."""
+
+
+LAST_DAY_SQL = """
+SELECT e.ip, e.at, e.action = 'user.registered', coalesce(e.action = 'user.registered' AND u.email_verified_at IS NOT NULL, false),
+       coalesce(e.action = 'user.registered' AND p.email_status = 'bounced', false)
+  FROM auth.audit_events e
+  LEFT JOIN auth.users u ON u.id = e.target_user_id
+  LEFT JOIN customer.preferences p ON p.user_id = e.target_user_id
+ WHERE e.at > %s AND (e.action IN ('user.registered', 'signup.already_registered')
+        OR (e.action IN ('signup.link_resent', 'account.link_capped') AND e.detail ? 'form'))
+ ORDER BY e.at, e.id
+"""
+
+
+def last_day(conn: Any, at: datetime) -> list[Form]:
+    """The forms that got in during the last 24 hours, the oldest first."""
+    return [Form(throttle.connection(r[0]), r[1], bool(r[2]), bool(r[3]), bool(r[4])) for r in conn.execute(LAST_DAY_SQL, (at - DAY,)).fetchall()]
+
+
+def come_back(forms: Sequence[Form]) -> int:
+    """How many of the day's confirmation e-mails went to addresses that do not exist, when they are too many to go on; 0 when they are not."""
+    back = Counter(f.connection for f in forms if f.back)
+    counted, opened = sum(min(n, BACK_EACH) for n in back.values()), sum(f.opened for f in forms)
+    return sum(back.values()) if counted >= BACK_MOST and sum(back.values()) * 10 > opened else 0
+
+
+def _connection_full(forms: Sequence[Form], ip: str | None, at: datetime) -> AuthError | None:
+    """The refusal for a connection that opened its share of the day, or whose last ones nobody has confirmed: until the oldest of them is a day old."""
+    here = [f for f in forms if f.connection == throttle.connection(ip)]
+    for found, most in ((here, share()), ([f for f in here if not f.confirmed], WAITING_MOST)):
+        if len(found) >= most:
+            log.warning("auth.signup_connection_full", entered=len(here), waiting=sum(not f.confirmed for f in here))
+            return AuthError(429, "too_many_attempts", retry_after=max(1, ceil((found[-most].at + DAY - at).total_seconds())))
+    return None
 
 
 def purge_mode() -> PurgeMode:
@@ -146,8 +222,8 @@ def purge_mode() -> PurgeMode:
 
 def reset_all() -> None:
     """The windows of this process (tests)."""
-    with SIGNUPS._lock:
-        SIGNUPS._hits.clear()
+    with FORMS._lock:
+        FORMS._hits.clear()
 
 
 def consent_boxes(locale: legal.Locale) -> list[dict[str, Any]]:
@@ -240,13 +316,13 @@ def validate(*, first_name: str, last_name: str, email: str, phone: str, nicknam
 # ── registering ───────────────────────────────────────────────────────────────────────
 
 def accept_registration(ip: str | None) -> None:
-    """Before a registration is looked at: the switch with its locks and the client's hourly cap. Every attempt
-    counts, whatever the address."""
+    """Before a registration is looked at: the switch with its locks and the forms of the connection in an hour, also the ones
+    that are sent back."""
     require_open()
     key = client_key(ip)
-    if SIGNUPS.blocked(key):
-        raise AuthError(429, "too_many_attempts", retry_after=SIGNUPS.retry_after(key))
-    SIGNUPS.fail(key)
+    if FORMS.blocked(key):
+        raise AuthError(429, "too_many_attempts", retry_after=FORMS.retry_after(key))
+    FORMS.fail(key)
 
 
 def _today_count(conn: Any) -> int:
@@ -257,55 +333,103 @@ def _today_count(conn: Any) -> int:
 
 def register(data: Registration, *, ip: str | None) -> None:
     """A new pending account with its consents and its confirmation link, or - for an address that already has
-    something - the quiet equivalent. Raises only for what the person can fix: ``display_name_taken`` and the pause."""
+    something - the quiet equivalent. Raises only for what the person can fix: ``display_name_taken``, the pause and the
+    connection's share."""
     require_open()
     hashed = passwords.hash_password(data.password)  # the same work whether or not the address exists
     with write_connection() as conn:
-        paused = places(conn, datetime.now(UTC)) < 1
-        if paused:
-            store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap()})
-    if paused:  # raised once the row is committed. Before the address is looked at: past the day's cap everybody gets the same
-        # answer, or the pause would tell a stranger which addresses have an account (SEG-028, H-AUT-04)
-        raise AuthError(503, "signup_paused", retry_after=3600)
-    with write_connection() as conn:
-        store.lock_address(conn, data.email)
-        if store.display_name_taken(conn, data.nickname):
-            raise AuthError(409, "display_name_taken")
-        existing = store.user_by_email(conn, data.email)
-        if existing is None:
-            try:
-                row = store.insert_user(conn, email=data.email, display_name=data.nickname, password_hash=hashed,
-                                        role="USER", language=data.language, timezone=data.timezone,
-                                        status="pending", origin="signup", first_name=data.first_name,
-                                        last_name=data.last_name, phone_e164=data.phone)
-            except store.DisplayNameTakenError:
-                raise AuthError(409, "display_name_taken") from None
-            user_id = int(row["id"])
-            consents.write_decisions(conn, user_id, data.decisions, locale=cast(legal.Locale, data.language),
-                                     source="signup")
-            grant = tokens.issue(conn, user_id, "verify")
-            assert grant is not None  # a new account has asked for nothing yet
-            account_mail.enqueue_link(conn, user_id, "verify", grant)
-            store.record_event(conn, "user.registered", actor_user_id=user_id, target_user_id=user_id,
-                               email=data.email, ip=ip, detail={"language": data.language, "grant": grant})
-        elif existing["status"] == "pending":
-            _send_new_link(conn, existing, ip=ip)
-        elif existing["status"] in ("active", "invited"):
-            outbox.enqueue(conn, user_id=int(existing["id"]), template="account_exists", params={},
-                           dedup_key=f"account_exists:{existing['id']}:{datetime.now(UTC):%Y%m%d}")
-            store.record_event(conn, "signup.already_registered", target_user_id=existing["id"], ip=ip)
+        store.lock_signups(conn)
+        refusal = _shut(conn, ip, datetime.now(UTC))
+        if refusal is None:
+            _enter(conn, data, hashed, ip=ip)
+    if refusal is not None:  # raised once its row is committed
+        raise refusal
     log.info("auth.signup", ok=True)
 
 
-def _send_new_link(conn: Any, user: dict[str, Any], *, ip: str | None) -> None:
+def _shut(conn: Any, ip: str | None, at: datetime) -> AuthError | None:
+    """Why nobody else gets in now, or nobody else from this connection. Before the address is looked at: past a cap everybody gets the same
+    answer, or the pause would tell a stranger which addresses have an account (SEG-028, H-AUT-04)."""
+    forms = last_day(conn, at)
+    back = come_back(forms)
+    if back or _fit(conn, at) < 1:
+        store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap(), **({"back": back} if back else {})})
+        _tell_owner(conn, at, back=back, opened=sum(f.opened for f in forms))
+        return AuthError(503, "signup_paused", retry_after=3600)
+    return _connection_full(forms, ip, at)
+
+
+def _tell_owner(conn: Any, at: datetime, *, back: int, opened: int) -> None:
+    """The door closed by itself: once a day for each reason, in the owner's chat. Counts, never an address."""
+    from fbi.notify.service import button  # the notices import this package's neighbours
+
+    if back:
+        title = "El registro se cerró solo por unas horas"
+        body = (f"{back} de los {opened} correos de confirmación de las últimas 24 horas iban a direcciones que no existen: puede ser alguien inventándolas. "
+                "Si siguen saliendo, el servicio de correo para todos los envíos, también los de recuperar la contraseña. Se abre solo.\n"
+                "Dile a Seguridad: «el registro se cerró por direcciones que no existen».")
+    else:
+        title = "Por ahora no caben más cuentas nuevas"
+        body = ("Los correos que quedan hoy no alcanzan para confirmar más. Quien llega lee que vuelva más tarde, y se abre solo en cuanto haya sitio. "
+                "Si te pasa varios días, es hora de contratar el plan de correos.")
+    day = at.astimezone(ZoneInfo(DEFAULT_TIMEZONE)).date().isoformat()
+    conn.execute("INSERT INTO audit.notifications (kind, dedup_key, title, body, payload) VALUES ('outbox_failing', %s, %s, %s, %s) ON CONFLICT (dedup_key) DO NOTHING",
+                 (f"outbox_failing:signup:{'back' if back else 'full'}:{day}", title, body, Jsonb({"back": back, "buttons": button("Ver los que llegan", "/admin")})))
+
+
+def _account_of(conn: Any, address: str) -> store.Row | None:
+    """The account of an address or, when it is another spelling of the mailbox of one, that one. The owner's own mailbox may open as many as he
+    wants: it is how he tries the door."""
+    found = store.user_by_email(conn, address)
+    if found is not None:
+        return found
+    mine = mailbox.of(address)
+    same = [r for r in store.addresses_from(conn, mailbox.houses(mine), mine[0]) if mailbox.of(str(r["email"])) == mine]
+    return None if not same or any(r["role"] == "SUPER_ADMIN" for r in same) else store.user_by_id(conn, int(same[0]["id"]))
+
+
+def _enter(conn: Any, data: Registration, hashed: str, *, ip: str | None) -> None:
+    """What the form does, with one row of the trail whatever its address had (``Form``)."""
+    store.lock_address(conn, data.email)
+    if store.display_name_taken(conn, data.nickname):
+        raise AuthError(409, "display_name_taken")
+    existing = _account_of(conn, data.email)
+    if existing is None:
+        try:
+            row = store.insert_user(conn, email=data.email, display_name=data.nickname, password_hash=hashed,
+                                    role="USER", language=data.language, timezone=data.timezone,
+                                    status="pending", origin="signup", first_name=data.first_name,
+                                    last_name=data.last_name, phone_e164=data.phone)
+        except store.DisplayNameTakenError:
+            raise AuthError(409, "display_name_taken") from None
+        user_id = int(row["id"])
+        consents.write_decisions(conn, user_id, data.decisions, locale=cast(legal.Locale, data.language),
+                                 source="signup")
+        grant = tokens.issue(conn, user_id, "verify")
+        assert grant is not None  # a new account has asked for nothing yet
+        account_mail.enqueue_link(conn, user_id, "verify", grant)
+        store.record_event(conn, "user.registered", actor_user_id=user_id, target_user_id=user_id,
+                           email=data.email, ip=ip, detail={"language": data.language, "grant": grant})
+    elif existing["status"] == "pending":
+        _send_new_link(conn, existing, ip=ip, form=True)
+    else:
+        if existing["status"] in ("active", "invited"):  # a disabled one is told nothing
+            outbox.enqueue(conn, user_id=int(existing["id"]), template="account_exists", params={},
+                           dedup_key=f"account_exists:{existing['id']}:{datetime.now(UTC):%Y%m%d}")
+        store.record_event(conn, "signup.already_registered", target_user_id=existing["id"], ip=ip)
+
+
+def _send_new_link(conn: Any, user: dict[str, Any], *, ip: str | None, form: bool = False) -> None:
+    """``form``: asked for by filling the form again, and not with the button for it."""
+    said = {"form": True} if form else {}
     grant = tokens.issue(conn, int(user["id"]), "verify")
     if grant is None:
         store.record_event(conn, "account.link_capped", target_user_id=user["id"], ip=ip,
-                           detail={"purpose": "verify"})
+                           detail={"purpose": "verify", **said})
         return
     account_mail.enqueue_link(conn, int(user["id"]), "verify", grant)
     store.record_event(conn, "signup.link_resent", actor_user_id=user["id"], target_user_id=user["id"], ip=ip,
-                       detail={"grant": grant})
+                       detail={"grant": grant, **said})
 
 
 def resend(email: str, *, ip: str | None) -> None:
@@ -316,7 +440,7 @@ def resend(email: str, *, ip: str | None) -> None:
         return
     try:
         with write_connection() as conn:
-            user = store.user_by_email(conn, address)
+            user = _account_of(conn, address)
             if user is None or user["status"] != "pending":
                 return
             _send_new_link(conn, user, ip=ip)

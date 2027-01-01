@@ -16,13 +16,19 @@ Primer paso visible del tramo 1 del flujo del usuario: una persona crea su cuent
 
 ## Límites
 
-- Cinco intentos de registro por hora y por cliente (cuenta cada intento, sea cual sea el correo).
-- Un tope diario de cuentas nuevas, `FBI_SIGNUP_DAILY_CAP` (100 si falta). Al llegar, el registro se pausa solo (503 `signup_paused`) y queda en el historial; no hace falta estar despierto.
-- Tres enlaces por hora por cuenta, como en las invitaciones.
+- **Por conexión (SEG-050).** Detrás de una dirección de la red del celular hay mucha gente, y detrás de otra, alguien que quiere cerrar la puerta a los demás:
+  - 60 formularios por hora, entren o se devuelvan. Eran cinco, y un apodo ocupado o una contraseña débil ya gastaban uno.
+  - En 24 horas, un tercio de las cuentas que caben en el día (24 de 72), y no más de diez sin confirmar. Se cuentan en el historial de accesos: lo leen los dos procesos de la API y un despliegue no lo olvida.
+- **Un buzón, una cuenta.** `maria+2@gmail.com` y `m.aria@gmail.com` llegan a `maria@gmail.com`: si ese buzón ya tiene cuenta, la página contesta lo de siempre y el correo dice que ya la tiene. Así la prueba gratis es una por buzón. El del dueño no cuenta: puede probar la puerta las veces que quiera. El celular no decide nada, porque nadie lo comprueba.
+- Un tope diario de cuentas nuevas, `FBI_SIGNUP_DAILY_CAP` (100 si falta). Al llegar, el registro se pausa solo (503 `signup_paused`) y queda en el historial; no hace falta estar despierto. El dueño lo sabe por Telegram, una vez al día.
+- **Si los correos de confirmación vuelven, la puerta se cierra sola** hasta que pasen 24 horas: diez a direcciones que no existen, contando dos por conexión como mucho, y más de uno de cada diez. El servicio de correo para los envíos de toda la página si pasan del 4 %, y con ellos los de recuperar la contraseña. El dueño lo sabe por Telegram.
+- Tres enlaces por hora por cuenta, como en las invitaciones. Pedir otro enlace o una contraseña nueva: 30 por hora y 45 al día por conexión.
+
+Si algo va mal, `predigolctl switch off FBI_SIGNUP --why '…'` la cierra en el acto. Quien ya confirmó su correo sigue entrando.
 
 ## Cuentas que nunca confirman
 
-A los siete días, el mensajero cuenta (`FBI_SIGNUP_PURGE=dry`, el valor de nacimiento) o cierra (`on`) las cuentas pendientes: la fila se queda (los consentimientos apuntan a ella), pero el correo se enmascara, el nombre, el apellido y el celular se borran, el apodo queda libre y la contraseña ya no sirve. El mensajero lo anota en su resumen.
+A los siete días, el mensajero cuenta (`FBI_SIGNUP_PURGE=dry`, el valor de nacimiento) o cierra (`on`, con `predigolctl switch`) las cuentas pendientes: la fila se queda (los consentimientos apuntan a ella), pero el correo se enmascara, el nombre, el apellido y el celular se borran, el apodo queda libre y la contraseña ya no sirve. El mensajero lo anota en su resumen.
 
 ## Lo que guarda y para qué
 

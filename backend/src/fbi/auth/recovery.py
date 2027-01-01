@@ -5,8 +5,8 @@ unlock of a locked account through another.
   not a link was sent: the work - looking the account up, issuing the link, queueing its e-mail - runs after the
   answer has left (the router's background task), so not even the time of the answer depends on the account.
 * The limits: per account, three links of a kind an hour and ten a day (fbi.auth.tokens, counted in the database); per
-  client, a short-lived hash of its IP - salted with a random value of this process, so it means nothing outside it
-  and dies with it - kept only in this process's memory, never in a table (plan UX, section 17).
+  client, thirty an hour and forty-five a day, by a short-lived hash of its IP - salted with a random value of this process, so it
+  means nothing outside it and dies with it - kept only in this process's memory, never in a table (plan UX, section 17).
 * A link that does not work gets one answer (410 ``link_invalid``), whatever the reason; one client's failed links
   are capped too.
 * A new password ends every session of the account and lifts its lock; the second factor stays as it was, and an
@@ -44,15 +44,18 @@ from fbi.customer import telegram
 log = structlog.get_logger("auth.recovery")
 
 _SALT = secrets.token_bytes(16)
-REQUESTS = throttle.FailureWindow(max_failures=10, window_s=3600)
-"""Links one client may ask for in an hour, whatever the addresses (the accounts' own cap is in the database)."""
+REQUESTS = throttle.FailureWindow(max_failures=30, window_s=3600)
+"""Links one client may ask for in an hour, whatever the addresses (the accounts' own cap is in the database). They were ten until SEG-050: in a mobile network
+many people come from one address."""
+REQUESTS_DAY = throttle.FailureWindow(max_failures=45, window_s=86_400)
+"""And in a day: half of the e-mails that leave with the free plan (``fbi.messaging.outbox``), so that nobody alone leaves the others without theirs."""
 LINK_TRIES = throttle.FailureWindow(max_failures=20, window_s=900)
 """Links that did not work one client may present in 15 minutes."""
 
 
 def client_key(ip: str | None) -> str:
     """A short-lived hash of a client's address: meaningless outside this process, forgotten with it."""
-    return hashlib.sha256(_SALT + (ip or "unknown").encode()).hexdigest()[:24]
+    return hashlib.sha256(_SALT + throttle.connection(ip).encode()).hexdigest()[:24]
 
 
 def require_self_service() -> None:
@@ -62,13 +65,15 @@ def require_self_service() -> None:
 
 
 def accept_request(ip: str | None) -> None:
-    """Before a request for a link is accepted: the switch and the client's hourly cap - the same for every address,
+    """Before a request for a link is accepted: the switch and the client's caps, of an hour and of a day - the same for every address,
     so neither tells anything about accounts."""
     require_self_service()
     key = client_key(ip)
-    if REQUESTS.blocked(key):
-        raise AuthError(429, "too_many_attempts", retry_after=REQUESTS.retry_after(key))
+    for window in (REQUESTS, REQUESTS_DAY):
+        if window.blocked(key):
+            raise AuthError(429, "too_many_attempts", retry_after=window.retry_after(key))
     REQUESTS.fail(key)
+    REQUESTS_DAY.fail(key)
 
 
 def accept_link(ip: str | None) -> None:
@@ -86,7 +91,7 @@ def link_invalid(ip: str | None) -> AuthError:
 
 def reset_all() -> None:
     """The windows of this process (tests)."""
-    for window in (REQUESTS, LINK_TRIES):
+    for window in (REQUESTS, REQUESTS_DAY, LINK_TRIES):
         with window._lock:
             window._hits.clear()
 

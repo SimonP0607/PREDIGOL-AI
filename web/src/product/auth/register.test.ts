@@ -74,7 +74,7 @@ describe("opening an account", () => {
     expect(whyNot(no("display_name_taken"), false)).toBe(t("errors.code.display_name_taken"));
     // whoever reads it may have tried once: many people share an address in a mobile network
     expect(whyNot(no("too_many_attempts", { retry_after: 2401 }), false)).toBe(
-      "Desde esta conexión ya hubo varios registros en la última hora. Cambia de red (de datos a wifi, por ejemplo) o vuelve a probar en 40 minutos.",
+      "Desde esta conexión ya hubo varios registros. Cambia de red (de datos a wifi, por ejemplo) o vuelve a probar en 40 minutos.",
     );
   });
 });

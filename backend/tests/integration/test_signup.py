@@ -7,7 +7,7 @@ with the e-mail provider simulated.
   the account, and a confirmation link that exists only in the e-mail.
 * The same answer whatever the address (new, awaiting its link, already registered); the nickname first, and unique.
 * What the form is checked for: names, address, mobile (E.164), nickname, password, consents, language.
-* Limits: five attempts an hour per client, a daily cap of new accounts.
+* Limits: a daily cap of new accounts, and what one connection may send and open (the rest of it, in test_signup_door_seg050.py).
 * Confirming: the right password makes the account active and signed in and starts its free trial (UX-631), a wrong one does not; the link
   works once.
 * A new link: for an address awaiting one, within its hourly cap.
@@ -431,15 +431,10 @@ def attempt(c: TestClient, **changes: Any) -> Any:
     return c.post("/api/v1/auth/signup", json=form(**changes))
 
 
-def test_a_client_may_try_five_times_an_hour_and_the_account_cap_pauses_the_door(
-        fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_account_cap_pauses_the_door(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
     c = anon()
     for n in range(5):
         assert attempt(c, email=f"n{n}@{DOMAIN}", nickname=f"Nick{n}x").status_code == 202
-    sixth = attempt(c, email=f"n6@{DOMAIN}", nickname="Nick6x")
-    assert sixth.status_code == 429 and error(sixth) == "too_many_attempts"
-    assert int(sixth.headers["retry-after"]) > 0
-    signup.reset_all()
     monkeypatch.setenv(signup.DAILY_CAP_ENV, "5")
     paused = attempt(c, email=f"n7@{DOMAIN}", nickname="Nick7x")
     assert paused.status_code == 503 and error(paused) == "signup_paused"
