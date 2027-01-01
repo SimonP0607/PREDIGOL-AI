@@ -6,7 +6,6 @@ For the owner alone, until he has looked at a sample of twenty (his third decisi
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
@@ -30,11 +29,11 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services import transparency
 from fbi.api.services.aftermath import account, say, seal, surprise
 from fbi.api.services.aftermath.happened import SCORES, SIDES
+from fbi.api.services.aftermath.played import with_added_time
 from fbi.api.services.aftermath.seen import seen
 from fbi.api.services.idea_board import told
 from fbi.core import side_names
 from fbi.core.clock import now
-from fbi.knowledge.events import OWN_GOAL
 from fbi.picks.ideas import words
 from fbi.picks.ideas.catalogue import BY_NAME
 from fbi.statmath import formulas as fx
@@ -205,19 +204,6 @@ def _chronicle(c: Mapping[str, Any] | None) -> c20.ChronicleAccount | Missing:
         announced=c20.Kept(so=c["announced"][0], of=c["announced"][1]), men=c20.Kept(so=c["men"][0], of=c["men"][1]))
 
 
-def _in_added_time(content: Mapping[str, Any]) -> list[tuple[Mapping[str, Any], int | None]]:
-    """The goals of the men who came on, each with the minutes of added time its event has, in the order of both."""
-    when: dict[tuple[str, int, int], list[int | None]] = defaultdict(list)
-    for e in content["happened"]["events"] or ():
-        if e["kind"] in SCORES and e["kind"] != OWN_GOAL and (e["player"] or {}).get("id") is not None:
-            when[(e["side"], int(e["player"]["id"]), int(e["minute"]))].append(e["extra"])
-    out = []
-    for g in content["played"]["goals_by_substitutes"]:
-        of = when[(g["side"], int(g["player"]["id"]), int(g["minute"]))]
-        out.append((g, of.pop(0) if of else None))
-    return out
-
-
 def _played(content: Mapping[str, Any], t: _Told) -> c20.Played:
     p = content["played"]
 
@@ -239,7 +225,7 @@ def _played(content: Mapping[str, Any], t: _Told) -> c20.Played:
             side=a["side"], player=t.person(a), said=cast(Any, SAID.get(a["level"], "duda")), by=a["by"], firm=a["firm"], weighs=a["key"], in_chronicle=a["told"], fate=a["fate"],
             held=_or_nothing(a["held"])) for a in p["absences"]]),
         goals_by_substitutes=_list(c20.LateGoal, [c20.LateGoal(side=g["side"], player=t.person(g["player"]), minute=g["minute"], extra=extra, came_on=g["came_on"])
-                                                  for g, extra in _in_added_time(content)]))
+                                                  for g, extra in with_added_time(content["played"]["goals_by_substitutes"], content["happened"]["events"])]))
 
 
 def _beside(content: Mapping[str, Any], about: str, f: Mapping[str, Any] | None, record: Record) -> say.Beside:
