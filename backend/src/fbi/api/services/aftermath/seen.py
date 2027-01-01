@@ -239,13 +239,27 @@ def _usual(e: Mapping[str, Any], known: frozenset[str]) -> Pair | None:
     return out[0], out[1]
 
 
+def _afterwards(h: Mapping[str, Any], teams: Mapping[str, str]) -> Pair | None:
+    """How a match ended that the ninety minutes did not settle. It is told beside who the page saw winning: the page speaks of the ninety minutes, and who reads it remembers who took
+    the cup. Of the extra time the score alone, for in a second leg it does not say who goes through (IA-710)."""
+    result = h["result"] or {}
+    kicks, end = result.get("shootout"), result.get("final")
+    if kicks:
+        won, lost = ("home", "away") if kicks["home"] > kicks["away"] else ("away", "home")
+        return f"Después, {teams[won]} ganó en los penaltis, {kicks[won]}-{kicks[lost]}.", f"{teams[won]} then won on penalties, {kicks[won]}-{kicks[lost]}."
+    return None if not end else (f"Con el tiempo extra quedó {end['home']}-{end['away']}.", f"After extra time it was {end['home']}-{end['away']}.")
+
+
 def seen(e: Mapping[str, Any], h: Mapping[str, Any], teams: Mapping[str, str]) -> tuple[Pair | None, Pair | None]:
     """Of a thing the page told by its name (an item of ``expected``) and what happened in the match (``happened``): what there was of it, and what is usually seen. None, when the
     figures of the match did not come, or nobody gives them: of the goals before half-time there are no chances nor shots by half."""
-    found = _found(e, h, teams)
-    if found is None:
-        return None, None
-    return ((f"{found[0][0]} {WHOLE[0]}", f"{found[0][1]} {WHOLE[1]}"), None) if _went_on(h) else (found[0], _usual(e, found[1]))
+    found, after = _found(e, h, teams), _afterwards(h, teams) if e["market"] == "1X2" else None
+    there, usual = None if found is None else found[0], None if found is None or _went_on(h) else _usual(e, found[1])
+    if there is not None and _went_on(h):
+        there = f"{there[0]} {WHOLE[0]}", f"{there[1]} {WHOLE[1]}"
+    if after is None:
+        return there, usual
+    return (after if there is None else (f"{after[0]} {there[0]}", f"{after[1]} {there[1]}")), usual
 
 
 __all__ = ["COUNTS", "TOLD", "WHEN", "WHOLE", "seen"]

@@ -60,6 +60,8 @@ reviews:
     read: "El acta oficial de la final del 1 de enero (partido 87, m87.pdf): si dice prórroga y penales, como las 86 anteriores, escribirlo en la final del reglamento."
     known: "Kashima - Gamba Osaka, en el Estadio Nacional de Tokio. Las 86 actas, hasta semifinales, dan 90 minutos, prórroga de 30 y penales; ningún documento lo dice de la final (JFA, leído el 27-dic-2026)."
     where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m87.pdf"]
+    done: 2027-01-01
+    result: "El acta (m87.pdf) da 90 minutos, prórroga de 30 y penales: escrito en la final del reglamento (versión 4). Hizo falta todo: 0-0 tras la prórroga y título para Kashima en los penales, 4-3. Las 87 actas de la edición dicen lo mismo."
   - id: tanda-3-mercados-de-prediccion
     since: 2027-01-03
     before: 2027-01-22

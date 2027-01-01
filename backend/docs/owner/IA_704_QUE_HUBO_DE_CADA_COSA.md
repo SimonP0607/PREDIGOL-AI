@@ -22,6 +22,8 @@ En la cuenta de cada partido, debajo de cada cosa que la página decía, hay dos
 
 Donde la fuente no da tiros ni ocasiones (18 de 59 competiciones), no se dice nada. Si el partido siguió después del minuto 90, las cifras son de todo el partido, la frase lo avisa y no se comparan con lo que suele verse. Un autogol no sale de ninguna ocasión: se cuenta aparte.
 
+**Cuando los 90 minutos no lo decidieron (IA-710).** Lo que la página dice es de los 90 minutos, y así se escribe lo que pasó: «empataron en los 90 minutos». Al lado de quién ganaba va cómo terminó: «Después, Kashima ganó en los penaltis, 4-3.» Visto en la final de la Copa del Emperador del 1 de enero de 2027, cuya cuenta decía «Gana Kashima: no; empataron» y nada más.
+
 Lo mismo sirve antes del siguiente cruce de los dos: la memoria del club dice cuándo se vieron por última vez, cómo quedó y para cuánto daban las ocasiones de cada uno (IA-705).
 
 ## Lo medido
