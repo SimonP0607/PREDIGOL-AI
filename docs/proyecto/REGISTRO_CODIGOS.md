@@ -1627,6 +1627,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`. Cad
 | OPS-047 | Las claves del servidor, selladas, salen solas del servidor cuando cambian. Con la copia de la base y sin ellas un servidor nuevo pediría cada clave otra vez, y las copias a un minuto elegido no se podrían leer. Hasta ahora era un fichero hecho a mano que había que acordarse de rehacer y de llevar al PC. La copia de cada noche mira si algo ha cambiado y, si es así, manda al cubo del dueño (`secrets/`) el mismo fichero, cifrado con su clave pública, lo lee de vuelta y no deja nada en el servidor (`predigolctl secrets-export --off-server`). Solo lo abre la clave privada del dueño, que nunca ha estado en el servidor. Si no puede salir, la copia de la base no falla y el dueño recibe un aviso. Sin migración, interruptores ni claves nuevas | en curso | este PR | SEG-005, SEG-017 |
 | OPS-049 | **La copia de cada noche se restaura de prueba esa misma noche,** en cuanto acaba, y no un día a la semana. Cada copia que sale del servidor queda comprobada en unas horas. Y el primer lanzamiento de la mañana, si solo cambia código, sale con ella (OPS-028) en unos diez minutos: hasta ahora la última copia probada tenía más de doce horas y ese lanzamiento hacía y probaba la suya, hora y media con la página abierta. La lanza la propia copia por su unidad de siempre, así que un fallo suyo no toca la copia y avisa al dueño como hasta ahora. El monitor avisa a los tres días sin prueba, y no a los ocho. El temporizador del lunes se queda por si una noche faltara. Sin migración ni interruptores | en curso | este PR | OPS-005, OPS-028, OPS-042 |
 | OPS-050 | Un ciclo del mensajero que corta un despliegue ya no se lee como un fallo. Si al pararlo está en el arranque de un ciclo, que con la base ocupada pasa de medio minuto, se va sin escribir su final: esa línea quedaba abierta un cuarto de hora, el estado decía «algo por dentro no va bien» y el dueño recibía el aviso (el 30-dic-2026, a las 11:07 a. m.). El mensajero que arranca, que es el único porque tiene el candado, cierra lo que dejó el anterior. Con los permisos que ya tiene. Sin migración ni interruptores | en curso | este PR | SEG-020, OPS-045 |
+| OPS-052 | **El bot del dueño también dice cómo está el servidor.** Lo pidió UX para «PrediGol avisos» (UX-603): el programa que le contesta no ve la máquina. El monitor deja cada hora una fila con cifras en `audit.owner_side`: cuándo fue la última copia que está fuera y comprobada, cómo va el disco y hasta qué día alcanza, y las fallas de siete días (cuántas, la más larga y las que siguen). Con eso el bot dice «Copia de seguridad de anoche, lista». Y como el dueño quiere un solo mensaje a la semana, el resumen de los lunes del servidor calla mientras esa fila esté al día, y vuelve solo si falta. Donde no está la tabla (0218), no hace nada. Sin migración ni interruptor | en curso | este PR | UX-603, OPS-039, OPS-041 |
 
 Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identifica por su fase: F11 (familias), S1 a S4 (seguridad), UX A1 y siguientes.
 
@@ -1642,7 +1643,7 @@ BE-165
 
 FE-015
 
-OPS-051
+OPS-053
 
 DOC-020
 
