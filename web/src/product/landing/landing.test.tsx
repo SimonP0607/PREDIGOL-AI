@@ -55,6 +55,22 @@ function shape(of: unknown): unknown {
 }
 
 describe("its words", () => {
+  test("promise the free days a new account gets, and not others (UX-627)", () => {
+    const code = readFileSync(
+      join(WEB, "..", "backend", "src", "fbi", "customer", "membership.py"),
+      "utf8",
+    );
+    const days = /TRIAL_DAYS_DEFAULT = \d+, \d+, (\d+)/.exec(code)?.[1];
+    for (const [locale, said] of [
+      ["es", `${days} días gratis`],
+      ["en", `${days} days free`],
+    ] as const) {
+      expect(WORDS[locale].price.free).toBe(said);
+      expect(WORDS[locale].ticks[0]).toBe(said);
+      expect(WORDS[locale].meta.description).toContain(said);
+    }
+  });
+
   test("are the same in both languages, sentence by sentence, and none is empty", () => {
     expect(shape(WORDS.en)).toEqual(shape(WORDS.es));
     for (const w of Object.values(WORDS) as Words[])

@@ -120,7 +120,7 @@ const es: Words = {
   meta: {
     title: "PrediGol: entiende el partido antes de que empiece",
     description:
-      "PrediGol analiza cada partido de fútbol: qué es lo más probable, por qué y cuántas veces acierta. 20 días gratis, sin tarjeta. Solo mayores de 18.",
+      "PrediGol analiza cada partido de fútbol: qué es lo más probable, por qué y cuántas veces acierta. 15 días gratis, sin tarjeta. Solo mayores de 18.",
     image:
       "Un estadio de noche y el análisis de un partido en el teléfono: entiende el partido antes de que empiece.",
   },
@@ -139,7 +139,7 @@ const es: Words = {
   start: "Empezar gratis",
   haveAccount: "Ya tengo cuenta",
   seeHow: "Ver cómo trabaja",
-  ticks: ["20 días gratis", "Sin tarjeta", "Solo mayores de 18"],
+  ticks: ["15 días gratis", "Sin tarjeta", "Solo mayores de 18"],
   hero: {
     overline: "Análisis de fútbol, todos los días",
     before: "Entiende el partido ",
@@ -316,7 +316,7 @@ const es: Words = {
     overline: "Precio",
     title: "Una sola boleta, con todo incluido",
     entry: "Entrada general",
-    free: "20 días gratis",
+    free: "15 días gratis",
     then: "Después, $150.000 al mes. Sin tarjeta y sin cobros automáticos: el mes que no renuevas, no pagas.",
     includes: [
       "Cada partido por dentro",
@@ -381,7 +381,7 @@ const en: Words = {
   meta: {
     title: "PrediGol: understand the match before it starts",
     description:
-      "PrediGol analyses every football match: what is likeliest, why, and how often it comes true. 20 days free, no card. Over 18 only.",
+      "PrediGol analyses every football match: what is likeliest, why, and how often it comes true. 15 days free, no card. Over 18 only.",
     image:
       "A stadium at night and the analysis of a match on a phone: understand the match before it starts.",
   },
@@ -400,7 +400,7 @@ const en: Words = {
   start: "Start for free",
   haveAccount: "I have an account",
   seeHow: "See how it works",
-  ticks: ["20 days free", "No card", "Over 18 only"],
+  ticks: ["15 days free", "No card", "Over 18 only"],
   hero: {
     overline: "Football analysis, every day",
     before: "Understand the match ",
@@ -573,7 +573,7 @@ const en: Words = {
     overline: "Price",
     title: "One ticket, everything included",
     entry: "General admission",
-    free: "20 days free",
+    free: "15 days free",
     then: "Then 150,000 Colombian pesos a month. No card and no automatic charges: the month you do not renew, you do not pay.",
     includes: [
       "Every match from the inside",
