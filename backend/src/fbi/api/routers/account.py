@@ -31,6 +31,7 @@ from fbi.api.contracts.auth import (
     VerifyInfo,
 )
 from fbi.api.contracts.customer import ConsentPurpose
+from fbi.api.contracts.membership import PlanPrice
 from fbi.api.deps import get_db
 from fbi.api.routers.auth import _signed_in
 from fbi.api.security import client_ip, same_site_only
@@ -141,10 +142,10 @@ def keep_email(body: TokenIn, request: Request) -> Response:
 @router.get("/signup/consents", response_model=SignupConsents)
 def signup_consents(lang: Annotated[Literal["es", "en"], Query()] = "es") -> SignupConsents:
     """The boxes of the registration form: each required consent with its exact sentence, document and version. And how many
-    free days the account starts with once its address is confirmed."""
+    free days the account starts with once its address is confirmed, and what a month costs after them."""
     signup.require_open()
     return SignupConsents(purposes=[ConsentPurpose.model_validate(b) for b in signup.consent_boxes(lang)],
-                          trial_days=membership.trial_days())
+                          trial_days=membership.trial_days(), prices=[PlanPrice.model_validate(p) for p in membership.prices()])
 
 
 @router.post("/signup", response_model=Accepted, status_code=202)

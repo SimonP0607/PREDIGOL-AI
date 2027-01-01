@@ -545,6 +545,19 @@ def test_the_form_says_how_many_free_days_there_are(fresh: str, monkeypatch: pyt
     assert anon().get("/api/v1/auth/signup/consents").json()["trial_days"] == 10
 
 
+def test_the_form_says_what_a_month_costs_after_the_free_days(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Said before the account is opened (UX-638), in the currencies the owner takes."""
+    def told() -> list[dict[str, str]]:
+        prices: list[dict[str, str]] = anon().get("/api/v1/auth/signup/consents").json()["prices"]
+        return prices
+
+    monkeypatch.delenv("FBI_MEMBERSHIP_PRICE_USD", raising=False)
+    assert told() == [{"currency": "COP", "amount": "150000"}, {"currency": "USD", "amount": "50"}]
+    monkeypatch.setenv("FBI_MEMBERSHIP_PRICE_COP", "120000")
+    monkeypatch.setenv("FBI_MEMBERSHIP_PRICE_USD", "off")
+    assert told() == [{"currency": "COP", "amount": "120000"}]
+
+
 def test_the_data_export_of_a_registered_reader_holds_what_they_gave_and_agreed_to(fresh: str) -> None:
     """Habeas data (Ley 1581, art. 8): the copy a reader asks for holds the name and the mobile they gave when they
     registered, their nickname, when they proved the address and the four consents ticked on the form (UX-099)."""

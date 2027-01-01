@@ -633,8 +633,8 @@ def test_the_owners_notices_carry_counts_and_a_button_never_a_readers_data(fresh
     stuck = queue(conn)
     with psycopg.connect(fresh) as maint:
         maint.execute("SET LOCAL fbi.customer_maintenance = 'on'")
-        maint.execute("UPDATE customer.messages_outbox SET created_at = now() - interval '2 hours' WHERE id = %s",
-                      (stuck,))
+        maint.execute("UPDATE customer.messages_outbox SET created_at = now() - interval '2 hours', "
+                      "next_attempt_at = now() - interval '2 hours' WHERE id = %s", (stuck,))
     start = datetime.now(UTC) - timedelta(hours=1)
     synthetic_run(conn, "failed", start)
     synthetic_run(conn, "failed", start + timedelta(minutes=15))
@@ -692,6 +692,27 @@ def test_a_new_ticket_is_one_notice_and_the_journey_needs_two_failures_in_a_row(
     assert (again.title, again.body) == ("PrediGol ya funciona otra vez", "Falló durante 1 hora y 10 minutos."), "from the first failure to the first visit that passed"
     assert again.payload == {"again": True} and notices.write(conn, [again]) == 1 and notices.synthetic_failed(conn) == [], "once"
     assert notices.outbox_failing(conn, at=datetime.now(UTC), sending=False, provider=False) == []
+
+
+def test_a_mail_kept_for_tomorrow_on_a_full_day_is_not_told_as_stuck(fresh: str, conn: psycopg.Connection[Any]) -> None:
+    """The notices that can wait are kept for tomorrow (hold_notices): by then they are over an hour old, and nothing is wrong."""
+    at = datetime.now(UTC)
+    kept = queue(conn)
+
+    def put(values: str) -> list[notices.Draft]:
+        with psycopg.connect(fresh) as maint:
+            maint.execute("SET LOCAL fbi.customer_maintenance = 'on'")
+            maint.execute(f"UPDATE customer.messages_outbox SET created_at = now() - interval '3 hours', {values} WHERE id = %s", (kept,))
+        found = notices.outbox_failing(conn, at=at, sending=True, provider=True)
+        conn.commit()
+        return found
+
+    assert put("attempts = 0, next_attempt_at = now() + interval '9 hours'") == []
+    [late] = put("attempts = 0, next_attempt_at = now() - interval '2 hours'")
+    assert late.payload["stuck"] == 1 and "1 correo espera desde hace más de una hora" in late.body
+    assert put("attempts = 0, next_attempt_at = now() - interval '20 minutes'") == [], "its turn has just come"
+    [retried] = put("attempts = 2, next_attempt_at = now() + interval '1 hour'")
+    assert retried.payload["stuck"] == 1, "tried twice and still here"
 
 
 # ── a material change of a legal text ─────────────────────────────────────────────────
