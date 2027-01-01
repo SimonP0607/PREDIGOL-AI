@@ -10,6 +10,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { TeamLogo } from "@/components/football/Logos";
 import { linePath, stretches } from "@/components/charts/geometry";
 import { Plot, TipRow } from "@/components/charts/Plot";
+import { EvidenceChart } from "@/components/analytics/EvidenceChart";
+import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { Segmented } from "@/components/ui/segmented";
 import { live } from "@/lib/api/v1/queries";
 import type {
@@ -28,6 +30,7 @@ import { competitionApi } from "./api";
 import { Panel } from "./RecapTab";
 import {
   apart,
+  axisOf,
   dayPlaces,
   firstOf,
   isAgainst,
@@ -115,7 +118,7 @@ function Club({
         {overline ? <TeamLogo src={club.team.logo_url} name={club.team.name} size={36} /> : null}
         <div className="min-w-0">
           {overline ? <p className="text-caption text-muted-foreground">{overline}</p> : null}
-          <p className="text-[0.9375rem] font-semibold leading-snug">
+          <p className="text-balance text-[0.9375rem] font-semibold leading-snug">
             {line !== null
               ? saying(club.team.name, lines[line]!, club.lines[line]!)
               : t("competitions.outlook.quiet", { team: club.team.name })}
@@ -144,21 +147,39 @@ function Race({ table }: { table: OutlookTable }) {
   if (!race) return null;
   const names = new Map(table.teams.map((x) => [x.team.id, x.team.name]));
   const at = dayPlaces(race.days);
-  const top = Math.max(...race.clubs.flatMap((c) => c.shares.map((s) => s ?? 0))) * 100;
-  const high = [10, 25, 50, 75, 100].find((v) => v >= top) ?? 100;
-  const ticks = high === 10 ? [0, 5, 10] : Array.from({ length: high / 25 + 1 }, (_, i) => i * 25);
+  const ticks = axisOf(race.clubs.flatMap((c) => c.shares));
   const day = (i: number) => `${race.days[i]}T12:00:00Z`;
   const last = race.days.length - 1;
+  const leader = race.clubs[0]!;
+  const since = Math.max(
+    0,
+    leader.shares.findIndex((s) => s !== null),
+  );
+  const times = (i: number) => timesOf({ share: leader.shares[i] ?? null, decided: null });
+  const reading = {
+    kind: "text" as const,
+    sentence: t("competitions.outlook.raceReading", {
+      team: names.get(leader.team_id) ?? "",
+      day: formatDateLong(day(since)),
+      from: times(since),
+      to: times(last),
+    }),
+    n: race.days.length,
+    minSample: 2,
+  };
   return (
-    <Panel
+    <EvidenceChart
+      evidence="E3"
+      review={READER_REVIEW}
       title={t("competitions.outlook.race")}
-      note={t("competitions.outlook.ofHundred")}
+      reading={reading}
+      className="rounded-card p-4 sm:p-5"
       testId="outlook-race"
     >
       <div className="h-60" data-chart="race">
         <Plot
           margin={{ top: 10, right: 128, bottom: 24, left: 0 }}
-          y={{ domain: [0, high], ticks, format: String, width: 30 }}
+          y={{ domain: [0, ticks.at(-1)!], ticks, format: String, width: 30 }}
           xTicks={(width) => [
             { at: 0, label: formatDay(day(0)), anchor: "start" },
             ...(width > 190 && last > 1 ? [middleOf(at, race.days, day)] : []),
@@ -252,7 +273,7 @@ function Race({ table }: { table: OutlookTable }) {
           </tbody>
         </table>
       </div>
-    </Panel>
+    </EvidenceChart>
   );
 }
 
@@ -336,7 +357,6 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
   const wide = new Set(linesFor(table.lines, 5));
   const shown = table.lines.map((line, i) => ({ line, i })).filter(({ i }) => wide.has(i));
   const across = shown.length + 4;
-  const conditional = shown.filter(({ line }) => line.conditional).map(({ line }) => line);
   const sure = table.teams.some((x) => x.lines.some((l, i) => wide.has(i) && l.decided === "in"));
   /** Where the last place of a line is, a rule across the table: what one place more would have given. */
   const cuts = new Set(
@@ -352,6 +372,9 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
       note={t("competitions.outlook.tableNote")}
       testId="outlook-table"
     >
+      <p className="-mt-1.5 mb-3 text-caption text-muted-foreground @min-[26rem]:hidden">
+        {t("competitions.outlook.tap")}
+      </p>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="align-bottom text-caption text-muted-foreground">
@@ -361,7 +384,10 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
             <th scope="col" className="pb-2 text-left font-normal">
               {t("competitions.outlook.col.team")}
             </th>
-            <th scope="col" className="w-7 pb-2 text-right font-normal @min-[36rem]:w-9">
+            <th
+              scope="col"
+              className="w-8 pb-2 pr-1 text-right font-normal @min-[36rem]:w-9 @min-[36rem]:pr-0"
+            >
               {t("competitions.outlook.col.points")}
             </th>
             <th
@@ -436,7 +462,9 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
                       />
                     </button>
                   </th>
-                  <td className="numeric text-right font-semibold">{club.points}</td>
+                  <td className="numeric pr-1 text-right font-semibold @min-[36rem]:pr-0">
+                    {club.points}
+                  </td>
                   <td className="numeric hidden text-center text-caption text-muted-foreground @min-[36rem]:table-cell">
                     {club.ends_with ? `${club.ends_with.low}–${club.ends_with.high}` : ""}
                   </td>
@@ -472,19 +500,33 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
           })}
         </tbody>
       </table>
-      <div className="mt-3 space-y-1 text-caption text-subtle-foreground">
+      <div className="mt-3 text-caption text-subtle-foreground">
         <p>
           {t("competitions.outlook.legend.little")}
           {sure ? ` ${t("competitions.outlook.legend.sure")}` : ""}
         </p>
-        {conditional.some((x) => x.kind === "continental") ? (
-          <p>* {t("competitions.outlook.legend.cup")}</p>
-        ) : null}
-        {conditional.some((x) => x.kind !== "continental") ? (
-          <p>* {t("competitions.outlook.legend.rule")}</p>
-        ) : null}
+        <div className="@min-[36rem]:hidden">
+          <Star lines={shown.filter(({ i }) => phone.has(i)).map(({ line }) => line)} />
+        </div>
+        <div className="hidden @min-[36rem]:block">
+          <Star lines={shown.map(({ line }) => line)} />
+        </div>
       </div>
     </Panel>
+  );
+}
+
+/** What the star of a line means: a place that a cup, or the rules, may still move. */
+function Star({ lines }: { lines: readonly OutlookLine[] }) {
+  const starred = lines.filter((x) => x.conditional);
+  const cup = starred.some((x) => x.kind === "continental");
+  return (
+    <>
+      {cup ? <p className="mt-1">* {t("competitions.outlook.legend.cup")}</p> : null}
+      {starred.some((x) => x.kind !== "continental") ? (
+        <p className="mt-1">* {t("competitions.outlook.legend.rule")}</p>
+      ) : null}
+    </>
   );
 }
 
@@ -495,19 +537,24 @@ function AllLines({ club, lines }: { club: OutlookTeam; lines: readonly OutlookL
     .filter(({ x }) => !["out", "little", "unsaid"].includes(markOf(x).mark));
   if (told.length < 2) return null;
   return (
-    <ul
-      className="mt-3 divide-y divide-border border-t border-border text-sm"
-      data-testid="outlook-lines"
-    >
-      {told.map(({ line, x }) => (
-        <li key={`${line.kind}${line.label.es}`} className="flex justify-between gap-4 py-2">
-          <span className="text-muted-foreground">{labelOf(line)}</span>
-          <span className="numeric text-right font-medium">
-            {x.decided === "in" ? t("competitions.outlook.times.sure") : timesOf(x)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="mt-3 border-t border-border" data-testid="outlook-lines">
+      <ul className="divide-y divide-border text-sm">
+        {told.map(({ line, x }) => (
+          <li key={`${line.kind}${line.label.es}`} className="flex justify-between gap-4 py-2">
+            <span className="text-muted-foreground">
+              {labelOf(line)}
+              {line.conditional ? "*" : ""}
+            </span>
+            <span className="numeric text-right font-medium">
+              {x.decided === "in" ? t("competitions.outlook.times.sure") : timesOf(x)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="text-caption text-subtle-foreground">
+        <Star lines={told.map(({ line }) => line)} />
+      </div>
+    </div>
   );
 }
 

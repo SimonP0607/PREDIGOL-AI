@@ -150,7 +150,7 @@
     },
     "race": "The race for the title",
     "raceLabel": "The race for the title, of every 100 times",
-    "ofHundred": "of every 100",
+    "raceReading": "On {day}, {team} were champions in {from}; now, in {to}.",
     "mine": "Your team",
     "next": {
       "home": "They host {rival} {when}",
@@ -169,6 +169,7 @@
     "toClub": "See {team}",
     "table": "Where each one ends",
     "tableNote": "times of every 100",
+    "tap": "Tap a team to see more of it.",
     "tables": "Which tournament or group is shown",
     "col": {
       "place": "Place",

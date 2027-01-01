@@ -88,9 +88,9 @@ def test_an_old_count_and_a_season_that_is_over_are_not_told(season: psycopg.Con
 
 
 def test_the_competition_says_whether_its_season_s_end_can_be_told(season: psycopg.Connection[Any]) -> None:  # noqa: F811
-    assert catalog.competition_detail(season, COMP).data.outlook is False  # type: ignore[union-attr]
+    assert catalog.competition_detail(season, COMP).data.outlook is False
     figures(season)
-    assert catalog.competition_detail(season, COMP).data.outlook is True  # type: ignore[union-attr]
+    assert catalog.competition_detail(season, COMP).data.outlook is True
     assert len(CLUBS) == 20
 
 

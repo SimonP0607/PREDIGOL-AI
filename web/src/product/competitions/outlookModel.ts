@@ -104,6 +104,13 @@ export function apart(ys: readonly number[], gap: number, top: number, bottom: n
   return out;
 }
 
+/** The round numbers of the race's axis, from zero to the first one that holds every share («0, 20, 40, 60»). */
+export function axisOf(shares: readonly (number | null)[]): number[] {
+  const top = Math.max(0, ...shares.map((s) => s ?? 0)) * 100;
+  const step = top <= 10 ? 5 : top <= 30 ? 10 : top <= 80 ? 20 : 25;
+  return Array.from({ length: Math.max(2, Math.ceil(top / step)) + 1 }, (_, i) => i * step);
+}
+
 /** Where each day of a race is, from 0 to 1. */
 export function dayPlaces(days: readonly string[]): number[] {
   const at = days.map((d) => Date.parse(`${d}T12:00:00Z`));

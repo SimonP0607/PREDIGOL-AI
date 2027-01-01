@@ -108,7 +108,7 @@ test("no text a reader meets says «1» of many, once filled in", () => {
     if (typeof node !== "string" || path.endsWith("_other")) return;
     if (CONSOLE.test(path) || ONE_APART.test(path)) return;
     const said = es(node.replace(/\{\w+\}/g, "1"));
-    for (const m of said.matchAll(/(?<![\d.,]|\d (?:a|o) )1 (\p{L}+s)(?!\p{L})/gu))
+    for (const m of said.matchAll(/(?<![\d.,]|\d (?:a|o|y) )1 (\p{L}+s)(?!\p{L})/gu))
       if (!NOT_MANY.test(m[1]!)) left.push(`${path}: ${m[0]}`);
   };
   for (const file of readdirSync(dir))

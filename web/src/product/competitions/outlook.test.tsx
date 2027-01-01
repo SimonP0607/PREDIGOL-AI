@@ -20,6 +20,7 @@ import { competitionTabs } from "./model";
 import { OutlookView } from "./OutlookTab";
 import {
   apart,
+  axisOf,
   dayPlaces,
   firstOf,
   linesFor,
@@ -197,6 +198,15 @@ describe("what has room", () => {
     expect(apart([100, 104, 20], 18, 0, 110)).toEqual([92, 110, 20]);
     expect(dayPlaces(["2026-08-14", "2026-08-16", "2026-08-24"])).toEqual([0, 0.2, 1]);
     expect(dayPlaces(["2026-08-14"])).toEqual([0]);
+  });
+
+  test("the axis of the race ends in the first round number that holds every share", () => {
+    expect(axisOf([0.04, null])).toEqual([0, 5, 10]);
+    expect(axisOf([0.12, 0.254])).toEqual([0, 10, 20, 30]);
+    expect(axisOf([0.31])).toEqual([0, 20, 40]);
+    expect(axisOf([0.593, 0.2])).toEqual([0, 20, 40, 60]);
+    expect(axisOf([1])).toEqual([0, 25, 50, 75, 100]);
+    expect(axisOf([])).toEqual([0, 5, 10]);
   });
 });
 

@@ -92,7 +92,7 @@ def race(days: Sequence[Mapping[str, Any]], key: str, clubs: Sequence[int]) -> O
 
 def measure(by: str, share: float) -> OutlookRecord | None:
     """What came of the clubs given about as much of the title in the seasons of the examination. Pure, but for the file it reads."""
-    record = so.record(by)  # type: ignore[arg-type]
+    record = so.record(by)
     said = min(share * 100, 99.9)
     band = next((b for b in record.get("bands", {}).get("champion", []) if b["from"] <= said < b["to"]), None)
     if band is None:

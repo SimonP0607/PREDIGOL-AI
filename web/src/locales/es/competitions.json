@@ -150,7 +150,7 @@
     },
     "race": "La carrera por el título",
     "raceLabel": "La carrera por el título, de cada 100 veces",
-    "ofHundred": "de cada 100",
+    "raceReading": "El {day}, {team} era campeón en {from}; ahora, en {to}.",
     "mine": "Tu equipo",
     "next": {
       "home": "Recibe a {rival} {when}",
@@ -169,6 +169,7 @@
     "toClub": "Ver {team}",
     "table": "Dónde acaba cada uno",
     "tableNote": "veces de cada 100",
+    "tap": "Toca un equipo para ver más de él.",
     "tables": "Qué torneo o grupo se ve",
     "col": {
       "place": "Puesto",
