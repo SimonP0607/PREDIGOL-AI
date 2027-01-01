@@ -1,6 +1,7 @@
 # PrediGol es un servicio privado: hay que iniciar sesión para ver cualquier dato.
 # Política de rastreo (Plan Maestro PM, PM-14-10; decisión DM-12 del dueño: «mantener cerrado»):
-# - Ninguna página se indexa: todas llevan <meta name="robots" content="noindex, nofollow">. Por eso las páginas no se
+# - Solo se indexa la portada (/), que cuenta qué es PrediGol a quien no tiene cuenta (UX-624; sí del dueño del 31-dic-2026).
+# - Ninguna otra página se indexa: todas llevan <meta name="robots" content="noindex, nofollow">. Por eso las páginas no se
 #   bloquean aquí a los buscadores: un buscador que no puede leer la página no ve el noindex y podría listar su dirección.
 # - La API no se rastrea nunca. La única excepción es la imagen de un partido que se comparte (equipos, competición y hora o marcador; PM-14-09,
 #   sí del dueño del 24-dic-2026): la pide quien dibuja la vista previa de un enlace.
