@@ -101,6 +101,22 @@ Del 18 de diciembre al 1 de enero la crónica dio por fuera como cosa segura a 8
 
 Ninguna pasa. Se queda la regla de ahora (IA-647): donde el parte de una liga falla más de una de cada cinco veces, su palabra sola es una duda. La cuenta de cada partido deja escrito quién falló, y con eso se vuelve a mirar cuando haya el doble.
 
+## Quién faltó, de los dos equipos (1 de enero, IA-719)
+
+Volví a leer enteras las cuentas ya en producción, tal como salen en la muestra, y cinco cosas no estaban bien:
+
+| Qué decía | Qué había | Ahora |
+|---|---|---|
+| Port Vale – Fleetwood, «¿Tenía bajas importantes? Ninguna de peso» (y otras dos como esa: Barnet y Oxford United) | J. Lawrence-Gabriel, de los que más pesan, estaba en duda y no fue a la lista. Solo contaban los dados por fuera | «Sí: Port Vale no tuvo a J. Lawrence-Gabriel, de los que más pesan en el equipo. Estaba en duda.» |
+| Al-Nassr 0-1 Al-Hilal: «Ninguna de peso. Dos bajas conocidas en Al-Hilal y ocho en Al-Nassr» | La pregunta es por el que la página veía ganar. De las ocho del otro, cuatro eran de las que más pesan, y no se decía. Pasaba en 24 de 57 partidos | Después se nombra a los del rival: «A Al-Nassr le faltaron cuatro de los que más pesan: …» |
+| Flint – Llandudno: «Ninguna de peso» (y otras tres, dos de Gales y una de la liga femenina de Australia) | Allí nadie publica las bajas, y tampoco teníamos un once calculado con el que comparar la alineación | «No se sabe», y por qué |
+| Walsall 3-2 Cheltenham: «hay ocasiones para 3,16 goles» en una idea y «para 3,01» en otra | Las ideas de goles y las de tiros se guardan aparte, y una lectura solo se guardaba de nuevo si cambiaba lo que decía, no sus números. De 11 partidos que lo dicen dos veces, 8 daban dos cifras | Se guarda también cuando cambia un número. Vale para la página de antes del partido, no solo para la cuenta |
+| Western Sydney 3-1 Macarthur: «Sí, el rival aprovechó pocas ocasiones: marcó un gol y daban para 0,95» | Un gol con ocasiones para uno es lo normal. Otro partido, con 0,90, decía «No» | Con tres tiros al arco o menos hace falta un tercio de gol de más; con más tiros, medio gol, como antes |
+
+Y dos nombres que llegaban rotos del proveedor («Delano McCoy-Splatt\t», «A.Malanda») salen bien en la cuenta, en la crónica y en los goleadores de cada liga. Son 61 jugadores de 248.985.
+
+Las cuentas de los últimos siete días se hacen otra vez con esta regla (`account-v4`).
+
 ## El mismo número en los dos sitios
 
 Desde el 31 de diciembre la página dice, al lado de un pronóstico, cuántas veces de cada 100 se cumple uno como ese. La cuenta también lo decía, pero de otra manera: miraba el tramo entero de diez puntos. De un 61 %, la página decía 60 y la cuenta 64. Ahora las dos leen el mismo registro, el de «Cómo le va a PrediGol», y de la misma forma: entre lo que se vio en un tramo y en el de al lado. Una prueba del código las compara con los mismos ejemplos (IA-693). Los córners, las tarjetas y los goles antes del descanso, que ese registro no cuenta, salen de lo medido en un año.

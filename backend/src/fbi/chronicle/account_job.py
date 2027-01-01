@@ -86,7 +86,7 @@ SELECT s.provider_player_id, s.team_side AS side, s.player_name AS name, s.minut
 """
 NAMES_SQL: Final = "SELECT provider_player_id AS man, name FROM core.players WHERE provider_player_id = ANY(%(men)s::bigint[]) AND name IS NOT NULL"
 READINGS_SQL: Final = """
-SELECT r.id, r.version, r.ideas, (SELECT jsonb_object_agg(c.key, c.value->'line') FROM jsonb_each(p.content#>'{count_form,counts}') c) AS lines
+SELECT r.id, r.version, r.known_at, r.ideas, (SELECT jsonb_object_agg(c.key, c.value->'line') FROM jsonb_each(p.content#>'{count_form,counts}') c) AS lines
   FROM intel.pick_readings r LEFT JOIN ai.match_packets p ON p.id = r.packet_id WHERE r.id = ANY(%(ids)s::bigint[]) ORDER BY r.version DESC
 """
 """What each reading said, with the line of the competition of each count (``fbi.ai.count_form``) as the packet it was read off had it."""

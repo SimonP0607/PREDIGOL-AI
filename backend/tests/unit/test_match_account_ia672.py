@@ -298,7 +298,8 @@ def test_where_nobody_lists_who_is_out_nobody_knows() -> None:
     assert a[0] == "no_se_sabe" and say.answered({"key": "bajas", "answer": a[0], "facts": a[1]}, TEAMS)[0] == (
         "No se sabe: de ninguno de los dos se conocía una baja, y la alineación oficial no llegó.")
     known = {"side": "away", "out": 1, "key": [], "unannounced": [], "line_up_known": True, "rival_out": 1}
-    assert say.answered({"key": "bajas", "answer": "no", "facts": known}, TEAMS)[0] == "Ninguna de peso. Una baja conocida en Puerto Azul y una en Costa Verde."
+    assert say.answered({"key": "bajas", "answer": "no", "facts": known}, TEAMS)[0] == (
+        "Ninguna de peso en Puerto Azul. Bajas conocidas: una suya y una de Costa Verde.")
 
 
 def signal(points: str, went: bool, weight: int = 1, family: str = "resultado", es: str = "un dato") -> dict[str, Any]:
@@ -394,7 +395,7 @@ def test_a_sentence_that_would_say_why_is_found(sentence: str) -> None:
 def test_the_words_of_the_eight_answers() -> None:
     told = {q["key"]: say.answered(q, TEAMS) for q in the_account()["surprise"]["questions"]}
     assert told["expulsiones"][0] == "Sí: Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0."
-    assert told["bajas"][0] == "Sí: Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado."
+    assert told["bajas"][0] == "Sí: Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado. A Costa Verde le faltó uno de los que más pesan: Lucas Prado."
     assert told["gol_temprano"][0] == "Sí: Costa Verde marcó en el minuto 9. Al descanso iban 1-0."
     assert told["domino"][0] == ("Sí. Tiró 18 veces contra 7, y 5 al arco contra 3. Sus ocasiones daban para 2,10 goles y las del rival, para 0,90. Tuvo la pelota el 62 % del tiempo y sacó 9 córners "
                                  "contra 2. Nunca estuvo por delante.")
@@ -447,8 +448,9 @@ def test_who_was_missing_is_told_as_it_is_said() -> None:
     assert missing(key=men[:1], out=1, unannounced=men[1:2]) == (
         "Sí: Costa Verde no tuvo a N. Pijnaker, de los que más pesan en el equipo. R. Wynne no estuvo en la lista de Costa Verde, y nadie lo había anunciado.",
         "Yes: Costa Verde were without N. Pijnaker, among those who weigh most in the side. R. Wynne was not in the squad of Costa Verde, and nobody had said so.")
-    assert missing(out=2) == ("Ninguna de peso. Dos bajas conocidas en Costa Verde y ninguna en Puerto Azul.", "Nobody who weighs much. Two known absences at Costa Verde and none at Puerto Azul.")
-    assert missing(rival_out=3)[0] == "Ninguna de peso. Ninguna baja conocida en Costa Verde y tres en Puerto Azul."
+    assert missing(out=2) == ("Ninguna de peso en Costa Verde. Bajas conocidas: dos suyas y ninguna de Puerto Azul.",
+                              "Nobody who weighs much at Costa Verde. Known absences: two of theirs and none of Puerto Azul.")
+    assert missing(rival_out=3)[0] == "Ninguna de peso en Costa Verde. Bajas conocidas: ninguna suya y tres de Puerto Azul."
 
 
 @pytest.mark.parametrize(("answer", "es"), [("si", "Sí. "), ("no", "No. "), ("a_medias", "A medias. "), ("no_se_sabe", "No se sabe. ")])
