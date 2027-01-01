@@ -709,8 +709,8 @@
             {
               "layer": "estadistica",
               "text": {
-                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4",
-                "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4"
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40"
               },
               "came_true": true
             },
@@ -787,8 +787,8 @@
             {
               "layer": "estadistica",
               "text": {
-                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4",
-                "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4"
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40"
               },
               "came_true": true
             },
@@ -1156,8 +1156,8 @@
         },
         "answer": "si",
         "text": {
-          "es": "Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0.",
-          "en": "Dani Cruz of Puerto Azul, in minute 58, at 1-0."
+          "es": "Sí: Dani Cruz, de Puerto Azul, en el minuto 58, con 1-0.",
+          "en": "Yes: Dani Cruz of Puerto Azul, in minute 58, at 1-0."
         }
       },
       {
@@ -1168,8 +1168,8 @@
         },
         "answer": "si",
         "text": {
-          "es": "Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado.",
-          "en": "Ugo Mar was not in the squad of Puerto Azul, and nobody had said so."
+          "es": "Sí: Ugo Mar no estuvo en la lista de Puerto Azul, y nadie lo había anunciado.",
+          "en": "Yes: Ugo Mar was not in the squad of Puerto Azul, and nobody had said so."
         }
       },
       {
@@ -1192,8 +1192,8 @@
         },
         "answer": "si",
         "text": {
-          "es": "Tiró 18 veces contra 8, y 5 al arco contra 3. Sus ocasiones daban para 2,1 goles y las del rival para 0,9. Tuvo la pelota el 62 % del tiempo y sacó 9 córners contra 2. Nunca estuvo por delante.",
-          "en": "They had 18 shots to 8, 5 on target to 3. Their chances were worth 2.1 goals and their rivals' 0.9. They had the ball 62% of the time and took 9 corners to 2. They were never ahead."
+          "es": "Sí. Tiró 18 veces contra 8, y 5 al arco contra 3. Sus ocasiones daban para 2,10 goles y las del rival, para 0,90. Tuvo la pelota el 62 % del tiempo y sacó 9 córners contra 2. Nunca estuvo por delante.",
+          "en": "Yes. They had 18 shots to 8, 5 on target to 3. Their chances were worth 2.10 goals and their rivals' 0.90. They had the ball 62% of the time and took 9 corners to 2. They were never ahead."
         }
       },
       {
@@ -1204,8 +1204,8 @@
         },
         "answer": "si",
         "text": {
-          "es": "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,9. Tuvo 3 tiros al arco.",
-          "en": "Yes: Costa Verde scored 2 goals and their chances were worth 0.9. They had 3 shots on target."
+          "es": "Sí: Costa Verde marcó 2 goles y sus ocasiones daban para 0,90. Tuvo 3 tiros al arco.",
+          "en": "Yes: Costa Verde scored 2 goals and their chances were worth 0.90. They had 3 shots on target."
         }
       },
       {
@@ -1216,8 +1216,8 @@
         },
         "answer": "no",
         "text": {
-          "es": "Decían otra cosa: 8 datos de antes del partido apuntaban a otra cosa y uno a lo que pasó. Lo que más pesaba: Costa Verde sumó apenas 1 de los últimos 18 puntos; Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9. A lo que pasó, las casas le daban un 18 %.",
-          "en": "They said otherwise: 8 facts from before the match pointed elsewhere and one to what happened. What weighed most: Costa Verde took only 1 of the last 18 points; Puerto Azul are 4th with 28 points and Costa Verde 17th with 9. The houses gave what happened 18%."
+          "es": "No: ocho datos de antes del partido apuntaban a otra cosa y uno a que ganara Costa Verde. Lo que más pesaba: Costa Verde sumó apenas 1 de los últimos 18 puntos; Puerto Azul es 4.º con 28 puntos y Costa Verde, 17.º con 9. Las casas le daban un 18 % a que ganara Costa Verde.",
+          "en": "No: eight facts from before the match pointed elsewhere and one to Costa Verde winning. What weighed most: Costa Verde took only 1 of the last 18 points; Puerto Azul are 4th with 28 points and Costa Verde 17th with 9. The houses gave Costa Verde winning 18%."
         }
       },
       {
@@ -1228,7 +1228,7 @@
         },
         "answer": "si",
         "text": {
-          "es": "Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas un 55 %. De los equipos a los que la página dio entre el 60 y el 70 % ganan 64 de cada 100.",
+          "es": "Sí frente a las casas: la página le daba un 61 % a Puerto Azul y las casas, un 55 %. De los equipos a los que la página dio entre el 60 y el 70 % ganan 64 de cada 100.",
           "en": "Yes next to the houses: the page gave Puerto Azul 61% and the houses 55%. Of the teams the page gave between 60 and 70%, 64 in every 100 win."
         }
       },
@@ -1240,8 +1240,8 @@
         },
         "answer": "no_se_sabe",
         "text": {
-          "es": "No se sabe. Queda anotado, de lo que pasó, lo que nadie mira antes de un partido: Beto Lira (Puerto Azul), titular, salió en el minuto 20; Iván Ferro (Puerto Azul) falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90.",
-          "en": "It is not known. Noted, of what happened, what nobody looks at before a match: Beto Lira (Puerto Azul), a starter, went off in minute 20; Iván Ferro (Puerto Azul) missed a penalty in minute 34, at 1-0; Lino Vara (Costa Verde) scored an own goal in minute 90."
+          "es": "No se sabe. Queda anotado, de lo que pasó, lo que nadie mira antes de un partido: Beto Lira (Puerto Azul), titular, salió en el minuto 20; Iván Ferro (Puerto Azul) falló un penalti en el minuto 34, con 1-0; Lino Vara (Costa Verde) marcó en su propio arco en el minuto 90+3.",
+          "en": "It is not known. Noted, of what happened, what nobody looks at before a match: Beto Lira (Puerto Azul), a starter, went off in minute 20; Iván Ferro (Puerto Azul) missed a penalty in minute 34, at 1-0; Lino Vara (Costa Verde) scored an own goal in minute 90+3."
         }
       }
     ],

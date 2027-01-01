@@ -154,6 +154,16 @@ def test_a_conclusion_is_told_again_only_when_it_moves_up() -> None:
     assert keys(learning.report(given([], studies=[study(1, "su_si"), study(1, "publicado")], earlier=[first]))) == [("estudio:1", "publicado")]
 
 
+def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> None:
+    """IA-703, read in a rehearsal of the first report: «the correction is tested and waits for your yes», of one that had failed its second test that same evening."""
+    yes, later = replace(study(1, "su_si"), on=date(2027, 1, 1)), replace(study(1, "adelante"), on=date(2027, 1, 1))
+    assert learned.standing([yes, study(2), later]) == [later, study(2)] or learned.standing([yes, study(2), later]) == [study(2), later]
+    assert learned.standing([later, study(1, "su_si")]) == [later], "by its day, whatever the order they are written in"
+    first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
+    assert sorted(keys(first)) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
+                                   ("estudio:lineas_del_club", "publicado")]
+
+
 # ── what comes from elsewhere ─────────────────────────────────────────────────────────────────────
 
 def verdict(answer: str, **more: Any) -> dict[str, Any]:
@@ -177,9 +187,10 @@ def test_what_the_alarm_withdrew() -> None:
         "La alarma retiró una corrección de ambos marcan: se apartaba de lo que pasó más de lo que da el azar (decía 55,2 de cada 100 y pasó 49,8).")
     worse = learning.report(given([], withdrawals=[{**row, "market": "CORNERS", "criteria": {**row["criteria"], "off": False}}]))["conclusions"][0]
     assert "acertaba menos que la cifra que corregía" in worse["es"]
-    whole = learning.report(given([], studies=learned.STUDIES, verdicts=[verdict("abandono")], withdrawals=[row]))
+    whole = learning.report(given([], studies=[*learned.standing(learned.STUDIES), study(1, "su_si")], verdicts=[verdict("abandono")], withdrawals=[row]))
     rungs = [c["rung"] for c in whole["conclusions"]]
-    assert rungs[:4] == ["su_si", "su_si", "prueba", "seguimiento"] and set(rungs[4:]) == {"publicado"}, "what happened that week does not wait behind a study of an earlier day"
+    assert rungs == ["su_si", "prueba", "adelante", "seguimiento", "seguimiento"] and {c["rung"] for c in whole["held_back"]} == {"publicado"}, (
+        "what happened that week does not wait behind a study of an earlier day")
 
 
 # ── in words ──────────────────────────────────────────────────────────────────────────────────────

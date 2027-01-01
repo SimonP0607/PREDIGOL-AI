@@ -3,12 +3,13 @@ before -, never invents a group for what it cannot read, and never moves what th
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
-from fbi.research import cycle_state
+from fbi.research import cycle_state, exp_protocol, verdicts
 from fbi.research import triage as tr
 
 NOW = datetime(2026, 12, 31, 13, tzinfo=UTC)
@@ -157,3 +158,14 @@ def test_what_the_title_does_not_say_is_still_read_in_the_text() -> None:
     assert tr.classify(item(1, "Encoger p_model hacia el mercado en 1X2 de selecciones/amistosos (Nations League, Amistosos)",
                             text="en cuotas largas de selecciones")) == ("p_model_high_odds", "encoger_hacia_el_mercado")
     assert tr.classify(item(2, "Una hipótesis sin palabras de ninguna regla", text="ninguna tampoco")) == (tr.UNCLASSIFIED, "?")
+
+
+def test_the_twelve_he_signed_had_no_test_and_say_what_answered_them_ia694() -> None:
+    tested = {key for keys in exp_protocol.TESTS.values() for key in keys}
+    assert len(tr.SETTLED) == 12 and not tested & set(tr.SETTLED), "one with its test written is not put away"
+    for key, why in tr.SETTLED.items():
+        assert why.rule in tr.RULES and why.reason[0].islower() and not why.reason.endswith("."), key
+        assert not re.search(r"\b(IA|EXP|RP|SA)-|cal-logit|_", why.reason), f"{key}: he reads it in his console"
+        assert (why.into is None) == ("{id}" not in why.reason) == (why.rule != "duplicada"), key
+        assert why.into is None or why.into in tested, "what it is joined to has its test"
+    assert set(tr.SAID) == set(verdicts.VERDICTS)

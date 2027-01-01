@@ -520,6 +520,8 @@ def unbacked(kept: Mapping[str, Any]) -> list[str]:
     has = set(_ALWAYS)
     for block in DATA:
         has.update(_numbers(kept.get(block)))
+    for f in (f for block in ("reasons", "against", "notes") for f in kept.get(block) or ()):  # an average is told with its decimals (IA-702): 4,33 as 4,3
+        has.update(words.averages(str(f["code"]), f["params"], False).values())
     for n in kept.get("news") or ():  # a headline is told as it was written, with the figures it has
         for lang in ("es", "en"):
             has.update(_canonical(t) for t in _NUMBER.findall(str(n.get(lang) or "")))
