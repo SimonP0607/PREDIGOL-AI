@@ -66,7 +66,12 @@ def tag(key: str, s: cl.Seen | None) -> str:
     return TENDENCY if s.stands_out and key in cl.PROVEN else HINT
 
 
-def _r(x: float | None, places: int = 3) -> float | None:
+KEPT: Final = 6
+"""The decimals a figure is kept with. What is told of it has two, or is a whole point, and one rounded twice is off the last of them one time in twenty: 18 points in 13 matches were
+1.385 in the sheet and «1,39» in its sentence (IA-717)."""
+
+
+def _r(x: float | None, places: int = KEPT) -> float | None:
     return None if x is None or np.isnan(x) else round(float(x), places)
 
 
@@ -108,6 +113,11 @@ class Club:
         said = tag(key, s)
         return HINT if said == TENDENCY and not self.table else said
 
+    def said(self, key: str, n: int) -> str:
+        """The word of a line with ``n`` matches of this season. Without one there is nothing to call by any name, whatever the season before said (IA-709: on 1 Jan 2027 Shakhtar
+        «allowed fewer chances than is usual», a tendency, in a league whose chances nobody gives this season)."""
+        return self.tag(key) if n else FEW
+
 
 def look(now: history.Season, before: history.Season | None, club: int, *, table: bool = True) -> Club:
     s = history.seen(now, before, club)
@@ -119,7 +129,7 @@ def _rivals(c: Club) -> list[dict[str, Any]]:
     if not c.table:
         return []
     league = c.now.sides
-    return [{"third": name, **record(c.own.take(c.own.third == which)), "usual": _r(_usual(league.points, league, league.third == which)), "tag": c.tag(f"against_{name}")}
+    return [{"third": name, **(told := record(c.own.take(c.own.third == which))), "usual": _r(_usual(league.points, league, league.third == which)), "tag": c.said(f"against_{name}", told["n"])}
             for name, which in THIRDS.items()]
 
 
@@ -128,7 +138,7 @@ def _home_away(c: Club) -> list[dict[str, Any]]:
     for where, home in (("casa", True), ("fuera", False)):
         mine = c.own.take(c.own.home == home)
         out.append({"where": where, **record(mine), "chances": _r(_mean(mine.xf)), "allowed": _r(_mean(mine.xa)), "usual": _r(_usual(league.points, league, league.home == home)),
-                    "tag": c.tag(f"at_{where}")})
+                    "tag": c.said(f"at_{where}", len(mine))})
     return out
 
 
@@ -152,7 +162,7 @@ def _conditions(c: Club) -> list[dict[str, Any]]:
     league = c.now.sides
     cases = {"scores_first": (c.own.first == 1, league.first == 1), "concedes_first": (c.own.first == -1, league.first == -1), "man_down": (c.own.reds >= 1, league.reds >= 1),
              "short_rest": (c.own.rest <= cl.SHORT_REST, league.rest <= cl.SHORT_REST)}
-    return [{"key": key, **record(c.own.take(own)), "usual": _r(_usual(league.points, league, of_all)), "tag": c.tag(f"when_{key}")}
+    return [{"key": key, **(told := record(c.own.take(own))), "usual": _r(_usual(league.points, league, of_all)), "tag": c.said(f"when_{key}", told["n"])}
             for key, (own, of_all) in cases.items()]
 
 
@@ -182,8 +192,10 @@ def _attack_defence(c: Club) -> dict[str, Any]:
         s = c.lines.get(key)
         x: cl.Arr = getattr(c.own, field)
         of_all: cl.Arr = getattr(c.now.sides, field)
-        out[name] = {"value": _r(_mean(x)), "n": int((~np.isnan(x)).sum()), "usual": _r(_usual(of_all, c.now.sides, ~np.isnan(of_all))), "tag": c.word(key, s),
-                     "proven": list(cl.PROVEN[key]) if c.word(key, s) == TENDENCY else None,
+        n = int((~np.isnan(x)).sum())
+        word = c.said(key, n)
+        out[name] = {"value": _r(_mean(x)), "n": n, "usual": _r(_usual(of_all, c.now.sides, ~np.isnan(of_all))), "tag": word,
+                     "proven": list(cl.PROVEN[key]) if word == TENDENCY else None,
                      "distance": None if s is None else _r(s.distance), "error": None if s is None else _r(s.error)}
     fives: list[dict[str, Any]] = []
     end = len(c.own)

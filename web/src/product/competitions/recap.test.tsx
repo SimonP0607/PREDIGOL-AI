@@ -316,6 +316,16 @@ describe("the tab", () => {
     expect(text(await html(recap(), ["recap", "calendar"]))).not.toContain("Ver la tabla");
   });
 
+  test("two clubs that rise to the same place are of two groups, and it says so", async () => {
+    const twoGroups = [
+      { team: team(1, "Bucaramanga"), before: 2, after: 1 },
+      { team: team(2, "Santa Fe"), before: 2, after: 1 },
+      { team: team(3, "América de Cali"), before: 1, after: 2 },
+    ];
+    expect(text(await html(recap({ moves: twoGroups })))).toContain("cada uno en su grupo");
+    expect(text(await html(recap()))).not.toContain("cada uno en su grupo");
+  });
+
   test("a tournament of the season says its name", async () => {
     // and its season, when the page is already of the next one (UX-628)
     const before = text(

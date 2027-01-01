@@ -349,8 +349,8 @@ def of_pick(r: Row) -> Iterator[Said]:
     kept, chosen = r["content"], r["content"]["pick"]
     of, name = _of(str(r["market_key"]), str(r["selection"]), r["line"]), str(chosen["es"])
     looked = bool(r["looked"])
-    page, houses, odds, house = ((r["now_page"], r["now_houses"], r["now_odds"], r["now_bookmaker"]) if looked and r["now_page"] is not None else
-                                 (r["p_page"], r["p_houses"], r["odds"], r["bookmaker"]))
+    page = r["now_page"] if looked and r["now_page"] is not None else r["p_page"]  # as its card does (``idea_board.card``): the price of now whether there is a figure or not
+    houses, odds, house = (r["now_houses"], r["now_odds"], r["now_bookmaker"]) if looked else (r["p_houses"], r["odds"], r["bookmaker"])
     yield Said("pct", of, "pick", float(page), name)
     yield Said("pct", _of(str(chosen["key"]), str(r["selection"]), r["line"]), "pick", float(page), name)
     if houses is not None:

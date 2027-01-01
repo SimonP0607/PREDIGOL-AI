@@ -266,8 +266,8 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   await expect(empty.getByTestId("no-pick-title")).toHaveText(
     reason.state === "reviewing" ? t.picks.forecasts.reviewing : t.picks.forecasts.noPicks,
   );
-  // one line over the forecasts of the day, and why behind it (UX-617)
-  await expect(scope.getByTestId("day-forecasts")).toBeVisible();
+  // one line over the forecasts of the day, or over the line that says there are none, and why behind it (UX-617)
+  await expect(scope.getByRole("region", { name: t.picks.forecasts.title })).toBeVisible();
   await empty.locator("summary").click();
   if (reason.state !== "reviewing") {
     const known = reason.reason

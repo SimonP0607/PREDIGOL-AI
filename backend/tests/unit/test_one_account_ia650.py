@@ -102,6 +102,12 @@ def test_a_pick_not_looked_at_yet_says_what_it_was_given_with() -> None:
     assert (said["pct"], said["houses"], said["odds"], said["house"]) == (0.5, 0.45, Decimal("2.10"), "Bet365")
 
 
+def test_a_pick_whose_figure_is_gone_says_the_price_of_now_as_its_card_does() -> None:
+    """IA-708: fifteen looks in a row said «El pick paga 1,50 … y la pestaña Mercados, 1,53», and the card said 1,53."""
+    said = {s.what: s.value for s in of_pick(pick(now_page=None))}
+    assert (said["pct"], said["houses"], said["odds"], said["house"]) == (0.5, 0.44, Decimal("2.17"), "Dafabet")
+
+
 def tab(**blocks: Any) -> SimpleNamespace:
     empty = {n: SimpleNamespace(data=None) for n in ("standings", "form", "h2h", "absences")}
     return SimpleNamespace(**(empty | {k: SimpleNamespace(data=v) for k, v in blocks.items()}))

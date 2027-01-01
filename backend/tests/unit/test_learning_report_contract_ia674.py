@@ -132,6 +132,6 @@ def test_the_table_of_the_facts_comes_with_the_monday_that_made_it() -> None:
 def test_the_conclusions_come_in_order_with_their_rung() -> None:
     told = with_conclusions().conclusions.items
     assert [c.rung for c in told][:3] == ["su_si", "prueba", "publicado"] and {c.rung for c in told[3:]} == {"observacion"} and len(told) <= c23.MOST
-    assert told[0].rung_text.es == "Espera su sí" and told[1].sample.en == "4,153 matches"
+    assert told[0].rung_text.es == "Espera su sí" and told[1].sample.en == "4,153 matches, with the test written before looking at them"
     bare = nothing_to_conclude()
     assert bare.conclusions.items == [] and bare.conclusions.missing_reason == "sin_datos" and bare.moving is None

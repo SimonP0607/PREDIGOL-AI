@@ -36,10 +36,12 @@ def match_of(happened: Mapping[str, Any], *, on_the_pitch: Iterable[int], starte
     return Played(result["home"], result["away"], {} if result["decided_by"] != "regulation" else stats, on or None, first if len(first) >= 22 else None)
 
 
-def _central(idea: Mapping[str, Any]) -> float | None:
-    """The line of the competition a count was set against, as its facts kept it."""
+def _central(idea: Mapping[str, Any], usual: Mapping[str, Any] | None) -> float | None:
+    """The line of the competition a count is set against: as its facts kept it, and when none of them names it - «los dos pelean por ascender» speaks for many cards and for no number of
+    them -, the one that was read with them (``usual``; IA-716: of 55 matches, 25 had an idea nobody knew whether it held, with its cards counted on the same sheet)."""
     lines = [r["params"].get("line") for r in (*idea["for"], *idea["against"]) if r["params"].get("line") is not None]
-    return float(lines[0]) if lines else None
+    line = lines[0] if lines else (usual or {}).get(BY_NAME[str(idea["idea"])].count or "")
+    return None if line is None else float(line)
 
 
 def _fact(r: Mapping[str, Any], m: Played, central: float | None) -> dict[str, Any]:
@@ -51,11 +53,12 @@ def _fact(r: Mapping[str, Any], m: Played, central: float | None) -> dict[str, A
 
 
 def ideas(readings: Iterable[Mapping[str, Any]], m: Played) -> list[dict[str, Any]]:
-    """Every idea of the readings that were in force, with what spoke for it and against it, and what became of each."""
+    """Every idea of the readings that were in force, with what spoke for it and against it, and what became of each. ``lines`` of a reading: what is usual of each count in the
+    competition, as its packet had it."""
     out = []
     for reading in readings:
         for i in reading["ideas"]:
-            idea, central = BY_NAME[str(i["idea"])], _central(i)
+            idea, central = BY_NAME[str(i["idea"])], _central(i, reading.get("lines"))
             out.append({"idea": idea.key, "side": idea.side, "family": idea.family, "gave_a_pick": i["outcome"] == "pick", "why_not": i.get("why_not"),
                         "held": went({"axis": idea.axis, "points": idea.points}, m, central),
                         "for": [_fact(r, m, central) for r in i["for"]], "against": [_fact(r, m, central) for r in i["against"]]})

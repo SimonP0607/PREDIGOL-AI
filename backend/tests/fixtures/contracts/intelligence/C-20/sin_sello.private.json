@@ -1,6 +1,6 @@
 {
   "contract": "C-20",
-  "contract_version": "1.0.0",
+  "contract_version": "1.3.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-30T00:27:00Z",
@@ -26,7 +26,7 @@
     }
   },
   "stage": "firme",
-  "version": "account-v2",
+  "version": "account-v3",
   "made_at": "2026-12-30T00:22:00Z",
   "data_at": "2026-12-30T00:01:00Z",
   "firm_at": null,

@@ -92,7 +92,7 @@ def test_nothing_told_says_why() -> None:
 
 def test_the_report_of_a_monday_carries_it_and_the_one_of_before_does_not_change() -> None:
     def report(accounts: Sequence[learning.Account], earlier: Sequence[dict[str, Any]] = ()) -> dict[str, Any]:
-        return learning.report(learning.Given(MONDAY, UNTIL, accounts, {5: "Una liga (Un país)"}, earlier=earlier))
+        return learning.report(learning.Given(MONDAY, UNTIL, accounts, {5: ("Una liga (Un país)", "A league (A country)")}, earlier=earlier))
 
     short = report(many(300, *both.PAIR))
     assert short["both"] is None and not [c for c in short["conclusions"] if c["key"].startswith("ambos")]

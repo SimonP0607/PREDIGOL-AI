@@ -20,6 +20,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from fbi.api.services import competition_words
 from fbi.api.services.aftermath import account, both, facts, learning, seal
 from fbi.core.calendar import day_start, local_day
 from fbi.intel import calibration_watch
@@ -107,10 +108,10 @@ def accounts(conn: psycopg.Connection[Any], since: datetime, until: datetime) ->
             for r in _rows(conn, ACCOUNTS_SQL, {"since": since, "until": until, "version": account.VERSION, "provisional": account.PROVISIONAL})]
 
 
-def names(conn: psycopg.Connection[Any], of: Sequence[learning.Account]) -> dict[int, str]:
-    """Each competition by its name and its country: there are nine Premier Leagues."""
+def names(conn: psycopg.Connection[Any], of: Sequence[learning.Account]) -> dict[int, tuple[str, str]]:
+    """Each competition by the page's name and its country, in Spanish and in English: there are nine Premier Leagues."""
     found = _rows(conn, NAMES_SQL, {"ids": sorted({a.competition for a in of})})
-    return {int(r["id"]): f"{r['name']} ({r['country']})" if r["country"] and r["country"] != "World" else str(r["name"]) for r in found}
+    return {int(r["id"]): competition_words.listed(r["name"], r["country"]) for r in found}
 
 
 def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.Given:
@@ -125,7 +126,7 @@ def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.G
     verdicts = [{**r, "title": titles.get(r["experiment"], r["experiment"])} for r in _rows(conn, VERDICTS_SQL, {"since": began, "at": at})]
     testing = [cycle_state.ACCEPTED, cycle_state.RUNNING, cycle_state.SHADOW]
     counts = {**_rows(conn, HYPOTHESES_SQL, {"testing": testing, "since": until - timedelta(days=7)})[0], "his_yes": _rows(conn, HIS_YES_SQL, {})[0]["n"]}
-    return learning.Given(week, until, held, names(conn, held), [s for s in learned.STUDIES if s.on < week], verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), earlier,
+    return learning.Given(week, until, held, names(conn, held), learned.standing(s for s in learned.STUDIES if s.on < week), verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), earlier,
                           {k: int(v) for k, v in counts.items()})
 
 

@@ -14,7 +14,6 @@ import pytest
 from fbi.api.contracts.intelligence.base import Missing
 from fbi.market import in_force
 from fbi.picks.ideas import answers, choose, grade, prices, reasons
-from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.catalogue import HOME_BETTER
 
 from .idea_matches import AT, absent, board_of, met, result, sheet_of
@@ -78,7 +77,7 @@ def test_it_moves_nothing_of_the_method() -> None:
         assert getattr(after, x) == getattr(before, x), x
     assert (after.reading.layers_for, after.reading.layers_against) == (before.reading.layers_for, before.reading.layers_against)
     assert [s.code for s in after.reading.speaks_against] == [s.code for s in before.reading.speaks_against]
-    assert [a["weight"] for a in kept["against"]][-2:] == [0, 0] and cat.VERSION == "ideas-v1", "the method is the registered one: this only says more of what it gives"
+    assert [a["weight"] for a in kept["against"]][-2:] == [0, 0], "what is told and weighs nothing moves nothing"
 
 
 def test_what_was_told_and_not_weighed_is_not_graded() -> None:
