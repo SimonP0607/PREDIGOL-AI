@@ -6,19 +6,26 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { localeOfMatches, pageTitle } from "@/lib/i18n/head";
-import es from "@/locales/es/pools.json";
 import { previewMeta, signedOut, type Preview } from "./preview";
 
-/** A chat asks in no language, and whoever invites writes in Spanish. */
-export const invitation = (): Preview => ({
-  title: es.invited.title,
-  description: `${es.invited.first}. ${es.invited.adults}`,
-  image: "/share-1/polla.jpg",
-});
+/**
+ * A chat asks in no language, and whoever invites writes in Spanish. The words are read here, by the server: imported at the top, the whole
+ * catalog of «La polla» travelled in everybody's first visit.
+ */
+export async function invitation(): Promise<Preview> {
+  const { invited } = (await import("@/locales/es/pools.json")).default;
+  return {
+    title: invited.title,
+    description: `${invited.first}. ${invited.adults}`,
+    image: "/share-1/polla.jpg",
+  };
+}
 
 export const poolShare = createIsomorphicFn()
-  .server((): Preview | null => (signedOut(getRequestHeader("cookie")) ? invitation() : null))
-  .client((): Preview | null => null);
+  .server(async (): Promise<Preview | null> =>
+    signedOut(getRequestHeader("cookie")) ? invitation() : null,
+  )
+  .client((): Promise<Preview | null> | null => null);
 
 /** The head of an invitation: its page's title and, for whoever draws a preview, what it may say. */
 export function poolHead({

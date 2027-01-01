@@ -7,16 +7,15 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import es from "@/locales/es/pools.json";
-import { signedOut } from "./preview";
+import { signedOut, type Preview } from "./preview";
 import { invitation, poolHead } from "./poolShare";
 
 const matches = [{ loaderData: { locale: "es" } }];
-const head = (signedIn: boolean) =>
-  poolHead({
-    matches,
-    params: { code: "abcdefghjkmn" },
-    loaderData: signedIn ? null : invitation(),
-  }).meta as Record<string, string>[];
+const head = (loaderData: Preview | null) =>
+  poolHead({ matches, params: { code: "abcdefghjkmn" }, loaderData }).meta as Record<
+    string,
+    string
+  >[];
 
 /** The size a JPEG says it has: its first frame header. */
 function sizeOf(file: Buffer): { width: number; height: number } {
@@ -30,9 +29,12 @@ function sizeOf(file: Buffer): { width: number; height: number } {
 }
 
 describe("UX-632 · the preview of an invitation", () => {
-  test("it says the words of the page it opens, and the picture whole", () => {
+  test("it says the words of the page it opens, and the picture whole", async () => {
     const said = Object.fromEntries(
-      head(false).map((m) => [m["property"] ?? m["name"] ?? "title", m["content"] ?? m["title"]]),
+      head(await invitation()).map((m) => [
+        m["property"] ?? m["name"] ?? "title",
+        m["content"] ?? m["title"],
+      ]),
     );
     expect(said["title"]).toBe("La polla · PrediGol");
     expect(said["og:title"]).toBe(es.invited.title);
@@ -45,14 +47,15 @@ describe("UX-632 · the preview of an invitation", () => {
     expect(said["twitter:card"]).toBe("summary_large_image");
   });
 
-  test("the picture is there, of the size it says and light enough for a chat to draw it", () => {
-    const file = readFileSync(join(import.meta.dir, "../../../public", invitation().image));
+  test("the picture is there, of the size it says and light enough for a chat to draw it", async () => {
+    const { image } = await invitation();
+    const file = readFileSync(join(import.meta.dir, "../../../public", image));
     expect(sizeOf(file)).toEqual({ width: 1200, height: 630 });
     expect(file.length).toBeLessThan(300_000);
   });
 
   test("a reader with a session, and the browser, get the page's title and no more", () => {
-    expect(head(true)).toEqual([{ title: "La polla · PrediGol" }]);
+    expect(head(null)).toEqual([{ title: "La polla · PrediGol" }]);
     expect(signedOut("a=1; __Host-predigol_session=abc")).toBe(false);
     expect(signedOut(null)).toBe(true);
   });
