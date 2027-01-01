@@ -23,7 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from fbi.api.services.aftermath import lines, seal
+from fbi.api.services.aftermath import ideas, lines, seal
 from fbi.api.services.aftermath.happened import DISMISSALS, SCORES, value
 from fbi.knowledge import events as ev
 from fbi.statmath import formulas as fx
@@ -49,6 +49,9 @@ EVEN: Final = 1
 """The facts of the two sides are even up to this difference of weight."""
 UNSEEN: Final = frozenset({ev.PENALTY_GOAL, ev.PENALTY_MISSED, ev.OWN_GOAL, ev.VAR_GOAL_CANCELLED})
 """What no reading looks at before a match. The sendings-off and the regulars missing unannounced have a question of their own."""
+POINTS: Final[Mapping[tuple[str, str], str]] = {("1X2", "Home"): "home", ("1X2", "Draw"): "draw", ("1X2", "Away"): "away", ("OU", "Over"): "open", ("OU", "Under"): "closed",
+                                                 ("BTTS", "Yes"): "open", ("BTTS", "No"): "closed"}
+"""Where a fact of before had to point for each thing that can come: «que haya goles» is where both scoring is, and «que haya pocos» where one of them does not."""
 WENT_OFF: Final = "early_change"
 SOON: Final = 30
 """A man of the eleven went off early before this minute."""
@@ -173,8 +176,9 @@ def _few_chances(m: Match, side: str) -> dict[str, Any]:
     shots, worth = value(m.happened["stats"], "on_target", rival), value(m.happened["stats"], "xg", rival)
     if result is None or (shots is None and worth is None):
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    own = sum(1 for e in m.happened["events"] or () if e["kind"] == ev.OWN_GOAL and e["side"] == rival and int(e["minute"]) <= 90)
-    goals = max(0, int(result[rival]) - own)
+    end, last = (result["final"], 120) if result.get("final") else (result, 90)  # the shots and the chances of a match that went on are the ones of its two hours
+    own = sum(1 for e in m.happened["events"] or () if e["kind"] == ev.OWN_GOAL and e["side"] == rival and int(e["minute"]) <= last)
+    goals = max(0, int(end[rival]) - own)
     few = shots is not None and shots <= FEW
     surplus = None if worth is None else round(goals - round(worth, 1), 1)  # as it is read: «marcó un gol y sus ocasiones daban para 0,5»
     more = few if surplus is None else surplus >= SURPLUS or (few and surplus > 0)
@@ -182,17 +186,25 @@ def _few_chances(m: Match, side: str) -> dict[str, Any]:
 
 
 def _signs(m: Match, _side: str) -> dict[str, Any]:
-    """Whether what was known before pointed to what happened: the facts of the reading about that very thing - the result, or the goals -, by their weight, with the heaviest of the
-    side that weighed more, and what the houses gave it. Hardly any fact points to a draw: of one is told which side they pointed to, or that they were even."""
     came = least(m.content, m.outcome)
     if came is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
     houses = next((x.houses for x in seal.lines(m.content) if x.unit == came["market"] and x.selection == came["selection"] and (came["market"] != "OU" or float(x.line) == 2.5)), None)
-    facts: dict[str, Any] = {"what": came, "houses": None if houses is None else round(houses, 4), "told": None}
-    if m.signals is None:
+    return signs(came, None if houses is None else round(houses, 4), m.signals)
+
+
+def signs(came: Mapping[str, Any], houses: float | None, signals: Sequence[Mapping[str, Any]] | None) -> dict[str, Any]:
+    """Whether what was known before pointed to what happened: the facts of the reading about that very thing - the result, or the goals -, by their weight, with the heaviest of the
+    side that weighed more, and what the houses gave it. Hardly any fact points to a draw: of one is told which side they pointed to, or that they were even.
+
+    Where a fact pointed is asked of WHAT CAME (``POINTS``), not of how many goals there were: of a 3-0 what was least expected was that the two did not score, and «su goleador no
+    sale desde el inicio» pointed there although three went in (IA-716). Pure of the account as it was kept, so that one made before is answered like one made now."""
+    facts: dict[str, Any] = {"what": came, "houses": houses, "told": None}
+    if signals is None:
         return {"answer": NOBODY_KNOWS, "facts": facts}
-    of_it = [s for s in m.signals if s["family"] == ("resultado" if came["market"] == "1X2" else "goles") and s["went"] is not None]
-    there, elsewhere = [s for s in of_it if s["went"]], [s for s in of_it if not s["went"]]
+    of_it = [s for s in signals if s["family"] == ("resultado" if came["market"] == "1X2" else "goles")]
+    there_is = POINTS[(str(came["market"]), str(came["selection"]))]
+    there, elsewhere = [s for s in of_it if s["points"] == there_is], [s for s in of_it if s["points"] != there_is]
     facts |= {"told": len(of_it), "there": len(there), "elsewhere": len(elsewhere), "sides": None}
     if not of_it:
         return {"answer": NOBODY_KNOWS, "facts": facts}
@@ -203,6 +215,15 @@ def _signs(m: Match, _side: str) -> dict[str, Any]:
         return {"answer": HALF if even else NO, "facts": facts | {"sides": {side: len(x) for side, x in sides.items()}, "to": None if even else more, "main": _main(sides[more])}}
     answer = YES if _weight(there) > _weight(elsewhere) else HALF if _weight(there) == _weight(elsewhere) else NO
     return {"answer": answer, "facts": facts | {"main": _main(elsewhere if answer == NO else there)}}
+
+
+def again(content: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """What was not expected in a match, as its account says it to whoever reads it. The signs of before are counted then, off the facts of the reading it keeps: an account is never
+    written over, and the ones made until IA-716 asked them how many goals there were also where what came was that the two did not score."""
+    kept, read = content.get("surprise"), content.get("reading")
+    if kept is None or read is None:
+        return None if kept is None else dict(kept)
+    return {**kept, "questions": [{**q, **signs(q["facts"]["what"], q["facts"]["houses"], ideas.signals(read))} if q["key"] == "senales" and q["facts"] else q for q in kept["questions"]]}
 
 
 def _weight(facts: Iterable[Mapping[str, Any]]) -> int:
@@ -312,4 +333,5 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "again", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "signs",
+           "surprise"]

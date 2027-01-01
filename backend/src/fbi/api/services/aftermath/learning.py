@@ -279,7 +279,7 @@ def not_expected(week: Iterable[Account]) -> list[dict[str, Any]]:
     """The matches of the week in which something the page had hardly seen happened, that one first which it saw least: what it was, how the match ended, and which of the eight questions
     were answered with a yes."""
     out = [{"match": a.match, "least": dict(what["least"]), "goals": {side: a.content["happened"]["result"][side] for side in ("home", "away")},
-            "yes": [q["key"] for q in what["questions"] if q["answer"] == "si"]} for a in week if (what := a.content.get("surprise")) is not None and what["unexpected"]]
+            "yes": [q["key"] for q in what["questions"] if q["answer"] == "si"]} for a in week if (what := surprise.again(a.content)) is not None and what["unexpected"]]
     return sorted(out, key=lambda m: (m["least"]["p"], m["match"]))
 
 
@@ -295,7 +295,7 @@ def report(g: Given) -> dict[str, Any]:
     new.sort(key=lambda c: (ORDER.index(c["rung"]), -abs(float(c["figures"].get("z", 0.0))), c["key"]))
     rest = [c for c in new[MOST:] if c["rung"] != "observacion"]
     week = [a for a in g.accounts if g.since <= a.kickoff < g.until]
-    blocks = [a.content["surprise"] for a in week if a.content.get("surprise") is not None and a.content["surprise"]["unexpected"] is not None]
+    blocks = [what for a in week if (what := surprise.again(a.content)) is not None and what["unexpected"] is not None]
     seen_again = {c["key"] for c in new if c["rung"] in LOOKED_AGAIN}
     return {"week": g.week.isoformat(), "accounts": {"matches": len(week), "with_figures": len(blocks), "unexpected": sum(1 for b in blocks if b["unexpected"]), "usual": round(USUAL_UNEXPECTED, 4)},
             "conclusions": new[:MOST], "held_back": rest, "waiting": sorted(o.key for o in waiting if o.key not in seen_again), "questions": surprise.count(blocks), "not_expected": not_expected(week), "figures": figures(groups, g.names),

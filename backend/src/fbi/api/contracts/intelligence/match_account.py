@@ -15,6 +15,7 @@ HOW TO DRAW IT, block by block, in the order of the answer
 * ``lines``: every market of the match, with how many of its likelier sides happened beside how many were to be expected; and inside, each selection with how it was settled. The names
   of the selections are the ones of «Mercados» (C-14: its ``key`` is ``code`` here; ``selection`` and ``line`` are the same).
 * ``reading``, ``picks``, ``chronicle``, ``played``: what the reading saw, what was picked, how the chronicle had been made and how much of it held, who was expected and who played.
+  ``gave_a_pick`` is of the idea, whenever its pick was given; an idea that was only looked into for its price («en estudio») is in no pick.
 * ``surprise``: whether something happened that the page gave 20 in 100 or less; the owner's eight questions, asked and answered in words already written; and APART, below them, the
   hypotheses. The two are never drawn in one block. ``unproven`` closes the second, always.
 
@@ -286,6 +287,8 @@ class LateGoal(IntelligenceModel):
     side: Side
     player: Person
     minute: int = Field(ge=0)
+    extra: int | None = Field(default=None, ge=0, exclude_if=_absent, description=(
+        "1.2.0 (IA-716). The minutes of added time of the goal, as its event has them: 90 and 6 is «90+6». Absent when it was not scored in added time."))
     came_on: int = Field(ge=0, description="The minute he came on.")
 
 
@@ -368,7 +371,7 @@ class MatchAccount(IntelligenceContract):
     """C-20, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-20"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match

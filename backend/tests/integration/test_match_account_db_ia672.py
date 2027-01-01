@@ -29,7 +29,7 @@ from tests.integration.knowledge_world import FETCHED, KICKOFF, SETTLED, World
 from tests.integration.signed_in import SAME_SITE, principal
 from tests.integration.test_match_forecast import AT, KO, world  # noqa: F401  (the fixture)
 from tests.integration.test_pick_ideas_db_ia635 import Match, match  # noqa: F401
-from tests.unit.account_matches import content
+from tests.unit.account_matches import content, reading
 
 pytestmark = pytest.mark.integration
 
@@ -90,6 +90,27 @@ def read_again(w: World, fid: int, at: datetime, **shots: int) -> None:
     w.db.execute("UPDATE core.fixture_team_stats SET fetched_at = %s WHERE fixture_id = %s", (at, fid))
     for side, n in shots.items():
         w.db.execute("UPDATE core.fixture_team_stats SET shots = %s WHERE fixture_id = %s AND team_side = %s", (n, fid, side))
+
+
+def test_an_idea_about_shots_is_asked_with_the_line_its_packet_had(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:
+    """IA-716. The reading keeps the line of the competition only where a fact names it; the packet it was read off has it always."""
+    _, fid = golden
+    form = {"count_form": {"v": "x", "counts": {"corners": {"line": 9.5}, "cards": {"line": 4.5}, "shots": {"line": 30.5}}}}
+    packet_id = scalar(db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content, missing) VALUES (%s, 'packet-v8', %s, %s, %s, %s, '{}') RETURNING id",
+                                  (fid, KICKOFF - timedelta(hours=1), KICKOFF - timedelta(hours=1), "a" * 64, Jsonb(form))))
+    def read(packet: int, minutes: int) -> int:
+        return int(scalar(db.execute(
+            "INSERT INTO intel.pick_readings (fixture_id, version, known_at, kickoff_at, packet_id, data_at, outcome, ideas, digest, code_version) "
+            "VALUES (%s, 'ideas-v2', %s, %s, %s, %s, 'sin_pick', %s, %s, 'prueba') RETURNING id",
+            (fid, KICKOFF - minutes * MINUTES, KICKOFF, packet, KICKOFF - timedelta(hours=2), Jsonb(reading()["ideas"]), f"{minutes:064x}"))))
+
+    def held(rid: int) -> dict[str, Any]:
+        told = account_job.look(db, fid, content={**said(), "reading": [{"id": rid}]}).content["reading"]
+        return {i["idea"]: i["held"] for i in told if i["side"] is None}
+
+    with_it, gone = held(read(packet_id, 20)), held(read(987654321, 21))
+    assert with_it["muchos_tiros"] is False and with_it["pocos_tiros"] is True and isinstance(with_it["muchas_tarjetas"], bool)
+    assert gone["muchos_tiros"] is None and gone["abierto"] is with_it["abierto"] is True, "a packet that is no longer kept leaves it unanswered, and the rest as it was"
 
 
 def test_an_hour_after_the_match_and_again_the_next_day(db: psycopg.Connection[Any], golden: tuple[World, int]) -> None:

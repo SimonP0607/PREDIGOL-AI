@@ -11,7 +11,7 @@ man had not begun and that he himself began in his place. ``twins`` joins the tw
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
@@ -162,6 +162,19 @@ def by_substitutes(events: Iterable[Mapping[str, Any]] | None) -> list[dict[str,
     return out
 
 
+def with_added_time(goals: Iterable[Mapping[str, Any]], events: Iterable[Mapping[str, Any]] | None) -> list[tuple[Mapping[str, Any], int | None]]:
+    """The goals of the men who came on (``by_substitutes``), each with the minutes of added time its event has, in the order of both (IA-716)."""
+    when: dict[tuple[str, int, int], list[int | None]] = defaultdict(list)
+    for e in events or ():
+        if e["kind"] in SCORES and e["kind"] != ev.OWN_GOAL and (e["player"] or {}).get("id") is not None:
+            when[(e["side"], int(e["player"]["id"]), int(e["minute"]))].append(e["extra"])
+    out = []
+    for g in goals:
+        of = when[(g["side"], int(g["player"]["id"]), int(g["minute"]))]
+        out.append((g, of.pop(0) if of else None))
+    return out
+
+
 def played(content: Mapping[str, Any], after: After, events: Iterable[Mapping[str, Any]] | None) -> dict[str, Any]:
     listed = None if events is None else list(events)
     return {**{side: {"official": after.squad(side).known, "eleven": eleven(content, after, side), "unannounced": unannounced(content, after, side), "changes": changes(listed, side)}
@@ -170,4 +183,4 @@ def played(content: Mapping[str, Any], after: After, events: Iterable[Mapping[st
 
 
 __all__ = ["CAME_ON", "LEFT_OUT", "NOBODY_KNOWS", "REGULAR", "STARTED", "STAYED", "After", "Fate", "Squad", "absences", "by_substitutes", "changes", "eleven", "held", "played", "twins",
-           "unannounced"]
+           "unannounced", "with_added_time"]

@@ -65619,7 +65619,7 @@
    ]
   },
   "C-20": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "public": null,
    "private": [
     "$ :: object",
@@ -67483,6 +67483,10 @@
     "$.played.goals_by_substitutes.items[].came_on",
     "$.played.goals_by_substitutes.items[].came_on !always",
     "$.played.goals_by_substitutes.items[].came_on :: integer",
+    "$.played.goals_by_substitutes.items[].extra",
+    "$.played.goals_by_substitutes.items[].extra :: one of integer, null",
+    "$.played.goals_by_substitutes.items[].extra|integer :: integer",
+    "$.played.goals_by_substitutes.items[].extra|null :: null",
     "$.played.goals_by_substitutes.items[].minute",
     "$.played.goals_by_substitutes.items[].minute !always",
     "$.played.goals_by_substitutes.items[].minute :: integer",
@@ -69921,6 +69925,10 @@
   {
    "date": "2027-01-01",
    "reason": "IA-712: C-19 1.1.0 dice también que un pick espera a la cifra siguiente (cifra_atrasada)"
+  },
+  {
+   "date": "2027-01-01",
+   "reason": "C-20 1.2.0 (IA-716): el minuto de añadido del gol de un hombre que entró"
   }
  ]
 }
