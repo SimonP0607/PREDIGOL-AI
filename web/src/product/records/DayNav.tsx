@@ -139,6 +139,13 @@ export function DayStrip({
           <ChevronRight aria-hidden className="h-5 w-5" />
         </button>
       </div>
+      {/* The picks' day is Bogotá's (plan UX, A1, F09): said so to a reader whose clock is not on its time. Here, and not with the day's set: a
+          day without picks, and one to come, have their forecasts by that day too (UX-630). */}
+      {offsetMinutes(Date.now(), getTimeZone()) !== offsetMinutes(Date.now(), ZONE) ? (
+        <p className="mt-1.5 text-caption text-muted-foreground" data-testid="daily-zone">
+          {t("records.dayNav.zone", { zone: zoneName(ZONE) })}
+        </p>
+      ) : null}
     </nav>
   );
 }
@@ -152,7 +159,7 @@ function longWeekday(day: string): string {
 
 /**
  * The chosen day and what its set came to, on one line under its title (UX-510): the date of today and yesterday, whose title says the
- * word; only the weekday of an older one, whose title says the date. Bogotá's zone when the reader's clock is elsewhere.
+ * word; only the weekday of an older one, whose title says the date.
  */
 export function DayFacts({
   day,
@@ -165,43 +172,36 @@ export function DayFacts({
 }) {
   const sum = daySummary(items);
   return (
-    <div className="space-y-1" data-testid="daily-facts">
-      <p
-        className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption tabular-nums text-muted-foreground"
-        aria-live="polite"
-      >
-        <span className="first-letter:uppercase">
-          {word(day, today) ? formatDateLong(at(day), ZONE) : longWeekday(day)}
-        </span>
-        {sum.count > 0 ? (
-          <>
-            <span aria-hidden>·</span>
-            <span data-testid="daily-summary">{summaryText(sum)}</span>
-          </>
-        ) : null}
-        {sum.units !== null ? (
-          <span
-            className={cn(
-              "rounded-md px-1.5 py-0.5 font-semibold",
-              sum.units > 0
-                ? "bg-positive-soft text-positive"
-                : sum.units < 0
-                  ? "bg-negative-soft text-negative"
-                  : "bg-elevated text-foreground",
-            )}
-          >
-            {t("records.dayNav.units", {
-              units: `${sum.units > 0 ? "+" : ""}${localFixed(sum.units, 2)}`,
-            })}
-          </span>
-        ) : null}
-      </p>
-      {/* The picks' day is Bogotá's (plan UX, A1, F09): said so to a reader whose clock is not on its time. */}
-      {offsetMinutes(Date.now(), getTimeZone()) !== offsetMinutes(Date.now(), ZONE) ? (
-        <p className="text-caption text-muted-foreground" data-testid="daily-zone">
-          {t("records.dayNav.zone", { zone: zoneName(ZONE) })}
-        </p>
+    <p
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption tabular-nums text-muted-foreground"
+      aria-live="polite"
+      data-testid="daily-facts"
+    >
+      <span className="first-letter:uppercase">
+        {word(day, today) ? formatDateLong(at(day), ZONE) : longWeekday(day)}
+      </span>
+      {sum.count > 0 ? (
+        <>
+          <span aria-hidden>·</span>
+          <span data-testid="daily-summary">{summaryText(sum)}</span>
+        </>
       ) : null}
-    </div>
+      {sum.units !== null ? (
+        <span
+          className={cn(
+            "rounded-md px-1.5 py-0.5 font-semibold",
+            sum.units > 0
+              ? "bg-positive-soft text-positive"
+              : sum.units < 0
+                ? "bg-negative-soft text-negative"
+                : "bg-elevated text-foreground",
+          )}
+        >
+          {t("records.dayNav.units", {
+            units: `${sum.units > 0 ? "+" : ""}${localFixed(sum.units, 2)}`,
+          })}
+        </span>
+      ) : null}
+    </p>
   );
 }

@@ -27,6 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
+from fbi.api.services import arrivals
 from fbi.auth import crypto, recovery, service, signup, throttle, tokens
 from fbi.auth.settings import reset as reset_auth_settings
 from fbi.core.config import reset_cache
@@ -657,6 +658,41 @@ def test_the_owner_sees_the_pending_account_in_the_list(fresh: str) -> None:
     assert r.status_code == 200, r.text
     listed = {u["email"]: u for u in r.json()["data"]}
     assert listed[f"maria@{DOMAIN}"]["status"] == "pending"
+
+
+def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-633: accounts opened, confirmed and paid for the first time, in a day and in a week; and who found the door full."""
+    def told() -> dict[str, Any]:
+        r = owner.get("/api/v1/admin/customers/arrivals")
+        assert r.status_code == 200, r.text
+        return dict(r.json()["data"])
+
+    owner = anon()
+    assert owner.post("/api/v1/auth/login", json={"email": OWNER, "password": PASSWORD}).status_code == 200
+    nobody = {"opened": 0, "confirmed": 0, "paid": 0}
+    assert told() == {"open": True, "missing": [], "fits": signup.daily_cap(), "turned_away": 0, "day": nobody, "week": nobody}
+
+    assert anon().post("/api/v1/auth/verify", json={"token": registered(fresh), "password": CHOSEN}).status_code == 200
+    registered(fresh, email=f"nueva@{DOMAIN}", nickname="Nueva1")
+    membership.record_payment(int(user(fresh, OWNER)["id"]), int(user(fresh)["id"]), amount=150000, currency_code="COP",
+                              method="transfer", reference="B-633-1", months=1, idempotency_key=uuid.uuid4().hex)
+    monkeypatch.setenv(signup.DAILY_CAP_ENV, "2")
+    assert error(register(anon(), email=f"tarde@{DOMAIN}", nickname="Tarde1")) == "signup_paused"
+    came = {"opened": 2, "confirmed": 1, "paid": 1}
+    assert told() == {"open": True, "missing": [], "fits": 2, "turned_away": 1, "day": came, "week": came}
+    with psycopg.connect(fresh) as conn:
+        later = [arrivals.read(conn, at=datetime.now(UTC) + timedelta(days=days)) for days in (3, 8)]
+    assert [(a.turned_away, a.day.model_dump(), a.week.model_dump()) for a in later] == [(0, nobody, came), (0, nobody, nobody)]
+
+    # while it is closed, what it still needs, the switch last; who came before is still counted
+    monkeypatch.delenv("FBI_PAYMENT_BREB_KEY")
+    monkeypatch.delenv(signup.SWITCH)
+    closed = told()
+    assert (closed["open"], closed["missing"], closed["week"]) == (False, ["payment_not_configured", "switch_off"], came)
+
+    reader = anon()
+    assert reader.post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}).status_code == 200
+    assert reader.get("/api/v1/admin/customers/arrivals").status_code == 403
 
 
 # ── closing what was never confirmed ──────────────────────────────────────────────────

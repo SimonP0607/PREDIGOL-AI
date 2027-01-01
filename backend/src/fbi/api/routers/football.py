@@ -5,9 +5,16 @@ from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Path, Query
+from pydantic import StringConstraints
 
 from fbi.api.contracts.audit import MatchAudit
-from fbi.api.contracts.catalog import CompetitionDetail, CompetitionSummary, TeamDetail, TeamSummary
+from fbi.api.contracts.catalog import (
+    CompetitionDetail,
+    CompetitionSummary,
+    NationRef,
+    TeamDetail,
+    TeamSummary,
+)
 from fbi.api.contracts.intelligence.profiles import Profile, ProfilePrivate
 from fbi.api.contracts.intelligence.search import SearchV2, SearchV2Private
 from fbi.api.contracts.matches import MatchDetail, MatchSummary, MatchView
@@ -99,6 +106,16 @@ def get_teams(
     offset: Offset = 0,
 ) -> Envelope[list[TeamSummary]]:
     return catalog.list_teams(conn, q=q, competition_id=competition_id, limit=limit, offset=offset)
+
+
+@router.get("/teams/nations", response_model=Envelope[list[NationRef]])
+def get_nations(
+    conn: Db,
+    name: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=60)]], Query(min_length=1, max_length=24)],
+) -> Envelope[list[NationRef]]:
+    """The senior national side of each country named, in English and in the order asked. «Equipos» needs eight, with their shields: one
+    question and not eight searches."""
+    return catalog.nations(conn, tuple(name))
 
 
 @router.get("/teams/{team_id}", response_model=Envelope[TeamDetail])

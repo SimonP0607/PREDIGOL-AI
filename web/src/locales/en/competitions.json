@@ -84,6 +84,7 @@
     },
     "moves": {
       "title": "Who went up and who went down",
+      "groups": "each in its group",
       "none": "Nobody changed place.",
       "up": "Up",
       "down": "Down",
@@ -95,6 +96,26 @@
       "titleOf": "Next, {round}",
       "when": "It starts on {when}",
       "see": "See the matches"
+    }
+  },
+  "champion": {
+    "ofTournament": "Champion · {tournament} {season}",
+    "ofSeason": "Champion · {season} season",
+    "final": "The final",
+    "ninety": "score after 90 minutes",
+    "won": {
+      "one": {
+        "goals": "Beat {second} {score} in the final.",
+        "extraTime": "Beat {second} {score} in the final after extra time.",
+        "penalties": "Beat {second} in the final on penalties, {pens}, after a {score} draw."
+      },
+      "both": {
+        "goals": "Beat {second} {score} on aggregate in the final.",
+        "extraTime": "Beat {second} {score} on aggregate in the final after extra time.",
+        "penalties": "Beat {second} in the final on penalties, {pens}, after a {score} draw on aggregate.",
+        "awayGoals": "Beat {second} in the final on away goals, after a {score} draw on aggregate."
+      },
+      "plain": "Beat {second} in the final."
     }
   },
   "table": {

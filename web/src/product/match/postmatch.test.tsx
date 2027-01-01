@@ -143,6 +143,11 @@ describe("why a published pick ended as it did", () => {
       "El análisis del partido todavía no está: se escribe la noche siguiente.",
     );
     expect(causesEmptyText(pick({ result: null, analysed: false }))).toBeNull();
+    // no data of the match: not «nothing out of the ordinary», which nobody knows, nor «not yet» (IA-665)
+    for (const analysed of [true, false])
+      expect(causesEmptyText(pick({ analysed, reason: "sin_datos_del_partido" }))).toBe(
+        "De este partido no hay datos suficientes para contar qué pasó.",
+      );
   });
 
   test("under the card: the title, the sentence and each fact with its side", () => {
@@ -157,7 +162,7 @@ describe("why a published pick ended as it did", () => {
       />,
     );
     expect(html).toContain('data-result="loss"');
-    expect(html).toContain("Por qué terminó así");
+    expect(html).toContain("Lo que pasó en el partido");
     expect(html).toContain("Perdió. Una selección así falla aproximadamente 5 de cada 10 veces.");
     expect(html).toContain('data-effect="against"');
     expect(html).toContain("En contra");

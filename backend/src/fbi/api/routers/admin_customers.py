@@ -1,7 +1,7 @@
 """The customer's card - SUPER_ADMIN only (plan UX, B10).
 
 ``/admin/customers`` lists the readers with four views (cover ending in 7 days, 14 days unseen, open tickets, errors in
-the last 24 hours) and opens one card per reader. Only reads here, and the owner's few acts that leave their own trail
+the last 24 hours), counts who arrives by the open registration (``/arrivals``, UX-633) and opens one card per reader. Only reads here, and the owner's few acts that leave their own trail
 in the access trail (``auth.audit_events``): a note, reading a consent's proof, reviewing a ticket, handing over a
 copy of the reader's data and asking to change their address (UX-544; both with the owner's password first). The membership's own acts (activate, suspend, renew, extend)
 and the invitation's resending are the routes that already record theirs (``/admin/users/...``). The card holds no
@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.responses import JSONResponse
 
 from fbi.api.contracts.customers import (
+    Arrivals,
     AuditActionCount,
     ConsentRecord,
     Customer,
@@ -35,7 +36,7 @@ from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, listing, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import UsersAdmin, client_ip, same_site_only
-from fbi.api.services import customers
+from fbi.api.services import arrivals, customers
 from fbi.auth import email_change, store
 from fbi.auth import service as auth_service
 from fbi.customer import consents, privacy, support
@@ -79,6 +80,12 @@ def list_customers(
         return customers.listing(conn, view=view, query=q, limit=limit, offset=offset)
     except CustomerError as exc:
         raise _refused(exc) from exc
+
+
+@router.get("/arrivals", response_model=Envelope[Arrivals])
+def who_arrives(conn: Db, _: UsersAdmin) -> Envelope[Arrivals]:
+    """How many people open an account themselves, confirm it and pay, and how many still fit today (UX-633)."""
+    return ok(arrivals.read(conn, at=datetime.now(UTC)))
 
 
 @router.get("/{user_id}", response_model=Customer)
