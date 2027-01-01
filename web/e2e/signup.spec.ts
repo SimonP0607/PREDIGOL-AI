@@ -1,6 +1,6 @@
 /**
  * Whoever opens their own account (UX-038, UX-631), in the browser against the API: from the sign-in page to the product, on a phone, with the
- * free days the terms promise. It needs the QA stack with the registration open - FBI_SIGNUP=1 and what must stand behind it: the e-mail
+ * free days the terms promise, and to their first paid month, which the owner approves in the console. It needs the QA stack with the registration open - FBI_SIGNUP=1 and what must stand behind it: the e-mail
  * (E2E_MAIL_SINK), the consent gate final, the membership enforced and the owner's payment details - and is skipped otherwise. The API takes
  * five registrations an hour from one client and keeps the count while it runs: this walk makes two.
  */
@@ -34,8 +34,9 @@ async function mail(to: string, template: string): Promise<string> {
 
 test.use({ viewport: { width: 320, height: 720 }, hasTouch: true });
 
-test("a person opens their own account: what is left is said, the e-mail confirms it and the free days start", async ({
+test("a person opens their own account: what is left is said, the e-mail confirms it, the free days start and the month they pay comes after them", async ({
   page,
+  browser,
 }) => {
   const api = await request.newContext({
     baseURL: BASE,
@@ -87,10 +88,17 @@ test("a person opens their own account: what is left is said, the e-mail confirm
   await page.getByRole("button", { name: t.auth.verify.submit }).click();
   await page.waitForURL(/\/welcome/);
   await settle(page);
-  const me = await getJson<{
+  interface Who {
     id: number;
-    membership: { state: string; limited: boolean; days_left: number };
-  }>(page.request, "/api/v1/auth/me");
+    membership: {
+      state: string;
+      kind: string;
+      limited: boolean;
+      days_left: number;
+      ends_at: string;
+    };
+  }
+  const me = await getJson<Who>(page.request, "/api/v1/auth/me");
   expect(me.body.membership).toMatchObject({
     state: "trial",
     limited: false,
@@ -98,6 +106,28 @@ test("a person opens their own account: what is left is said, the e-mail confirm
   });
   expect((await getJson(page.request, "/api/v1/home")).status, "everything is open").toBe(200);
   await mail(email, "welcome");
+
+  // they pay on their first day, and say so; the owner sees it in the console, approves it and is told what came of it
+  await page.goto("/profile/membership");
+  await expect(page.getByTestId("pay-after-trial")).toBeVisible();
+  await page.getByTestId("pay-tell-open").click();
+  await page.getByTestId("pay-terms").check();
+  await page.getByTestId("pay-submit").click();
+  await expect(page.getByTestId("pay-waiting")).toBeVisible();
+  const desk = await browser.newContext({ baseURL: BASE, storageState: statePath("admin") });
+  const queue = await desk.newPage();
+  await queue.goto("/admin/payments");
+  const card = queue.locator('[data-testid^="payment-request-"]').filter({ hasText: email });
+  await card.getByTestId("payment-approve-open").click();
+  await card.getByTestId("payment-approve-confirm").click();
+  await expect(queue.locator("[data-sonner-toast]")).toContainText("Camila Rojas");
+  await expect(card).toHaveCount(0);
+  await desk.close();
+  const paid = (await getJson<Who>(page.request, "/api/v1/auth/me")).body.membership;
+  expect(paid).toMatchObject({ state: "active", kind: "paid", limited: false });
+  const month = Date.parse(paid.ends_at) - Date.parse(me.body.membership.ends_at);
+  expect(Math.round(month / 86_400_000), "a month after the free days").toBeGreaterThanOrEqual(28);
+  await mail(email, "payment_recorded");
 
   // the same answer to an address that already has an account, which is told by e-mail and no more
   const again = await sendJson(api, "POST", "/api/v1/auth/signup", {
