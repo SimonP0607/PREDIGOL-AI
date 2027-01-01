@@ -23,8 +23,8 @@ export function saying(team: string, line: OutlookLine, x: OutlookShare): string
       ? "champion"
       : line.kind === "promotion" && line.by === "knockout"
         ? "promotion"
-        : line.kind === "relegation"
-          ? "relegation"
+        : line.kind === "relegation" || line.kind === "eliminated"
+          ? line.kind
           : isCup(label)
             ? "cup"
             : "zone";

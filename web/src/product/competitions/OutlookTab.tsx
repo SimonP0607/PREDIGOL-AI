@@ -99,13 +99,11 @@ function Club({
   club,
   lines,
   overline,
-  link,
 }: {
   club: OutlookTeam;
   lines: readonly OutlookLine[];
+  /** Whose it is, with its crest; none in the table, where its name is the button that opened it. */
   overline?: string;
-  /** In the table, where its name is the button that opened it. */
-  link?: boolean;
 }) {
   const open = openLine(club);
   const sure = club.lines.findIndex((x) => x.decided === "in");
@@ -136,15 +134,6 @@ function Club({
         <p className="text-sm leading-relaxed text-muted-foreground">
           {t("competitions.outlook.second")}
         </p>
-      ) : null}
-      {link ? (
-        <Link
-          to="/teams/$teamId"
-          params={{ teamId: String(club.team.id) }}
-          className="tap-y relative inline-flex text-sm font-medium text-primary hover:underline"
-        >
-          {t("competitions.outlook.toClub", { team: club.team.name })}
-        </Link>
       ) : null}
     </div>
   );
@@ -386,7 +375,7 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
                 key={i}
                 scope="col"
                 className={cn(
-                  "w-[3.125rem] px-0.5 pb-2 text-center font-normal leading-tight [hyphens:auto] @min-[36rem]:w-[4.25rem]",
+                  "w-[3.125rem] px-0.5 pb-2 text-center font-normal leading-tight [hyphens:auto] @max-[18rem]:w-[2.625rem] @min-[36rem]:w-[4.25rem]",
                   !phone.has(i) && "hidden @min-[36rem]:table-cell",
                 )}
               >
@@ -424,10 +413,15 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
                       aria-controls={detail}
                       className="flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring @min-[36rem]:gap-2"
                     >
-                      <TeamLogo src={club.team.logo_url} name={club.team.name} size={20} />
+                      <TeamLogo
+                        src={club.team.logo_url}
+                        name={club.team.name}
+                        size={20}
+                        className="@max-[18rem]:hidden"
+                      />
                       <span
                         className={cn(
-                          "min-w-0 leading-snug [overflow-wrap:anywhere]",
+                          "min-w-0 leading-snug [overflow-wrap:anywhere] @max-[18rem]:text-[0.8125rem] @max-[18rem]:[hyphens:auto]",
                           mine.has(club.team.id) && "font-semibold",
                         )}
                       >
@@ -460,8 +454,15 @@ function Table({ table, mine }: { table: OutlookTable; mine: ReadonlySet<number>
                   <tr id={detail} data-testid="outlook-club">
                     <td colSpan={across} className="pb-4 pt-1">
                       <div className="rounded-control border border-border bg-elevated/40 p-4">
-                        <Club club={club} lines={table.lines} link />
+                        <Club club={club} lines={table.lines} />
                         <AllLines club={club} lines={table.lines} />
+                        <Link
+                          to="/teams/$teamId"
+                          params={{ teamId: String(club.team.id) }}
+                          className="tap-y relative mt-3 inline-flex text-sm font-medium text-primary hover:underline"
+                        >
+                          {t("competitions.outlook.toClub", { team: club.team.name })}
+                        </Link>
                       </div>
                     </td>
                   </tr>

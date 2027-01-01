@@ -128,14 +128,16 @@
       "promotion": "{team} go up in {times}",
       "relegation": "{team} go down in {times}",
       "cup": "{team} get into the {line} in {times}",
-      "zone": "{team} end in the places of the {line} in {times}"
+      "zone": "{team} end in the places of the {line} in {times}",
+      "eliminated": "{team} miss the finals in {times}"
     },
     "sure": {
       "champion": "{team} are champions",
       "promotion": "{team} have gone up",
       "relegation": "{team} have gone down",
       "cup": "{team} are in the {line}",
-      "zone": "{team} are sure of a place of the {line}"
+      "zone": "{team} are sure of their place: {line}",
+      "eliminated": "{team} are out of the finals"
     },
     "quiet": "{team} no longer play for the title or against relegation",
     "times": {
