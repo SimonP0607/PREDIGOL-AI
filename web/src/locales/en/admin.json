@@ -580,7 +580,12 @@
       "signup_paused": "Sign-up paused: the day's limit",
       "membership_coupon_created": "Coupon created",
       "membership_coupon_disabled": "Coupon switched off",
-      "membership_coupon_redeemed": "Coupon used"
+      "membership_coupon_redeemed": "Coupon used",
+      "membership_payment_requested": "A reader said they paid",
+      "membership_payment_request_cancelled": "Payment notice cancelled by the reader",
+      "membership_payment_request_approved": "Payment notice approved",
+      "membership_payment_request_rejected": "Payment notice rejected",
+      "membership_period_annulled": "Payment annulled"
     },
     "keys": {
       "fields": "fields",
@@ -635,7 +640,16 @@
       "active": "active",
       "ip_streak": "failures in a row from that IP",
       "checked": "how it was checked",
-      "why": "cause"
+      "why": "cause",
+      "expected": "membership price",
+      "declared": "says they paid",
+      "received": "received",
+      "matches_expected": "matches the price",
+      "due_on": "answer by",
+      "terms_version": "terms version",
+      "reference_seen": "other notices with that reference",
+      "payment_id": "payment",
+      "code": "reason"
     },
     "values": {
       "language": "language",
@@ -666,7 +680,14 @@
       "USER": "reader",
       "SUPER_ADMIN": "administrator",
       "address_taken": "that e-mail already has another account",
-      "email_change": "change of e-mail"
+      "email_change": "change of e-mail",
+      "amount_mismatch": "the amount does not match",
+      "not_received": "the money has not arrived",
+      "duplicate": "that payment was already recorded",
+      "unreadable": "details that could not be checked",
+      "other": "other",
+      "nequi": "Nequi",
+      "transfer": "Bre-B or transfer"
     },
     "loadMore": "Load more",
     "shown": "Showing {shown} of {total}",

@@ -580,7 +580,12 @@
       "signup_paused": "Registro en pausa: tope del día",
       "membership_coupon_created": "Cupón creado",
       "membership_coupon_disabled": "Cupón desactivado",
-      "membership_coupon_redeemed": "Cupón usado"
+      "membership_coupon_redeemed": "Cupón usado",
+      "membership_payment_requested": "Un lector avisó de su pago",
+      "membership_payment_request_cancelled": "Aviso de pago cancelado por el lector",
+      "membership_payment_request_approved": "Aviso de pago aprobado",
+      "membership_payment_request_rejected": "Aviso de pago rechazado",
+      "membership_period_annulled": "Pago anulado"
     },
     "keys": {
       "fields": "campos",
@@ -635,7 +640,16 @@
       "active": "activa",
       "ip_streak": "fallos seguidos desde esa IP",
       "checked": "cómo lo comprobó",
-      "why": "causa"
+      "why": "causa",
+      "expected": "valor de la membresía",
+      "declared": "dice que pagó",
+      "received": "recibido",
+      "matches_expected": "coincide con el valor",
+      "due_on": "plazo para contestar",
+      "terms_version": "versión de los términos",
+      "reference_seen": "otros avisos con esa referencia",
+      "payment_id": "pago",
+      "code": "motivo"
     },
     "values": {
       "language": "idioma",
@@ -666,7 +680,14 @@
       "USER": "lector",
       "SUPER_ADMIN": "administrador",
       "address_taken": "ese correo ya tiene otra cuenta",
-      "email_change": "cambio de correo"
+      "email_change": "cambio de correo",
+      "amount_mismatch": "el valor no coincide",
+      "not_received": "el dinero no ha llegado",
+      "duplicate": "ese pago ya estaba registrado",
+      "unreadable": "datos que no se pudieron comprobar",
+      "other": "otro",
+      "nequi": "Nequi",
+      "transfer": "Bre-B o transferencia"
     },
     "loadMore": "Cargar más",
     "shown": "Mostrando {shown} de {total}",
