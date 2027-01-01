@@ -22,7 +22,8 @@ things stay apart: registered, e-mail confirmed, payment requested, payment veri
   the text shown; they are written in the same transaction as the account (source ``signup``), with the version, the
   sha256 and the sentence, or neither exists.
 * **Limits.** Per client, five registrations an hour (in memory, a salted hash of the IP, as recovery does); per day,
-  ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) - the door pauses itself, it does not need the owner awake.
+  ``FBI_SIGNUP_DAILY_CAP`` new accounts (default 100) and never more than the day's e-mails can confirm
+  (``FBI_EMAIL_DAILY_CAP``: with the 90 of the free plan, 36) - the door pauses itself, it does not need the owner awake.
 * **Unconfirmed accounts do not pile up.** After seven days an account that never confirmed is closed (its row stays,
   as the consents point at it): ``purge_unconfirmed``, born in ``dry`` (``FBI_SIGNUP_PURGE``), run by the messenger.
 * **Only what is needed.** The mobile number is for the owner's records and is never used to send anything. The
@@ -66,6 +67,8 @@ log = structlog.get_logger("auth.signup")
 SWITCH = "FBI_SIGNUP"
 DAILY_CAP_ENV = "FBI_SIGNUP_DAILY_CAP"
 DEFAULT_DAILY_CAP = 100
+MAILS_EACH = 2
+"""The e-mails a new account needs on its first day: the link that confirms it and the welcome with the end of its trial."""
 PURGE_ENV = "FBI_SIGNUP_PURGE"
 UNCONFIRMED_DAYS = 7
 """An account that never confirmed its address is closed after this many days."""
@@ -111,8 +114,12 @@ def require_open() -> None:
 
 
 def daily_cap() -> int:
+    """The accounts a day, and never more than the day's e-mails can confirm (UX-631): each one needs its link and its welcome, and a fifth of
+    the e-mails is kept for everybody else - a forgotten password, a payment. Past the e-mails' cap a person would wait for a link that
+    leaves the next day, and not know why; past this one the door says so."""
     raw = os.environ.get(DAILY_CAP_ENV, "").strip()
-    return int(raw) if raw.isdigit() and 1 <= int(raw) <= 10000 else DEFAULT_DAILY_CAP
+    asked = int(raw) if raw.isdigit() and 1 <= int(raw) <= 10000 else DEFAULT_DAILY_CAP
+    return min(asked, outbox.daily_cap() * 4 // 5 // MAILS_EACH)
 
 
 def purge_mode() -> PurgeMode:
