@@ -14,28 +14,24 @@ from fbi.auth import signup
 
 _SQL: Final = """
     WITH seen AS (
-        SELECT 'opened' AS what, created_at AS at FROM auth.users WHERE origin = 'signup'
-        UNION ALL
-        SELECT 'confirmed', email_verified_at FROM auth.users WHERE origin = 'signup' AND email_verified_at IS NOT NULL
+        SELECT CASE action WHEN 'user.registered' THEN 'opened' WHEN 'user.email_verified' THEN 'confirmed' ELSE 'turned_away' END AS what, at
+          FROM auth.audit_events
+         WHERE at > %(at)s - interval '7 days' AND action IN ('user.registered', 'user.email_verified', 'signup.paused')
         UNION ALL
         SELECT 'paid', min(created_at) FROM customer.live_membership_periods WHERE kind = 'paid' GROUP BY user_id
     )
     SELECT what, count(*) FILTER (WHERE at > %(at)s - interval '24 hours'), count(*)
-      FROM seen WHERE at > %(at)s - interval '7 days' GROUP BY what
+      FROM seen WHERE at > %(at)s - interval '7 days' AND at <= %(at)s GROUP BY what
 """
-"""An account closed since - because nobody confirmed it, or because its owner asked - did arrive, and counts; a payment that the owner annulled
-does not."""
-
-_TURNED_AWAY: Final = ("SELECT count(*) FROM auth.audit_events WHERE action = 'signup.paused' "
-                       "AND at > %s - interval '24 hours'")
+"""From the access trail, which keeps what happened: an account closed since - because its owner asked, or nobody confirmed it - did arrive, and
+counts. A payment that the owner annulled does not."""
 
 
 def read(conn: psycopg.Connection[Any], *, at: datetime) -> Arrivals:
     found = {str(r[0]): (int(r[1]), int(r[2])) for r in conn.execute(_SQL, {"at": at}).fetchall()}
-    away = conn.execute(_TURNED_AWAY, (at,)).fetchone()
 
     def counts(window: int) -> ArrivalCounts:
         return ArrivalCounts(**{what: found.get(what, (0, 0))[window] for what in ArrivalCounts.model_fields})
 
-    return Arrivals(open=signup.is_open(), fits=signup.daily_cap(), turned_away=int(away[0]) if away else 0,
+    return Arrivals(open=signup.is_open(), fits=signup.daily_cap(), turned_away=found.get("turned_away", (0, 0))[0],
                     day=counts(0), week=counts(1))

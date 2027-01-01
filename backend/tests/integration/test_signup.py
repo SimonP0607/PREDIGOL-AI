@@ -27,6 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
+from fbi.api.services import arrivals
 from fbi.auth import crypto, recovery, service, signup, throttle, tokens
 from fbi.auth.settings import reset as reset_auth_settings
 from fbi.core.config import reset_cache
@@ -673,17 +674,15 @@ def test_the_owner_reads_how_many_arrive_and_how_many_still_fit(fresh: str, monk
 
     assert anon().post("/api/v1/auth/verify", json={"token": registered(fresh), "password": CHOSEN}).status_code == 200
     registered(fresh, email=f"nueva@{DOMAIN}", nickname="Nueva1")
-    registered(fresh, email=f"martes@{DOMAIN}", nickname="Martes1")
-    registered(fresh, email=f"antes@{DOMAIN}", nickname="Antes1")
-    with psycopg.connect(fresh) as conn:
-        for email, age in ((f"martes@{DOMAIN}", "3 days"), (f"antes@{DOMAIN}", "8 days")):
-            conn.execute("UPDATE auth.users SET created_at = now() - %s::interval WHERE email = %s", (age, email))
     membership.record_payment(int(user(fresh, OWNER)["id"]), int(user(fresh)["id"]), amount=150000, currency_code="COP",
                               method="transfer", reference="B-633-1", months=1, idempotency_key=uuid.uuid4().hex)
     monkeypatch.setenv(signup.DAILY_CAP_ENV, "2")
     assert error(register(anon(), email=f"tarde@{DOMAIN}", nickname="Tarde1")) == "signup_paused"
-    assert told() == {"open": True, "fits": 2, "turned_away": 1, "day": {"opened": 2, "confirmed": 1, "paid": 1},
-                      "week": {"opened": 3, "confirmed": 1, "paid": 1}}
+    came = {"opened": 2, "confirmed": 1, "paid": 1}
+    assert told() == {"open": True, "fits": 2, "turned_away": 1, "day": came, "week": came}
+    with psycopg.connect(fresh) as conn:
+        later = [arrivals.read(conn, at=datetime.now(UTC) + timedelta(days=days)) for days in (3, 8)]
+    assert [(a.turned_away, a.day.model_dump(), a.week.model_dump()) for a in later] == [(0, nobody, came), (0, nobody, nobody)]
 
     reader = anon()
     assert reader.post("/api/v1/auth/login", json={"email": f"maria@{DOMAIN}", "password": CHOSEN}).status_code == 200
