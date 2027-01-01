@@ -125,7 +125,7 @@ def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.G
     verdicts = [{**r, "title": titles.get(r["experiment"], r["experiment"])} for r in _rows(conn, VERDICTS_SQL, {"since": began, "at": at})]
     testing = [cycle_state.ACCEPTED, cycle_state.RUNNING, cycle_state.SHADOW]
     counts = {**_rows(conn, HYPOTHESES_SQL, {"testing": testing, "since": until - timedelta(days=7)})[0], "his_yes": _rows(conn, HIS_YES_SQL, {})[0]["n"]}
-    return learning.Given(week, until, held, names(conn, held), [s for s in learned.STUDIES if s.on < week], verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), earlier,
+    return learning.Given(week, until, held, names(conn, held), learned.standing(s for s in learned.STUDIES if s.on < week), verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), earlier,
                           {k: int(v) for k, v in counts.items()})
 
 
