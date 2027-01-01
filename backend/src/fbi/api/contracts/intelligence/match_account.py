@@ -10,14 +10,15 @@ HOW TO DRAW IT, block by block, in the order of the answer
 
 * ``happened``: the facts. Score, figures of the two sides, minutes ahead, everything with a minute, what each man did.
 * ``expected``: each thing the page tells by its name, with its own words written (``label``, ``found``): what the page gave it, the houses beside, whether it happened, and how often
-  one like it does (``like_it``): of who wins, the number the page says beside the forecast.
+  one like it does (``like_it``): of who wins, the number the page says beside the forecast. Under it, what the match had of it (``seen``) and what is usually seen (``usual``, IA-704):
+  «Las ocasiones daban para 2,13 goles entre los dos, con 8 tiros al arco: entraron unos dos más de los que daban». Two whole sentences, and the second never without the first.
 * ``lines``: every market of the match, with how many of its likelier sides happened beside how many were to be expected; and inside, each selection with how it was settled. The names
   of the selections are the ones of «Mercados» (C-14: its ``key`` is ``code`` here; ``selection`` and ``line`` are the same).
 * ``reading``, ``picks``, ``chronicle``, ``played``: what the reading saw, what was picked, how the chronicle had been made and how much of it held, who was expected and who played.
 * ``surprise``: whether something happened that the page gave 20 in 100 or less; the owner's eight questions, asked and answered in words already written; and APART, below them, the
   hypotheses. The two are never drawn in one block. ``unproven`` closes the second, always.
 
-Labels (``label``, ``found``) come as part of a sentence, in small letters: «gana Preston», «15 córners». Texts (``text``, ``ask``) are whole sentences.
+Labels (``label``, ``found``) come as part of a sentence, in small letters: «gana Preston», «15 córners». Texts (``text``, ``ask``, ``seen``, ``usual``) are whole sentences.
 
 No sentence here says why a match ended as it did, and the web writes none that does: the words that would are in ``fbi.api.services.aftermath.say.causal``.
 """
@@ -147,6 +148,15 @@ class Expected(IntelligenceModel):
     found: Words | Missing = Field(description="What there was: «ganó Preston», «15 córners».")
     in_chronicle: bool = Field(description="«Qué puede esperarse» said it.")
     like_it: LikeIt | Missing
+    seen: Words | Missing = Field(description="What the match had of it, with its figures: of the goals, what the chances were worth and the shots on target; of the corners, the shots; of the "
+                                              "cards, the fouls. ``sin_datos``: its figures did not come, or nobody gives them, as of the goals before half-time.")
+    usual: Words | Missing = Field(description="What is usually seen of the same when it comes true and when it does not, with the matches it was measured in. Given only beside ``seen``.")
+
+    @model_validator(mode="after")
+    def _beside(self) -> Expected:
+        if isinstance(self.seen, Missing) and not isinstance(self.usual, Missing):
+            raise ValueError("what is usually seen is only told beside what was seen")
+        return self
 
 
 class Settled(IntelligenceModel):
@@ -355,7 +365,7 @@ class MatchAccount(IntelligenceContract):
     """C-20, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-20"
-    CONTRACT_VERSION: ClassVar[str] = "1.0.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     match: Match

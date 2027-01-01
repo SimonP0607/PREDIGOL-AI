@@ -54,7 +54,7 @@ _NUMBERS: Final[tuple[Pair, ...]] = (("ningún", "no"), ("un", "one"), ("dos", "
                                      ("ocho", "eight"), ("nueve", "nine"), ("diez", "ten"))
 
 
-def _n(n: int, spanish: bool) -> str:
+def number(n: int, spanish: bool) -> str:
     """How many, in words up to ten: what is counted beside a name, and not a figure of the match."""
     return _NUMBERS[n][0 if spanish else 1] if n < len(_NUMBERS) else str(n)
 
@@ -65,7 +65,7 @@ NAMELESS: Final[tuple[Pair, Pair]] = (("un titular habitual", "a regular starter
 
 def _men(men: Sequence[Mapping[str, Any]], spanish: bool) -> list[str]:
     names, unnamed = [str(m["name"]) for m in men if m["name"]], sum(1 for m in men if not m["name"])
-    return [*names, *([NAMELESS[unnamed > 1][0 if spanish else 1].format(n=_n(unnamed, spanish))] if unnamed else [])]
+    return [*names, *([NAMELESS[unnamed > 1][0 if spanish else 1].format(n=number(unnamed, spanish))] if unnamed else [])]
 
 
 def _without(men: Sequence[Mapping[str, Any]]) -> str:
@@ -127,9 +127,9 @@ def _missing(f: Mapping[str, Any], teams: Mapping[str, str]) -> Pair:
         en.append(sentence(told_en) if en else f"Yes: {told_en}")
     if not es:
         out, theirs = int(f["out"]), int(f["rival_out"])
-        there_es, there_en = ("ninguna", "none") if not theirs else ("una", "one") if theirs == 1 else (_n(theirs, True), _n(theirs, False))
-        known_es = "Una baja conocida" if out == 1 else f"{_n(out, True).capitalize()} bajas conocidas" if out else "Ninguna baja conocida"
-        known_en = "One known absence" if out == 1 else f"{_n(out, False).capitalize()} known absences" if out else "No known absence"
+        there_es, there_en = ("ninguna", "none") if not theirs else ("una", "one") if theirs == 1 else (number(theirs, True), number(theirs, False))
+        known_es = "Una baja conocida" if out == 1 else f"{number(out, True).capitalize()} bajas conocidas" if out else "Ninguna baja conocida"
+        known_en = "One known absence" if out == 1 else f"{number(out, False).capitalize()} known absences" if out else "No known absence"
         es.append(f"Ninguna de peso. {known_es} en {team} y {there_es} en {rival}.")
         en.append(f"Nobody who weighs much. {known_en} at {team} and {there_en} at {rival}.")
     if not f["line_up_known"]:
@@ -214,12 +214,12 @@ def _few_chances(f: Mapping[str, Any], teams: Mapping[str, str], answer: str) ->
 
 
 def _facts(n: int, spanish: bool) -> str:
-    return f"{_n(n, True)} {'dato' if n < 2 else 'datos'}" if spanish else f"{_n(n, False)} {'fact' if n == 1 else 'facts'}"
+    return f"{number(n, True)} {'dato' if n < 2 else 'datos'}" if spanish else f"{number(n, False)} {'fact' if n == 1 else 'facts'}"
 
 
 def _and(n: int) -> Pair:
     """The second count of a sentence: «... y ninguno a otra cosa»."""
-    return ("ninguno", "none") if n == 0 else ("uno", "one") if n == 1 else (_n(n, True), _n(n, False))
+    return ("ninguno", "none") if n == 0 else ("uno", "one") if n == 1 else (number(n, True), number(n, False))
 
 
 def _lighter(more: int, fewer: int) -> Pair:
@@ -413,4 +413,4 @@ UNPROVEN: Final[Pair] = ("Son hipótesis sin comprobar: lo que se vio en este pa
 """How the block of the hypotheses closes, always."""
 
 
-__all__ = ["ASKED", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "answered", "causal", "least", "supposed", "thing", "was"]
+__all__ = ["ASKED", "CHANCES", "NOBODY_KNOWS", "SEEN", "UNPROVEN", "Pair", "answered", "causal", "least", "number", "supposed", "thing", "was"]
