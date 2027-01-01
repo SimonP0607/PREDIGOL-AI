@@ -62,7 +62,8 @@ ON CONFLICT (pick_id) DO UPDATE SET at = EXCLUDED.at, p_page = EXCLUDED.p_page, 
 HELD_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.scope, p.known_at, p.kickoff_at, p.market_key, p.selection, p.line, p.odds, p.min_odds, p.p_page,
        e.event, e.moved_by, e.at AS event_at, e.detail,
-       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND (x.moved_by = 'alineacion' OR x.detail->'lineups' = 'true'::jsonb)) AS with_lineups
+       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND (x.moved_by = 'alineacion' OR x.detail->'lineups' = 'true'::jsonb)) AS with_lineups,
+       EXISTS (SELECT 1 FROM intel.idea_pick_now n WHERE n.pick_id = p.id AND n.odds IS NOT NULL AND n.p_page IS NULL) AS unsaid
   FROM intel.idea_picks p
   JOIN LATERAL (SELECT * FROM intel.idea_pick_events e WHERE e.pick_id = p.id ORDER BY e.at DESC, e.id DESC LIMIT 1) e ON true
  WHERE p.fixture_id = %(f)s AND p.version = ANY(%(v)s)
@@ -93,6 +94,8 @@ class Held:
     detail: Mapping[str, Any] = field(default_factory=dict)
     with_lineups: bool = False
     """Whether it has been looked at with the official line-ups, or was given with them: then they confirm nothing a quarter of an hour later."""
+    unsaid: bool = False
+    """Whether the last look found its price and no figure of the page beside it."""
 
     @property
     def stands(self) -> bool:
@@ -191,4 +194,4 @@ def held(conn: Conn, fixture_id: int) -> list[Held]:
         return [Held(id=int(r["id"]), fixture_id=int(r["fixture_id"]), idea=str(r["idea"]), family=str(r["family"]), scope=str(r["scope"]), known_at=r["known_at"],
                      kickoff_at=r["kickoff_at"], market=str(r["market_key"]), selection=str(r["selection"]), line=Decimal(r["line"]), odds=Decimal(r["odds"]),
                      least=Decimal(r["min_odds"]), page=float(r["p_page"]), event=str(r["event"]), moved_by=str(r["moved_by"]), event_at=r["event_at"],
-                     detail=r["detail"] or {}, with_lineups=int(r["with_lineups"]) > 0) for r in cur.fetchall()]
+                     detail=r["detail"] or {}, with_lineups=int(r["with_lineups"]) > 0, unsaid=bool(r["unsaid"])) for r in cur.fetchall()]

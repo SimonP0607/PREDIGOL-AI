@@ -193,6 +193,17 @@ def test_the_stretches_of_five_are_announced() -> None:
     assert b.note is not None and b.note.es == "Primero, todos sus partidos; después, de cinco en cinco." and any(r.code.startswith("tramo_") for r in b.lines.items)
 
 
+def test_the_memory_of_a_club_is_of_what_it_plays_now() -> None:
+    """IA-709: on 1 Jan 2027 Málaga's began with its 46 matches of the second division of the season before, and not with the league it plays."""
+    def kept(competition: int, as_of: datetime, matches: int) -> dict[str, Any]:
+        return {"competition_id": competition, "as_of": as_of, "matches": matches}
+
+    league, cup, before = kept(3, KICKOFF, 18), kept(8, KICKOFF - timedelta(days=60), 4), kept(5, KICKOFF - timedelta(days=185), 46)
+    assert service.in_play([before, cup, league]) == [league, cup]
+    assert service.in_play([before]) == [before], "out of season, the one that ended"
+    assert service.in_play([]) == []
+
+
 def test_a_day_is_the_one_of_the_owner() -> None:
     """A match that kicks off at 00:30 in London was played the day before in Colombia."""
     assert club_say.day(datetime(2026, 12, 30, 0, 30, tzinfo=UTC).timestamp() / 86400) == ("29 dic 2026", "29 Dec 2026")

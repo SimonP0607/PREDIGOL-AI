@@ -33,7 +33,7 @@ same 12 months) was measured beside it: it says the totals no better (log loss o
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
@@ -106,18 +106,44 @@ def _mean_for(phi: float, line: Decimal, target: float) -> float:
 
 def recover(stated: Mapping[Decimal, float]) -> tuple[float, float] | None:
     """The mean and the dispersion of the NB2 count whose chances of passing each half line are ``stated``; None when the lines are too
-    few or no such count gives every one of them back within ``TOLERANCE``."""
+    few or no such count gives every one of them back within ``TOLERANCE``.
+
+    The mean is read off the line nearest to an even chance. In a ladder of two passes that line may be the one that sits off, by up to half a
+    point, and the others then sit off by up to a whole one (IA-708: West Brom - Stoke City of 1 Jan 2027 had no «más córners», nor its handicap,
+    for eleven hours, with a pick on it): when it gives no count, the mean is the one that leaves every line the least far off."""
     lines = sorted(ln for ln, p in stated.items() if 0.0 < p < 1.0)
     if len(lines) < MIN_LINES:
         return None
     central = min(lines, key=lambda ln: abs(stated[ln] - 0.5))
 
-    def miss(phi: float) -> tuple[float, float, float]:
-        mean = _mean_for(phi, central, stated[central])
+    def gaps(mean: float, phi: float) -> list[float]:
         pmf = cells(mean, phi)
-        gaps = [over(pmf, ln) - stated[ln] for ln in lines]
-        return sum(g * g for g in gaps), max(abs(g) for g in gaps), mean
+        return [over(pmf, ln) - stated[ln] for ln in lines]
 
+    def off_the_central_line(phi: float) -> tuple[float, float, float]:
+        mean = _mean_for(phi, central, stated[central])
+        found = gaps(mean, phi)
+        return sum(g * g for g in found), max(abs(g) for g in found), mean
+
+    def off_every_line(phi: float) -> tuple[float, float, float]:
+        low, high = 1e-3, _MEAN_CEILING
+        for _ in range(_STEPS):  # every gap grows with the mean: the least far off is where the largest and the smallest balance
+            mid = (low + high) / 2.0
+            found = gaps(mid, phi)
+            low, high = (mid, high) if max(found) + min(found) < 0.0 else (low, mid)
+        mean = (low + high) / 2.0
+        worst = max(abs(g) for g in gaps(mean, phi))
+        return worst, worst, mean
+
+    for miss in (off_the_central_line, off_every_line):
+        mean, phi, worst = _least(miss)
+        if worst <= TOLERANCE:
+            return mean, phi
+    return None
+
+
+def _least(miss: Callable[[float], tuple[float, float, float]]) -> tuple[float, float, float]:
+    """The mean, the dispersion and the worst line of the count that misses least. ``miss``: of a dispersion, how much is missed, its worst line and its mean."""
     grid = [0.0] + [PHI_FLOOR * (PHI_CEILING / PHI_FLOOR) ** (i / (_GRID - 1)) for i in range(_GRID)]
     scored = [miss(phi)[0] for phi in grid]
     best = min(range(len(grid)), key=scored.__getitem__)
@@ -136,7 +162,7 @@ def recover(stated: Mapping[Decimal, float]) -> tuple[float, float] | None:
             fb = miss(b)[0]
     found = min(((low + high) / 2.0, grid[best]), key=lambda phi: miss(phi)[0])
     _, worst, mean = miss(found)
-    return (mean, found) if worst <= TOLERANCE else None
+    return mean, found, worst
 
 
 def of_half(mean: float, phi: float, period: str) -> list[float]:

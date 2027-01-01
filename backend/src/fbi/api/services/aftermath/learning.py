@@ -193,8 +193,9 @@ def of_verdict(v: Mapping[str, Any]) -> dict[str, Any] | None:
     """What a test of the plan answered. One that ran without its sample answers nothing: it is counted, and is no conclusion."""
     if v["verdict"] == "insuficiente":
         return None
-    es, en = learning_say.verdict(str(v["title"]), v["verdict"] == "exito")
-    (sample_es, sample_en), (next_es, next_en) = learning_say.sample(int(v["n"])), learning_say.after_verdict(v["verdict"] == "exito")
+    which, passed = str(v["experiment"]), v["verdict"] == "exito"
+    es, en = learning_say.verdict(which, str(v["title"]), passed)
+    (sample_es, sample_en), (next_es, next_en) = learning_say.of_the_test(int(v["n"])), learning_say.after_verdict(passed)
     return {"key": f"prueba:{v['experiment']}:{v['id']}", "rung": "prueba", "es": es, "en": en, "sample_es": sample_es, "sample_en": sample_en, "next_es": next_es, "next_en": next_en,
             "figures": {"n": int(v["n"]), "mean": v["mean"], "low": v["low"], "high": v["high"], "verdict": v["verdict"]}}
 

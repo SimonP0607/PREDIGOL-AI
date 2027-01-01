@@ -12,7 +12,7 @@ import pytest
 
 from fbi.api.services.aftermath import learning, learning_say, say, surprise
 from fbi.core.calendar import day_start
-from fbi.research import learned
+from fbi.research import exp_protocol, learned
 
 MONDAY = date(2027, 1, 18)
 UNTIL = day_start(date(2027, 1, 17))
@@ -181,11 +181,23 @@ def verdict(answer: str, **more: Any) -> dict[str, Any]:
 
 def test_what_a_test_answered() -> None:
     done = learning.report(given([], verdicts=[verdict("exito")]))["conclusions"][0]
-    assert (done["key"], done["rung"], done["es"]) == ("prueba:EXP-E4:3", "prueba", "«Modelo jerárquico de tarjetas»: cumplió lo que pedía su prueba, escrita antes de mirar los datos.")
-    assert done["next_es"] == "Sigue la propuesta para su sí." and done["sample_es"] == "4.153 partidos"
-    assert "no cumplió" in learning.report(given([], verdicts=[verdict("abandono")]))["conclusions"][0]["es"]
+    assert (done["key"], done["rung"], done["es"]) == ("prueba:EXP-E4:3", "prueba", "El modelo nuevo de tarjetas acierta más que el que usa la página, en la mayoría de las ligas.")
+    assert done["next_es"] == "Sigue la propuesta para su sí." and done["sample_es"] == "4.153 partidos, con la prueba escrita antes de mirarlos"
+    closed = learning.report(given([], verdicts=[verdict("abandono")]))["conclusions"][0]
+    assert closed["es"] == "El modelo nuevo de tarjetas no acierta más que el que usa la página." and closed["next_es"] == "La página sigue igual. Se vuelve a mirar solo con datos nuevos."
     without = learning.report(given([], verdicts=[verdict("insuficiente", mean=None, low=None, high=None)]))
     assert without["conclusions"] == [] and without["tests_without_sample"] == 1 and "una prueba corrió y aún no tiene muestra" in learning_say.message(without)[1]
+
+
+def test_every_test_of_the_plan_has_its_answer_in_plain_words() -> None:
+    """IA-707: the owner read «Modelo jerárquico de tarjetas: no cumplió lo que pedía su prueba», which says how it ended and not what was found out."""
+    describe = {"EXP-E7", "EXP-E8"}  # they measure, and ask nothing
+    assert set(learning_say.ANSWERED) == set(exp_protocol.EXPERIMENTS) - describe
+    for which, (yes, no) in learning_say.ANSWERED.items():
+        assert learning_say.verdict(which, "x", True) == yes != no == learning_say.verdict(which, "x", False)
+        for text in (*yes, *no):
+            assert text.endswith(".") and not say.causal(text) and "EXP" not in text and "logar" not in text
+    assert learning_say.verdict("EXP-E99", "Otra cosa", False)[0] == "«Otra cosa»: no cumplió lo que pedía su prueba."
 
 
 def test_what_the_alarm_withdrew() -> None:
@@ -234,7 +246,7 @@ def test_a_league_is_called_in_each_language_by_its_own_name() -> None:
 def test_no_sentence_of_the_report_says_why() -> None:
     texts = [t for s in learned.STUDIES for t in (s.es, s.en, s.next_es, s.next_en)]
     texts += [t for pair in (*learning_say.FOLLOWS.values(), learning_say.NOTHING) for t in pair]
-    texts += [t for passed in (True, False) for t in (*learning_say.verdict("x", passed), *learning_say.after_verdict(passed))]
+    texts += [t for passed in (True, False) for t in (*learning_say.verdict("EXP-E99", "x", passed), *learning_say.after_verdict(passed))]
     texts += [t for off in (True, False) for t in learning_say.withdrawn("OU", 0.5, 0.4, off)]
     assert not [t for t in texts if say.causal(t)] and set(learning_say.RUNGS) == set(learning.ORDER)
 

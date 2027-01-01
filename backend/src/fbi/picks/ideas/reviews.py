@@ -7,6 +7,9 @@ withdrawn. Nothing is said when nothing happened.
 Two margins keep a pick from coming and going with the noise. The page's figure has to fall two points under what the idea asks for before it is said to
 contradict it, and a price has to pay one and a half per cent less than fair before it is said to be gone; and a pick withdrawn for its price stands again when
 the price is worth it again, as it was given.
+
+And one of a selection the page has no figure for any more is withdrawn (IA-708): a pick says the number of the page of its match, and there is none to say. Not at the
+first look that misses it: a figure can be between two passes of its model. At the second, a quarter of an hour later.
 """
 
 from __future__ import annotations
@@ -141,7 +144,8 @@ def review(held: Held, choices: Sequence[Choice], sheet: Sheet, board: Board, *,
     reading_fails = reading.why_not if reading.why_not in ("sin_razones", "en_contra") else None
     if reading.idea.apart and not counts.of_the_count(reading):
         reading_fails = "sin_razones"
-    failed = reading_fails or ("cifra_en_contra" if _figure_fails(reading, price, board) else None)
+    unsaid = held.unsaid and price is not None and price.page is None
+    failed = reading_fails or ("cifra_en_contra" if _figure_fails(reading, price, board) else "sin_cifra" if unsaid else None)
     over_fair = None if price is None else price.over_fair
     if held.stands:
         if failed is not None:

@@ -122,7 +122,7 @@ def test_a_verdict_a_withdrawal_and_the_hypotheses_are_read(db: psycopg.Connecti
                    (f"Hipótesis {i}", status, END - timedelta(days=30), None if status == "PROPOSED" else END - timedelta(days=2), Jsonb([{"by": by}])))
     content = make(db).content
     told = {c["key"].split(":")[0]: c for c in content["conclusions"]}
-    assert told["prueba"]["es"].startswith("«Modelo jerárquico de tarjetas»: no cumplió") and told["alarma"]["figures"] == {"n": 3000, "matches": 1500, "said": 0.55, "happened": 0.5}
+    assert told["prueba"]["es"] == "El modelo nuevo de tarjetas no acierta más que el que usa la página." and told["alarma"]["figures"] == {"n": 3000, "matches": 1500, "said": 0.55, "happened": 0.5}
     assert sum(1 for c in content["conclusions"] if c["key"].startswith("alarma")) == 1, "a correction that leaves for a better one is not the alarm's doing"
     assert (content["counts"]["waiting"], content["counts"]["in_test"], content["counts"]["archived"]) == (1, 1, 1)
 
@@ -135,7 +135,7 @@ def test_the_sample_of_a_verdict_is_told_in_matches_whatever_its_test_counts(db:
                    "recorded_by) VALUES (%s, %s, %s, 'abandono', 'la variable no aporta', %s, 0.002, 0.001, 0.003, %s, %s, %s, 'system')",
                    (key, protocol.version, fingerprint(protocol), n, Jsonb(population), END, END))
     told = {c["key"].split(":")[1]: c["sample_es"] for c in make(db).content["conclusions"] if c["key"].startswith("prueba:")}
-    assert told == {"EXP-E9": "2.310 partidos", "EXP-E10": "1.612 partidos"}
+    assert told == {key: f"{n} partidos, con la prueba escrita antes de mirarlos" for key, n in (("EXP-E9", "2.310"), ("EXP-E10", "1.612"))}
 
 
 def test_a_look_writes_nothing(db: psycopg.Connection[Any], week: Week) -> None:
