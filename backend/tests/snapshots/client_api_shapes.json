@@ -179,6 +179,10 @@
   {
    "date": "2026-12-30",
    "reason": "UX-602: Home's results carry eighteen matches at most, the first six as always, so that the page can fill the places of those it already shows; only its description changes"
+  },
+  {
+   "date": "2027-01-01",
+   "reason": "IA-714: de dónde sale un dato de la lectura puede ser también «prices:<mercado>», las cuotas en vigor"
   }
  ],
  "routes": {
@@ -1647,7 +1651,7 @@
        "type": "object"
       },
       "ref": {
-       "description": "Where it comes from: ``packet:<block>`` (the match packet PrediGol Intelligence stored), ``forecast:<market>`` (PrediGol's forecast) or ``pick:<id>`` (a pick PrediGol published, with the numbers it was frozen with) - every figure has one.",
+       "description": "Where it comes from: ``packet:<block>`` (the match packet PrediGol Intelligence stored), ``forecast:<market>`` (PrediGol's forecast), ``prices:<market>`` (the houses' prices in force, as Mercados tells them) or ``pick:<id>`` (a pick PrediGol published, with the numbers it was frozen with) - every figure has one.",
        "title": "Ref",
        "type": "string"
       }
