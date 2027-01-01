@@ -269,20 +269,27 @@ export function LoginPage({ expired, next }: { expired: boolean; next?: string |
                 {busy ? t("auth.submitting") : t("auth.submit")}
               </button>
             </form>
-            {signup ? (
-              <a
-                href={registerPath(next)}
-                data-testid="signup-link"
-                className="tap-y relative mt-4 block text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
-              >
-                {days ? t("auth.createFree", { count: days }) : t("auth.createLink")}
-              </a>
-            ) : (
-              <p className="mt-4 text-center text-caption text-subtle-foreground">
-                {t("auth.privateNote")}
-              </p>
-            )}
+            {/* while the registration is closed the same page asks for the account in their name (UX-624) */}
+            <a
+              href={registerPath(next)}
+              data-testid="signup-link"
+              className="tap-y relative mt-4 block text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {signup
+                ? days
+                  ? t("auth.createFree", { count: days })
+                  : t("auth.createLink")
+                : t("auth.askLink")}
+            </a>
             <LoginContact />
+            {/* the public page (UX-624): shown to anybody who asks for it, also in a browser somebody has signed in with */}
+            <a
+              href="/?ver"
+              data-testid="what-is-predigol"
+              className="tap-y relative mt-3 block text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {t("auth.what")}
+            </a>
             <Disclaimer className="mt-6 text-center text-caption text-subtle-foreground" />
           </div>
         </main>

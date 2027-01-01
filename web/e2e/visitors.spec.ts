@@ -19,8 +19,8 @@ test("a visitor goes to the sign-in at once, and the page asked for waits for th
   await expect(page).toHaveURL(`${BASE}/login?next=%2Fmatches%3Fday%3D2026-01-02`);
   await expect(page.locator('input[name="email"]')).toBeVisible();
   await expect(page.getByTestId("sign-in-frame")).toHaveCount(0);
-  // the bare address, and no «back» to a page that only sends them here
-  await page.goto("/");
+  // the first screen, and no «back» to a page that only sends them here (the bare address is the public page: landing.spec.ts)
+  await page.goto("/home");
   await expect(page).toHaveURL(`${BASE}/login?next=%2Fhome`);
   await expect(page.getByRole("heading", { name: L.es.auth.title })).toBeVisible();
   // what anyone may read stays where it is

@@ -8,14 +8,14 @@ import { localeFromAcceptLanguage } from "./lib/i18n/negotiate";
 
 // Every page leaves with a number of its own for its scripts (SEG-022): the router reads it from here (src/router.tsx). Not in development,
 // where Vite writes scripts of its own into the page.
-const policyMiddleware = createMiddleware().server(async ({ next }) => {
+const policyMiddleware = createMiddleware().server(async ({ next, request }) => {
   const scriptNonce = newNonce();
   const result = await next({ context: { scriptNonce } });
   const { headers } = result.response;
   const page = (headers.get("content-type") ?? "").includes("text/html");
   if (import.meta.env.PROD && page) headers.set("content-security-policy", pagePolicy(scriptNonce));
-  // what the page shows is asked for before anything else in it (UX-609)
-  if (page && result.response.status === 200)
+  // what the page shows is asked for before anything else in it (UX-609); the public page asks for nothing (UX-624)
+  if (page && result.response.status === 200 && new URL(request.url).pathname !== "/")
     return { ...result, response: firstInHead(result.response, EARLY_SCRIPT, scriptNonce) };
   return result;
 });
