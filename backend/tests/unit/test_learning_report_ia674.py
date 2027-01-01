@@ -161,7 +161,7 @@ def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> No
     assert learned.standing([later, study(1, "su_si")]) == [later], "by its day, whatever the order they are written in"
     first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
     assert sorted((c["key"], c["rung"]) for c in (*first["conclusions"], *first["held_back"])) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
-                                   ("estudio:la_cifra_de_ayer", "publicado"), ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba")]
+                                   ("estudio:la_cifra_de_ayer", "publicado"), ("estudio:la_cronica_y_quien_juega", "se_repite"), ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba")]
 
 
 def test_a_study_that_was_seen_twice_is_told_once_and_the_next_report_can_be_made() -> None:
@@ -212,7 +212,8 @@ def test_what_the_alarm_withdrew() -> None:
     assert rungs == ["su_si", "prueba", "prueba", "adelante", "seguimiento"] and whole["conclusions"][-1]["key"] == "alarma:8", (
         "what happened that week does not wait behind a study of an earlier day")
     published = sum(s.rung == "publicado" for s in learned.standing(learned.STUDIES))
-    assert published and [c["rung"] for c in whole["held_back"]] == ["seguimiento", *["publicado"] * published]
+    again = sum(s.rung == "se_repite" for s in learned.standing(learned.STUDIES))
+    assert published and [c["rung"] for c in whole["held_back"]] == ["seguimiento", *["publicado"] * published, *["se_repite"] * again]
 
 
 # ── in words ──────────────────────────────────────────────────────────────────────────────────────
@@ -226,7 +227,7 @@ FIGURES = {"n": 900, "matches": 1234, "said": 0.612, "happened": 0.55}
     ("liga:5", "En Liga del Litoral (Litoral), lo que la página daba por más probable pasó 55 de cada 100 veces; decía 61,2."),
     ("idea:superior:con", "Cuando la lectura tenía dos hechos o más a favor de que un equipo era mejor, pasó 55 de cada 100 veces; la cifra de la página decía 61,2."),
     ("idea:cerrado:sin", "Cuando la lectura no tenía dos hechos a favor de un partido con menos de tres goles, pasó 55 de cada 100 veces; la cifra de la página decía 61,2."),
-    ("once:70-90", "De los jugadores a los que la página daba entre 70 y 90 % de ser titulares, lo fueron 55 de cada 100; decía 61,2."),
+    ("once:70-90", "De los jugadores a los que nuestra cuenta de la víspera daba entre 70 y 90 % de ser titulares, lo fueron 55 de cada 100; decía 61,2."),
     ("cronica", "Lo que anunció la crónica pasó 55 de cada 100 veces; decía 61,2."),
     ("cronica:alineacion:sin", "Lo que anunció la crónica escrita antes de la alineación oficial pasó 55 de cada 100 veces; decía 61,2."),
     ("cronica:noticias:con", "Lo que anunció la crónica con noticias del partido pasó 55 de cada 100 veces; decía 61,2."),

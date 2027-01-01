@@ -1,6 +1,6 @@
 {
   "contract": "C-20",
-  "contract_version": "1.2.0",
+  "contract_version": "1.3.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-29T01:26:00Z",
@@ -26,7 +26,7 @@
     }
   },
   "stage": "provisional",
-  "version": "account-v2",
+  "version": "account-v3",
   "made_at": "2026-12-29T01:21:00Z",
   "data_at": "2026-12-29T01:00:00Z",
   "firm_at": "2026-12-30T02:00:00Z",
@@ -976,7 +976,35 @@
     },
     "men": {
       "so": 2,
-      "of": 2
+      "of": 3
+    },
+    "men_text": {
+      "es": "Antes de la alineación oficial dio por fuera a tres jugadores, y dos no estuvieron en la lista. Beto Lira fue titular. También contó, citando al medio que lo decía, que Nico Faro no estaría, y entró en el partido.",
+      "en": "Before the official line-ups it had three players out, and two of them were not in the squad. Beto Lira started. It also told, naming the outlet that said so, that Nico Faro would be missing, and he came on."
+    },
+    "men_wrong": {
+      "items": [
+        {
+          "side": "away",
+          "player": {
+            "id": 5033,
+            "name": "Beto Lira"
+          },
+          "said": "baja",
+          "firm": true,
+          "fate": "titular"
+        },
+        {
+          "side": "home",
+          "player": {
+            "id": 5014,
+            "name": "Nico Faro"
+          },
+          "said": "baja",
+          "firm": false,
+          "fate": "entro"
+        }
+      ]
     }
   },
   "played": {
@@ -1003,7 +1031,8 @@
               "name": "Saúl Prat"
             }
           ]
-        }
+        },
+        "as_of": "2026-12-28T02:00:00Z"
       },
       "unannounced": {
         "items": [
@@ -1058,7 +1087,8 @@
                 "name": "Mario Soto"
               },
               "pct": 62,
-              "fate": "suplente"
+              "fate": "suplente",
+              "said": "duda"
             }
           ]
         },
@@ -1073,7 +1103,8 @@
               "name": "Joel Vidal"
             }
           ]
-        }
+        },
+        "as_of": "2026-12-28T02:00:00Z"
       },
       "unannounced": {
         "items": [

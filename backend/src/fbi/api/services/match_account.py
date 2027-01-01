@@ -27,8 +27,8 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.services import transparency
-from fbi.api.services.aftermath import account, say, seal, surprise
-from fbi.api.services.aftermath.happened import SCORES, SIDES
+from fbi.api.services.aftermath import account, changed, say, seal, surprise
+from fbi.api.services.aftermath.happened import SCORES, SIDES, one_name
 from fbi.api.services.aftermath.played import with_added_time
 from fbi.api.services.aftermath.seen import seen
 from fbi.api.services.idea_board import told
@@ -195,26 +195,32 @@ def _picks(rows: Sequence[Mapping[str, Any]], named: Mapping[int, Mapping[str, s
                             result=_or_nothing(p["result"]), profit_units=_or_nothing(p["profit"]), closing_value_pct=NOTHING if p["clv"] is None else round(p["clv"] * 100, 1)) for p in rows]
 
 
-def _chronicle(c: Mapping[str, Any] | None) -> c20.ChronicleAccount | Missing:
+def _chronicle(c: Mapping[str, Any] | None, t: _Told) -> c20.ChronicleAccount | Missing:
+    """How the chronicle had been made, and how much of it held. An account of before IA-718 counted its men on what the page said once the line-ups were in, which cannot be wrong: of
+    those nothing is told."""
     if c is None:
         return NOTHING
+    told, text = c.get("told"), say.who_played(c.get("told") or ())
+    men = (0, 0) if told is None else c["men"]
+    wrong = [c20.ManTold(side=m["side"], player=t.person(m), said=cast(Any, SAID[m["level"]]), firm=m["firm"], fate=m["fate"]) for m in told or () if m["held"] is False]
     return c20.ChronicleAccount(
         written_by=c["by"], written_at=c["written_at"], hours_before=c["hours_before"], sentences=c["sentences"], with_news=c["with_news"], outlets=c["outlets"],
         with_line_ups=c["with_line_ups"], versions=c["written"], refused=c["refused"], sentences_refused=c["sentences_refused"],
-        announced=c20.Kept(so=c["announced"][0], of=c["announced"][1]), men=c20.Kept(so=c["men"][0], of=c["men"][1]))
+        announced=c20.Kept(so=c["announced"][0], of=c["announced"][1]), men=c20.Kept(so=men[0], of=men[1]), men_text=None if text is None else t.words(text),
+        men_wrong=None if text is None else _list(c20.ManTold, wrong))
 
 
 def _played(content: Mapping[str, Any], t: _Told) -> c20.Played:
     p = content["played"]
 
     def missed(m: Mapping[str, Any], fate: str) -> c20.Missed:
-        return c20.Missed(player=t.person(m), pct=_sure(m["p"] / seal.WHOLE), fate=cast(c20.Fate, fate))
+        return c20.Missed(player=t.person(m), pct=_sure(m["p"] / seal.WHOLE), fate=cast(c20.Fate, fate), said=cast(Any, SAID.get(str(m.get("said")))))
 
     def side(s: Mapping[str, Any]) -> c20.SideAccount:
         e = s["eleven"]
         return c20.SideAccount(
             official=s["official"], eleven=NOTHING if e is None else c20.Eleven(right=e["right"], missed=_list(c20.Missed, [missed(m, m["fate"]) for m in e["missed"]]),
-                                                                              instead=_list(c20.Person, [t.person(m) for m in e["instead"]])),
+                                                                              instead=_list(c20.Person, [t.person(m) for m in e["instead"]]), as_of=e.get("known_at")),
             unannounced=_list(c20.Missed, [missed(m, "no_convocado") for m in s["unannounced"]]),
             changes=_list(c20.Change, [c20.Change(minute=c["minute"], extra=c["extra"], on=t.person(c["on"]), off=None if c["off"] is None else t.person(c["off"]), score=_score(c["score"]))
                                        for c in s["changes"]]))
@@ -277,8 +283,8 @@ def build(conn: Conn, r: Row, *, moment: datetime, record: Record | None = None)
 def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, Mapping[str, str]], *, moment: datetime, record: Record | None = None) -> c20.MatchAccount:
     """The answer, from what was kept. Pure. ``people``: the number of the provider -> the man's page; ``picks``: how each was called; ``record``: ``page_record``, and without it how often
     a figure comes true is what was measured once."""
-    content, t = r["content"], _Told(r, people)
-    given = _given(content, r["sealed"])
+    content, t = one_name(r["content"]), _Told(r, people)
+    given, told_again = _given(content, r["sealed"]), changed.told(r["changes"], content, t.teams, picks)
     return c20.MatchAccount(
         freshness=Freshness(generated_at=moment, stale=False),
         match=Match(fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], competition=Competition(id=int(r["competition_id"]), name=r["competition_name"],
@@ -288,8 +294,9 @@ def sheet(r: Mapping[str, Any], people: Mapping[int, int], picks: Mapping[int, M
         firm_at=r["kickoff_at"] + account.FIRM_BY if r["stage"] == account.PROVISIONAL else None,
         seal=NOTHING if r["sealed_at"] is None else c20.Sealed(at=r["sealed_at"], complete=r["complete"]), happened=_happened(content["happened"], t),
         expected=_list(c20.Expected, _expected(content["expected"], content["happened"], t, record or {})), lines=_lines(content["lines"], r["sealed"]),
-        reading=_list(c20.IdeaAccount, _reading(content["reading"], {p["idea"] for p in given}, t)), picks=_list(c20.PickAccount, _picks(given, picks, t)), chronicle=_chronicle(content["chronicle"]), played=_played(content, t),
-        surprise=_surprise(content, t, record or {}), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]))
+        reading=_list(c20.IdeaAccount, _reading(content["reading"], {p["idea"] for p in given}, t)), picks=_list(c20.PickAccount, _picks(given, picks, t)), chronicle=_chronicle(content["chronicle"], t), played=_played(content, t),
+        surprise=_surprise(content, t, record or {}), changes=_list(c20.Correction, [c20.Correction(what=c["what"], was=c["was"], now=c["now"]) for c in r["changes"]]),
+        changed=_list(Words, [t.words(x) for x in told_again]) if told_again else None)
 
 
 def private_match(conn: Conn, fixture_id: int, *, record: Callable[[Conn], Record] | None = None) -> Envelope[c20.MatchAccount]:

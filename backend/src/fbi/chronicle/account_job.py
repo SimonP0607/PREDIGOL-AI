@@ -29,6 +29,7 @@ import structlog
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from fbi.api.services import absence_list, reading
 from fbi.api.services.aftermath import account, happened, played, seal
 from fbi.api.services.aftermath.account import CORRECTED, FIRM, FIRM_BY, PROVISIONAL, Finished, Pick
 from fbi.core.clock import now
@@ -97,6 +98,21 @@ ATTEMPTS_SQL: Final = """
 SELECT count(*) FILTER (WHERE n.status = 'ok') AS written, count(*) FILTER (WHERE n.status <> 'ok') AS refused, coalesce(sum(jsonb_array_length(n.rejected)), 0) AS sentences
   FROM ai.user_narratives n WHERE n.fixture_id = %(f)s AND n.created_at < %(kickoff)s AND n.version = %(version)s
 """
+LISTED_SQL: Final = "SELECT min(coalesce(l.first_seen_at, l.fetched_at)) AS at FROM core.fixture_lineups l WHERE l.fixture_id = %(f)s AND l.source = 'api-football'"
+SAID_SQL: Final = """
+WITH shown AS (
+    SELECT n.id, n.version, n.reading_hash, n.packet_id, n.content, coalesce((n.content#>>'{rechecked,at}')::timestamptz, n.created_at) AS at
+      FROM ai.user_narratives n WHERE n.fixture_id = %(f)s AND n.status = 'ok' AND n.version = ANY(%(versions)s)),
+newest AS (
+    SELECT DISTINCT ON (s.version) s.version, s.packet_id, s.content FROM shown s
+     WHERE s.at < %(until)s AND s.reading_hash = (SELECT x.reading_hash FROM shown x WHERE x.at < %(until)s ORDER BY x.at DESC, x.id DESC LIMIT 1)
+     ORDER BY s.version, s.at DESC, s.id DESC)
+SELECT w.content->'es' AS es, p.content->'absences' AS absences, p.content->'evidence' AS evidence, p.content->'news_certainty' AS certainty
+  FROM newest w LEFT JOIN ai.match_packets p ON p.id = w.packet_id
+ WHERE NOT (w.content ? 'withdrawn') ORDER BY (w.version = %(full)s) DESC LIMIT 1
+"""
+"""The chronicle that was on the page at a moment, as the page chooses it (``fbi.api.services.reading``): the one of the last story there was by then, the model's before the code's.
+One the checks made from another (``rechecked``) keeps the hour of that one, and was on the page from its own."""
 LAST_SQL: Final = """
 SELECT content, digest, stage FROM intel.match_accounts WHERE fixture_id = %(f)s AND kickoff_at = %(kickoff)s AND version = %(version)s ORDER BY made_at DESC, id DESC LIMIT 1
 """
@@ -187,6 +203,18 @@ def _once(men: Sequence[Mapping[str, Any]], after: played.After) -> list[Mapping
     return out
 
 
+def _said(conn: psycopg.Connection[Any], fixture_id: int, kickoff: datetime) -> list[dict[str, Any]]:
+    """Who the chronicle had out, in doubt or back just before the official line-ups were in (IA-718): after them nobody can be wrong, for the page reads it off them."""
+    listed = _rows(conn, LISTED_SQL, {"f": fixture_id})[0]["at"]
+    until = kickoff if listed is None else min(listed, kickoff)
+    versions = [reading.NARRATIVE_VERSION, reading.BASIC_NARRATIVE_VERSION]
+    row = next(iter(_rows(conn, SAID_SQL, {"f": fixture_id, "until": until, "versions": versions, "full": reading.NARRATIVE_VERSION})), None)
+    if row is None:
+        return []
+    es = row["es"] or ()
+    return played.said_of_men(es, row["absences"], absence_list.of_the_news(conn, played.news_cited(es), row["evidence"] or (), row["certainty"]))
+
+
 @dataclass(frozen=True, slots=True)
 class Taken:
     content: dict[str, Any]
@@ -215,7 +243,7 @@ def look(conn: psycopg.Connection[Any], fixture_id: int, *, seal_id: int | None 
         readings=_rows(conn, READINGS_SQL, {"ids": ids}) if ids else (),
         results={int(r["pick_id"]): Pick(int(r["pick_id"]), str(r["status"]), float(r["profit_units"]), None if (r["detail"] or {}).get("clv") is None else float(r["detail"]["clv"]))
                  for r in (_rows(conn, RESULTS_SQL, {"ids": picks}) if picks else ())},
-        attempts={k: int(v) for k, v in attempts.items()})
+        attempts={k: int(v) for k, v in attempts.items()}, said=() if told is None else _said(conn, fixture_id, kickoff))
     read_at = max(datetime.fromisoformat(at) for name in TOLD if (at := known.layers[name].get("known_at")) is not None)
     return Taken(account.account(content, finished), read_at, seal_id)
 
