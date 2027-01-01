@@ -229,7 +229,7 @@
       },
       "submit": "Enviar el aviso",
       "waitingTitle": "Estamos revisando tu pago",
-      "waitingBody": "Recibimos tu aviso. A más tardar el {date} confirmamos que el dinero llegó y activamos tu acceso.",
+      "waitingBody": "Recibimos tu aviso. A más tardar el {date} confirmamos que el dinero llegó y activamos tu membresía.",
       "waitingNoRepay": "No pagues otra vez ni envíes otro aviso. Si te equivocaste en un dato, cancela este y envía otro.",
       "sentAmount": "Pagaste",
       "sentDate": "Día",

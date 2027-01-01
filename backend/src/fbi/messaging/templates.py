@@ -883,7 +883,7 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("Recibimos tu aviso de pago",
                 ("Hola, {name}.",
                  "Recibimos tu aviso. Revisamos que el dinero haya llegado antes de que termine el {date} y, en "
-                 "cuanto lo confirmemos, activamos tu acceso y te escribimos.",
+                 "cuanto lo confirmemos, activamos tu membresía y te escribimos.",
                  "No tienes que hacer nada más, ni volver a pagar. Si escribiste mal un dato, cancela el aviso en tu "
                  "perfil, en «Membresía», y envía otro.",
                  NEVER_ASKS["es"]),
@@ -891,7 +891,7 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         en=Copy("We received your payment notice",
                 ("Hello, {name}.",
                  "We received your notice. We check that the money arrived before {date} ends and, as soon as we "
-                 "confirm it, we open your access and write to you.",
+                 "confirm it, we activate your membership and write to you.",
                  "You do not have to do anything else, or pay again. If you got a detail wrong, cancel the notice in "
                  "your profile, under “Membership”, and send another.",
                  NEVER_ASKS["en"]),
