@@ -204,6 +204,18 @@ def test_the_memory_of_a_club_is_of_what_it_plays_now() -> None:
     assert service.in_play([]) == []
 
 
+def test_a_kept_line_without_a_match_of_this_season_is_called_nothing() -> None:
+    """IA-709: what was kept before the rule is read with it, and the match of a club whose league gives no chances this season can be told."""
+    kept = SHEETS[11]
+    attack = {**kept["ataque_defensa"], "chances": {**kept["ataque_defensa"]["chances"], "value": None, "n": 0}}
+    none_yet = {"n": 0, "won": 0, "drawn": 0, "lost": 0, "points": None, "scored": None, "conceded": None, "tag": "indicio"}
+    content = {**kept, "ataque_defensa": attack, "condiciones": [{**kept["condiciones"][0], **none_yet}]}
+    assert [s.text.es for s in service.sentences(content, None, None) if s.kind == "tendencia"] == ["Concede menos ocasiones de lo normal en su liga: dan para 1,04 goles por partido, contra 1,44."]
+    blocks = {b.key: b.lines.items for b in service.sheet(row(11, content), "Costa Verde", {}, cm.CLUBS).blocks}
+    assert [(r.told.es, r.sample, r.tag) for r in blocks["condiciones"]] == [("Ningún partido todavía.", 0, "sin_muestra")]
+    assert [r.code for r in blocks["ataque_defensa"]][0] == "allowed", "and the chances nobody gives are not told"
+
+
 def test_a_day_is_the_one_of_the_owner() -> None:
     """A match that kicks off at 00:30 in London was played the day before in Colombia."""
     assert club_say.day(datetime(2026, 12, 30, 0, 30, tzinfo=UTC).timestamp() / 86400) == ("29 dic 2026", "29 Dec 2026")

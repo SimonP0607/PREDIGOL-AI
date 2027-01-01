@@ -84,7 +84,10 @@ def _words(pair: tuple[str, str]) -> Words:
 
 def _line(code: str, label: tuple[str, str], told: tuple[str, str], sample: int, *, usual: tuple[str, str] | None = None, tag: str | None = None,
           proof: Sequence[float] | None = None, normal: tuple[str, str] | None = None) -> c21.MemoryLine:
-    """``proof``: what was proved of the kind of a tendency, as the sheet carries it: how much remains, and between what and what."""
+    """``proof``: what was proved of the kind of a tendency, as the sheet carries it: how much remains, and between what and what. A line with no match of this season has no word but
+    that one (IA-709)."""
+    if tag is not None and not sample:
+        tag, proof = "sin_muestra", None
     proven = None if proof is None else club_say.proven(*proof)
     name = None if tag is None else normal if tag == "normal" and normal is not None else club_say.TAGS[tag]
     return c21.MemoryLine(code=code, label=_words(label), told=_words(told), usual=NOTHING if usual is None else _words(usual), sample=sample, tag=cast(c21.Tag | None, tag),
@@ -273,7 +276,7 @@ def sentences(content: Mapping[str, Any] | None, last: Mapping[str, Any] | None,
     told: list[tuple[str, tuple[str, str]]] = [("ultimo_partido", last_match(last, competition))] if last is not None else []
     if content is not None:
         told += [("tendencia", club_say.tendency(name, r["value"], r["usual"])) for name in ("chances", "allowed")
-                 if (r := content["ataque_defensa"][name])["tag"] == "tendencia" and r["usual"] is not None]
+                 if (r := content["ataque_defensa"][name])["tag"] == "tendencia" and r["value"] is not None and r["usual"] is not None]
         told += [("conteo", club_say.counted(r["key"], r["over"], r["times"], r["n"], r["usual"], bool(content["table"]))) for r in _plainest(content["mercados"])]
         told += [("conteo", club_say.against(r["third"], r)) for r in content["rivales"] if r["third"] == third_of_rival and r["n"] >= LEAST_RIVALS]
     return [c21.MemorySentence(kind=cast(c21.SentenceKind, kind), text=_words(text)) for kind, text in told]
