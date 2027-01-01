@@ -173,9 +173,10 @@ def test_a_new_coach_says_since_when_and_what_there_was_before_him() -> None:
     assert next(b.note for b in alone.blocks if b.key == "tecnico") is None
 
 
-@pytest.mark.parametrize(("points", "told"), [(1.5, "1,50 puntos"), (1.625, "1,63 puntos"), (4 / 3, "1,33 puntos"), (3.0, "3 puntos"), (1.0, "1 punto"), (0.0, "0 puntos")])
-def test_points_are_told_with_the_decimals_of_their_column(points: float, told: str) -> None:
-    assert club_say.record({"n": 8, "won": 4, "drawn": 1, "lost": 3, "points": points})[0] == f"Ganó 4, empató 1 y perdió 3: {told} por partido."
+@pytest.mark.parametrize(("won", "drawn", "lost", "told"), [
+    (1, 0, 1, "1,50 puntos"), (4, 1, 3, "1,63 puntos"), (1, 1, 1, "1,33 puntos"), (2, 0, 0, "3 puntos"), (1, 0, 2, "1 punto"), (0, 0, 2, "0 puntos")])
+def test_points_are_told_with_the_decimals_of_their_column(won: int, drawn: int, lost: int, told: str) -> None:
+    assert club_say.record({"n": won + drawn + lost, "won": won, "drawn": drawn, "lost": lost})[0].endswith(f": {told} por partido.")
 
 
 def test_a_match_nobody_expected_says_what_it_was_given_to() -> None:
