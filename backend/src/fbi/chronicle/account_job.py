@@ -79,7 +79,8 @@ SELECT p.team_side AS side, p.provider_player_id AS man, p.is_starter, p.player_
 """
 MEN_SQL: Final = """
 SELECT s.provider_player_id, s.team_side AS side, s.player_name AS name, s.minutes, NULLIF(s.rating, 0) AS rating, s.goals, s.assists, s.shots_total AS shots, s.shots_on,
-       s.fouls_committed AS fouls, s.yellow_cards, s.red_cards, s.saves, coalesce(s.is_substitute, false) AS substitute
+       s.fouls_committed AS fouls, s.yellow_cards, s.red_cards, s.saves, coalesce(s.is_substitute, false) AS substitute, s.passes_total AS passes, s.passes_key, s.tackles,
+       s.duels_total, s.duels_won, s.dribbles_success
   FROM core.fixture_player_stats_sided s
  WHERE s.fixture_id = %(f)s AND s.team_side IN ('home', 'away') AND s.provider_player_id IS NOT NULL
  ORDER BY 2, 1

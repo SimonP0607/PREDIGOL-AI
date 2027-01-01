@@ -1,4 +1,4 @@
-"""The account of a match (IA-672, ``account-v4`` since IA-719): what was expected and what happened, once it is over. Pure.
+"""The account of a match (IA-672, ``account-v5`` since IA-721): what was expected and what happened, once it is over. Pure.
 
 WHY. The owner's 11.1 (31-dic-2026): «Quiero que cada encuentro permita comparar lo esperado con lo observado.» What a match left was spread over a dozen tables, twenty-six hours
 late, and judged the method of picks he had replaced. This is one sheet a match, made of the seal of before (``seal``) and of what was written down of it:
@@ -28,7 +28,7 @@ from typing import Any, Final, Literal
 
 from fbi.api.services.aftermath import ideas, lines, played, seal, surprise
 
-VERSION: Final = "account-v4"
+VERSION: Final = "account-v5"
 """``v1`` took a man the provider files under two numbers for two men, and answered of a rival with more chances than goals that it had made the most of few (31-dic-2026). ``v2``
 counted how the chronicle did with who plays on what the page said once the official line-ups were in, and nobody can be wrong there (IA-718, ``played``)."""
 Stage = Literal["provisional", "firme", "corregida"]
@@ -121,6 +121,12 @@ def account(content: Mapping[str, Any] | None, f: Finished) -> dict[str, Any]:
 
 # ── what is not as it was ─────────────────────────────────────────────────────────────────────────
 
+PASSES: Final = frozenset({"passes", "passes_ok"})
+"""The provider counts them again for days: one more of four hundred is no change of a match."""
+SINCE_V5: Final = ("off_target", "blocked", "in_box")
+"""The figures no account before ``account-v5`` has."""
+
+
 def _flat(block: Mapping[str, Any]) -> dict[str, Any]:
     """The facts of an account that a later reading of the match may change, one a path."""
     h, out = block["happened"], {}
@@ -130,7 +136,8 @@ def _flat(block: Mapping[str, Any]) -> dict[str, Any]:
     for k in ("home", "away"):
         out[f"result.half_time.{k}"] = (result.get("half_time") or {}).get(k)
     for s in h["stats"]:
-        out[f"stats.{s['key']}.home"], out[f"stats.{s['key']}.away"] = s["home"], s["away"]
+        if s["key"] not in PASSES:
+            out[f"stats.{s['key']}.home"], out[f"stats.{s['key']}.away"] = s["home"], s["away"]
     for kind in sorted({e["kind"] for e in h["events"] or ()}):
         out[f"events.{kind}"] = sum(1 for e in h["events"] if e["kind"] == kind)
     for e in block["expected"]:
@@ -149,7 +156,8 @@ def changes(before: Mapping[str, Any] | None, now: Mapping[str, Any]) -> list[di
     if before is None:
         return []
     a, b = _flat(before), _flat(now)
-    return [{"what": k, "was": a.get(k), "now": b.get(k)} for k in sorted(a.keys() | b.keys()) if a.get(k) != b.get(k)][:MOST_CHANGES]
+    never = {f"stats.{k}.{side}" for k in SINCE_V5 for side in ("home", "away")} - a.keys()  # the account before was made when nobody kept it: that it is known now is not news of the match
+    return [{"what": k, "was": a.get(k), "now": b.get(k)} for k in sorted((a.keys() | b.keys()) - never) if a.get(k) != b.get(k)][:MOST_CHANGES]
 
 
 __all__ = ["CORRECTED", "FIRM", "FIRM_BY", "NO_SEAL", "PROVISIONAL", "VERSION", "Finished", "Pick", "Stage", "account", "changes"]

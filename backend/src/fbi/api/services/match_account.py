@@ -41,6 +41,8 @@ from fbi.statmath import formulas as fx
 NOTHING: Final = Missing(missing_reason="sin_datos")
 HOW: Final[Mapping[str, str]] = {"W": "se_dio", "w": "se_dio_a_medias", "P": "devuelta", "l": "fallo_a_medias", "L": "no_se_dio", "-": "sin_datos"}
 SAID: Final[Mapping[str, str]] = {"out": "baja", "doubt": "duda", "back": "vuelve"}
+MORE: Final = ("passes", "key_passes", "tackles", "duels", "duels_won", "dribbles")
+"""What a man did besides the goals, the shots and the cards (IA-721)."""
 COUNTED: Final[Mapping[tuple[str, float], str | None]] = {("1X2", 0.0): None, ("OU", 2.5): "over", ("BTTS", 0.0): "yes"}
 """What the page's own record counts (``fbi.api.services.transparency``): of who wins, the three results; of 2.5 goals, the side over; of both scoring, the yes."""
 
@@ -106,7 +108,7 @@ def _happened(h: Mapping[str, Any], t: _Told) -> c20.Happened:
     r, story = h["result"], h["story"]
     minutes = None if story is None else story["minutes"]
     men = {side: [c20.Man(player=t.person(m), started=m["started"], minutes=int(m["minutes"]),
-                          **{k: m.get(k) for k in ("goals", "assists", "shots", "on_target", "fouls", "yellow", "red", "saves", "rating")}) for m in h["men"][side]] for side in ("home", "away")}
+                          **{k: m.get(k) for k in ("goals", "assists", "shots", "on_target", "fouls", "yellow", "red", "saves", "rating", *MORE)}) for m in h["men"][side]] for side in ("home", "away")}
     return c20.Happened(
         result=c20.MatchResult(score=_score(r), winner=r["winner"], half_time=NOTHING if r["half_time"] is None else _score(r["half_time"]), decided_by=r["decided_by"],
                                after_extra_time=None if not r.get("final") else _score(r["final"]), shootout=None if not r.get("shootout") else _score(r["shootout"])),
