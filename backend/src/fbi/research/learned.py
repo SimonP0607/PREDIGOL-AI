@@ -100,6 +100,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "Ese pick no sale con la cifra vieja. Los que salgan con esta regla se miden aparte, desde cero.", "That pick is not given with the old figure. The ones given with this rule are measured "
           "apart, from scratch.",
           "docs/owner/IA_712_UN_PICK_ESPERA_A_SU_CIFRA.md"),
+    Study("estudio:la_cifra_hasta_la_ultima_hora", date(2027, 1, 1), "adelante",
+          "Si la página renovara su cifra hasta la última hora, acertaría más en quién gana. Cuando las casas bajaban algo en las tres últimas horas, la página decía 41,6 %, habría dicho 38,5 % y "
+          "pasó 37,1 %. En los goles casi no cambia.",
+          "If the page renewed its figure up to the last hour it would hit more on who wins. When the houses came down on something in the last three hours the page said 41.6%, it would have said "
+          "38.5% and 37.1% happened. In the goals it hardly changes.",
+          "922 partidos del 27 de noviembre al 1 de enero", "922 matches from 27 November to 1 January",
+          "Se guarda al lado de la de ahora, sin enseñarse, y se mide con partidos nuevos: 400 como mínimo. Si cumple, usted decide.",
+          "It is kept beside the one of now, shown to no one, and measured with new matches: 400 at least. If it holds, the owner decides.",
+          "docs/owner/IA_715_LA_CIFRA_CON_LAS_CUOTAS_DE_AHORA.md"),
     Study("estudio:la_cronica_y_quien_juega", date(2027, 1, 1), "se_repite",
           "De los jugadores que la crónica da por fuera antes de la alineación oficial, 92 de cada 100 no están en la lista. En la League One de Inglaterra son 81; en las demás ligas juntas, 95.",
           "Of the players the chronicle has out before the official line-ups, 92 in 100 are not in the squad. In England's League One they are 81; in the other leagues together, 95.",

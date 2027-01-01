@@ -37,6 +37,10 @@ price taken within the forecast's horizon instead of six hours, so that a number
 because a price grew seven hours old. No reader selects that version; ``off`` stops writing it. It runs in a savepoint of its own after
 ``forecast-v1`` is written, and a defect there is recorded on the report, never on ``forecast-v1``.
 
+THE PRICES OF NOW, IN SHADOW (IA-715, ``fbi.forecasting.fresh``). With ``FBI_FORECAST_FRESH`` at ``shadow`` (``off`` by default) every pass
+also writes the matches of the next day under ``forecast-v1-fresh``: the same function and the same model numbers, with the prices in force where
+they were asked after the last capture. No reader selects that version either, and it has a savepoint of its own as well.
+
 NOT FIT FOR A FORECAST. A match whose competition's data is not fit for models (``PRODUCT_ONLY``, ``INSUFFICIENT``) or that is
 quarantined gets none - the same gate the decision layer applies before it looks at a model.
 
@@ -59,7 +63,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.core.env import environment
-from fbi.forecasting import seal
+from fbi.forecasting import fresh, seal
 from fbi.forecasting.market_reader import read_consensus, read_sources
 from fbi.forecasting.market_view import (
     BASIS_CHAMPION,
@@ -80,6 +84,7 @@ from fbi.forecasting.market_view import (
     most_likely,
 )
 from fbi.intel.calibration import CalibrationState, calibration_state
+from fbi.market import core_now
 from fbi.predictions.forecast import HORIZON, upcoming
 
 __all__ = [  # the view's names stay reachable from here: the writer and its readers use them
@@ -182,6 +187,9 @@ class MatchForecastReport:
     shadow: MatchForecastReport | None = None
     """The stable seal's shadow version (``fbi.forecasting.seal``), when its switch is ``shadow``."""
     shadow_error: str | None = None
+    fresh: MatchForecastReport | None = None
+    """The shadow version with the prices in force (``fbi.forecasting.fresh``), when its switch is ``shadow``."""
+    fresh_error: str | None = None
 
     def summary(self) -> str:
         un = ", ".join(f"{k} {v}" for k, v in sorted(self.uncalibrated.items())) or "none"
@@ -194,6 +202,10 @@ class MatchForecastReport:
                      f"calibrated {self.shadow.calibrated}, uncalibrated: {sun}")
         if self.shadow_error is not None:
             text += f"; shadow {seal.SHADOW_VERSION} failed: {self.shadow_error}"
+        if self.fresh is not None:
+            text += f"; shadow {fresh.SHADOW_VERSION} {self.fresh.markets_written} written/{self.fresh.unchanged} unchanged"
+        if self.fresh_error is not None:
+            text += f"; shadow {fresh.SHADOW_VERSION} failed: {self.fresh_error}"
         return text
 
 
@@ -280,7 +292,37 @@ def write_match_forecasts(conn: psycopg.Connection[Any], *, at: datetime, code_v
             report.shadow = shadow
         except Exception as exc:  # recorded and logged; forecast-v1 is already written in the enclosing transaction
             report.shadow_error = f"{type(exc).__name__}: {exc}"[:300]
+    if fresh.mode(environment()) == "shadow":
+        beside = MatchForecastReport(at=at, not_fit=report.not_fit)
+        try:
+            with conn.transaction():
+                near = _beginning(conn, ids, at, fresh.AHEAD)
+                beside.targets = len(near)
+                if near:
+                    said = fresh.newest({k: v for k, v in consensus.items() if k[0] in near}, _in_force(conn, near, at))
+                    _write_version(conn, beside, near, at=at, code_version=code_version, cal=cal, sources={k: v for k, v in sources.items() if k[0] in near},
+                                   consensus=said, version=fresh.SHADOW_VERSION)
+            report.fresh = beside
+        except Exception as exc:  # recorded and logged; forecast-v1 is already written in the enclosing transaction
+            report.fresh_error = f"{type(exc).__name__}: {exc}"[:300]
     return report
+
+
+def _in_force(conn: psycopg.Connection[Any], ids: list[int], at: datetime) -> dict[tuple[int, str, Decimal], dict[str, tuple[float, datetime]]]:
+    """What the houses say now of each outcome of the core markets, as ``read_consensus`` gives what they said at the last capture: the book of current prices, that holds the present
+    and no other moment - what was asked after ``at`` is not of it -, where three houses or more price the whole line."""
+    out: dict[tuple[int, str, Decimal], dict[str, tuple[float, datetime]]] = defaultdict(dict)
+    for (fixture_id, market, selection, line), b in core_now.best_now(conn, {(i, m) for i in ids for m, _ in MARKETS}).items():
+        if (market, line) in MARKETS and b.p_fair is not None and 0 < b.p_fair < 1 and b.read_at <= at:
+            out[fixture_id, market, line][selection] = (float(b.p_fair), b.read_at)
+    return dict(out)
+
+
+def _beginning(conn: psycopg.Connection[Any], ids: list[int], at: datetime, ahead: timedelta) -> list[int]:
+    """The matches among ``ids`` that begin within ``ahead`` and have not begun."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM core.fixtures WHERE id = ANY(%s) AND kickoff_at > %s AND kickoff_at <= %s ORDER BY id", (ids, at, at + ahead))
+        return [int(r[0]) for r in cur.fetchall()]
 
 
 def _write_version(conn: psycopg.Connection[Any], report: MatchForecastReport, ids: list[int], *, at: datetime,
