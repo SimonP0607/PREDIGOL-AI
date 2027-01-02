@@ -1,4 +1,4 @@
-"""IA-405: the units in shadow (``stake-v1``) of the selections of the day, beside one fixed unit each - for the owner. Reading only.
+"""IA-405, IA-722: the picks with the unit each was given with (``stake-v2``), beside one fixed unit for each - for the owner. Reading only.
 
     python -m scripts.ia_owner_stakes            # the report as the owner's chat gets it, printed here (writes nothing, sends nothing)
 

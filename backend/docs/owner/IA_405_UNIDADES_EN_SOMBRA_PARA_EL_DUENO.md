@@ -1,5 +1,7 @@
 # IA-405 · Las unidades en sombra, a tu vista (D8 sigue aplazada para lectores)
 
+> **Desde IA-722 (1-ene-2027)** el informe cuenta los picks nacidos de la lectura de su partido, con la unidad de `stake-v2`: `IA_722_UNIDADES_Y_RIESGO.md`. Lo de abajo es como era hasta entonces.
+
 *Intelligence, 16-dic-2026. Tu orden del 16-dic: «eso de los escalones fijos hay que hacerlo ya en sombra y ver cómo lo haces para yo poder verlo también».*
 
 ## Qué ya existía

@@ -162,7 +162,8 @@ def test_a_conclusion_that_moved_before_it_was_told_is_told_as_it_stands() -> No
     first = learning.report(given([], studies=learned.standing(learned.STUDIES)))
     assert sorted((c["key"], c["rung"]) for c in (*first["conclusions"], *first["held_back"])) == [("estudio:alarma_de_calibracion", "publicado"), ("estudio:ambos_marcan_alto", "adelante"), ("estudio:hipotesis_sin_prueba", "seguimiento"),
                                    ("estudio:la_cifra_de_ayer", "publicado"), ("estudio:la_cifra_hasta_la_ultima_hora", "adelante"),
-                                   ("estudio:la_cronica_y_quien_juega", "se_repite"), ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba")]
+                                   ("estudio:la_cronica_y_quien_juega", "se_repite"), ("estudio:lineas_del_club", "publicado"), ("estudio:lo_que_acompana_a_los_goles", "publicado"), ("estudio:lo_que_la_pagina_no_mira", "prueba"),
+                                   ("estudio:lo_que_paga_la_cuota", "adelante")]
 
 
 def test_a_study_that_was_seen_twice_is_told_once_and_the_next_report_can_be_made() -> None:

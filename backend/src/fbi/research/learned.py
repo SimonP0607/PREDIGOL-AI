@@ -117,6 +117,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "La cuenta de cada partido dice ya a quién dio por fuera y estaba. Busqué qué tienen en común los que fallan y nada se sostuvo: se mira otra vez con el doble de casos.",
           "The account of each match now says who it had out and was there. What the ones it got wrong have in common was looked for and nothing held: it is looked at again with twice the cases.",
           "docs/owner/IA_672_LA_CUENTA_DEL_PARTIDO.md"),
+    Study("estudio:lo_que_paga_la_cuota", date(2027, 1, 1), "adelante",
+          "Lo que dice si a un pick se le pone una unidad entera es lo que paga su cuota frente a las casas. Las que pagaban lo mismo que dicen ellas, o más, dejaron 5,7 de cada 100; las que se quedaban "
+          "cortas más de 2 %, \u22123,7. La ventaja que ve nuestra cifra no sirve para eso: cuanta más veía, más fallaba.",
+          "What says whether a pick is given a whole unit is what its price pays against the houses. The ones that paid what they say, or more, left 5.7 in every 100; the ones more than 2% short, "
+          "\u22123.7. The advantage our figure sees is no good for it: the more it saw, the more it missed.",
+          "26.514 selecciones de 6.183 partidos, igual en las dos mitades", "26,514 selections of 6,183 matches, the same in both halves",
+          "Cada pick lleva ya su unidad por dentro, 1, 0,5 o 0,25, y solo la ve usted. Se mide con partidos nuevos: el precio, hacia mediados de marzo; el reparto, a los 400 picks.",
+          "Each pick now carries its unit inside, 1, 0.5 or 0.25, and only the owner sees it. It is measured with new matches: the price, around the middle of March; the sharing out, at 400 picks.",
+          "docs/owner/IA_722_UNIDADES_Y_RIESGO.md"),
 )
 
 
