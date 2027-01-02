@@ -2706,7 +2706,49 @@ SA_IA726: Final = Protocol(
     seed=20261127,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715, SA_IA722_PRICE, SA_IA722_REASONS, SA_IA722_SHARES, SA_IA726)}
+SA_IA731: Final = Protocol(
+    "SA-IA731-JUNTAS",
+    version="proto-sa-ia731-juntas-v1",
+    title="Varias cosas de un mismo partido: ¿se dan juntas tan seguido como dice Mi parlay?",
+    question=(
+        "Desde el 2-ene-2027 Mi parlay le dice a cualquier lector qué tan probable es que se den a la vez dos, tres o cuatro cosas de un mismo partido. No las multiplica: las cuenta sobre la única cuenta de "
+        "goles de la página (together-v1). En los 5.437 partidos con los que se miró, del 15-oct al 30-dic-2026, esa cuenta quedó a 1,2 puntos o menos de lo que pasó en cada combinación, y multiplicando "
+        "se fallaba hasta en 17. ¿Se cumple también en partidos que nadie había visto?"
+    ),
+    null="Alguna de las 22 combinaciones se aparta más de 2 puntos de lo que pasa.",
+    alternative="Ninguna se aparta más de 2 puntos.",
+    unit="Un partido terminado, con las cifras calibradas que su página dijo por última vez antes de empezar (quién gana y 2,5 goles) y el marcador de los 90 minutos.",
+    data=(
+        "Los primeros partidos desde el 3-ene-2027 (Bogotá), por días enteros, de todas las competiciones con cifra calibrada. La cuenta la hace el mismo código que le contesta a un lector "
+        "(fbi.parlays.together). Veintidós combinaciones distintas de dos y de tres cosas: gana el favorito, no pierde o gana por dos, con más o menos goles y con ambos marcan o no."
+    ),
+    split="Nada se ajusta. Los primeros días enteros que juntan 3.000 partidos en 28 días o más, y ninguno después, se mire cuando se mire.",
+    primary_metric="De cada combinación, la probabilidad dicha menos las veces que se dio, en puntos, con su error estándar sacado de los días enteros.",
+    pass_rule="PASA si ninguna de las 22 se aparta más de 2 puntos. Mi parlay sigue igual.",
+    reject_rule=(
+        "NO PASA si alguna se aparta más de 2 puntos y además más de 3,5 errores estándar: hay que corregir la cuenta, porque la ve un lector. INCONCLUSO en otro caso: una sola ampliación a 6.000."
+    ),
+    secondary=(
+        "Cuál es la que más se aparta, y de cada una cuánto se dijo, cuánto pasó y en cuántos partidos.",
+        "Cuántos partidos no tienen cuenta de goles: en esos Mi parlay no dice nada de dos cosas a la vez.",
+    ),
+    min_sample="3.000 partidos en 28 días distintos o más; la ampliación, 6.000.",
+    power_note=(
+        "Simulado con las cuentas de goles de los 5.437 partidos, sacando días enteros: si la cuenta es buena, pasa 83 de cada 100 veces a los 3.000 y 99 a los 6.000, y no pasa 2 y 1. Si la página dijera "
+        "3 puntos de más de «más de 2,5 goles», a los 3.000 pasa 4 y no pasa 76. Si una combinación fallara en 4 puntos o más, no pasa nunca."
+    ),
+    exclusions=(
+        "Partidos aplazados, suspendidos o sin marcador de los 90 minutos.",
+        "Partidos sin cifra calibrada de quién gana o de 2,5 goles en lo último que dijo su página.",
+        "En un partido, la combinación en que una cosa ya incluye a la otra: Mi parlay lo avisa y no da cifra.",
+    ),
+    stopping="Un veredicto y una ampliación. Cambiar cómo se cuentan juntas es otra regla, con su propio protocolo.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2027-01-02",
+    seed=20270102,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715, SA_IA722_PRICE, SA_IA722_REASONS, SA_IA722_SHARES, SA_IA726, SA_IA731)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first

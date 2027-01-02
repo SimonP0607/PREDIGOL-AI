@@ -1,6 +1,6 @@
 # IA-725 · Mi parlay suma la cifra que la página escribe al lado de cada cuota
 
-**Estado (2-ene-2027): en revisión. Sin migración ni interruptor. Lo nota cualquier lector que arme su parlay.**
+**Estado: en producción desde el 2-ene-2027, 3:49 a. m. Sin migración ni interruptor. Lo nota cualquier lector que arme su parlay.**
 
 ## Qué pasaba
 

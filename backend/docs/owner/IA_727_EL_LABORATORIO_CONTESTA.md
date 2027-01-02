@@ -1,6 +1,6 @@
 # IA-727 · El laboratorio de parlays contesta sus preguntas
 
-**Estado (2-ene-2027): en revisión. Sin migración ni interruptor. Solo lo ve usted, en el informe de los lunes.**
+**Estado: en producción desde el 2-ene-2027, 3:49 a. m. Sin migración ni interruptor. Solo lo ve usted, en el informe de los lunes.**
 
 ## Qué pasaba
 

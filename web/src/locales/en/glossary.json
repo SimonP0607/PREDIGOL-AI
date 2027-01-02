@@ -140,13 +140,13 @@
     },
     "parlay": {
       "name": "Parlay",
-      "short": "Several selections in one bet: you win only if you get them all right. The odds multiply, and so does the difficulty.",
-      "long": "One that fails loses it all. If one is refunded or void, it goes on with the others, without its odds. PrediGol builds its own only from picks."
+      "short": "Several selections in one bet: you win only if you get them all right. The odds of different matches multiply, and so does the difficulty.",
+      "long": "One that fails loses it all. If one is refunded or void, it goes on with the others, without its odds. Several of the same match do not pay what multiplying them gives: My parlay tells you how much."
     },
     "dependency": {
       "name": "Related selections",
       "short": "When what happens in one weighs on the other. Then getting both right is not multiplying their probabilities.",
-      "long": "It happens, for example, with two on the same team. PrediGol counts it in your parlay, and only to lower the probability, never to raise it."
+      "long": "It happens with two things of the same match: PrediGol counts them together and does not multiply them. Between different matches it counts it only to lower the probability, never to raise it."
     },
     "settlement": {
       "name": "Result of a pick",

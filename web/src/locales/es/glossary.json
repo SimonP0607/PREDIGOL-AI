@@ -140,13 +140,13 @@
     },
     "parlay": {
       "name": "Parlay",
-      "short": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas se multiplican, y lo difícil también.",
-      "long": "Con una que falle lo pierdes entero. Si una se devuelve o se anula, sigue con las demás, sin su cuota. PrediGol solo arma los suyos con picks."
+      "short": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas de partidos distintos se multiplican, y lo difícil también.",
+      "long": "Con una que falle lo pierdes entero. Si una se devuelve o se anula, sigue con las demás, sin su cuota. Varias de un mismo partido no pagan lo que dan multiplicadas: Mi parlay te dice cuánto."
     },
     "dependency": {
       "name": "Selecciones relacionadas",
       "short": "Cuando lo que pasa en una influye en la otra. Entonces acertar las dos no es multiplicar sus probabilidades.",
-      "long": "Pasa, por ejemplo, con dos del mismo equipo. PrediGol lo cuenta en tu parlay, y solo para bajar la probabilidad, nunca para subirla."
+      "long": "Pasa con dos cosas de un mismo partido: PrediGol las cuenta juntas y no las multiplica. Entre partidos distintos lo cuenta solo para bajar la probabilidad, nunca para subirla."
     },
     "settlement": {
       "name": "Resultado de un pick",

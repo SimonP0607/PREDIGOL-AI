@@ -4,8 +4,8 @@
   "picks": {
     "allTile": "Ver todos los picks"
   },
-  "parlaysNone": "Hoy PrediGol no tiene parlay: se arma con los picks del día, y no hay con qué.",
-  "parlaysEvaluation": "Hoy no hay parlay: los picks en evaluación no se juntan en uno.",
+  "parlaysNone": "Hoy PrediGol no tiene parlay: no hay con qué armarlo.",
+  "parlaysEvaluation": "Hoy todavía no hay parlay: salen cada mañana, los días que hay con qué.",
   "parlaysLink": "Ver parlays",
   "parlays": {
     "seeDetail": "Ver detalle"
