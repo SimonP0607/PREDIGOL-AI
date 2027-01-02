@@ -58,10 +58,33 @@ Ajustada cada semana solo con lo anterior, en 3.773 partidos no acertó más que
 - Contesta una de tres cosas: la página sigue exagerando y la corrección lo arregla (le llega como propuesta, y decide usted); sigue exagerando y esta corrección no lo arregla; o la cifra de hoy cumple y se queda.
 - Mientras tanto nadie la ve y no cambia nada.
 
+## Las pruebas que esperaban a que alguien se acordara (IA-724)
+
+Siete pruebas estaban escritas con la muestra que piden, y el día que la tuvieran alguien debía lanzarlas a mano. Desde IA-724 las juzga el informe del primer lunes que la tiene, con el mismo código y la misma regla de antes:
+
+| Prueba | Pide | Si no dice nada, una vez más con |
+|---|---|---|
+| ¿Acierta más la cifra con las cuotas de última hora? | 400 partidos en 14 días | 800 |
+| ¿Cumplen los picks de la lectura? | 200 picks con cierre en 21 días | 400 |
+| ¿Cumplen los de córners, tarjetas y tiros? | 200 picks con cierre en 21 días | 400 |
+| ¿Ganan más de lo que decían las casas las cuotas de córners, tarjetas y tiros de un día antes? | 450 partidos en 14 días | 900 |
+| ¿Sigue dejando más la cuota que paga más que las casas? | 25.000 selecciones en 60 días | 50.000 |
+| En los picks, ¿acaban acercándose las casas a nuestra cifra más que en lo demás? | 200 picks con cierre | 400 |
+| Repartir 1, 0,5 y 0,25, ¿deja al menos lo mismo que poner siempre una? | 400 picks | 800 |
+
+- Su consola dice cada lunes cuántos llevan, y nada de cómo van hasta que contestan.
+- Lo que cumple y cambiaría algo que ve un lector le llega como «Espera su sí». Nada se publica solo.
+- Si una no se puede leer un lunes, el informe sale igual y se intenta el siguiente.
+- Una prueba nueva que nadie vaya a juzgar no pasa la revisión del código.
+
+## Los 22 riesgos de un pick, cada mes (IA-724)
+
+El primer informe de cada mes, de febrero a julio, vuelve a medir los 22 riesgos del noveno eje en partidos nuevos. Detalle: `IA_722_UNIDADES_Y_RIESGO.md`.
+
 ## Qué no hace
 
 No cambia una probabilidad, un umbral ni un pick, y ninguna frase dice por qué pasó algo: hay una prueba que las revisa una por una. El informe queda guardado y no se reescribe.
 
 ## Mirarlo a mano
 
-En el servidor, solo lectura: `python -m scripts.learning_report look` (qué diría ahora) o `look --at 2027-01-18T12:15:00Z`. Contrato para su consola: C-23, `GET /admin/intelligence/learning`. Para apagarlo: `predigolctl switch off FBI_LEARNING_REPORT`.
+En el servidor, solo lectura: `python -m scripts.learning_report look` (qué diría ahora) o `look --at 2027-01-18T12:15:00Z`. Cuántos lleva cada prueba: `python -m scripts.forward_tests`. Contrato para su consola: C-23, `GET /admin/intelligence/learning`. Para apagarlo: `predigolctl switch off FBI_LEARNING_REPORT`.

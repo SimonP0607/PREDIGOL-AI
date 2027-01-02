@@ -2834,9 +2834,65 @@ SA_IA682: Final = Protocol(
     seed=20261231,
 )
 
-LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682)}
-"""What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
-as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
+SA_IA724: Final = Protocol(
+    "SA-IA724-RIESGOS",
+    version="proto-sa-ia724-riesgos-v1",
+    title="Los 22 riesgos de un pick: ¿cuáles le quitan valor, y con cuáles se puede confiar menos en lo que dicen las casas?",
+    question=(
+        "El 1-ene-2027 se midieron 22 riesgos, con su corte escrito antes, en las 2.645 selecciones que la regla de los picks podía tomar por cifra y precio desde el 24-oct. De ahí salió la unidad "
+        "de un pick (stake-v2): cuentan lo que paga la cuota, una vigésima parte de lo que nuestra cifra ve sobre las casas y una baja de peso en un solo equipo; y con pocas casas, en copas, en ligas "
+        "de nivel bajo o con parte de la lectura sin llegar, un pick lleva como mucho 0,5. El dueño pidió «ir calibrando el volumen de los riesgos, qué riesgo pesa más que otro». Aquí se miden otra "
+        "vez los mismos 22, con los mismos cortes, en partidos que nadie ha visto."
+    ),
+    null="El riesgo no le quita a una selección nada que su unidad no cuente ya, y lo que dicen las casas no se mueve más con él que sin él.",
+    alternative="Le quita valor, o con él lo que dicen las casas se mueve más hasta el partido.",
+    unit="Una selección que la regla de los picks podría tomar por su cifra y su precio, como mucho una por partido y mercado, y si tenía el riesgo 20 horas antes del saque.",
+    data=(
+        "Partidos terminados con saque desde el 3-ene-2027 a las 05:00 UTC (medianoche en Bogotá). De cada selección, la última cifra calibrada de la página (forecast-v1) escrita 20 horas o más antes "
+        "del saque, con las casas y la mejor cuota de su captura, y lo que se sabía entonces según el paquete de la lectura (ai.match_packets). Gana un equipo, con 45 % o más y 10 puntos sobre el "
+        "rival; más o menos de 2,5 goles y ambos marcan, con 50 % o más; cuota de 1,30 a 3,00, tres casas o más y cifra por cuota de 1 o más. El cierre es el consenso de la última hora "
+        "(market.near_close_consensus) o, donde no lo hay, la última lectura de las casas posterior a la cuota y anterior al saque. Los 22 cortes están en fbi.research.pick_risks y son los del 1-ene."
+    ),
+    split=(
+        "Nada se elige ni se ajusta. Seis miradas: la del primer informe de cada mes, de febrero a julio de 2027, sobre todo lo jugado desde el 3-ene. Lo que una contesta queda contestado."
+    ),
+    primary_metric=(
+        "VALE: valor de la cuota al cierre menos su valor al tomarla, en % de lo puesto, menos lo que stake-v2 ya cuenta; la media con el riesgo menos la media sin él, mercado por mercado. MUEVE: "
+        "cuántas veces más cambia ese valor, sin signo, con el riesgo que sin él. Error por días enteros y t de Student; en cada una de las dos, Holm entre todos los riesgos con muestra."
+    ),
+    pass_rule=(
+        "QUITA, o SUMA, si la diferencia pasa Holm al 0,5 % en esa mirada. MUEVE MÁS si el cociente es mayor que 1 y pasa Holm al 0,5 %. Pasar no cambia ninguna unidad: da derecho a escribir otra "
+        "versión de la regla, con su propio protocolo."
+    ),
+    reject_rule=(
+        "NO PESA si, con una confianza del 99,5 %, quita menos de 1 de cada 100 puestas. SIN RESPUESTA en otro caso. Tras la sexta mirada, un riesgo que hoy deja un pick en 0,5 y que ni quita ni "
+        "mueve más deja de hacerlo en la versión siguiente. Si habla el control, que es la paridad del número del partido, la mirada no vale y no se dice nada de ningún riesgo."
+    ),
+    secondary=(
+        "FALLA: lo que pasó menos lo que decíamos, con el riesgo y sin él. Se enseña y no decide: en los seis meses solo alcanza a ver diferencias de unos cuatro puntos.",
+        "Cuántas selecciones hay a cada lado de cada riesgo.",
+    ),
+    min_sample="60 selecciones con el riesgo y 60 sin él, en 10 días distintos o más a cada lado.",
+    power_note=(
+        "Simulado mil veces sacando días enteros de los 70 de antes. Si ningún riesgo quitara nada, en las seis miradas juntas se diría de alguno 6 de cada 100 veces; que alguno mueve más, 4. Mediana de "
+        "los 22: uno que quite 2 de cada 100 puestas se ve en la primera mirada 45 de cada 100 veces y en la segunda 93; uno que quite 1, 17 en la segunda, 63 en la cuarta y 91 en la sexta; de uno que "
+        "no quite nada se dice que no pesa 27 en la primera, 80 en la tercera y 99 en la sexta. Que en las copas las casas se mueven más, si siguen como estaban, se ve 58 en la primera y 99 en la "
+        "segunda; con pocas casas, 71 en la sexta; en las ligas de nivel bajo, 27."
+    ),
+    exclusions=(
+        "Selecciones sin cifra calibrada 20 horas antes, sin las casas de ese momento o sin paquete de la lectura.",
+        "En VALE y en MUEVE, las que nadie volvió a preguntar a las casas antes del saque.",
+        "Partidos aplazados, suspendidos o sin resultado en los noventa minutos.",
+    ),
+    stopping="Seis miradas y ninguna más. Las hace el informe de los lunes, sin que nadie lo decida. Entre medias se cuenta cuántas van, no cómo van.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2027-01-02",
+    seed=20270106,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682, SA_IA724)}
+"""What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026), and the risks of a pick, measured again each month
+(IA-724): out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
                                                             K03, K04)}

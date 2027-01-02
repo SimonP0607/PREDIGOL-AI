@@ -132,8 +132,9 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "match_account": timedelta(minutes=6),
     # the memory of each club (IA-673): database only, a tenth of a second a competition and fifteen minutes a pass at most. Its own process.
     "club_sheets": timedelta(minutes=25),
-    # the report of each Monday (IA-674): database only, a few seconds, and one message. Its own process.
-    "learning_report": timedelta(minutes=8),
+    # the report of each Monday (IA-674), with the tests that wait for a sample and the risks of a pick (IA-724): database only, a few minutes, twenty of budget, and one message. Its own
+    # process.
+    "learning_report": timedelta(minutes=25),
     # the prediction markets of a day (IA-591): eleven calls of fifteen seconds at most.
     "prediction_markets": timedelta(minutes=10),
     # a pass of Kalshi, Polymarket and Smarkets (IA-603): three and a half minutes each, plus what each needs to say its matches.
