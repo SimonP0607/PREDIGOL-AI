@@ -1,0 +1,59 @@
+# The calendars a league has drawn and the provider does not list yet (IA-698; schema and reasons: fbi.competitions.drawn_calendar).
+# Who meets whom, at whose ground and in which round: facts a league publishes before it says the day of each match. Used ONLY to play a season
+# out («Cómo termina la temporada»): no page lists a match of these, and nothing is proved with them. ``matches``: the provider's ids, home first.
+schema: drawn-calendars/1
+calendars:
+  - league_id: 239
+    season: 2027
+    competition: Liga BetPlay DIMAYOR I 2027, todos contra todos
+    rounds: "Apertura - {n}"
+    source: "https://www.espn.com.ar/futbol/colombia/nota/_/id/17669790/liga-betplay-2027-fixture-completo-20-fechas-calendario"
+    published: 2026-12-22
+    checked_on: 2026-12-31
+    checked: >-
+      Drawn by the DIMAYOR on 21-dec-2026, which published it as pictures; ESPN writes the twenty rounds. Every club plays once a round, ten times at
+      home, every other club once and its rival of round 10 (the derbies) twice, once at each ground. ESPN leaves out one match of round 14: Tolima - Pereira,
+      the only two clubs missing in that round and the only pair missing in the list (Tolima at home: it had nine). Round 1 is the one the
+      provider lists (31-dec-2026), and the twenty matches of Santa Fe are the ones El Tiempo gives.
+    clubs:
+      1125: Millonarios
+      1126: Deportivo Pasto
+      1127: Deportivo Cali
+      1128: Independiente Medellín
+      1131: Atlético Bucaramanga
+      1134: Internacional de Bogotá
+      1135: Junior
+      1136: Once Caldas
+      1137: Atlético Nacional
+      1138: América de Cali
+      1139: Independiente Santa Fe
+      1141: Alianza
+      1142: Deportes Tolima
+      1144: Águilas Doradas
+      1147: Fortaleza
+      1459: Real Cartagena
+      1461: Deportes Quindío
+      1462: Deportivo Pereira
+      1464: Llaneros
+      1470: Cúcuta Deportivo
+    matches:
+      1: 1144-1142 1136-1125 1141-1128 1126-1470 1138-1462 1137-1134 1131-1459 1139-1135 1461-1464 1147-1127
+      2: 1127-1137 1128-1147 1134-1461 1142-1141 1464-1126 1459-1144 1470-1138 1125-1131 1462-1139 1135-1136
+      3: 1127-1141 1464-1134 1147-1144 1470-1137 1128-1131 1462-1461 1142-1136 1135-1126 1459-1139 1125-1138
+      4: 1134-1127 1141-1147 1137-1464 1144-1128 1461-1470 1131-1142 1126-1462 1136-1459 1138-1135 1139-1125
+      5: 1459-1127 1138-1126 1142-1125 1139-1461 1128-1135 1136-1137 1147-1462 1131-1134 1141-1470 1144-1464
+      6: 1127-1126 1459-1142 1461-1138 1125-1128 1137-1139 1135-1147 1134-1136 1462-1141 1464-1131 1470-1144
+      7: 1135-1127 1139-1136 1462-1125 1138-1131 1470-1459 1126-1144 1464-1142 1461-1141 1134-1128 1137-1147
+      8: 1142-1127 1126-1461 1128-1459 1138-1137 1147-1125 1139-1134 1141-1135 1136-1464 1144-1462 1131-1470
+      9: 1127-1144 1470-1464 1141-1131 1462-1134 1147-1136 1135-1137 1128-1139 1125-1461 1142-1138 1459-1126
+      10: 1464-1144 1462-1136 1126-1141 1138-1127 1135-1459 1470-1131 1137-1128 1125-1139 1461-1142 1134-1147
+      11: 1464-1127 1144-1141 1134-1470 1131-1147 1137-1462 1136-1128 1461-1135 1139-1142 1126-1125 1138-1459
+      12: 1127-1136 1135-1462 1131-1139 1125-1470 1144-1138 1459-1464 1141-1126 1142-1134 1147-1461 1128-1137
+      13: 1462-1127 1136-1131 1470-1135 1139-1144 1464-1125 1138-1141 1134-1459 1126-1147 1137-1142 1461-1128
+      14: 1127-1125 1139-1138 1459-1135 1136-1126 1141-1134 1131-1461 1128-1470 1144-1137 1147-1464 1142-1462
+      15: 1127-1131 1462-1470 1144-1136 1135-1464 1141-1139 1125-1134 1147-1138 1459-1137 1128-1126 1142-1461
+      16: 1470-1127 1131-1144 1464-1462 1136-1141 1134-1135 1139-1147 1137-1125 1138-1128 1461-1459 1126-1142
+      17: 1127-1139 1125-1135 1136-1138 1459-1462 1131-1126 1142-1470 1144-1461 1128-1464 1141-1137 1147-1134
+      18: 1127-1138 1125-1459 1126-1139 1135-1142 1461-1136 1462-1128 1137-1131 1470-1147 1134-1144 1464-1141
+      19: 1128-1127 1461-1137 1147-1142 1126-1134 1141-1459 1138-1464 1144-1125 1139-1470 1131-1135 1136-1462
+      20: 1127-1461 1142-1128 1137-1126 1459-1147 1134-1138 1125-1141 1464-1139 1135-1144 1470-1136 1462-1131

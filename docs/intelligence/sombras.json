@@ -256,15 +256,15 @@
   },
   {
    "interruptor": "FBI_SCENARIOS",
-   "corre": "Motor de escenarios: una lectura cada 6 horas por competición viva con código",
-   "salida": "intel.scenario_readings",
+   "corre": "Motor de escenarios: una lectura cada hora por temporada viva con reglamento, si algo cambió; y de las mismas temporadas jugadas, cómo termina cada tabla (IA-696)",
+   "salida": "intel.scenario_readings, intel.season_outlooks",
    "desde": "2026-11-18",
    "filas": "174",
-   "lee": "nadie",
-   "comparacion": "ninguna definida",
-   "condicion": "ninguna",
+   "lee": "la crónica, solo lo demostrado de un partido (IA-517); «Cómo termina la temporada», nadie hasta el sí del dueño",
+   "comparacion": "lo que decía contra cómo acabaron 292 tablas terminadas (SA-IA696-TEMPORADA, 31-dic-2026)",
+   "condicion": "ninguna franja a más de 5 puntos de lo que pasó, y el sí del dueño a la muestra",
    "decide": "dueño",
-   "definida": false
+   "definida": true
   },
   {
    "interruptor": "FBI_SELECTION_EVAL",

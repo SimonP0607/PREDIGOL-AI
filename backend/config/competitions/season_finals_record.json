@@ -1,0 +1,370 @@
+{
+ "schema": "season-finals-record/1",
+ "protocol": "SA-IA699-FINALES",
+ "examined_on": "2026-12-31",
+ "split": {
+  "sample": "past",
+  "model": "season-strengths-v1",
+  "seasons": 123,
+  "leagues": 29,
+  "moments": [
+   0.0,
+   0.1,
+   0.25,
+   0.5,
+   0.75,
+   0.9,
+   1.0,
+   1.5,
+   1.8
+  ],
+  "bands": {
+   "champion": [
+    {
+     "from": 0,
+     "to": 10,
+     "said": 0.7,
+     "happened": 0.4,
+     "cases": 11789,
+     "tables": 121
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "said": 14.4,
+     "happened": 14.6,
+     "cases": 589,
+     "tables": 105
+    },
+    {
+     "from": 20,
+     "to": 30,
+     "said": 24.7,
+     "happened": 23.1,
+     "cases": 363,
+     "tables": 92
+    },
+    {
+     "from": 30,
+     "to": 40,
+     "said": 34.6,
+     "happened": 38.3,
+     "cases": 240,
+     "tables": 83
+    },
+    {
+     "from": 40,
+     "to": 50,
+     "said": 44.8,
+     "happened": 45.5,
+     "cases": 143,
+     "tables": 72
+    },
+    {
+     "from": 50,
+     "to": 60,
+     "said": 55.6,
+     "happened": 62.4,
+     "cases": 157,
+     "tables": 82
+    },
+    {
+     "from": 60,
+     "to": 70,
+     "said": 65.1,
+     "happened": 64.2,
+     "cases": 137,
+     "tables": 82
+    },
+    {
+     "from": 70,
+     "to": 80,
+     "said": 74.7,
+     "happened": 80.2,
+     "cases": 101,
+     "tables": 63
+    },
+    {
+     "from": 80,
+     "to": 90,
+     "said": 85.2,
+     "happened": 91.5,
+     "cases": 106,
+     "tables": 62
+    },
+    {
+     "from": 90,
+     "to": 100,
+     "said": 97.8,
+     "happened": 99.7,
+     "cases": 296,
+     "tables": 90
+    }
+   ],
+   "top": [
+    {
+     "from": 0,
+     "to": 10,
+     "said": 1.3,
+     "happened": 1.0,
+     "cases": 25870,
+     "tables": 121
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "said": 14.4,
+     "happened": 13.0,
+     "cases": 2820,
+     "tables": 121
+    },
+    {
+     "from": 20,
+     "to": 30,
+     "said": 24.7,
+     "happened": 25.9,
+     "cases": 1750,
+     "tables": 120
+    },
+    {
+     "from": 30,
+     "to": 40,
+     "said": 34.7,
+     "happened": 33.8,
+     "cases": 1297,
+     "tables": 117
+    },
+    {
+     "from": 40,
+     "to": 50,
+     "said": 44.8,
+     "happened": 44.6,
+     "cases": 1124,
+     "tables": 120
+    },
+    {
+     "from": 50,
+     "to": 60,
+     "said": 54.8,
+     "happened": 55.8,
+     "cases": 1000,
+     "tables": 120
+    },
+    {
+     "from": 60,
+     "to": 70,
+     "said": 64.9,
+     "happened": 69.5,
+     "cases": 916,
+     "tables": 118
+    },
+    {
+     "from": 70,
+     "to": 80,
+     "said": 74.9,
+     "happened": 76.4,
+     "cases": 937,
+     "tables": 120
+    },
+    {
+     "from": 80,
+     "to": 90,
+     "said": 85.1,
+     "happened": 87.7,
+     "cases": 1006,
+     "tables": 121
+    },
+    {
+     "from": 90,
+     "to": 100,
+     "said": 98.3,
+     "happened": 98.7,
+     "cases": 4341,
+     "tables": 121
+    }
+   ],
+   "bottom": [
+    {
+     "from": 0,
+     "to": 10,
+     "said": 1.2,
+     "happened": 1.5,
+     "cases": 20422,
+     "tables": 93
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "said": 14.7,
+     "happened": 16.4,
+     "cases": 2737,
+     "tables": 92
+    },
+    {
+     "from": 20,
+     "to": 30,
+     "said": 24.7,
+     "happened": 25.9,
+     "cases": 1775,
+     "tables": 93
+    },
+    {
+     "from": 30,
+     "to": 40,
+     "said": 34.7,
+     "happened": 32.7,
+     "cases": 1280,
+     "tables": 92
+    },
+    {
+     "from": 40,
+     "to": 50,
+     "said": 44.8,
+     "happened": 42.3,
+     "cases": 997,
+     "tables": 93
+    },
+    {
+     "from": 50,
+     "to": 60,
+     "said": 54.7,
+     "happened": 52.8,
+     "cases": 708,
+     "tables": 92
+    },
+    {
+     "from": 60,
+     "to": 70,
+     "said": 64.7,
+     "happened": 60.1,
+     "cases": 586,
+     "tables": 92
+    },
+    {
+     "from": 70,
+     "to": 80,
+     "said": 75.0,
+     "happened": 72.4,
+     "cases": 492,
+     "tables": 92
+    },
+    {
+     "from": 80,
+     "to": 90,
+     "said": 85.2,
+     "happened": 82.3,
+     "cases": 418,
+     "tables": 91
+    },
+    {
+     "from": 90,
+     "to": 100,
+     "said": 97.9,
+     "happened": 96.9,
+     "cases": 1254,
+     "tables": 93
+    }
+   ]
+  },
+  "sims": 4000,
+  "points_inside": {
+   "0": 79.4,
+   "10": 79.4,
+   "25": 79.1,
+   "50": 80.7,
+   "75": 80.5,
+   "90": 82.8,
+   "100": 82.3,
+   "150": 88.3,
+   "180": 97.0
+  },
+  "verdict": "passes",
+  "failures": []
+ },
+ "knockout": {
+  "sample": "past",
+  "model": "season-strengths-v1",
+  "seasons": 136,
+  "leagues": 29,
+  "moments": [
+   0.0,
+   0.1,
+   0.25,
+   0.5,
+   0.75,
+   0.9,
+   1.0
+  ],
+  "bands": {
+   "champion": [
+    {
+     "from": 0,
+     "to": 10,
+     "said": 2.4,
+     "happened": 2.3,
+     "cases": 12230,
+     "tables": 113
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "said": 13.9,
+     "happened": 14.1,
+     "cases": 2005,
+     "tables": 112
+    },
+    {
+     "from": 20,
+     "to": 30,
+     "said": 24.2,
+     "happened": 24.4,
+     "cases": 665,
+     "tables": 111
+    },
+    {
+     "from": 30,
+     "to": 40,
+     "said": 34.0,
+     "happened": 34.9,
+     "cases": 232,
+     "tables": 80
+    },
+    {
+     "from": 40,
+     "to": 50,
+     "said": 44.9,
+     "happened": 45.1,
+     "cases": 92,
+     "tables": 35
+    },
+    {
+     "from": 50,
+     "to": 60,
+     "said": 54.3,
+     "happened": 58.6,
+     "cases": 29,
+     "tables": 11
+    },
+    {
+     "from": 60,
+     "to": 70,
+     "said": 64.7,
+     "happened": 80.0,
+     "cases": 15,
+     "tables": 7
+    },
+    {
+     "from": 70,
+     "to": 80,
+     "said": 75.6,
+     "happened": 100.0,
+     "cases": 6,
+     "tables": 3
+    }
+   ]
+  },
+  "sims": 4000,
+  "verdict": "passes",
+  "failures": []
+ }
+}

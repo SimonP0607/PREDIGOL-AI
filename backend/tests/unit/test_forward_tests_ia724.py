@@ -24,7 +24,8 @@ AT = datetime(2027, 1, 18, 12, 15, tzinfo=UTC)
 ELSEWHERE = {
     "SA-IA270-GUARD": "its switch was turned on by the owner's decision of 9-dic-2026", "SA-IA279-ELIG": "the same one", "SA-IA477-PICKS": "the picks of the old method, judged by its evaluation board",
     "SA-IA635-IDEAS": "closed on 1-ene-2027 without being looked at", "SA-IA671-CLUB": "a study of the past, looked at once", facts.PROTOCOL: "the report, out of its accounts",
-    both.PROTOCOL: "the report, out of its accounts", pick_risks.PROTOCOL: "the first report of each month"}
+    both.PROTOCOL: "the report, out of its accounts", pick_risks.PROTOCOL: "the first report of each month",
+    "SA-IA696-TEMPORADA": "by hand with the tables that close in 2027, on the day the review calendar says", "SA-IA699-FINALES": "the same one, with the phases after the table"}
 
 
 def conn(rows: Any = ()) -> Any:

@@ -18,6 +18,7 @@ from fbi.api.services import reading, story
 from fbi.competitions import rules as rl
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from fbi.competitions import season_strengths as ss
 from fbi.competitions import stake_words as sw
 from fbi.narrative import job as un
 
@@ -135,7 +136,7 @@ def test_a_reading_carries_what_its_proofs_were_made_from() -> None:
     rules, fx = last_round()
     answer = coded(rules)
     inputs = store.SeasonInputs(1, 1, fx, {f.id: AT for f in fx}, {})
-    p = store.Prepared(answer.league_id, 2026, AT, answer, inputs, (5,), frozenset(), None, (), None, {}, 0, 1,
+    p = store.Prepared(answer.league_id, 2026, AT, answer, inputs, (5,), {}, ss.MEN, (), {}, {"model": None}, {}, 0, 1,
                        store.input_hash(answer, fx, {}, {"model": None}, sims=0, seed=1, focus=(5,)))
     got = store.compute(p)
     assert got["certified_from"] == p.proofs == store.proofs(answer, fx, {}, {})
