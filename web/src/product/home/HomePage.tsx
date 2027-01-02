@@ -219,16 +219,15 @@ export function HomePage() {
     next[0]?.match ??
     opening?.match ??
     null;
-  const starting =
-    reader &&
-    day !== undefined &&
-    user?.membership?.kind === "trial" &&
-    stepsOf({
-      team: teams.length > 0,
-      notices: noticesHere(),
-      match: proposed !== null,
-      kept: keptSteps(),
-    }).now !== null;
+  const step =
+    reader && day !== undefined && user?.membership?.kind === "trial"
+      ? stepsOf({
+          team: teams.length > 0,
+          notices: noticesHere(),
+          match: proposed !== null,
+          kept: keptSteps(),
+        }).now
+      : null;
   // what a forecast is, once on the page: under the last list that has one («solo fútbol» or a pause: it speaks of picks)
   const noteIn = noPrices
     ? null
@@ -281,7 +280,8 @@ export function HomePage() {
                 />
               ) : null}
               {noteIn === "mine" ? <ForecastNote /> : null}
-              {layers.prompt && reader ? <ChoosePrompt /> : null}
+              {/* not while the first steps ask for the same */}
+              {layers.prompt && reader && step !== "team" ? <ChoosePrompt /> : null}
               {reader ? <MineFailed query={me} /> : null}
               {layers.forYou ? <IdleTeamsNote reader={reader} /> : null}
             </div>
@@ -300,7 +300,7 @@ export function HomePage() {
             data-testid="home-side"
             aria-label={t("home.sideLabel")}
           >
-            {starting ? (
+            {step ? (
               <div className="order-1 min-w-0 empty:hidden">
                 <Suspense fallback={<LoadingBlock className="h-56 rounded-feature" />}>
                   <FirstSteps teams={teams} match={proposed} />
