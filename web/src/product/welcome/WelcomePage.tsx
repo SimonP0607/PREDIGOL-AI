@@ -276,7 +276,7 @@ function About({
 export function WelcomePage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const { request } = useGuides();
+  const { request, decline } = useGuides();
   const record = useOnboardingState();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   // the account owes no step once the welcome is done: the page that is leaving stays as it was, not back at its first step (UX-636)
@@ -326,6 +326,9 @@ export function WelcomePage() {
   const step: WelcomeStep = steps[index] ?? "football";
   const name = (auth.user?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
   const last = index >= steps.length - 1;
+  // the last step offers the short tour, unless the account is shown no guide (FBI_GUIDES=0) or comes to renew
+  const offersTour =
+    step === "about" && auth.user?.guides_on !== false && !auth.user?.membership?.limited;
 
   async function finish(then: "next" | "tour" | "transparency" | "how") {
     setBusy(true);
@@ -337,6 +340,8 @@ export function WelcomePage() {
       track("onboarding_completed", { skipped: skipped.current });
       record(state);
       touring.current = then === "tour";
+      // they went in without it: Inicio does not ask the same again, over their first page (UX-644)
+      if (offersTour && then !== "tour") decline("general");
       setLeaving(
         then === "transparency"
           ? "/transparency"
@@ -449,11 +454,7 @@ export function WelcomePage() {
               onEnter={() => void finish("next")}
               onTransparency={() => void finish("transparency")}
               onHow={() => void finish("how")}
-              onTour={
-                auth.user?.guides_on === false || auth.user?.membership?.limited
-                  ? undefined
-                  : () => void finish("tour")
-              }
+              onTour={offersTour ? () => void finish("tour") : undefined}
             />
           )}
           {failure ? <ErrorState error={failure} onRetry={() => void finish("next")} /> : null}
