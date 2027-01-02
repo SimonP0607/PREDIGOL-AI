@@ -29,8 +29,10 @@ class Side:
 
 
 def keep(conn: psycopg.Connection[Any], part: Part, payload: Mapping[str, Any], *, at: datetime) -> None:
-    conn.execute("INSERT INTO audit.owner_side (part, at, payload) VALUES (%s, %s, %s) ON CONFLICT (part) DO UPDATE SET at = EXCLUDED.at, payload = EXCLUDED.payload",
-                 (part, at, json.dumps(payload)))
+    """The part, written over. The new values are given twice and not taken from ``EXCLUDED``: reading them there asks for SELECT on the column, and the messenger
+    may not read what the other parts left (its block of ``grants.sql``, SEG-020)."""
+    conn.execute("INSERT INTO audit.owner_side (part, at, payload) VALUES (%(part)s, %(at)s, %(payload)s) ON CONFLICT (part) DO UPDATE SET at = %(at)s, payload = %(payload)s",
+                 {"part": part, "at": at, "payload": json.dumps(payload)})
 
 
 def read(conn: psycopg.Connection[Any], part: Part, *, at: datetime | None = None) -> Side | None:

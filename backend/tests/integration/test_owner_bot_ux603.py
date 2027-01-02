@@ -35,10 +35,10 @@ class Kept:
     """The test's connection, whose work is thrown away: what the notifier commits is not kept here either."""
 
     def __init__(self, conn: psycopg.Connection[Any]) -> None:
-        self._conn = conn
+        self.conn = conn
 
     def __getattr__(self, name: str) -> Any:
-        return getattr(self._conn, name)
+        return getattr(self.conn, name)
 
     def commit(self) -> None:
         return None
@@ -110,7 +110,7 @@ def test_what_the_messenger_leaves_is_counts_and_the_bot_says_them(world: Any) -
     laura = reader(world)
     paid(world, laura, AT - timedelta(days=1))
     came(world, 12)
-    notices.keep_side(world, at=AT)
+    notices.keep_side(world.conn, at=AT)  # the connection itself: in CI the job runs with the messenger's own permissions (as_the_messenger)
     kept = side.read(world, "readers", at=AT)
     assert kept is not None and not [s for s in SECRETS if s in json.dumps(kept.payload, ensure_ascii=False)]
     said = menu.answer(world, "readers", at=AT + timedelta(minutes=4))
@@ -118,7 +118,7 @@ def test_what_the_messenger_leaves_is_counts_and_the_bot_says_them(world: Any) -
     today = menu.answer(world, "today", at=AT + timedelta(minutes=4))
     assert today.body.startswith("Te necesita\n• 1 pago por confirmar, desde ayer")
     assert "no responde" in menu.answer(world, "readers", at=AT + timedelta(hours=1)).body, "an old count is not told as of now"
-    notices.keep_side(world, at=AT + timedelta(hours=1))
+    notices.keep_side(world.conn, at=AT + timedelta(hours=1))
     assert world.execute("SELECT count(*) FROM audit.owner_side WHERE part = 'readers'").fetchone() == (1,), "written over"
 
 
