@@ -8,7 +8,7 @@
 * What it says of the day never carries a selection, a price nor a probability; «Solo fútbol», the legal texts and the membership rule here as on the page.
 * The help answers what the page's assistant answers. A question is a ticket of the inbox: the owner reads it in his chat, his reply reaches the reader and
   stays in the console, and an answer written in the console arrives in Telegram too; to who left, by e-mail.
-* The notices of the devices go to the chat with the same rules, and who stops the bot is not written to again.
+* No notice goes to the chat (UX-594): it says where they arrive.
 * The export tells the link and anonymising the account deletes it.
 """
 
@@ -238,7 +238,7 @@ def test_without_an_account_it_says_what_predigol_is_and_nothing_of_anybody(tg: 
 def test_the_link_is_used_once_and_lasts_ten_minutes(tg: FakeTelegram, database: str) -> None:
     c = client(READER)
     state = c.get("/api/v1/me/telegram").json()
-    assert state == {"bot": "PrediGolBot", "linked_at": None, "notices": True, "stopped": False, "group": None, "identity": False}
+    assert state == {"bot": "PrediGolBot", "linked_at": None, "stopped": False, "group": None, "identity": False}
     first, second = (c.post("/api/v1/me/telegram/link").json() for _ in range(2))
     assert second["url"].startswith("https://t.me/PrediGolBot?start=") and second["expires_at"].startswith("2026-11-07T15:10")
     assert second["qr_svg"].startswith("data:image/svg+xml") and second["qr_svg"] != first["qr_svg"], "for the phone of who reads on a computer"
@@ -359,9 +359,7 @@ def test_unlinking_from_either_side_and_a_bot_that_is_not_there(tg: FakeTelegram
     assert "ya no está conectado a ninguna cuenta" in one(tg, pressed(LAURA, "x1"))["text"]
     c = client(READER)
     assert c.get("/api/v1/me/telegram").json()["linked_at"] is None
-    assert c.put("/api/v1/me/telegram/notices", json={"on": False}).status_code == 409, "nothing is linked"
     link(tg, READER, LAURA)
-    assert c.put("/api/v1/me/telegram/notices", json={"on": False}).json()["notices"] is False
     assert c.delete("/api/v1/me/telegram").status_code == 204
     assert "Soy el bot de PrediGol" in one(tg, wrote(LAURA, "/menu"))["text"]
     monkeypatch.delenv(telegram.TOKEN_ENV)
@@ -694,73 +692,36 @@ def test_a_question_is_told_at_once_to_an_owner_who_has_not_linked_his_chat(tg: 
 
 # ── the notices ──────────────────────────────────────────────────────────────────────
 
-def test_the_notices_of_the_devices_go_to_the_chat(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    link(tg, READER, LAURA)
-    me = uid(database, READER)
-    bot = wire.Telegram(KEY, transport=httpx.MockTransport(tg))
-
-    def notice(key: str, at: datetime, category: str = "picks") -> None:
-        with psycopg.connect(database, autocommit=True) as conn:
-            conn.execute("DELETE FROM customer.push_notices")
-            conn.execute("INSERT INTO customer.push_notices (user_id, category, dedup_key, title, body, url, created_at, not_before, expires_at) VALUES "
-                         "(%s, %s, %s, 'Hoy hay 2 picks', 'El primero: A & B, a las 14:30.', '/picks', %s, %s, %s)", (me, category, f"picks:{key}", at, at, at + timedelta(hours=20)))
-
-    def send(at: datetime) -> push_jobs.DispatchReport:
-        with psycopg.connect(database) as conn:
-            return push_jobs.dispatch(conn, at=at, bot=bot)
-
-    notice("a", AT)
-    assert (send(AT).sent, send(AT).sent) == (1, 0), "once"
-    [message] = tg.said(LAURA)
-    assert message["text"] == "<b>Hoy hay 2 picks</b>\nEl primero: A &amp; B, a las 14:30." and keys(message) == {"Ver los picks": "/picks"}
-    night = AT.replace(hour=4)  # 23:00 in Bogotá
-    notice("b", night)
-    assert send(night).sent == 0 and tg.said(LAURA) == [], "the night is quiet here too"
-    off = one(tg, pressed(LAURA, "n"))
-    assert "Tus avisos llegan aquí" in off["text"] and keys(off)["Dejar de recibirlos aquí"] == "n0"
-    assert "ya no te aviso por aquí" in one(tg, pressed(LAURA, "n0"))["text"]
-    notice("c", AT)
-    assert send(AT).dropped == {"no_device": 1} and tg.said(LAURA) == []
-    assert "desde ahora te aviso por aquí" in one(tg, pressed(LAURA, "n1"))["text"]
-    tg.refuses[LAURA] = 500
-    notice("d", AT)
-    assert send(AT).later == 1, "Telegram is down: in five minutes"
-    tg.refuses[LAURA] = 403
-    notice("e", AT)
-    assert send(AT).dropped == {"no_device": 1}
-    tg.said(LAURA)
-    notice("f", AT)
-    assert send(AT).dropped == {"no_device": 1} and tg.said(LAURA) == [], "who stopped the bot is not written to again"
+def test_no_notice_goes_to_the_chat_and_it_says_where_they_arrive(tg: FakeTelegram, picks: Picks, database: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner, 30 Dec 2026: what the phone tells is told there and not here too. The bot is for asking (UX-594)."""
     monkeypatch.setenv(push.KEY_ENV, push.new_private_key())
-    bot.close()
-
-
-def test_the_page_knows_there_is_a_bot_and_that_the_notices_arrive_there(tg: FakeTelegram, database: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    c = client(READER)
-    assert TestClient(create_app()).get("/api/v1/support/contact").json()["telegram_bot"] == "PrediGolBot"
-    assert c.get("/api/v1/me/support").json()["contact"]["telegram_bot"] == "PrediGolBot"
-    monkeypatch.setenv(push.KEY_ENV, push.new_private_key())
-    assert c.get("/api/v1/me/push").json()["telegram"] is False
-    assert c.post("/api/v1/me/push/test", json={}).status_code == 409, "nowhere to receive it"
     link(tg, READER, LAURA)
-    assert c.get("/api/v1/me/push").json()["telegram"] is True and c.get("/api/v1/me/push").json()["devices"] == []
-    assert c.post("/api/v1/me/push/test", json={}).status_code in (200, 201)
-    bot = wire.Telegram(KEY, transport=httpx.MockTransport(tg))
-    with psycopg.connect(database) as conn:
-        assert push_jobs.dispatch(conn, at=AT, bot=bot).sent == 2, "the test, and that the account was linked"
-    bot.close()
-    test = tg.said(LAURA)[-1]
-    assert keys(test) == {"Abrir PrediGol": "/profile#notifications"}
-    one(tg, pressed(LAURA, "n0"))
-    assert c.get("/api/v1/me/push").json()["telegram"] is False, "they do not want them there"
-
-
-def test_the_jobs_write_for_whoever_has_only_telegram(tg: FakeTelegram, picks: Picks, database: str) -> None:
-    link(tg, READER, LAURA)
+    c, me = client(READER), uid(database, READER)
+    none = one(tg, pressed(LAURA, "n"))
+    assert "llegan a tu teléfono, no a este chat" in none["text"] and keys(none) == {
+        "🔔 Activarlos": "/profile#notifications", "Desconectar este Telegram": "x", "↩ Menú": "m"}
+    assert "telegram" not in c.get("/api/v1/me/push").json() and c.post("/api/v1/me/push/test", json={}).status_code == 409, "nowhere to receive it"
     picks.pick(AT + timedelta(hours=5))
     with psycopg.connect(database) as conn:
-        assert push_jobs.collect(conn, at=AT).picks == 1, "without PrediGol's key for the browsers, and with no device"
-        assert conn.execute("SELECT user_id, title FROM customer.push_notices WHERE category = 'picks'").fetchall() == [(uid(database, READER), "Hoy hay un pick")]
+        assert push_jobs.collect(conn, at=AT).picks == 0, "a linked chat is not a device"
+        assert push_jobs.dispatch(conn, at=AT).dropped == {"no_device": 1}, "that the account was linked: by e-mail, then"
+    assert tg.said(LAURA) == []
+    with psycopg.connect(database, autocommit=True) as conn:
+        for family, system in (("chrome", "android"), ("safari", "ios")):
+            conn.execute("INSERT INTO customer.push_subscriptions (user_id, endpoint, p256dh, auth, family, system, installed, created_at) "
+                         "VALUES (%s, %s, %s, %s, %s, %s, false, %s)", (me, f"https://fcm.googleapis.com/fcm/send/{family}", "B" + "A" * 86, "A" * 22, family, system, AT))
+        try:
+            there = one(tg, pressed(LAURA, "n"))
+            assert there["text"].split("\n")[0] == "Tus avisos no llegan a este chat. Los recibes en:" and "• Chrome en Android" in there["text"] and "• Safari en iPhone" in there["text"]
+            assert keys(there)["Elegir cuáles"] == "/profile#notifications"
+            assert one(tg, pressed(LAURA, "n0"))["text"] == one(tg, pressed(LAURA, "n1"))["text"] == there["text"], "the buttons of a chat of before"
+        finally:
+            conn.execute("DELETE FROM customer.push_subscriptions WHERE user_id = %s", (me,))
+
+
+def test_the_page_knows_there_is_a_bot(tg: FakeTelegram) -> None:
+    assert TestClient(create_app()).get("/api/v1/support/contact").json()["telegram_bot"] == "PrediGolBot"
+    assert client(READER).get("/api/v1/me/support").json()["contact"]["telegram_bot"] == "PrediGolBot"
 
 
 # ── the bot itself ───────────────────────────────────────────────────────────────────
@@ -792,7 +753,7 @@ def test_the_export_tells_the_link_and_anonymising_forgets_it(tg: FakeTelegram, 
     other = uid(database, OTHER)
     with psycopg.connect(database) as conn:
         kept = privacy.export(conn, other)["telegram"]
-        assert kept["chat_id"] == ANOTHER and kept["notices"] is True
+        assert kept["chat_id"] == ANOTHER and "notices" not in kept
         assert privacy.export(conn, uid(database, READER))["telegram"] is None
     anonymize.anonymise(principal(user_id=uid(database, OWNER)), other, confirm=OTHER, ip=None)
     with psycopg.connect(database) as conn:

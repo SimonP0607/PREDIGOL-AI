@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setLocale, t } from "@/lib/i18n";
 import { formatDate, setTimeZone } from "@/lib/time";
-import type { InboxItem } from "@/lib/api/v1/types_inbox";
+import type { InboxItem, InboxMatch } from "@/lib/api/v1/types_inbox";
 import { bellFigure, noticeTarget } from "./inbox";
-import { groupByDay, noticeDay, noticeWhen } from "./inboxDays";
+import { cardsOf, groupByDay, noticeDay, noticeWhen } from "./inboxDays";
 
 describe("«Avisos» (decision 1)", () => {
   test("the bell writes nothing at zero and «9+» beyond nine", () => {
@@ -38,7 +38,7 @@ describe("«Avisos» agrupados por día (UX-250, decisión C-02)", () => {
     new Date(
       Date.parse(`2026-11-${String(d).padStart(2, "0")}T00:00:00-05:00`) + h * 3_600_000,
     ).toISOString();
-  const item = (id: number, when: string): InboxItem => ({
+  const item = (id: number, when: string, patch: Partial<InboxItem> = {}): InboxItem => ({
     id,
     category: "result",
     title: `n${id}`,
@@ -46,6 +46,10 @@ describe("«Avisos» agrupados por día (UX-250, decisión C-02)", () => {
     url: "/home",
     at: when,
     read: false,
+    match_id: null,
+    moment: null,
+    line: null,
+    ...patch,
   });
 
   test("hoy, ayer, esta semana y antes, por el día del lector, no por las últimas 24 horas", () => {
@@ -81,6 +85,44 @@ describe("«Avisos» agrupados por día (UX-250, decisión C-02)", () => {
     expect(groups.map((g) => g.day)).toEqual(["today", "week", "earlier"]);
     expect(groups[0]!.items.map((i) => i.id)).toEqual([1, 2]);
     expect(groupByDay([], now)).toEqual([]);
+  });
+
+  test("de un partido, todo junto donde está lo último; lo demás comparte tarjeta mientras vaya seguido (UX-594)", () => {
+    const match = (id: number): InboxMatch => ({
+      fixture_id: id,
+      home: { id: 1, name: "Junior", logo_url: null, is_national: false },
+      away: { id: 2, name: "Nacional", logo_url: null, is_national: false },
+      status_group: "live",
+      status_short: "2H",
+      kickoff_at: at(26, 12),
+      goals_home: 1,
+      goals_away: 0,
+    });
+    const of = (id: number, when: string, match_id: number, line: string | null = "Gol") =>
+      item(id, when, { match_id, line });
+    const cards = cardsOf(
+      [
+        of(9, at(26, 14), 70),
+        item(8, at(26, 13.5)),
+        of(7, at(26, 13), 70, "Empezó"),
+        item(6, at(26, 11)),
+        of(5, at(26, 10), 71), // the only thing told of that match
+        of(4, at(26, 9), 72, null), // a notice of before, without its line
+        of(3, at(26, 8), 99), // a match the server did not send
+        of(2, at(25), 70, "Ya hay alineaciones"),
+      ],
+      [match(70), match(71), match(72)],
+      now,
+    );
+    expect(cards.map((c) => [c.kind, c.key, c.items.map((i) => i.id)])).toEqual([
+      ["match", "m70", [9, 7, 2]],
+      ["list", "n8", [8, 6, 5, 4, 3]],
+    ]);
+    // a card is of the day of its newest notice, and two days never share one
+    expect(groupByDay(cards, now).map((g) => [g.day, g.items.length])).toEqual([["today", 2]]);
+    const two = cardsOf([item(2, at(26)), item(1, at(25))], [], now);
+    expect(two.map((c) => c.key)).toEqual(["n2", "n1"]);
+    expect(cardsOf([], [], now)).toEqual([]);
   });
 
   test("cada grupo tiene su palabra en español", () => {

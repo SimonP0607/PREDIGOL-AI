@@ -5,7 +5,8 @@ WHO. A private chat; what happens in PrediGol's group is ``fbi.customer.communit
 tells what PrediGol is, answers from the help and offers to link the account. It never asks for a password, a code or a payment, and never signs anyone in.
 
 WHAT IT SAYS. The day's picks (how many and of which matches: never what is recommended, its price nor its probability), the matches of what the reader
-follows, when any team plays (fbi.customer.bot_teams), their membership, their notices, the help's own answers (fbi.customer.bot_help) and, when that is not
+follows, when any team plays (fbi.customer.bot_teams), their membership, where their notices arrive - a phone or a computer, never this chat (UX-594) -,
+the help's own answers (fbi.customer.bot_help) and, when that is not
 enough, a person: what they write becomes
 a ticket of the inbox (fbi.customer.support), with the same promise of an answer as on the page. The owner, if he linked his own Telegram, reads the
 question there and answers by replying to it; the answer goes back to the reader's chat, and all of it stays in the console.
@@ -71,9 +72,6 @@ OWN: Final = (
 )
 """What a reader asks in their own words that is a button of the menu: it is answered with what is theirs, not with the help's explanation. A question that
 asks why or what is, the help answers."""
-NOTICES: Final = frozenset({"faq:push", "faq:push_iphone"})
-"""The help's answers about notices on a phone: here they have one more way to receive them."""
-
 
 @dataclass(slots=True)
 class Turn:
@@ -203,11 +201,10 @@ def _ids(text: str) -> list[int]:
 def _pressed(turn: Turn, data: str, said: object = None) -> None:
     """A button. ``said``: the message it is under, as Telegram gives it."""
     what, _, rest = data.partition(":")
-    does = {"m": _menu, "p": _picks, "g": _matches, "d": _today, "d1": _tomorrow, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
+    does = {"m": _menu, "p": _picks, "g": _matches, "d": _today, "d1": _tomorrow, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again,
+            "n0": _notices, "n1": _notices}.get(what)  # the last two, in a chat of before 31 Dec 2026, moved the notices here and away
     if does is not None:
         does(turn)
-    elif what == "n1" or what == "n0":
-        _set_notices(turn, what == "n1")
     elif what == "x1":
         _unlinked(turn)
     elif what == "w1":
@@ -255,12 +252,12 @@ def _start(turn: Turn, code: str) -> None:
             return
         turn.reader, turn.locale = linked, "en" if linked.language == "en" else "es"
         with write_connection() as conn:
-            # An account that is linked is told by e-mail and on its other devices: whoever did not do it finds out. The e-mail, because the notice also goes to
-            # the chat that has just been linked, and to nobody else when the account has no device (SEG-043). And it is kept in the trail, without the chat.
+            # An account that is linked is told by e-mail and on its devices: whoever did not do it finds out. The e-mail, because an account may have no
+            # device (SEG-043). And it is kept in the trail, without the chat.
             account_mail.notify_change(conn, {"id": linked.user_id, "email": linked.email}, "telegram")
             accounts.record_event(conn, "user.telegram_linked", actor_user_id=linked.user_id, target_user_id=linked.user_id)
             zone = linked.timezone
-            push.queue(conn, user_id=linked.user_id, category="account", key=f"account:telegram:{int(turn.at.timestamp())}", at=turn.at,
+            push.queue(conn, user_id=linked.user_id, category="security", key=f"account:telegram:{int(turn.at.timestamp())}", at=turn.at,
                        title={"es": "Conectaste Telegram", "en": "You linked Telegram"}[turn.locale],
                        body={"es": "Si no fuiste tú, desconéctalo en tu perfil, en «Avisos y correos».",
                              "en": "If it was not you, unlink it in your profile, in «Notices and e-mails»."}[turn.locale],
@@ -536,7 +533,7 @@ def _follow_team(turn: Turn, team_id: int) -> None:
     except CustomerError:
         turn.say(e(turn.t["e_too_many"]), [turn.key("k_follow", page="/profile#football")], [turn.key("k_menu", "m")])
         return
-    turn.say(e(turn.t["e_followed_told" if r.notices else "e_followed"].format(team=bot_teams.called(who, turn.locale))), [turn.key("k_matches", "g"), turn.key("k_menu", "m")])
+    turn.say(e(turn.t["e_followed"].format(team=bot_teams.called(who, turn.locale))), [turn.key("k_matches", "g"), turn.key("k_menu", "m")])
 
 
 # ── the membership and the notices ────────────────────────────────────────────────────
@@ -569,16 +566,10 @@ def _notices(turn: Turn) -> None:
     r = _who(turn)
     if r is None:
         return
-    turn.say(e(turn.t["n_on" if r.notices else "n_off"]), [turn.key("k_n_off", "n0") if r.notices else turn.key("k_n_on", "n1", main=True)],
-             [turn.key("k_n_which", page="/profile#notifications")], [turn.key("k_unlink", "x")], [turn.key("k_menu", "m")])
-
-
-def _set_notices(turn: Turn, on: bool) -> None:
-    r = _who(turn)
-    if r is None:
-        return
-    telegram.set_notices(r.user_id, on)
-    turn.say(e(turn.t["n_now_on" if on else "n_now_off"]), [turn.key("k_menu", "m")])
+    devices = list(dict.fromkeys(push.device_name(d.family, d.system, turn.locale) for d in push.state(turn.conn, r.user_id).devices))
+    where = "\n".join(["", *(f"• {e(d)}" for d in devices)])
+    turn.say(e(turn.t["n_there" if devices else "n_none"]) + (f"\n{where}" if devices else ""),
+             [turn.key("k_n_which" if devices else "k_n_on", page="/profile#notifications", main=not devices)], [turn.key("k_unlink", "x")], [turn.key("k_menu", "m")])
 
 
 def _unlink(turn: Turn) -> None:
@@ -701,11 +692,8 @@ def _shown(turn: Turn, answer_id: str, others: Sequence[help_.Answer] = ()) -> N
     if a is None:
         _help(turn)
         return
-    rest, r, said, here = ",".join(o.id for o in others), turn.reader, _says(turn, a), []
-    if answer_id in NOTICES:
-        said += f"\n\n{e(turn.t['here_already' if r is not None and r.notices else 'here_too'])}"
-        here = [] if r is not None and r.notices else [turn.key("k_n_on", "n1", main=True) if r else turn.key("k_link", page="/profile#notifications", main=True)]
-    turn.say(said, here, [Key(a.open or turn.t["k_page"], page=a.page)], [turn.key("k_served", "ok"), turn.key("k_not", f"no:{rest}"[:64])])
+    rest = ",".join(o.id for o in others)
+    turn.say(_says(turn, a), [Key(a.open or turn.t["k_page"], page=a.page)], [turn.key("k_served", "ok"), turn.key("k_not", f"no:{rest}"[:64])])
 
 
 def _others(turn: Turn, ids: str) -> None:
@@ -948,7 +936,7 @@ def _card(turn: Turn, ticket: support.Ticket, locale: Locale) -> tuple[str, list
     mine = [m for m in ticket.messages if m.author == "customer"]
     name = (ticket.display_name or "").strip() or "—"
     row = turn.conn.execute("SELECT email, timezone, language FROM auth.users WHERE id = %s", (ticket.user_id,)).fetchone()
-    about = Turn(turn.conn, turn.chat, turn.at, telegram.Reader(ticket.user_id, str(row[0]) if row else "", name, False, locale, str(row[1]) if row else "America/Bogota", True), locale)
+    about = Turn(turn.conn, turn.chat, turn.at, telegram.Reader(ticket.user_id, str(row[0]) if row else "", name, False, locale, str(row[1]) if row else "America/Bogota"), locale)
     paid = turn.conn.execute("SELECT 1 FROM customer.payment_requests WHERE user_id = %s AND status = 'submitted' LIMIT 1", (ticket.user_id,)).fetchone()
     out = community.is_put_out(turn.conn, ticket.user_id)
     what = [e(t["question"].format(n=ticket.id)), e(_membership_words(about, theirs=True)), *([e(t["o_paid"])] if paid else []), *([e(t["o_put_out"])] if out else [])]

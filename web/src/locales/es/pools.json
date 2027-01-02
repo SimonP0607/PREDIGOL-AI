@@ -237,7 +237,7 @@
     },
     "notices": {
       "title": "Los avisos",
-      "text": "Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto. Se quitan en Perfil."
+      "text": "Uno por fecha si te falta algún marcador, y otro cuando termina, con tu puesto. Se quitan en Perfil."
     }
   },
   "share": {

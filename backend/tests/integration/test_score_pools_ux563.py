@@ -375,7 +375,7 @@ def test_predigols_own_group_and_its_own_scores(world: World, monkeypatch: pytes
     fids = [world.match(AT + n * DAY, f"Apertura - {n}", season=season) for n in (1, 2, 3)]
     world.match(AT + 150 * DAY, "Clausura - 1", season=season)
     with psycopg.connect(world.dsn) as conn:
-        assert pool_keeper.ready(conn) == {"opened": 1, "calls": 0, "ended": 0}, "the Apertura, with its first matches; of the Clausura there is one so far"
+        assert pool_keeper.ready(conn) == {"opened": 1, "calls": 0, "ended": 0, "rounds": 0}, "the Apertura, with its first matches; of the Clausura there is one so far"
         assert pool_keeper.ready(conn)["opened"] == 0, "once"
         started = [world.match(AT + n * DAY, "Clausura - 2", season=season) for n in (151, 152)]
         world.run("UPDATE core.fixtures SET status_group = 'finished' WHERE id = %s", (started[0],))
@@ -406,6 +406,17 @@ def test_predigols_own_group_and_its_own_scores(world: World, monkeypatch: pytes
         assert set(held) == set(fids[:2]) and held[fids[0]].score is not None and held[fids[1]].score is None
         found = pool_keeper.likeliest(conn, fids[0], at=kickoff)
         assert found is not None and found == (held[fids[0]].score, kickoff - 5 * HOUR), "what it knew before the match, not after"
+
+
+def test_a_round_ends_and_where_each_one_who_played_it_stands_is_written(world: World) -> None:
+    pool, fids, _who = _played(world)
+    world.run("DELETE FROM customer.score_guesses WHERE user_id = %s AND fixture_id = %s", (world.account(CAMILO), fids[2]))
+    with psycopg.connect(world.dsn) as conn:
+        assert pool_keeper.ready(conn)["rounds"] == 1 and pool_keeper.ready(conn)["rounds"] == 0, "once"
+    assert world.run("SELECT last_round, ended_at FROM customer.pools WHERE id = %s", (pool,)) == [(FIVE, None)]
+    held = dict(world.run("SELECT user_id, last_place FROM customer.pool_members WHERE pool_id = %s", (pool,)))
+    assert held == {world.account(JULI): 1, world.account(LAURA): 2, world.account(CAMILO): None}, "of the round he said nothing of, nothing is told to him"
+    assert [p["place"] for p in read(client(CAMILO), "")["pools"]] == [2], "his place of today is the table's, as before"
 
 
 def test_a_group_ends_with_its_last_match(world: World) -> None:

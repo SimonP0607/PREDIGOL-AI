@@ -180,4 +180,4 @@ def test_the_downgrade_never_deletes_a_link_nor_loses_what_was_written() -> None
 def test_grants_sql_names_the_tables() -> None:
     grants = (ROOT / "deploy" / "vps" / "db" / "grants.sql").read_text(encoding="utf-8")
     assert "'customer.telegram_links:INSERT, UPDATE, DELETE'," in grants
-    assert "'customer.telegram_links: SELECT (user_id, chat_id, linked_at, notices, blocked_at), UPDATE (blocked_at)'" in grants, "the messenger never reads a code"
+    assert "'customer.telegram_links: SELECT (user_id, chat_id, linked_at, blocked_at)'" in grants, "the messenger never reads a code, nor writes there"

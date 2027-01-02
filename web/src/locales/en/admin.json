@@ -432,16 +432,26 @@
       "sent": "Sent",
       "dropped": "Not sent",
       "categories": {
-        "result": "Results",
         "lineup": "Line-ups",
-        "digest": "Summary of the day",
+        "change": "Changes of time",
+        "start": "The match starts",
+        "goals": "Goals",
+        "reds": "Red cards",
+        "half": "Half-time",
+        "end": "End of the match",
+        "story": "Report",
+        "saved_goals": "Goals of what they save",
+        "result": "Results",
         "picks": "Picks today",
         "pools": "Score pool",
-        "reminder": "Reminders",
+        "challenge": "The day's challenge",
+        "digest": "Summary of the day",
         "account": "Account",
+        "security": "Security",
+        "reminder": "Reminders",
         "test": "Tests"
       },
-      "note": "A notice is not sent if it falls in the reader's quiet hours, if they already got the day's maximum, if they turned that kind off or if they have no device."
+      "note": "A notice is not sent if it falls in the reader's quiet hours and is no use afterwards, if they turned that kind off or if they have no device."
     },
     "lifecycle": {
       "title": "Your customers",

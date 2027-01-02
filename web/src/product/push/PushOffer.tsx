@@ -5,20 +5,22 @@
  * asks the browser (from that tap), «Ahora no» or the cross keeps the offer away from this device for 30 days.
  *
  * On an iPhone in Safari there is nothing to turn on yet: the card shows how to install PrediGol (notices reach the
- * installed app only). Not modal, it does not take the focus when it appears; Escape closes it as «Ahora no».
+ * installed app only). Where the reader had blocked them, it says so and how to allow them (UX-594). Not modal, it does not take the focus
+ * when it appears; Escape closes it as «Ahora no».
  *
  * PushOfferView draws it from what it is given (a test renders it without a session); PushOffer acts.
  */
 import { useEffect, useId, useState } from "react";
 import { BellRing, Loader2, X } from "lucide-react";
-import type { PushState } from "@/lib/api/v1/types_push";
 import { t } from "@/lib/i18n";
-import type { EnableResult } from "@/lib/push";
-import { wallClock } from "@/lib/time";
+import type { DeviceStatus, EnableResult } from "@/lib/push";
 import { InstallGuide } from "./InstallGuide";
 import type { PushMoment } from "./moments";
+import { FixSteps } from "./NoticesCheck";
+import { dayAndHour, placeOf, placeText, thisSystem } from "./words";
 
-export type OfferPhase = "ask" | "install" | "busy" | "done" | "denied" | "failed";
+export type OfferPhase =
+  "ask" | "install" | "blocked" | "fix" | "busy" | "done" | "denied" | "failed";
 
 /** The tour's and the survey's place: never over the tab bar or the parlay button (CsatPrompt.tsx draws the same). */
 const FRAME =
@@ -32,23 +34,23 @@ const SECONDARY =
 export function PushOfferView({
   moment,
   phase,
-  rules,
   onEnable,
+  onFix,
   onLater,
   onClose,
 }: {
   moment: PushMoment;
   phase: OfferPhase;
-  /** The quiet hours and the daily ceiling, from GET /me/push. */
-  rules: Pick<PushState, "quiet_start" | "quiet_end" | "daily_cap">;
   onEnable: () => void;
+  /** «Ver cómo», where they are blocked. */
+  onFix: () => void;
   /** «Ahora no», the cross or Escape before an answer. */
   onLater: () => void;
   /** After an answer. */
   onClose: () => void;
 }) {
   const titleId = useId();
-  const answered = phase === "done" || phase === "denied" || phase === "failed";
+  const answered = phase === "done" || phase === "denied" || phase === "failed" || phase === "fix";
   const close = answered ? onClose : onLater;
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -58,12 +60,20 @@ export function PushOfferView({
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
+  const blockedHere = () =>
+    t("push.profile.status.denied", { place: placeText(placeOf(thisSystem())) }).replace(/\.$/, "");
   const title =
     phase === "install"
       ? t("push.offer.installTitle")
-      : moment.reason === "follow"
-        ? t("push.offer.follow.title", { team: moment.team })
-        : t("push.offer.save.title");
+      : phase === "blocked" || phase === "fix" || phase === "denied"
+        ? blockedHere()
+        : phase === "done"
+          ? t("push.offer.doneTitle")
+          : phase === "failed"
+            ? t("push.offer.failedTitle")
+            : moment.reason === "follow"
+              ? t("push.offer.follow.title", { team: moment.team })
+              : t("push.offer.save.title");
   return (
     <div
       role="dialog"
@@ -94,27 +104,44 @@ export function PushOfferView({
       <div className="mt-2 space-y-3 pl-8">
         {phase === "install" ? (
           <InstallGuide platform="ios" />
+        ) : phase === "blocked" ? (
+          <p className="text-sm">{t("push.offer.blockedBody")}</p>
+        ) : phase === "fix" ? (
+          <FixSteps system={thisSystem()} />
         ) : phase === "done" || phase === "denied" || phase === "failed" ? (
           <p role="status" className="text-sm" data-testid="push-offer-result">
-            {t(`push.offer.${phase}`)}
+            {phase === "done" && moment.reason === "follow" && moment.next
+              ? t("push.offer.follow.next", {
+                  team: moment.team,
+                  when: dayAndHour(moment.next),
+                })
+              : t(`push.offer.${phase}Body`)}
           </p>
         ) : (
           <>
             <p className="text-sm">
               {moment.reason === "follow" ? t("push.offer.follow.body") : t("push.offer.save.body")}
             </p>
-            <p className="text-caption text-muted-foreground">
-              {t("push.offer.rules", {
-                from: wallClock(rules.quiet_start),
-                to: wallClock(rules.quiet_end),
-                cap: rules.daily_cap,
-              })}
-            </p>
+            <p className="text-caption text-muted-foreground">{t("push.offer.rules")}</p>
           </>
         )}
       </div>
       <div className="mt-4 flex gap-2">
-        {phase === "ask" || phase === "busy" ? (
+        {phase === "blocked" ? (
+          <>
+            <button
+              type="button"
+              onClick={onLater}
+              data-testid="push-offer-later"
+              className={SECONDARY}
+            >
+              {t("push.offer.later")}
+            </button>
+            <button type="button" onClick={onFix} data-testid="push-offer-fix" className={PRIMARY}>
+              {t("push.offer.blockedHow")}
+            </button>
+          </>
+        ) : phase === "ask" || phase === "busy" ? (
           <>
             <button
               type="button"
@@ -153,21 +180,21 @@ export function PushOfferView({
 
 export function PushOffer({
   moment,
-  rules,
-  needsInstall,
+  here,
   enable,
   onLater,
   onDone,
 }: {
   moment: PushMoment;
-  rules: Pick<PushState, "quiet_start" | "quiet_end" | "daily_cap">;
-  /** An iPhone in Safari: the install guide instead of the question. */
-  needsInstall: boolean;
+  /** An iPhone in Safari gets the install guide instead of the question; a browser that blocked them, how to allow them. */
+  here: DeviceStatus | null;
   enable: () => Promise<EnableResult>;
   onLater: () => void;
   onDone: () => void;
 }) {
-  const [phase, setPhase] = useState<OfferPhase>(needsInstall ? "install" : "ask");
+  const [phase, setPhase] = useState<OfferPhase>(
+    here === "needs_install" ? "install" : here === "denied" ? "blocked" : "ask",
+  );
   useEffect(() => {
     if (phase !== "done") return;
     const timer = setTimeout(onDone, 6_000);
@@ -189,8 +216,8 @@ export function PushOffer({
     <PushOfferView
       moment={moment}
       phase={phase}
-      rules={rules}
       onEnable={turnOn}
+      onFix={() => setPhase("fix")}
       onLater={onLater}
       onClose={onDone}
     />
