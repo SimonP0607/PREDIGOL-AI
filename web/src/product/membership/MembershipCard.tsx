@@ -24,7 +24,7 @@ import {
 } from "./membership";
 import { MembershipDiscounts } from "./MembershipDiscounts";
 import { MembershipPlan } from "./MembershipPlan";
-import { PaymentRequestPanel, useAsksWhom } from "./PaymentRequestPanel";
+import { PAYMENT_REQUEST_KEY, PaymentRequestPanel, useAsksWhom } from "./PaymentRequestPanel";
 import { Part, Row } from "./pieces";
 import { RenewOptions } from "./RenewOptions";
 
@@ -197,7 +197,10 @@ export function MembershipView({ view }: { view: MyMembership }) {
 
 export function MembershipCard() {
   const q = useQuery({ queryKey: ["v1", "me", "membership"], queryFn: v1.myMembership });
-  if (q.isPending) return <SkeletonCards count={2} />;
+  // how to pay is asked for with it and not after it: it came last, above the coupon and the history, and pushed them a screen down (UX-656)
+  const pay = useQuery({ queryKey: PAYMENT_REQUEST_KEY, queryFn: v1.myPaymentRequests });
+  // one that fails is not waited for: the page says the rest without it
+  if (q.isPending || (pay.isPending && pay.failureCount === 0)) return <SkeletonCards count={2} />;
   if (q.isError) {
     return (
       <Card data-testid="membership-error">
