@@ -212,7 +212,7 @@ def test_every_leg_must_win_and_the_numbers_are_the_slips_own(world: World) -> N
     assert says(one) == ["parlay_single", "parlay_leg"] and one["answered"] is True
     first = said(one, "parlay_leg")
     assert {k: first[k] for k in ("leg", "market", "selection", "line", "p", "source")} == {
-        "leg": 1, "market": "1X2", "selection": "Home", "line": 0.0, "p": 0.5, "source": "model"}
+        "leg": 1, "market": "1X2", "selection": "Home", "line": 0.0, "p": 0.43, "source": "market"}, "the page writes no figure beside this price: the houses' (IA-725)"
     assert first["home"] and first["away"]
 
     legs = [leg(world, name) for name in "ABCDE"]
@@ -221,7 +221,7 @@ def test_every_leg_must_win_and_the_numbers_are_the_slips_own(world: World) -> N
                           "parlay_very_unlikely"]
     assert said(five, "parlay_all_win") == {"legs": 5}
     product = said(five, "parlay_product")
-    assert product["probabilities"] == [0.5] * 5 and product["p"] == round(math.prod(product["probabilities"]), 6)
+    assert product["probabilities"] == [0.43] * 5 and product["p"] == round(math.prod(product["probabilities"]), 6)
     related = said(five, "parlay_related")
     assert related["level"] == "high" and set(related["reasons"]) == {"shared_team", "same_competition_day"}, \
         "related legs, and no measure of how much: the estimate is the product, said so"
@@ -250,7 +250,7 @@ def test_a_leg_without_a_probability_and_a_broken_rule_are_said_never_guessed(wo
     missing = slip(c, [leg(world, "A"), leg(world, "B", "Over", "OU", "2.5")])
     assert missing["answered"] is False and says(missing)[-1] == "parlay_leg_missing"
     assert said(missing, "parlay_leg_missing") == {"legs": ["2"]}
-    assert [x["p"] for x in every(missing, "parlay_leg")] == [0.5, None]
+    assert [x["p"] for x in every(missing, "parlay_leg")] == [0.43, None]
     assert "parlay_product" not in says(missing), "no product without every leg's probability"
 
     same = slip(c, [leg(world, "A"), leg(world, "A", "Draw")])
