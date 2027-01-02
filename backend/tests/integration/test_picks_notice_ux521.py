@@ -87,8 +87,8 @@ class World:
             "'$argon2id$v=19$m=65536,t=3,p=4$cm9sZXM$cm9sZXM', 'USER', %s, %s) RETURNING id",
             (f"{name}.ux521@example.org", name, language, zone))))
         if left:
-            self.conn.execute("INSERT INTO customer.preferences (user_id, push_off) VALUES (%s, '{picks}') ON CONFLICT (user_id) DO UPDATE "
-                              "SET push_off = EXCLUDED.push_off", (user,))
+            self.conn.execute("INSERT INTO customer.preferences (user_id, notice_level, push_off) VALUES (%s, 'mine', '{picks}') ON CONFLICT (user_id) DO UPDATE "
+                              "SET notice_level = 'mine', push_off = EXCLUDED.push_off", (user,))
         if device:
             self.conn.execute("INSERT INTO customer.push_subscriptions (user_id, endpoint, p256dh, auth, family, system) VALUES (%s, %s, %s, "
                               "%s, 'chrome', 'android')", (user, f"https://fcm.googleapis.com/fcm/send/{name}", "B" + "A" * 86, "A" * 22))
@@ -149,7 +149,7 @@ def test_one_pick_and_a_reader_in_english_on_another_clock(world: World) -> None
 def test_the_quiet_hours_wait_for_the_morning_and_count_what_is_still_to_start(world: World) -> None:
     me = world.reader("lectora")
     dawn = datetime(2026, 11, 7, 6, 0, tzinfo=UTC)  # 01:00 in Bogotá
-    morning = datetime(2026, 11, 7, 13, 0, tzinfo=UTC)  # 08:00
+    morning = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)  # 07:00
     world.pick(morning - timedelta(hours=1))
     assert tell(world.conn, at=dawn) == 0, "the only one starts while the reader sleeps: nothing to tell in the morning"
     noon = world.conn.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (world.pick(morning + timedelta(hours=4)),)).fetchone()

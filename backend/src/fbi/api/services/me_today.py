@@ -241,11 +241,11 @@ def player_fixtures(watching: Sequence[WatchedPlayer]) -> dict[int, list[str]]:
     return found
 
 
-def bells(conn: Conn, rung: Sequence[tuple[int, int]]) -> list[MatchBell]:
-    """The reader's bells - (fixture id, minutes before), soonest first as given - with the match each rings for."""
+def bells(conn: Conn, rung: Sequence[tuple[int, int | None, bool]]) -> list[MatchBell]:
+    """The reader's bells - (fixture id, minutes before, its goals too), soonest first as given - with the match each rings for."""
     if not rung:
         return []
-    found = {int(r["fixture_id"]): _match(r) for r in fetch_all(conn, BELLS_SQL, {"fixtures": [f for f, _ in rung]})}
-    return [MatchBell(fixture_id=f, kickoff_at=found[f].kickoff_at, minutes_before=minutes,
+    found = {int(r["fixture_id"]): _match(r) for r in fetch_all(conn, BELLS_SQL, {"fixtures": [f for f, _, _ in rung]})}
+    return [MatchBell(fixture_id=f, kickoff_at=found[f].kickoff_at, minutes_before=minutes, goals=goals,
                       competition=found[f].competition, home=found[f].home, away=found[f].away)
-            for f, minutes in rung if f in found]
+            for f, minutes, goals in rung if f in found]

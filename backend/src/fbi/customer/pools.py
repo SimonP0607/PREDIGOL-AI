@@ -63,6 +63,8 @@ class Pool:
     created_at: datetime
     closed_at: datetime | None
     ended_at: datetime | None
+    last_round: str | None = None
+    """The last round that was played whole (UX-594)."""
 
     @property
     def state(self) -> State:
@@ -107,7 +109,7 @@ class Call:
 
 
 COLUMNS: Final = ("p.id, p.code, p.name, p.owner_id, p.official, p.competition_season_id, p.tournament, p.round, p.predigol, p.since, p.created_at, "
-                  "p.closed_at, p.ended_at")
+                  "p.closed_at, p.ended_at, p.last_round")
 PEOPLE: Final = "(SELECT count(*) FROM customer.pool_members o WHERE o.pool_id = p.id AND o.out_at IS NULL)"
 
 IN_POOL: Final = """(f.competition_season_id = p.competition_season_id AND f.kickoff_at > p.since
@@ -150,7 +152,7 @@ SELECT s.member, w.round, count(*) FILTER (WHERE s.home = w.home AND s.away = w.
 def _pool(row: Mapping[str, Any]) -> Pool:
     return Pool(id=int(row["id"]), code=row["code"], name=row["name"], owner_id=None if row["owner_id"] is None else int(row["owner_id"]),
                 official=bool(row["official"]), season_id=int(row["competition_season_id"]), tournament=row["tournament"], round=row["round"],
-                predigol=bool(row["predigol"]), since=row["since"], created_at=row["created_at"], closed_at=row["closed_at"], ended_at=row["ended_at"])
+                predigol=bool(row["predigol"]), since=row["since"], created_at=row["created_at"], closed_at=row["closed_at"], ended_at=row["ended_at"], last_round=row["last_round"])
 
 
 def _mine(row: Mapping[str, Any]) -> Mine:
@@ -505,6 +507,18 @@ def end(pool_id: int, places: Mapping[int, int], *, at: datetime) -> None:
                             [(place, member, pool_id) for member, place in places.items() if member != PREDIGOL])
 
 
+def round_over(pool_id: int, label: str, places: Mapping[int, int], *, at: datetime) -> None:
+    """A round of a group was played whole: where each one who played it stands, for the messenger to tell them (UX-594). Once for each round."""
+    with write_connection() as conn:
+        if conn.execute("UPDATE customer.pools SET last_round = %s, last_round_at = %s WHERE id = %s AND last_round IS DISTINCT FROM %s AND ended_at IS NULL "
+                        "AND closed_at IS NULL", (label, at, pool_id, label)).rowcount != 1:
+            return
+        conn.execute("UPDATE customer.pool_members SET last_place = NULL WHERE pool_id = %s AND last_place IS NOT NULL", (pool_id,))
+        with conn.cursor() as cur:
+            cur.executemany("UPDATE customer.pool_members SET last_place = %s WHERE id = %s AND pool_id = %s AND out_at IS NULL",
+                            [(place, member, pool_id) for member, place in places.items() if member != PREDIGOL])
+
+
 # ── the account ───────────────────────────────────────────────────────────────────────
 
 def export_rows(conn: psycopg.Connection[Any], user_id: int) -> dict[str, list[dict[str, Any]]]:
@@ -546,4 +560,4 @@ def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
 
 __all__ = ["AHEAD", "IN_POOL", "MISSING_SQL", "MOST_IN", "MOST_MADE", "MOST_PEOPLE", "PREDIGOL", "Call", "Mine", "Missing", "Person", "Pool", "State",
            "by_code", "calls", "clean_name", "close", "end", "export_rows", "forget", "going", "join", "leave", "make", "members", "mine", "missing", "must_name", "names",
-           "new_link", "of", "official", "open_official", "people", "put_out", "readers_name", "rename", "said_by", "said_of", "say", "shows_address", "tallies", "without_call", "write_call"]
+           "new_link", "of", "official", "open_official", "people", "put_out", "readers_name", "rename", "round_over", "said_by", "said_of", "say", "shows_address", "tallies", "without_call", "write_call"]

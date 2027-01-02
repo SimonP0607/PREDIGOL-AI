@@ -89,4 +89,37 @@
   }
   button.addEventListener("change", fall);
   fall();
+
+  // Whoever stays to read goes on to open their account or to sign in, and on a phone with poor data that page took three seconds and a half to
+  // show its form: what it is made of - the same for the two ways in - comes while they read, and it opens at once (UX-647). Only once the page
+  // is whole and they have moved it, never with data saving or a very slow network, and nobody is asked for anything: they are files.
+  var ways = ["pointerdown", "pointermove", "scroll", "keydown"];
+  function file(address) {
+    return fetch(address, { priority: "low" }).then(function (r) {
+      return r.ok ? r.text() : "";
+    });
+  }
+  function ahead() {
+    ways.forEach(function (w) {
+      removeEventListener(w, ahead);
+    });
+    var net = navigator.connection || {};
+    if (d.readyState !== "complete") return addEventListener("load", ahead, { once: true });
+    if (net.saveData || /2g/.test(net.effectiveType || "")) return;
+    file("/register")
+      .then(function (page) {
+        var next = new DOMParser().parseFromString(page, "text/html");
+        var parts = next.querySelectorAll('link[rel="modulepreload"], link[rel="stylesheet"]');
+        return Promise.all(
+          Array.prototype.map.call(parts, function (l) {
+            return file(l.getAttribute("href"));
+          }),
+        );
+      })
+      .catch(function () {});
+  }
+  if ("fetch" in window && "DOMParser" in window)
+    ways.forEach(function (w) {
+      addEventListener(w, ahead, { passive: true });
+    });
 })();

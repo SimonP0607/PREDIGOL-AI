@@ -61,7 +61,8 @@ export function MatchPicker({
     >
       <div className="space-y-3" data-testid="intel-picker">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-caption uppercase tracking-wider text-subtle-foreground">
+          {/* on a phone in a line of its own: beside the days, whose name is as long as «miércoles 30 de diciembre», nothing was left of it */}
+          <label className="flex min-w-[min(100%,14rem)] flex-1 flex-col gap-1 text-caption uppercase tracking-wider text-subtle-foreground">
             {t("intel.match.picker.search")}
             <input
               value={text}

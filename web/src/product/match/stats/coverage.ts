@@ -12,6 +12,7 @@ import type {
   CoverageLevel,
   MatchAvailability,
 } from "@/lib/api/v1/types_availability";
+import type { MatchCenter } from "@/lib/api/v1/types_center";
 import { present } from "@/lib/api/v1/types_intelligence";
 
 /** The C-16 keys of a match's blocks (`fbi.coverage.resolve.BLOCKS`). */
@@ -38,6 +39,24 @@ export function blockAllows(
   const level = present(block.level);
   if (level === null || block.reason === "sin_medir") return null;
   return block.exists && (level === "A" || level === "B");
+}
+
+/**
+ * The blocks the match itself has brought, whatever C-16 says of its competition (UX-646). C-16 learns of a match the night after it is
+ * played and grades the whole competition: of a cup that has nothing in its first rounds, a match of the last ones said «Esta competición
+ * no ofrece alineaciones, estadísticas de partido…» with its figures on the Resumen and its line-ups nowhere. Both line-ups or none: one
+ * side alone is not a tab (PM-14-02).
+ */
+export function broughtBy(
+  center: Pick<MatchCenter, "lineups" | "statistics" | "players"> | null | undefined,
+): ReadonlySet<MatchBlockKey> {
+  const brought = new Set<MatchBlockKey>();
+  if (!center) return brought;
+  const { lineups, statistics, players } = center;
+  if (lineups?.status === "ok" && lineups.data.length > 1) brought.add("lineups");
+  if (statistics?.status === "ok" && statistics.data.length > 0) brought.add("team_stats");
+  if (players?.status === "ok" && players.data.length > 0) brought.add("player_stats");
+  return brought;
 }
 
 /** What C-16 says of a match (its blocks and markets), or null while it is off or has not answered. */

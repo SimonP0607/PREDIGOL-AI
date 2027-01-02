@@ -1,6 +1,6 @@
 {
   "contract": "C-23",
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2027-01-18T12:20:00Z",
@@ -237,6 +237,44 @@
       }
     ]
   },
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 4950,
+      "asked": 9000,
+      "have_text": {
+        "es": "4.950 de 9.000 partidos",
+        "en": "4,950 of 9,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
   "weeks": [
     "2027-02-15",
     "2027-02-08"

@@ -27,7 +27,7 @@ JOBS: dict[str, tuple[str, ...]] = {
     "fbi.auth.tokens": ("purge", "expire_addresses"),
     "fbi.auth.signup": ("purge_unconfirmed",),
     "fbi.customer.push": ("purge",),
-    "fbi.messaging.push_jobs": ("collect", "dispatch"),
+    "fbi.messaging.push_jobs": ("collect", "live_now", "dispatch"),
     "fbi.messaging.telegram": ("keep_registered",),
     "fbi.messaging.community": ("cycle", "tick"),
     "fbi.messaging.outbox": ("dispatch",),

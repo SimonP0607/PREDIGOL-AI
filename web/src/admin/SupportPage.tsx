@@ -281,7 +281,7 @@ function TicketRow({ ticket }: { ticket: AdminTicket }) {
   );
 }
 
-function ContextBlock({ ticket }: { ticket: AdminTicket }) {
+export function ContextBlock({ ticket }: { ticket: AdminTicket }) {
   const c = ticket.context;
   if (!c) {
     return <p className="text-caption text-muted-foreground">{t("support.admin.context.none")}</p>;
@@ -312,6 +312,13 @@ function ContextBlock({ ticket }: { ticket: AdminTicket }) {
       </Link>,
     ]);
   }
+  if (c.tried?.length)
+    rows.push([
+      t("support.admin.context.tried"),
+      <span key="t" className="break-normal">
+        {c.tried.map((x) => t(`support.admin.context.triedWhat.${x}`)).join(". ")}
+      </span>,
+    ]);
   return (
     <div className="rounded-md bg-elevated/60 p-2" data-testid={`support-context-${ticket.id}`}>
       <p className="mb-1 text-caption font-semibold">{t("support.admin.context.title")}</p>

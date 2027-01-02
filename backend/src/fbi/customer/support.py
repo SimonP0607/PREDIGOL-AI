@@ -45,9 +45,10 @@ from psycopg.types.json import Jsonb
 
 from fbi.core import clock
 from fbi.core.env import environment
-from fbi.customer import events
+from fbi.customer import events, push
 from fbi.customer.db import CustomerError, write_connection
-from fbi.messaging import outbox
+from fbi.messaging import outbox, push_texts
+from fbi.messaging.templates import SUPPORT_TOPICS
 
 Category = Literal["access", "account", "technical", "wrong_data", "suggestion", "complaint"]
 Priority = Literal["urgent", "high", "medium", "low"]
@@ -98,7 +99,9 @@ MAX_MESSAGES: Final = 50
 MAX_CONTEXT_BYTES: Final = 2048
 EFFORT: Final = range(1, 6)
 
-CONTEXT_KEYS: Final = ("route", "request_id", "web_version", "device", "pwa", "match_id")
+CONTEXT_KEYS: Final = ("route", "request_id", "web_version", "device", "pwa", "match_id", "tried")
+TRIED: Final = ("notice_sent", "notice_checked", "notice_off", "page")
+"""What was already tried with the bot before asking a person (UX-605): a test notice that left, the phone looked at, the steps to turn them on, the page opened again."""
 DEVICES: Final = ("phone", "tablet", "desktop")
 ROUTE = re.compile(r"/[A-Za-z0-9/_.$-]{0,199}")
 REQUEST_ID = re.compile(r"[A-Za-z0-9]{1,32}")
@@ -228,6 +231,11 @@ def clean_context(raw: Mapping[str, object] | None) -> dict[str, Any] | None:
         if not isinstance(pwa, bool):
             raise CustomerError(422, "invalid_context", "pwa is true or false")
         out["pwa"] = pwa
+    tried = raw.get("tried")
+    if tried is not None:
+        if not isinstance(tried, (list, tuple)) or not tried or len(tried) > len(TRIED) or any(t not in TRIED for t in tried):
+            raise CustomerError(422, "invalid_context", f"what was tried is some of {TRIED}")
+        out["tried"] = [t for t in TRIED if t in tried]
     match_id = raw.get("match_id")
     if match_id is not None:
         if isinstance(match_id, bool) or not isinstance(match_id, int) or not 1 <= match_id < 10**12:
@@ -545,7 +553,7 @@ def tell_by_mail(conn: psycopg.Connection[Any], ticket: Ticket) -> None:
 
 def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web",
            now: datetime | None = None, mail: bool = True) -> Ticket:
-    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail, unless ``mail`` says it
+    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail and on their devices, unless ``mail`` says it
     goes to their Telegram, UX-537) or noted from a talk on WhatsApp or an e-mail (no e-mail then: they talked already) -
     with its new status. A privacy request is
     answered with its own rules (``fbi.customer.privacy.answer``: the one extension the law allows)."""
@@ -575,6 +583,8 @@ def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web
         answered = owner_ticket(conn, ticket_id)
         if channel == "web" and mail:
             tell_by_mail(conn, answered)
+            push.account_notice(conn, answered.user_id, key=f"account:answer:{answered.messages[-1].id}", url=f"/help/messages/{ticket_id}", at=at,
+                                says=lambda locale, _zone: push_texts.answered(ticket_id, SUPPORT_TOPICS[answered.category][locale], locale))
         return answered
 
 

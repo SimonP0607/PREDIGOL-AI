@@ -210,27 +210,21 @@ export function PlayersBlock({
 
 const BELLS_SHOWN = 3;
 
-/** Tus avisos: the bells the reader rang for matches to come and whether the line-ups of their teams can reach them. */
+/** Tus avisos: the bells the reader rang for matches to come and whether what happens to their teams can reach them. */
 export function NoticesBlock({
   me,
   teams,
   now,
 }: {
   me: MeToday;
-  /** The reader follows a team: the line-up notices are about teams. */
+  /** The reader follows a team: most notices are about teams. */
   teams: boolean;
   now: number;
 }) {
   const n = me.notices;
   if (!n) return null;
   const status =
-    !n.available || !teams
-      ? null
-      : n.devices === 0
-        ? "noDevice"
-        : n.lineup
-          ? "lineupOn"
-          : "lineupOff";
+    !n.available || !teams ? null : n.devices === 0 ? "noDevice" : n.teams ? "teamsOn" : "teamsOff";
   const bells = n.bells.slice(0, BELLS_SHOWN);
   if (bells.length === 0 && status === null) return null;
   return (
@@ -257,7 +251,13 @@ export function NoticesBlock({
                     </span>
                     <span className="block text-caption text-muted-foreground">
                       {t("home.notices.bell", {
-                        minutes: t(`push.bell.minutes.${b.minutes_before}`),
+                        minutes: t(
+                          b.minutes_before !== null
+                            ? `push.bell.minutes.${b.minutes_before}`
+                            : b.goals
+                              ? "push.bell.goals"
+                              : "push.profile.row.more.help",
+                        ),
                         when:
                           relativeDay(b.kickoff_at, getTimeZone(), now) === null
                             ? formatKickoff(b.kickoff_at, getTimeZone(), now)
@@ -283,7 +283,7 @@ export function NoticesBlock({
           data-status={status}
         >
           {t(`home.notices.${status}`)}{" "}
-          {status !== "lineupOn" ? (
+          {status !== "teamsOn" ? (
             <Link
               to="/profile"
               hash="notifications"

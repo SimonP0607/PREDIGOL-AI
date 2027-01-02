@@ -62,8 +62,10 @@ export interface RelatedPicks {
 export interface MatchBell {
   fixture_id: number;
   kickoff_at: Iso;
-  /** 15, 30 or 60. */
-  minutes_before: number;
+  /** 15, 30 or 60; null when they asked only for what happens in it (UX-594). */
+  minutes_before: number | null;
+  /** Each of its goals and its end; false beside a null above: only when it starts and its half-time. */
+  goals: boolean;
   competition: CompetitionBadge;
   home: TeamBadge;
   away: TeamBadge;
@@ -74,8 +76,8 @@ export interface Notices {
   available: boolean;
   /** The reader's devices that receive notices now. */
   devices: number;
-  /** Their «alineaciones» category is on. */
-  lineup: boolean;
+  /** Something of a team they follow is told: its line-ups, its goals, how it ended (UX-594). */
+  teams: boolean;
   bells: MatchBell[];
 }
 

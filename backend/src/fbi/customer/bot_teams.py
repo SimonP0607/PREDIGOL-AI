@@ -147,6 +147,31 @@ def only_a_name(text: str) -> str | None:
     return said if NAME.match(said) and len(said.split()) <= 4 and not OURS.search(said) and not MINE.search(said) and _name(said) is not None else None
 
 
+def words(text: str) -> list[str]:
+    """A message as its words, in lower case and without accents."""
+    return _words(text)
+
+
+def named(name: str) -> Question | None:
+    """The question about the team, or the two, that a piece of a message names, once what surrounds it is out of it."""
+    names = [n for n in (_name(p) for p in BETWEEN.split(name)) if n is not None]
+    return Question(tuple(names[:2])) if names else None
+
+
+def runs(text: str, besides: frozenset[str]) -> list[str]:
+    """What may be a name in a sentence: each run of words that are not of the sentence itself, the whole of it first and then its parts."""
+    found: list[str] = []
+    run: list[str] = []
+    for word in [*_words(text), ""]:
+        if word and word not in AROUND and word not in besides:
+            run.append(word)
+            continue
+        if run:
+            found += [" ".join(run), *(run if len(run) > 1 else [])]
+        run = []
+    return list(dict.fromkeys(n for n in found if len(n) >= 4 and NAME.match(n) and not NOT_A_NAME.match(n)))
+
+
 def halves(name: str) -> tuple[str, str] | None:
     """The two teams of a name that is none's: «Nacional y Junior»."""
     parts = [n for n in (_name(p) for p in AND.split(name)) if n is not None]
@@ -353,7 +378,7 @@ def last_match(conn: psycopg.Connection[Any], team_id: int, *, at: datetime, riv
                            {"team": team_id, "rival": rival, "since": at - timedelta(days=400), "until": at, "states": PLAYED}).fetchone()
 
 
-def _unsaid(conn: psycopg.Connection[Any], m: Match, at: datetime) -> bool:
+def unsaid(conn: psycopg.Connection[Any], m: Match, at: datetime) -> bool:
     """Whether the league has not said yet when it is played, by the rule of every screen (``fbi.core.unsaid_hours``)."""
     if m["status_short"] == "TBD" or m["kickoff_at"] - at <= unsaid_hours.NEAR:
         return False
@@ -417,21 +442,21 @@ def card(conn: psycopg.Connection[Any], who: Team, t: Mapping[str, str], *, loca
     def hour(m: Match) -> str:
         return push_texts.at_words(m["kickoff_at"], zone_name, form, locale)
 
-    unsaid = ahead is not None and _unsaid(conn, ahead, at)
-    known = ahead is not None and not unsaid and ahead["status_short"] != "TBD"
+    around = ahead is not None and unsaid(conn, ahead, at)
+    known = ahead is not None and not around and ahead["status_short"] != "TBD"
     if q is not None and q.last and before is not None and (ahead is None or ahead["kickoff_at"] > at):
-        when = "" if ahead is None else f"{day(ahead)} {hour(ahead)}" if known else t["e_around"].format(day=day(ahead)) if unsaid else day(ahead)
+        when = "" if ahead is None else f"{day(ahead)} {hour(ahead)}" if known else t["e_around"].format(day=day(ahead)) if around else day(ahead)
         coming = [] if ahead is None else [t["e_then"].format(match=versus(ahead, locale), day=when)]
         return Card(score(before, t, locale), (t["e_was"].format(day=day(before)), *whose, *coming), int(before["id"]))
     played = [] if before is None else [t["e_last"].format(score=score(before, t, locale), day=day(before))]
     if ahead is None:
         return Card(t[f"e_none{two}"].format(team=name), (*whose, *played), None if before is None else int(before["id"]))
     match = versus(ahead, locale)
-    still = t["e_unsaid"] if unsaid else None if known else t["e_no_hour"]
+    still = t["e_unsaid"] if around else None if known else t["e_no_hour"]
     if ahead["status_short"] in match_state.IN_PLAY or ahead["kickoff_at"] <= at:
         title, still = t[f"e_now{two}" if ahead["status_short"] in match_state.IN_PLAY else f"e_began{two}"].format(team=name, at=hour(ahead)), None
     else:
-        title = t[f"e_about{two}" if unsaid else f"e_next{two}" if known else f"e_day{two}"].format(team=name, day=day(ahead), at=hour(ahead))
+        title = t[f"e_about{two}" if around else f"e_next{two}" if known else f"e_day{two}"].format(team=name, day=day(ahead), at=hour(ahead))
     line = [match] if rival is None or match != name else []
     place = ", ".join(x for x in (ahead["venue_name"], ahead["venue_city"]) if x)
     where = [t["e_where"].format(place=place)] if q is not None and q.where and place else []

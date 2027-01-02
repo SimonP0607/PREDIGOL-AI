@@ -338,6 +338,8 @@ jq -n --arg at "$(date -u +%FT%TZ)" --arg status "$verdict" \
   --argjson warnings "$(printf '%s\n' "${warnings[@]}" | jq -R . | jq -s 'map(select(length > 0))')" \
   '{checked_at: $at, status: $status, problems: $problems, warnings: $warnings}' > "$STATE/health.json"
 alerts_end   # replaces the old "tell the owner when the verdict changes": one message per alert, per change of state
+# What the owner's bot says of this server (OPS-052), once an hour. It never changes the verdict.
+[[ -n "$(find "$STATE/owner-side.at" -mmin -55 2> /dev/null)" ]] || { touch "$STATE/owner-side.at"; "$(dirname "$0")/owner-side.sh" || true; }
 say "verdict: $verdict"
 if (( ${#problems[@]} )); then ping_hc "${HC_PING_HEALTH:-}" fail; exit 1; fi
 ping_hc "${HC_PING_HEALTH:-}"

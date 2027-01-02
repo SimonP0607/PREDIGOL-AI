@@ -6,17 +6,26 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, get_args
 
 import pytest
+from scripts import forward_tests
 
 from fbi.api.contracts.intelligence import learning_report as c23
 from fbi.api.services import learning_report as service
-from fbi.api.services.aftermath import facts, learning, learning_say, surprise
-from fbi.research import learned
+from fbi.api.services.aftermath import (
+    facts,
+    forward_say,
+    learning,
+    learning_say,
+    surprise,
+)
+from fbi.core.calendar import day_start
+from fbi.research import learned, pick_risks
 
+from .test_forward_tests_ia724 import look, row
 from .test_learning_report_ia674 import (
     MONDAY,
     NAMES,
@@ -66,11 +75,30 @@ def with_the_facts_of_the_reading() -> c23.LearningReport:
     return served(learning.Given(FACTS_MONDAY, FACTS_UNTIL, accounts, NAMES))
 
 
+def with_the_risks_of_a_pick() -> c23.LearningReport:
+    """The first report of a month: the risks of a pick measured again, and where each test that waits for a sample stands."""
+    measured = look(doubts="quita", rival_absence="suma", price_rising="sin_respuesta", low_league="sin_respuesta", old_figure="sin_respuesta", rumours="sin_respuesta", moves=("cup", "gaps"))
+    few = {"old_figure": (19, 1111), "rumours": (14, 1116)}
+    for i, r in enumerate(measured["rows"]):
+        value = {"quita": -1.9, "suma": 2.1, "no_pesa": round(0.1 * (i % 5) - 0.2, 2), "sin_respuesta": -0.8}[r["answer"]]
+        times = 1.58 if r["less_sure"] else round(0.95 + 0.04 * (i % 4), 2)
+        r |= {"with": 190 + 13 * i, "without": 940 - 13 * i, "takes": [value, round(value - 0.7, 2), round(value + 0.7, 2)], "moves": [times, round(times * 0.85, 2), round(times * 1.18, 2)],
+              "misses": [round(1.5 - 0.4 * i, 1), round(-7.0 - 0.4 * i, 1), round(10.0 - 0.4 * i, 1)]}
+        if r["key"] in few:
+            r |= {"with": few[r["key"]][0], "without": few[r["key"]][1], "takes": None, "moves": None, "misses": None}
+    waiting = {"SA-IA712-IDEAS2": 96, "SA-IA636-COUNTS": 41, "SA-IA722-PRECIO": 11250, "SA-IA722-RAZONES": 88, "SA-IA722-UNITS": 92}
+    tests = [row("SA-IA715-HORA", "pasa") | {"answer": None}, *({**row(k, "inconcluso", looks=1), "looks": 0, "have": n, "asked": forward_tests.TESTS[i].sizes[0], "answer": None}
+                                                              for i, (k, n) in zip((1, 2, 4, 5, 6), waiting.items(), strict=True))]
+    tests.insert(3, row("SA-IA598-COUNTS", "inconcluso"))
+    return served(learning.Given(date(2027, 2, 1), day_start(date(2027, 1, 31)), matches(60, 0.65, unexpected=None, until=day_start(date(2027, 1, 31))), NAMES, tests=tests, risks=measured))
+
+
 def nothing_to_conclude() -> c23.LearningReport:
     return served(learning.Given(MONDAY, UNTIL, matches(60, 0.65, unexpected=None), NAMES))
 
 
-CASES: dict[str, Callable[[], c23.LearningReport]] = {"con_conclusiones": with_conclusions, "sin_conclusiones": nothing_to_conclude, "con_los_hechos_de_la_lectura": with_the_facts_of_the_reading}
+CASES: dict[str, Callable[[], c23.LearningReport]] = {"con_conclusiones": with_conclusions, "sin_conclusiones": nothing_to_conclude, "con_los_hechos_de_la_lectura": with_the_facts_of_the_reading,
+                                                     "con_los_riesgos_de_un_pick": with_the_risks_of_a_pick}
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -127,6 +155,36 @@ def test_the_table_of_the_facts_comes_with_the_monday_that_made_it() -> None:
     assert look is not None and look.look == 1 and with_conclusions().facts is None
     assert [(r.key, r.answer, r.said_pct, r.happened_pct) for r in look.rows] == [("goles:both_scored", "no_anade", 50.0, 49.0), ("goles:chances_total", "dice_mas", 50.0, 62.0),
                                                                                   ("goles:goals_seen", "al_reves", 50.0, 40.0), ("goles:needs_win", "sin_respuesta", 50.0, 52.0)]
+
+
+def test_the_risks_of_a_pick_come_with_the_first_report_of_a_month_ia724() -> None:
+    told = with_the_risks_of_a_pick().risks
+    assert told is not None and (told.look, told.of, told.sample.es, len(told.rows)) == (1, 6, "1.130 selecciones de 940 partidos", 22) and with_conclusions().risks is None
+    rows = {r.code: r for r in told.rows}
+    assert [r.code for r in told.rows] == list(get_args(c23.Risk)) == list(pick_risks.RISKS) and set(get_args(c23.Weighs)) == set(get_args(pick_risks.Takes)) == set(forward_say.ANSWERS)
+    doubts, cup, news = rows["doubts"], rows["cup"], rows["rumours"]
+    assert (doubts.about.es, doubts.name.es, doubts.answer, doubts.answer_text.es, doubts.counted) == (
+        "Alineaciones", "jugadores en duda en su equipo", "quita", "Le quita valor que la unidad no contaba", None) and doubts.takes is not None and doubts.takes.high < 0
+    assert cup.moves_more and cup.counted is not None and cup.counted.es == "Deja el pick en 0,5 unidades como mucho" and cup.moves is not None and cup.moves.value == 1.58
+    assert (news.with_it, news.takes, news.moves, news.misses, news.answer) == (14, None, None, None, "sin_respuesta")
+    assert rows["long_odds"].counted is not None and rows["long_odds"].counted.es.startswith("Desde 2,20")
+
+
+def test_the_tests_that_wait_for_a_sample_come_every_monday_ia724() -> None:
+    told = with_the_risks_of_a_pick().tests
+    assert told is not None and [t.code for t in told][:2] == ["sa-ia715-hora", "sa-ia712-ideas2"] and set(get_args(c23.Stands)) == set(forward_say.STATES)
+    rows = {t.code: t for t in told}
+    assert (rows["sa-ia715-hora"].state_text.es, rows["sa-ia715-hora"].have_text.es) == ("Pasó", "400 partidos")
+    assert (rows["sa-ia722-precio"].name.es, rows["sa-ia722-precio"].have_text.es, rows["sa-ia722-precio"].have_text.en) == ("Lo que paga la cuota", "11.250 de 25.000 selecciones", "11,250 of 25,000 selections")
+    assert rows["sa-ia598-counts"].have_text.es == "450 de 900 partidos" and rows["sa-ia675-hechos"].name.es == "Los hechos de la lectura" and len(told) == 9
+
+
+def test_a_report_of_before_is_served_without_them_ia724() -> None:
+    content = learning.report(learning.Given(MONDAY, UNTIL, [], NAMES))
+    old = {k: v for k, v in content.items() if k not in ("tests", "risks")}
+    row_ = {"week": MONDAY, "version": learning.VERSION, "since": UNTIL - timedelta(days=7), "until": UNTIL, "made_at": MADE, "content": old}
+    told = service.sheet(row_, [MONDAY], {}, moment=MADE)
+    assert told.tests is None and told.risks is None and not {"tests", "risks"} & told.model_dump(mode="json").keys()
 
 
 def test_the_conclusions_come_in_order_with_their_rung() -> None:

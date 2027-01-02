@@ -5,7 +5,8 @@ The week told goes from Sunday to Saturday, in his calendar: on Monday morning t
 made once and never written over (append-only): running it again the same Monday says the one that was made, and sends nothing.
 
 It reads the accounts and the seals they were made against, the verdicts of the tests, the corrections the alarm withdrew, the hypotheses by where they stand and what waits for his
-signature. Database only: no provider and no language model, and nothing it says moves a probability, a threshold or a pick.
+signature. What is asked of the matches themselves - the tests that wait for a sample and, once a month, the risks of a pick - comes already asked (``Measured``, IA-724): it takes minutes to
+read and it may fail, and the report is made all the same. Database only: no provider and no language model, and nothing it says moves a probability, a threshold or a pick.
 """
 
 from __future__ import annotations
@@ -86,6 +87,14 @@ def ends(week: date) -> datetime:
 
 
 @dataclass(frozen=True, slots=True)
+class Measured:
+    """What was asked of the matches themselves, and not of their accounts (``scripts.learning_report.asked``)."""
+
+    tests: Sequence[Mapping[str, Any]] = ()
+    risks: Mapping[str, Any] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Made:
     week: date
     content: dict[str, Any]
@@ -114,29 +123,39 @@ def names(conn: psycopg.Connection[Any], of: Sequence[learning.Account]) -> dict
     return {int(r["id"]): competition_words.listed(r["name"], r["country"]) for r in found}
 
 
-def given(conn: psycopg.Connection[Any], week: date, at: datetime) -> learning.Given:
+def kept(conn: psycopg.Connection[Any], week: date) -> dict[str, Any] | None:
+    """The report of a Monday, when it was made."""
+    found = _rows(conn, "SELECT r.content FROM intel.learning_reports r WHERE r.week = %(week)s AND r.version = %(version)s", {"week": week, "version": learning.VERSION})
+    return dict(found[0]["content"]) if found else None
+
+
+def earlier(conn: psycopg.Connection[Any], week: date) -> list[dict[str, Any]]:
+    """The reports of the Mondays before one, the oldest first."""
+    return [r["content"] for r in _rows(conn, EARLIER_SQL, {"version": learning.VERSION}) if r["week"] < week]
+
+
+def given(conn: psycopg.Connection[Any], week: date, at: datetime, measured: Measured) -> learning.Given:
     """Everything the report of a Monday is made of."""
     until, began = ends(week), day_start(BEGAN)
-    earlier = [r["content"] for r in _rows(conn, EARLIER_SQL, {"version": learning.VERSION}) if r["week"] < week]
-    waiting, _ = learning.standing(earlier, until)
-    asking = facts.looked(earlier)[0] < len(facts.LOOKS) or not both.looked(earlier)[1]  # while a test of its own is being asked, every match counts
+    before = earlier(conn, week)
+    waiting, _ = learning.standing(before, until)
+    asking = facts.looked(before)[0] < len(facts.LOOKS) or not both.looked(before)[1]  # while a test of its own is being asked, every match counts
     since = began if asking else max(began, min([until - learning.WINDOW, *(o.until for o in waiting)]))
     held = accounts(conn, since, until)
     titles = {key: p.title for key, p in exp_protocol.EXPERIMENTS.items()}
     verdicts = [{**r, "title": titles.get(r["experiment"], r["experiment"])} for r in _rows(conn, VERDICTS_SQL, {"since": began, "at": at})]
     testing = [cycle_state.ACCEPTED, cycle_state.RUNNING, cycle_state.SHADOW]
     counts = {**_rows(conn, HYPOTHESES_SQL, {"testing": testing, "since": until - timedelta(days=7)})[0], "his_yes": _rows(conn, HIS_YES_SQL, {})[0]["n"]}
-    return learning.Given(week, until, held, names(conn, held), learned.standing(s for s in learned.STUDIES if s.on < week), verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), earlier,
-                          {k: int(v) for k, v in counts.items()})
+    return learning.Given(week, until, held, names(conn, held), learned.standing(s for s in learned.STUDIES if s.on < week), verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), before,
+                          {k: int(v) for k, v in counts.items()}, measured.tests, measured.risks)
 
 
-def make(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, keep: bool = True) -> Made:
-    """The report of the Monday of ``at``: the one that is kept, or a new one."""
+def make(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, keep: bool = True, measured: Measured | None = None) -> Made:
+    """The report of the Monday of ``at``: the one that is kept, or a new one. ``measured``: what the matches themselves answered; nothing of it without it."""
     week = week_of(at)
-    before = _rows(conn, "SELECT r.content FROM intel.learning_reports r WHERE r.week = %(week)s AND r.version = %(version)s", {"week": week, "version": learning.VERSION})
-    if before:
-        return Made(week, before[0]["content"], False)
-    content = learning.report(given(conn, week, at))
+    if (there := kept(conn, week)) is not None:
+        return Made(week, there, False)
+    content = learning.report(given(conn, week, at, measured or Measured()))
     if not keep:
         return Made(week, content, False)
     until = ends(week)
@@ -145,4 +164,4 @@ def make(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, keep
     return Made(week, content, row is not None)
 
 
-__all__ = ["BEGAN", "HOUR", "JOB", "MINUTE", "SWITCH", "Made", "accounts", "ends", "given", "make", "mode", "week_of"]
+__all__ = ["BEGAN", "HOUR", "JOB", "MINUTE", "SWITCH", "Made", "Measured", "accounts", "earlier", "ends", "given", "kept", "make", "mode", "week_of"]

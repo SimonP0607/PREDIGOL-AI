@@ -80,14 +80,6 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, cs.co
   FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id WHERE f.id = %s
 """
 
-MODEL_SQL = """
-SELECT p.p_calibrated, p.p_push FROM models.predictions p
-  JOIN models.model_versions v ON v.id = p.model_version_id JOIN models.model_registry m ON m.id = v.model_id
- WHERE p.fixture_id = %(fixture)s AND p.market_key = %(market)s AND p.selection = %(selection)s AND p.line = %(line)s
-   AND p.backtest_session_id IS NULL AND m.name = 'dixon_coles' AND p.data_cutoff_ts <= %(at)s
- ORDER BY p.data_cutoff_ts DESC LIMIT 1
-"""
-
 PRICE_SQL = """
 SELECT m.best_odds, b.name AS bookmaker, m.as_of, m.p_fair, m.n_bookmakers
   FROM market.market_consensus m LEFT JOIN market.bookmakers b ON b.id = m.best_bookmaker_id
@@ -228,16 +220,20 @@ class Validation:
     fair_probability: Decimal | None = None
     """Every leg wins, by the de-vigged market (legs of different matches treated as independent)."""
     model_probability: Decimal | None = None
-    """The same by PrediGol's model, where it priced every leg - evaluation, not a recommendation."""
+    """The same by the figures PrediGol writes beside each price, where every leg has one (IA-725)."""
     expected_value: Decimal | None = None
     """combined odds x fair probability - 1: what the market's own view says the parlay is worth."""
     risk: str | None = None
     correlation: dict[str, Any] = field(default_factory=dict)
     estimated_probability: Decimal | None = None
-    """Every leg wins by PrediGol's model (the market's where the model did not price a leg), adjusted for the
+    """Every leg wins by the figure the page writes beside its price (the houses' where it writes none), adjusted for the
     measured dependence of legs of the same competition and day - never a blind product of dependent legs."""
     dependency: dict[str, Any] = field(default_factory=dict)
     """low / medium / high and why: legs sharing a team, legs of the same competition and day, measured dependence."""
+
+
+Beside = Callable[[str, str, Decimal, Decimal | None], float | None]
+"""What the page writes beside a price of one match: (market, selection, line, best price now) -> PrediGol's figure, or None where the price is shown alone."""
 
 
 @dataclass(frozen=True)
@@ -248,6 +244,9 @@ class MarketPolicy:
 
     enabled: bool = False
     state_of: Callable[[int], str] | None = None
+    beside: Callable[[psycopg.Connection[Any], int, datetime], Beside] | None = None
+    """IA-725: the figures the page writes beside the prices of a match. What PrediGol says of a leg is the number the reader had beside the price they
+    chose; until then it was the one of the method of before, and for over 2.5 of a match the page said 74 % and the parlay added up 45 %."""
 
 
 def _catalogue_leg(conn: psycopg.Connection[Any], leg: LegIn, f: dict[str, Any], at: datetime,
@@ -356,13 +355,10 @@ def validate_parlay(conn: psycopg.Connection[Any], legs: list[LegIn], *, at: dat
         else:
             odds_product *= odds
         entry["p_fair"] = None if price is None or price.get("p_fair") is None else str(price["p_fair"])
-        model = None
-        if core:
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(MODEL_SQL, {"fixture": leg.fixture_id, "market": leg.market_key, "selection": leg.selection,
-                                        "line": leg.line, "at": at})
-                model = cur.fetchone()
-        entry["p_model"] = None if model is None else str(model["p_calibrated"])
+        told = None
+        if policy is not None and policy.beside is not None:
+            told = policy.beside(conn, leg.fixture_id, at)(leg.market_key, leg.selection, leg.line, None if price is None else Decimal(price["best_odds"]))
+        entry["p_model"] = None if told is None else str(round(told, 6))
         entry["competition_id"] = f.get("competition_id")
         v.legs.append(entry)
     v.ok = not v.errors

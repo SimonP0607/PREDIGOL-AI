@@ -15,10 +15,12 @@ import structlog
 from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
+from fbi.api import bot
+from fbi.api.cache import up_to_date
 from fbi.api.errors import ApiError
 from fbi.api.limits import SlidingWindow
 from fbi.core.clock import now
-from fbi.customer import bot, community, support, telegram
+from fbi.customer import community, support, telegram
 from fbi.customer.bot_say import Do, Say
 from fbi.customer.db import write_connection
 from fbi.messaging import telegram as wire
@@ -82,7 +84,9 @@ def _answer(update: Mapping[str, Any]) -> None:
             return
         teller = community.who_reports(update)
         heard = teller is None or REPORTS.allow(str(teller))
-        for what in bot.answer(update, at=now()):
+        with up_to_date():  # a message is read once: never the answer a page would show while a newer one is made
+            answers = bot.answer(update, at=now())
+        for what in answers:
             if heard or not isinstance(what, Say):
                 do(out, what)
     except Exception as exc:  # never a 500: Telegram would bring the same message again and again

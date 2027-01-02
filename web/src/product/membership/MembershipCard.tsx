@@ -12,6 +12,7 @@ import { t } from "@/lib/i18n";
 import { formatDateLong, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { AskTheBot } from "@/product/telegram/AskTheBot";
 import { coverNow, graceDays } from "./cover";
 import {
   membershipLine,
@@ -204,5 +205,10 @@ export function MembershipCard() {
       </Card>
     );
   }
-  return <MembershipView view={q.data} />;
+  return (
+    <div className="space-y-6">
+      <MembershipView view={q.data} />
+      <AskTheBot topic="membresia" />
+    </div>
+  );
 }

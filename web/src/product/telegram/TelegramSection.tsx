@@ -1,6 +1,7 @@
 /**
- * «Telegram», in Perfil > Avisos y correos (UX-537): the reader's chat with PrediGol's bot, one more place for their notices - so it goes after
- * «Este dispositivo» - and the way to ask at any hour. Nothing is drawn while there is no bot.
+ * «PrediGol en Telegram», in Ayuda (UX-537, UX-605): the reader's chat with PrediGol's bot, their help at any hour. It was in Perfil, beside
+ * the notices, while they arrived there; they are the phone's (UX-594) and the bot is a way to ask, so it is where one asks. Nothing is drawn
+ * while there is no bot.
  *
  * Linking is one tap here and another in Telegram: the page asks for a link that works once, for ten minutes, and opens it; while the reader
  * is there, this waits and finds out by itself. The link lives in this component's memory - never in the cache, the address nor the
@@ -30,16 +31,14 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ConfirmAction } from "@/product/shared/Confirm";
-import { errorMessage } from "@/product/shared/States";
-import { Group } from "./Block";
-import { Reauth } from "./Reauth";
-import { SwitchRow } from "./SwitchRow";
+import { Card, errorMessage } from "@/product/shared/States";
+import { Reauth } from "@/product/profile/Reauth";
 import { t } from "./telegramText";
 
 /** How often the page asks whether the chat is linked, while it is on screen and a link is waiting. */
 const ASK_EVERY_MS = 3_000;
 
-export type TelegramBusy = "link" | "notices" | "disconnect" | null;
+export type TelegramBusy = "link" | "disconnect" | null;
 
 function OpenTelegram({ href, primary = false }: { href: string; primary?: boolean }) {
   return (
@@ -153,7 +152,6 @@ export function TelegramView({
   failure,
   identity = null,
   onConnect,
-  onNotices,
   onDisconnect,
 }: {
   state: TelegramState;
@@ -164,7 +162,6 @@ export function TelegramView({
   /** The owner saying who he is, in the place of the button that asked for it. */
   identity?: ReactNode;
   onConnect: () => void;
-  onNotices: () => void;
   onDisconnect: () => void;
 }) {
   // the button that made the link is gone: the keyboard and the screen reader go on from what it says now
@@ -176,8 +173,11 @@ export function TelegramView({
   const phase = state.linked_at ? (state.stopped ? "stopped" : "linked") : link ? "waiting" : "off";
   const Icon = phase === "linked" ? CheckCircle2 : phase === "stopped" ? TriangleAlert : Send;
   return (
-    <Group title={t("telegram.title")} testId="telegram">
-      <div className="space-y-3" data-testid="telegram-card" data-status={phase}>
+    <section aria-labelledby="telegram-title" className="space-y-2" data-testid="telegram">
+      <h2 id="telegram-title" className="text-title">
+        {t("telegram.title")}
+      </h2>
+      <Card as="div" className="space-y-3 p-4" data-testid="telegram-card" data-status={phase}>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-52 items-start gap-2.5 text-sm">
             <Icon
@@ -238,19 +238,6 @@ export function TelegramView({
           ) : null}
         </div>
         {phase === "off" ? identity : null}
-        {phase === "linked" ? (
-          <div className="border-t border-border pt-1">
-            <SwitchRow
-              on={state.notices}
-              busy={busy === "notices"}
-              disabled={busy !== null}
-              onToggle={onNotices}
-              title={t("telegram.notices")}
-              help={t("telegram.noticesHelp")}
-              testId="telegram-notices"
-            />
-          </div>
-        ) : null}
         {phase === "linked" && state.group ? <GroupRow group={state.group} /> : null}
         {state.linked_at ? (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
@@ -279,8 +266,8 @@ export function TelegramView({
             {failure}
           </p>
         ) : null}
-      </div>
-    </Group>
+      </Card>
+    </section>
   );
 }
 
@@ -299,13 +286,12 @@ export function TelegramSection() {
   const state = query.data;
   const linked = Boolean(state?.linked_at);
 
-  // back from Telegram: the chat is theirs, and their notices have one more place
+  // back from Telegram: the chat is theirs
   useEffect(() => {
     if (!link || !linked) return;
     setLink(null);
     toast(t("telegram.done"));
-    void qc.invalidateQueries({ queryKey: live.push.queryKey });
-  }, [link, linked, qc]);
+  }, [link, linked]);
 
   // a link that nobody used in its ten minutes is over: the button comes back
   useEffect(() => {
@@ -338,12 +324,13 @@ export function TelegramSection() {
     );
   }
 
-  async function act(what: "notices" | "disconnect", run: () => Promise<TelegramState>) {
-    setBusy(what);
+  async function disconnect(now: TelegramState) {
+    setBusy("disconnect");
     setFailure(null);
     try {
-      qc.setQueryData(live.telegram.queryKey, await run());
-      void qc.invalidateQueries({ queryKey: live.push.queryKey });
+      await v1.unlinkTelegram();
+      toast(t("telegram.disconnected"));
+      qc.setQueryData(live.telegram.queryKey, { ...now, linked_at: null, stopped: false });
     } catch (err) {
       setFailure(errorMessage(err));
     } finally {
@@ -372,14 +359,7 @@ export function TelegramSection() {
         ) : null
       }
       onConnect={() => (state.identity ? setAsking(true) : connect())}
-      onNotices={() => void act("notices", () => v1.setTelegramNotices(!state.notices))}
-      onDisconnect={() =>
-        void act("disconnect", async () => {
-          await v1.unlinkTelegram();
-          toast(t("telegram.disconnected"));
-          return { ...state, linked_at: null, notices: true, stopped: false };
-        })
-      }
+      onDisconnect={() => void disconnect(state)}
     />
   );
 }
