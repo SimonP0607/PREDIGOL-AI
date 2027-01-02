@@ -1,0 +1,1536 @@
+{
+  "contract": "C-23",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-18T12:20:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "version": "learning-report-v1",
+  "week": "2027-01-18",
+  "since": "2027-01-10T05:00:00Z",
+  "until": "2027-01-17T05:00:00Z",
+  "made_at": "2027-01-18T12:15:00Z",
+  "head": {
+    "es": "Del 10 de enero al 16 de enero: 436 partidos con cuenta; 36 inesperados (8,3 de cada 100; lo normal son 8,2).",
+    "en": "From 10 January to 16 January: 436 matches with an account; 36 unexpected (8.3 in 100; 8.2 are usual)."
+  },
+  "conclusions": {
+    "items": [
+      {
+        "key": "estudio:ambos_marcan_alto",
+        "rung": "su_si",
+        "rung_text": {
+          "es": "Espera su sí",
+          "en": "Waits for the owner"
+        },
+        "text": {
+          "es": "Cuando la página da 65 % o más a que marquen los dos, pasa menos de lo que dice: decía 68,4 y pasó 63,0.",
+          "en": "When the page gives 65% or more to both sides scoring, it happens less than it says: it said 68.4 and 63.0 happened."
+        },
+        "sample": {
+          "es": "584 partidos",
+          "en": "584 matches"
+        },
+        "next": {
+          "es": "La corrección está probada y espera su sí.",
+          "en": "The correction is tested and waits for his yes."
+        }
+      },
+      {
+        "key": "prueba:EXP-E4:3",
+        "rung": "prueba",
+        "rung_text": {
+          "es": "Prueba terminada",
+          "en": "Test finished"
+        },
+        "text": {
+          "es": "El modelo nuevo de tarjetas acierta más que el que usa la página, en la mayoría de las ligas.",
+          "en": "The new model of the cards does better than the one the page uses, in most leagues."
+        },
+        "sample": {
+          "es": "4.153 partidos, con la prueba escrita antes de mirarlos",
+          "en": "4,153 matches, with the test written before looking at them"
+        },
+        "next": {
+          "es": "Sigue la propuesta para su sí.",
+          "en": "The proposal for the owner comes next."
+        }
+      },
+      {
+        "key": "estudio:lineas_del_club",
+        "rung": "publicado",
+        "rung_text": {
+          "es": "Publicado",
+          "en": "Published"
+        },
+        "text": {
+          "es": "De lo que distingue a un club de su liga se mantienen dos cosas: cuántas ocasiones crea y cuántas concede. Que marquen los dos, los goles, los córners, las tarjetas o la falta de un titular no se mantienen: se cuentan, y no se llaman tendencia.",
+          "en": "Of what sets a club apart from its league two things go on: how many chances it makes and how many it allows. Both sides scoring, goals, corners, cards or the lack of one regular do not: they are counted and never called a tendency."
+        },
+        "sample": {
+          "es": "173.254 líneas de 11.316 hojas de club",
+          "en": "173,254 lines of 11,316 club sheets"
+        },
+        "next": {
+          "es": "La hoja de cada club ya lo usa. Se vuelve a medir con partidos que este estudio no vio.",
+          "en": "The sheet of each club uses it already. It is measured again with matches this study did not see."
+        }
+      },
+      {
+        "key": "liga:5",
+        "rung": "observacion",
+        "rung_text": {
+          "es": "Observación",
+          "en": "Observation"
+        },
+        "text": {
+          "es": "En Liga del Litoral (Litoral), lo que la página daba por más probable pasó 53,2 de cada 100 veces; decía 65.",
+          "en": "In Liga del Litoral (Litoral), what the page saw likeliest: it happened 53.2 times in 100; it said 65."
+        },
+        "sample": {
+          "es": "436 partidos",
+          "en": "436 matches"
+        },
+        "next": {
+          "es": "Se mira una sola vez más, con partidos nuevos.",
+          "en": "It is looked at only once more, with new matches."
+        }
+      },
+      {
+        "key": "tramo:BTTS:60-70",
+        "rung": "observacion",
+        "rung_text": {
+          "es": "Observación",
+          "en": "Observation"
+        },
+        "text": {
+          "es": "Cuando la página daba entre 60 y 70 % a que marcaran los dos, o a que no, pasó 53,2 de cada 100 veces; decía 65.",
+          "en": "When the page gave between 60 and 70% to both sides scoring, or to not both, it happened 53.2 times in 100; it said 65."
+        },
+        "sample": {
+          "es": "436 partidos",
+          "en": "436 matches"
+        },
+        "next": {
+          "es": "Se mira una sola vez más, con partidos nuevos.",
+          "en": "It is looked at only once more, with new matches."
+        }
+      }
+    ]
+  },
+  "moving": {
+    "es": "En camino: 9 hipótesis están en prueba o en cola, 4 esperan muestra o su prueba escrita, la regla archivó 50 hipótesis y un cambio espera su sí.",
+    "en": "On its way: 9 hypotheses are being tested or queued, 4 wait for their sample or their test, the rule put 50 hypotheses away and one change waits for the owner."
+  },
+  "questions": [
+    {
+      "key": "expulsiones",
+      "question": {
+        "es": "¿Hubo expulsiones?",
+        "en": "Was anybody sent off?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 36
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "bajas",
+      "question": {
+        "es": "¿Tenía bajas importantes?",
+        "en": "Did they miss anybody important?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 36
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "gol_temprano",
+      "question": {
+        "es": "¿Recibió un gol temprano?",
+        "en": "Did they concede early?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 0
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "domino",
+      "question": {
+        "es": "¿Dominó?",
+        "en": "Did they have more of the match?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 12
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "pocas_ocasiones",
+      "question": {
+        "es": "¿El rival aprovechó pocas ocasiones?",
+        "en": "Did their rivals score from few chances?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 0
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "senales",
+      "question": {
+        "es": "¿Había señales previas?",
+        "en": "Were there signs beforehand?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 0
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "cifra_inflada",
+      "question": {
+        "es": "¿La cifra estaba inflada?",
+        "en": "Was the figure too high?"
+      },
+      "unexpected": {
+        "answered": 36,
+        "yes": 0
+      },
+      "others": {
+        "answered": 400,
+        "yes": 0
+      }
+    },
+    {
+      "key": "variable",
+      "question": {
+        "es": "¿Faltó alguna variable?",
+        "en": "Was something not looked at?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    }
+  ],
+  "unexpected": {
+    "items": [
+      {
+        "match": {
+          "fixture_id": 900,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1800,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1801,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 903,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1806,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1807,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 906,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1812,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1813,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 909,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1818,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1819,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 912,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1824,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1825,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 915,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1830,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1831,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 918,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1836,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1837,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 921,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1842,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1843,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 924,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1848,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1849,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 927,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1854,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1855,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 930,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1860,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1861,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 933,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1866,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 1867,
+            "name": "Puerto Azul"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "gana Puerto Azul",
+          "en": "Puerto Azul to win"
+        },
+        "pct": 13,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 901,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1802,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1803,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 904,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1808,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1809,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 907,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1814,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1815,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 910,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1820,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1821,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 913,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1826,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1827,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 916,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1832,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1833,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 919,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1838,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1839,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 922,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1844,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1845,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 925,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1850,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1851,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 928,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1856,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1857,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 931,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1862,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1863,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 934,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1868,
+            "name": "Real Marea"
+          },
+          "away": {
+            "id": 1869,
+            "name": "Atlético Faro"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "no marcan los dos",
+          "en": "not both score"
+        },
+        "pct": 18,
+        "yes": [
+          "expulsiones",
+          "bajas",
+          "domino"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 902,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1804,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1805,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 905,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1810,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1811,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 908,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1816,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1817,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 911,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1822,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1823,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 914,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1828,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1829,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 917,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1834,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1835,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 920,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1840,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1841,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 923,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1846,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1847,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 926,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1852,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1853,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 929,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1858,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1859,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 932,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1864,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1865,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      },
+      {
+        "match": {
+          "fixture_id": 935,
+          "kickoff_at": "2027-01-14T05:00:00Z",
+          "competition": {
+            "id": 5,
+            "name": "Liga del Litoral",
+            "country": "Litoral",
+            "flag_url": null
+          },
+          "home": {
+            "id": 1870,
+            "name": "Selva Alta U21"
+          },
+          "away": {
+            "id": 1871,
+            "name": "Río Claro U21"
+          }
+        },
+        "score": {
+          "home": 1,
+          "away": 2
+        },
+        "what": {
+          "es": "menos de 2,5 goles",
+          "en": "under 2.5 goals"
+        },
+        "pct": 20,
+        "yes": [
+          "expulsiones",
+          "bajas"
+        ]
+      }
+    ]
+  },
+  "figures": {
+    "items": [
+      {
+        "key": "tramo:BTTS:60-70",
+        "about": "tramo",
+        "name": {
+          "es": "Marcan los dos, o no, entre 60 y 70 %",
+          "en": "Both to score, or not, between 60 and 70%"
+        },
+        "matches": 436,
+        "said_pct": 65.0,
+        "happened_pct": 53.2,
+        "away": true
+      },
+      {
+        "key": "liga:5",
+        "about": "liga",
+        "name": {
+          "es": "Liga del Litoral (Litoral)",
+          "en": "Liga del Litoral (Litoral)"
+        },
+        "matches": 436,
+        "said_pct": 65.0,
+        "happened_pct": 53.2,
+        "away": true
+      },
+      {
+        "key": "inesperado",
+        "about": "inesperado",
+        "name": {
+          "es": "Partidos inesperados",
+          "en": "Unexpected matches"
+        },
+        "matches": 436,
+        "said_pct": 8.2,
+        "happened_pct": 8.3,
+        "away": false
+      }
+    ]
+  },
+  "facts": null,
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 3000,
+      "have_text": {
+        "es": "0 de 3.000 partidos",
+        "en": "0 of 3,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
+  "weeks": [
+    "2027-01-18",
+    "2027-01-11"
+  ]
+}

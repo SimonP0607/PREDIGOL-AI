@@ -92,6 +92,7 @@ class Measured:
 
     tests: Sequence[Mapping[str, Any]] = ()
     risks: Mapping[str, Any] | None = None
+    lab: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,7 +148,7 @@ def given(conn: psycopg.Connection[Any], week: date, at: datetime, measured: Mea
     testing = [cycle_state.ACCEPTED, cycle_state.RUNNING, cycle_state.SHADOW]
     counts = {**_rows(conn, HYPOTHESES_SQL, {"testing": testing, "since": until - timedelta(days=7)})[0], "his_yes": _rows(conn, HIS_YES_SQL, {})[0]["n"]}
     return learning.Given(week, until, held, names(conn, held), learned.standing(s for s in learned.STUDIES if s.on < week), verdicts, _rows(conn, WITHDRAWN_SQL, {"since": began, "at": at, "alarm": calibration_watch.VERSION}), before,
-                          {k: int(v) for k, v in counts.items()}, measured.tests, measured.risks)
+                          {k: int(v) for k, v in counts.items()}, measured.tests, measured.risks, measured.lab)
 
 
 def make(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, keep: bool = True, measured: Measured | None = None) -> Made:

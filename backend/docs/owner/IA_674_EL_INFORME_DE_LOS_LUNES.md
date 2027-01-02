@@ -81,6 +81,10 @@ Siete pruebas estaban escritas con la muestra que piden, y el día que la tuvier
 
 El primer informe de cada mes, de febrero a julio, vuelve a medir los 22 riesgos del noveno eje en partidos nuevos. Detalle: `IA_722_UNIDADES_Y_RIESGO.md`.
 
+## El laboratorio de parlays (IA-727)
+
+Cada lunes se mira qué preguntas del laboratorio ya tienen su muestra. Las que contestan van en una sola conclusión, y cada una se dice una vez. Detalle: `IA_727_EL_LABORATORIO_CONTESTA.md`.
+
 ## Qué no hace
 
 No cambia una probabilidad, un umbral ni un pick, y ninguna frase dice por qué pasó algo: hay una prueba que las revisa una por una. El informe queda guardado y no se reescribe.
