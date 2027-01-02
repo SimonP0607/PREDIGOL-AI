@@ -30,7 +30,9 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
 from itertools import groupby
+from time import monotonic
 from typing import Any, Final, Literal
+from urllib.parse import urlsplit
 
 import httpx
 import psycopg
@@ -59,6 +61,9 @@ MAX_FAILURES: Final = 20
 RETRY_IN: Final = timedelta(minutes=5)
 BATCH: Final = 50
 TIMEOUT_S: Final = 10.0
+ROUND_S: Final = 30.0
+"""How long a round goes on; what is left goes in the next one, a quarter of a minute away. With a push service that does not answer, each phone
+cost its ten seconds: fifty of them, and a goal was told eight minutes late to everybody (UX-641, seen by Security)."""
 
 LIVE_DEVICE = "EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)"
 """Somewhere to receive it: a browser they allowed."""
@@ -1024,9 +1029,14 @@ def _dispatch(conn: psycopg.Connection[Any], report: DispatchReport, *, at: date
         return report
     own = client is None
     http = client or httpx.Client(timeout=TIMEOUT_S, follow_redirects=False)
+    silent: set[str] = set()
+    until, groups = monotonic() + ROUND_S, _together(due)
     try:
-        for n, others in _together(due):
-            _one(conn, http, key, n, at, report, others)
+        for i, (n, others) in enumerate(groups):
+            if i and monotonic() >= until:
+                log.warning("push.round_cut", left=len(groups) - i, silent=sorted(silent))
+                break
+            _one(conn, http, key, n, at, report, others, silent)
             conn.commit()
     finally:
         if own:
@@ -1090,8 +1100,9 @@ def _payload(conn: psycopg.Connection[Any], n: dict[str, Any], w: texts.Words | 
 
 
 def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapid, n: dict[str, Any], at: datetime, report: DispatchReport,
-         others: Sequence[dict[str, Any]] = ()) -> None:
-    """One notice, with the ones that go in it (``others``): what is decided of the first is decided of all of them."""
+         others: Sequence[dict[str, Any]], silent: set[str]) -> None:
+    """One notice, with the ones that go in it (``others``): what is decided of the first is decided of all of them. ``silent``: the push services
+    that did not answer in this round; their phones are not asked again in it, and it is not counted against them."""
     category, zone, group = str(n["category"]), n["timezone"], [n, *others]
     ids, mine = [int(x["id"]) for x in group], rules.choices_of(n)
 
@@ -1129,8 +1140,16 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
     urgency: Literal["low", "normal", "high"] = "low" if n["silent"] else "high" if category in (*rules.IN_PLAY, "reminder", "account", "security", "test") else "normal"
     sent, later = 0, 0
     for d in devices:
+        service = urlsplit(d["endpoint"]).netloc
+        if service in silent:
+            later += 1
+            continue
         result = send(http, endpoint=d["endpoint"], device_key=d["p256dh"], auth_secret=d["auth"],
                       payload=payload, vapid=vapid, ttl=ttl, urgency=urgency)
+        if result.outcome == "later" and not result.status:  # nobody answered: it is the service, not this phone
+            silent.add(service)
+            later += 1
+            continue
         if result.outcome == "sent":
             sent += 1
             conn.execute("UPDATE customer.push_subscriptions SET last_ok_at = %s, failures = 0 WHERE id = %s", (at, d["id"]))

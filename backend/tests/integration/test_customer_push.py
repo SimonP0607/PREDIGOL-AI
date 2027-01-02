@@ -686,6 +686,48 @@ def test_a_device_gone_is_revoked_a_server_error_tries_later_and_a_failing_devic
     assert notices(fresh, me)[0]["dropped"] == "failed"
 
 
+def test_a_push_service_that_does_not_answer_costs_one_wait_a_round_and_no_phone_pays_for_it(fresh: str) -> None:
+    """Security, 1-Jan-2027: fifty phones of a service that hangs were fifty waits of ten seconds, and everybody's goals came late."""
+    ours, theirs = uid(fresh, READER), uid(fresh, OTHER)
+    first, second, apple = Browser(), Browser(), Browser("https://web.push.apple.com/" + uuid.uuid4().hex)
+    for who, browser in ((READER, first), (READER, second), (OTHER, apple)):
+        client(who).post("/api/v1/me/push/devices", json=browser.body())
+    noon = datetime(2026, 11, 7, 17, 0, tzinfo=UTC)
+    asked: list[str] = []
+
+    def answers(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url.host))
+        if request.url.host == "fcm.googleapis.com":
+            raise httpx.ConnectTimeout("nobody there", request=request)
+        return httpx.Response(201)
+
+    queue(fresh, ours, "result", "result:pick:1", noon)
+    queue(fresh, ours, "lineup", "lineup:1", noon)
+    queue(fresh, theirs, "result", "result:pick:2", noon)
+    report, _ = dispatch(fresh, noon, answers)
+    assert (report.sent, report.later) == (1, 2) and sorted(asked) == ["fcm.googleapis.com", "web.push.apple.com"], "asked once, not four times"
+    assert {(n["status"], n["not_before"]) for n in notices(fresh, ours)} == {("queued", noon + push_jobs.RETRY_IN)}, "tried again in five minutes"
+    assert notices(fresh, theirs)[0]["status"] == "sent", "the other service's phone has its own on time"
+    with psycopg.connect(fresh) as conn:
+        assert conn.execute("SELECT DISTINCT failures, revoked_at FROM customer.push_subscriptions").fetchall() == [(0, None)], "it is not the phone's"
+
+    asked.clear()
+    later, _ = dispatch(fresh, noon + push_jobs.RETRY_IN, lambda request: httpx.Response(201))
+    assert later.sent == 2, "the next round asks it again"
+
+
+def test_a_round_ends_in_time_and_the_next_one_goes_on_with_the_rest(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    me = uid(fresh, READER)
+    client(READER).post("/api/v1/me/push/devices", json=Browser().body())
+    noon = datetime(2026, 11, 7, 17, 0, tzinfo=UTC)
+    for n in range(3):
+        queue(fresh, me, "lineup", f"lineup:{n}", noon + timedelta(seconds=n))
+    at = noon + timedelta(minutes=1)
+    monkeypatch.setattr(push_jobs, "ROUND_S", 0.0)
+    assert [dispatch(fresh, at, lambda request: httpx.Response(201))[0].sent for _ in range(4)] == [1, 1, 1, 0], "one at least in each round"
+    assert {n["status"] for n in notices(fresh, me)} == {"sent"}, "none is lost, and none is sent twice"
+
+
 # ── what the account keeps ────────────────────────────────────────────────────────────────────────────────────────────
 
 
