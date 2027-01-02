@@ -46,7 +46,7 @@ def test_filters_are_checked_and_canonical() -> None:
     with pytest.raises(FilterError):
         Filters(min_legs=4, max_legs=3)
     with pytest.raises(FilterError):
-        Filters(max_legs=8)
+        Filters(max_legs=21)
     with pytest.raises(FilterError):
         Filters(markets=("CORNERS",))
     with pytest.raises(FilterError):

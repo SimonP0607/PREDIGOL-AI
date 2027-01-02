@@ -234,6 +234,26 @@ describe("the ones born from the readings of their matches (IA-726)", () => {
     expect(out).toContain("Según las casas, pasa 1 de cada 5 veces.");
   });
 
+  test("every one of the day is there, one for each total, and the ones of several days go under their own name", async () => {
+    const two = born({ id: 1, combined_odds: "2.01" });
+    const five = born({ id: 2, combined_odds: "4.58" });
+    const far = { ...parlay("multiday", { id: 3, combined_odds: "18.96" }) };
+    const all = board({
+      evaluation_mode: true,
+      daily_parlay: five,
+      multiday_parlay: far,
+      parlays: [two, five, far],
+    });
+    expect(builtKinds(all)).toEqual(["daily", "multiday"]);
+    const out = text(await html(<OursView board={all} />));
+    expect(out).toContain("2,01");
+    expect(out).toContain("4,58");
+    expect(out).not.toContain("18,96");
+    // the board of before, without the list, goes on showing its one
+    const before = text(await html(<OursView board={board({ daily_parlay: five })} />));
+    expect(before.split("4,58").length).toBe(2);
+  });
+
   test("a day without one says where they come from, and sends nobody to the picks", async () => {
     const out = await html(<OursView board={board({ evaluation_mode: true, parlays: [] })} />);
     expect(text(out)).toBe(

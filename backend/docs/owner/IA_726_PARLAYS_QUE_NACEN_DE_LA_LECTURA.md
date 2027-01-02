@@ -55,7 +55,7 @@ Se rechazan, diciendo cuáles son: dos que no pueden darse a la vez, dos en que 
 
 ## Quién lo ve
 
-`FBI_PARLAY_IDEAS`: `off` · `shadow` se dan, se liquidan y se miden sin que nadie los vea · `on` la vista de evaluación del dueño. **Ningún lector en ninguno de los tres.** Sin `FBI_PICK_IDEAS` no hace nada.
+`FBI_PARLAY_IDEAS`: `off` · `shadow` se dan, se liquidan y se miden sin que nadie los vea · `on` la vista de evaluación del dueño. En Parlays están los cinco, con la misma tarjeta: los del día en una pestaña y los de varios días en la otra. En Inicio, donde cabe uno, el de cuota 5 o el de 2; si del día no hay, el de 20 o el de 200. **Ningún lector en ninguno de los tres.** Sin `FBI_PICK_IDEAS` no hace nada.
 
 ## Cómo se sabrá si sirve
 
