@@ -189,6 +189,13 @@ def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sendin
         totals.errors.append(f"notices: {error_summary(exc)}"[:300])
         log.error("messenger.notices_failed", error=error_summary(exc))
     try:
+        notices.keep_side(conn, at=now())
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        totals.errors.append(f"owner_side: {error_summary(exc)}"[:300])
+        log.error("messenger.owner_side_failed", error=error_summary(exc))
+    try:
         moment = now()
         today = events.bogota_day(moment)
         totals.rollup += events.rollup(conn, [today - timedelta(days=1), today])

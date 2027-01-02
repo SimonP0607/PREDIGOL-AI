@@ -31,11 +31,12 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -348,18 +349,24 @@ def _tell(conn: psycopg.Connection[Any], user_id: int, template: str, key: str, 
     outbox.enqueue(conn, user_id=user_id, template=template, params=params, dedup_key=key)
 
 
-def _alert_owner(conn: psycopg.Connection[Any], request_id: int) -> None:
+HOW_PAID: Final[Mapping[str, str]] = {"nequi": "por Nequi", "transfer": "por transferencia", "other": "por otro medio"}
+
+
+def _alert_owner(conn: psycopg.Connection[Any], request_id: int, *, amount: Decimal, method: str, today: date, due: date) -> None:
+    """How much and by what means, and until when he said he would look at it (one business day): never who, nor the receipt."""
+    from fbi.notify import words
     from fbi.notify.service import DO, button
 
     waiting = conn.execute("SELECT count(*) FROM customer.payment_requests WHERE status = 'submitted'").fetchone()
     count = int(waiting[0]) if waiting else 1
-    body = ("Quién es y la referencia del pago, en la consola. Le prometimos respuesta en un día hábil."
-            + (f" Hay {count} pagos por confirmar." if count > 1 else ""))
+    when = "mañana" if (due - today).days == 1 else f"el {words.DAYS[due.weekday()]}"
+    body = (f"{words.pesos(amount)} {HOW_PAID.get(method, HOW_PAID['other'])}. Le prometimos revisarlo {when}, a más tardar."
+            + (f"\n\nHay {count} pagos por confirmar." if count > 1 else ""))
     conn.execute("""
         INSERT INTO audit.notifications (kind, dedup_key, title, body, payload)
         VALUES ('payment_request_new', %s, %s, %s, %s) ON CONFLICT (dedup_key) DO NOTHING
-    """, (f"payment_request_new:{request_id}", "Un lector dice que ya pagó", body,
-          Json({"request_id": request_id, "waiting": count, "buttons": button("Revisarlo y confirmar", "/admin/payments", DO)})))
+    """, (f"payment_request_new:{request_id}", "Un lector avisó un pago", body,
+          Json({"request_id": request_id, "waiting": count, "buttons": button("Revisar el pago", "/admin/payments", DO)})))
 
 
 # ── the reader sends and cancels ──────────────────────────────────────────────────────
@@ -434,7 +441,7 @@ def create(user_id: int, *, amount: str, paid_on: date, method: str, reference: 
                      "due_on": due.isoformat(), "terms_version": terms.version, "reference_seen": same_reference})
         _tell(conn, user_id, "payment_request_received", f"payment_request_received:{request_id}",
               {"due": due.isoformat()})
-        _alert_owner(conn, request_id)
+        _alert_owner(conn, request_id, amount=declared, method=method, today=today, due=due)
         result = _one(conn, request_id)
     membership.forget(user_id)
     log.info("payment_request.created", user_id=user_id, request_id=request_id, method=method)

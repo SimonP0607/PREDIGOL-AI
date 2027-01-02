@@ -11,8 +11,8 @@ científicas y al estado de D8»). And it is no verdict: that is ``SA-IA722-UNIT
 WHO COUNTS. Every pick given with a unit whose match is over, whether it stood until then or had been withdrawn: it was given. One a limit left without room counts at zero. One given before the
 rule, a corner, a card or a shot has no unit and is not here; one whose match was not played gives its stake back and is not either.
 
-WHERE. The owner's Telegram chat (``fbi.notify.service.channel_from_env``), weekly with the worker's ``owner_stakes_weekly`` and on demand with ``python -m scripts.ia_owner_stakes``. It reads
-``intel.idea_picks`` and how each one ended (``intel.idea_pick_results``); it writes nothing.
+WHERE. The owner's Telegram chat, with a button of his Monday message (``fbi.ownerbot``, UX-603), and on demand with ``python -m scripts.ia_owner_stakes``. It reads ``intel.idea_picks`` and how each
+one ended (``intel.idea_pick_results``); it writes nothing.
 """
 
 from __future__ import annotations

@@ -16,7 +16,7 @@ KO = datetime(2026, 12, 31, 20, 0, tzinfo=UTC)
 
 def told(match: int, state: str = "a_la_espera") -> day.Told:
     return day.Told(pick_id=1_000_000_000_000 + match, fixture_id=match, kickoff_at=KO, competition="Liga", home="Local", away="Visitante", selection=("Gana Local", "Local win"),
-                    odds=1.9, pct=55, pays=True, state=state, note=None, apart=False, front=False, result=None)
+                    odds=1.9, bookmaker="Bet365", pct=55, pays=True, state=state, note=None, apart=False, front=False, result=None)
 
 
 def idea(why: str | None, outcome: str = "sin_pick") -> dict[str, Any]:

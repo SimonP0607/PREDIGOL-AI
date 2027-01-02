@@ -38,6 +38,7 @@ from fbi.messaging import notices, outbox, runner, templates, webhooks
 from fbi.messaging.legal_change import enqueue_legal_changes
 from fbi.messaging.provider import Outgoing, ProviderError
 from fbi.messaging.templates import Copy, Template, TemplateError
+from fbi.notify import words
 from tests.integration.as_the_messenger import as_the_messenger
 from tests.integration.conftest import XDIST_WORKER
 from tests.integration.helpers import forget_memberships, forget_sign_in_failures
@@ -639,7 +640,9 @@ def test_the_owners_notices_carry_counts_and_a_button_never_a_readers_data(fresh
     synthetic_run(conn, "failed", start)
     synthetic_run(conn, "failed", start + timedelta(minutes=15))
 
-    monkeypatch.setattr(notices, "MORNING_HOUR", 24)  # the morning's message has its own test, at its own hour
+    monkeypatch.setattr(notices, "MORNING", datetime(2031, 1, 1, 23, 59, tzinfo=UTC).time())  # the messages of an hour have their own tests, at their own hour
+    monkeypatch.setattr(notices, "week", lambda conn, *, at: [])
+    monkeypatch.setattr(notices, "release", lambda conn, *, at: [])
     drafts = notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)
     conn.commit()
     assert sorted(d.kind for d in drafts) == ["outbox_failing", "synthetic_failed", "ticket_new"]
@@ -649,14 +652,13 @@ def test_the_owners_notices_carry_counts_and_a_button_never_a_readers_data(fresh
         assert not [f for f in forbidden if f in text], (d.kind, text)
         assert "http" not in d.body and d.payload["buttons"][0][0][1].startswith("/admin/"), d.kind
     by_kind = {d.kind: d for d in drafts}
-    assert by_kind["ticket_new"].title == "2 mensajes nuevos de lectores"
-    assert "1 reclamo sobre sus datos y 1 consulta sobre sus datos" in by_kind["ticket_new"].body or \
-        "1 consulta sobre sus datos y 1 reclamo sobre sus datos" in by_kind["ticket_new"].body
+    assert by_kind["ticket_new"].title == "2 lectores escribieron"
+    assert by_kind["ticket_new"].body == "• Un lector pregunta por sus datos\n• Un lector reclama por sus datos"
     assert "falta conectar el servicio de correo" in by_kind["outbox_failing"].body and "FBI_" not in by_kind["outbox_failing"].body
     assert "1 correo falló" in by_kind["outbox_failing"].body and "1 correo espera" in by_kind["outbox_failing"].body
     assert "resend 422 validation_error" in by_kind["outbox_failing"].body
     assert by_kind["synthetic_failed"].title == "PrediGol falla para tus lectores"
-    assert "Dile a Seguridad: «la visita de prueba falla»." in by_kind["synthetic_failed"].body
+    assert words.TELL_SECURITY in by_kind["synthetic_failed"].body
     assert "UTC" not in by_kind["synthetic_failed"].body, "the owner's own hour (UX-518)"
     assert notices.write(conn, drafts) == 3
     assert notices.write(conn, notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)) == 0
@@ -668,29 +670,31 @@ def test_the_owners_notices_carry_counts_and_a_button_never_a_readers_data(fresh
 
 def test_a_new_ticket_is_one_notice_and_the_journey_needs_two_failures_in_a_row(
         conn: psycopg.Connection[Any]) -> None:
+    now_ = datetime.now(UTC)
     privacy.open_request(user_id(conn, READER), "privacy_query", "uno")
-    assert notices.write(conn, notices.ticket_new(conn)) == 1
-    assert notices.ticket_new(conn) == []
+    assert notices.write(conn, notices.ticket_new(conn, at=now_)) == 1
+    assert notices.ticket_new(conn, at=now_) == []
     privacy.open_request(user_id(conn, OTHER), "privacy_query", "dos")
-    [second] = notices.ticket_new(conn)
-    assert second.payload["count"] == 1 and second.title == "Un lector te escribió sobre sus datos"
-    start = datetime.now(UTC) - timedelta(hours=2)
+    [second] = notices.ticket_new(conn, at=now_)
+    assert second.payload["count"] == 1 and second.title == "Un lector pregunta por sus datos" and second.body.startswith("La ley da hasta el ")
+    start = now_ - timedelta(hours=2)
     synthetic_run(conn, "failed", start)
-    assert notices.synthetic_failed(conn) == []
+    assert notices.synthetic_failed(conn, at=now_) == []
     synthetic_run(conn, "completed", start + timedelta(minutes=15))
     synthetic_run(conn, "failed", start + timedelta(minutes=30))
-    assert notices.synthetic_failed(conn) == [], "a pass in between: no streak"
+    assert notices.synthetic_failed(conn, at=now_) == [], "a pass in between: no streak"
     synthetic_run(conn, "failed", start + timedelta(minutes=45))
-    [streak] = notices.synthetic_failed(conn)
+    [streak] = notices.synthetic_failed(conn, at=now_)
     synthetic_run(conn, "failed", start + timedelta(minutes=60))
-    [longer] = notices.synthetic_failed(conn)
+    [longer] = notices.synthetic_failed(conn, at=now_)
     assert streak.dedup_key == longer.dedup_key and longer.payload["runs"] == 3
     assert notices.write(conn, [longer]) == 1
     synthetic_run(conn, "completed", start + timedelta(minutes=100))
     synthetic_run(conn, "completed", start + timedelta(minutes=115))
-    [again] = notices.synthetic_failed(conn)
-    assert (again.title, again.body) == ("PrediGol ya funciona otra vez", "Falló durante 1 hora y 10 minutos."), "from the first failure to the first visit that passed"
-    assert again.payload == {"again": True} and notices.write(conn, [again]) == 1 and notices.synthetic_failed(conn) == [], "once"
+    [again] = notices.synthetic_failed(conn, at=now_)
+    assert again.title == "PrediGol ya funciona" and again.body.startswith("Falló durante 1 hora y 10 minutos, "), "from the first failure to the first visit that passed"
+    assert again.payload == {"again": True, "of": streak.dedup_key}, "written over the message that told it (UX-603)"
+    assert notices.write(conn, [again]) == 1 and notices.synthetic_failed(conn, at=now_) == [], "once"
     assert notices.outbox_failing(conn, at=datetime.now(UTC), sending=False, provider=False) == []
 
 
@@ -754,7 +758,7 @@ def test_a_request_due_soon_or_late_waits_for_the_morning(conn: psycopg.Connecti
     conn.commit()
     lines, buttons, counts = notices._needs(conn, at=datetime.now(UTC), today=today)
     assert (counts["privacy_soon"], counts["privacy_late"]) == (0, 1)
-    assert "1 solicitud de datos sin responder y con el plazo legal vencido" in lines and ("Responder", "/admin/support") in buttons
+    assert "1 solicitud de datos sin responder y con el plazo legal vencido" in lines and ("Responder la solicitud", "/admin/support") in buttons
     assert isinstance(today, date)
 
 

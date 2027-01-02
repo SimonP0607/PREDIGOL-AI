@@ -230,7 +230,7 @@ def test_the_months_alerts_are_recorded_once_each(db: psycopg.Connection[Any], s
     from fbi.notify.service import collect
 
     drafts = [d for d in collect(db, at=MID) if d.kind == "ai_budget"]
-    assert {d.payload["threshold"] for d in drafts} == {95, 100}, "all are recorded; the owner is told at once from 90 %, the rest is his morning's (UX-536)"
+    assert {d.payload["threshold"] for d in drafts} == {50, 85, 100}, "all are recorded; the owner is told of these, the rest is his morning's (UX-603)"
 
 
 # ── the web ─────────────────────────────────────────────────────────────────

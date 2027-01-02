@@ -202,8 +202,16 @@ def test_the_messenger_reaches_no_model_and_no_decision() -> None:
     decisiones" - nothing it imports, at any depth, is PrediGol Intelligence."""
     reach = closure([name for name in modules() if name.startswith("fbi.messaging")])
     assert "fbi.messaging.runner" in reach and "fbi.ingestion.ledger" in reach, "the messenger's imports were not followed"
-    into = sorted(name for name in reach if package_of(name) in INTELLIGENCE)
+    into = sorted(name for name in reach if package_of(name) in (*INTELLIGENCE, "ownerbot"))
     assert not into, f"the messenger can load PrediGol Intelligence: {into}"
+
+
+def test_the_owners_bot_is_the_workers_alone() -> None:
+    """UX-603: it says what PrediGol Intelligence knows, to the owner. ``fbi.notify``, which drafts and sends for everybody, takes it from the worker's hand
+    (``fbi.notify.service.Hands``) and does not import it - nor does any other package."""
+    others = {name for name in modules() if package_of(name) != "ownerbot"}
+    assert "fbi.ownerbot.hands" in modules() and not [name for name in sorted(others) if any(package_of(t) == "ownerbot" for t in fbi_imports(name))]
+    assert not [t for t in closure(["fbi.notify.service"]) if package_of(t) in INTELLIGENCE], "the notifier reaches PrediGol Intelligence by itself"
 
 
 def test_the_api_never_loads_the_providers_client() -> None:

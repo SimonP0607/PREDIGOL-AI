@@ -275,8 +275,8 @@ def test_the_owners_morning_counts_them_and_names_nobody(world: str) -> None:
         assert notices.morning(conn, at=before) == []
         [draft] = notices.morning(conn, at=AT)
     assert draft.kind == "lifecycle_daily" and draft.dedup_key == "lifecycle_daily:2026-11-03"
-    assert "3 clientes en riesgo" in draft.body and "1 termina pronto" in draft.body and "1 invitación sin activar" in draft.body
-    assert ["Ver a los clientes", "/admin/users?view=at_risk"] in [b[:2] for row in draft.payload["buttons"] for b in row]
+    assert "3 lectores en riesgo de irse" in draft.body and "1 invitación sin activar" in draft.body
+    assert ["Ver quiénes son", "/admin/users?view=at_risk"] in [b[:2] for row in draft.payload["buttons"] for b in row]
     said = json.dumps([draft.title, draft.body, draft.payload], ensure_ascii=False)
     assert not any(name in said for name in ("habito", "silencio", "triste", ".org", "@"))
     assert {k: draft.payload["counts"][k] for k in ("expiring", "at_risk", "invited")} == {"expiring": 1, "at_risk": 3, "invited": 1}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -160,45 +160,24 @@ def test_seg040_the_account_is_the_one_the_settings_say_and_nobody_looks_it_up(m
     assert op.owner_id() == account
 
 
-def test_seg040_without_an_account_nothing_is_read_nor_sent_and_it_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    from apps.worker import scheduler
+def test_seg040_without_an_account_nothing_is_read_and_the_answer_says_whose_task_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fbi.ownerbot import menu
 
-    told: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.delenv("FBI_OWNER_USER_ID", raising=False)
-    monkeypatch.setattr(scheduler, "_connect", lambda: pytest.fail("it asked the database"))
-    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: pytest.fail("it was going to write to somebody"))
-    monkeypatch.setattr(scheduler.log, "error", lambda event, **kw: told.append((event, kw)))
-    scheduler._owner_parlays_now.__wrapped__()  # type: ignore[attr-defined]
-    assert [event for event, _ in told] == ["ops.owner_parlays.no_owner"]
+    monkeypatch.setattr(op, "load", lambda *a, **kw: pytest.fail("it asked the database"))
+    said = menu._parlays(cast(Any, None), AT)
+    assert "cuál es tu cuenta" in said.body and "Seguridad" in said.body
 
 
-def test_the_worker_job_sends_to_the_owners_chat_only_and_logs_no_figure(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_owner_opens_it_with_a_button_and_no_job_sends_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-603: it came by itself on Mondays; it is behind the button of Monday's message now, counted as of that moment."""
     from apps.worker import scheduler
 
-    sent: list[tuple[str, str]] = []
+    from fbi.ownerbot import menu
 
-    class Channel:
-        def send(self, title: str, body: str) -> None:
-            sent.append((title, body))
-
-        def close(self) -> None:
-            return None
-
-    class Conn:
-        def __enter__(self) -> Conn:
-            return self
-
-        def __exit__(self, *a: object) -> None:
-            return None
-
-    logged: list[tuple[str, dict[str, Any]]] = []
-    monkeypatch.setattr(scheduler, "_connect", lambda: Conn())
+    parlays = [parlay(1, IN_WEEK, "WON", "2.4", leg("1X2", "1.5", "WIN"))]
     monkeypatch.setenv("FBI_OWNER_USER_ID", "1")
-    monkeypatch.setattr(op, "load", lambda conn, user, until: [parlay(1, IN_WEEK, "WON", "2.4", leg("1X2", "1.5", "WIN"))])
-    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: Channel())
-    monkeypatch.setattr(scheduler, "now", lambda: AT)
-    monkeypatch.setattr(scheduler.log, "info", lambda event, **kw: logged.append((event, kw)))
-    monkeypatch.setattr("fbi.ops.job_book.count", lambda n: None)
-    scheduler._owner_parlays_now.__wrapped__()  # type: ignore[attr-defined]
-    assert len(sent) == 1 and sent[0][0].startswith("Tus parlays")
-    assert logged == [("ops.owner_parlays.sent", {"week": "2026-12-07", "version": op.VERSION})], "the log says it was sent, no figure"
+    monkeypatch.setattr(op, "load", lambda conn, user, until: parlays if (user, until) == (1, AT) else pytest.fail(f"{user} {until}"))
+    said, made = menu._parlays(cast(Any, None), AT), op.report(parlays, at=AT)
+    assert (said.title, said.body) == (made.title, made.body)
+    assert not hasattr(scheduler, "_owner_parlays_now")

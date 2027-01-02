@@ -34,7 +34,7 @@ async def world(migrated_database: str, monkeypatch: pytest.MonkeyPatch) -> Asyn
         monkeypatch.setattr(scheduler, "_scheduler", None)
         yield c
         c.execute("DELETE FROM raw.worker_heartbeats WHERE worker_id = %s", (ID,))
-        c.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'exa_day_report'")
+        c.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'coverage_check'")
         assert c.execute("SELECT count(*) FROM raw.worker_heartbeats").fetchone() == kept
 
 
@@ -47,7 +47,7 @@ class Worker:
         self.at = at
         self.clock = AsyncIOScheduler(timezone="UTC")
         hour = at - timedelta(hours=1)
-        for job_id in ("player_history_sweep", "match_knowledge_sweep", "exa_day_report", "ai_day_close"):
+        for job_id in ("player_history_sweep", "match_knowledge_sweep", "coverage_check", "ai_day_close"):
             self.clock.add_job(self._run, "cron", args=[job_id], hour=hour.hour, minute=hour.minute, id=job_id, misfire_grace_time=6 * 3600, timezone="UTC")
         self.clock.add_listener(scheduler._on_begun, EVENT_JOB_SUBMITTED)
         self.clock.add_listener(scheduler._on_ended, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED)
@@ -84,10 +84,10 @@ def leave(conn: psycopg.Connection, due: dict[str, datetime]) -> None:
 async def test_what_was_due_while_nobody_ran_is_done_once(world: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
     at = now()
     due = at - timedelta(hours=1)
-    leave(world, {"player_history_sweep": due, "match_knowledge_sweep": due + timedelta(minutes=30), "exa_day_report": at + timedelta(hours=20), "ai_day_close": due})
+    leave(world, {"player_history_sweep": due, "match_knowledge_sweep": due + timedelta(minutes=30), "coverage_check": at + timedelta(hours=20), "ai_day_close": due})
     first = Worker(world, monkeypatch, at=at)
     assert first.next_run("player_history_sweep") == at + FIRST and first.next_run("match_knowledge_sweep") == at + FIRST + APART
-    assert first.next_run("exa_day_report") > at + timedelta(hours=20) and first.next_run("ai_day_close") > at + timedelta(hours=20)
+    assert first.next_run("coverage_check") > at + timedelta(hours=20) and first.next_run("ai_day_close") > at + timedelta(hours=20)
     assert plan(world)["player_history_sweep"] == due.isoformat(), "until it runs, the plan says the hour it was due at"
 
     # another release before its turn: it is owed still, and from the same hour
@@ -116,17 +116,17 @@ async def test_a_report_the_book_says_was_sent_is_not_sent_again(world: psycopg.
     at = now()
     due = at - timedelta(minutes=3)
     for status, runs_again in (("interrupted", True), ("completed", False)):
-        world.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'exa_day_report'")
+        world.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'coverage_check'")
         world.execute("INSERT INTO raw.ingestion_runs (job_type, job_name, status, started_at, finished_at) "
-                      "VALUES ('exa_day_report', 'exa_day_report', %s, %s, %s)", (status, due, due + timedelta(seconds=9)))
-        leave(world, {"exa_day_report": due})
+                      "VALUES ('coverage_check', 'coverage_check', %s, %s, %s)", (status, due, due + timedelta(seconds=9)))
+        leave(world, {"coverage_check": due})
         worker = Worker(world, monkeypatch, at=at)
-        assert (worker.next_run("exa_day_report") == at + FIRST) is runs_again, status
+        assert (worker.next_run("coverage_check") == at + FIRST) is runs_again, status
         worker.stop()
 
 
 async def test_the_first_start_of_all_owes_nothing(world: psycopg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
     at = datetime.now(UTC)
     worker = Worker(world, monkeypatch, at=at)
-    assert all(worker.next_run(j) > at + timedelta(hours=20) for j in ("player_history_sweep", "exa_day_report"))
+    assert all(worker.next_run(j) > at + timedelta(hours=20) for j in ("player_history_sweep", "coverage_check"))
     worker.stop()

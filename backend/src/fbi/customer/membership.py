@@ -855,8 +855,8 @@ def remind(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 def owner_counts(conn: psycopg.Connection[Any], *, at: datetime, today_bounds: tuple[datetime, datetime]
                  ) -> dict[str, int]:
-    """For the owner's morning (fbi.messaging.notices.morning): how many covers end today, how many accounts are in their
-    grace, how many became limited in the last day, and how many said they will not renew - counts, never names."""
+    """For the owner's messages (fbi.messaging.notices): how many accounts have their membership and how many end in seven days, how many end
+    today, how many are in their grace, how many became limited in the last day, and how many said they will not renew - counts, never names."""
     start, end = today_bounds
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("""
@@ -864,10 +864,12 @@ def owner_counts(conn: psycopg.Connection[Any], *, at: datetime, today_bounds: t
              WHERE u.status = 'active' AND EXISTS (SELECT 1 FROM customer.live_membership_periods p WHERE p.user_id = u.id)
         """)
         users = cur.fetchall()
-    counts = {"ending_today": 0, "in_grace": 0, "expired_today": 0, "will_not_renew": 0}
+    counts = {"active": 0, "ending_7d": 0, "ending_today": 0, "in_grace": 0, "expired_today": 0, "will_not_renew": 0}
     for m in of_many(conn, users, at).values():
         if m.state == "exempt" or m.ends_at is None:
             continue
+        counts["active"] += m.state in ("trial", "active", "expiring", "renewed")
+        counts["ending_7d"] += at <= m.ends_at < at + timedelta(days=7)
         if start <= m.ends_at < end:
             counts["ending_today"] += 1
         if m.state == "grace":

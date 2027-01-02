@@ -17,7 +17,7 @@ from psycopg.pq import TransactionStatus
 
 JOBS: dict[str, tuple[str, ...]] = {
     "fbi.messaging.legal_change": ("enqueue_legal_changes",),
-    "fbi.messaging.notices": ("collect", "write"),
+    "fbi.messaging.notices": ("collect", "write", "keep_side"),
     "fbi.customer.events": ("rollup", "purge"),
     "fbi.customer.feedback": ("purge",),
     "fbi.customer.lifecycle": ("compute_day", "purge"),

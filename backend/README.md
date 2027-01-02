@@ -120,6 +120,7 @@ src/fbi/
   picks/         value engine, reglas versionadas, ciclo de vida, liquidación a 90 minutos
   analyst/       herramientas del analista IA y el bucle LLM → herramientas
   notify/        eventos → audit.notifications → Telegram (si hay token)
+  ownerbot/      «PrediGol avisos», el bot del dueño: sus picks, su semana y lo que contesta (solo lo carga el worker)
   api/           API de producto /api/v1, solo lectura
   ops/ quality/  heartbeat, lock del worker, /health y calidad de datos
   ai/            capa de decisión de IA (docs/ai/AI_DECISION_LAYER.md)

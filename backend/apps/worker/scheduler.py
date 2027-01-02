@@ -2626,13 +2626,13 @@ async def _chronicle_review() -> None:
 @_booked("notifier")
 def _notify_now() -> None:
     """Turn new events into messages. Without a Telegram token they are recorded as skipped."""
-    from fbi.ai.user_budget import month_lines
     from fbi.notify.service import channel_from_env, run_notifier
+    from fbi.ownerbot.hands import HANDS
 
     channel = channel_from_env()
     try:
         with _connect() as conn:
-            run_notifier(conn, channel, spend=month_lines)
+            run_notifier(conn, channel, hands=HANDS)
     except Exception as exc:  # a notification problem must never stop the worker
         log.error("notify.failed", error=type(exc).__name__)
     finally:
@@ -2642,6 +2642,16 @@ def _notify_now() -> None:
 
 async def _notify() -> None:
     await asyncio.to_thread(_notify_now)
+
+
+def _owner_bot(deaf: threading.Event) -> None:
+    """The owner's bot answers him (UX-603), on a thread of its own that waits for Telegram most of the time, until ``deaf``. Never raises: the worker starts without it."""
+    try:
+        from fbi.ownerbot import listen
+
+        listen.start(_connect, stop=deaf)
+    except Exception as exc:
+        log.error("owner_bot.not_started", error=type(exc).__name__)
 
 
 @_booked("ai_daily_report")
@@ -3231,87 +3241,6 @@ async def _coverage_check() -> None:
     await asyncio.to_thread(_coverage_check_now)
 
 
-OWNER_PARLAYS_DAY, OWNER_PARLAYS_HOUR, OWNER_PARLAYS_MINUTE = "mon", 13, 5
-"""IA-396: Mondays at 13:05 UTC (08:05 in Bogotá), when the week before has closed and its last parlays are settled - not at the daily
-backup (04:18), the Monday restore test (06:00-06:41), the coverage alarm (11:40) or the hour of the research monitor (12:05)."""
-
-
-@_booked("owner_parlays_weekly")
-def _owner_parlays_now() -> None:
-    """IA-396: the owner's weekly report of his own parlays, sent to his Telegram chat only (``fbi.ops.owner_parlays``). His figures go to
-    that message and nowhere else: the run's row counts the parlays read, the log line says it was sent. Nothing is written. Never raises."""
-    from fbi.notify.service import ChannelError, channel_from_env
-    from fbi.ops import owner_parlays
-
-    try:
-        at = now()
-        owner = owner_parlays.owner_id()
-        if owner is None:
-            log.error("ops.owner_parlays.no_owner", hint="FBI_OWNER_USER_ID is not set in app.env", version=owner_parlays.VERSION)
-            return
-        with _connect() as conn:
-            parlays = owner_parlays.load(conn, owner, until=at)
-        made = owner_parlays.report(parlays, at=at)
-        job_book.count(made.counted)
-        channel = channel_from_env()
-        if channel is None:
-            log.warning("ops.owner_parlays.no_channel", version=owner_parlays.VERSION)
-            return
-        try:
-            channel.send(made.title, made.body)
-        except ChannelError as exc:
-            log.error("ops.owner_parlays.failed", error=str(exc)[:200])
-            return
-        finally:
-            channel.close()
-        log.info("ops.owner_parlays.sent", week=made.week[0].isoformat(), version=owner_parlays.VERSION)
-    except Exception as exc:
-        log.error("ops.owner_parlays.failed", error=f"{type(exc).__name__}: {exc}"[:300])
-
-
-async def _owner_parlays() -> None:
-    """Weekly: the owner's own parlays, to him only (fbi.ops.owner_parlays)."""
-    await asyncio.to_thread(_owner_parlays_now)
-
-
-OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
-"""IA-405: after the owner's parlays (13:05), on the same Monday."""
-
-
-@_booked("owner_stakes_weekly")
-def _owner_stakes_now() -> None:
-    """IA-405, IA-722: the picks with their unit beside one fixed unit, to the owner's Telegram only
-    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled picks. Never raises."""
-    from fbi.notify.service import ChannelError, channel_from_env
-    from fbi.ops import owner_stakes
-
-    try:
-        at = now()
-        with _connect() as conn:
-            lines = owner_stakes.load(conn, until=at.astimezone(owner_stakes.TZ).date())
-        title, text, counted = owner_stakes.report(lines, at=at)
-        job_book.count(counted)
-        channel = channel_from_env()
-        if channel is None:
-            log.warning("ops.owner_stakes.no_channel", version=owner_stakes.VERSION)
-            return
-        try:
-            channel.send(title, text)
-        except ChannelError as exc:
-            log.error("ops.owner_stakes.failed", error=str(exc)[:200])
-            return
-        finally:
-            channel.close()
-        log.info("ops.owner_stakes.sent", lines=counted, version=owner_stakes.VERSION)
-    except Exception as exc:
-        log.error("ops.owner_stakes.failed", error=f"{type(exc).__name__}: {exc}"[:300])
-
-
-async def _owner_stakes() -> None:
-    """Weekly: the picks with their unit, to the owner only (fbi.ops.owner_stakes)."""
-    await asyncio.to_thread(_owner_stakes_now)
-
-
 CHANNEL_DAILY_HOURS, CHANNEL_DAILY_MINUTES = "8-11", "*/10"
 """BE-140: from 08:00 to noon in Bogotá (``fbi.notify.channel_daily``), every ten minutes until the day's message has left: the first pass sends it and
 the others say it is already there; a channel that does not answer is tried again ten minutes later."""
@@ -3359,51 +3288,35 @@ async def _channel_daily() -> None:
 
 
 EXA_CUT_MINUTES = 30
-EXA_DAY_HOUR, EXA_DAY_MINUTE = 5, 20
-"""IA-402: the day's report the morning after, at 00:20 in Bogotá (05:20 UTC), when the day's last kick-off has its row in the research
-register - not at the daily backup (04:18) nor during the Monday restore test (06:00-06:41)."""
-
-
-def _exa_send(title: str, text: str) -> bool:
-    """IA-402: one message to the owner's Telegram chat; False (and a log line) when there is no channel or it fails."""
-    from fbi.ai import exa_cuts
-    from fbi.notify.service import ChannelError, channel_from_env
-
-    channel = channel_from_env()
-    if channel is None:
-        log.warning("ai.exa_cuts.no_channel", version=exa_cuts.VERSION)
-        return False
-    try:
-        channel.send(title, text)
-    except ChannelError as exc:
-        log.error("ai.exa_cuts.send_failed", error=str(exc)[:200])
-        return False
-    finally:
-        channel.close()
-    return True
 
 
 @_booked("exa_cut_check")
 def _exa_cut_check_now() -> None:
     """IA-402 (owner's decision of 16-dec-2026): when Exa's envelope closes the day's searches, the owner hears it once that day, with the
-    matches of the day left without a search (``fbi.ai.exa_cuts``). The run's row counts one when it told him. Never raises."""
+    matches of the day left without a search (``fbi.ai.exa_cuts``) behind the message's button (UX-603). The run's row counts one when it
+    left him the message. Never raises."""
     from fbi.ai import exa_cuts
     from fbi.ai.calendar import DAY_TZ
     from fbi.ai.config import AiSettings
+    from fbi.notify import service
+    from fbi.ownerbot import reports
 
     try:
         at = now()
+        day = at.astimezone(DAY_TZ).date()
         with _connect() as conn:
-            if exa_cuts.sent_today(conn, job=exa_cuts.CUT_JOB, day=at.astimezone(DAY_TZ).date()):
+            if exa_cuts.sent_today(conn, job=exa_cuts.CUT_JOB, day=day):
                 job_book.skip("ya avisado hoy")
                 return
             notice = exa_cuts.cut_notice(conn, at=at, settings=AiSettings.from_env())
-        if notice is None:
-            job_book.skip("sobre abierto")
-            return
-        if _exa_send("Exa: búsquedas cortadas", exa_cuts.text_cut(notice)):
-            job_book.count(1)
-            log.info("ai.exa_cuts.cut_sent", reason=notice.reason, waiting=len(notice.waiting), version=exa_cuts.VERSION)
+            if notice is None:
+                job_book.skip("sobre abierto")
+                return
+            title, body = reports.cut(notice)
+            service.record(conn, [service.Draft("exa_cut", f"exa_cut:{day.isoformat()}", title, body, {"buttons": [[["Ver cuáles", f"{service.ASK}cut"]]]})],
+                           report=service.NotifyReport())
+        job_book.count(1)
+        log.info("ai.exa_cuts.cut_queued", reason=notice.reason, waiting=len(notice.waiting), version=exa_cuts.VERSION)
     except Exception as exc:
         log.error("ai.exa_cuts.cut_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
@@ -3411,63 +3324,6 @@ def _exa_cut_check_now() -> None:
 async def _exa_cut_check() -> None:
     """Every half hour: did Exa's envelope close today's searches (fbi.ai.exa_cuts)."""
     await asyncio.to_thread(_exa_cut_check_now)
-
-
-@_booked("exa_day_report")
-def _exa_day_report_now() -> None:
-    """IA-402: the closed Bogotá day's research, to the owner: researched, left without a search for money (which), the day's Exa spend and
-    what the missing ones would have cost (``fbi.ai.exa_cuts``); IA-440: and the researched ones left without their search before kick-off
-    (which). The run's row counts one when it was sent. Never raises."""
-    from fbi.ai import exa_cuts
-
-    try:
-        at = now()
-        with _connect() as conn:
-            report = exa_cuts.day_report(conn, day=exa_cuts.yesterday(at), at=at)
-            try:  # IA-485: the month's money and the day ahead; a failure of this reading never keeps the report from going
-                from dataclasses import replace
-
-                from fbi.ai.config import AiSettings
-
-                report = replace(report, month=exa_cuts.month_view(conn, at=at, settings=AiSettings.from_env()))
-            except Exception as exc:
-                log.warning("ai.exa_cuts.month_failed", error=f"{type(exc).__name__}: {exc}"[:300])
-        if _exa_send(exa_cuts.DAY_TITLE, exa_cuts.text_day(report)):
-            job_book.count(1)
-            log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
-                     refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
-    except Exception as exc:
-        log.error("ai.exa_cuts.day_failed", error=f"{type(exc).__name__}: {exc}"[:300])
-    _competition_watch_now()
-
-
-def _competition_watch_now() -> None:
-    """IA-488 (Plan Maestro, first axis, 4.2): after the morning report, the competitions whose knowledge must be read again - an entry of
-    the sheet past its date, a new season the rules do not cover, a league that plays soon with its zones unread, a table the provider now
-    words otherwise than at its review (``fbi.ai.competition_watch``); since IA-494 also the seasons the provider opens, the rulebooks whose
-    table is no longer the provider's and the readings with a date. A message only when there is something; read-only. Never raises."""
-    from fbi.ai import competition_watch
-    from fbi.competitions import card
-
-    try:
-        at = now()
-        with psycopg.connect(settings.database.psycopg_url, connect_timeout=5, autocommit=True,
-                             options="-c default_transaction_read_only=on -c statement_timeout=120000") as conn:
-            items = competition_watch.watch_items(conn, at=at)
-        if items is None:
-            log.warning("ai.competition_watch.unread", version=card.VERSION)
-            return
-        if items and _exa_send("Competiciones por revisar", card.text_watch(items)):
-            log.info("ai.competition_watch.sent", items=len(items), soon=sum(1 for w in items if w.next_days > 0), version=card.VERSION)
-        elif not items:
-            log.info("ai.competition_watch.none", version=card.VERSION)
-    except Exception as exc:
-        log.error("ai.competition_watch.failed", error=f"{type(exc).__name__}: {exc}"[:300])
-
-
-async def _exa_day_report() -> None:
-    """Daily: the day before's web research and its cuts, to the owner (fbi.ai.exa_cuts)."""
-    await asyncio.to_thread(_exa_day_report_now)
 
 
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
@@ -4255,10 +4111,6 @@ async def main() -> None:
                       next_run_time=moment + timedelta(minutes=15))
     scheduler.add_job(_coverage_check, "cron", hour=COVERAGE_CHECK_HOUR, minute=COVERAGE_CHECK_MINUTE, timezone="UTC",
                       id="coverage_check", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
-    scheduler.add_job(_owner_parlays, "cron", day_of_week=OWNER_PARLAYS_DAY, hour=OWNER_PARLAYS_HOUR, minute=OWNER_PARLAYS_MINUTE,
-                      timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
-    scheduler.add_job(_owner_stakes, "cron", day_of_week=OWNER_STAKES_DAY, hour=OWNER_STAKES_HOUR, minute=OWNER_STAKES_MINUTE,
-                      timezone="UTC", id="owner_stakes_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
     from fbi.notify import channel_daily
 
     if channel_daily.enabled():
@@ -4269,8 +4121,6 @@ async def main() -> None:
         log.info("worker.channel_daily_off", hint="FBI_CHANNEL_DAILY is not on: nothing is sent to the Telegram channel (BE-140)")
     scheduler.add_job(_exa_cut_check, "interval", minutes=EXA_CUT_MINUTES, id="exa_cut_check", max_instances=1, coalesce=True,
                       misfire_grace_time=EXA_CUT_MINUTES * 60, next_run_time=moment + timedelta(minutes=12))
-    scheduler.add_job(_exa_day_report, "cron", hour=EXA_DAY_HOUR, minute=EXA_DAY_MINUTE, timezone="UTC", id="exa_day_report",
-                      max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     scheduler.add_listener(_on_begun, EVENT_JOB_SUBMITTED)
@@ -4290,6 +4140,8 @@ async def main() -> None:
     pulse = LivenessPulse(_connect, worker_id=default_worker_id(), loop=_main_loop,
                           healthy=lambda: _scheduler is not None and _scheduler.running)
     pulse.start()
+    deaf = threading.Event()
+    _owner_bot(deaf)
     log.info(
         "worker.started",
         tick_minutes=TICK_MINUTES,
@@ -4308,6 +4160,7 @@ async def main() -> None:
         loop.add_signal_handler(sig, stop.set)
     await stop.wait()
     left = _jobs()  # while the scheduler still has them
+    deaf.set()
     pulse.stop()  # before the stop is written: no pulse may follow it
     scheduler.shutdown(wait=True)
     try:

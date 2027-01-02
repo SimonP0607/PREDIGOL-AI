@@ -500,6 +500,7 @@ DECLARE
     'audit.incidents                       auditoria   -     -',
     'audit.notifications                   auditoria   arwd  ar',
     'audit.open_quality_issues             auditoria   r     r',
+    'audit.owner_side                      auditoria   arw   -',
     'audit.settled_detail_changes          auditoria   arwd  r',
     'audit.storage_cleanups                auditoria   arwd  r',
     'audit.truth_findings                  auditoria   arwd  r',
@@ -975,7 +976,11 @@ DECLARE
     'customer.ticket_messages: SELECT (id, ticket_id, author, at, channel)',
     -- how many payments wait for him, for his morning's message (UX-536): never whose, how much nor with which receipt
     'customer.payment_requests: SELECT (id, status, created_at)',
+    -- what came in a week, for his Monday (UX-603): how much and when, never whose nor with which receipt
+    'customer.payments: SELECT (amount, currency, recorded_at)',
     'audit.notifications: SELECT, INSERT',
+    -- how the readers are now, written over for what he asks his bot (UX-603): counts. Of the other parts, nothing
+    'audit.owner_side: SELECT (part), INSERT, UPDATE',
     -- the product analytics' daily aggregate, each reader's state of the day, and what is deleted past its retention (FBI_EVENTS_PURGE)
     'customer.product_events: SELECT, INSERT, DELETE',
     'customer.activity_daily: SELECT, INSERT, DELETE',

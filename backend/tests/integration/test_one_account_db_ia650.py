@@ -19,7 +19,8 @@ from fbi.api.services import intelligence, intelligence_console, product, record
 from fbi.api.services import reading as reading_service
 from fbi.api.switches import READER_LINES
 from fbi.intel import leakage
-from fbi.notify import coherence, morning, service
+from fbi.notify import coherence, service
+from fbi.ownerbot import finish
 from fbi.picks.daily import product_day
 from fbi.picks.ideas import job
 from tests.integration.conftest import Seed
@@ -149,7 +150,7 @@ def test_the_owner_is_told_once_when_it_lasts_and_in_the_morning(db: psycopg.Con
     day = product_day(RUN_AT)
     assert coherence.morning_line(db, day) == ["Ayer revisé un partido. Algo no cuadró en Manchester United - Liverpool. Avísale a Intelligence."]
     assert coherence.morning_line(db, day + timedelta(days=1)) == []
-    body, _ = morning.finish(db, {"day": (day + timedelta(days=1)).isoformat(), "parts": {}}, at=RUN_AT + timedelta(days=1))
+    body, _ = finish.morning(db, {"day": (day + timedelta(days=1)).isoformat(), "parts": {}}, RUN_AT + timedelta(days=1))
     assert "• Ayer revisé un partido. Algo no cuadró en" in body
 
 

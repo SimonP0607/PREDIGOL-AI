@@ -26,7 +26,7 @@ Un partido investigado costó en promedio unos US$ 0,038 de Exa (con las búsque
    - los partidos del día que faltan por jugarse y no se investigaron, con competición, equipos, hora, nivel y motivo (hasta 40 con nombre; el resto, contados).
 
    Llega una sola vez al día.
-4. **Informe del día por Telegram** (trabajo `exa_day_report`, a las 00:20 de Bogotá, sobre el día anterior). Sale del registro de investigación (`ai.research_coverage`):
+4. **Informe del día** (desde UX-603, el 30-dic-2026, no llega solo: se abre con el botón «Las búsquedas de ayer» de tu bot). Sale del registro de investigación (`ai.research_coverage`):
    - partidos con cuota e investigados;
    - partidos sin investigar por presupuesto o por tope, con sus nombres;
    - partidos sin pasada y partidos con otros motivos;

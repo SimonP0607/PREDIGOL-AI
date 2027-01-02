@@ -462,11 +462,12 @@ def test_the_owners_morning_says_how_many_memberships_and_never_whose(fresh: str
     backdated(fresh, late, "trial", ended_days_ago=3.5)  # its grace ended twelve hours ago
     now = datetime.now(UTC)
     with psycopg.connect(fresh) as conn:
-        lines, buttons, counts = notices._needs(conn, at=now, today=events.bogota_day(now))
+        counts = membership.owner_counts(conn, at=now, today_bounds=events.day_bounds(events.bogota_day(now)))
+        lines = notices._ends(counts)
+        needs = notices._needs(conn, at=now, today=events.bogota_day(now))[0]
     assert (counts["in_grace"], counts["expired_today"]) == (1, 1)
-    [line] = [x for x in lines if x.startswith("Membresías")]
-    assert line == "Membresías: 1 está en sus 3 días de gracia y 1 pasó a acceso limitado"
-    assert ("Ver las membresías", "/admin/users?membership=due") in buttons
+    assert lines == ["Un lector está en sus 3 días de gracia", "Un lector pasó a acceso limitado"], "in «Hoy» (UX-603)"
+    assert not [x for x in needs if "gracia" in x or "limitado" in x], "nothing for him to do"
     assert "grace@" not in str(lines) and "limited@" not in str(lines)
 
 

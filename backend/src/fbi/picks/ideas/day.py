@@ -74,6 +74,8 @@ class Told:
     """As the page writes it: «Rangers gana por dos goles o más»."""
     odds: float | None
     """The best price of the last look; of a match that has started, or of a pick nobody has looked at again, the one it was given at. None: nobody prices it now."""
+    bookmaker: str | None
+    """Whose that price is."""
     pct: int | None
     """The page's figure, of the same look."""
     pays: bool | None
@@ -130,10 +132,11 @@ def one(p: c19.IdeaPickPrivate, row: Mapping[str, Any], *, front: bool) -> Told:
     looked = p.now if isinstance(p.now, c19.Now) else None
     first = int(fx.half_up(float(row["p_page"]) * 100))
     odds, pct = (p.selection.odds, first) if looked is None else (_given(looked.odds), _given(looked.pct) or first)  # as its card: a look without a figure keeps the one it was given with
+    whose = p.selection.bookmaker if looked is None else _given(looked.bookmaker)
     note = next(((s.es, s.en) for s in p.text if s.role == "depends"), None) if standing else _said(p.life[-1].text)
     return Told(
         pick_id=p.id, fixture_id=p.match.fixture_id, kickoff_at=p.match.kickoff_at, competition=p.match.competition.name, home=p.match.home.name, away=p.match.away.name,
-        selection=_said(p.selection.label), odds=odds, pct=pct, pays=None if looked is None else looked.pays, state=p.stands, note=note, apart=p.idea.apart,
+        selection=_said(p.selection.label), odds=odds, bookmaker=whose, pct=pct, pays=None if looked is None else looked.pays, state=p.stands, note=note, apart=p.idea.apart,
         front=front, result=p.result.result if isinstance(p.result, c19.Result) else None, units=None if p.stake is None else p.stake.units)
 
 

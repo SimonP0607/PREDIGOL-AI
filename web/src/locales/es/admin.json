@@ -1381,7 +1381,11 @@
         "synthetic_failed": "Visita de prueba fallida",
         "ai_user_budget": "Gasto de la IA de los lectores",
         "lifecycle_daily": "Resumen de la mañana",
-        "payment_request_new": "Pago por revisar"
+        "payment_request_new": "Pago por revisar",
+        "picks_day": "Picks de hoy",
+        "week": "Tu semana",
+        "release": "PrediGol se actualizó",
+        "exa_cut": "Cupo de búsquedas gastado"
       }
     },
     "leagues": {
@@ -1627,10 +1631,7 @@
     "messenger_cycle": "Correos y avisos a los lectores",
     "notifier": "Bot de Telegram",
     "channel_daily": "Mensaje diario del canal de Telegram",
-    "owner_parlays_weekly": "Tu informe semanal de parlays",
-    "owner_stakes_weekly": "Tu informe semanal de picks",
     "exa_cut_check": "Control del gasto en búsquedas",
-    "exa_day_report": "Informe diario de búsquedas",
     "coverage_check": "Partidos sin crónica",
     "run_watchdog": "Vigilante de las tareas",
     "stall_check": "Vigilante del aprendizaje",
