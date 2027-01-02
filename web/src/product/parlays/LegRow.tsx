@@ -87,6 +87,16 @@ export function LegRow({ leg }: { leg: LegView }) {
         ) : (
           <LegFact fact={leg.fact} pick={leg} className="mt-1.5" />
         )}
+        {leg.now === "waits" || leg.now === "gone" ? (
+          // the parlay stays as it was given: what its match's reading says now goes beside it (IA-726)
+          <p
+            className="mt-1 text-caption leading-snug text-warning"
+            data-testid="leg-reading-now"
+            data-now={leg.now}
+          >
+            {t(`parlays.reading.${leg.now}`)}
+          </p>
+        ) : null}
         {/* the tap's own height counts as the row's foot */}
         <details className="group/w -mb-2.5">
           <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 text-caption font-semibold text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">

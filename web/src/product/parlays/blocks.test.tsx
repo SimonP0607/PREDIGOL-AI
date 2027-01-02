@@ -234,6 +234,44 @@ describe("the ones born from the readings of their matches (IA-726)", () => {
     expect(out).toContain("Según las casas, pasa 1 de cada 5 veces.");
   });
 
+  test("it says in which house, which one fails first, its unit, and when a reading no longer holds one (IA-729)", async () => {
+    const mine = born();
+    mine.legs[0]!.reading_now = "holds";
+    mine.legs[1]!.reading_now = "gone";
+    const drawn = (p: ParlayRecord) => html(<OursView board={board({ daily_parlay: p })} />);
+    const out = await drawn(mine);
+    expect(text(out)).toContain(
+      "Todas son cuotas de Casa Uno: un parlay se arma en una sola casa. La más difícil es la número 1. De los parlays así que se pierden, el 62 % cae por una sola selección. Con la regla de las unidades llevaría 0,5. Solo lo ves tú.",
+    );
+    expect(out.match(/data-testid="leg-reading-now"/g)).toHaveLength(1);
+    expect(text(out)).toContain("La lectura del partido ya no la sostiene");
+    mine.legs[1]!.reading_now = "waits";
+    expect(text(await drawn(mine))).toContain("Depende de un jugador en duda");
+    // once it ended, which one was the hardest says nothing; in which house it was made does
+    const lost = text(await drawn(born({ status: "LOST", profit_units: "-1" })));
+    expect(lost).toContain("Todas son cuotas de Casa Uno");
+    expect(lost).not.toContain("La más difícil");
+    // one of the method of before has nothing of this to say
+    expect(await drawn(parlay("daily"))).not.toContain("parlay-reading-notes");
+  });
+
+  test("of two things of one match it says what they pay together, and that it is not what multiplying them says", async () => {
+    const both = born({ combined_odds: "3.10" });
+    both.reading = {
+      ...both.reading!,
+      size: "dos_cosas",
+      hardest_leg: null,
+      falls_by_one: null,
+      units: "0.25",
+    };
+    const out = text(await html(<OursView board={board({ daily_parlay: both })} />));
+    expect(out).toContain("2 selecciones de un mismo partido");
+    expect(out).toContain(
+      "Las selecciones 1 y 2 son del mismo partido, y lo que pase en una pesa en la otra: juntas pagan 3,10 en Casa Uno, no los 3,69 de multiplicarlas. Con la regla de las unidades llevaría 0,25.",
+    );
+    expect(out).not.toContain("un parlay se arma en una sola casa");
+  });
+
   test("every one of the day is there, one for each total, and the ones of several days go under their own name", async () => {
     const two = born({ id: 1, combined_odds: "2.01" });
     const five = born({ id: 2, combined_odds: "4.58" });
