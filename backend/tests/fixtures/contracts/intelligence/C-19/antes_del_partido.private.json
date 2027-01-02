@@ -1,6 +1,6 @@
 {
   "contract": "C-19",
-  "contract_version": "1.0.0",
+  "contract_version": "1.2.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-12-28T14:05:00Z",
@@ -96,8 +96,8 @@
           },
           {
             "role": "reason",
-            "es": "Además, Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-            "en": "Besides, Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4.",
+            "es": "Además, Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+            "en": "Besides, Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40.",
             "refs": [
               "P:dossier.teams.away"
             ]
@@ -177,8 +177,8 @@
                 "en": "Costa Verde took only 1 of the last 18 points."
               },
               {
-                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-                "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+                "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+                "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
               },
               {
                 "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
@@ -312,8 +312,8 @@
           {
             "layer": "estadistica",
             "text": {
-              "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
-              "en": "Puerto Azul make chances worth 2.2 goals a match and allow 1.2; Costa Verde, 1.1 and 2.4."
+              "es": "Puerto Azul crea ocasiones para 2,20 goles por partido y concede para 1,20; Costa Verde, para 1,10 y 2,40.",
+              "en": "Puerto Azul make chances worth 2.20 goals a match and allow 1.20; Costa Verde, 1.10 and 2.40."
             },
             "confirmed": false,
             "came_true": {
@@ -485,6 +485,61 @@
         "layers_against": [],
         "closing_value_pct": {
           "missing_reason": "sin_datos"
+        },
+        "stake": {
+          "rule": "stake-v2",
+          "units": 1.0,
+          "weighed": 1.0,
+          "worth_pct": 2.9,
+          "parts": [
+            {
+              "code": "price",
+              "points": 2.3,
+              "text": {
+                "es": "La cuota paga 2,3 % más de lo que dicen las casas juntas.",
+                "en": "The price pays 2.3% more than the houses say together."
+              }
+            },
+            {
+              "code": "our_figure",
+              "points": 0.0,
+              "text": {
+                "es": "Nuestra cifra dice lo mismo que las casas.",
+                "en": "Our figure says the same as the houses."
+              }
+            },
+            {
+              "code": "rival_absence",
+              "points": 0.6,
+              "text": {
+                "es": "A Costa Verde le falta Lucas Prado, de los que más pesan. En Puerto Azul no hay bajas seguras de ese peso.",
+                "en": "Costa Verde are without Lucas Prado, of the ones who weigh the most. Puerto Azul have nobody of that weight out for certain."
+              }
+            }
+          ],
+          "held_by": [],
+          "fails": [
+            {
+              "code": "draw",
+              "pct": 24,
+              "text": {
+                "es": "que empaten",
+                "en": "a draw"
+              }
+            },
+            {
+              "code": "loses",
+              "pct": 21,
+              "text": {
+                "es": "que gane Costa Verde",
+                "en": "Costa Verde winning"
+              }
+            }
+          ],
+          "bound_by": null,
+          "bound_text": null,
+          "none": null,
+          "none_text": null
         }
       },
       {
@@ -906,6 +961,45 @@
         "layers_against": [],
         "closing_value_pct": {
           "missing_reason": "sin_datos"
+        },
+        "stake": {
+          "rule": "stake-v2",
+          "units": 1.0,
+          "weighed": 1.0,
+          "worth_pct": 3.7,
+          "parts": [
+            {
+              "code": "price",
+              "points": 3.7,
+              "text": {
+                "es": "La cuota paga 3,7 % más de lo que dicen las casas juntas.",
+                "en": "The price pays 3.7% more than the houses say together."
+              }
+            },
+            {
+              "code": "our_figure",
+              "points": 0.0,
+              "text": {
+                "es": "Nuestra cifra dice lo mismo que las casas.",
+                "en": "Our figure says the same as the houses."
+              }
+            }
+          ],
+          "held_by": [],
+          "fails": [
+            {
+              "code": "few_goals",
+              "pct": 39,
+              "text": {
+                "es": "que haya 2 goles o menos",
+                "en": "2 goals or fewer"
+              }
+            }
+          ],
+          "bound_by": null,
+          "bound_text": null,
+          "none": null,
+          "none_text": null
         }
       }
     ]

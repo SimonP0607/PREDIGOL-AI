@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import Field
 
 from fbi.api.contracts.common import Contract
-from fbi.api.contracts.product import CompetitionBadge, Source, TeamBadge
+from fbi.api.contracts.product import CompetitionBadge, PickWhy, Source, TeamBadge
 from fbi.api.contracts.records import ItemAi
 
 BuildReason = Literal["no_candidates", "risk_cap", "not_reviewed", "no_match", "too_few_legs", "total_odds_cap",
@@ -21,7 +21,7 @@ BuildReason = Literal["no_candidates", "risk_cap", "not_reviewed", "no_match", "
 
 
 class BuilderLeg(Contract):
-    pick_id: int
+    pick_id: int | None = Field(description="Null: a selection that is no pick (IA-726).")
     fixture_id: int
     kickoff_at: datetime
     competition: CompetitionBadge
@@ -35,7 +35,8 @@ class BuilderLeg(Contract):
     price_at: datetime
     n_bookmakers: int = Field(description="Books quoting the selection now (a leg needs three or more).")
     p_model: Decimal = Field(description="PrediGol's probability, conditional on the bet settling.")
-    p_low: Decimal = Field(description="The pessimistic end of the model's interval: what the legs are chosen by.")
+    p_low: Decimal | None = Field(description="The pessimistic end of the model's interval: what the legs are chosen by. Null in the builder of the readings (IA-726), which has the page's "
+                                              "figure and no other.")
     p_high: Decimal | None
     p_market: Decimal = Field(description="The market's de-vigged consensus.")
     fair_odds: Decimal = Field(description="1 / p_market.")
@@ -45,6 +46,20 @@ class BuilderLeg(Contract):
     growth: Decimal = Field(description="Expected log growth of a 1% stake on this leg alone, at p_low.")
     ai: ItemAi | None = Field(default=None, description="The AI's newest review: the decision only where the "
                                                         "reader may see it (the owner's preview, or enforced).")
+    why: PickWhy | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726: the reason of most weight of the idea of its match it says. Absent: its match has no reading behind it, and it is here for its figure and its price."))
+
+
+class BuilderReading(Contract):
+    """What only the builder of the readings says of its parlay (IA-726)."""
+
+    bookmaker_id: int
+    bookmaker: str = Field(description="The house it is made in: the one that leaves most of it, or the one asked for.")
+    one_in: int
+    hardest: int = Field(description="The selection most likely to fail, by its place in ``legs`` (0: the first).")
+    falls_by_one: Decimal = Field(description="Of every hundred like it that are lost, the share lost by one selection alone.")
+    with_reasons: int = Field(description="How many of its selections say an idea the reading of their match holds.")
+    units: Decimal | None = Field(default=None, exclude_if=lambda v: v is None, description="The unit it would carry, half of one at most: in the owner's view alone (D8).")
 
 
 class BuilderFunnel(Contract):
@@ -68,6 +83,9 @@ class BuilderFilters(Contract):
     min_odds: Decimal | None
     max_odds: Decimal | None
     max_total_odds: Decimal | None
+    total_odds: Decimal | None = Field(default=None, exclude_if=lambda v: v is None, description="IA-726: the odds it is made to pay, about; absent: none was asked for.")
+    bookmaker_id: int | None = Field(default=None, exclude_if=lambda v: v is None, description="IA-726: the house it is made in; absent: whichever leaves most.")
+    reasoned: bool = Field(default=False, exclude_if=lambda v: not v, description="IA-726: only selections that say an idea the reading of their match holds.")
 
 
 class BuilderOption(Contract):
@@ -78,6 +96,14 @@ class BuilderOption(Contract):
     buildable: bool = Field(default=True, description="The builder can build a parlay from this competition alone, with the other "
                                                       "filters as they are (IA-271).")
     reason: BuildReason | None = Field(default=None, description="When it cannot: the builder's own reason (IA-271).")
+
+
+class BuilderHouse(Contract):
+    """A house the builder of the readings can be asked to make the parlay in (IA-730)."""
+
+    id: int
+    name: str
+    matches: int = Field(description="Matches of the window with a selection it prices.")
 
 
 class BuiltParlay(Contract):
@@ -101,3 +127,7 @@ class BuiltParlay(Contract):
     markets: list[str] = Field(description="Markets with selections that passed the rules in the window.")
     prices_as_of: datetime | None = Field(description="The oldest price among the legs.")
     generated_at: datetime
+    reading: BuilderReading | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726: only in a parlay built from the readings of the matches (``rule_version`` reading-parlays-vN). Then ``p_all_low`` is how likely all of it is by the figures of the page."))
+    houses: list[BuilderHouse] | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-730: only in the builder of the readings: what ``bookmaker_id`` can ask for, the house with most matches first, whether there is a parlay or not."))

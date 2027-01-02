@@ -48,7 +48,8 @@ RULE_VERSION = "builder-v2"
 """On top of ``fbi.parlays.persist.RULE_VERSION``: what the user's filters add (they only narrow)."""
 MARKETS: tuple[str, ...] = ("1X2", "OU", "BTTS", "AH", "DC")
 MIN_HOURS, MAX_HOURS = 3, 72
-MIN_LEGS, MAX_LEGS = 2, 7
+MIN_LEGS, MAX_LEGS = 2, 20
+"""Twenty is as many as the houses take (IA-726; seven until then)."""
 
 Reason = Literal["no_candidates", "risk_cap", "not_reviewed", "no_match", "too_few_legs", "total_odds_cap",
                  "no_growth"]
@@ -76,6 +77,10 @@ class Filters:
     min_odds: Decimal | None = None
     max_odds: Decimal | None = None
     max_total_odds: Decimal | None = None
+    total_odds: Decimal | None = None
+    """What it has to pay, about (IA-726). This and the two that follow are of the builder of the readings (``fbi.picks.parlays``): the one of the picks does not read them."""
+    bookmaker_id: int | None = None
+    reasoned: bool = False
 
     def __post_init__(self) -> None:
         if not MIN_HOURS <= self.hours <= MAX_HOURS:
@@ -89,15 +94,17 @@ class Filters:
             raise FilterError("odds", "min_odds is above max_odds")
         if self.max_total_odds is not None and self.max_total_odds <= 1:
             raise FilterError("max_total_odds", "max_total_odds must be above 1")
+        if self.total_odds is not None and self.total_odds <= 1:
+            raise FilterError("total_odds", "total_odds must be above 1")
 
     @classmethod
     def of(cls, *, hours: int, min_legs: int, max_legs: int, markets: Iterable[str] = (),
            competitions: Iterable[int] = (), min_odds: Decimal | None = None, max_odds: Decimal | None = None,
-           max_total_odds: Decimal | None = None) -> Filters:
+           max_total_odds: Decimal | None = None, total_odds: Decimal | None = None, bookmaker_id: int | None = None, reasoned: bool = False) -> Filters:
         """Sets in a canonical order: two requests asking the same thing are the same filters (and one cache entry)."""
         return cls(hours=hours, min_legs=min_legs, max_legs=max_legs, markets=tuple(sorted(set(markets))),
                    competitions=tuple(sorted(set(competitions))), min_odds=min_odds, max_odds=max_odds,
-                   max_total_odds=max_total_odds)
+                   max_total_odds=max_total_odds, total_odds=total_odds, bookmaker_id=bookmaker_id, reasoned=reasoned)
 
 
 def in_filters(x: Ranked, f: Filters, *, at: datetime) -> bool:

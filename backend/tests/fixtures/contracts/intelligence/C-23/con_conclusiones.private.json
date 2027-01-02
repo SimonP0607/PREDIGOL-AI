@@ -1,6 +1,6 @@
 {
   "contract": "C-23",
-  "contract_version": "1.0.0",
+  "contract_version": "1.2.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2027-01-18T12:20:00Z",
@@ -46,12 +46,12 @@
           "en": "Test finished"
         },
         "text": {
-          "es": "«Modelo jerárquico de tarjetas»: cumplió lo que pedía su prueba, escrita antes de mirar los datos.",
-          "en": "«Modelo jerárquico de tarjetas»: it met what its test asked, written before the data were looked at."
+          "es": "El modelo nuevo de tarjetas acierta más que el que usa la página, en la mayoría de las ligas.",
+          "en": "The new model of the cards does better than the one the page uses, in most leagues."
         },
         "sample": {
-          "es": "4.153 partidos",
-          "en": "4,153 matches"
+          "es": "4.153 partidos, con la prueba escrita antes de mirarlos",
+          "en": "4,153 matches, with the test written before looking at them"
         },
         "next": {
           "es": "Sigue la propuesta para su sí.",
@@ -1491,6 +1491,44 @@
     ]
   },
   "facts": null,
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 3000,
+      "have_text": {
+        "es": "0 de 3.000 partidos",
+        "en": "0 of 3,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
   "weeks": [
     "2027-01-18",
     "2027-01-11"

@@ -11,7 +11,7 @@ import { live } from "@/lib/api/v1/queries";
 import type { DailyBoard, ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
+import { isSettled, ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Card, ErrorState, LoadingBlock } from "@/product/shared/States";
 import { AddToSlipButton } from "./AddToSlipButton";
@@ -19,15 +19,23 @@ import { CopyParlayButton } from "./CopyParlayButton";
 import { KindSwitch } from "./KindSwitch";
 import { MultiDayNotes } from "./MultiDayNotes";
 import { OneIn } from "./OneIn";
+import { ReadingNotes } from "./ReadingNotes";
 
 const KINDS: readonly RecordKind[] = ["daily", "multiday"];
 
 const parlayOf = (board: DailyBoard, kind: RecordKind) =>
   kind === "daily" ? board.daily_parlay : board.multiday_parlay;
 
+/** The ones of a kind PrediGol has built today: of the readings there is one for each total people ask for (IA-726); before them, one alone. */
+function builtOf(board: DailyBoard, kind: RecordKind): ParlayRecord[] {
+  const given = (board.parlays ?? []).filter((p) => p.kind === kind && p.legs.length > 0);
+  const one = parlayOf(board, kind);
+  return given.length > 0 ? given : one && one.legs.length > 0 ? [one] : [];
+}
+
 /** The kinds PrediGol has built today: the ones with selections in them. */
 export function builtKinds(board: DailyBoard | null | undefined): RecordKind[] {
-  return board ? KINDS.filter((k) => (parlayOf(board, k)?.legs.length ?? 0) > 0) : [];
+  return board ? KINDS.filter((k) => builtOf(board, k).length > 0) : [];
 }
 
 /** Under a parlay PrediGol recorded: the way into Mi parlay and «Copiar» (sheet L01). */
@@ -66,14 +74,16 @@ export function NoneToday({ board }: { board: DailyBoard }) {
           </p>
           <p className="text-sm text-muted-foreground">
             {t(
-              building
-                ? "parlays.ours.buildingBody"
-                : picks > 0
-                  ? "parlays.ours.noMix"
-                  : "parlays.ours.noPicks",
+              board.parlays
+                ? "parlays.ours.noReading"
+                : building
+                  ? "parlays.ours.buildingBody"
+                  : picks > 0
+                    ? "parlays.ours.noMix"
+                    : "parlays.ours.noPicks",
             )}
           </p>
-          {picks === 0 && !building ? (
+          {picks === 0 && !building && !board.parlays ? (
             <Link
               to="/picks"
               className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -92,18 +102,21 @@ export function OursView({ board }: { board: DailyBoard }) {
   const kinds = builtKinds(board);
   const [chosen, setChosen] = useState<RecordKind>("daily");
   const kind = kinds.includes(chosen) ? chosen : kinds[0];
-  const parlay = kind ? parlayOf(board, kind) : null;
-  if (!kind || !parlay) return <NoneToday board={board} />;
+  if (!kind) return <NoneToday board={board} />;
   return (
     <>
       {kinds.length > 1 ? <KindSwitch active={kind} onChange={setChosen} /> : null}
-      <ParlayRecordCard
-        kind={kind}
-        parlay={parlay}
-        evaluation={board.evaluation_mode}
-        chance={<OneIn kind={kind} />}
-        footer={<ParlayActions kind={kind} parlay={parlay} />}
-      />
+      {builtOf(board, kind).map((parlay) => (
+        <ParlayRecordCard
+          key={parlay.id}
+          kind={kind}
+          parlay={parlay}
+          evaluation={board.evaluation_mode}
+          chance={<OneIn kind={kind} market={parlay.reading?.p_market} />}
+          notes={<ReadingNotes parlay={parlay} over={isSettled(parlay.status)} />}
+          footer={<ParlayActions kind={kind} parlay={parlay} />}
+        />
+      ))}
       {kinds.length === 1 ? (
         <p className="text-caption text-subtle-foreground" data-testid="parlay-other-none">
           {t(`parlays.ours.only.${kind}`)}

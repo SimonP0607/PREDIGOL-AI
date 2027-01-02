@@ -204,13 +204,14 @@ def validate_my_parlay(body: ParlayIn, conn: Db, principal: App) -> Envelope[Par
     """Check a parlay against the rules without storing it, and say what each house and each market pays for its legs (UX-568)."""
     legs, at = _legs(body), now()
     v = userdata.validate_parlay(conn, legs, at=at, policy=parlay_policy())
-    paid = houses.of_legs(conn, legs, at=at)
-    return ok(ParlayValidation(ok=v.ok, errors=v.errors, warnings=v.warnings, legs=v.legs,
+    paid = houses.of_legs(conn, legs, at=at, together=v.together)
+    again = userdata.repeated(conn, user_id=principal.user_id, legs=legs)
+    return ok(ParlayValidation(ok=v.ok, errors=v.errors, warnings=[*v.warnings, *([] if again is None else [again])], legs=v.legs,
                                combined_odds=v.combined_odds, fair_probability=v.fair_probability,
                                model_probability=v.model_probability, expected_value=v.expected_value,
                                risk=v.risk, n_legs=len(v.legs), correlation=v.correlation,  # type: ignore[arg-type]
                                estimated_probability=v.estimated_probability, dependency=v.dependency,
-                               houses=paid.houses, exchanges=paid.exchanges))
+                               houses=paid.houses, exchanges=paid.exchanges, together=v.together))  # type: ignore[arg-type]
 
 
 @router.post("/me/parlays", response_model=Envelope[dict[str, Any]], status_code=201)

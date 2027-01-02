@@ -14,10 +14,11 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.aftermath import learning, learning_say, say
+from fbi.api.services.aftermath import forward_say, lab_say, learning, learning_say, say
 from fbi.api.services.idea_board import told as named
 from fbi.core import side_names
 from fbi.core.clock import now
+from fbi.research import pick_risks
 from fbi.statmath import formulas as fx
 
 REPORT_SQL: Final = """
@@ -62,6 +63,40 @@ def _facts(look: Mapping[str, Any] | None) -> c23.FactsLook | None:
                     said_pct=round(100 * x["said"], 1), happened_pct=round(100 * x["happened"], 1)) for x in look["rows"]])
 
 
+def _test(t: Mapping[str, Any]) -> c23.ForwardTest:
+    protocol = str(t["protocol"])
+    return c23.ForwardTest(code=protocol.lower(), name=_words(forward_say.name(protocol)), state=t["state"], state_text=_words(forward_say.STATES[t["state"]]), have=t["have"], asked=t["asked"],
+                           have_text=_words(forward_say.how_far(t)))
+
+
+def _ends(told: Sequence[float] | None) -> c23.Ends | None:
+    return None if told is None else c23.Ends(value=told[0], low=told[1], high=told[2])
+
+
+def _risks(look: Mapping[str, Any] | None) -> c23.RisksLook | None:
+    """The table of a look at the risks of a pick; none when its control spoke."""
+    if look is None or not look["valid"]:
+        return None
+    rows = []
+    for x in look["rows"]:
+        (about, name), how = forward_say.RISKS[x["key"]], forward_say.counted(x["key"], pick_risks.COUNTED.get(x["key"]))
+        rows.append(c23.RiskRow(code=x["key"], about=_words(about), name=_words(name), with_it=x["with"], without=x["without"], takes=_ends(x["takes"]), moves=_ends(x["moves"]), misses=_ends(x["misses"]),
+                                answer=x["answer"], answer_text=_words(forward_say.ANSWERS[x["answer"]]), moves_more=x["less_sure"], counted=None if how is None else _words(how)))
+    return c23.RisksLook(look=look["look"], of=look["of"], sample=_words(forward_say.risks_sample(look)), rows=rows)
+
+
+def _lab(look: Mapping[str, Any] | None) -> c23.LabLook | None:
+    if look is None:
+        return None
+    questions = [c23.LabQuestion(code=q["key"], supposed=_words(lab_say.SUPPOSED.get(q["key"], (q["title"], q["title"]))), state=q["state"], state_text=_words(lab_say.STATES[q["state"]]),
+                                 sides=None if (told := lab_say.sides(q)) is None else _words(told), have_text=_words(lab_say.have(q))) for q in look["questions"]]
+    rows = [c23.LabRow(code=f"{x['by']}:{x['kind']}".lower(), by=x["by"], name=_words(lab_say.KINDS[(x["by"], x["kind"])]), combinations=x["combinations"], days=x["days"], enough=x["enough"],
+                       houses_pct=round(100 * x["houses"], 1), won_pct=round(100 * x["came_in"], 1),
+                       lost=c23.Ends(value=round(-100 * x["left"], 1), low=round(-100 * x["left_ci95"][1], 1), high=round(-100 * x["left_ci95"][0], 1)), announced=round(-100 * x["announced"], 1))
+            for x in look["table"]]
+    return c23.LabLook(until=look["until"], questions=questions, rows=rows)
+
+
 def sheet(r: Mapping[str, Any], weeks: Sequence[date], matches: Mapping[int, Mapping[str, Any]], *, moment: datetime) -> c23.LearningReport:
     """A kept report in the words of the contract. Pure. ``matches``: the rows of ``MATCHES_SQL`` of the ones in its list."""
     content = r["content"]
@@ -77,7 +112,8 @@ def sheet(r: Mapping[str, Any], weeks: Sequence[date], matches: Mapping[int, Map
         questions=[c23.QuestionRow(key=cast(c23.QuestionKey, key), question=_words(say.ASKED[key]), unexpected=_side(sides["unexpected"]), others=_side(sides["others"]))
                    for key, sides in content["questions"]["answers"].items()],
         unexpected=ItemList[c23.UnexpectedMatch](items=listed, missing_reason=None if listed else "sin_datos"),
-        figures=ItemList[c23.FigureRow](items=rows, missing_reason=None if rows else "sin_datos"), facts=_facts(content["facts"]), weeks=list(weeks))
+        figures=ItemList[c23.FigureRow](items=rows, missing_reason=None if rows else "sin_datos"), facts=_facts(content["facts"]),
+        tests=None if content.get("tests") is None else [_test(t) for t in content["tests"]], risks=_risks(content.get("risks")), lab=_lab(content.get("lab")), weeks=list(weeks))
 
 
 def private_report(conn: Conn, week: date | None) -> Envelope[c23.LearningReport]:

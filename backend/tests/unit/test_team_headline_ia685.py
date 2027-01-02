@@ -197,5 +197,5 @@ def test_its_words_are_those_of_the_news() -> None:
     assert spec is not None and spec.loader is not None
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
-    assert migration.KINDS == general.TYPES and (migration.revision, migration.down_revision) == ("0220", "0219")
+    assert migration.KINDS == general.TYPES and (migration.revision, migration.down_revision) == ("0220", "0222")
     assert set(get_args(Certainty)) < set(get_args(NewsStatus)) and VERSION == "team-headline-v1"

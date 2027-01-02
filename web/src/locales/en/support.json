@@ -92,9 +92,6 @@
     },
     "channels": {
       "title": "You can also reach us on",
-      "bot": "Telegram",
-      "botBody": "Answers at once and, if that is not enough, a person",
-      "botOpen": "Open Telegram",
       "whatsappBody": "The quickest for payments and the membership",
       "whatsappOpen": "Open WhatsApp",
       "emailOpen": "Write",
@@ -277,6 +274,13 @@
         "phone": "Phone",
         "tablet": "Tablet",
         "desktop": "Computer"
+      },
+      "tried": "Already tried with the bot",
+      "triedWhat": {
+        "notice_sent": "The test left fine and did not reach them",
+        "notice_checked": "Checked “Do Not Disturb”, the permissions and the battery",
+        "notice_off": "Followed the steps and they won't turn on",
+        "page": "Closed and opened the page, and changed network"
       },
       "none": "No more data"
     },

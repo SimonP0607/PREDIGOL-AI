@@ -46,67 +46,16 @@ def test_the_week_and_everything_so_far_with_units_per_unit_staked() -> None:
     body = made.body
     assert "Esta semana: 3 hechos, 1 ganado y 1 perdido, 1 pendiente. +1,40 u (+70 % por unidad apostada)." in body
     assert "Desde el 20 de noviembre: 4 hechos, 1 ganado y 1 perdido, 1 anulado, 1 pendiente. +1,40 u (+70 % por unidad apostada)." in body
-    assert "· 2 patas: 1 de 2 ganados (50 %), +1,40 u" in body
-    assert "De tus 1 parlay perdido, 1 cayó por una sola pata." in body
-    assert body.endswith("Son tus resultados contados, no una predicción. Este informe solo te llega a ti.")
+    assert "Ganados, por número de selecciones:\n· 2: 1 de 2 (0,7 esperaban las casas), +1,40 u" in body, "1 of 3 and 2 of 5: what their prices say where nobody kept the houses' figure"
+    assert "Cayeron por una sola 1 de tus 1 perdido. Las casas esperaban " in body and "señal antes?" not in body, "one is not enough to ask whether there was a sign"
+    assert body.endswith("Son tus resultados contados, no una predicción ni una regla para nadie más. Este informe solo te llega a ti.")
     assert len(made.title) + len(made.body) < 4000
-
-
-def test_a_lesson_needs_enough_legs_and_a_small_group_is_called_small() -> None:
-    many = [parlay(i, BEFORE, "LOST" if i % 2 else "WON", "-1" if i % 2 else "1.5",
-                   leg("CORNERS_OU", "1.80", "LOSS" if i % 3 else "WIN"), leg("1X2", "1.30", "WIN")) for i in range(1, 25)]
-    few = [parlay(100, BEFORE, "LOST", "-1", leg("CARDS_OU", "1.90", "LOSS"), leg("1X2", "1.30", "WIN"))]
-    body = op.report(many + few, at=AT).body
-    # a market is read against what its own prices said, never by its hit rate alone
-    assert "En córners acertaste 22 puntos por debajo de lo que decía la cuota (8 de 24; la cuota decía 56 %)." in body
-    assert "En resultado (1X2) acertaste 23 puntos por encima de lo que decía la cuota (25 de 25; la cuota decía 77 %)." in body
-    assert "Con menos de 20 patas no se saca nada todavía: tarjetas." in body
-    assert "En tarjetas" not in body, "a small group is never read for a lesson"
-
-
-def test_a_price_band_is_read_against_what_its_price_said_only_with_enough_legs() -> None:
-    """Under five points of difference nothing is said: «Lo que se ve» is not a list of every group."""
-    ps = [parlay(i, BEFORE, "LOST", "-1", leg("OU", "2.50", "WIN" if i < 4 else "LOSS"), leg("1X2", "1.20", "WIN")) for i in range(20)]
-    body = op.report(ps, at=AT).body
-    # 4 of 20 at 2,50 (the price said 40 %): 20 points below
-    assert "En cuotas 2,20 o más acertaste 20 puntos por debajo de lo que decía la cuota (4 de 20; la cuota decía 40 %)." in body
-    assert "· 2,20 o más: 4 de 20 (20 %; la cuota decía 40 %)" in body
-    even = [parlay(i, BEFORE, "LOST", "-1", leg("OU", "2.00", "WIN" if i % 2 else "LOSS")) for i in range(20)]
-    assert "acertaste" not in op.report(even, at=AT).body, "10 of 20 at 2,00 is what the price said: nothing to tell"
-
-
-def test_the_number_of_legs_is_compared_only_with_enough_parlays() -> None:
-    two = [parlay(i, BEFORE, "WON" if i < 6 else "LOST", "1" if i < 6 else "-1", leg("1X2", "1.5", "WIN"), leg("OU", "2", "WIN"))
-           for i in range(10)]
-    three = [parlay(100 + i, BEFORE, "LOST", "-1", leg("1X2", "1.5", "WIN"), leg("OU", "2", "WIN"), leg("BTTS", "2", "LOSS"))
-             for i in range(10)]
-    body = op.report(two + three, at=AT).body
-    assert ("Por unidad apostada: hasta 2 patas, +20 %; 3 o más, -100 %. Con tan pocos ganados, un solo parlay grande mueve mucho "
-            "estas cifras.") in body
-    assert "Por unidad apostada" not in op.report(two + three[:9], at=AT).body, "nine is not enough to compare"
 
 
 def test_a_week_without_parlays_says_so_and_nothing_else_is_invented() -> None:
     made = op.report([], at=AT)
-    assert made.body == ("Esta semana no hiciste ningún parlay.\n\n"
-                         "Son tus resultados contados, no una predicción. Este informe solo te llega a ti.")
+    assert made.body == f"Esta semana no hiciste ningún parlay.\n\n{op.FOOT}"
     assert made.counted == 0
-
-
-@pytest.mark.parametrize(("key", "family"), [
-    ("1X2", "resultado (1X2)"), ("1X2_1H", "resultado (1X2)"), ("OU", "goles más/menos"), ("OU_HOME_2H", "goles más/menos"),
-    ("BTTS", "ambos marcan"), ("DC", "doble oportunidad"), ("DNB_1H", "empate no apuesta"), ("CORNERS_1X2", "córners"),
-    ("YELLOW_OU", "tarjetas"), ("CARDS_OU_AWAY", "tarjetas"), ("HTFT", "descanso/final"), ("PLAYER_GOALS", "otros mercados"),
-])
-def test_every_market_key_has_one_family(key: str, family: str) -> None:
-    assert op.family_of(key) == family
-
-
-def test_the_price_bands_cover_every_price_once() -> None:
-    assert [op.band_of(D(x)) for x in ("1.01", "1.29", "1.30", "1.59", "1.60", "2.19", "2.20", "9.5")] == [
-        "menos de 1,30", "menos de 1,30", "de 1,30 a 1,59", "de 1,30 a 1,59", "de 1,60 a 2,19", "de 1,60 a 2,19", "2,20 o más",
-        "2,20 o más"]
-    assert op.band_of(None) is None
 
 
 class _Cursor:

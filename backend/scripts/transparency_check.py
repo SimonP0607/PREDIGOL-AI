@@ -8,7 +8,8 @@ The page's numbers come from ``fbi.api.services.transparency.build`` (no cache);
 from the service's - other formulations (aggregates and FILTER where the service tallies in Python, containment where it casts,
 window functions where it uses DISTINCT ON), the periods cut in SQL instead of ``period_bounds`` - so a mistake in one shows as a
 difference. What is not re-derived on purpose: the line value's formula (``fbi.market.closing_value.clv``, one definition for the
-whole system, applied to a closing probability fetched apart) and the plan's rules (25 settled for a ROI, «other» under 25).
+whole system, applied to a closing probability fetched apart), the distribution of goals that says both teams to score
+(``fbi.forecasting.score_matrix``, IA-624, asked here match by match) and the plan's rules (25 settled for a ROI, «other» under 25).
 It prints figures only: no client data is read.
 """
 
@@ -22,16 +23,20 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import numpy as np
 import psycopg
 from psycopg.rows import dict_row
 
 from fbi.api.services import transparency as service
 from fbi.api.services import transparency_picks
 from fbi.api.services.forecast import VERSION as FORECAST_VERSION
+from fbi.api.switches import reader_lines_on
 from fbi.core.clock import now
 from fbi.core.config import settings
 from fbi.core.decision_versions import DECISION_CORE
+from fbi.forecasting import score_matrix
 from fbi.market import closing_value
+from fbi.market import reader_lines as lines_gate
 
 PERIOD_SQL = """
 WITH b AS (SELECT CASE %(period)s WHEN '7d' THEN ((now_local::date - 6)::timestamp AT TIME ZONE %(tz)s)
@@ -48,7 +53,8 @@ SELECT count(*)::int AS published,
        count(*) FILTER (WHERE i.status = 'PUSH')::int AS push,
        count(*) FILTER (WHERE i.status = 'VOID')::int AS void,
        count(*) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units
+       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units,
+       COALESCE(sum(i.odds - 1) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL), 0) AS over_one
   FROM b, picks.daily_sets s
   JOIN picks.daily_set_items i ON i.set_id = s.id
   JOIN core.fixtures f ON f.id = i.fixture_id
@@ -57,7 +63,7 @@ SELECT count(*)::int AS published,
 
 PARLAY_SQL = """
 WITH p AS (
-    SELECT p.id, p.kind, p.status, p.profit_units, min(f.kickoff_at) AS first_kickoff
+    SELECT p.id, p.kind, p.status, p.profit_units, p.combined_odds, min(f.kickoff_at) AS first_kickoff
       FROM picks.parlays p
       JOIN picks.parlay_legs l ON l.parlay_id = p.id
       JOIN core.fixtures f ON f.id = l.fixture_id
@@ -72,7 +78,8 @@ SELECT kind,
        count(*) FILTER (WHERE status = 'VOID')::int AS void,
        count(*) FILTER (WHERE status = 'PARTIAL_VOID')::int AS partial,
        count(*) FILTER (WHERE status IN ('WON', 'PARTIAL_VOID', 'LOST') AND profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(profit_units) FILTER (WHERE status NOT IN ('READY', 'ACTIVE')), 0) AS units
+       COALESCE(sum(profit_units) FILTER (WHERE status NOT IN ('READY', 'ACTIVE')), 0) AS units,
+       COALESCE(sum(combined_odds - 1) FILTER (WHERE status IN ('WON', 'PARTIAL_VOID', 'LOST') AND profit_units IS NOT NULL), 0) AS over_one
   FROM p
  WHERE first_kickoff < ((%(at)s::timestamptz AT TIME ZONE %(tz)s)::date + 1)::timestamp AT TIME ZONE %(tz)s
  GROUP BY kind
@@ -82,7 +89,8 @@ MARKET_SQL = """
 SELECT i.market_key,
        count(*)::int AS published,
        count(*) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units
+       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units,
+       COALESCE(sum(i.odds - 1) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL), 0) AS over_one
   FROM picks.daily_sets s
   JOIN picks.daily_set_items i ON i.set_id = s.id
   JOIN core.fixtures f ON f.id = i.fixture_id
@@ -174,6 +182,18 @@ SELECT count(DISTINCT fixture_id)::int AS matches,
  GROUP BY GROUPING SETS ((), (bucket))
 """
 
+BOTH_SQL = """
+SELECT x.fixture_id, jsonb_object_agg(x.market_key || ':' || x.selection, x.p) FILTER (WHERE x.calibration = 'CALIBRATED') AS said, max(r.reg_goals_home) AS h, max(r.reg_goals_away) AS a
+  FROM (SELECT m.*, fx.kickoff_at, rank() OVER (PARTITION BY m.fixture_id, m.market_key, m.line ORDER BY m.known_at DESC) AS rk
+          FROM models.match_forecasts m JOIN core.fixtures fx ON fx.id = m.fixture_id AND fx.status_group = 'finished'
+         WHERE m.version = %(version)s AND (m.market_key IN ('1X2', 'BTTS') OR (m.market_key = 'OU' AND m.line = 2.5)) AND m.known_at < fx.kickoff_at
+           AND m.known_at >= %(since)s::timestamptz - interval '7 days' AND fx.kickoff_at >= %(since)s AND fx.kickoff_at < %(at)s) x
+  JOIN core.fixture_results r ON r.fixture_id = x.fixture_id AND r.reg_goals_home IS NOT NULL AND r.reg_goals_away IS NOT NULL
+ WHERE x.rk = 1
+ GROUP BY x.fixture_id HAVING bool_or(x.market_key = 'BTTS')
+"""
+"""The last figures of each match with one of both teams to score: what the page tells of it comes out of the other two (IA-624)."""
+
 EDGE_SQL = """
 SELECT count(*)::int AS pairs, count(*) FILTER (WHERE role = 'VALIDATED')::int AS passed_pairs,
        count(DISTINCT market_key)::int AS markets,
@@ -208,10 +228,27 @@ def _expect_tally(out: list[Mismatch], name: str, page: Any, row: dict[str, Any]
     enough = n >= service.MIN_SAMPLE
     units = _q(row["units"], "0.01") if enough else None
     roi = _q(Decimal(row["units"]) / n, "0.0001") if enough else None
-    margin = _q(1 / math.sqrt(n), "0.0001") if enough else None
+    margin = _q(math.sqrt(row["over_one"]) / n, "0.0001") if enough else None
     for key, expected in (("units", units), ("roi", roi), ("margin", margin), ("conclusive", n >= service.CONCLUSIVE)):
         if getattr(page, key) != expected:
             out.append(Mismatch(f"{name}.{key}", getattr(page, key), expected))
+
+
+def both_from_the_goals(conn: psycopg.Connection[Any], *, since: datetime, at: datetime) -> tuple[int, int, list[tuple[Decimal, int, Decimal | None]]]:
+    """(matches, calibrated, bins) of both teams to score, match by match: off the goals that say its calibrated result and total and, where one is missing or none say them, its own figure."""
+    found: dict[int, list[bool]] = {}
+    rows = _rows(conn, BOTH_SQL, {"version": FORECAST_VERSION, "since": since, "at": at})
+    home_by = lines_gate.load().home_by
+    for r in rows:
+        said = {k: float(v) for k, v in (r["said"] or {}).items()}
+        four = [said[k] for k in ("1X2:Home", "1X2:Draw", "1X2:Away", "OU:Over") if k in said]
+        p = float(score_matrix.both_score_many(np.array([four]), home_by=home_by)[0]) if len(four) == 4 else math.nan
+        if math.isnan(p) and "BTTS:Yes" not in said:
+            continue
+        yes = Decimal(str(said["BTTS:Yes"] if math.isnan(p) else round(p, 6)))
+        found.setdefault(min(int(yes * 10), 9), []).append(int(r["h"]) > 0 and int(r["a"]) > 0)
+    bins = [(Decimal(k) / 10, len(v), _q(Decimal(sum(v)) / len(v), "0.001")) for k, v in sorted(found.items()) if len(v) >= service.MIN_BIN]
+    return len(rows), sum(len(v) for v in found.values()), bins
 
 
 def _listed(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> tuple[list[Any], int | None]:
@@ -263,7 +300,7 @@ def check(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> list[Misma
         out.append(Mismatch("parlays.kinds", [pl.kind for pl in page.parlays], ["daily", "multiday"]))
     for pl in page.parlays:
         row = parlay_rows.get(pl.kind) or {"published": 0, "pending": 0, "won": 0, "lost": 0, "void": 0, "partial": 0,
-                                           "settled": 0, "units": 0}
+                                           "settled": 0, "units": 0, "over_one": 0}
         _expect_tally(out, f"parlays.{pl.kind}", pl, {**row, "half_won": 0, "half_lost": 0, "push": 0})
         if pl.partial != row["partial"]:
             out.append(Mismatch(f"parlays.{pl.kind}.partial", pl.partial, row["partial"]))
@@ -275,7 +312,8 @@ def check(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> list[Misma
     if small:
         expected_markets[service.OTHER] = {"published": sum(int(r["published"]) for r in small),
                                            "settled": sum(int(r["settled"]) for r in small),
-                                           "units": sum((Decimal(r["units"]) for r in small), Decimal(0))}
+                                           "units": sum((Decimal(r["units"]) for r in small), Decimal(0)),
+                                           "over_one": sum((Decimal(r["over_one"]) for r in small), Decimal(0))}
     if sorted(m.market for m in page.markets) != sorted(expected_markets):
         out.append(Mismatch("markets.kinds", sorted(m.market for m in page.markets), sorted(expected_markets)))
     for m in page.markets:
@@ -334,15 +372,16 @@ def check(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> list[Misma
         rows = _rows(conn, FORECAST_SQL, {"version": FORECAST_VERSION, "market": fc.market, "line": fc.line,
                                           "side": fc.selection, "since": since, "at": at})
         total = next(r for r in rows if r["bucket"] is None)
-        if (fc.matches, fc.calibrated) != (total["matches"], total["calibrated"]):
-            out.append(Mismatch(f"forecasts.{fc.market}.matches", (fc.matches, fc.calibrated),
-                                (total["matches"], total["calibrated"])))
+        counted = (int(total["matches"]), int(total["calibrated"]))
+        expected_bins = [(Decimal(int(r["bucket"]) - 1) / 10, int(r["n"]), _q(Decimal(int(r["hits"])) / int(r["n"]), "0.001"))
+                         for r in sorted((r for r in rows if r["bucket"] is not None), key=lambda r: r["bucket"]) if int(r["n"]) >= service.MIN_BIN]
+        if fc.market == "BTTS" and reader_lines_on():
+            matches, calibrated, expected_bins = both_from_the_goals(conn, since=since, at=at)
+            counted = (matches, calibrated)
+        if (fc.matches, fc.calibrated) != counted:
+            out.append(Mismatch(f"forecasts.{fc.market}.matches", (fc.matches, fc.calibrated), counted))
         if fc.bins:
             got = [(b.low, b.n, b.observed) for b in fc.bins]
-            expected_bins = [(Decimal(int(r["bucket"]) - 1) / 10, int(r["n"]),
-                              _q(Decimal(int(r["hits"])) / int(r["n"]), "0.001"))
-                             for r in sorted((r for r in rows if r["bucket"] is not None), key=lambda r: r["bucket"])
-                             if int(r["n"]) >= service.MIN_BIN]
             if got != expected_bins:
                 out.append(Mismatch(f"forecasts.{fc.market}.bins", got, expected_bins))
 

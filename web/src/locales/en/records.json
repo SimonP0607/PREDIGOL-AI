@@ -97,7 +97,7 @@
     "saved": "Saved to My picks",
     "unsaved": "Removed from My picks",
     "added": "Added to your parlay",
-    "replaced": "We changed that match's selection: one per match",
+    "replaced": "We changed the one you had in that market of the match",
     "removedLeg": "Removed from your parlay",
     "full": "A parlay takes {max} selections at most",
     "parlaySaved": "Parlay saved",
@@ -111,7 +111,7 @@
   },
   "slip": {
     "title": "My parlay",
-    "subtitle": "From {min} to {max} selections, one per match.",
+    "subtitle": "From {min} to {max} selections, from one or several matches.",
     "count": "{count} of {max} selections",
     "open_one": "My parlay · {count}",
     "open_other": "My parlay · {count}",
@@ -162,7 +162,12 @@
       "sameDay": "Selections {legs} are of the same competition and day, and those results tend to go together.",
       "team": "Two of them share a team: what happens in one weighs on the other.",
       "some": "There are selections that may depend on each other.",
-      "pending": "Checking whether some depend on others…"
+      "pending": "Checking whether some depend on others…",
+      "about": "Selections {legs} are of the same match, and what happens in one weighs on the other: together they pay about {odds}, not the {multiplied} of multiplying them. The exact odds are the ones your bookmaker shows.",
+      "sold": "Selections {legs} are of the same match, and what happens in one weighs on the other: together they pay {odds} at {house}, not the {multiplied} of multiplying them.",
+      "same": "Selections {legs} are of the same match, but they hardly depend on each other: together they pay about {odds}.",
+      "oneBet": "Selections {legs} are of the same match: they count as one bet.",
+      "unmeasured": "We have not measured yet how much they depend on each other: take it with more caution."
     },
     "risk": {
       "moderate": "Moderate risk",
@@ -174,7 +179,7 @@
       "odds": "The best odds of each match",
       "match": "Open one and choose in “Markets”",
       "picks": "What we recommend today, and what is likeliest",
-      "rules": "You can add from {min} to {max} selections, one per match. If you choose another one of the same match, it replaces the first. It can be saved until the first one begins."
+      "rules": "You can add from {min} to {max} selections, from one or several matches. Several of the same match count as one bet: together they do not pay what multiplying them gives. It can be saved until the first one begins."
     },
     "error": {
       "leg_count": "A parlay takes from {min} to {max} selections.",
@@ -183,10 +188,14 @@
       "outlier_price": "Selection {leg}: its odds are far above the other bookmakers’ and may be a mistake. It does not go in a parlay.",
       "unknown_fixture": "Selection {leg}: that match is no longer there.",
       "started": "Selection {leg}: its match has already begun.",
-      "same_fixture": "Selections {with} and {leg}: they are of the same match, and only one goes."
+      "same_fixture": "Selections {with} and {leg}: they are of the same match, and only one goes.",
+      "contradictory_same_match": "Selections {with} and {leg}: both cannot happen in the same match.",
+      "repeated_same_match": "Selections {with} and {leg}: they are of the same match and one already includes the other. Keep only one.",
+      "unmeasured_same_match": "Selections {with} and {leg}: they are of the same match and we do not know yet how much they go together. Keep only one."
     },
     "warning": {
-      "no_price": "Selection {leg}: we do not have its odds now."
+      "no_price": "Selection {leg}: we do not have its odds now.",
+      "repeated_selection": "Selection {leg}: it is already in {parlays} of your other open parlays. If it fails, you lose them all."
     },
     "undo": "Undo",
     "undoRemoved": "Selection removed.",

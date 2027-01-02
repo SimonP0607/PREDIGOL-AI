@@ -19,7 +19,7 @@ const FACTS: ComponentProps<typeof PicksBellView> = {
   inbox: true,
   busy: false,
   note: null,
-  quiet: { from: "22:00", to: "08:00" },
+  quiet: { from: "22:00", to: "07:00" },
   onSave: () => {},
   onRemove: () => {},
 };
@@ -45,7 +45,8 @@ describe("the sheet of the days with picks", () => {
   test("a device receives: one tap, and the hours in which nothing arrives", () => {
     const out = draw();
     expect(button(out)).toEqual(["picks-bell-save", "Avisarme"]);
-    expect(out).toContain("Nunca de 22:00 a 08:00.");
+    expect(out).toContain("Nunca de 22:00 a 07:00.");
+    expect(draw({ quiet: null })).not.toContain("Nunca"); // no quiet hours: there is nothing to say of them
     expect(out).not.toContain(t("push.bell.elsewhere"));
     expect(draw({ here: "off" })).toContain(t("push.bell.elsewhere"));
   });

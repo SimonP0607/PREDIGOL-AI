@@ -2,6 +2,8 @@
 
 Séptimo paso del encargo del 2-dic-2026 (detección de patrones con la escalera científica y control de comparaciones múltiples). Se apoya en IA-257/258 (laboratorio y consola de lectura).
 
+> **Desde el 2-ene-2027 (IA-727)** las preguntas se contestan una vez por semana, con combinaciones que no comparten ningún partido: contadas por grupos, como aquí, casi ninguna podía llegar a la muestra. Ver `IA_727_EL_LABORATORIO_CONTESTA.md`.
+
 ## Por qué
 
 El laboratorio registra cientos de combinaciones al día, pero salen de los mismos pocos partidos: en la primera medición, **1.243 combinaciones venían de 830 selecciones y 112 partidos**. Mirar los resultados y describir el grupo que mejor salió no es investigación: con suficientes grupos, alguno siempre parece bueno. Y contar cada combinación como una observación independiente multiplicaría falsamente la muestra.

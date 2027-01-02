@@ -3,11 +3,11 @@ its chronicle and its picks are written from. The «Bajas» of a match and the r
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, time
-from typing import Final
+from typing import Any, Final
 
-from fbi.ai import absence_word
+from fbi.ai import absence_word, news_certainty
 from fbi.api.cache import shared
 from fbi.api.repositories import Conn, Row, fetch_value
 from fbi.core.clock import now
@@ -32,3 +32,10 @@ def as_known(conn: Conn, fixture_id: int, rows: Sequence[Row], *, over: bool = F
     failed = frozenset[absence_word.Kind]() if season is None else list_fails(conn, int(season), moment.astimezone(UTC).date())
     known = absence_word.known_of(conn, fixture_id, at=moment, failed=failed)
     return [{**r, "type": told} for r, told, _ in absence_word.read(rows, known, over=over)]
+
+
+def of_the_news(conn: Conn, ids: Collection[int], evidence: Iterable[Mapping[str, Any]], certainty: Any) -> list[dict[str, Any]]:
+    """What the pieces of news a chronicle cites say of who plays, each with its man, his side and whether the chronicle told it as confirmed (``firm``; IA-718). ``evidence`` and
+    ``certainty``: those blocks of the packet it was written from. What a piece is held to be now is another thing: the official line-ups answer it."""
+    sure = {int(e["id"]) for e in evidence if news_certainty.told(e, certainty) == "CONFIRMED"}
+    return [{**told, "firm": int(told["id"]) in sure} for told in absence_word.cited(conn, ids)]

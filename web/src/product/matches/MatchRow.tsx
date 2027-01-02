@@ -15,6 +15,7 @@ import type { Place } from "@/product/houses/places";
 import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
 import { Soon } from "@/product/shared/Soon";
+import { FinalMark } from "./FinalMark";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
 import { rowForecast, rowHasPick } from "./rowForecast";
@@ -27,13 +28,15 @@ export function RowClock({
   label,
   whole,
   beats,
+  stopped,
   className,
 }: ReturnType<typeof rowClock> & { className?: string | undefined }) {
   return (
     <span
       data-testid="row-clock"
       className={cn(
-        "numeric inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary",
+        "numeric inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold",
+        stopped ? "text-warning" : "text-primary",
         className,
       )}
     >
@@ -75,18 +78,11 @@ export function TimeCell({ item }: { item: MatchItem }) {
         ? { home: s.pen_home, away: s.pen_away }
         : null;
     return (
-      <span className="flex flex-col leading-tight">
-        <span className="font-display text-[0.8125rem] font-bold text-muted-foreground">
-          {t("matches.clock.FT")}
-        </span>
-        {pens ? (
-          <span className="numeric text-micro text-subtle-foreground">
-            {t("matches.row.pens", pens)}
-          </span>
-        ) : match.status_short === "AET" ? (
-          <span className="text-micro text-subtle-foreground">{t("matches.row.aet")}</span>
-        ) : null}
-      </span>
+      <FinalMark
+        status={match.status_short}
+        pens={pens}
+        className="font-display text-[0.8125rem] font-bold text-muted-foreground"
+      />
     );
   }
   const off = group === "postponed" || group === "cancelled";

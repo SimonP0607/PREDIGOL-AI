@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { formatDate } from "@/lib/time";
 import type { PriceFreshness } from "@/lib/api/v1/types_product";
 import { TeamName } from "@/components/football/Logos";
+import { asPlayed } from "@/components/football/OwnScore";
 import { Freshness } from "@/product/shared/Bits";
 import { sectionCodeText } from "@/components/system/sectionCode";
 import { Card, ErrorState, LoadingBlock } from "@/product/shared/States";
@@ -260,7 +261,9 @@ function chipTitle(c: FormChip): string {
   const head = t(`match.form.long.${c.result}`);
   if (!c.opponent) return head;
   const score =
-    c.goalsFor !== null && c.goalsAgainst !== null ? `${c.goalsFor}–${c.goalsAgainst}` : "";
+    c.goalsFor !== null && c.goalsAgainst !== null
+      ? asPlayed(c.venue === "A", c.goalsFor, c.goalsAgainst)
+      : "";
   return t("match.form.chipTitle", {
     result: head,
     date: c.at ? formatDate(c.at) : "",
@@ -345,7 +348,8 @@ export function TeamsLegend({
 }
 
 /**
- * Home against away, one row per figure; the larger side of each pair is emphasised. By default each bar is the side's share of
+ * Home against away, one row per figure; the larger side of each pair is emphasised, or the smaller one where that is the better
+ * (`stands`: goals against, defeats; «Cómo llegan» above it already did, UX-642). By default each bar is the side's share of
  * the larger of the two; a piece may measure them otherwise (`widthOf`: the funnel against the side's own shots, PM-10-01), name
  * its rows itself (`labelOf`) and write a note beside each value (`noteOf`: «38 %»).
  */
@@ -372,7 +376,12 @@ export function StatBars({
         const max = Math.max(h, a);
         const hPct = widthOf ? widthOf(r, "home") : max > 0 ? (h / max) * 100 : 0;
         const aPct = widthOf ? widthOf(r, "away") : max > 0 ? (a / max) * 100 : 0;
-        const lead = missing || h === a ? null : h > a ? "home" : "away";
+        const lead =
+          missing || h === a || r.stands === "none"
+            ? null
+            : h > a !== (r.stands === "less")
+              ? "home"
+              : "away";
         const label = labelOf ? labelOf(r) : t(`match.stats.label.${r.key}`);
         const homeNote = noteOf ? noteOf(r, "home") : null;
         const awayNote = noteOf ? noteOf(r, "away") : null;

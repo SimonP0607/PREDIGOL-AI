@@ -360,7 +360,8 @@ export function GuideLayer() {
                         data-testid="guide-start"
                         className={PRIMARY}
                       >
-                        {t(`${base}.start`)}
+                        {/* the ones there are on this screen: «Mis picks» has a place of its own only on a wide one (UX-636) */}
+                        {t(`${base}.start`, { n: shown.length })}
                       </button>
                     ) : last ? (
                       <button

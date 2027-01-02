@@ -613,15 +613,15 @@ def test_what_the_messenger_no_longer_needs_goes_with_the_next_run(granted: str)
         conn.execute("CREATE TABLE customer.zz_future_table (id bigserial PRIMARY KEY, v int)")
         try:
             assert _of_the_messenger(conn) == before
-            conn.execute("GRANT USAGE ON SCHEMA ai TO predigol_messenger")
-            conn.execute("GRANT SELECT ON ai.agent_runs, auth.sessions TO predigol_messenger")
+            conn.execute("GRANT USAGE ON SCHEMA intel TO predigol_messenger")
+            conn.execute("GRANT SELECT ON intel.decisions, ai.agent_runs, auth.sessions TO predigol_messenger")
             conn.execute("GRANT UPDATE (password_hash) ON auth.users TO predigol_messenger")
             conn.execute("GRANT USAGE ON SEQUENCE auth.users_id_seq TO predigol_messenger")
             conn.execute("GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint) TO predigol_messenger")
             assert _of_the_messenger(conn) != before
             conn.execute(GRANTS.read_text(encoding="utf-8"))
             assert _of_the_messenger(conn) == before
-            assert conn.execute("SELECT has_schema_privilege('predigol_messenger', 'ai', 'USAGE'), "
+            assert conn.execute("SELECT has_schema_privilege('predigol_messenger', 'intel', 'USAGE'), "
                                 "has_sequence_privilege('predigol_messenger', 'auth.users_id_seq', 'USAGE'), "
                                 "has_function_privilege('predigol_messenger', 'customer.forget_lifecycle(bigint)', 'EXECUTE')").fetchone() == (False, False, False)
         finally:

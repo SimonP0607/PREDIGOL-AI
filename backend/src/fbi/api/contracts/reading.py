@@ -30,8 +30,9 @@ class ReadingFact(Contract):
     params: dict[str, str | int | float | bool | list[str] | None] = Field(
         description="The values the template fills in: names, counts, probabilities as shares of one (0.523).")
     ref: str = Field(description="Where it comes from: ``packet:<block>`` (the match packet PrediGol Intelligence stored), "
-                                 "``forecast:<market>`` (PrediGol's forecast) or ``pick:<id>`` (a pick PrediGol published, "
-                                 "with the numbers it was frozen with) - every figure has one.")
+                                 "``forecast:<market>`` (PrediGol's forecast), ``prices:<market>`` (the houses' prices in force, as "
+                                 "Mercados tells them) or ``pick:<id>`` (a pick PrediGol published, with the numbers it was "
+                                 "frozen with) - every figure has one.")
 
 
 class ReadingSection(Contract):

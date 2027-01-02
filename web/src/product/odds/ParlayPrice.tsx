@@ -1,6 +1,6 @@
 /**
  * A price that adds its selection to "Mi parlay", or takes it out: a visible "+" while it can be added, gold
- * with a tick once it is in. One leg per match - the slip replaces another selection of the same match.
+ * with a tick once it is in. One leg per market of a match - the slip replaces another selection of the same market.
  */
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";

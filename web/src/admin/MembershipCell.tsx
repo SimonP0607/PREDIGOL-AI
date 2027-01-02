@@ -17,8 +17,9 @@ export function MembershipCell({
 }) {
   const [open, setOpen] = useState(false);
   const m = user.membership;
-  // The owner's accounts have none; an invited account gets its trial when activated; a deleted one changes no more.
-  if (!m || user.status === "invited" || user.status === "deleted") {
+  // The owner's accounts have none; an invited account gets its trial when activated, and one that somebody opened, when they confirm
+  // their address; a deleted one changes no more.
+  if (!m || ["invited", "pending", "deleted"].includes(user.status)) {
     return inline ? null : <span className="text-caption text-subtle-foreground">—</span>;
   }
   const ended = ["expiring", "grace", "expired", "suspended"].includes(m.state);

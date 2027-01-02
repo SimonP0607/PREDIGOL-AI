@@ -18,7 +18,7 @@ Antes, el orden era: diferencia con la cuota, después el pick y al final la raz
 | 6 | Diez respuestas y una justificación de cuatro a seis frases, armadas con datos guardados | `answers.py`, `words.py` |
 | 7 | Después del partido: cómo terminó, cuánto valía la cuota al cierre y qué razón se cumplió | `settle.py`, `grade.py` |
 
-Todo vive en `fbi.picks.ideas`. El catálogo de ideas y todos sus números están en `catalogue.py`, con versión (`ideas-v1`). Cambiar un número es una versión nueva.
+Todo vive en `fbi.picks.ideas`. El catálogo de ideas y todos sus números están en `catalogue.py`, con versión (`ideas-v2` desde el 1-ene-2027). Cambiar un número es una versión nueva.
 
 El método de antes sigue corriendo por debajo, sin mostrarse, para poder compararlos con los mismos partidos.
 
@@ -47,6 +47,7 @@ Los goles se nombran igual que en la crónica. Para ella «un partido abierto» 
 | Liga con estadística | Cinco partidos o más con estadística de los últimos diez de cada equipo |
 | Tres casas o más y cuota reciente | Menos de tres horas el último día; menos de doce si falta más |
 | La cuota paga lo justo o más | Con la cifra de la página. Si no: «lectura clara, sin pick» |
+| La cifra está al día (`ideas-v2`, IA-712) | Las casas no han bajado esa selección 1,5 puntos o más desde que se hizo la cifra. Si han bajado, no sale hasta que la cifra se renueve: unas 24, 12, 6 y 3 horas antes del partido |
 | Nadie clave en duda | Si la idea depende de un arquero o un goleador en duda, espera a la alineación oficial |
 
 Las razones nunca suben la probabilidad. La cifra es la que la página muestra al lado de la cuota (contrato C-14).
@@ -113,6 +114,7 @@ Lo guardado no se reescribe. Cada mirada que encuentra algo es un paso nuevo, co
 | Noticia de quién juega | «Confirmado tras una novedad sobre quién juega: Mario Soto (Puerto Azul) está en duda.» |
 | Se cae la razón | «Retirado con la alineación oficial: Lucas Prado (Costa Verde) es titular; ya no quedan dos razones de capas distintas.» |
 | La cuota | «Retirado: la cuota bajó a 1,58 y lo justo es 1,64.» |
+| La página se queda sin cifra, dos miradas seguidas | «Retirado con los datos nuevos: la página ya no da una cifra de esto.» |
 
 La justificación termina con de qué depende el pick. Cuando ya se miró otra vez, esa última frase es la del paso, para que nadie lea «falta la alineación oficial» debajo de la alineación oficial. Con la alineación mirada tampoco se cuentan como pendientes las dudas ni las alineaciones. Si el partido empezó antes de poder mirarlo con ella, se dice.
 

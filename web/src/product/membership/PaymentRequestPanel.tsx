@@ -1,5 +1,5 @@
 /**
- * «Activa tu acceso» / «Renueva» (UX-091, UX-515): how to pay (the owner's QR or key), the notice of a payment already made, and
+ * «Activa tu acceso», «Activa tu membresía» after the free days, or «Renueva» (UX-091, UX-515, UX-631): how to pay (the owner's QR or key), the notice of a payment already made, and
  * the wait while the owner verifies it. There is no payment gateway: the reader pays outside PrediGol and tells us; only
  * the owner's approval opens the access. The owner's data are shown only while the server says the notices are open, and
  * nothing here invents a holder, a key or a price. «Pago en verificación» is the open notice, not a state of the membership.
@@ -11,13 +11,19 @@ import { Check, Clock, Copy, Download, Loader2, Receipt } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { v1 } from "@/lib/api/v1/client";
-import type { MembershipState, RenewContact } from "@/lib/api/v1/types_membership";
+import type {
+  MembershipState,
+  MembershipSummary,
+  RenewContact,
+} from "@/lib/api/v1/types_membership";
 import type { MyPaymentRequests, RequestMethod } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
+import { formatDateLong } from "@/lib/time";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { Card, errorMessage } from "@/product/shared/States";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
+import { onTrial } from "./membership";
 import {
   bogotaDay,
   dayText,
@@ -510,6 +516,7 @@ function Outcome({ data }: { data: MyPaymentRequests }) {
 export function PaymentRequestBody({
   data,
   state,
+  trialEnds,
   busy = false,
   error = null,
   onSend = () => undefined,
@@ -519,6 +526,8 @@ export function PaymentRequestBody({
 }: {
   data: MyPaymentRequests;
   state: MembershipState;
+  /** When the free days end, or ended, of whoever has not paid yet: nothing there is «renewed» (UX-631). */
+  trialEnds?: string | null | undefined;
   /** Whom to write to while it cannot be paid here; the chat of the payments when the page says no other. */
   contact?: RenewContact | undefined;
   /** The form of step 2 drawn from the start (tests with static markup). */
@@ -531,6 +540,7 @@ export function PaymentRequestBody({
   if (data.open) return <Waiting data={data} busy={busy} error={error} onCancel={onCancel} />;
   if (!mayPay(state)) return null;
   if (!data.available) {
+    if (!closedSays(state)) return null;
     return (
       <Card className="space-y-3 p-4" data-testid="pay-closed">
         <h2 className="text-title">{t("profile.membership.pay.closedTitle")}</h2>
@@ -539,11 +549,15 @@ export function PaymentRequestBody({
       </Card>
     );
   }
+  const title =
+    trialEnds !== undefined ? "startTitle" : state === "none" ? "requestTitle" : "renewTitle";
   return (
-    <Part
-      title={t(`profile.membership.pay.${state === "none" ? "requestTitle" : "renewTitle"}`)}
-      testId="pay-open"
-    >
+    <Part title={t(`profile.membership.pay.${title}`)} testId="pay-open">
+      {trialEnds && (state === "trial" || state === "expiring") ? (
+        <p className="text-sm text-muted-foreground" data-testid="pay-after-trial">
+          {t("profile.membership.pay.afterTrial", { date: formatDateLong(trialEnds) })}
+        </p>
+      ) : null}
       <Outcome data={data} />
       <HowToPay data={data} />
       <TellUs data={data} busy={busy} error={error} onSend={onSend} startOpen={formOpen} />
@@ -553,6 +567,11 @@ export function PaymentRequestBody({
 
 export const PAYMENT_REQUEST_KEY = ["v1", "me", "payment-request"] as const;
 
+/** While it cannot be paid here, whoever has free days left is not told so at every visit: whoever needs it, is. */
+function closedSays(state: MembershipState): boolean {
+  return mayPay(state) && state !== "trial";
+}
+
 /**
  * Whether the page still has to say whom to write to: the card of the closed payments already does, with the same buttons. Not
  * until the answer is read, so that nothing at the foot of the page comes and goes.
@@ -560,14 +579,14 @@ export const PAYMENT_REQUEST_KEY = ["v1", "me", "payment-request"] as const;
 export function useAsksWhom(state: MembershipState | undefined): boolean {
   const q = useQuery({ queryKey: PAYMENT_REQUEST_KEY, queryFn: v1.myPaymentRequests });
   if (!state || q.isPending) return false;
-  return !(q.data && !q.data.open && !q.data.available && mayPay(state));
+  return !(q.data && !q.data.open && !q.data.available && closedSays(state));
 }
 
 export function PaymentRequestPanel({
-  state,
+  membership,
   contact,
 }: {
-  state: MembershipState;
+  membership: Pick<MembershipSummary, "state" | "kind" | "ends_at">;
   contact?: RenewContact | undefined;
 }) {
   const qc = useQueryClient();
@@ -595,7 +614,8 @@ export function PaymentRequestPanel({
   return (
     <PaymentRequestBody
       data={q.data}
-      state={state}
+      state={membership.state}
+      trialEnds={onTrial(membership) ? membership.ends_at : undefined}
       contact={contact}
       busy={send.isPending || cancel.isPending}
       error={error}

@@ -284,6 +284,8 @@ BEGIN
     'customer.telegram_group:INSERT, UPDATE, DELETE', 'customer.telegram_group_members:INSERT, UPDATE, DELETE',
     -- whom the owner put out of it, by their account (UX-564, migration 0214): until he lets them back, or the account is anonymised
     'customer.telegram_group_put_out:INSERT, UPDATE, DELETE',
+    -- how many questions the bot answers each day and about what (UX-605, migration 0217): figures added to as they come, never whose
+    'customer.bot_days:INSERT, UPDATE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -617,6 +619,7 @@ DECLARE
     'customer.activity_daily               cliente     -     r',
     'customer.announcement_log             cliente     -     ar',
     'customer.announcements                cliente     -     arw',
+    'customer.bot_days                     cliente     -     arw',
     'customer.calendar_feeds               cliente     -     arwd',
     'customer.challenge_plays              cliente     -     arwd',
     'customer.consents                     cliente     -     ar',
@@ -685,6 +688,9 @@ DECLARE
     'intel.family_memory                   interno     arwd  r',
     'intel.family_memory_latest            interno     r     r',
     'intel.family_postmortems              interno     arwd  r',
+    'intel.given_parlay_legs               interno     ar    r',
+    'intel.given_parlay_results            interno     ar    r',
+    'intel.given_parlays                   interno     ar    r',
     'intel.idea_pick_events                interno     ar    r',
     'intel.idea_pick_now                   interno     arw   r',
     'intel.idea_pick_results               interno     ar    r',
@@ -704,6 +710,7 @@ DECLARE
     'intel.match_seals                     interno     arw   r',
     'intel.outcome_calibrator_signatures   interno     arwd  r',
     'intel.outcome_calibrators             interno     arwd  r',
+    'intel.parlay_pool                     interno     arwd  r',
     'intel.parlay_v6_legs                  interno     arwd  r',
     'intel.parlays_v6                      interno     arwd  r',
     'intel.pick_looks                      interno     arwd  r',
@@ -904,15 +911,20 @@ BEGIN
 END
 $audit_trail$;
 
--- After the manifest as well: the bell of a followed team (customer.favorites.notify, migration 0136) is the one thing of a favourite that a reader edits. The
--- API had never been given that column, so the bell answered 500 to every reader from 15 Nov 2026 until SEG-019: the tests signed in as the owner.
+-- After the manifest as well: what a reader wants told of a team they follow (customer.favorites.notify, migration 0136; notices, 0216) is the one thing of a
+-- favourite that a reader edits. The API had never been given that column, so the bell answered 500 to every reader from 15 Nov 2026 until SEG-019: the tests
+-- signed in as the owner.
 DO $favorites_bell$
+DECLARE
+  one text;
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('customer.favorites') AND attname = 'notify' AND NOT attisdropped) THEN
-    GRANT UPDATE (notify) ON customer.favorites TO predigol_api;
-  ELSE
-    RAISE NOTICE 'grants: customer.favorites.notify does not exist (yet) - skipped';
-  END IF;
+  FOREACH one IN ARRAY ARRAY['notify', 'notices'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('customer.favorites') AND attname = one AND NOT attisdropped) THEN
+      EXECUTE format('GRANT UPDATE (%I) ON customer.favorites TO predigol_api', one);
+    ELSE
+      RAISE NOTICE 'grants: customer.favorites.% does not exist (yet) - skipped', one;
+    END IF;
+  END LOOP;
 END
 $favorites_bell$;
 
@@ -939,19 +951,22 @@ DECLARE
     'customer.favorites: SELECT',
     'customer.match_alerts: SELECT',
     'customer.wellbeing: SELECT (user_id, football_only, paused_until)',
-    -- the readers' chat with the bot (UX-537): where to write to whom wants their notices there, and that they stopped it; and the bot it registers.
-    -- Never the code of a link
-    'customer.telegram_links: SELECT (user_id, chat_id, linked_at, notices, blocked_at), UPDATE (blocked_at)',
+    -- the readers' chat with the bot (UX-537): whose each member of the group is, and the owner's; and the bot it registers. No notice goes there any more
+    -- (UX-594). Never the code of a link
+    'customer.telegram_links: SELECT (user_id, chat_id, linked_at, blocked_at)',
     'customer.telegram_bot: SELECT, INSERT, UPDATE',
     -- the group (UX-538): prepared, written in once a day of each kind, and whoever's membership ended taken out of it. The day's challenge: only that there is one
     'customer.telegram_group: SELECT, UPDATE',
     'customer.telegram_group_members: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_put_out: SELECT (user_id)',
+    -- how many questions the bot answered in the week and about what (UX-605): for «Tu semana». Figures, never whose they were
+    'customer.bot_days: SELECT',
     'customer.daily_challenges: SELECT (day)',
-    -- «La polla» (UX-563): of which matches a reader has said no score, and where they ended. Never a score, nor whose group it is nor its link
-    'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at)',
-    'customer.pool_members: SELECT (pool_id, user_id, out_at, place)',
+    -- «La polla» (UX-563): of which matches a reader has said no score, where they stood when a round ended (UX-594) and where they ended. Never a score, nor
+    -- whose group it is nor its link
+    'customer.pools: SELECT (id, name, official, competition_season_id, tournament, round, predigol, since, closed_at, ended_at, last_round, last_round_at)',
+    'customer.pool_members: SELECT (pool_id, user_id, out_at, place, last_place)',
     'customer.score_guesses: SELECT (user_id, fixture_id)',
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
@@ -974,11 +989,17 @@ DECLARE
     'core.competition_seasons: SELECT',
     -- (which competitions PrediGol follows, for the group's list of the day, UX-538)
     'core.competitions: SELECT (id, provider_league_id, is_tracked)',
-    -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid)
-    'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home)',
+    -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid; the penalties a match was decided on, UX-594)
+    'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home, pen_home, pen_away)',
+    -- (what happens in a match in play, UX-594: its score, who scored, who was sent off; and a match that changed its hour)
+    'core.fixture_live_states: SELECT (fixture_id, observed_at, status_short, elapsed, extra, goals_home, goals_away)',
+    'core.fixture_events: SELECT (fixture_id, seq, minute, extra_minute, team_side, player_name, event_type, detail, comments, fetched_at)',
+    'core.fixture_kickoff_changes: SELECT (fixture_id, observed_at, before_kickoff, after_kickoff)',
+    -- (that the chronicle of a match is there, UX-594: never what it says)
+    'ai.user_narratives: SELECT (fixture_id, version, status)',
     'picks.user_picks: SELECT (id, user_id, fixture_id, market_key, selection, line, status, settled_at)',
     'picks.user_parlays: SELECT (id, user_id, name, status, settled_at)',
-    'picks.user_parlay_legs: SELECT (user_parlay_id, leg_no, status)',
+    'picks.user_parlay_legs: SELECT (user_parlay_id, leg_no, status, fixture_id)',
     -- how many picks a day has and of which matches, for «Hoy hay picks» (UX-521): never which selection it is nor its price
     'picks.daily_shown: SELECT',
     -- its cycles in the job ledger, and the synthetic journey's, which it watches

@@ -21,13 +21,14 @@
     "about": {
       "title": "What PrediGol is",
       "analysis": "Our forecast, how each team arrives and what is at stake.",
-      "picks": "We publish one only when the match meets everything we ask for. Some days have none.",
+      "picks": "We publish a pick only when the match meets everything we ask for. Some days have none.",
       "transparency": "What we get right and what we get wrong, in plain sight.",
       "transparencyLink": "How PrediGol is doing",
       "enter": "Enter PrediGol",
-      "tour": "Take a short tour (5 steps)",
+      "tour": "Take a short tour",
       "howItWorks": "How PrediGol works",
       "lead": "Three things before you come in.",
+      "trial": "Your free trial ends on {date}. We ask for no card and there are no automatic charges.",
       "analysisTitle": "Every match, from the inside",
       "picksTitle": "Few picks, with their reasons",
       "transparencyTitle": "We tell you how we are doing"
@@ -82,10 +83,7 @@
     "cancel": "Cancel",
     "saved": "Saved.",
     "failed": "We could not save your leagues and teams. Try again.",
-    "bellOn": "Notices of {name}: on",
-    "bellOff": "Notices of {name}: off",
-    "bellsHelp": "Without the bell we do not tell you about its line-ups and it stays out of your summary of the day.",
-    "bellFailed": "We could not change the notice. Try again."
+    "bellsHelp": "Tap the bell to choose what we tell you about each one."
   },
   "follow": {
     "add": "Follow {team}",

@@ -15,5 +15,5 @@ export const Route = createFileRoute("/login")({
 
 function LoginRoute() {
   const search = Route.useSearch();
-  return <LoginPage expired={search.expired === "1"} />;
+  return <LoginPage expired={search.expired === "1"} next={search.next} />;
 }

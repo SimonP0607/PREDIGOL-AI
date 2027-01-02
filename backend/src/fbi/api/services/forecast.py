@@ -159,7 +159,7 @@ WITH last AS (
      GROUP BY 1, 2
 )
 SELECT x.market_key, x.line, x.family, x.selection, x.model_name, x.calibration, x.basis, x.known_at, x.data_cutoff_ts,
-       x.p, x.p_lo, x.p_hi, x.p_model, x.figure_label
+       x.p, x.p_lo, x.p_hi, x.p_model, x.p_market_used, x.figure_label
   FROM models.match_forecasts x JOIN last l ON l.market_key = x.market_key AND l.line = x.line AND l.k = x.known_at
  WHERE x.fixture_id = %(f)s AND x.version = %(version)s
  ORDER BY x.market_key, x.line, x.id

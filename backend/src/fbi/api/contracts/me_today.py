@@ -9,7 +9,7 @@ a real fact of the reader's own favourites and never a number of PrediGol's:
 * the players they follow - starter, on the bench, left out, missing or doubtful, or nothing yet - for the next match of his team;
 * which of the day's published picks are of their matches - a team or a league they follow, or the next match of a player they
   follow - or in a market they follow (the picks themselves are the day's, said once: here only which they are), or that none is;
-* their notices: the bells they rang for the matches to come and whether the line-ups of their teams can reach them.
+* their notices: the bells they rang for the matches to come and whether what happens to their teams can reach them.
 
 Nothing here computes a probability, prices a selection, chooses a pick or changes one. The favourites order and label.
 """
@@ -76,7 +76,8 @@ class RelatedPicks(Contract):
 class MatchBell(Contract):
     fixture_id: int
     kickoff_at: datetime
-    minutes_before: int = Field(description="«Avísame N minutos antes» (15, 30 or 60).")
+    minutes_before: int | None = Field(description="«Avísame N minutos antes» (15, 30 or 60); null when they asked only for what happens in it (UX-594).")
+    goals: bool = Field(description="Each of its goals and its end; false beside a null above: only when it starts and its half-time.")
     competition: CompetitionBadge
     home: TeamBadge
     away: TeamBadge
@@ -85,7 +86,7 @@ class MatchBell(Contract):
 class Notices(Contract):
     available: bool = Field(description="Notices can be offered at all (FBI_PUSH on and PrediGol's VAPID key set, P12).")
     devices: int = Field(description="The reader's devices that receive notices now.")
-    lineup: bool = Field(description="Their «alineaciones» category is on: the line-ups of the teams they follow.")
+    teams: bool = Field(description="Something of a team they follow is told: its line-ups, its goals, how it ended (UX-594).")
     bells: list[MatchBell] = Field(description="The bells the reader rang for matches still to be played, soonest first.")
 
 

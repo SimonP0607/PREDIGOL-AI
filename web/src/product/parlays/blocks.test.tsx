@@ -13,6 +13,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { live } from "@/lib/api/v1/queries";
+import type { BuiltParlay } from "@/lib/api/v1/types_builder";
+import type { PickWhy } from "@/lib/api/v1/types_product";
 import type {
   DailyBoard,
   MatchRef,
@@ -20,14 +23,18 @@ import type {
   ParlayRecordLeg,
   UserParlay,
 } from "@/lib/api/v1/types_records";
+import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type { SlipLeg } from "@/product/records/model";
 import { SlipContext } from "@/product/records/slipContext";
-import { availableText } from "./BuilderSheet";
-import { windowText } from "./Builder";
+import { availableText, BuilderSheet } from "./BuilderSheet";
+import { ParlayBuilder, windowText } from "./Builder";
+import { BUILDER_HOURS, DEFAULT_BUILDER, toBuilderQuery } from "./builderForm";
+import { chosenLines } from "./chosen";
 import { builtKinds, OursView } from "./OursBlock";
 import { MineView, OwnCard } from "./OwnBlock";
+import { adviceText, noneText } from "./noneText";
 import { OneIn } from "./OneIn";
 import { EntriesView } from "./ParlaysHistoryPage";
 
@@ -181,6 +188,234 @@ describe("«Los de PrediGol»", () => {
       />,
     );
     expect(text(building)).toContain("Lo estamos armando");
+  });
+});
+
+describe("the ones born from the readings of their matches (IA-726)", () => {
+  const born = (over: Partial<ParlayRecord> = {}) =>
+    parlay("daily", {
+      source: "evaluation",
+      rule_version: "reading-parlays-v1",
+      legs: [
+        {
+          ...leg(1),
+          pick_id: null,
+          p_low: null,
+          why_short: {
+            verdict: "explicable",
+            es: "Kairat lleva 8 partidos sin perder.",
+            en: "Kairat are 8 matches unbeaten.",
+            facts: ["P:form.home"],
+            against: false,
+          } as PickWhy,
+        },
+        { ...leg(2), pick_id: null, p_low: null },
+      ],
+      reading: {
+        size: "cinco",
+        bookmaker: "Casa Uno",
+        one_in: 4,
+        p_market: "0.2",
+        hardest_leg: 1,
+        falls_by_one: "0.62",
+        multiplied: null,
+        units: "0.5",
+        elsewhere: [{ bookmaker: "Casa Dos", odds: "3.51" }],
+      },
+      ...over,
+    });
+
+  test("its card says why each one is there, with no cautious end it does not have, and the bookmakers' own figure", async () => {
+    const mine = born();
+    const out = text(
+      await html(
+        <OursView board={board({ evaluation_mode: true, daily_parlay: mine, parlays: [mine] })} />,
+      ),
+    );
+    expect(out).toContain("Kairat lleva 8 partidos sin perder.");
+    expect(out).toContain("PrediGol le da un 58 %; las casas, un 50 %.");
+    expect(out).not.toContain("Siendo prudentes con nuestro pronóstico, al menos");
+    expect(out).toContain("Según las casas, pasa 1 de cada 5 veces.");
+  });
+
+  test("it says in which house, which one fails first, its unit, and when a reading no longer holds one (IA-729)", async () => {
+    const mine = born();
+    mine.legs[0]!.reading_now = "holds";
+    mine.legs[1]!.reading_now = "gone";
+    const drawn = (p: ParlayRecord) => html(<OursView board={board({ daily_parlay: p })} />);
+    const out = await drawn(mine);
+    expect(text(out)).toContain(
+      "Todas son cuotas de Casa Uno: un parlay se arma en una sola casa. La más difícil es la número 1. De los parlays así que se pierden, el 62 % cae por una sola selección. Con la regla de las unidades llevaría 0,5. Solo lo ves tú.",
+    );
+    expect(out.match(/data-testid="leg-reading-now"/g)).toHaveLength(1);
+    expect(text(out)).toContain("La lectura del partido ya no la sostiene");
+    mine.legs[1]!.reading_now = "waits";
+    expect(text(await drawn(mine))).toContain("Depende de un jugador en duda");
+    // once it ended, which one was the hardest says nothing; in which house it was made does
+    const lost = text(await drawn(born({ status: "LOST", profit_units: "-1" })));
+    expect(lost).toContain("Todas son cuotas de Casa Uno");
+    expect(lost).not.toContain("La más difícil");
+    // one of the method of before has nothing of this to say
+    expect(await drawn(parlay("daily"))).not.toContain("parlay-reading-notes");
+  });
+
+  test("of two things of one match it says what they pay together, and that it is not what multiplying them says", async () => {
+    const both = born({ combined_odds: "3.10" });
+    both.reading = {
+      ...both.reading!,
+      size: "dos_cosas",
+      hardest_leg: null,
+      falls_by_one: null,
+      units: "0.25",
+    };
+    const out = text(await html(<OursView board={board({ daily_parlay: both })} />));
+    expect(out).toContain("2 selecciones de un mismo partido");
+    expect(out).toContain(
+      "Las selecciones 1 y 2 son del mismo partido, y lo que pase en una pesa en la otra: juntas pagan 3,10 en Casa Uno, no los 3,69 de multiplicarlas. Con la regla de las unidades llevaría 0,25.",
+    );
+    expect(out).not.toContain("un parlay se arma en una sola casa");
+  });
+
+  test("every one of the day is there, one for each total, and the ones of several days go under their own name", async () => {
+    const two = born({ id: 1, combined_odds: "2.01" });
+    const five = born({ id: 2, combined_odds: "4.58" });
+    const far = { ...parlay("multiday", { id: 3, combined_odds: "18.96" }) };
+    const all = board({
+      evaluation_mode: true,
+      daily_parlay: five,
+      multiday_parlay: far,
+      parlays: [two, five, far],
+    });
+    expect(builtKinds(all)).toEqual(["daily", "multiday"]);
+    const out = text(await html(<OursView board={all} />));
+    expect(out).toContain("2,01");
+    expect(out).toContain("4,58");
+    expect(out).not.toContain("18,96");
+    // the board of before, without the list, goes on showing its one
+    const before = text(await html(<OursView board={board({ daily_parlay: five })} />));
+    expect(before.split("4,58").length).toBe(2);
+  });
+
+  test("a day without one says where they come from, and sends nobody to the picks", async () => {
+    const out = await html(<OursView board={board({ evaluation_mode: true, parlays: [] })} />);
+    expect(text(out)).toBe(
+      "Hoy PrediGol no tiene parlay Salen cada mañana de lo que dice la lectura de los partidos. Hoy no hubo con qué, o todavía no es la hora.",
+    );
+    expect(out).not.toContain('href="/picks"');
+  });
+
+  test("the builder says how it chose, in which house and by how much one like it fails", () => {
+    const made = {
+      legs: [{}, {}, {}],
+      reading: {
+        bookmaker_id: 8,
+        bookmaker: "Casa Uno",
+        one_in: 5,
+        hardest: 1,
+        falls_by_one: "0.62",
+        with_reasons: 2,
+      },
+    } as unknown as BuiltParlay;
+    expect(chosenLines(made).map((x) => x.replace(/[\u00a0\u202f]/g, " "))).toEqual([
+      "2 de las 3 salen de la lectura de su partido y dicen por qué.",
+      "De todas las combinaciones que llegan a esa cuota, es la que menos le deja a la casa.",
+      "Todas son cuotas de Casa Uno: un parlay se arma en una sola casa.",
+      "Ninguna va en contra de lo que dice la lectura de su partido.",
+      "La más difícil es la número 2. De los parlays así que se pierden, el 62 % cae por una sola selección.",
+    ]);
+  });
+});
+
+describe("«Que lo arme PrediGol» from the readings of the matches (IA-730)", () => {
+  const body = (over: Partial<BuiltParlay> = {}) =>
+    ({
+      status: "ok",
+      reason: null,
+      rule_version: "reading-parlays-v1",
+      filters: { hours: 24, min_legs: 2, max_legs: 8, total_odds: "5" },
+      funnel: { combinable: 40, matches: 15 },
+      competitions: [],
+      legs: [],
+      houses: [
+        { id: 8, name: "Casa Uno", matches: 15 },
+        { id: 9, name: "Casa Dos", matches: 12 },
+      ],
+      ...over,
+    }) as unknown as BuiltParlay;
+  const signedIn = (node: ReactNode) => (
+    <AuthContextForTests.Provider value={{ shadowPreview: false } as never}>
+      {node}
+    </AuthContextForTests.Provider>
+  );
+  const answers = (hours: number, answer: BuiltParlay) => {
+    const qc = new QueryClient();
+    const { queryKey } = live.builtParlay(toBuilderQuery({ ...DEFAULT_BUILDER, hours }), undefined);
+    qc.setQueryData(queryKey, { status: "ok", data: answer, reason: null, meta: {} });
+    return qc;
+  };
+
+  test("first, which odds to reach and with what; then when, how many, and in which house", async () => {
+    const out = await html(signedIn(<ParlayBuilder />), [], answers(24, body()));
+    const said = text(out);
+    expect(said).toContain("Dices a qué cuota quieres llegar");
+    expect(said).toContain("A qué cuota quieres llegar 2 5 20 200 Otra");
+    expect(out).toMatch(/aria-pressed="true"[^>]*>5</);
+    expect(said).toContain("Con qué selecciones Solo con razones Todo el mercado");
+    expect(said).toContain("La que menos se queda Casa Uno Casa Dos");
+    // a match is read two days ahead, and the limit of the total is what is asked for
+    expect(said).not.toContain("3 días");
+    expect(out).not.toContain("builder-max-total");
+    const before = await html(
+      signedIn(<ParlayBuilder />),
+      [],
+      answers(24, body({ rule_version: "builder-v2" })),
+    );
+    expect(before).not.toContain("builder-total");
+    expect(before).not.toContain("builder-house");
+    expect(before).toContain("builder-max-total");
+    expect(text(before)).toContain("3 días");
+  });
+
+  test("without a parlay it says what does not reach, and what to change", () => {
+    const none = (reason: BuiltParlay["reason"], filters: object = {}) =>
+      body({
+        status: "no_valid_parlay",
+        reason,
+        filters: {
+          hours: 24,
+          min_legs: 2,
+          max_legs: 4,
+          total_odds: "200",
+          ...filters,
+        } as BuiltParlay["filters"],
+      });
+    expect(noneText(none("total_odds_cap"))).toBe(
+      "Con lo que hay ahora, de 2 a 4 selecciones de una misma casa no llegan a cuota 200.",
+    );
+    expect(adviceText(none("total_odds_cap"))).toBe(
+      "Prueba con más horas, con más selecciones o con todo el mercado.",
+    );
+    expect(noneText(none("total_odds_cap", { total_odds: undefined }))).toBe(
+      "Con lo que hay ahora no salen de 2 a 4 selecciones de una misma casa.",
+    );
+    expect(noneText(none("no_candidates"))).toBe(
+      "Todavía no hay partidos leídos que empiecen en las próximas 24 horas.",
+    );
+    expect(noneText(none("no_match"))).toBe("Hay selecciones, pero ninguna cumple tus filtros.");
+  });
+
+  test("the door says where it chooses from; with nothing read yet there is no door", async () => {
+    const widest = Math.max(...BUILDER_HOURS);
+    const open = await html(signedIn(<BuilderSheet />), [], answers(widest, body()));
+    expect(text(open)).toContain("Ahora hay 40 selecciones para combinar, en 15 partidos.");
+    expect(text(open)).toContain("la combinación que menos le deja a la casa");
+    const shut = await html(
+      signedIn(<BuilderSheet />),
+      [],
+      answers(widest, body({ status: "no_valid_parlay", reason: "no_candidates" })),
+    );
+    expect(shut).toContain('data-testid="parlay-builder-none"');
+    expect(text(shut)).toContain("los partidos se leen dos días antes");
   });
 });
 

@@ -1,6 +1,7 @@
 /** TanStack Query option factories for the live API. */
 import type { StreakKey, StreakWindow } from "./types_streaks";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { todayKey } from "@/lib/time";
 import { filterParams, v1, type AuditFamily, type MatchQuery } from "./client";
 import { LIVE_EVERY } from "./every";
 import type { StatsContext, StatsScope } from "./types_stats";
@@ -55,9 +56,11 @@ export const live = {
   }),
   /**
    * The reader's notices on their devices (plan UX, B7): whether they can be offered at all, the key to subscribe with,
-   * their devices and categories. Read again after any change of theirs.
+   * their devices, how much they are told and of which team. Read again after any change of theirs.
    */
   push: { queryKey: ["me", "push"], queryFn: v1.myPush, staleTime: 5 * MINUTE },
+  /** «¿No te llegan los avisos?» (UX-594): asked each time it is opened. */
+  pushCheck: { queryKey: ["me", "push-check"], queryFn: v1.pushCheck, staleTime: 0 },
   /** The reader's chat with PrediGol's bot (UX-537): read when their notices open; while a link waits, every few seconds. */
   telegram: { queryKey: ["me", "telegram"], queryFn: v1.myTelegram, staleTime: 0 },
   /** The bell of one match. */
@@ -248,10 +251,11 @@ export const live = {
     queryFn: v1.oddsStatus,
     staleTime: MINUTE,
   },
+  /** A day's board. Of one that is over, only how its last matches ended can change: it is not asked for again every two minutes (UX-630). */
   daily: (preview: Preview, day?: string) => ({
     queryKey: ["v1", "daily", day ?? "today", preview ?? "qualified"],
     queryFn: () => v1.daily({ day, preview }),
-    refetchInterval: 2 * MINUTE,
+    refetchInterval: (day && day < todayKey("America/Bogota") ? 10 : 2) * MINUTE,
   }),
   /** The first 500 saved picks: what the product needs to show a selection as saved (useSavedPicks). */
   myPicks: {
@@ -488,6 +492,11 @@ export const live = {
   teamSearch: (q: string) => ({
     queryKey: ["v1", "teams", "search", q],
     queryFn: () => v1.teams(undefined, q),
+  }),
+  nations: (names: readonly string[]) => ({
+    queryKey: ["v1", "teams", "nations", ...names],
+    queryFn: () => v1.nations(names),
+    staleTime: 60 * 60_000,
   }),
   team: (id: string) => ({ queryKey: ["v1", "team", id], queryFn: () => v1.team(id) }),
   teamStats: (

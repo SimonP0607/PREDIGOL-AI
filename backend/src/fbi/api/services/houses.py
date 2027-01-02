@@ -8,11 +8,12 @@ A house HAS a match when it prices who wins it: that is the first market it open
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal
-from typing import Final
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Final
 
 from fbi.api.cache import STALE_PRICE, shared
 from fbi.api.contracts.houses import (
@@ -86,9 +87,24 @@ class Paid:
     exchanges: list[ParlayExchange] = field(default_factory=list)
 
 
-def of_legs(conn: Conn, legs: Sequence[LegIn], *, at: datetime) -> Paid:
+def whole(odds: Sequence[Decimal | None], together: Sequence[Mapping[str, Any]]) -> Decimal | None:
+    """About what a house that prices every leg pays for all of them, when some are of one match (IA-726): its own prices, corrected by how those go together as
+    ``fbi.parlays.together.pays`` does. Pure."""
+    priced = [o for o in odds if o is not None]
+    if not together or len(priced) != len(odds) or any(g["p"] is None for g in together):
+        return None
+    total = math.prod(priced, start=Decimal(1))
+    for group in together:
+        of_one = [priced[n - 1] for n in group["legs"]]
+        product = math.prod(of_one, start=Decimal(1))
+        total *= max(product * Decimal(group["multiplied_p"]) / Decimal(group["p"]), *of_one) / product
+    return total.quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
+def of_legs(conn: Conn, legs: Sequence[LegIn], *, at: datetime, together: Sequence[Mapping[str, Any]] = ()) -> Paid:
     """What every house and every market pays for each leg, in the order sent. A parlay is one bet at one house: the page multiplies the prices of a house
-    that has them all, and says which one is missing in a house that does not. The prices are the ones in force, as Mi parlay reads them."""
+    that has them all, and says which one is missing in a house that does not. The prices are the ones in force, as Mi parlay reads them. ``together``: the legs
+    of one match, as Mi parlay counted them; then each house says itself about what it pays for the whole."""
     legs = legs[:MAX_LEGS]
     by_house: dict[int, list[Decimal | None]] = {}
     names: dict[int, str] = {}
@@ -103,7 +119,7 @@ def of_legs(conn: Conn, legs: Sequence[LegIn], *, at: datetime) -> Paid:
         for exchange, price in _traded(conn, leg, at).items():
             traded.setdefault(exchange, [None] * len(legs))[n] = price
     return Paid(
-        houses=[ParlayHouse(bookmaker_id=h, name=names[h], odds=odds) for h, odds in sorted(by_house.items(), key=lambda kv: (names[kv[0]].lower(), kv[0]))],
+        houses=[ParlayHouse(bookmaker_id=h, name=names[h], odds=odds, total=whole(odds, together)) for h, odds in sorted(by_house.items(), key=lambda kv: (names[kv[0]].lower(), kv[0]))],
         exchanges=[ParlayExchange(key=e, name=KNOWN_AS[e][0], odds=traded[e]) for e in EXCHANGES if e in traded])
 
 

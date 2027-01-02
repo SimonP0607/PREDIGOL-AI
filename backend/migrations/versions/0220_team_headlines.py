@@ -14,7 +14,7 @@ Additive only: one new table. No row written, no existing table changed. Privile
 gets its line with the notice that reads it). Downgrade drops it only while it is empty.
 
 Revision ID: 0220
-Revises: 0219
+Revises: 0222
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0220"
-down_revision = "0219"
+down_revision = "0222"
 branch_labels = None
 depends_on = None
 

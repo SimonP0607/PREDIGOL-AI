@@ -157,7 +157,8 @@ export interface DailySet {
 
 export interface ParlayRecordLeg {
   leg_no: number;
-  pick_id: number;
+  /** The pick it also is; null: a selection its reading holds that was no pick, for its price alone (IA-726). */
+  pick_id: number | null;
   match: MatchRef;
   market_key: string;
   selection: string;
@@ -165,12 +166,18 @@ export interface ParlayRecordLeg {
   odds: Dec;
   bookmaker: string | null;
   p_model: Dec;
-  p_low: Dec;
+  /** Null in a parlay of the readings (IA-726): its figure is the page's, and it has no pessimistic end. */
+  p_low: Dec | null;
   p_market: Dec;
   ev: Dec;
   status: ResultStatus;
   ai?: ItemAi | null;
   ai_latest?: AiLatest | null;
+  /**
+   * IA-726, while its match is still to be played: whether the reading holds today what this selection says (`waits`: it hangs on a player in
+   * doubt; `gone`: it no longer does). The parlay stays as it was given.
+   */
+  reading_now?: "holds" | "waits" | "gone";
   /**
    * One line of why this leg: a fact of the match's reading that stands behind the side the leg backs, as the reading words
    * it. Null when the match has none (nothing is made up). Absent from an API older than 2.4b.
@@ -181,6 +188,30 @@ export interface ParlayRecordLeg {
 }
 
 export type RecordKind = "daily" | "multiday";
+
+/** IA-726: what a parlay of the readings was made for: to pay about 2, 5, 20 or 200, or two things of one match. */
+export type ParlaySize = "dos" | "cinco" | "dos_cosas" | "veinte" | "doscientos";
+
+/** What only a parlay born from the readings of its matches says of itself (IA-726). */
+export interface ParlayReading {
+  size: ParlaySize;
+  /** The house it is made in: a parlay is made in one. */
+  bookmaker: string;
+  /** All its selections come in about once in this many times, by the figures of the page. */
+  one_in: number;
+  /** The same by the houses together, without their margin. */
+  p_market: Dec;
+  /** The selection most likely to fail, by its `leg_no`; null in two things of one match. */
+  hardest_leg: number | null;
+  /** Of those lost, the share lost by one selection alone; null in two things of one match. */
+  falls_by_one: Dec | null;
+  /** Two things of one match: what multiplying their chances would say. They share its goals, and it is not how likely they are. */
+  multiplied: Dec | null;
+  /** The unit it would carry: in the owner's view alone. */
+  units?: Dec;
+  /** What the same parlay paid in the other houses that priced all of it, the one that paid most first. */
+  elsewhere: { bookmaker: string; odds: Dec }[];
+}
 
 export interface ParlayRecord {
   id: number;
@@ -206,6 +237,8 @@ export interface ParlayRecord {
   legs_pending?: number;
   /** The parlay's own and its legs' (with `leg_no`); oldest first. Empty: never corrected. */
   corrections?: ResultCorrection[];
+  /** Only in a parlay born from the readings of its matches (IA-726). */
+  reading?: ParlayReading;
 }
 
 export interface DailyBoard {
@@ -217,6 +250,8 @@ export interface DailyBoard {
   set: DailySet | null;
   daily_parlay: ParlayRecord | null;
   multiday_parlay: ParlayRecord | null;
+  /** IA-726: every parlay of the readings given for the day, by size; the two above are two of them. Absent: they are not shown here. */
+  parlays?: ParlayRecord[];
   /** no_qualified_picks | no_shadow_picks, when the set has no item. */
   reason: string | null;
   /** The day before still has a pick to finish or settle: only then does Inicio ask for that day (plan Inicio, P4). */
@@ -326,6 +361,8 @@ export interface ValidationIssue {
   significant?: boolean;
   /** very_unlikely: the market's probability that every leg wins. */
   probability?: string;
+  /** repeated_selection: in how many others of the reader's open parlays it already is (IA-729). */
+  parlays?: number;
 }
 
 export interface ParlayValidation {
@@ -368,6 +405,8 @@ export interface ParlayValidation {
   houses?: ParlayHouse[];
   /** The same at the markets where people trade with each other: there each selection is bought by itself. */
   exchanges?: ParlayExchange[];
+  /** IA-726: the legs of one match, two or more, as one bet; the totals above count them so. Absent from an older API. */
+  together?: ParlayTogether[];
 }
 
 export interface ParlayHouse {
@@ -375,6 +414,26 @@ export interface ParlayHouse {
   bookmaker_id: number;
   name: string;
   odds: Array<Dec | null>;
+  /** IA-726: about what it pays for the whole, only when it has every leg and two or more are of one match: then its odds are not multiplied. */
+  total?: Dec;
+}
+
+/** Several selections of one match, as the one bet they are (IA-726). */
+export interface ParlayTogether {
+  /** Their places in the parlay (1: the first). */
+  legs: number[];
+  /** What a house pays for all of them; null when one has no price. */
+  odds: Dec | null;
+  /** The house that sells them as one bet at those odds; null: an estimate, «cerca de», and the good one is the one the house shows. */
+  sold_by: string | null;
+  /** What multiplying their odds gives. */
+  multiplied_odds: Dec | null;
+  /** How likely it is that all of them come in, counted on the goals of the match. */
+  p: Dec | null;
+  /** What multiplying their chances would say. */
+  multiplied_p: Dec;
+  /** False: how two of them go together was never measured, and they are counted as if they did not touch. */
+  measured: boolean;
 }
 
 export interface ParlayExchange {
@@ -409,6 +468,8 @@ export interface UserParlay {
   legs: UserParlayLeg[];
   /** The parlay's own and its legs' (with `leg_no`); oldest first. Empty: never corrected. */
   corrections?: ResultCorrection[];
+  /** IA-726: the legs of one match as the one bet they were when it was saved. Absent from an older API. */
+  together?: ParlayTogether[];
 }
 
 export type HistoryPeriod = "today" | "7d" | "30d" | "all";

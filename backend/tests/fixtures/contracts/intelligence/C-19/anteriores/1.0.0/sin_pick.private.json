@@ -1,0 +1,265 @@
+{
+  "contract": "C-19",
+  "contract_version": "1.0.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-28T14:05:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "catalogue": "ideas-v1",
+  "picks": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "front": [],
+  "reading": {
+    "read_at": "2026-12-28T14:00:00Z",
+    "ideas": [
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "home",
+          "apart": false,
+          "label": {
+            "es": "que gane Costa Verde",
+            "en": "Costa Verde to win"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 1,
+        "contrary": 8
+      },
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "away",
+          "apart": false,
+          "label": {
+            "es": "que gane Puerto Azul",
+            "en": "Puerto Azul to win"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "Lectura clara, sin pick: la mejor cuota es 1,72 y lo justo es 1,82.",
+          "en": "A clear reading, no pick: the best price is 1.72 and the fair one 1.82."
+        },
+        "reasons": 8,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "abierto",
+          "family": "goles",
+          "side": null,
+          "apart": false,
+          "label": {
+            "es": "que haya goles",
+            "en": "goals"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "precio_corto",
+        "why_text": {
+          "es": "Lectura clara, sin pick: la mejor cuota es 1,55 y lo justo es 1,64.",
+          "en": "A clear reading, no pick: the best price is 1.55 and the fair one 1.64."
+        },
+        "reasons": 3,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "cerrado",
+          "family": "goles",
+          "side": null,
+          "apart": false,
+          "label": {
+            "es": "que haya pocos goles",
+            "en": "few goals"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 3
+      },
+      {
+        "idea": {
+          "key": "muchos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya muchos córners",
+            "en": "many corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya pocos córners",
+            "en": "few corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "mas_corners",
+          "family": "corners",
+          "side": "home",
+          "apart": true,
+          "label": {
+            "es": "que Costa Verde saque más córners",
+            "en": "Costa Verde to take more corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "mas_corners",
+          "family": "corners",
+          "side": "away",
+          "apart": true,
+          "label": {
+            "es": "que Puerto Azul saque más córners",
+            "en": "Puerto Azul to take more corners"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "muchas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya muchas tarjetas",
+            "en": "many cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocas_tarjetas",
+          "family": "tarjetas",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya pocas tarjetas",
+            "en": "few cards"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "muchos_tiros",
+          "family": "tiros",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya muchos tiros",
+            "en": "many shots"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 1,
+        "contrary": 0
+      },
+      {
+        "idea": {
+          "key": "pocos_tiros",
+          "family": "tiros",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "que haya pocos tiros",
+            "en": "few shots"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de distinto tipo a favor.",
+          "en": "There are not two reasons of different kinds for it."
+        },
+        "reasons": 0,
+        "contrary": 1
+      }
+    ]
+  },
+  "studied": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  }
+}

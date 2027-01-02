@@ -27,6 +27,7 @@ result of a match, ``fbi.picks.resettlement`` revisits what was settled on it (w
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -109,6 +110,23 @@ def parlay_outcome(legs: list[tuple[str, Decimal | None]]) -> tuple[str, Decimal
     return ("LOST", profit) if profit < 0 else ("VOID", Decimal(0))
 
 
+def one_bet(legs: Sequence[tuple[str, Decimal | None]], together: Sequence[Mapping[str, Any] | None] | None) -> list[tuple[str, Decimal | None]]:
+    """The legs of a reader's parlay, each with what it pays IN it. Several of one match are one bet (IA-726) and its price is not theirs multiplied: ``factor`` is what the product has to be
+    multiplied by (``fbi.userdata.records.create_parlay`` keeps it with each of them), and each carries an equal part of it. One that is given back leaves the bet: of two, the other pays its
+    own price; of more, the ones that stay go on being corrected, in the part that is theirs. ``together``: what each leg keeps of it, None for the one of a match of its own."""
+    out: list[tuple[str, Decimal | None]] = []
+    for (status, odds), group in zip(legs, together or [None] * len(legs), strict=True):
+        factor = None if group is None else group.get("factor")
+        if group is None or factor is None or odds is None:
+            out.append((status, odds))
+            continue
+        of_one = [int(n) for n in group["legs"]]
+        stay = sum(legs[n - 1][0] not in ("VOID", "PUSH") for n in of_one)
+        part = Decimal(stay - 1) / ((len(of_one) - 1) * stay) if stay > 1 else ZERO
+        out.append((status, odds * Decimal(factor) ** part))
+    return out
+
+
 @dataclass
 class ProductSettlementReport:
     items: int = 0
@@ -177,17 +195,20 @@ SINGLES: dict[str, tuple[str, str, str]] = {
                          "AND leg_no = %s AND status = 'PENDING'", "price"),
 }
 
+TOGETHER: Final = "jsonb_agg(l.snapshot->'together' ORDER BY l.leg_no) AS together"
+"""Of a reader's parlay: what each leg keeps of the others of its match (``one_bet``)."""
+
 PARLAYS: dict[str, tuple[str, str, str]] = {
     "parlays": ("""
-        SELECT p.id, p.status, min(f.kickoff_at) AS first_kickoff,
+        SELECT p.id, p.status, min(f.kickoff_at) AS first_kickoff, NULL AS together,
                array_agg(l.status ORDER BY l.leg_no) AS statuses, array_agg(l.odds ORDER BY l.leg_no) AS odds
           FROM picks.parlays p JOIN picks.parlay_legs l ON l.parlay_id = p.id JOIN core.fixtures f ON f.id = l.fixture_id
          WHERE p.status IN ('READY', 'ACTIVE') GROUP BY p.id, p.status""",
                 "UPDATE picks.parlays SET status = %s, profit_units = %s, settled_at = %s WHERE id = %s "
                 "AND status IN ('READY', 'ACTIVE')",
                 "UPDATE picks.parlays SET status = 'ACTIVE' WHERE id = %s AND status = 'READY'"),
-    "user_parlays": ("""
-        SELECT p.id, p.status, min(f.kickoff_at) AS first_kickoff,
+    "user_parlays": (f"""
+        SELECT p.id, p.status, min(f.kickoff_at) AS first_kickoff, {TOGETHER},
                array_agg(l.status ORDER BY l.leg_no) AS statuses, array_agg(l.odds ORDER BY l.leg_no) AS odds
           FROM picks.user_parlays p JOIN picks.user_parlay_legs l ON l.user_parlay_id = p.id
           JOIN core.fixtures f ON f.id = l.fixture_id
@@ -238,8 +259,8 @@ def settle_products(conn: psycopg.Connection[Any], *, at: datetime,
         done = 0
         with conn.cursor() as cur:
             for r in rows:
-                legs = [(str(s), Decimal(o) if o is not None else None) for s, o in zip(r["statuses"], r["odds"],
-                                                                                        strict=True)]
+                legs = one_bet([(str(s), Decimal(o) if o is not None else None) for s, o in zip(r["statuses"], r["odds"],
+                                                                                                strict=True)], r["together"])
                 outcome = parlay_outcome(legs)
                 if outcome is not None:
                     cur.execute(final, (outcome[0], outcome[1], at, r["id"]))

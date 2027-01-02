@@ -12,10 +12,12 @@ import { t } from "@/lib/i18n";
 import { formatDateLong, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { AskTheBot } from "@/product/telegram/AskTheBot";
 import { coverNow, graceDays } from "./cover";
 import {
   membershipLine,
   membershipQuiet,
+  onTrial,
   priceText,
   renewsFrom,
   showsDaysLeft,
@@ -76,7 +78,7 @@ export function StateCard({ view, now }: { view: MyMembership; now?: number }) {
               {t("profile.membership.daysLeft", { count: m.days_left ?? 0 })}
             </span>
             {m.state === "expiring" && enforced && grace
-              ? ` ${t("profile.membership.graceNote", { days: grace })}`
+              ? ` ${t(`profile.membership.${onTrial(m) ? "graceNoteTrial" : "graceNote"}`, { days: grace })}`
               : ""}
           </p>
         ) : null}
@@ -180,7 +182,7 @@ export function MembershipView({ view }: { view: MyMembership }) {
   return (
     <div className="space-y-6" data-testid="membership-card" data-state={m.state}>
       <StateCard view={view} />
-      <PaymentRequestPanel state={m.state} contact={view.renew} />
+      <PaymentRequestPanel membership={m} contact={view.renew} />
       <MembershipDiscounts discounts={view.discounts} />
       <PastPayments periods={view.periods} />
       <MembershipPlan plan={view.plan} member={m.kind === "paid"} />
@@ -203,5 +205,10 @@ export function MembershipCard() {
       </Card>
     );
   }
-  return <MembershipView view={q.data} />;
+  return (
+    <div className="space-y-6">
+      <MembershipView view={q.data} />
+      <AskTheBot topic="membresia" />
+    </div>
+  );
 }

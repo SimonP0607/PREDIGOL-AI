@@ -1,0 +1,238 @@
+{
+ "rights": {
+  "2": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ],
+  "3": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ],
+  "11": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+",
+     "DSports",
+     "DGO"
+    ],
+    "how": "split",
+    "until": "2031-01-01",
+    "from": "2027-01-01"
+   }
+  ],
+  "13": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+",
+     "HBO Max"
+    ],
+    "how": "split",
+    "until": "2031-01-01",
+    "from": "2027-01-01"
+   }
+  ],
+  "39": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2028-07-01"
+   }
+  ],
+  "40": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2028-07-01"
+   }
+  ],
+  "45": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2028-07-01"
+   }
+  ],
+  "48": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "61": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ],
+  "78": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ],
+  "88": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "94": [
+   {
+    "on": [
+     "DGO"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "128": [
+   {
+    "on": [
+     "Win Sports",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2028-01-01"
+   }
+  ],
+  "135": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ],
+  "140": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+",
+     "DSports",
+     "DGO"
+    ],
+    "how": "split",
+    "until": "2032-07-01",
+    "from": ""
+   }
+  ],
+  "143": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "144": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "203": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "part",
+    "until": "2027-07-01"
+   }
+  ],
+  "239": [
+   {
+    "on": [
+     "Win Sports"
+    ],
+    "how": "all",
+    "until": "2034-01-01"
+   }
+  ],
+  "240": [
+   {
+    "on": [
+     "Win Sports"
+    ],
+    "how": "all",
+    "until": "2034-01-01"
+   }
+  ],
+  "241": [
+   {
+    "on": [
+     "Win Sports"
+    ],
+    "how": "all",
+    "until": "2034-01-01"
+   }
+  ],
+  "541": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2031-01-01"
+   }
+  ],
+  "848": [
+   {
+    "on": [
+     "ESPN",
+     "Disney+"
+    ],
+    "how": "all",
+    "until": "2027-07-01"
+   }
+  ]
+ }
+}

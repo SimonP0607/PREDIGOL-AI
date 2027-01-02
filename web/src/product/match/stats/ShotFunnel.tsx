@@ -97,6 +97,18 @@ export function ShotFunnelCard({ funnel, teams }: { funnel: Funnel; teams: Funne
   );
 }
 
+/** « · 91 %» beside its word; on the narrowest phones under it, without a dot left hanging at the end of the line above (UX-642). */
+function ZonePct({ value }: { value: number | null }) {
+  if (value === null) return null;
+  return (
+    <>
+      <span className="max-[359px]:hidden"> · </span>
+      {/* the figure and its sign never split across lines (PM-14-11: «56» / «%» at 390 px) */}
+      <span className="whitespace-nowrap max-[359px]:block">{`${localInt(value)}\u00a0%`}</span>
+    </>
+  );
+}
+
 /** One side's two zones: the area as an inner box (inside), the rest around it (outside). */
 function ZoneBox({
   side,
@@ -139,7 +151,7 @@ function ZoneBox({
       <div aria-hidden className="rounded-lg border border-border-strong px-2 pb-2 pt-0">
         <div
           className={cn(
-            "mx-auto -mt-px w-4/5 rounded-b-md border px-2 py-2 text-center",
+            "mx-auto -mt-px w-11/12 rounded-b-md border px-1 py-2 text-center",
             side === "home" ? "border-primary/70 bg-primary/12" : "border-info/70 bg-info-soft",
             insideLeads ? "border-2" : "border",
           )}
@@ -147,15 +159,14 @@ function ZoneBox({
           <span className="numeric block text-lg font-bold leading-tight">{localInt(inside)}</span>
           <span className="block text-caption text-foreground-soft">
             {t("matchviz.zones.inside")}
-            {/* the figure and its sign never split across lines (PM-14-11: «56» / «%» at 390 px) */}
-            {inPct === null ? "" : ` · ${localInt(inPct)}\u00a0%`}
+            <ZonePct value={inPct} />
           </span>
         </div>
         <div className="pt-2 text-center">
           <span className="numeric block text-lg font-bold leading-tight">{localInt(outside)}</span>
           <span className="block text-caption text-foreground-soft">
             {t("matchviz.zones.outside")}
-            {outPct === null ? "" : ` · ${localInt(outPct)}\u00a0%`}
+            <ZonePct value={outPct} />
           </span>
         </div>
       </div>

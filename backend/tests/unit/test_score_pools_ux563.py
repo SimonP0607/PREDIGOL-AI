@@ -90,6 +90,28 @@ def test_when_a_group_is_over(rows: list[dict[str, Any]], alone: bool, cup: bool
     assert pool_keeper.over(rows, at=AT, alone=alone, cup=cup) is ended
 
 
+def _of_a_round(hours: float, group: str = "finished", label: str = "Apertura - 4", *, short: str = "FT", counted: bool = True) -> dict[str, Any]:
+    return {**_m(hours, group, label), "status_short": short, "counted": counted}
+
+
+@pytest.mark.parametrize("rows, over", [
+    ([], None),
+    ([_of_a_round(48), _of_a_round(3)], "Apertura - 4"),
+    ([_of_a_round(3), _of_a_round(1, "live", short="2H")], None),
+    ([_of_a_round(3), _of_a_round(-20, "scheduled", short="NS")], None),  # it goes on tomorrow
+    ([_of_a_round(3), _of_a_round(-24 * 9, "scheduled", short="NS")], "Apertura - 4"),  # one put off to another week is not waited for
+    ([_of_a_round(3), _of_a_round(24 * 5, "postponed", short="PST")], "Apertura - 4"),
+    ([_of_a_round(3), _of_a_round(2, counted=False)], None),  # its score is not written yet: the table would be wrong
+    ([_of_a_round(3), _of_a_round(2, short="AWD", counted=False)], "Apertura - 4"),  # decided at a desk: worth nothing to anybody
+    ([_of_a_round(31)], None),  # no news any more
+    ([_of_a_round(26, label="Apertura - 3"), _of_a_round(3), _of_a_round(-24 * 5, "scheduled", "Apertura - 5", short="NS")], "Apertura - 4"),
+    ([_of_a_round(3), _of_a_round(2, label="Apertura - 2")], "Apertura - 2"),  # the one that was put off, played at last: whoever was told of it is not told again
+    ([{**_of_a_round(3), "round": None}], None),
+])
+def test_when_a_round_is_over(rows: list[dict[str, Any]], over: str | None) -> None:
+    assert pool_keeper.round_over(rows, at=AT) == over
+
+
 @pytest.mark.parametrize("label, tournament", [("Apertura - 4", "Apertura"), ("Clausura - Quadrangular - 2", "Clausura"), ("Regular Season - 12", None), ("Round of 16", None), (None, None)])
 def test_the_tournament_of_a_round(label: str | None, tournament: str | None) -> None:
     assert svc.tournament_of(label) == tournament
@@ -113,8 +135,8 @@ def test_a_group_opens_at_the_round_that_asks_for_something() -> None:
 @pytest.mark.parametrize("first, told", [
     (datetime(2027, 2, 5, 23, 10, tzinfo=UTC), datetime(2027, 2, 5, 17, 10, tzinfo=UTC)),  # 6:10 p. m.: at 12:10
     (datetime(2027, 2, 6, 12, 30, tzinfo=UTC), datetime(2027, 2, 6, 1, 0, tzinfo=UTC)),    # 7:30 a. m.: the evening before, at 8
-    (datetime(2027, 2, 6, 18, 59, tzinfo=UTC), datetime(2027, 2, 6, 1, 0, tzinfo=UTC)),    # 1:59 p. m.: too
-    (datetime(2027, 2, 6, 19, 0, tzinfo=UTC), datetime(2027, 2, 6, 13, 0, tzinfo=UTC)),    # 2:00 p. m.: that morning, at 8
+    (datetime(2027, 2, 6, 17, 59, tzinfo=UTC), datetime(2027, 2, 6, 1, 0, tzinfo=UTC)),    # 12:59 p. m.: too
+    (datetime(2027, 2, 6, 18, 0, tzinfo=UTC), datetime(2027, 2, 6, 12, 0, tzinfo=UTC)),    # 1:00 p. m.: that morning, at 7
     (datetime(2027, 2, 6, 9, 30, tzinfo=UTC), datetime(2027, 2, 6, 1, 0, tzinfo=UTC)),     # 4:30 a. m.: the evening before
 ])
 def test_when_a_reader_is_told_of_the_scores_they_have_still_to_say(first: datetime, told: datetime) -> None:

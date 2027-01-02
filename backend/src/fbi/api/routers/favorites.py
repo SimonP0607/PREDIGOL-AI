@@ -295,8 +295,9 @@ def put_favorites(body: FavoritesIn, conn: Db, principal: App) -> FavoritesView:
 
 @router.put("/favorites/team-bell", response_model=FavoritesView)
 def put_team_notify(body: TeamNotifyIn, conn: Db, principal: App) -> FavoritesView:
-    """A followed team's bell (decision 8): off, the reader gets no line-up notice of it and its matches stay out of the
-    day's summary. 404 ``not_followed`` for a team the reader does not follow. Nothing else of the favourites changes."""
+    """A followed team's bell (decision 8): off, the reader gets no notice of it and its matches stay out of the day's summary. 404
+    ``not_followed`` for a team the reader does not follow. Nothing else of the favourites changes. For the pages open since before
+    UX-594: the new ones say what they want of each team in ``PUT /me/push/teams/{team_id}``."""
     try:
         favorites.set_team_notify(principal.user_id, body.team_id, body.notify)
     except CustomerError as exc:

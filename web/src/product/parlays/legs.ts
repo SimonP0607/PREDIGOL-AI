@@ -32,6 +32,8 @@ export interface LegView {
   fact?: ReadingFact | null | undefined;
   /** IA-295: Intelligence's short why of the leg, in the reader's language; it replaces the reading's fact when present. */
   serverWhy?: string | null | undefined;
+  /** IA-726: whether the reading of its match still holds it, while it is to be played. */
+  now?: ParlayRecordLeg["reading_now"] | undefined;
 }
 
 export function legLabel(leg: Pick<LegView, "market_key" | "selection" | "line" | "match">) {
@@ -82,6 +84,7 @@ export function viewOfRecord(leg: ParlayRecordLeg): LegView {
     },
     fact: leg.why ?? null,
     serverWhy: serverWhy(leg.why_short),
+    now: leg.reading_now,
   };
 }
 
@@ -114,5 +117,6 @@ export function viewOfBuilt(leg: BuilderLeg, n: number): LegView {
       books: leg.n_bookmakers,
       ai: leg.ai ?? null,
     },
+    serverWhy: serverWhy(leg.why),
   };
 }

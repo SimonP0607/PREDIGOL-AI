@@ -1,6 +1,6 @@
 # IA-674 · El informe de aprendizaje de los lunes
 
-**Estado (31-dic-2026): escrito y probado. Falta publicarlo.** Es la segunda mitad de su quinta decisión del octavo eje. El primero llega el lunes 4 de enero a las 7:15 de la mañana, a su Telegram, dos semanas antes de la fecha prometida. No gasta: lo arma el código y ningún modelo de lenguaje decide qué se aprendió.
+**Estado (1-ene-2027): en producción desde el 31 de diciembre.** Es la segunda mitad de su quinta decisión del octavo eje. El primero llega el lunes 4 de enero a las 7:15 de la mañana, a su Telegram, dos semanas antes de la fecha prometida. No gasta: lo arma el código y ningún modelo de lenguaje decide qué se aprendió.
 
 ## Qué trae
 
@@ -31,7 +31,7 @@ Quedaron escritas el 31 de diciembre, antes de la primera cuenta. De cada grupo 
 2. **Se repite, o no se repitió.** Se mira **una sola vez más**, en los partidos que vinieron después, cuando ya son tantos como los que la mostraron. Si no vuelve a pasar, se cierra. Quien busca entre muchos datos siempre encuentra algo; lo que es casualidad no se repite.
 3. **Hipótesis**, con su prueba escrita antes de mirar más datos. **Prueba** contra la referencia. **Prueba hacia adelante.** **Su sí.** **Publicado.** **Seguimiento.**
 
-Cada conclusión se dice una vez por escalón. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma.
+Cada conclusión se dice una vez por escalón; la que subió o bajó antes de contarse se dice solo como quedó. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma. Lo que contestó una prueba se dice con lo que averiguó, no con su nombre: «El modelo nuevo de tarjetas no acierta más que el que usa la página» (IA-707).
 
 ## La primera prueba que corre sola: los hechos de la lectura (IA-675)
 
@@ -58,10 +58,37 @@ Ajustada cada semana solo con lo anterior, en 3.773 partidos no acertó más que
 - Contesta una de tres cosas: la página sigue exagerando y la corrección lo arregla (le llega como propuesta, y decide usted); sigue exagerando y esta corrección no lo arregla; o la cifra de hoy cumple y se queda.
 - Mientras tanto nadie la ve y no cambia nada.
 
+## Las pruebas que esperaban a que alguien se acordara (IA-724)
+
+Siete pruebas estaban escritas con la muestra que piden, y el día que la tuvieran alguien debía lanzarlas a mano. Desde IA-724 las juzga el informe del primer lunes que la tiene, con el mismo código y la misma regla de antes:
+
+| Prueba | Pide | Si no dice nada, una vez más con |
+|---|---|---|
+| ¿Acierta más la cifra con las cuotas de última hora? | 400 partidos en 14 días | 800 |
+| ¿Cumplen los picks de la lectura? | 200 picks con cierre en 21 días | 400 |
+| ¿Cumplen los de córners, tarjetas y tiros? | 200 picks con cierre en 21 días | 400 |
+| ¿Ganan más de lo que decían las casas las cuotas de córners, tarjetas y tiros de un día antes? | 450 partidos en 14 días | 900 |
+| ¿Sigue dejando más la cuota que paga más que las casas? | 25.000 selecciones en 60 días | 50.000 |
+| En los picks, ¿acaban acercándose las casas a nuestra cifra más que en lo demás? | 200 picks con cierre | 400 |
+| Repartir 1, 0,5 y 0,25, ¿deja al menos lo mismo que poner siempre una? | 400 picks | 800 |
+
+- Su consola dice cada lunes cuántos llevan, y nada de cómo van hasta que contestan.
+- Lo que cumple y cambiaría algo que ve un lector le llega como «Espera su sí». Nada se publica solo.
+- Si una no se puede leer un lunes, el informe sale igual y se intenta el siguiente.
+- Una prueba nueva que nadie vaya a juzgar no pasa la revisión del código.
+
+## Los 22 riesgos de un pick, cada mes (IA-724)
+
+El primer informe de cada mes, de febrero a julio, vuelve a medir los 22 riesgos del noveno eje en partidos nuevos. Detalle: `IA_722_UNIDADES_Y_RIESGO.md`.
+
+## El laboratorio de parlays (IA-727)
+
+Cada lunes se mira qué preguntas del laboratorio ya tienen su muestra. Las que contestan van en una sola conclusión, y cada una se dice una vez. Detalle: `IA_727_EL_LABORATORIO_CONTESTA.md`.
+
 ## Qué no hace
 
 No cambia una probabilidad, un umbral ni un pick, y ninguna frase dice por qué pasó algo: hay una prueba que las revisa una por una. El informe queda guardado y no se reescribe.
 
 ## Mirarlo a mano
 
-En el servidor, solo lectura: `python -m scripts.learning_report look` (qué diría ahora) o `look --at 2027-01-18T12:15:00Z`. Contrato para su consola: C-23, `GET /admin/intelligence/learning`. Para apagarlo: `predigolctl switch off FBI_LEARNING_REPORT`.
+En el servidor, solo lectura: `python -m scripts.learning_report look` (qué diría ahora) o `look --at 2027-01-18T12:15:00Z`. Cuántos lleva cada prueba: `python -m scripts.forward_tests`. Contrato para su consola: C-23, `GET /admin/intelligence/learning`. Para apagarlo: `predigolctl switch off FBI_LEARNING_REPORT`.

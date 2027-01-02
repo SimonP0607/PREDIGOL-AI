@@ -43,8 +43,8 @@ const split = (on: readonly Channel[], until: string, from = ""): readonly Right
   { on, how: "split", until, from },
 ];
 
-/** By the provider's number of the competition (`CompetitionRef.provider_league_id`). */
-const RIGHTS: Readonly<Record<number, readonly Rights[]>> = {
+/** By the provider's number of the competition (`CompetitionRef.provider_league_id`). The bot in Telegram answers with a copy (`botTv.test.ts`). */
+export const RIGHTS: Readonly<Record<number, readonly Rights[]>> = {
   2: all(ESPN, "2027-07-01"), // Champions League
   3: all(ESPN, "2027-07-01"), // Europa League
   848: all(ESPN, "2027-07-01"), // Conference League

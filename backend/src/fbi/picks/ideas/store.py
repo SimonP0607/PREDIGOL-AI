@@ -22,6 +22,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas import words
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Price
 from fbi.picks.ideas.reasons import Signal
@@ -32,7 +33,7 @@ MovedBy = Literal["pase", "noticia", "alineacion", "cuota", "dato"]
 Conn = psycopg.Connection[Any]
 STANDING: Final = ("publicado", "confirmado")
 """The events after which a pick stands."""
-OF_THE_PRICE: Final = frozenset({"sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones"})
+OF_THE_PRICE: Final = frozenset({"sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones"})
 """The reasons for no pick that come and go with the price: one thing to a reading, which is kept again only when what it says of the match changes."""
 
 LAST_READING_SQL: Final = """
@@ -62,7 +63,8 @@ ON CONFLICT (pick_id) DO UPDATE SET at = EXCLUDED.at, p_page = EXCLUDED.p_page, 
 HELD_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.scope, p.known_at, p.kickoff_at, p.market_key, p.selection, p.line, p.odds, p.min_odds, p.p_page,
        e.event, e.moved_by, e.at AS event_at, e.detail,
-       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND (x.moved_by = 'alineacion' OR x.detail->'lineups' = 'true'::jsonb)) AS with_lineups
+       (SELECT count(*) FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND (x.moved_by = 'alineacion' OR x.detail->'lineups' = 'true'::jsonb)) AS with_lineups,
+       EXISTS (SELECT 1 FROM intel.idea_pick_now n WHERE n.pick_id = p.id AND n.odds IS NOT NULL AND n.p_page IS NULL) AS unsaid
   FROM intel.idea_picks p
   JOIN LATERAL (SELECT * FROM intel.idea_pick_events e WHERE e.pick_id = p.id ORDER BY e.at DESC, e.id DESC LIMIT 1) e ON true
  WHERE p.fixture_id = %(f)s AND p.version = ANY(%(v)s)
@@ -93,6 +95,8 @@ class Held:
     detail: Mapping[str, Any] = field(default_factory=dict)
     with_lineups: bool = False
     """Whether it has been looked at with the official line-ups, or was given with them: then they confirm nothing a quarter of an hour later."""
+    unsaid: bool = False
+    """Whether the last look found its price and no figure of the page beside it."""
 
     @property
     def stands(self) -> bool:
@@ -115,6 +119,7 @@ def _plain(x: Any) -> Any:
 def _price(p: Price | None) -> dict[str, Any] | None:
     return None if p is None else {
         "market": p.market, "selection": p.selection, "line": float(p.line), "odds": float(p.odds), "books": p.books, "page": p.page, "houses": p.houses,
+        "behind": None if p.behind is None else round(p.behind, 6),
         "asked_at": p.asked_at.isoformat()}
 
 
@@ -127,10 +132,15 @@ def as_row(c: Choice) -> dict[str, Any]:
 
 
 def digest_of(choices: Sequence[Choice]) -> str:
-    """What a reading says, without what moves by the minute: a price that comes and goes, or a figure a point up, is the same reading."""
-    body = [[c.idea.name, "precio" if c.outcome == "pick" or c.why_not in OF_THE_PRICE else c.why_not,
-             sorted((s.code, s.side or "", s.weight) for s in c.reading.speaks_for), sorted((s.code, s.side or "", s.weight) for s in c.reading.speaks_against)]
-            for c in choices]
+    """What a reading says, without what moves by the minute: a price that comes and goes, or a figure a point up, is the same reading.
+
+    Each fact counts as it is TOLD, with its numbers (IA-719). By its code alone a reading stayed as it was first kept while the averages behind it moved, and as each catalogue is kept
+    on its own, one page said twice how many goals the chances of two sides were worth and gave two numbers: of the 11 matches of 31 December and 1 January that said it twice, 8 did
+    («3,16 goles» for the goals, «3,01» for the shots)."""
+    def told(signals: Sequence[Signal]) -> list[tuple[str, str, int, str]]:
+        return sorted((s.code, s.side or "", s.weight, words.clause(s)[0]) for s in signals)
+
+    body = [[c.idea.name, "precio" if c.outcome == "pick" or c.why_not in OF_THE_PRICE else c.why_not, told(c.reading.speaks_for), told(c.reading.speaks_against)] for c in choices]
     return hashlib.sha256(json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -187,8 +197,8 @@ def say_now(conn: Conn, pick_id: int, price: Price | None, *, at: datetime) -> N
 def held(conn: Conn, fixture_id: int) -> list[Held]:
     """The picks already given of a match, each with how it stands."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(HELD_SQL, {"f": fixture_id, "v": list(cat.VERSIONS)})
+        cur.execute(HELD_SQL, {"f": fixture_id, "v": list(cat.GIVEN)})
         return [Held(id=int(r["id"]), fixture_id=int(r["fixture_id"]), idea=str(r["idea"]), family=str(r["family"]), scope=str(r["scope"]), known_at=r["known_at"],
                      kickoff_at=r["kickoff_at"], market=str(r["market_key"]), selection=str(r["selection"]), line=Decimal(r["line"]), odds=Decimal(r["odds"]),
                      least=Decimal(r["min_odds"]), page=float(r["p_page"]), event=str(r["event"]), moved_by=str(r["moved_by"]), event_at=r["event_at"],
-                     detail=r["detail"] or {}, with_lineups=int(r["with_lineups"]) > 0) for r in cur.fetchall()]
+                     detail=r["detail"] or {}, with_lineups=int(r["with_lineups"]) > 0, unsaid=bool(r["unsaid"])) for r in cur.fetchall()]

@@ -179,6 +179,18 @@
   {
    "date": "2026-12-30",
    "reason": "UX-602: Home's results carry eighteen matches at most, the first six as always, so that the page can fill the places of those it already shows; only its description changes"
+  },
+  {
+   "date": "2027-01-01",
+   "reason": "IA-714: de dónde sale un dato de la lectura puede ser también «prices:<mercado>», las cuotas en vigor"
+  },
+  {
+   "date": "2027-01-02",
+   "reason": "IA-723: el margen de la rentabilidad, con lo que pagó cada pick"
+  },
+  {
+   "date": "2027-01-02",
+   "reason": "IA-726: los parlays que nacen de la lectura (reading, parlays, reading_now), el armador con cuota, casa y razones, y varias selecciones de un partido en Mi parlay (together, total)"
   }
  ],
  "routes": {
@@ -369,6 +381,21 @@
          "type": "null"
         }
        ]
+      },
+      "parlays": {
+       "anyOf": [
+        {
+         "items": {
+          "$ref": "#/components/schemas/ParlayRecord"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-726: every parlay of the readings given for the day, by size - about 2 and about 5 on the day's matches, two things of one match, and about 20 and about 200 over two days -; ``daily_parlay`` and ``multiday_parlay`` are two of them. A size that is not here had not enough selections with reasons that day. Absent: they are not shown here.",
+       "title": "Parlays"
       },
       "previous_day_open": {
        "default": false,
@@ -1091,6 +1118,124 @@
      "title": "Meta",
      "type": "object"
     },
+    "ParlayElsewhere": {
+     "description": "What the same parlay paid in another house when it was given (IA-726).",
+     "properties": {
+      "bookmaker": {
+       "title": "Bookmaker",
+       "type": "string"
+      },
+      "odds": {
+       "title": "Odds",
+       "type": "string"
+      }
+     },
+     "required": [
+      "bookmaker",
+      "odds"
+     ],
+     "title": "ParlayElsewhere",
+     "type": "object"
+    },
+    "ParlayReading": {
+     "description": "What only a parlay born from the readings of its matches says of itself (IA-726).",
+     "properties": {
+      "bookmaker": {
+       "description": "The house it is made in: a parlay is made in one.",
+       "title": "Bookmaker",
+       "type": "string"
+      },
+      "elsewhere": {
+       "description": "The other houses that priced all of it, the one that paid most first.",
+       "items": {
+        "$ref": "#/components/schemas/ParlayElsewhere"
+       },
+       "title": "Elsewhere",
+       "type": "array"
+      },
+      "falls_by_one": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Of every hundred like it that are lost, the share lost by one selection alone; null in two things of one match.",
+       "title": "Falls By One"
+      },
+      "hardest_leg": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The selection most likely to fail, by its ``leg_no``; null in two things of one match.",
+       "title": "Hardest Leg"
+      },
+      "multiplied": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Two things of one match: what multiplying their chances would say. They share its goals, and it is not how likely they are.",
+       "title": "Multiplied"
+      },
+      "one_in": {
+       "description": "All its selections come in about once in this many times, by the figures of the page.",
+       "title": "One In",
+       "type": "integer"
+      },
+      "p_market": {
+       "description": "The same by the houses together, without their margin.",
+       "title": "P Market",
+       "type": "string"
+      },
+      "size": {
+       "enum": [
+        "dos",
+        "cinco",
+        "dos_cosas",
+        "veinte",
+        "doscientos"
+       ],
+       "title": "Size",
+       "type": "string"
+      },
+      "units": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The unit it would carry, half of one at most: in the owner's view alone (D8).",
+       "title": "Units"
+      }
+     },
+     "required": [
+      "size",
+      "bookmaker",
+      "one_in",
+      "p_market",
+      "hardest_leg",
+      "falls_by_one",
+      "multiplied",
+      "elsewhere"
+     ],
+     "title": "ParlayReading",
+     "type": "object"
+    },
     "ParlayRecord": {
      "properties": {
       "combined_odds": {
@@ -1197,6 +1342,17 @@
        ],
        "title": "Progress",
        "type": "string"
+      },
+      "reading": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ParlayReading"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-726: only in a parlay born from the readings of its matches (``rule_version`` reading-parlays-vN). Then ``p_all_low`` is how likely all of it is by the figures of the page, which have no pessimistic end."
       },
       "ready_at": {
        "anyOf": [
@@ -1337,8 +1493,16 @@
        "type": "string"
       },
       "p_low": {
-       "title": "P Low",
-       "type": "string"
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The pessimistic end of the method of before; null in a parlay of the readings (IA-726): their figure is the page's, and it has no other.",
+       "title": "P Low"
       },
       "p_market": {
        "title": "P Market",
@@ -1349,8 +1513,33 @@
        "type": "string"
       },
       "pick_id": {
-       "title": "Pick Id",
-       "type": "integer"
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The pick it also is; null: a selection its reading holds that was no pick, for its price alone (IA-726).",
+       "title": "Pick Id"
+      },
+      "reading_now": {
+       "anyOf": [
+        {
+         "enum": [
+          "holds",
+          "waits",
+          "gone"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-726, while its match is still to be played: whether the reading holds today what this selection says. holds: it does; waits: it hangs on a player in doubt; gone: it no longer does. The parlay stays as it was given. Absent: not a parlay of the readings, or nobody has looked since.",
+       "title": "Reading Now"
       },
       "selection": {
        "title": "Selection",
@@ -1647,7 +1836,7 @@
        "type": "object"
       },
       "ref": {
-       "description": "Where it comes from: ``packet:<block>`` (the match packet PrediGol Intelligence stored), ``forecast:<market>`` (PrediGol's forecast) or ``pick:<id>`` (a pick PrediGol published, with the numbers it was frozen with) - every figure has one.",
+       "description": "Where it comes from: ``packet:<block>`` (the match packet PrediGol Intelligence stored), ``forecast:<market>`` (PrediGol's forecast), ``prices:<market>`` (the houses' prices in force, as Mercados tells them) or ``pick:<id>`` (a pick PrediGol published, with the numbers it was frozen with) - every figure has one.",
        "title": "Ref",
        "type": "string"
       }
@@ -7838,7 +8027,7 @@
          "type": "null"
         }
        ],
-       "description": "Plus or minus one standard error of the ROI, a share: 1 / sqrt(staked) (0.20 with 25, 0.10 with 100); null below min_sample.",
+       "description": "Plus or minus one standard error of the ROI, a share, from what each record paid (0.20 with 25 at 2.00, 0.10 with 100; less below 2.00 and more above it); null below min_sample.",
        "title": "Margin"
       },
       "pending": {

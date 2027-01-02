@@ -1,0 +1,282 @@
+{
+  "contract": "C-23",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-18T12:20:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "version": "learning-report-v1",
+  "week": "2027-02-15",
+  "since": "2027-02-07T05:00:00Z",
+  "until": "2027-02-14T05:00:00Z",
+  "made_at": "2027-01-18T12:15:00Z",
+  "head": {
+    "es": "Del 7 de febrero al 13 de febrero: 0 partidos con cuenta.",
+    "en": "From 7 February to 13 February: 0 matches with an account."
+  },
+  "conclusions": {
+    "items": [
+      {
+        "key": "hechos:1",
+        "rung": "prueba",
+        "rung_text": {
+          "es": "Prueba terminada",
+          "en": "Test finished"
+        },
+        "text": {
+          "es": "De las 4 clases de hechos que la lectura usa a favor de una idea, 1 dice algo que la cifra de la página no decía ya (las ocasiones de los partidos de los dos); 1 no añade nada (que marcaran los dos, o no, en sus últimos partidos); 1 pasa menos de lo que decía la cifra (los goles de sus últimos partidos); de 1 todavía no se sabe.",
+          "en": "Of the 4 kinds of fact the reading uses for an idea, 1 says something the page's figure did not say already (the chances in the matches of the two); 1 adds nothing (both sides scoring, or not, in their last matches); 1 happens less than the figure said (the goals of their last matches); of 1 it is not known yet."
+        },
+        "sample": {
+          "es": "4.950 partidos",
+          "en": "4,950 matches"
+        },
+        "next": {
+          "es": "Sigue la propuesta para su sí: contarlos como siempre, y que dejen de sumar para un pick.",
+          "en": "The proposal for the owner comes next: to tell them as always, and to count them no longer for a pick."
+        }
+      }
+    ]
+  },
+  "moving": null,
+  "questions": [
+    {
+      "key": "expulsiones",
+      "question": {
+        "es": "¿Hubo expulsiones?",
+        "en": "Was anybody sent off?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "bajas",
+      "question": {
+        "es": "¿Tenía bajas importantes?",
+        "en": "Did they miss anybody important?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "gol_temprano",
+      "question": {
+        "es": "¿Recibió un gol temprano?",
+        "en": "Did they concede early?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "domino",
+      "question": {
+        "es": "¿Dominó?",
+        "en": "Did they have more of the match?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "pocas_ocasiones",
+      "question": {
+        "es": "¿El rival aprovechó pocas ocasiones?",
+        "en": "Did their rivals score from few chances?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "senales",
+      "question": {
+        "es": "¿Había señales previas?",
+        "en": "Were there signs beforehand?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "cifra_inflada",
+      "question": {
+        "es": "¿La cifra estaba inflada?",
+        "en": "Was the figure too high?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "variable",
+      "question": {
+        "es": "¿Faltó alguna variable?",
+        "en": "Was something not looked at?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    }
+  ],
+  "unexpected": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "figures": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "facts": {
+    "look": 1,
+    "matches": 4950,
+    "rows": [
+      {
+        "key": "goles:both_scored",
+        "name": {
+          "es": "que marcaran los dos, o no, en sus últimos partidos",
+          "en": "both sides scoring, or not, in their last matches"
+        },
+        "answer": "no_anade",
+        "answer_text": {
+          "es": "No añade nada",
+          "en": "It adds nothing"
+        },
+        "matches": 1950,
+        "said_pct": 50.0,
+        "happened_pct": 49.0
+      },
+      {
+        "key": "goles:chances_total",
+        "name": {
+          "es": "las ocasiones de los partidos de los dos",
+          "en": "the chances in the matches of the two"
+        },
+        "answer": "dice_mas",
+        "answer_text": {
+          "es": "Dice algo más que la cifra",
+          "en": "It says more than the figure"
+        },
+        "matches": 1000,
+        "said_pct": 50.0,
+        "happened_pct": 62.0
+      },
+      {
+        "key": "goles:goals_seen",
+        "name": {
+          "es": "los goles de sus últimos partidos",
+          "en": "the goals of their last matches"
+        },
+        "answer": "al_reves",
+        "answer_text": {
+          "es": "Pasa menos de lo que decía la cifra",
+          "en": "It happens less than the figure said"
+        },
+        "matches": 1500,
+        "said_pct": 50.0,
+        "happened_pct": 40.0
+      },
+      {
+        "key": "goles:needs_win",
+        "name": {
+          "es": "que a uno solo le sirva ganar",
+          "en": "only a win being enough for one"
+        },
+        "answer": "sin_respuesta",
+        "answer_text": {
+          "es": "Todavía no se sabe",
+          "en": "It is not known yet"
+        },
+        "matches": 500,
+        "said_pct": 50.0,
+        "happened_pct": 52.0
+      }
+    ]
+  },
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 4950,
+      "asked": 9000,
+      "have_text": {
+        "es": "4.950 de 9.000 partidos",
+        "en": "4,950 of 9,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
+  "weeks": [
+    "2027-02-15",
+    "2027-02-08"
+  ]
+}

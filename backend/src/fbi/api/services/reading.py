@@ -38,6 +38,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any, Final, Literal, get_args
 
 import structlog
@@ -69,6 +70,8 @@ from fbi.core import side_names
 from fbi.core.clock import now
 from fbi.core.env import environment
 from fbi.core.said_here import said_here
+from fbi.market import in_force
+from fbi.statmath import formulas as fx
 
 log = structlog.get_logger(__name__)
 
@@ -190,12 +193,20 @@ DOT: Final = re.compile(r"(?<![lL])\u00b7|\u00b7(?![lL])")
 """A middle dot that is no Catalan double l."""
 
 
+STRAY: Final = re.compile(r"\\[tnr]")
+"""A tab or an end of line that came written out, as two characters."""
+STUCK: Final = re.compile(r"\b([^\W\d_])\.(?=[^\W\d_]{2})")
+"""An initial stuck to the surname: «A.Malanda», and not the first of «J.P. Guzmán»."""
+
+
 def spelled(name: Any) -> str:
     """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
     «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
     as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name.
-    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's."""
-    return " ".join(DOT.sub(" ", html.unescape(str(name))).split())
+    IA-676: and some come with a dot for a space, «Brandon·Singh Khela»; the one of «Marcel·lí», between two l, is a letter's.
+    IA-719: 21 end in a tab written out, «Delano McCoy-Splatt\\t», and 40 have the initial stuck to the surname."""
+    written = STRAY.sub(" ", DOT.sub(" ", html.unescape(str(name))))
+    return " ".join(STUCK.sub(r"\1. ", written).split())
 
 
 SCORER_GOALS: Final = 2
@@ -596,6 +607,36 @@ def market(r: Reading, content: Mapping[str, Any]) -> None:
     if totals:
         _, outcome, p = max(totals, key=lambda x: x[2])
         r.add("market", "market_total", "packet:market.OU", outcome=outcome, line="2.5", probability=p)
+
+
+HOUSES_SAY: Final[tuple[tuple[str, Decimal, tuple[str, ...]], ...]] = (("1X2", Decimal(0), ("Home", "Draw", "Away")), ("OU", Decimal("2.5"), ("Over", "Under")))
+"""What the section of the market tells of the houses: who wins and the 2.5 goals."""
+OF_NOW: Final = "prices:"
+"""Where a sentence of the houses comes from when it is of the prices in force and not of the packet."""
+Said = Mapping[tuple[str, str, Decimal], tuple[float, int]]
+"""By (market, selection, line): what the houses give it together, without their margin, and how many they are."""
+
+
+def _as_mercados(p: float) -> float:
+    """To three decimals, and always the whole percentage Mercados writes of it: 73.496 is 73 % there, and rounded to 0.735 first it would be 74 %."""
+    whole = fx.pct_int(p)
+    return near if fx.pct_int(near := round(p, 3)) == whole else whole / 100
+
+
+def with_the_houses_of_now(block: Mapping[str, Any], said: Said) -> tuple[dict[str, Any], frozenset[str]] | None:
+    """The market of a packet with what the houses say NOW in the place of what they said at its last capture, and of which markets: each whole, or as it was. What it opened at is
+    kept. None: they say nothing of either now. Pure."""
+    kept = [s for s in block.get("selections") or [] if isinstance(s, Mapping)]
+    fresh: set[str] = set()
+    for name, line, outcomes in HOUSES_SAY:
+        told = {o: said[name, o, line] for o in outcomes if (name, o, line) in said}
+        if len(told) < len(outcomes):
+            continue
+        before = {str(s.get("selection")): s for s in kept if s.get("market") == name and (name == "1X2" or _num(s.get("line"), 2) == float(line))}
+        kept = [s for s in kept if not any(s is b for b in before.values())]
+        kept += [{"market": name, "selection": o, "line": float(line), **before.get(o, {}), "p_fair": _as_mercados(p), "n_bookmakers": n} for o, (p, n) in told.items()]
+        fresh.add(name)
+    return ({**block, "observed": True, "selections": kept}, frozenset(fresh)) if fresh else None
 
 
 def risks(r: Reading, content: Mapping[str, Any], missing: Sequence[str], markets: Sequence[ForecastMarket], *,
@@ -1282,6 +1323,34 @@ def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None
     return "insufficient" if told.insufficient is not None else "pending"  # IA-532: a thin story may have its brief chronicle to come
 
 
+def sections_now(conn: Conn, basis: Basis, *, at: datetime | None = None) -> list[ReadingSection]:
+    """The sections of the analysis as its page shows them (IA-714): what the houses say is of the prices in force, as in the Mercados of the same match and in its pick, and not of the
+    packet, whose prices are those of the last capture (some 24, 12, 6 and 3 hours before the match, and none after). On 1 January 2027 9 of the 110 sentences of this kind of the 60
+    matches of the next 30 hours were two points or more from what Mercados said at that same moment, and one said 49 % where it said 55 %.
+
+    Only what is shown: the facts the chronicle is written from and the hash of the reading stay with the packet. Before the match alone, and never with prices asked after ``at``."""
+    moment = at or now()
+    if basis.packet_id is None or basis.fixture["status_group"] != "scheduled" or moment >= basis.fixture["kickoff_at"]:
+        return basis.sections
+    found = in_force.book(conn, int(basis.fixture["id"]))
+    if found is None or found.in_force.checked_at is None or found.in_force.checked_at > moment:
+        return basis.sections
+    quotes = [q for q in in_force.unify(found.quotes) if q.period == "FT" and q.subject == "match"]
+    said = {(name, selection, line): (p, n) for name, _, _ in HOUSES_SAY
+            for (selection, line), (p, n, _) in in_force.implied([q for q in quotes if q.market_key == name]).items()}
+    told = with_the_houses_of_now(_obj(basis.content.get("market")), said)
+    if told is None:
+        return basis.sections
+    block, fresh = told
+    r = Reading()
+    market(r, {**basis.content, "market": block})
+    for i, f in enumerate(r.sections["market"]):
+        if (name := f.ref.rpartition(".")[2]) in fresh:
+            r.sections["market"][i] = Fact(f.code, f.params, f"{OF_NOW}{name}")
+    shown = {s.key: s for s in (*basis.sections, *_sections(r))}
+    return [shown[k] for k in SECTIONS if k in shown]
+
+
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
                   ) -> Envelope[MatchReading | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
@@ -1294,7 +1363,7 @@ def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | 
     basis = reading_basis(conn, fixture_id, at=at, fixture=fixture)
     narrative = narrative_for(conn, basis, preview=preview)
     body = MatchReading(fixture_id=int(basis.fixture["id"]), version=VERSION, complete=basis.packet_id is not None,
-                        data_at=basis.data_at, forecast_at=basis.forecast_at, sections=basis.sections,
+                        data_at=basis.data_at, forecast_at=basis.forecast_at, sections=sections_now(conn, basis, at=at),
                         narrative=narrative, narrative_state=narrative_state(conn, basis, narrative, preview=preview),
                         combinations=combinations.match_combinations(conn, fixture_id, basis.content))
     newest = max((t for t in (basis.data_at, basis.forecast_at) if t is not None), default=None)
