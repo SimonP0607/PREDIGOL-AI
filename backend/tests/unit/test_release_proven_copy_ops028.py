@@ -34,7 +34,8 @@ class World:
 
     def script(self, text: str) -> str:
         """A piece of the package as build_kit.sh leaves it, with the server's folders in this one."""
-        for was, now in (("/root/releases/__STAMP__", str(self.kit)), ("/srv/predigol", str(self.root / "srv")), ("/opt/predigol/backend", str(BACKEND)),
+        for was, now in (("/root/releases/__STAMP__", str(self.kit)), ("/srv/predigol", str(self.root / "srv")),
+                         ("/opt/predigol/backend/deploy/vps/bin/pitr.sh", str(self.root / "bin" / "pitr.sh")), ("/opt/predigol/backend", str(BACKEND)),
                          ("/etc/predigol/predigol.env", str(self.root / "predigol.env")), ("__REL__", REL)):
             text = text.replace(was, now)
         return text
@@ -59,7 +60,7 @@ esac
 
 
 def world(tmp_path: Path, *, hours_old: float = 2, own_backup: object = (), release: dict[str, object] | None = None, tested: dict[str, object] | None = None,
-          env_file: str = "", revision: str | None = "0196", body: bytes = b"a dump") -> World:
+          env_file: str = "", revision: str | None = "0196", body: bytes = b"a dump", whole: int = 0) -> World:
     began = datetime.now(UTC) - timedelta(hours=hours_old)
     dump = f"predigol-{began:%Y%m%dT%H%M%SZ}-auto-fedcba9"
     db, state, kit, stubs = tmp_path / "srv" / "backups" / "db", tmp_path / "srv" / "state", tmp_path / "kit", tmp_path / "bin"
@@ -73,6 +74,7 @@ def world(tmp_path: Path, *, hours_old: float = 2, own_backup: object = (), rele
     (kit / "RELEASE.json").write_text(json.dumps(facts if release is None else release))
     (tmp_path / "predigol.env").write_text(env_file)
     (stubs / "predigolctl").write_text(PREDIGOLCTL)
+    (stubs / "pitr.sh").write_text(f'#!/usr/bin/env bash\necho "pitr $*" >> "$CALLS"\necho "pitr whole: said by the continuous copy"\nexit {whole}\n')
     (stubs / "docker").write_text("#!/usr/bin/env bash\n" + ("exit 1\n" if revision is None else f"echo {revision}\n"))
     for stub in stubs.iterdir():
         stub.chmod(0o755)
@@ -113,23 +115,61 @@ def test_a_release_of_only_code_goes_with_the_proven_copy(tmp_path: Path) -> Non
     ({"own_backup": ("deploy/vps/docker-compose.yml",)}, "changes more than code: deploy/vps/docker-compose.yml"),
     ({"release": {"revision_before": "0196", "latest_migration": "0196"}}, "does not say what the release changes"),  # a package of before
     ({"own_backup": "nothing"}, "does not say what the release changes"),
-    ({"hours_old": 12.1}, "minutes old (more than 720)"),
+    ({"hours_old": 26.1}, "minutes old (more than 1560)"),
     ({"tested": {"passed": False, "failures": ["picks: 3 rows fewer"]}}, "did not pass"),
     ({"tested": {"dump": "predigol-20261201T000000Z-auto-aaaaaaa"}}, "no longer on the disk"),
     ({"body": b"other!"}, "sha256 is not its manifest's"),
     ({"revision": None}, "revision could not be read"),
     ({"revision": "0195"}, "moved to revision 0195"),
     ({"env_file": "PREDEPLOY_REUSE_MAX_MIN=0\n"}, "switched off"),
-    ({"env_file": 'PREDEPLOY_REUSE_MAX_MIN="60"\n'}, "more than 60"),
+    ({"env_file": 'PREDEPLOY_REUSE_MAX_MIN="60"\n', "whole": 1}, "more than the 60"),
+    ({"hours_old": 12.1, "whole": 4}, "more than the 720"),
 ])
 def test_anything_else_makes_a_copy_of_its_own_and_tests_it(tmp_path: Path, case: dict[str, object], why: str) -> None:
     w = world(tmp_path, **case)  # type: ignore[arg-type]
     out = backup(w)
     assert out.returncode == 0 and "a copy of its own" in out.stdout and why in out.stdout, out.stdout + out.stderr
-    assert [c.split(" limit")[0] for c in w.calls()] == [f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
+    assert [c.split(" limit")[0] for c in w.calls() if c != "pitr whole"] == [f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
     checked = chain_check(w)
     assert "GOES ON" in checked.stdout and "backup and restore test OK" in checked.stdout, checked.stdout + checked.stderr
     assert deploy(w) == ["deploy limit=none"], "the limit of always: the copy the chain has just made"
+
+
+AFTER_ONE: dict[str, object] = {"revision_before": "0197", "latest_migration": "0197", "own_backup": []}
+"""A release of only code, the first after the 0197: the last proven copy is of the 0196 (OPS-048)."""
+
+
+def test_the_first_release_after_a_migration_goes_with_the_proven_copy_and_the_continuous_one(tmp_path: Path) -> None:
+    w = world(tmp_path, revision="0197", release=AFTER_ONE)
+    out = backup(w)
+    assert out.returncode == 0 and "before the last change of the schema (0196 -> 0197), and what was written since is in the continuous copy" in out.stdout, out.stdout + out.stderr
+    assert w.calls() == ["pitr whole"], "asked, and no copy nor restore test made"
+    assert (w.kit / "backup.reused").read_text().strip() == w.dump
+    checked = chain_check(w)
+    assert "GOES ON" in checked.stdout and f"no new backup: only code changes, and {w.dump}" in checked.stdout, checked.stdout + checked.stderr
+    assert deploy(w) == ["deploy limit=720"], "predigolctl judges the same copy, and marks the moment in the continuous one"
+
+
+@pytest.mark.parametrize("whole", [1, 3, 4, 127])
+def test_without_a_whole_continuous_copy_that_release_makes_its_own(tmp_path: Path, whole: int) -> None:
+    w = world(tmp_path, revision="0197", release=AFTER_ONE, whole=whole)
+    out = backup(w)
+    assert out.returncode == 0 and "a copy of its own, with its restore test" in out.stdout, out.stdout + out.stderr
+    assert [c.split(" limit")[0] for c in w.calls()] == ["pitr whole", f"backup --label {REL}", "restore-test"] and not (w.kit / "backup.reused").exists()
+    assert deploy(w) == ["deploy limit=none"]
+
+
+def test_past_twelve_hours_the_copy_of_the_night_still_does_with_the_continuous_one(tmp_path: Path) -> None:
+    w = world(tmp_path, hours_old=20)
+    out = backup(w)
+    assert out.returncode == 0 and "more than the 720 that are enough by themselves, and what was written since is in the continuous copy" in out.stdout, out.stdout + out.stderr
+    assert w.calls() == ["pitr whole"] and (w.kit / "backup.reused").read_text().strip() == w.dump and "GOES ON" in chain_check(w).stdout
+
+
+def test_a_release_with_a_migration_never_goes_with_the_copy_of_before_the_last_one(tmp_path: Path) -> None:
+    w = world(tmp_path, revision="0197", release={**AFTER_ONE, "latest_migration": "0198", "own_backup": ["migrations/versions/0198_x.py"]})
+    out = backup(w)
+    assert "changes more than code: migrations/versions/0198_x.py" in out.stdout and "pitr whole" not in w.calls(), out.stdout + out.stderr
 
 
 def test_the_chain_does_not_take_the_word_of_the_step(tmp_path: Path) -> None:

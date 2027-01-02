@@ -38,6 +38,9 @@ two closed lists, `switches.conf` and `tasks.conf`, do not count (OPS-032): they
 `deploy/vps/bin/reuse-dump.sh` (OPS-005): the very file the last restore test passed on, of the schema in force. A "no", or a datum that cannot be read,
 is a copy of its own. What a restore from it would lose is what was written since it began: at most 12 hours. `PREDEPLOY_REUSE_MAX_MIN` in
 `/etc/predigol/predigol.env` wins over that limit, and `PREDEPLOY_REUSE_MAX_MIN=0` switches it off without a release. `chain.log` says which copy it went with.
+Past those 12 hours and up to 26, or when it is the first one after a migration, it goes the same way with a second thing (OPS-048): what the proven copy lacks is what was
+written since, and that is in the continuous copy, which is asked first whether it is whole (`pitr.sh whole`) and where `predigolctl deploy` marks the moment to come back
+to. If it is not, or does not answer, a copy of its own. The copy of every night is proven that same night (OPS-049), so on an ordinary day there is always one.
 
 Not here: deciding to release. That is the owner's, in his words, in Spanish, before `--start --owner-ok`.
 
