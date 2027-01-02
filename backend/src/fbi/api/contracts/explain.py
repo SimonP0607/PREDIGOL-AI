@@ -49,4 +49,4 @@ class SlipIn(BaseModel):
     """The parlay being built: its legs as the slip holds them (the same as POST /me/parlays/validate)."""
 
     model_config = ConfigDict(extra="forbid")
-    legs: list[LegInBody] = Field(min_length=1, max_length=12)
+    legs: list[LegInBody] = Field(min_length=1, max_length=20)

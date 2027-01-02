@@ -55,10 +55,11 @@ from fbi.api.services import (
     pick_status,
     pick_why,
     picks_decision,
+    reading_parlays,
 )
 from fbi.api.services.pick_status import Applied
 from fbi.api.services.records import ai_items
-from fbi.api.switches import pick_ideas_on
+from fbi.api.switches import parlay_ideas_on, pick_ideas_on
 from fbi.core import match_state
 from fbi.core.clock import now as clock_now
 from fbi.core.config.picks import PicksSourceSettings
@@ -427,7 +428,7 @@ def parlay(rows: list[Row], spec: engine.ParlaySpec, *, include_shadow: bool, mo
 
 def _born_from_readings(include_shadow: bool) -> bool:
     """IA-648: whether the owner's preview shows the picks born from the reading of their match. Then no parlay is built of the ones of the method of before: he would
-    be given legs that no page of his shows, and that may say the contrary of the pick it does. Of the new ones none is built until his tenth axis."""
+    be given legs that no page of his shows, and that may say the contrary of the pick it does. The ones built of the new are of ``reading_parlays`` (IA-726)."""
     return include_shadow and pick_ideas_on()
 
 
@@ -488,8 +489,12 @@ def _options(pool: list[Ranked], reviewed: list[Ranked], filters: builder.Filter
 def built_parlay(conn: Conn, filters: builder.Filters, *, include_shadow: bool,
                  at: datetime | None = None) -> Envelope[BuiltParlay]:
     """The parlay PrediGol builds for the user's filters with the rule of its own parlays (``fbi.parlays.builder``):
-    from qualified picks only - the owner's preview alone builds from shadow picks, labelled. Nothing is stored."""
+    from qualified picks only - the owner's preview alone builds from shadow picks, labelled; and from the readings of the matches
+    once their parlays are on (IA-726). Nothing is stored."""
     moment = at or clock_now()
+    if include_shadow and parlay_ideas_on():
+        mine = reading_parlays.built(conn, filters, moment=moment)
+        return ok(mine, count=len(mine.legs), data_as_of=mine.prices_as_of)
     rows = [] if _born_from_readings(include_shadow) else load_candidates(conn, at=moment, until=moment + timedelta(hours=filters.hours),
                                                                           include_shadow=include_shadow)
     source: DailySource = "evaluation" if include_shadow else "qualified"

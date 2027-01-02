@@ -1,7 +1,7 @@
 /** A selection's place in "Mi parlay": whether it is in, whether it can be added now, and the toggle. */
 import { useContext } from "react";
 import { t } from "@/lib/i18n";
-import { selectionKey } from "@/product/records/model";
+import { rivalOf, selectionKey } from "@/product/records/model";
 import { SlipContext } from "@/product/records/slipContext";
 import { parlayBlock, type NewLeg, type ParlayBlock } from "./parlay";
 
@@ -9,7 +9,7 @@ export interface ParlayLegState {
   inSlip: boolean;
   /** Why it cannot be added now; null when it can. A leg already in the slip can always be removed. */
   block: ParlayBlock | null;
-  /** Another selection of the same match is in the slip: adding this one replaces it. */
+  /** Another selection of the same market of the match is in the slip: adding this one replaces it. */
   replaces: boolean;
   toggle: () => void;
 }
@@ -21,7 +21,7 @@ export function isToggleable(state: ParlayLegState | null): boolean {
 
 /**
  * What a tap on a price does now, said the same to a pointer (its title) and to a screen reader (its name): take it out
- * («Quitar de mi parlay») once it is in, replace the match's other selection, or add it.
+ * («Quitar de mi parlay») once it is in, replace the other selection of its market, or add it.
  */
 export function parlayActionText(state: Pick<ParlayLegState, "inSlip" | "replaces">): string {
   if (state.inSlip) return t("odds.parlay.remove");
@@ -60,7 +60,7 @@ export function useParlayLeg(
       outlier: price.outlier,
       parlay_allowed: price.allowed,
     }),
-    replaces: !inSlip && slip.legs.some((l) => l.fixture_id === leg.fixture_id),
+    replaces: !inSlip && rivalOf(slip.legs, leg) >= 0,
     toggle: () => slip.toggle(leg),
   };
 }

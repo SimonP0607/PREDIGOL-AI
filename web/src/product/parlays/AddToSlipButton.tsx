@@ -21,7 +21,7 @@ export function AddToSlipButton({ parlay }: { parlay: ParlayRecord | null }) {
     slip.load(merge.legs);
     slip.setOpen(true);
     track("slip_leg_added", { legs: merge.legs.length });
-    const left = merge.started + merge.sameMatch + merge.unsupported + merge.full;
+    const left = merge.started + merge.sameMarket + merge.unsupported + merge.full;
     toast.success(
       left > 0
         ? t("parlays.addToSlip.addedSome", { count: merge.added, left })

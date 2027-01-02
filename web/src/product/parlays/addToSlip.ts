@@ -1,8 +1,8 @@
 /**
  * «Añadir a Mi parlay» on a parlay PrediGol recorded (plan AP-L03): its legs that are still to be played go into the reader's
- * slip, beside what is already there. Nothing is replaced: a leg already in the slip stays as it is, a match that already has
- * another selection in the slip is not touched (one selection per match), a leg whose match has started or whose market the
- * slip does not take is left out, and when the slip is full the rest stays out. What was left out is counted, so the screen
+ * slip, beside what is already there. Nothing is replaced: a leg already in the slip stays as it is, a market of a match that
+ * already has another selection in the slip is not touched (one selection per market of a match), a leg whose match has started or
+ * whose market the slip does not take is left out, and when the slip is full the rest stays out. What was left out is counted, so the screen
  * can say it. Mi parlay itself does not change: this only builds the list it is given.
  */
 import type { ParlayRecordLeg } from "@/lib/api/v1/types_records";
@@ -11,6 +11,7 @@ import {
   MAX_SLIP_LEGS,
   hasStarted,
   normLine,
+  rivalOf,
   selectionKey,
   type SlipLeg,
 } from "@/product/records/model";
@@ -21,8 +22,8 @@ export interface Merge {
   /** Already in the slip, in the same selection. */
   already: number;
   started: number;
-  /** The slip has another selection of that match. */
-  sameMatch: number;
+  /** The slip has another selection of that market of the match. */
+  sameMarket: number;
   /** A market the slip does not take. */
   unsupported: number;
   /** The slip was full. */
@@ -40,7 +41,7 @@ export function mergeParlay(
     added: 0,
     already: 0,
     started: 0,
-    sameMatch: 0,
+    sameMarket: 0,
     unsupported: 0,
     full: 0,
   };
@@ -65,8 +66,8 @@ export function mergeParlay(
       merge.already += 1;
       continue;
     }
-    if (out.some((x) => x.fixture_id === m.fixture_id)) {
-      merge.sameMatch += 1;
+    if (rivalOf(out, base) >= 0) {
+      merge.sameMarket += 1;
       continue;
     }
     if (out.length >= MAX_SLIP_LEGS) {

@@ -278,7 +278,7 @@ const PARLAY_BUTTON =
 
 /**
  * "Agregar a mi parlay +" for a priced selection on a non-quarter line before kick-off; "En mi parlay ✓"
- * once it is in (a tap takes it out). One leg per match: another card of this match replaces it.
+ * once it is in (a tap takes it out). One leg per market: another card of the same market of this match replaces it.
  */
 function ParlayButton({
   card,

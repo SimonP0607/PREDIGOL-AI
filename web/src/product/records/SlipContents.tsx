@@ -31,7 +31,7 @@ import { intlTag, t, translateOr } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { v1 } from "@/lib/api/v1/client";
-import type { ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
+import type { ParlayTogether, ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { ParlayAtMine } from "@/product/houses/ParlayAtMine";
 import { keepable } from "@/product/odds/parlay";
@@ -81,19 +81,37 @@ function issueText(kind: "error" | "warning", issue: ValidationIssue): string {
 /** What the figures above already say: which selections go together, and how unlikely all of them are. */
 const SAID: ReadonlySet<string> = new Set(["shared_team", "same_competition_day", "very_unlikely"]);
 
+/** What the selections of one match pay together, which is not what multiplying them says (IA-726). */
+function oneBetText(of: ParlayTogether): string {
+  const legs = numbers(of.legs);
+  const apart = of.measured ? "" : ` ${t("records.slip.together.unmeasured")}`;
+  if (of.odds === null) return t("records.slip.together.oneBet", { legs }) + apart;
+  const odds = formatOdds(of.odds);
+  const multiplied = formatOdds(of.multiplied_odds);
+  if (of.sold_by !== null)
+    return t("records.slip.together.sold", { legs, odds, multiplied, house: of.sold_by }) + apart;
+  return (
+    t(odds === multiplied ? "records.slip.together.same" : "records.slip.together.about", {
+      legs,
+      odds,
+      multiplied,
+    }) + apart
+  );
+}
+
 /** Whether some selections depend on others, naming them once the server has: null while nobody knows. */
 function togetherText(
   dep: SlipEstimate["dependency"],
-  warnings: readonly ValidationIssue[],
+  validation: ParlayValidation | null,
   waiting: boolean,
 ): string | null {
-  const named = warnings.flatMap((w) =>
-    w.code === "shared_team"
-      ? [t("records.slip.together.sharedTeam", { legs: numbers([w.with, w.leg]) })]
-      : w.code === "same_competition_day" && w.significant
-        ? [t("records.slip.together.sameDay", { legs: numbers(w.legs ?? []) })]
-        : [],
-  );
+  const named = (validation?.together ?? []).map(oneBetText);
+  for (const w of validation?.warnings ?? []) {
+    if (w.code === "shared_team")
+      named.push(t("records.slip.together.sharedTeam", { legs: numbers([w.with, w.leg]) }));
+    else if (w.code === "same_competition_day" && w.significant)
+      named.push(t("records.slip.together.sameDay", { legs: numbers(w.legs ?? []) }));
+  }
   if (named.length > 0) return named.join(" ");
   if (!dep) return waiting ? t("records.slip.together.pending") : null;
   if (dep.level === "low") return t("records.slip.together.low");
@@ -297,8 +315,7 @@ function Summary({
   // the server uses the market's probability for a selection PrediGol has no figure of its own for: it is said
   const mixed = (validation?.legs ?? []).some((l) => toProbability(l.p_model) === null);
   const known = p?.value ?? fair;
-  const together =
-    legs >= MIN_SLIP_LEGS ? togetherText(dep, validation?.warnings ?? [], waiting) : null;
+  const together = legs >= MIN_SLIP_LEGS ? togetherText(dep, validation, waiting) : null;
   return (
     <section
       aria-labelledby="slip-summary-title"
@@ -558,7 +575,12 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
     };
   });
   const estimate = slipEstimate(
-    shown.map(({ leg, probability }) => ({ home: leg.home, away: leg.away, p_model: probability })),
+    shown.map(({ leg, probability }) => ({
+      fixture_id: leg.fixture_id,
+      home: leg.home,
+      away: leg.away,
+      p_model: probability,
+    })),
     validation,
     failed,
   );

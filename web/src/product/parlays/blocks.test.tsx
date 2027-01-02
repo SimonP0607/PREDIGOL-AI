@@ -13,6 +13,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import type { BuiltParlay } from "@/lib/api/v1/types_builder";
+import type { PickWhy } from "@/lib/api/v1/types_product";
 import type {
   DailyBoard,
   MatchRef,
@@ -26,6 +28,7 @@ import type { SlipLeg } from "@/product/records/model";
 import { SlipContext } from "@/product/records/slipContext";
 import { availableText } from "./BuilderSheet";
 import { windowText } from "./Builder";
+import { chosenLines } from "./chosen";
 import { builtKinds, OursView } from "./OursBlock";
 import { MineView, OwnCard } from "./OwnBlock";
 import { OneIn } from "./OneIn";
@@ -181,6 +184,103 @@ describe("«Los de PrediGol»", () => {
       />,
     );
     expect(text(building)).toContain("Lo estamos armando");
+  });
+});
+
+describe("the ones born from the readings of their matches (IA-726)", () => {
+  const born = (over: Partial<ParlayRecord> = {}) =>
+    parlay("daily", {
+      source: "evaluation",
+      rule_version: "reading-parlays-v1",
+      legs: [
+        {
+          ...leg(1),
+          pick_id: null,
+          p_low: null,
+          why_short: {
+            verdict: "explicable",
+            es: "Kairat lleva 8 partidos sin perder.",
+            en: "Kairat are 8 matches unbeaten.",
+            facts: ["P:form.home"],
+            against: false,
+          } as PickWhy,
+        },
+        { ...leg(2), pick_id: null, p_low: null },
+      ],
+      reading: {
+        size: "cinco",
+        bookmaker: "Casa Uno",
+        one_in: 4,
+        p_market: "0.2",
+        hardest_leg: 1,
+        falls_by_one: "0.62",
+        multiplied: null,
+        units: "0.5",
+        elsewhere: [{ bookmaker: "Casa Dos", odds: "3.51" }],
+      },
+      ...over,
+    });
+
+  test("its card says why each one is there, with no cautious end it does not have, and the bookmakers' own figure", async () => {
+    const mine = born();
+    const out = text(
+      await html(
+        <OursView board={board({ evaluation_mode: true, daily_parlay: mine, parlays: [mine] })} />,
+      ),
+    );
+    expect(out).toContain("Kairat lleva 8 partidos sin perder.");
+    expect(out).toContain("PrediGol le da un 58 %; las casas, un 50 %.");
+    expect(out).not.toContain("Siendo prudentes con nuestro pronóstico, al menos");
+    expect(out).toContain("Según las casas, pasa 1 de cada 5 veces.");
+  });
+
+  test("every one of the day is there, one for each total, and the ones of several days go under their own name", async () => {
+    const two = born({ id: 1, combined_odds: "2.01" });
+    const five = born({ id: 2, combined_odds: "4.58" });
+    const far = { ...parlay("multiday", { id: 3, combined_odds: "18.96" }) };
+    const all = board({
+      evaluation_mode: true,
+      daily_parlay: five,
+      multiday_parlay: far,
+      parlays: [two, five, far],
+    });
+    expect(builtKinds(all)).toEqual(["daily", "multiday"]);
+    const out = text(await html(<OursView board={all} />));
+    expect(out).toContain("2,01");
+    expect(out).toContain("4,58");
+    expect(out).not.toContain("18,96");
+    // the board of before, without the list, goes on showing its one
+    const before = text(await html(<OursView board={board({ daily_parlay: five })} />));
+    expect(before.split("4,58").length).toBe(2);
+  });
+
+  test("a day without one says where they come from, and sends nobody to the picks", async () => {
+    const out = await html(<OursView board={board({ evaluation_mode: true, parlays: [] })} />);
+    expect(text(out)).toBe(
+      "Hoy PrediGol no tiene parlay Salen cada mañana de lo que dice la lectura de los partidos. Hoy no hubo con qué, o todavía no es la hora.",
+    );
+    expect(out).not.toContain('href="/picks"');
+  });
+
+  test("the builder says how it chose, in which house and by how much one like it fails", () => {
+    const made = {
+      legs: [{}, {}, {}],
+      reading: {
+        bookmaker_id: 8,
+        bookmaker: "Casa Uno",
+        one_in: 5,
+        hardest: 1,
+        falls_by_one: "0.62",
+        with_reasons: 2,
+      },
+    } as unknown as BuiltParlay;
+    expect(chosenLines(made).map((x) => x.replace(/[\u00a0\u202f]/g, " "))).toEqual([
+      "2 de las 3 salen de la lectura de su partido y dicen por qué.",
+      "De todas las combinaciones que llegan a esa cuota, es la que menos le deja a la casa.",
+      "Todas son cuotas de Casa Uno: un parlay se arma en una sola casa.",
+      "Ninguna va en contra de lo que dice la lectura de su partido.",
+      "La más difícil es la número 2. De los parlays así que se pierden, el 62 % cae por una sola selección.",
+    ]);
   });
 });
 

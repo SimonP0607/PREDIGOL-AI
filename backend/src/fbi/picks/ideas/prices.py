@@ -67,6 +67,8 @@ class Price:
     houses_in: int = 0
     behind: float | None = None
     """How far the houses have come down on it since the page's figure was made: what they gave it then less what they give it now (IA-712). None: one of the two is not known."""
+    paid: Mapping[int, Decimal] = field(default_factory=dict, compare=False)
+    """What each house pays for it (IA-726): a parlay is made in one of them."""
 
     @property
     def ref(self) -> Key:
@@ -142,7 +144,8 @@ def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at:
                 asked_at=max(top.captured_at, asked_at or top.captured_at), second=Decimal(mine[1].odds).quantize(CENT) if len(mine) > 1 else None,
                 page=None if model is None else float(model.value), pct=None if model is None else model.pct, page_at=None if model is None else model.as_of,
                 base=s.figure_base, origin=None if model is None else model.origin, houses=None if said is None else float(said.value),
-                houses_pct=None if said is None else int(said.pct), houses_in=0 if said is None else int(said.books))
+                houses_pct=None if said is None else int(said.pct), houses_in=0 if said is None else int(said.books),
+                paid={q.bookmaker_id: Decimal(q.odds).quantize(CENT) for q in mine})
             out[price.ref] = price
     return Board(out)
 

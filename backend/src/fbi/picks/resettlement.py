@@ -56,6 +56,8 @@ from fbi.picks.engine import TAKEN_KICKOFF
 from fbi.picks.product_settlement import (
     FINAL_LEG,
     PARLAY_RULE_VERSION,
+    TOGETHER,
+    one_bet,
     parlay_outcome,
     settle_single,
 )
@@ -324,7 +326,7 @@ PARLAYS: tuple[ParlayKind, ...] = (
 
 def _parlay_select(k: ParlayKind) -> str:
     return f"""
-        SELECT p.id, p.status, p.profit_units AS profit, p.settled_at,
+        SELECT p.id, p.status, p.profit_units AS profit, p.settled_at, {TOGETHER if k.name == "user_parlay" else "NULL AS together"},
                array_agg(l.status ORDER BY l.leg_no) AS statuses, array_agg(l.odds ORDER BY l.leg_no) AS odds,
                array_agg(l.leg_no ORDER BY l.leg_no) AS leg_nos, array_agg(l.fixture_id ORDER BY l.leg_no) AS fixtures
           FROM {k.relation} p JOIN {k.legs} l ON l.{k.fk} = p.id
@@ -519,8 +521,8 @@ def _parlays(conn: psycopg.Connection[Any], report: ResettlementReport, pk: Parl
         rows = list(cur.fetchall())
     report.examined[pk.name] = len(rows)
     for row in rows:
-        pairs = [(str(s), Decimal(o) if o is not None else None) for s, o in zip(row["statuses"], row["odds"],
-                                                                                 strict=True)]
+        pairs = one_bet([(str(s), Decimal(o) if o is not None else None) for s, o in zip(row["statuses"], row["odds"],
+                                                                                         strict=True)], row["together"])
         outcome = parlay_outcome(pairs)
         stored = (row["status"], row["profit"])
         moved = legs.get((leg_kind, int(row["id"])), [])

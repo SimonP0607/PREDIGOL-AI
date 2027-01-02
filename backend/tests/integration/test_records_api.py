@@ -97,7 +97,7 @@ def test_a_user_saves_builds_and_reads_back(world: dict[str, Any]) -> None:
     check = c.post("/api/v1/me/parlays/validate", json={"legs": [
         {"fixture_id": f1, "market_key": "1X2", "selection": "Home"},
         {"fixture_id": f1, "market_key": "1X2", "selection": "Draw"}]}).json()["data"]
-    assert check["ok"] is False and check["errors"][0]["code"] == "same_fixture"
+    assert check["ok"] is False and check["errors"] == [{"code": "contradictory_same_match", "leg": 2, "with": 1}]
     built = c.post("/api/v1/me/parlays", json={"name": "Dos", "legs": [
         {"fixture_id": f1, "market_key": "1X2", "selection": "Home"},
         {"fixture_id": f2, "market_key": "1X2", "selection": "Away"}]})

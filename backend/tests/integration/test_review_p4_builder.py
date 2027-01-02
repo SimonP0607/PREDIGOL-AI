@@ -50,7 +50,7 @@ def test_without_filters_it_is_predigols_own_daily_parlay(db: psycopg.Connection
     assert {leg.fixture_id for leg in user.legs} <= {w.fixtures["F1"], w.fixtures["F2"], w.fixtures["F3"]}, \
         "a user's parlay holds qualified picks only"
     leg = user.legs[0]
-    assert leg.p_low <= leg.p_model and leg.n_bookmakers >= 3
+    assert leg.p_low is not None and leg.p_low <= leg.p_model and leg.n_bookmakers >= 3
     assert leg.fair_odds == (Decimal(1) / leg.p_market).quantize(Decimal("0.001"))
     assert leg.price_edge == (leg.odds * leg.p_market - 1).quantize(Decimal("0.0001"))
     assert user.funnel.passing == 3 and user.funnel.matches == 3, "F1-F3 pass the gate; the rule keeps two"
