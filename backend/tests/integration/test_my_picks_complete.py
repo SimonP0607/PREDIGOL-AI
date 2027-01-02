@@ -233,6 +233,12 @@ def tally_of(db: psycopg.Connection[Any], ids: list[int]) -> dict[str, Any]:
             "push": push, "void": void, "settled": settled, "units": Decimal(units)}
 
 
+def margin_of(db: psycopg.Connection[Any], user: int) -> Decimal:
+    """One standard error of the return of a reader's settled picks at one unit each, from the price each one was taken at (IA-723), in a query of its own."""
+    n, over_one = db.execute("SELECT count(*), sum(COALESCE(user_odds, odds) - 1) FROM picks.user_picks WHERE user_id = %s AND status NOT IN ('PENDING', 'VOID')", (user,)).fetchone() or (0, 0)
+    return Decimal(math.sqrt(over_one) / n).quantize(Decimal("0.0001"))
+
+
 def test_the_totals_and_the_breakdown_equal_independent_queries_with_their_sample(db: psycopg.Connection[Any],
                                                                                    reader: Reader) -> None:
     c = client(db, reader.users["a"])
@@ -247,7 +253,7 @@ def test_the_totals_and_the_breakdown_equal_independent_queries_with_their_sampl
     assert expect["settled"] == 50  # 40 1X2 and 10 OU (the two voids are not stakes)
     assert Decimal(t["units"]) == expect["units"].quantize(Decimal("0.01"))
     assert Decimal(t["roi"]) == (expect["units"] / 50).quantize(Decimal("0.0001"))
-    assert Decimal(t["margin"]) == Decimal(1 / math.sqrt(50)).quantize(Decimal("0.0001"))  # ±14 points with 50
+    assert Decimal(t["margin"]) == margin_of(db, a) < Decimal("0.1414")  # ±14 points with 50 at 2.00: these paid a little less
     wins, decided = expect["won"] + expect["half_won"], expect["won"] + expect["half_won"] + expect["lost"] + expect["half_lost"]
     assert Decimal(t["hit_rate"]) == (Decimal(wins) / decided).quantize(Decimal("0.0001"))
     assert t["sample"] == "inconclusive"  # 25..99: the page says the sample does not allow a conclusion yet
@@ -276,7 +282,7 @@ def test_the_totals_and_the_breakdown_equal_independent_queries_with_their_sampl
     # the choices of the filter come from the reader's own picks only
     assert s["options"]["markets"] == ["1X2", "OU", "BTTS"]
     assert [x["name"] for x in s["options"]["competitions"]] == ["Copa Andina Ñandú", "Knowledge League"]
-    assert {d["key"]: d["version"] for d in s["definitions"]} == {"roi": "flat-1u", "sample": "se-v1", "line_value": "clv-v1"}
+    assert {d["key"]: d["version"] for d in s["definitions"]} == {"roi": "flat-1u", "sample": "se-v2", "line_value": "clv-v1"}
 
 
 def test_the_totals_follow_the_filter_and_below_25_settled_give_only_counts(db: psycopg.Connection[Any], reader: Reader) -> None:
@@ -429,7 +435,7 @@ def test_the_history_gives_only_counts_below_25_settled_and_the_margin_from_ther
     mine = h["groups"]["my_picks"]
     assert mine["staked_units"] == "50" or Decimal(mine["staked_units"]) == 50
     assert mine["roi"] is not None and mine["profit_units"] is not None and mine["hit_rate"] is not None
-    assert mine["margin"] == pytest.approx(1 / math.sqrt(50), abs=1e-4) and mine["conclusive"] is False
+    assert mine["margin"] == pytest.approx(float(margin_of(db, reader.users["a"]))) and mine["conclusive"] is False
     week = c.get("/api/v1/me/history", params={"period": "7d"}).json()["data"]["groups"]["my_picks"]
     assert Decimal(week["staked_units"]) < 25
     assert week["roi"] is None and week["profit_units"] is None and week["hit_rate"] is None and week["margin"] is None

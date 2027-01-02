@@ -9,7 +9,7 @@ nothing of evaluation is shown but counts.
     published picks  won, lost, half won and half lost, pushed and voided, in 7 days, 30 days and the whole history (fixed
                      periods, cut in the reader's time zone exactly as Mis picks cuts them: ``fbi.userdata.records``), with
                      the units and the ROI of a flat stake of one unit only from MIN_SAMPLE settled picks, always beside
-                     their margin (one standard error, 1 / sqrt(n)), and below CONCLUSIVE the sample is said to be too
+                     their margin (one standard error, from what each one paid), and below CONCLUSIVE the sample is said to be too
                      small to conclude. The formula is Mis picks' - a test feeds the same rows to both.
     days without     a product day (America/Bogota, as the sets) whose qualified set had no item, over the 30 days before
     picks            today (never before the daily rule started, 4 Oct 2026): no match of the followed competitions; no
@@ -83,15 +83,15 @@ from fbi.market import closing_value
 from fbi.market import reader_lines as lines_gate
 from fbi.picks.daily import DAY_TZ, product_day
 from fbi.statmath import formulas as fx
-from fbi.userdata.records import period_bounds
+from fbi.userdata.records import period_bounds, spread_of
 
 PUBLISHING_SINCE: Final = date(2026, 10, 4)
 """The first product day of the daily rule (``fbi.picks.daily``, daily-set-v1): there were no sets before it."""
 DAYS: Final = 30
 MIN_SAMPLE: Final = 25
-"""Settled picks from which units, ROI and margin are shown (plan section 31: ±20 points with 25)."""
+"""Settled picks from which units, ROI and margin are shown (plan section 31: ±20 points with 25, at 2.00)."""
 CONCLUSIVE: Final = 100
-"""Below it the page says the sample does not allow a conclusion yet (plan section 31: ±10 points with 100)."""
+"""Below it the page says the sample does not allow a conclusion yet (plan section 31: ±10 points with 100, at 2.00)."""
 MIN_CALIBRATION: Final = 300
 """Calibrated forecasts of finished matches from which «said against happened» is shown."""
 MIN_BIN: Final = 30
@@ -120,7 +120,7 @@ LINE_VALUE_SINCE: Final = date(2026, 10, 22)
 """``clv-v1`` is in force since 22 Oct 2026 (``fbi.market.closing_value``)."""
 DEFINITIONS: Final = (
     Definition(key="roi", version="flat-1u", since=date(2026, 10, 4)),
-    Definition(key="sample", version="se-v1", since=date(2026, 10, 26)),
+    Definition(key="sample", version="se-v2", since=date(2027, 1, 2)),
     Definition(key="no_pick_day", version="daily-set-v5", since=date(2026, 10, 11)),
     Definition(key="line_value", version=closing_value.VERSION, since=LINE_VALUE_SINCE),
     Definition(key="calibration", version=FORECAST_VERSION, since=date(2026, 10, 23)),
@@ -129,7 +129,7 @@ DEFINITIONS: Final = (
 first verdict. A changed definition gets a new version and date here, and the page recomputes the history with it."""
 
 PUBLISHED_SQL = """
-SELECT i.status, i.profit_units AS profit, i.market_key, i.settled_at, f.kickoff_at, s.day, i.p_model
+SELECT i.status, i.profit_units AS profit, i.odds, i.market_key, i.settled_at, f.kickoff_at, s.day, i.p_model
   FROM picks.daily_set_items i
   JOIN picks.daily_sets s ON s.id = i.set_id
   JOIN core.fixtures f ON f.id = i.fixture_id
@@ -137,7 +137,7 @@ SELECT i.status, i.profit_units AS profit, i.market_key, i.settled_at, f.kickoff
 """
 
 PARLAYS_SQL = """
-SELECT p.kind, p.status, p.profit_units AS profit
+SELECT p.kind, p.status, p.profit_units AS profit, p.combined_odds AS odds
   FROM picks.parlays p
  WHERE p.source = 'qualified' AND p.status <> 'BUILDING'
    AND EXISTS (SELECT 1 FROM picks.parlay_legs l WHERE l.parlay_id = p.id)
@@ -241,8 +241,10 @@ class Count:
     staked: int = 0
     """Settled with a price and not voided: the stakes the profit is counted over - and the n of the sample."""
     profit: Decimal = Decimal(0)
+    spread: Decimal = Decimal(0)
+    """What each of those stakes paid over one, added up: what the margin is made of."""
 
-    def add(self, status: str, profit: Decimal | None) -> None:
+    def add(self, status: str, profit: Decimal | None, odds: Decimal | None) -> None:
         self.published += 1
         if status == "PENDING":
             self.pending += 1
@@ -263,6 +265,7 @@ class Count:
             self.profit += Decimal(profit)
             if status != "VOID":
                 self.staked += 1
+                self.spread += spread_of(odds)
 
     @property
     def roi(self) -> Decimal | None:
@@ -272,13 +275,15 @@ class Count:
 def count(rows: Iterable[Mapping[str, Any]]) -> Count:
     out = Count()
     for r in rows:
-        out.add(str(r["status"]), r["profit"])
+        out.add(str(r["status"]), r["profit"], r["odds"])
     return out
 
 
-def margin(n: int) -> Decimal | None:
-    """One standard error of a flat-stake ROI over n settled picks, as the plan states it (1 / sqrt(n): ±0.20 with 25)."""
-    return Decimal(1 / math.sqrt(n)).quantize(Decimal("0.0001")) if n > 0 else None
+def margin(spread: Decimal, n: int) -> Decimal | None:
+    """One standard error of a flat-stake ROI over n settled picks: how far luck alone moves it. One unit at a fair price of ``o`` leaves ``o - 1`` or ``-1``, and its variance is ``o - 1``:
+    the square root of them added up, over n (IA-723). At 2.00 it is the plan's 1 / sqrt(n) (±0.20 with 25), which was said of every price until 1 January 2027: a pick at 1.67 moves four
+    fifths of that, and a parlay at 5.00 twice as much."""
+    return Decimal(math.sqrt(spread) / n).quantize(Decimal("0.0001")) if n > 0 else None
 
 
 def tally_fields(c: Count) -> dict[str, Any]:
@@ -289,7 +294,7 @@ def tally_fields(c: Count) -> dict[str, Any]:
             "half_lost": c.half_lost, "push": c.push, "void": c.void, "settled": c.staked,
             "units": c.profit.quantize(Decimal("0.01")) if enough else None,
             "roi": roi.quantize(Decimal("0.0001")) if enough and roi is not None else None,
-            "margin": margin(c.staked) if enough else None,
+            "margin": margin(c.spread, c.staked) if enough else None,
             "conclusive": c.staked >= CONCLUSIVE}
 
 
@@ -362,7 +367,7 @@ def parlays(rows: list[dict[str, Any]]) -> list[ParlayTally]:
         mine = [r for r in rows if r["kind"] == kind]
         c = Count()
         for r in mine:
-            c.add(PARLAY_STATUS[str(r["status"])], r["profit"])
+            c.add(PARLAY_STATUS[str(r["status"])], r["profit"], r["odds"])
         out.append(ParlayTally(kind=kind, partial=sum(1 for r in mine if r["status"] == "PARTIAL_VOID"),
                                **tally_fields(c)))
     return out
