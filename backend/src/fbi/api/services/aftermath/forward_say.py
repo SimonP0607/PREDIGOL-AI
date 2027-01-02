@@ -89,7 +89,15 @@ TESTS: Final[Mapping[str, Told]] = {
         ("Los parlays de la lectura se ganan tan seguido como decimos, con 2 puntos de diferencia como mucho.", "The parlays of the reading are won as often as we say, within 2 points."),
         ("Es lo que pidió para enseñar parlays: espera su sí para que los vea un lector.", "It is what the owner asked for before showing parlays: it waits for his yes, for a reader to see them."),
         ("Los parlays de la lectura no se ganan tan seguido como decimos.", "The parlays of the reading are not won as often as we say."),
-        ("Siguen solo en su vista. Otra forma de armarlos lleva su propia prueba.", "They stay in his view alone. Another way of making them takes a test of its own."), PARLAY, True)}
+        ("Siguen solo en su vista. Otra forma de armarlos lleva su propia prueba.", "They stay in his view alone. Another way of making them takes a test of its own."), PARLAY, True),
+    "SA-IA731-JUNTAS": Told(
+        ("Varias cosas de un mismo partido", "Several things of one match"),
+        ("si varias cosas de un mismo partido se dan juntas tan seguido como dice Mi parlay", "whether several things of one match come in together as often as My parlay says"),
+        ("Varias cosas de un mismo partido se dan juntas tan seguido como dice Mi parlay, con 2 puntos de diferencia como mucho.",
+         "Several things of one match come in together as often as My parlay says, within 2 points."),
+        ("Mi parlay sigue igual.", "My parlay stays as it is."),
+        ("Varias cosas de un mismo partido no se dan juntas tan seguido como dice Mi parlay.", "Several things of one match do not come in together as often as My parlay says."),
+        ("La ven los lectores: hay que corregir la cuenta.", "The readers see it: the count has to be put right."), MATCH, False)}
 """Each test by its protocol (``scripts.forward_tests``)."""
 OWN: Final[Mapping[str, Pair]] = {"SA-IA675-HECHOS": ("Los hechos de la lectura", "The facts of the reading"), "SA-IA682-AMBOS": ("Ambos marcan", "Both teams to score")}
 """The two the report makes out of its accounts, as they are called in the list of the tests."""

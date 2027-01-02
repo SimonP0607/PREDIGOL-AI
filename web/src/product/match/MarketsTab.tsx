@@ -421,7 +421,9 @@ function useMarketOrder(fixtureId: string) {
     },
     [reader, fixtureId],
   );
-  return { order, first: order?.first ?? [], consult };
+  // one that fails is not waited for: the usual order is as good a list
+  const waiting = reader && personal.isPending && personal.failureCount === 0;
+  return { order, first: order?.first ?? [], consult, waiting };
 }
 
 function LiveGroup({
@@ -792,8 +794,11 @@ export function PrematchMarkets({
   follow = followBoard,
   followed = [],
   families = [],
+  waiting = false,
 }: {
   ctx: MatchCtx;
+  /** Whether the reader's order is still being read: the cards were drawn in the usual one and changed places a moment later (UX-656). */
+  waiting?: boolean;
   order: MarketOrder | null;
   first: readonly string[];
   onConsult: (market: string) => void;
@@ -929,15 +934,21 @@ export function PrematchMarkets({
                     />
                   </div>
                 ) : null}
-                {order ? <MarketOrderNote order={order} /> : null}
-                <FoldList
-                  views={featured}
-                  choose={choose}
-                  onConsult={consult}
-                  follow={follow}
-                  testId="markets-grid"
-                  v3={v3 ? { fixtureId: ctx.fixtureId, sides } : undefined}
-                />
+                {waiting ? (
+                  <LoadingBlock className="h-96" />
+                ) : (
+                  <>
+                    {order ? <MarketOrderNote order={order} /> : null}
+                    <FoldList
+                      views={featured}
+                      choose={choose}
+                      onConsult={consult}
+                      follow={follow}
+                      testId="markets-grid"
+                      v3={v3 ? { fixtureId: ctx.fixtureId, sides } : undefined}
+                    />
+                  </>
+                )}
               </>
             ) : (
               <CategoryPanel
@@ -999,7 +1010,7 @@ function useCoverageMarketsNote(fixtureId: string): ReactNode {
 
 export function MarketsTab({ ctx }: { ctx: MatchCtx }) {
   const sides = { home: ctx.match.home.name, away: ctx.match.away.name };
-  const { order, first, consult } = useMarketOrder(ctx.fixtureId);
+  const { order, first, consult, waiting } = useMarketOrder(ctx.fixtureId);
   const followed = useFollowedCatalog();
   const families = useFollowedFamilies();
   const note = useCoverageMarketsNote(ctx.fixtureId);
@@ -1019,6 +1030,7 @@ export function MarketsTab({ ctx }: { ctx: MatchCtx }) {
         onConsult={consult}
         followed={followed}
         families={families}
+        waiting={waiting}
       />
 
       <div className="flex justify-center">

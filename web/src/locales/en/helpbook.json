@@ -336,9 +336,9 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Several selections in one set of odds. You build yours or look at PrediGol's, which only have picks.",
-        "read": "The odds multiply, and so does the difficulty: if one fails, you lose it all. If one is refunded, it goes on with the others.",
-        "example": "Three selections at 1.80, 2.00 and 1.50 give odds of 5.40."
+        "what": "Several selections in one set of odds. You build yours or look at PrediGol's, on the days there are any.",
+        "read": "The odds of different matches multiply, and so does the difficulty: if one fails, you lose it all. If one is refunded, it goes on with the others.",
+        "example": "Three selections of different matches at 1.80, 2.00 and 1.50 give odds of 5.40."
       },
       "odds": {
         "title": "Odds",

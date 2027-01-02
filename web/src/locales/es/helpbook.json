@@ -336,9 +336,9 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, que solo llevan picks.",
-        "read": "Las cuotas se multiplican, y lo difícil también: si una falla, lo pierdes todo. Si una se devuelve, sigue con las demás.",
-        "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40."
+        "what": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, los días que hay.",
+        "read": "Las cuotas de partidos distintos se multiplican, y lo difícil también: si una falla, lo pierdes todo. Si una se devuelve, sigue con las demás.",
+        "example": "Tres selecciones de partidos distintos a 1,80, 2,00 y 1,50 dan una cuota de 5,40."
       },
       "odds": {
         "title": "Cuotas",

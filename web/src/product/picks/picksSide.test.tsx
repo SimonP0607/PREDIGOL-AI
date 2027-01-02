@@ -112,7 +112,7 @@ describe("the parlay of the day beside the picks", () => {
 
   test("in evaluation mode it does not say there are no picks to make one with: they are above (UX-602)", async () => {
     const html = await draw(null, TODAY, 0, true);
-    expect(html).toContain("los picks en evaluación no se juntan en uno");
+    expect(html).toContain("salen cada mañana, los días que hay con qué");
     expect(html).not.toContain("no hay con qué");
   });
 

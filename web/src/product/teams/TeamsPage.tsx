@@ -148,6 +148,10 @@ export function byCountry(list: readonly CompetitionSummary[]): CountryGroup[] {
 }
 
 const ROW = "flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated";
+/** What «Tus equipos» takes, with its strip of cards, without any and while nobody knows: nothing under it moves when the answer comes (UX-656). */
+const MINE_TALL = "h-39";
+/** The seven leagues of the owner's first list, each with its country: what the list takes for whoever follows none of another. */
+const LEAGUES_TALL = "h-[22.8rem]";
 
 /**
  * «Equipos» and, with FBI_PLAYERS_HUB on, «Jugadores» beside it (lámina J01; decision of the owner of 18-dic: a tab in the same
@@ -344,7 +348,8 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         </section>
       ) : null}
       <section aria-labelledby="teams-mine" className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        {/* as tall with «Editar favoritos» as without it: it comes with the teams, and pushed the page down (UX-656) */}
+        <div className="flex min-h-11 items-center justify-between gap-3">
           {/* lámina E01: «Tus equipos» a quiet line like every section's title, no star */}
           <h2 id="teams-mine" className={SECTION_TITLE}>
             {t("profiles.teams.mine")}
@@ -361,13 +366,13 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           ) : null}
         </div>
         {reader && favorites.isPending ? (
-          <LoadingBlock className="h-34 rounded-card" />
+          <LoadingBlock className={cn(MINE_TALL, "rounded-card")} />
         ) : reader && favorites.isError ? (
           <Card>
             <ErrorState error={favorites.error} onRetry={() => void favorites.refetch()} />
           </Card>
         ) : mine.length === 0 ? (
-          <Card className="p-4">
+          <Card className={cn(MINE_TALL, "flex flex-col items-start justify-center px-4")}>
             <p className="text-sm text-muted-foreground">{t("profiles.teams.mineNone")}</p>
             <Link
               to="/profile/$section"
@@ -392,13 +397,16 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     to="/teams/$teamId"
                     params={{ teamId: String(team.id) }}
                     data-testid="teams-mine-card"
-                    className="card-surface flex h-full min-h-[8.5rem] flex-col items-start gap-2 rounded-card p-3 text-left hover:bg-elevated"
+                    className="card-surface flex h-38 flex-col items-start gap-2 rounded-card p-3 text-left hover:bg-elevated"
                   >
                     <TeamLogo src={team.logo_url} name={team.name} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {team.name}
                     </span>
-                    <span className="text-caption text-muted-foreground" data-testid="teams-next">
+                    <span
+                      className="line-clamp-2 text-caption text-muted-foreground"
+                      data-testid="teams-next"
+                    >
                       {next && rival
                         ? t("profiles.teams.next", {
                             when: formatKickoff(next.kickoff_at),
@@ -418,8 +426,9 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           <h2 id="teams-leagues" className={SECTION_TITLE}>
             {t("profiles.teams.byLeague")}
           </h2>
-          {comps.isPending ? (
-            <LoadingBlock className="h-96 rounded-card" />
+          {/* and not before it is known which he follows: his go first, and the list was drawn twice */}
+          {comps.isPending || (reader && favorites.isPending) ? (
+            <LoadingBlock className={cn(LEAGUES_TALL, "rounded-card")} />
           ) : (
             <ul
               className="card-surface divide-y divide-border overflow-hidden rounded-card"

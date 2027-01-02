@@ -2,7 +2,7 @@
 
     python -m scripts.forward_tests     # how far each one is, and how many selections there are to measure the risks of a pick; nothing of how any of it goes
 
-Eight protocols (``fbi.research.protocol``) were registered with a sample to wait for and nobody to judge them the day it came: somebody had to remember. The learning report of each Monday
+The protocols (``fbi.research.protocol``) that wait for a sample had nobody to judge them the day it came: somebody had to remember. The learning report of each Monday
 (``scripts.learning_report``) does it now. Each test is asked as its own script asks it, by its own code, and it is asked twice at most: once with its sample and, where that says nothing,
 once more with the larger one. What was answered stays answered, and is told once.
 
@@ -25,6 +25,7 @@ from psycopg.rows import dict_row
 
 from fbi.core.calendar import day_start, local_day
 from fbi.core.config import settings
+from fbi.parlays import one_match
 from fbi.picks.ideas import catalogue, measure, units
 from fbi.picks.parlays import forward as parlays
 from fbi.research import fresh_figure, pick_risks, protocol, units_forward
@@ -120,6 +121,11 @@ def _parlays(conn: Conn, at: datetime) -> Seen:
     return Seen(len(there), len({r.day for r in there}), lambda taken: _verdict(parlays.judge(rows, widened=taken > 0)))
 
 
+def _one_match(conn: Conn, at: datetime) -> Seen:
+    rows = one_match.read(conn, since=day_start(one_match.SINCE), until=at)
+    return Seen(len(rows), len({r.day for r in rows}), lambda taken: _verdict(one_match.judge(rows, widened=taken > 0)))
+
+
 TESTS: Final[tuple[Forward, ...]] = (
     Forward(fresh_figure.PROTOCOL, "matches", (fresh_figure.MIN_MATCHES, fresh_figure.WIDENED), (fresh_figure.MIN_DAYS, fresh_figure.MIN_DAYS), _hour),
     Forward(measure.PROTOCOL, "size", measure.LOOKS, (measure.MIN_DAYS, measure.MIN_DAYS), _picks(catalogue.VERSION, measure.PROTOCOL)),
@@ -128,8 +134,9 @@ TESTS: Final[tuple[Forward, ...]] = (
     Forward(units_forward.PRICES, "selections", units_forward.PRICES_ASKED, (units_forward.PRICES_DAYS, units_forward.PRICES_DAYS), _prices),
     Forward(units_forward.REASONS, "picks", units_forward.REASONS_ASKED, None, _reasons),
     Forward(units_forward.SHARES, "picks", units_forward.SHARES_ASKED, None, _shares),
-    Forward(parlays.PROTOCOL, "parlays", parlays.ASKED, (parlays.DAYS, parlays.DAYS), _parlays))
-"""In the order they are told: the page's figure, its picks, the prices of the corners, the cards and the shots, the units, and the parlays."""
+    Forward(parlays.PROTOCOL, "parlays", parlays.ASKED, (parlays.DAYS, parlays.DAYS), _parlays),
+    Forward(one_match.PROTOCOL, "matches", one_match.ASKED, (one_match.DAYS, one_match.DAYS), _one_match))
+"""In the order they are told: the page's figure, its picks, the prices of the corners, the cards and the shots, the units, the parlays, and several things of one match."""
 
 
 def before(earlier: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:

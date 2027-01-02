@@ -1,6 +1,6 @@
 # IA-728 · Lo que enseñan sus parlays, cada semana
 
-**Estado (2-ene-2027): en revisión. Sin migración ni interruptor. Solo le llega a usted.** Es el 13.3 del décimo eje. Cambia por dentro el informe de sus parlays (`IA_396_INFORME_SEMANAL_DE_TUS_PARLAYS.md`); cuándo le llega y por dónde no cambia.
+**Estado: en producción desde el 2-ene-2027, 3:49 a. m. Sin migración ni interruptor. Solo le llega a usted.** Es el 13.3 del décimo eje. Cambia por dentro el informe de sus parlays (`IA_396_INFORME_SEMANAL_DE_TUS_PARLAYS.md`); cuándo le llega y por dónde no cambia.
 
 ## Qué pasaba
 
