@@ -210,8 +210,7 @@ def state(database: str, person: int) -> str | None:  # noqa: F811
 # ── the owner makes it ───────────────────────────────────────────────────────────────
 
 def test_the_owner_makes_it_with_a_button_and_the_messenger_prepares_it(group: FakeGroup, database: str) -> None:  # noqa: F811
-    menu = one(group, wrote(SIMON, "/menu"))
-    assert keys(menu)["👥 Crear el grupo"] == "u"
+    assert keys(one(group, wrote(SIMON, "/membresia")))["👥 Crear el grupo"] == "u"
     how = one(group, pressed(SIMON, "u"))
     [[button]] = how["reply_markup"]["keyboard"]
     wanted = button["request_chat"]
@@ -223,7 +222,7 @@ def test_the_owner_makes_it_with_a_button_and_the_messenger_prepares_it(group: F
     going = one(group, wrote(SIMON, None, chat_shared={"request_id": 1, "chat_id": GROUP}))
     assert going["text"].startswith("Perfecto. Lo preparo") and going["reply_markup"] == {"remove_keyboard": True}
     assert told(put_in(GROUP, SIMON)) == 204
-    assert keys(one(group, wrote(SIMON, "/menu")))["👥 El grupo"] == "u"
+    assert keys(one(group, wrote(SIMON, "/membresia")))["👥 El grupo"] == "u"
     group.calls.clear()
     assert run(database, group, tick, AT) == 0
     assert [c["name"] for c in group.did("createForumTopic")] == ["Anuncios", "Partidos de hoy", "El reto del día", "Ayuda"]
@@ -330,12 +329,12 @@ def test_turning_on_the_topics_changes_its_number_and_taking_the_bot_out_is_told
 def test_who_has_a_membership_goes_in_and_who_has_not_is_told_what_is_missing(ready: FakeGroup, database: str) -> None:  # noqa: F811
     told(asks(NOBODY))
     [hello] = ready.said(NOBODY)
-    assert hello["text"].startswith("¡Hola, Andrés! Pediste entrar al grupo de PrediGol.") and keys(hello) == {"Conectar mi cuenta": "/profile#notifications"}
+    assert hello["text"].startswith("¡Hola, Andrés! Pediste entrar al grupo de PrediGol.") and keys(hello) == {"Conectar mi cuenta": "/help#telegram"}
     assert ready.did("approveChatJoinRequest") == [] and state(database, NOBODY) == "asked"
     told(asks(LAURA))
     ready.said(LAURA)
-    menu = link(ready, READER, LAURA)
-    assert "👥 El grupo" not in keys(menu) and ready.did("approveChatJoinRequest") == [], "an account without a membership waits"
+    link(ready, READER, LAURA)
+    assert "👥 El grupo" not in keys(one(ready, pressed(LAURA, "s"))) and ready.did("approveChatJoinRequest") == [], "an account without a membership waits"
     need = one(ready, wrote(LAURA, "/start grupo"))
     assert need["text"].startswith("Todavía no tienes una membresía. El grupo es para quienes tienen la membresía activa.") and keys(need)["Renovar"] == "/profile#membership"
     give(database, READER)
@@ -355,7 +354,8 @@ def test_who_asked_before_linking_goes_in_when_they_link(ready: FakeGroup, datab
     r = client(READER).post("/api/v1/me/telegram/link")
     told(wrote(LAURA, f"/start {r.json()['url'].split('start=')[1]}"))
     [menu, inside] = ready.said(LAURA)
-    assert "quedó conectado a la cuenta" in menu["text"] and keys(menu)["👥 El grupo"] == "u" and "Ya estás dentro" in inside["text"]
+    assert "ya está conectado a tu cuenta" in menu["text"] and "Ya estás dentro" in inside["text"]
+    assert keys(one(ready, pressed(LAURA, "s")))["👥 El grupo"] == "u"
     assert ready.did("approveChatJoinRequest") == [{"chat_id": GROUP, "user_id": LAURA}]
     assert "Ya estás dentro" in one(ready, pressed(LAURA, "u"))["text"], "Telegram has not said yet that they are in"
     ready.fails["approveChatJoinRequest"] = 400
@@ -523,7 +523,7 @@ def test_it_answers_in_the_topic_of_help_and_what_is_theirs_in_private(member: F
     assert "iPhone" in found["text"] and next(iter(keys(found).values())).startswith("/")
     told(says(LAURA, "¿hasta cuándo va mi membresía?", thread=help_))
     [mine], [there] = member.said(LAURA), member.said(GROUP)
-    assert mine["text"].startswith("Membresía activa hasta el") and there["text"] == "Eso te lo respondo en privado."
+    assert mine["text"].startswith("<b>Tu membresía va hasta el") and there["text"] == "Eso te lo respondo en privado."
     assert keys(there) == {"Abrir el chat": "https://t.me/PrediGolBot"} and "2026" not in there["text"], "nobody else reads it"
     for text, title in (("¿por qué hoy no hay picks?", "no hay picks"), ("¿cómo puedo renovar?", "renuevo")):
         told(says(LAURA, text, thread=help_))

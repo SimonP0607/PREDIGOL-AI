@@ -445,6 +445,15 @@ def tell(conn: psycopg.Connection[Any], user_id: int, template: str, key: str, p
                    params={"ends": period.ends_at.astimezone(UTC).isoformat(timespec="seconds")}, dedup_key=key)
 
 
+def _tell_devices(conn: psycopg.Connection[Any], user_id: int, payment_id: int, period: Period, at: datetime) -> None:
+    """The same, on the reader's devices and in «Avisos» (UX-594): who has just paid is waiting for it."""
+    from fbi.customer import push  # as in ``tell``
+    from fbi.messaging import push_texts
+
+    push.account_notice(conn, user_id, key=f"account:payment:{payment_id}", url="/profile#membership", at=at,
+                        says=lambda locale, zone: push_texts.paid(period.ends_at, zone, locale))
+
+
 def plan_trial(conn: psycopg.Connection[Any], user_id: int, days: int, *, actor: int | None) -> None:
     """The trial the owner chose at the invitation (7 to 20 days), started when the account is activated."""
     if not TRIAL_DAYS_MIN <= days <= TRIAL_DAYS_MAX:
@@ -653,6 +662,7 @@ def record_payment_in(conn: psycopg.Connection[Any], actor: int, user_id: int, *
     events.record_server(conn, user_id, "membership_renewed")
     if period.ends_at > moment:
         tell(conn, user_id, "payment_recorded", f"payment_recorded:{payment[0]}", period)
+        _tell_devices(conn, user_id, int(payment[0]), period, moment)
     log.info("membership.payment_recorded", user_id=user_id, months=months, renewal=renewal)
     return Recorded(int(payment[0]), period, created=True)
 

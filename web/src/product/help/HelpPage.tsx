@@ -44,6 +44,7 @@ import { Card, LoadingBlock, PageTitle } from "@/product/shared/States";
 import { usePush } from "@/product/push/usePush";
 import { ticketsInOrder, useReportProblem } from "@/product/support/report";
 import { GuidesPanel } from "@/product/guides/GuidesPanel";
+import { TelegramSection } from "@/product/telegram/TelegramSection";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { AppLink } from "./AppLink";
 import { CrisisCall } from "./CrisisCall";
@@ -185,6 +186,10 @@ export function HelpPage({ typed = "" }: { typed?: string } = {}) {
           reach={reach}
         />
       ) : null}
+      {/* always in its place, so that /help#telegram finds it before the answer comes */}
+      <div id="telegram" className="scroll-mt-[calc(var(--app-sticky-top,4rem)+5rem)] empty:hidden">
+        {searching ? null : <TelegramSection />}
+      </div>
       {tickets.length > 0 && !searching ? (
         <MyTickets tickets={tickets} readOnly={!enabled} />
       ) : null}
@@ -526,8 +531,8 @@ function Channel({
 }
 
 /**
- * The ways to PrediGol outside the app (sheet H03): its bot in Telegram (UX-537), WhatsApp, the address and the Telegram channel, each with
- * what it is for, in the owner's order (FBI_SUPPORT_CHANNELS). A channel the owner has not given is not drawn; with none, neither is the block.
+ * The ways to PrediGol outside the app (sheet H03): WhatsApp, the address and the Telegram channel, each with what it is for, in the owner's
+ * order (FBI_SUPPORT_CHANNELS); its bot has a card of its own, above (UX-605). A channel the owner has not given is not drawn; with none, neither is the block.
  */
 function OtherChannels({ contact }: { contact: SupportContact | null }) {
   const whatsapp = contact?.whatsapp ?? null;
@@ -541,27 +546,6 @@ function OtherChannels({ contact }: { contact: SupportContact | null }) {
       : null;
   const order = contact?.channels?.length ? contact.channels : DEFAULT_ORDER;
   const icon = "h-5 w-5";
-  // the bot goes first (UX-537): it answers at once, at any hour, and passes on what it cannot answer
-  const bot = contact?.telegram_bot ? (
-    <Channel
-      key="bot"
-      icon={<Send aria-hidden className={cn(icon, "text-info")} />}
-      title={t("support.help.channels.bot")}
-      body={t("support.help.channels.botBody")}
-      testId="help-channel-bot"
-      action={
-        <a
-          href={`https://t.me/${contact.telegram_bot}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={linkClass}
-          data-testid="help-bot"
-        >
-          {t("support.help.channels.botOpen")}
-        </a>
-      }
-    />
-  ) : null;
   const channels: Record<ContactChannel, ReactNode> = {
     tickets: null,
     whatsapp: whatsapp ? (
@@ -622,7 +606,7 @@ function OtherChannels({ contact }: { contact: SupportContact | null }) {
       />
     ) : null,
   };
-  const shown = [bot, ...order.map((channel) => channels[channel])].filter(Boolean);
+  const shown = order.map((channel) => channels[channel]).filter(Boolean);
   if (shown.length === 0) return null;
   return (
     <section

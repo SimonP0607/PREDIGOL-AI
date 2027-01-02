@@ -3,9 +3,9 @@
  * con «Ahora no» y después el del navegador, al tocar la campana de un partido, seguir un equipo o guardar un pick».
  *
  * A page says a moment happened (`usePushMoment`): a team followed, a pick saved. The provider offers the card once, if
- * the owner made notices available (FBI_PUSH and the key, P12), this browser could receive them and does not yet, the
- * reader did not say «Ahora no» on this device in the last 30 days, nothing else asked them anything in this visit and the
- * guide is not up - and never to the owner. Opening PrediGol never brings it; the bell of a match asks in its own
+ * the owner made notices available (FBI_PUSH and the key, P12), this browser could receive them and does not yet (or was told
+ * not to: how to undo it), the reader did not say «Ahora no» on this device in the last 30 days, nothing else asked them anything in
+ * this visit and the guide is not up - and never to the owner. Opening PrediGol never brings it; the bell of a match asks in its own
  * sheet.
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
@@ -42,15 +42,13 @@ export function PushProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ moment }), [moment]);
-  const state = push.state;
   return (
     <PushOfferContext.Provider value={value}>
       {children}
-      {offer && state ? (
+      {offer ? (
         <PushOffer
           moment={offer}
-          rules={state}
-          needsInstall={push.device?.status === "needs_install"}
+          here={push.device?.status ?? null}
           enable={push.enable}
           onLater={() => {
             markLater();

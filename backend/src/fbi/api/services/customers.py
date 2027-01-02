@@ -237,7 +237,7 @@ def _notifications(conn: psycopg.Connection[Any], user_id: int, at: datetime) ->
         by_status = {r["status"]: int(r["n"]) for r in cur.fetchall()}
     return CustomerNotifications(
         email_status=prefs["email_status"], email_status_at=prefs["email_status_at"],
-        email_off=sorted(prefs["email_off"] or []), push_off=sorted(push.push_off(conn, user_id)), devices=devices,
+        email_off=sorted(prefs["email_off"] or []), push_off=sorted(c for c, on in push.choices(conn, user_id).shown().items() if not on), devices=devices,
         sent_30=by_status.get("sent", 0), failed_30=by_status.get("failed", 0),
         bounced_30=by_status.get("bounced", 0) + by_status.get("complained", 0),
         suppressed_30=by_status.get("suppressed", 0))

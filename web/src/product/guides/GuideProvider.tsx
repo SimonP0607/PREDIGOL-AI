@@ -337,6 +337,19 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     [persist, close],
   );
 
+  const decline = useCallback(
+    (guide: GuideKey) => {
+      const { user: me } = now.current;
+      // with the one it covers (Inicio, by the general tour), as in `skip`; one already seen stays as it is
+      for (const def of GUIDE_LIST) {
+        if (def.key !== guide && def.coveredBy !== guide) continue;
+        if (owed(def, seenNow(me, def.key)) === null) continue;
+        persist(def.key, { version: def.version, status: "skipped", step: 0 });
+      }
+    },
+    [persist, seenNow],
+  );
+
   const pause = useCallback(() => {
     const current = now.current.active;
     if (!current) return;
@@ -532,6 +545,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       next,
       back,
       skip,
+      decline,
       finish,
       dismiss,
       resume,
@@ -546,6 +560,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       next,
       back,
       skip,
+      decline,
       finish,
       dismiss,
       resume,

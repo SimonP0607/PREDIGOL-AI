@@ -9,9 +9,9 @@ from zoneinfo import ZoneInfo
 import pytest
 import yaml
 
+from fbi.api.bot.texts import EN, ES
 from fbi.core.suggestions import KNOWN_LEAGUES, SUGGESTED_LEAGUES
 from fbi.customer import bot_teams as bt
-from fbi.customer.bot_texts import EN, ES
 
 NEXT = {
     "Cuanod juega nacional?": "nacional", "¿Cuándo juega el Nacional?": "el nacional", "a qué hora juega millonarios hoy": "millonarios", "contra quien juega el america": "el america",

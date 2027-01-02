@@ -1,22 +1,24 @@
 /// <reference types="bun" />
 /**
- * The notices' pieces a reader sees (plan UX, B7; sections 34 and 35), without a browser: when the offer may come (never
- * on opening - only after a moment -, never twice a visit, never over another card, never to a blocked browser, never
- * again for 30 days after «Ahora no»); the offer's card says what would arrive and its limits, with «Ahora no» beside
- * «Activar avisos», and on an iPhone in Safari shows how to install PrediGol instead; the bell rings only for a match
- * that starts within 7 days; the profile's block shows this browser's state and how to allow a blocked one, the four
- * categories and the one a reader asks for, the devices with «este dispositivo» and «Quitar», and the test only when a device receives; and the
- * owner's card counts devices and notices, never who.
+ * The notices' pieces a reader sees (plan UX, B7; sections 34 and 35; UX-594), without a browser: when the offer may come (never
+ * on opening - only after a moment -, never twice a visit, never over another card, never again for 30 days after «Ahora no»); the offer's
+ * card says what would arrive, with «Ahora no» beside «Sí, avísame», on an iPhone in Safari shows how to install PrediGol instead and where
+ * they were blocked how to allow them; the bell rings only for a match that starts within 7 days; the profile's block shows this browser's state,
+ * how much and what they are told, the hours in which nothing arrives and the devices with «este dispositivo» and «Quitar»; and the owner's
+ * card counts devices and notices, never who.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale, t } from "@/lib/i18n";
 import type { PushOverview, PushState } from "@/lib/api/v1/types_push";
 import type { DeviceStatus } from "@/lib/push";
+import { setTimeZone } from "@/lib/time";
 import { PushView } from "@/admin/PushCard";
+import { renderPage } from "@/product/match/phaseFixtures";
 import { PushSectionView } from "@/product/profile/PushSection";
 import { InstallGuide } from "./InstallGuide";
 import { PushOfferView, type OfferPhase } from "./PushOffer";
+import { IMPORTANT, pushState } from "./pushFixtures";
 import {
   LATER_DAYS,
   bellOffered,
@@ -31,32 +33,7 @@ afterAll(() => setLocale("es"));
 
 const noop = () => {};
 
-const STATE: PushState = {
-  available: true,
-  public_key: "BPublicKey",
-  devices: [
-    {
-      id: 41,
-      family: "chrome",
-      system: "android",
-      installed: true,
-      created_at: "2026-10-20T12:00:00Z",
-      last_ok_at: "2026-10-27T11:00:00Z",
-    },
-    {
-      id: 7,
-      family: "safari",
-      system: "ios",
-      installed: true,
-      created_at: "2026-10-21T12:00:00Z",
-      last_ok_at: null,
-    },
-  ],
-  categories: { result: true, lineup: true, digest: false, account: true },
-  quiet_start: "22:00",
-  quiet_end: "08:00",
-  daily_cap: 3,
-};
+const STATE = pushState();
 
 /** The opening tag of the element with this test id. */
 function tag(out: string, testId: string): string {
@@ -94,16 +71,17 @@ describe("when the offer may come", () => {
     ["something already asked in this visit", { asked: true }],
     ["the tour's card up", { tour: true }],
     ["this browser already receives", { device: "on" }],
-    ["this browser blocked them", { device: "denied" }],
     ["this browser cannot", { device: "unsupported" }],
     ["this browser still being found out", { device: null }],
   ] as const)("never with %s", (_why, change) => {
     expect(mayOfferPush({ ...FACTS, ...change } as OfferFacts)).toBe(false);
   });
 
-  test("an iPhone in Safari: the install guide - unless the account already receives on another device", () => {
-    expect(mayOfferPush({ ...FACTS, device: "needs_install" })).toBe(true);
-    expect(mayOfferPush({ ...FACTS, device: "needs_install", hasDevices: true })).toBe(false);
+  test("an iPhone in Safari, the install guide; a browser that blocked them, how to allow them (UX-594) - unless another device receives", () => {
+    for (const device of ["needs_install", "denied"] as const) {
+      expect(mayOfferPush({ ...FACTS, device })).toBe(true);
+      expect(mayOfferPush({ ...FACTS, device, hasDevices: true })).toBe(false);
+    }
   });
 
   test("«Ahora no» keeps it away for 30 days on this device, then it may come again", () => {
@@ -135,8 +113,8 @@ function offer(moment: PushMoment, phase: OfferPhase): string {
     <PushOfferView
       moment={moment}
       phase={phase}
-      rules={STATE}
       onEnable={noop}
+      onFix={noop}
       onLater={noop}
       onClose={noop}
     />,
@@ -144,14 +122,17 @@ function offer(moment: PushMoment, phase: OfferPhase): string {
 }
 
 describe("the offer's card", () => {
-  test("it says what would arrive and its limits, «Ahora no» beside «Activar avisos»; not modal", () => {
-    const out = offer({ reason: "follow", team: "Millonarios" }, "ask");
+  test("it says what would arrive, «Ahora no» beside «Sí, avísame»; not modal", () => {
+    const out = offer({ reason: "follow", team: "Junior" }, "ask");
     expect(tag(out, "push-offer")).toContain('aria-modal="false"');
-    expect(text(out)).toContain(t("push.offer.follow.title", { team: "Millonarios" }));
-    expect(text(out)).toContain(t("push.offer.rules", { from: "22:00", to: "08:00", cap: 3 }));
+    expect(text(out)).toContain("¿Te avisamos de los goles de Junior?");
+    expect(text(out)).toContain(
+      "Al momento, aunque PrediGol esté cerrada. También de las alineaciones y del resultado.",
+    );
+    expect(text(out)).toContain("Los cambias cuando quieras en tu perfil.");
     expect(out).toContain('data-testid="push-offer-later"');
     expect(out).toContain('data-testid="push-offer-enable"');
-    expect(text(offer({ reason: "save" }, "ask"))).toContain(t("push.offer.save.title"));
+    expect(text(offer({ reason: "save" }, "ask"))).toContain("¿Te avisamos cómo termina tu pick?");
   });
 
   test("on an iPhone in Safari: how to install PrediGol, no button that cannot work", () => {
@@ -161,19 +142,48 @@ describe("the offer's card", () => {
     expect(text(out)).toContain(t("push.install.iosStep2"));
   });
 
+  test("where they were blocked: said, with the way to fix it and «Ahora no»; then the steps and a way to close", () => {
+    const blocked = offer({ reason: "follow", team: "Junior" }, "blocked");
+    expect(text(blocked)).toContain("tiene bloqueados los avisos de PrediGol");
+    expect(blocked).toContain('data-testid="push-offer-fix"');
+    expect(blocked).toContain('data-testid="push-offer-later"');
+    expect(blocked).not.toContain('data-testid="push-offer-enable"');
+    const fix = offer({ reason: "follow", team: "Junior" }, "fix");
+    expect(fix).toContain('data-testid="notices-steps"');
+    expect(fix).toContain('data-testid="push-offer-ok"');
+  });
+
   test("after the browser's answer: done, blocked (and where to allow it) or failed - and a way to close", () => {
+    const said = {
+      done: "Listo Te avisaremos en este dispositivo.",
+      denied:
+        "tiene bloqueados los avisos de PrediGol Si cambias de idea, permítelos en los ajustes",
+      failed: "No pudimos activar los avisos Inténtalo desde tu perfil, en «Avisos y correos».",
+    };
     for (const phase of ["done", "denied", "failed"] as const) {
       const out = offer({ reason: "save" }, phase);
-      expect(text(out)).toContain(t(`push.offer.${phase}`));
+      expect(text(out)).toContain(said[phase]);
+      expect(text(out)).not.toContain("¿Te avisamos"); // answered: it is not asked again
       expect(out).toContain('data-testid="push-offer-ok"');
     }
   });
 
+  test("done after following a team: when it plays, if the page knows it (UX-594)", () => {
+    setTimeZone("America/Bogota");
+    const next = new Date(Date.now() + 86_400_000).toISOString();
+    const out = text(offer({ reason: "follow", team: "Junior", next }, "done"));
+    expect(out).toMatch(/El próximo partido de Junior es mañana a las? \S+\. Te avisamos\./);
+    expect(text(offer({ reason: "follow", team: "Junior", next: null }, "done"))).toContain(
+      t("push.offer.doneBody"),
+    );
+    setTimeZone("UTC");
+  });
+
   test("in English too", () => {
     setLocale("en");
-    const out = offer({ reason: "follow", team: "Millonarios" }, "ask");
-    expect(text(out)).toContain("Shall we tell you when Millonarios's line-ups are out?");
+    const out = offer({ reason: "follow", team: "Junior" }, "ask");
     expect(text(out)).toContain("Not now");
+    expect(text(out)).not.toMatch(/push\.|avis/);
     setLocale("es");
   });
 });
@@ -193,75 +203,141 @@ describe("the guided install", () => {
 function section(
   here: DeviceStatus | null,
   state: PushState = STATE,
-  hereId: number | null = null,
+  {
+    hereId = null,
+    me = { id: 1, role: "USER" },
+    noTeams = false,
+  }: { hereId?: number | null; me?: object; noTeams?: boolean } = {},
 ) {
-  return renderToStaticMarkup(
+  return renderPage(
     <PushSectionView
       state={state}
       here={here}
       hereId={hereId}
+      system="windows"
       busy={null}
       failure={null}
+      noTeams={noTeams}
       onEnable={noop}
       onDisable={noop}
-      onToggle={noop}
+      onLevel={noop}
+      onRow={noop}
+      onQuiet={() => Promise.resolve()}
       onRemove={noop}
       onTest={noop}
+      onCheck={noop}
     />,
+    (client) => client.setQueryData(["auth", "me"], me),
   );
 }
 
+/** The rows of «what», with whether each is on. */
+const rowsOf = (out: string) =>
+  Object.fromEntries(
+    [...out.matchAll(/data-testid="push-row-([a-z_]+)"[^]*?aria-checked="(true|false)"/g)].map(
+      ([, key, on]) => [key, on === "true"],
+    ),
+  );
+
 describe("the profile's block", () => {
-  test("this browser's state, with the action that fits it", () => {
-    expect(section("off")).toContain('data-testid="push-enable"');
-    expect(section("off")).not.toContain('data-testid="push-disable"');
-    expect(section("on", STATE, 41)).toContain('data-testid="push-disable"');
-    expect(text(section("denied"))).toContain(t("push.profile.status.denied"));
-    expect(section("denied")).not.toContain('data-testid="push-enable"');
-    expect(section("needs_install")).toContain('data-testid="install-guide"');
-    expect(text(section("unsupported"))).toContain(t("push.profile.status.unsupported"));
-  });
-
-  test("the four categories as switches, each saying what it is", () => {
-    const out = section("off");
-    for (const [c, on] of Object.entries(STATE.categories)) {
-      const row = new RegExp(
-        `data-testid="push-category-${c}"[^]*?role="switch"[^>]*aria-checked="${on}"`,
-      );
-      expect(row.test(out)).toBe(true);
-      expect(text(out)).toContain(t(`push.profile.categoryHelp.${c}`));
-    }
-  });
-
-  test("«Hoy hay picks» (UX-521): a switch like the others; not from an API without it", () => {
-    expect(section("on")).not.toContain("push-category-picks");
-    const off = section("on", { ...STATE, categories: { ...STATE.categories, picks: false } });
-    expect(/push-category-picks.*?aria-checked="false"/s.test(off)).toBe(true);
-    expect(text(off)).toContain(
-      "Hoy hay picks Un aviso al día, cuando PrediGol publica los picks.",
+  test("this browser's state, with the action that fits it", async () => {
+    const off = await section("off");
+    expect(text(off)).toContain("Este computador no recibe avisos.");
+    expect(off).toContain('data-testid="push-enable"');
+    expect(off).not.toContain('data-testid="push-test"');
+    const on = await section("on", STATE, { hereId: 41 });
+    expect(text(on)).toContain("Este computador recibe avisos El último, ");
+    expect(on).toContain('data-testid="push-disable"');
+    expect(on).toContain('data-testid="push-test"');
+    expect(text(await section("on", STATE, { hereId: 7 }))).toContain(
+      "Todavía no ha llegado ninguno.",
     );
-    const on = section("on", { ...STATE, categories: { ...STATE.categories, picks: true } });
-    expect(/push-category-picks.*?aria-checked="true"/s.test(on)).toBe(true);
+    const denied = await section("denied");
+    expect(text(denied)).toContain("Este computador tiene bloqueados los avisos de PrediGol.");
+    expect(denied).toContain('data-testid="push-fix"');
+    expect(denied).not.toContain('data-testid="push-enable"');
+    expect(await section("needs_install")).toContain('data-testid="install-guide"');
+    expect(text(await section("unsupported"))).toContain(t("push.profile.status.unsupported"));
   });
 
-  test("the devices, this one marked, each with «Quitar»; the test only when a device receives", () => {
-    const out = section("on", STATE, 41);
+  test("«Lo importante»: what it is in a sentence and only its rows, all on", async () => {
+    const out = await section("on");
+    expect(text(out)).toContain(
+      "Goles, alineaciones y final de tus equipos; lo que guardas; los picks del día y tu cuenta.",
+    );
+    expect(rowsOf(out)).toEqual({
+      before: true,
+      during: true,
+      after: true,
+      saved_goals: true,
+      result: true,
+      picks: true,
+      pools: true,
+      challenge: false,
+      digest: false,
+      account: true,
+    });
+  });
+
+  test("«Todo» and «Elijo yo» have the rows of what is beyond it too", async () => {
+    const all = Object.fromEntries(
+      Object.keys(IMPORTANT).map((c) => [c, true]),
+    ) as typeof IMPORTANT;
+    const out = rowsOf(await section("on", pushState({ level: "all", categories: all })));
+    expect(Object.keys(out)).toHaveLength(12);
+    expect(Object.values(out).every(Boolean)).toBe(true);
+    const mine = rowsOf(
+      await section(
+        "on",
+        pushState({ level: "mine", categories: { ...IMPORTANT, goals: false, half: true } }),
+      ),
+    );
+    expect([mine["during"], mine["more"], mine["story"]]).toEqual([false, false, false]);
+  });
+
+  test("for who chose to see no picks nothing here speaks of one", async () => {
+    const out = await section("on", STATE, {
+      me: { id: 1, role: "USER", wellbeing: { available: true, active: true } },
+    });
+    expect(Object.keys(rowsOf(out))).toEqual([
+      "before",
+      "during",
+      "after",
+      "pools",
+      "challenge",
+      "digest",
+      "account",
+    ]);
+    expect(text(out)).toContain("Goles, alineaciones y final de tus equipos, y tu cuenta.");
+    expect(text(out)).not.toMatch(/pick|parlay/i);
+  });
+
+  test("nobody followed: the way to choose their teams, in the place of what would tell nothing", async () => {
+    const out = await section("on", pushState({ teams: [] }), { noTeams: true });
+    expect(text(out)).toContain("Todavía no sigues a ningún equipo. Elegir mis equipos");
+    expect(out).toContain('href="/profile/football"');
+    expect(await section("on")).not.toContain('data-testid="push-choose-teams"');
+  });
+
+  test("the quiet hours, from the server; and none", async () => {
+    expect(text(await section("off"))).toContain("De 22:00 a 07:00");
+    const none = text(
+      await section("off", pushState({ quiet_start: "00:00", quiet_end: "00:00" })),
+    );
+    expect(none).toContain("A cualquier hora No hay horas en silencio");
+  });
+
+  test("the devices, this one marked, each with «Quitar»; and the way to find out why none arrives", async () => {
+    const out = await section("on", STATE, { hereId: 41 });
     expect(out.match(/data-testid="push-device"/g)?.length).toBe(2);
     expect(text(out)).toContain("Chrome en Android");
     expect(text(out)).toContain("Safari en iPhone o iPad");
     expect(text(out)).toContain(t("push.profile.here"));
     expect(text(out)).toContain(t("push.profile.never"));
     expect(out.match(/data-testid="push-device-remove"/g)?.length).toBe(2);
-    expect(out).toContain('data-testid="push-test"');
-    const none = section("off", { ...STATE, devices: [] });
+    expect(out).toContain('data-testid="push-check"');
+    const none = await section("off", pushState({ devices: [] }));
     expect(none).toContain('data-testid="push-no-devices"');
-    expect(none).not.toContain('data-testid="push-test"');
-  });
-
-  test("the rules: the quiet hours and the daily ceiling, from the server", () => {
-    expect(text(section("off"))).toContain(
-      t("push.profile.rules", { from: "22:00", to: "08:00", cap: 3 }),
-    );
   });
 });
 
@@ -276,6 +352,7 @@ describe("the owner's card", () => {
     notices: [
       { category: "result", sent: 12, dropped: 2 },
       { category: "reminder", sent: 4, dropped: 0 },
+      { category: "saved_goals", sent: 3, dropped: 1 },
     ],
     gone: 1,
   };
@@ -286,6 +363,7 @@ describe("the owner's card", () => {
     const devices = /data-testid="push-devices"[^]*?<\/div>/.exec(out)?.[0] ?? "";
     expect(text(devices)).toContain("4");
     expect(text(out)).toContain(t("admin.product.push.categories.result"));
+    expect(text(out)).toContain("Goles de lo que guardan");
     expect(text(out)).toContain("12");
     expect(out).not.toMatch(/@|user_id|endpoint/);
   });

@@ -58,7 +58,7 @@ describe("the entries", () => {
       /^\/matches$/,
       /^\/picks$/,
       /^\/profile(#football|#wellbeing|#notifications|\/houses)?$/,
-      /^\/help$/,
+      /^\/help(#telegram)?$/,
       /^\/home$/,
       /^\/help\/how-it-works$/,
       /^\/teams(\?tab=players)?$/,

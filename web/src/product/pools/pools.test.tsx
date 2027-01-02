@@ -544,7 +544,7 @@ describe("the rules", () => {
       "Si aplazan un partido Tu marcador queda guardado y cuenta el día que se juegue.",
       "PrediGol Juega con el marcador que ve más probable. Lo deja puesto antes de empezar, como todos.",
       "Quién te ve Solo tu nombre visible y tus marcadores, y solo quienes están en tu polla. Nunca tu correo.",
-      "Los avisos Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto. Se quitan en Perfil.",
+      "Los avisos Uno por fecha si te falta algún marcador, y otro cuando termina, con tu puesto. Se quitan en Perfil.",
     ])
       expect(text).toContain(rule);
   });

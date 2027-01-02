@@ -1202,7 +1202,7 @@
    "sin_pruebas": 10
   },
   "user_narrative": {
-   "archivos": 33,
+   "archivos": 35,
    "consumidores": [
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
@@ -1213,6 +1213,7 @@
     "backend/src/fbi/chronicle/review_v2.py",
     "backend/src/fbi/chronicle/v4_job.py",
     "backend/src/fbi/intel/capabilities.py",
+    "backend/src/fbi/messaging/push_jobs.py",
     "backend/src/fbi/narrative/job.py",
     "backend/src/fbi/narrative/v4.py",
     "backend/src/fbi/protosign/records.py",
@@ -1228,18 +1229,19 @@
     "api": 4,
     "chronicle": 3,
     "intel": 1,
+    "messaging": 1,
     "narrative": 2,
     "protosign": 1,
     "web": 3
    },
    "por_clase": {
-    "módulo": 7,
-    "prueba": 18,
+    "módulo": 8,
+    "prueba": 19,
     "ruta": 4,
     "trabajo": 1,
     "web": 3
    },
-   "sin_pruebas": 15
+   "sin_pruebas": 16
   }
  },
  "version": "consumers-map-v1"

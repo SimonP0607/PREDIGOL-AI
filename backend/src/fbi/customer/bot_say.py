@@ -1,5 +1,5 @@
 """What PrediGol's bot can be asked to do in Telegram (UX-537, UX-538): write a message (``Say``) or act in the group (``Do``). Data only: the rules make
-them (fbi.customer.bot in a private chat, fbi.customer.community in the group) and whoever holds the key carries them out (fbi.messaging.telegram)."""
+them (fbi.api.bot in a private chat, fbi.customer.community in the group) and whoever holds the key carries them out (fbi.messaging.telegram)."""
 
 from __future__ import annotations
 

@@ -427,15 +427,13 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
     });
 
     await test.step("5 · Inicio: «Tus partidos» con partidos reales y, si no hay picks, su motivo", async () => {
-      // the welcome tour comes up over Inicio on the first visit (where the guides are on): the reader skips it. The other
-      // pages' guides have their own tests, so this account has seen them
+      // the last step of the welcome offered the short tour and the reader went in without it: Inicio does not ask again
+      // (UX-644). The other pages' guides have their own tests, so this account has seen them
       const me = await getJson<{ guides_on?: boolean }>(page.request, "/api/v1/auth/me");
+      await expect(page.getByTestId("guide-card")).toHaveCount(0);
       if (me.body.guides_on) {
-        await page.getByTestId("guide-skip").click();
-        await expect(page.getByTestId("guide-card")).toHaveCount(0);
         await quietGuides(page.request);
         await page.reload();
-        note("the welcome tour, skipped");
       }
       const block = page.getByTestId("home-today");
       await expect(block.getByRole("heading", { name: t.home.today.title })).toBeVisible();
