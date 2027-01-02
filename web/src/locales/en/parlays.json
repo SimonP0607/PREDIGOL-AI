@@ -53,12 +53,18 @@
     "none": "If there is nothing to build it with, there is no parlay that day: we never pad it.",
     "reading": {
       "ideas": "With what the reading of each match holds, even where its odds are not enough for a pick.",
-      "apart": "From different matches, and no match is in two parlays of the same day.",
+      "apart": "From different matches, but for the one of two things of one match. No match is in two parlays of the same day.",
       "house": "At one bookmaker, the one that keeps least of the whole parlay.",
       "least": "Of every combination that reaches those odds, the one that leaves the bookmaker least.",
       "frozen": "Once built we do not change it, and we follow it to the end.",
       "none": "If there is no way to reach some odds, there is no parlay of those odds that day: we never pad it."
     }
+  },
+  "reading": {
+    "oneMatch": "of one match",
+    "units": "By the rule of the units it would carry {units}. Only you see it.",
+    "waits": "It hangs on a player in doubt: the line-up will tell.",
+    "gone": "The reading of the match no longer holds it: something changed since we built it."
   },
   "why": {
     "title": "Why it is here",

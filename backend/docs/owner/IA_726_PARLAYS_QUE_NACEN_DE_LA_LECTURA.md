@@ -37,7 +37,7 @@ Un pick necesita una cuota que pague lo que vale. Una selección de un parlay ne
 
 Todas sus selecciones dicen una idea que la lectura sostiene. Un partido no está en dos. Una vez dado no cambia. Un día sin con qué tiene menos, y no se rellena.
 
-**Su unidad:** 0,5 si se espera perder 2 de cada 100 o menos y paga 6 como mucho; 0,25 en otro caso (D3: nunca más de 0,5). Solo la ve el dueño.
+**Su unidad:** 0,5 si se espera perder 2 de cada 100 o menos y paga 6 como mucho; 0,25 en otro caso (D3: nunca más de 0,5). Solo la ve el dueño. Cómo les va se cuenta en su informe semanal de las unidades (IA-729), aparte de los picks y por cuota: uno de 200 se pierde casi siempre, y sumado a los demás no dice nada de ninguno.
 
 **El armador** (`GET /parlays/build`) usa la misma reserva con lo que pida la persona: cuota final (`total_odds`), de 2 a 20 selecciones, la casa (`bookmaker_id`), ligas, mercados, cuota de cada una y solo con razones (`reasoned`). Dice cuál es la más difícil, cada cuántas veces sale y cuántos de los que se pierden caen por una sola.
 
@@ -55,7 +55,7 @@ Se rechazan, diciendo cuáles son: dos que no pueden darse a la vez, dos en que 
 
 ## Quién lo ve
 
-`FBI_PARLAY_IDEAS`: `off` · `shadow` se dan, se liquidan y se miden sin que nadie los vea · `on` la vista de evaluación del dueño. En Parlays están los cinco, con la misma tarjeta: los del día en una pestaña y los de varios días en la otra. En Inicio, donde cabe uno, el de cuota 5 o el de 2; si del día no hay, el de 20 o el de 200. **Ningún lector en ninguno de los tres.** Sin `FBI_PICK_IDEAS` no hace nada.
+`FBI_PARLAY_IDEAS`: `off` · `shadow` se dan, se liquidan y se miden sin que nadie los vea · `on` la vista de evaluación del dueño. En Parlays están los cinco, con la misma tarjeta: los del día en una pestaña y los de varios días en la otra. En Inicio, donde cabe uno, el de cuota 5 o el de 2; si del día no hay, el de 20 o el de 200. Cada tarjeta dice en qué casa se arma, cuál es la selección más difícil, cuántos de los que se pierden caen por una sola y su unidad; en el de un mismo partido, lo que pagan juntas frente a multiplicarlas. Si después de darlo la lectura deja de sostener una selección, o depende de un jugador en duda, lo dice al lado, y el parlay no cambia (IA-729). **Ningún lector en ninguno de los tres.** Sin `FBI_PICK_IDEAS` no hace nada.
 
 ## Cómo se sabrá si sirve
 

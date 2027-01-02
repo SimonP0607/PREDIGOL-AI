@@ -58,8 +58,8 @@ class Size:
 SIZES: Final[tuple[Size, ...]] = (
     Size("del_dia", "dos", 1.80, 2.40, 2, 4, 0.92), Size("del_dia", "cinco", 4.50, 6.00, 2, 8, 0.88), Size("del_partido", "dos_cosas", 1.50, 6.00, 2, 2, 0.85),
     Size("varios_dias", "veinte", 17.0, 25.0, 3, 15, 0.78), Size("varios_dias", "doscientos", 170.0, 260.0, 4, 20, 0.62))
-"""In the order they choose: the shortest one takes the best, and a match is in one of them alone. Twenty selections is as many as the houses take. Two things of one match are charged more than
-the two apart - 17 of a hundred for the result with the total -, and so less is asked of them."""
+"""In the order they choose: the shortest one takes the best, and a match is in one of them alone. Twenty selections is as many as the houses take. Two things of one match cost what
+the two cost apart, some 16 of a hundred (13,652 prices of five houses, 2 January 2027), and there are few pairs to choose from: so less is asked of them."""
 WINDOW: Final = timedelta(hours=48)
 """How far ahead a parlay of several days looks: as far as the matches are read."""
 LEAST_NOTICE: Final = timedelta(minutes=45)

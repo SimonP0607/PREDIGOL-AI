@@ -194,7 +194,8 @@
       "unmeasured_same_match": "Selections {with} and {leg}: they are of the same match and we do not know yet how much they go together. Keep only one."
     },
     "warning": {
-      "no_price": "Selection {leg}: we do not have its odds now."
+      "no_price": "Selection {leg}: we do not have its odds now.",
+      "repeated_selection": "Selection {leg}: it is already in {parlays} of your other open parlays. If it fails, you lose them all."
     },
     "undo": "Undo",
     "undoRemoved": "Selection removed.",

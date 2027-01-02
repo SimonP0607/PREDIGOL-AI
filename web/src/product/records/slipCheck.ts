@@ -66,6 +66,7 @@ export function issueText(kind: "error" | "warning", issue: ValidationIssue): st
     with: issue.with,
     min: issue.min ?? MIN_SLIP_LEGS,
     max: issue.max ?? MAX_SLIP_LEGS,
+    parlays: issue.parlays,
   });
 }
 

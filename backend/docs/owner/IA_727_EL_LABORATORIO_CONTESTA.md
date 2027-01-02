@@ -44,7 +44,7 @@ Contado con los días completos hasta el 27 de diciembre:
 
 «Exagera» se mide en puntos, como quedó escrito en diciembre: decir 3 % de lo que pasa 1 de cada 100 veces son dos puntos, y decir 24 % de lo que pasa 18 son seis. Una combinación larga puede exagerar en menos puntos y decir el triple de lo que pasa. Por eso cada respuesta trae lo que se decía y lo que se ganó en los dos lados.
 
-A este paso, doce contestan en los informes del 11 o el 18 de enero, y las otras tres antes de febrero. La última no puede contestarla el laboratorio: no calcula la probabilidad de dos cosas del mismo partido. Esa la mide el eje 10 por otro lado (`IA_726_PARLAYS_QUE_NACEN_DE_LA_LECTURA.md`).
+A este paso, catorce contestan en los informes del 11 o el 18 de enero, y la de 6 selecciones o más, hacia el 1 de febrero. La última no puede contestarla el laboratorio: no calcula la probabilidad de dos cosas del mismo partido. Esa la mide el eje 10 por otro lado (`IA_726_PARLAYS_QUE_NACEN_DE_LA_LECTURA.md`).
 
 ## Qué le llega
 

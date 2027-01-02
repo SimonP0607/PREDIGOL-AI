@@ -12,6 +12,7 @@ from fbi.api.contracts.intelligence.stakes import PARLAY_MAX_UNITS, STAKE_UNITS
 from fbi.ops import owner_stakes as os_
 from fbi.parlays.settlement_states import STATES
 from fbi.picks.ideas import units
+from fbi.picks.parlays import rules
 from fbi.research import units_forward
 
 AT = datetime(2027, 1, 11, 18, 10, tzinfo=UTC)  # Monday 11-jan, 13:10 in Bogotá
@@ -80,8 +81,42 @@ def test_the_report_says_the_week_the_whole_and_how_many_are_left() -> None:
                     "• A 0,25: 1, 0 ganados.\n"
                     "• Sin lugar ese día: 1, 0 ganados.\n"
                     "\n"
-                    "Es pronto para sacar conclusiones: faltan 396 terminados.\n"
+                    "Es pronto para sacar conclusiones: faltan 396 picks terminados.\n"
                     "Solo lo ves tú, y no se mueve dinero.")
+
+
+def parlay(i: int, day: date, size: str, unit: str, odds: str, result: str | None) -> dict[str, Any]:
+    return {**row(i, day, "parlay", unit, [(odds, result)]), "size": size}
+
+
+def test_the_parlays_are_told_apart_by_what_each_was_made_for_and_change_no_figure_of_the_picks() -> None:
+    """IA-729. One of 200 is lost almost always: added to the rest it says nothing of any of them."""
+    alone = [pick(1, date(2027, 1, 5), "1", "1.90", "win"), pick(2, date(2027, 1, 6), "0.5", "1.80", "loss")]
+    day = date(2027, 1, 5)
+    made = [parlay(3, day, "dos", "0.5", "2.05", "win"), parlay(4, day, "cinco", "0.25", "5.10", "loss"), parlay(5, day, "dos", "0.5", "1.95", "loss"),
+            parlay(6, day, "doscientos", "0.25", "201.00", "loss"), parlay(7, day, "veinte", "0.25", "19.00", None)]
+    _, before, counted = os_.report(os_.lines_of(alone), at=AT)
+    _, text, same = os_.report(os_.lines_of([*alone, *made]), at=AT)
+    assert counted == same == 2
+    picks, foot = before.split("\n\nEs pronto")
+    assert text == (f"{picks}\n"
+                    "\n"
+                    "Parlays de PrediGol, desde el 5 de enero: 4 terminados.\n"
+                    f"• Con su unidad: {LESS}0,48, con 1,5 puestas, {LESS}31,7 de cada 100.\n"
+                    f"• A una unidad cada uno: {LESS}1,95, con 4 puestas, {LESS}48,8 de cada 100.\n"
+                    "\n"
+                    "Parlays ganados\n"
+                    "• De cuota 2: 1 de 2.\n"
+                    "• De cuota 5: 0 de 1.\n"
+                    "• De cuota 200: 0 de 1.\n"
+                    "\n"
+                    f"Es pronto{foot.replace('Solo lo ves', 'Los parlays tienen su propia prueba.' + chr(10) + 'Solo lo ves')}")
+    assert list(os_.SIZES) == [s.name for s in rules.SIZES] and rules.MOST_UNITS == os_.PARLAY_MAX
+
+
+def test_the_parlays_of_a_week_without_a_pick_are_told_too() -> None:
+    _, text, counted = os_.report(os_.lines_of([parlay(1, date(2027, 1, 9), "dos", "0.5", "2.05", None)]), at=AT)
+    assert counted == 0 and text.startswith("Parlays de PrediGol, desde el 9 de enero: ninguno terminado.\n\nEs pronto para sacar conclusiones: faltan 400 picks terminados.")
 
 
 def test_the_report_of_a_week_with_nothing_over_and_of_none_at_all() -> None:

@@ -53,12 +53,18 @@
     "none": "Si no hay con qué, ese día no hay parlay: nunca lo rellenamos.",
     "reading": {
       "ideas": "Con lo que sostiene la lectura de cada partido, aunque su cuota no dé para un pick.",
-      "apart": "De partidos distintos, y ningún partido está en dos parlays del mismo día.",
+      "apart": "De partidos distintos, menos el que junta dos cosas de un mismo partido. Ningún partido está en dos parlays del mismo día.",
       "house": "En una sola casa, la que menos se queda de todo el parlay.",
       "least": "De todas las combinaciones que llegan a esa cuota, la que menos le deja a la casa.",
       "frozen": "Una vez armado no lo cambiamos, y lo seguimos hasta el final.",
       "none": "Si no hay con qué llegar a una cuota, ese día no hay parlay de esa cuota: nunca lo rellenamos."
     }
+  },
+  "reading": {
+    "oneMatch": "de un mismo partido",
+    "units": "Con la regla de las unidades llevaría {units}. Solo lo ves tú.",
+    "waits": "Depende de un jugador en duda: se sabrá con la alineación.",
+    "gone": "La lectura del partido ya no la sostiene: algo cambió desde que lo armamos."
   },
   "why": {
     "title": "Por qué está",

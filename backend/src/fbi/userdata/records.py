@@ -11,7 +11,8 @@
   team appearing in two legs is allowed with a warning: two matches of one team share its news.
   Several selections of ONE match are one bet (IA-726): they share its goals, so neither their
   chances nor their prices are multiplied (``MarketPolicy.same_match``), and two that cannot both
-  come in, or that say the same thing twice, are refused.
+  come in, or that say the same thing twice, are refused. A selection that is already in others of
+  the user's open parlays is allowed, and its reader is told (``repeated``).
 * A parlay being built is also MEASURED (no AI call - everything is already stored): the combined odds,
   the probability every leg wins by the de-vigged market (the best estimate there is, and the one shown as
   "estimated"), the PrediGol model's own estimate where it has one (labelled evaluation: no model has beaten
@@ -515,6 +516,30 @@ def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
         v.warnings.append({"code": "very_unlikely", "probability": str(v.fair_probability)})
     for leg in legs:
         leg.pop("competition_id", None)
+
+
+REPEATED_IN = 2
+"""From this many of the user's other open parlays on, a selection is told to be in them: with the one being built, three."""
+
+REPEATED_SQL = """
+SELECT l.fixture_id, l.market_key, l.selection, l.line, count(DISTINCT p.id) AS parlays
+  FROM picks.user_parlays p JOIN picks.user_parlay_legs l ON l.user_parlay_id = p.id
+ WHERE p.user_id = %(user)s AND p.status IN ('READY', 'ACTIVE') AND l.fixture_id = ANY(%(fixtures)s)
+ GROUP BY l.fixture_id, l.market_key, l.selection, l.line HAVING count(DISTINCT p.id) >= %(least)s
+"""
+
+
+def repeated(conn: psycopg.Connection[Any], *, user_id: int, legs: Sequence[LegIn]) -> dict[str, Any] | None:
+    """The selection of a parlay being built that is already in the most of its user's open ones (IA-729), as a warning: if it fails, all of them are lost with it. One and no more is told.
+    It is the mistake in building parlays that came back in the owner's own, who asked to look for them (2 January 2027)."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(REPEATED_SQL, {"user": user_id, "fixtures": [leg.fixture_id for leg in legs], "least": REPEATED_IN})
+        held = {(r["fixture_id"], r["market_key"], r["selection"], r["line"]): int(r["parlays"]) for r in cur.fetchall()}
+    found = [(held[key], -n) for n, leg in enumerate(legs, start=1) if (key := (leg.fixture_id, leg.market_key, leg.selection, leg.line)) in held]
+    if not found:
+        return None
+    parlays, n = max(found)
+    return {"code": "repeated_selection", "leg": -n, "parlays": parlays}
 
 
 def create_parlay(conn: psycopg.Connection[Any], *, user_id: int, name: str | None, legs: list[LegIn],

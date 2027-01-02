@@ -67,7 +67,7 @@ const SLIP_ERRORS = [
   "unknown_fixture",
 ];
 /** The other warnings - `shared_team`, `same_competition_day`, `very_unlikely` - are said by the summary of Mi parlay (UX-513): see below. */
-const SLIP_WARNINGS = ["no_price"];
+const SLIP_WARNINGS = ["no_price", "repeated_selection"];
 const SLIP_TOGETHER = [
   "low",
   "sharedTeam",
