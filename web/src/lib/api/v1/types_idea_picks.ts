@@ -133,7 +133,11 @@ export interface IdeaStake {
   /** What it is expected to be worth at the close, in per cent of what is staked: the sum of `parts`. */
   worth_pct: number | null;
   /** What adds and what takes, in per cent. The price first: it is nearly all of it. */
-  parts: { code: "price" | "our_figure" | "own_absence" | "rival_absence"; points: number; text: IdeaWords }[];
+  parts: {
+    code: "price" | "our_figure" | "own_absence" | "rival_absence";
+    points: number;
+    text: IdeaWords;
+  }[];
   /** What keeps it at half a unit, out of prudence: nothing measured says it loses. */
   held_by: {
     code: "few_houses" | "cup" | "low_league" | "gaps" | "long_odds" | "fair_reasons";
