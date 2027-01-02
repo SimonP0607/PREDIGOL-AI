@@ -42,6 +42,7 @@ from fbi.picks.ideas import (
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.prices import Board
+from fbi.picks.parlays import job as parlays
 
 log = structlog.get_logger(__name__)
 
@@ -96,6 +97,8 @@ class Report:
     studied: int = 0
     settled: int = 0
     graded: int = 0
+    offered: int = 0
+    """The matches kept with what they can put in a parlay (IA-726)."""
     failed: int = 0
     skipped: str | None = None
     events: Counter[str] = field(default_factory=Counter)
@@ -109,7 +112,7 @@ class Report:
 
     def as_log(self) -> dict[str, Any]:
         return {"due": self.due, "looked": self.looked, "readings": self.readings, "given": self.given, "studied": self.studied, "settled": self.settled,
-                "graded": self.graded, "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
+                "graded": self.graded, **({"offered": self.offered} if self.offered else {}), "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
                 "errors": self.errors[:3], **({} if self.skipped is None else {"skipped": self.skipped})}
 
 
@@ -137,16 +140,16 @@ class Look:
     choices: tuple[Choice, ...]
 
 
-def look(conn: ApiConn, fixture_id: int, *, at: datetime, priced: bool = False, counted: bool = False) -> Look | None:
+def look(conn: ApiConn, fixture_id: int, *, at: datetime, priced: bool = False, counted: bool = False, offered: bool = False) -> Look | None:
     """Reads a match at ``at``: None when it has no story to tell yet. The prices are read only where a reading holds, or when they are asked for (``priced``);
-    ``counted``: with its corners, its cards and its shots."""
+    ``counted``: with its corners, its cards and its shots; ``offered``: the ones of its five markets in any case, for the parlays (IA-726)."""
     page = sheet.read(conn, fixture_id, at=at)
     if page is None:
         return None
     found = (*reasons.readings(page), *(counts.readings(page) if counted else ()))
     held = [r for r in found if r.why_not is None and page.kind != "friendly"]
     asked = counted and (priced or any(r.idea.apart and counts.of_the_count(r) and counts.readable(page, r.idea) for r in held))
-    board = prices.read(conn, fixture_id, at=at, counts=counts.UNITS if asked else ()) if asked or priced or (page.has_stats and held) else Board()
+    board = prices.read(conn, fixture_id, at=at, counts=counts.UNITS if asked else ()) if asked or priced or offered or (page.has_stats and held) else Board()
     return Look(page, board, choose.decide(found, page, board, at=at))
 
 
@@ -249,10 +252,18 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, 
 
 
 def _one(conn: psycopg.Connection[Any], fixture_id: int, report: Report, *, at: datetime, code_version: str) -> None:
-    held = store.held(conn, fixture_id)
-    seen = look(conn, fixture_id, at=at, priced=bool(held), counted=with_counts())
+    held, offered = store.held(conn, fixture_id), parlays.mode() != "off"
+    seen = look(conn, fixture_id, at=at, priced=bool(held), counted=with_counts(), offered=offered)
     if seen is None:
         return
     report.looked += 1
     report.why_not.update(c.why_not for c in seen.choices if c.why_not is not None and len(c.reading.layers_for) >= cat.MIN_LAYERS)
     _keep(conn, seen, held, report, at=at, code_version=code_version)
+    if offered:
+        try:
+            with conn.transaction():  # the picks of the match are kept whatever becomes of this
+                parlays.keep(conn, seen.sheet, seen.board, seen.choices, at=at)
+            report.offered += 1
+        except UNREADABLE as exc:
+            report.errors.append(f"{fixture_id}: parlays: {type(exc).__name__}: {exc}"[:200])
+            log.warning("parlay_ideas.match_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])

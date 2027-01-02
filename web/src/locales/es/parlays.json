@@ -20,6 +20,7 @@
     "none": "Hoy PrediGol no tiene parlay",
     "noPicks": "Se arma con los picks del día, y hoy no hay ninguno.",
     "noMix": "Se arma con dos picks o más que se puedan combinar, y hoy no los hay.",
+    "noReading": "Salen cada mañana de lo que dice la lectura de los partidos. Hoy no hubo con qué, o todavía no es la hora.",
     "building": "Lo estamos armando",
     "buildingBody": "Sale aquí en cuanto haya picks que se puedan combinar.",
     "why": "Ver por qué",
@@ -49,7 +50,15 @@
     "cap": "Ninguna con una cuota por encima de 3,00: en nuestro historial, las cuotas altas pierden dinero.",
     "better": "Cada una que se suma tiene que mejorar el parlay, siendo prudentes con nuestro pronóstico.",
     "frozen": "Una vez armado no lo cambiamos, y lo seguimos hasta el final.",
-    "none": "Si no hay con qué, ese día no hay parlay: nunca lo rellenamos."
+    "none": "Si no hay con qué, ese día no hay parlay: nunca lo rellenamos.",
+    "reading": {
+      "ideas": "Con lo que sostiene la lectura de cada partido, aunque su cuota no dé para un pick.",
+      "apart": "De partidos distintos, y ningún partido está en dos parlays del mismo día.",
+      "house": "En una sola casa, la que menos se queda de todo el parlay.",
+      "least": "De todas las combinaciones que llegan a esa cuota, la que menos le deja a la casa.",
+      "frozen": "Una vez armado no lo cambiamos, y lo seguimos hasta el final.",
+      "none": "Si no hay con qué llegar a una cuota, ese día no hay parlay de esa cuota: nunca lo rellenamos."
+    }
   },
   "why": {
     "title": "Por qué está",
@@ -114,7 +123,15 @@
         "better": "No buscamos la cuota más alta: cada una tiene que mejorar el parlay, siendo prudentes con nuestro pronóstico.",
         "news": "Revisamos las noticias de sus partidos.",
         "together_one": "Hay {count} pareja de selecciones que suelen ir juntas, y por eso bajamos la probabilidad.",
-        "together_other": "Hay {count} parejas de selecciones que suelen ir juntas, y por eso bajamos la probabilidad."
+        "together_other": "Hay {count} parejas de selecciones que suelen ir juntas, y por eso bajamos la probabilidad.",
+        "reading": {
+          "reasons_one": "{count} de las {legs} sale de la lectura de su partido y dice por qué.",
+          "reasons_other": "{count} de las {legs} salen de la lectura de su partido y dicen por qué.",
+          "least": "De todas las combinaciones que llegan a esa cuota, es la que menos le deja a la casa.",
+          "house": "Todas son cuotas de {book}: un parlay se arma en una sola casa.",
+          "against": "Ninguna va en contra de lo que dice la lectura de su partido.",
+          "hardest": "La más difícil es la número {n}. De los parlays así que se pierden, el {share} cae por una sola selección."
+        }
       }
     },
     "save": "Guardar en Mis picks",

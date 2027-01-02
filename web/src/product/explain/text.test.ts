@@ -186,6 +186,15 @@ describe("the sentences", () => {
       "60,0 % × 50,0 % = 30,0 %",
     );
     expect(text(say("parlay_product", { probabilities: [], p: 0.3 }))).toBeNull();
+    const together = { legs: [1, 3], p: 0.45, multiplied: 0.32, measured: true };
+    const one = text(say("parlay_same_match", together));
+    expect(one).toContain("Las selecciones 1 y 3 son del mismo partido");
+    expect(one).toContain("45");
+    expect(one).not.toContain("no medimos");
+    expect(text(say("parlay_same_match", { ...together, measured: false }))).toContain(
+      "Todavía no medimos",
+    );
+    expect(text(say("parlay_same_match", { legs: [1, 3], p: 0.45 }))).toBeNull();
     const dep =
       text(
         say("parlay_dependency", { reasons: ["shared_team", "same_competition_day"], p: 0.31 }),

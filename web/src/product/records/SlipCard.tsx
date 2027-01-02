@@ -42,7 +42,12 @@ export function SlipCard({
   const total = slipOdds(legs);
   const p =
     slipEstimate(
-      legs.map((l) => ({ home: l.home, away: l.away, p_model: toProbability(l.p_model) })),
+      legs.map((l) => ({
+        fixture_id: l.fixture_id,
+        home: l.home,
+        away: l.away,
+        p_model: toProbability(l.p_model),
+      })),
       null,
     ).probability?.value ?? null;
   const missing = Math.max(0, MIN_SLIP_LEGS - legs.length);

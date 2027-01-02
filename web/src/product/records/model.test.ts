@@ -78,7 +78,7 @@ describe("selections", () => {
 });
 
 describe("the slip", () => {
-  test("adds, removes on a second tap, and keeps one leg per match", () => {
+  test("adds, removes on a second tap, and keeps one leg per market of a match", () => {
     let legs = slipReduce([], { type: "toggle", leg: leg(1) }).legs;
     legs = slipReduce(legs, { type: "toggle", leg: leg(2) }).legs;
     expect(legs.map((l) => l.fixture_id)).toEqual([1, 2]);
@@ -90,7 +90,46 @@ describe("the slip", () => {
     expect(removed.legs.map((l) => l.fixture_id)).toEqual([2]);
   });
 
-  test("never more than ten legs", () => {
+  test("another market of a match that is in goes beside it: they are one bet more, not a change of mind", () => {
+    const over = { ...leg(1, "Over", "1.80"), market_key: "OU" as const, line: "2.5" };
+    let legs = slipReduce([], { type: "toggle", leg: leg(1) }).legs;
+    const beside = slipReduce(legs, { type: "toggle", leg: over });
+    expect(beside.effect).toBe("added");
+    legs = beside.legs;
+    expect(legs.map((l) => l.market_key)).toEqual(["1X2", "OU"]);
+    // another line of the same market takes its place
+    const other = slipReduce(legs, { type: "toggle", leg: { ...over, line: "3.5" } });
+    expect(other.effect).toBe("replaced");
+    expect(other.legs.map((l) => l.line)).toEqual(["0", "3.5"]);
+    // what was kept on this device comes back with both
+    expect(parseSlip(JSON.stringify(legs)).map((l) => l.key)).toEqual(legs.map((l) => l.key));
+  });
+
+  test("two of one match have no total and no probability on this device: the server counts them", () => {
+    const over = { ...leg(1, "Over", "1.80"), market_key: "OU" as const, line: "2.5" };
+    const legs = slipReduce(slipReduce([], { type: "toggle", leg: leg(1) }).legs, {
+      type: "toggle",
+      leg: over,
+    }).legs;
+    expect(slipOdds(legs)).toBeNull();
+    const first = slipEstimate(
+      legs.map((l) => ({ fixture_id: l.fixture_id, home: l.home, away: l.away, p_model: "0.5" })),
+      null,
+    );
+    // no product, and never «comparten equipo»: they are of the same match
+    expect(first).toEqual({
+      dependency: { level: "medium", reasons: [], source: "hint" },
+      probability: null,
+    });
+    const told = slipEstimate(
+      legs.map((l) => ({ fixture_id: l.fixture_id, home: l.home, away: l.away, p_model: "0.5" })),
+      { estimated_probability: "0.34", dependency: { level: "low", reasons: [] } },
+    );
+    expect(told.probability).toEqual({ value: 0.34, source: "server" });
+  });
+
+  test("never more than twenty legs", () => {
+    expect(MAX_SLIP_LEGS).toBe(20);
     let legs: SlipLeg[] = [];
     for (let i = 1; i <= MAX_SLIP_LEGS; i++)
       legs = slipReduce(legs, { type: "toggle", leg: leg(i) }).legs;

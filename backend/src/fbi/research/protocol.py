@@ -2665,14 +2665,56 @@ SA_IA722_SHARES: Final = Protocol(
     seed=20270105,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715, SA_IA722_PRICE, SA_IA722_REASONS, SA_IA722_SHARES)}
+SA_IA726: Final = Protocol(
+    "SA-IA726-PARLAYS",
+    version="proto-sa-ia726-parlays-v1",
+    title="Los parlays que nacen de la lectura: ¿se cumple la probabilidad que se dice de ellos?",
+    question=(
+        "Los parlays que PrediGol armó entre el 4-oct-2026 y el 1-ene-2027 con el método de antes se ganaron 3 de 176 veces y él esperaba 22. Los de la regla reading-parlays-v1 se arman con ideas que la lectura de "
+        "cada partido sostiene y con la cifra de la página. ¿Lo que se dice de todo el parlay se queda a 2 puntos o menos de lo que ocurre?"
+    ),
+    null="La probabilidad dicha supera en más de 2 puntos a la frecuencia con que se cumplen, o el intervalo de la diferencia no contiene el cero.",
+    alternative="La supera en 2 puntos o menos y el intervalo contiene el cero.",
+    unit="Un parlay dado (intel.given_parlays, arm = 'armado') de cuota 2, de cuota 5 o de dos cosas del mismo partido, decidido como ganado o perdido.",
+    data=(
+        "Los primeros parlays de la regla reading-parlays-v1, en orden de día y por días enteros, con la probabilidad guardada al darlos: las cifras de la página multiplicadas entre partidos distintos, y "
+        "contadas sobre los goles de la página cuando son dos cosas del mismo partido."
+    ),
+    split=(
+        "Nada se ajusta. Los primeros días enteros que juntan 100 parlays en 30 días o más, y ninguno después, se mire cuando se mire. Un día cuenta cuando todos los suyos están decididos, y los de después "
+        "esperan: un parlay perdido se sabe antes que uno ganado."
+    ),
+    primary_metric="Media de la probabilidad dicha menos proporción de parlays ganados, con intervalo al 95 % sacando otra vez días enteros (2.000 veces, semilla fija): la cuenta de fbi.parlays.acceptance.",
+    pass_rule=(
+        "PASA con 2 puntos o menos y el cero dentro del intervalo: es el criterio que el dueño fijó el 27-nov-2026 para enseñar parlays. Pasar no enseña nada a un lector: lo decide el dueño."
+    ),
+    reject_rule="NO PASA si el cero queda fuera del intervalo, por arriba o por abajo. INCONCLUSO en otro caso: una sola ampliación a 200.",
+    secondary=(
+        "Los de cuota 20 y de cuota 200: cuántos se ganaron y cuántos se esperaban. Con una probabilidad de 1 de cada 20 o de cada 200, cien parlays no dicen nada; por eso no cuentan.",
+        "Las selecciones escogidas por sus razones frente a las sacadas al azar de los mismos partidos, la misma casa y la misma cuota final: cuántas se cumplieron y cuántas esperaban las casas.",
+        "Lo que dejan, a una unidad cada uno, y cuántos de los perdidos cayeron por una sola selección.",
+    ),
+    min_sample="100 parlays decididos en 30 días distintos o más; la ampliación, 200.",
+    power_note=(
+        "Simulado con uno de cuota 2 y uno de cuota 5 casi todos los días y dos cosas del mismo partido uno de cada cinco: si la probabilidad dicha es la buena, pasa 64 de cada 100 veces con 100 parlays y "
+        "71 con 200; si dijera 7 puntos de más, 13 y 5; si dijera 10 de más, como el método de antes, 2 y 0."
+    ),
+    exclusions=("Parlays con una selección devuelta: su probabilidad era de otras selecciones.", "Los sacados al azar.", "Los que no están decididos."),
+    stopping="Un veredicto y una ampliación. Cambiar de dónde salen las selecciones, cómo se escogen o la cifra que se dice es una regla nueva, con su propio protocolo.",
+    segments=("Todas las competiciones con estadística de partido.",),
+    registered_on="2027-01-02",
+    seed=20261127,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715, SA_IA722_PRICE, SA_IA722_REASONS, SA_IA722_SHARES, SA_IA726)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
 pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before a match (``fbi.picks.counts_ahead``), registered before the first match
 it reads. IA-635 (28-dic-2026): the picks born from the reading of their match (``fbi.picks.ideas``), registered before the first one is given; and IA-636, the ones of
 the corners, the cards and the shots, apart. IA-722 (1-ene-2027): the three that what a pick carries has to pass before the owner is asked whether a reader sees it
-(``fbi.research.units_forward``), registered before the first pick is given with a unit."""
+(``fbi.research.units_forward``), registered before the first pick is given with a unit. IA-726 (2-ene-2027): the parlays born from the readings (``fbi.picks.parlays``),
+registered before the first one is given, with the criterion the owner set on 27 November 2026."""
 
 SA_IA671: Final = Protocol(
     "SA-IA671-CLUB",

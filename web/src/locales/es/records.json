@@ -97,7 +97,7 @@
     "saved": "Guardado en Mis picks",
     "unsaved": "Quitado de Mis picks",
     "added": "Agregado a tu parlay",
-    "replaced": "Cambiamos la selección de ese partido: una por partido",
+    "replaced": "Cambiamos la que tenías en ese mercado del partido",
     "removedLeg": "Quitado de tu parlay",
     "full": "Un parlay lleva {max} selecciones como mucho",
     "parlaySaved": "Parlay guardado",
@@ -111,7 +111,7 @@
   },
   "slip": {
     "title": "Mi parlay",
-    "subtitle": "De {min} a {max} selecciones, una por partido.",
+    "subtitle": "De {min} a {max} selecciones, de uno o de varios partidos.",
     "count": "{count} de {max} selecciones",
     "open_one": "Mi parlay · {count}",
     "open_other": "Mi parlay · {count}",
@@ -162,7 +162,12 @@
       "sameDay": "Las selecciones {legs} son de la misma competición y día, y esos resultados suelen ir juntos.",
       "team": "Hay dos que comparten equipo: lo que pase en una pesa en la otra.",
       "some": "Hay selecciones que pueden depender unas de otras.",
-      "pending": "Mirando si unas dependen de otras…"
+      "pending": "Mirando si unas dependen de otras…",
+      "about": "Las selecciones {legs} son del mismo partido, y lo que pase en una pesa en la otra: juntas pagan cerca de {odds}, no los {multiplied} de multiplicarlas. La cuota exacta es la que muestre tu casa.",
+      "sold": "Las selecciones {legs} son del mismo partido, y lo que pase en una pesa en la otra: juntas pagan {odds} en {house}, no los {multiplied} de multiplicarlas.",
+      "same": "Las selecciones {legs} son del mismo partido, pero casi no dependen una de otra: juntas pagan cerca de {odds}.",
+      "oneBet": "Las selecciones {legs} son del mismo partido: cuentan como una sola apuesta.",
+      "unmeasured": "Todavía no medimos cuánto dependen entre ellas: tómalo con más cautela."
     },
     "risk": {
       "moderate": "Riesgo moderado",
@@ -174,7 +179,7 @@
       "odds": "Las mejores cuotas de cada partido",
       "match": "Entra en uno y elige en «Mercados»",
       "picks": "Lo que recomendamos hoy, y lo más probable",
-      "rules": "Puedes sumar de {min} a {max} selecciones, una por partido. Si eliges otra de un mismo partido, cambia la anterior. Se puede guardar hasta que empiece el primero."
+      "rules": "Puedes sumar de {min} a {max} selecciones, de uno o de varios partidos. Varias de un mismo partido cuentan como una sola apuesta: juntas no pagan lo que dan multiplicadas. Se puede guardar hasta que empiece el primero."
     },
     "error": {
       "leg_count": "Un parlay lleva de {min} a {max} selecciones.",
@@ -183,7 +188,10 @@
       "outlier_price": "Selección {leg}: su cuota está muy por encima de las demás casas y puede ser un error. No va en un parlay.",
       "unknown_fixture": "Selección {leg}: ese partido ya no está.",
       "started": "Selección {leg}: su partido ya empezó.",
-      "same_fixture": "Selecciones {with} y {leg}: son del mismo partido, y solo va una."
+      "same_fixture": "Selecciones {with} y {leg}: son del mismo partido, y solo va una.",
+      "contradictory_same_match": "Selecciones {with} y {leg}: no pueden darse las dos en el mismo partido.",
+      "repeated_same_match": "Selecciones {with} y {leg}: son del mismo partido y una ya incluye a la otra. Deja solo una.",
+      "unmeasured_same_match": "Selecciones {with} y {leg}: son del mismo partido y todavía no sabemos qué tanto van juntas. Deja solo una."
     },
     "warning": {
       "no_price": "Selección {leg}: ahora no tenemos su cuota."

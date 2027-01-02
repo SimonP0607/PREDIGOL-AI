@@ -121,17 +121,23 @@ def build_parlay(
     max_odds: Annotated[Decimal | None, Query(ge=1, le=1000, description="Each leg's price at most this.")] = None,
     max_total_odds: Annotated[Decimal | None, Query(gt=1, le=100000, description="The parlay's odds at most this.")]
     = None,
+    total_odds: Annotated[Decimal | None, Query(gt=1, le=1000, description="IA-726: the parlay pays about this. Only in the builder of the readings.")] = None,
+    bookmaker_id: Annotated[int | None, Query(ge=1, description="IA-726: made in this house; none: in the one that leaves most of it.")] = None,
+    reasoned: Annotated[bool, Query(description="IA-726: only selections that say an idea the reading of their match holds.")] = False,
 ) -> Envelope[BuiltParlay]:
     """The automatic parlay builder: the parlay PrediGol builds for these filters with the rule of its own parlays
     (value gate at the current price, AI review, liquidity, independence, chosen by growth at the pessimistic
     probabilities), each leg with the numbers behind it - or ``no_valid_parlay`` and why. The filters only narrow
-    what the rule chooses from. Nothing is stored: saving it is ``POST /me/parlays``."""
+    what the rule chooses from. Nothing is stored: saving it is ``POST /me/parlays``.
+
+    In the owner's preview, with FBI_PARLAY_IDEAS on (IA-726), it is the builder of the readings: from every selection of the matches' five markets, the combination that pays what was
+    asked for and loses least, in one house, with the reasons of the ones whose match has a reading behind them."""
     if competition_id is not None and len(competition_id) > MAX_COMPETITIONS:
         raise ApiError(422, "invalid_filters", f"at most {MAX_COMPETITIONS} competitions")
     try:
         filters = builder.Filters.of(hours=hours, min_legs=min_legs, max_legs=max_legs, markets=market or (),
                                      competitions=competition_id or (), min_odds=min_odds, max_odds=max_odds,
-                                     max_total_odds=max_total_odds)
+                                     max_total_odds=max_total_odds, total_odds=total_odds, bookmaker_id=bookmaker_id, reasoned=reasoned)
     except builder.FilterError as exc:
         raise ApiError(422, "invalid_filters", str(exc)) from exc
     return product.built_parlay(conn, filters, include_shadow=_shadow(preview, principal))

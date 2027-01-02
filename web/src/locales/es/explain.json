@@ -103,7 +103,9 @@
     "parlay_related": "Algunas selecciones están relacionadas ({reasons}); PrediGol no tiene una medida de cuánto, así que no ajusta el cálculo: tómalo con más cautela.",
     "parlay_shrinks": "Por eso la probabilidad baja con cada selección: aunque cada una sea probable, que se cumplan todas a la vez lo es mucho menos.",
     "parlay_very_unlikely": "Con las probabilidades del mercado, sin su margen, que acierten todas es muy poco probable: {pct}.",
-    "parlay_leg_nodata": "{leg}. {match} · {selection}: no tengo su probabilidad."
+    "parlay_leg_nodata": "{leg}. {match} · {selection}: no tengo su probabilidad.",
+    "parlay_same_match": "Las selecciones {legs} son del mismo partido, así que no se multiplican: lo que pase en una pesa en la otra. Juntas tienen {pct}; multiplicarlas diría {multiplied}.",
+    "parlay_unmeasured": "Todavía no medimos cuánto dependen entre ellas, así que las contamos como si no se tocaran."
   },
   "unknownMatch": "un partido"
 }
