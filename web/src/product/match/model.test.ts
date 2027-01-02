@@ -31,6 +31,7 @@ import {
   liveSnapshot,
   marketBoards,
   matchPhase,
+  pastItsHour,
   phaseSeen,
   normalizeStatus,
   pitchMinHeight,
@@ -157,6 +158,33 @@ describe("phase and live state", () => {
     expect(phaseSeen({ ...record, phase: "postponed" }, seen("First Half"), now)).toBe("postponed");
     expect(phaseSeen({ ...record, phase: "scheduled" }, null, now)).toBe("scheduled");
     expect(lastSeen(null)).toBeNull();
+  });
+
+  test("past its hour and with nobody saying it began, its sheet never says it has not begun (UX-646)", () => {
+    const none = (code: string) => ({ status: "empty", data: [], reason: "x", code });
+    const sheet = {
+      events: none("not_started"),
+      statistics: none("not_started"),
+      players: none("not_started"),
+      lineups: none("lineups_not_published"),
+      form: none("no_form"),
+    } as unknown as MatchCenter;
+    const codes = (c: MatchCenter) =>
+      [c.events, c.statistics, c.players, c.lineups, c.form].map((part) => part.code);
+    expect(codes(pastItsHour(sheet, "awaiting"))).toEqual([
+      "no_events",
+      "no_detail_yet",
+      "no_detail_yet",
+      "lineups_none",
+      "no_form",
+    ]);
+    expect(pastItsHour(sheet, "scheduled")).toBe(sheet);
+    // what did arrive stays as it came
+    const some = {
+      ...sheet,
+      events: { status: "ok", data: [{}], code: null },
+    } as unknown as MatchCenter;
+    expect(pastItsHour(some, "awaiting").events).toBe(some.events);
   });
 
   test("the odds feed's spelled-out states map to the short codes", () => {

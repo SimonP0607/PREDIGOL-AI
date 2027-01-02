@@ -36,6 +36,7 @@ import { MatchServesBlock } from "@/product/serves/blocks";
 import { useHadPicks, usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
+import { broughtBy } from "./stats/coverage";
 import { Block, CenterSection, Fold, MoreButton, StatBars, TeamsLegend } from "./ui";
 
 export { OrderedColumns, type OrderedBlock } from "./layouts";
@@ -44,11 +45,17 @@ export { OrderedColumns, type OrderedBlock } from "./layouts";
 
 export function KeyStatsBlock({ ctx, final = false }: { ctx: MatchCtx; final?: boolean }) {
   const { home, away } = ctx.match;
+  // «Ver todas» of a match that brought none opened a section without one (UX-646)
+  const none = ctx.center.data !== null && !broughtBy(ctx.center.data).has("team_stats");
   return (
     <Block
       title={final ? t("match.stats.final") : t("match.stats.key")}
       icon={<BarChart3 />}
-      right={<MoreButton onClick={() => ctx.goTo("stats")}>{t("match.stats.all")}</MoreButton>}
+      right={
+        none ? null : (
+          <MoreButton onClick={() => ctx.goTo("stats")}>{t("match.stats.all")}</MoreButton>
+        )
+      }
     >
       <CenterSection center={ctx.center} pick={(c) => c.statistics}>
         {(lines) => (
@@ -243,7 +250,12 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
         side={[
-          { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 4 },
+          // a match whose result is awaited may still be being played: its figures are not the final ones yet
+          {
+            key: "stats",
+            node: <KeyStatsBlock ctx={ctx} final={ctx.phase !== "awaiting"} />,
+            order: 4,
+          },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 5 },
           ...under.side,
           { key: "vote", node: <VoteBlock ctx={ctx} />, order: 3 },

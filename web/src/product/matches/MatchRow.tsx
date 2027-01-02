@@ -28,13 +28,15 @@ export function RowClock({
   label,
   whole,
   beats,
+  stopped,
   className,
 }: ReturnType<typeof rowClock> & { className?: string | undefined }) {
   return (
     <span
       data-testid="row-clock"
       className={cn(
-        "numeric inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary",
+        "numeric inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold",
+        stopped ? "text-warning" : "text-primary",
         className,
       )}
     >
