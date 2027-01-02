@@ -173,6 +173,8 @@ export function HomePage() {
   // A reader's own blocks go near the top, so they are painted together with the rest, not after it (they would push it down): the page
   // waits for /me/today, /today, /home and /daily - at most LAYERS_HOLD_MS - and shows one block meanwhile. The owner is never held.
   const [holdExpired, setHoldExpired] = useState(false);
+  // they are looking for their team in the sheet of «Primeros pasos»: the step stays until they close it
+  const [choosing, setChoosing] = useState(false);
   const hold = holdsLayers({
     reader,
     mePending: me.isPending,
@@ -226,7 +228,7 @@ export function HomePage() {
   const step =
     reader && day !== undefined && user?.membership?.kind === "trial"
       ? stepsOf({
-          team: teams.length > 0,
+          team: teams.length > 0 && !choosing,
           notices: noticesHere(),
           match: proposed !== null,
           kept: keptSteps(),
@@ -306,7 +308,12 @@ export function HomePage() {
           >
             {step ? (
               <div className="order-1 min-w-0 empty:hidden">
-                <FirstSteps teams={teams} match={proposed} />
+                <FirstSteps
+                  teams={teams}
+                  match={proposed}
+                  choosing={choosing}
+                  onChoosing={setChoosing}
+                />
               </div>
             ) : null}
             <div className="order-4 min-w-0 empty:hidden">

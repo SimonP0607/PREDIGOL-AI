@@ -142,10 +142,15 @@ export function StepCard({
 export function FirstSteps({
   teams,
   match,
+  choosing,
+  onChoosing,
 }: {
   /** The teams they follow, by name. */
   teams: readonly string[];
   match: Proposed | null;
+  /** They have the sheet open where they look for their team: following the first one does not take it from under their finger. */
+  choosing: boolean;
+  onChoosing: (open: boolean) => void;
 }) {
   const [kept, setKept] = useState(keptSteps);
   const [here, setHere] = useState<NoticesHere>(noticesHere);
@@ -158,7 +163,7 @@ export function FirstSteps({
     now: step,
     at,
     total,
-  } = stepsOf({ team: teams.length > 0, notices, match: match !== null, kept });
+  } = stepsOf({ team: teams.length > 0 && !choosing, notices, match: match !== null, kept });
   if (!step) return null;
 
   const keep = (steps: readonly StepKey[]) => setKept(keepSteps(steps));
@@ -172,6 +177,7 @@ export function FirstSteps({
         body={t("home.first.team.body")}
         action={
           <EditFavorites
+            onOpenChange={onChoosing}
             trigger={
               <button type="button" className={ACTION} data-testid="first-steps-go">
                 {t("home.first.team.action")}

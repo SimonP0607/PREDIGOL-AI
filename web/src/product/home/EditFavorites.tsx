@@ -132,11 +132,24 @@ function Body({ searching }: { searching: boolean }) {
  * «Editar favoritos», beside the title of the first block of the reader's own, and the sheet it opens. Another button can open it too: the
  * one of «Primeros pasos», which goes to look for a team.
  */
-export function EditFavorites({ trigger }: { trigger?: ReactElement }) {
+export function EditFavorites({
+  trigger,
+  onOpenChange,
+}: {
+  trigger?: ReactElement;
+  /** For whom has to stay while the sheet is open: a button that goes takes its sheet with it. */
+  onOpenChange?: (open: boolean) => void;
+}) {
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        onOpenChange?.(next);
+      }}
+    >
       <SheetTrigger asChild>
         {trigger ?? (
           <button
