@@ -79,6 +79,9 @@ describe("the last five results by line (P05)", () => {
     expect(html.match(/Ver los/g)?.length).toBe(1);
     expect(html).toContain("vs Sabana");
     expect(html).toContain("en Unión Caribe");
+    // as it was played, the side of the ground first: lost 0–2 away is «2–0», and its own goals are the bold ones (UX-642)
+    const away = lines.slice(lines.indexOf("Unión Caribe"), lines.indexOf("Ciudad Jardín"));
+    expect(away).toMatch(/<span class="font-medium">2<\/span>–<b class="font-bold">0<\/b>/);
     // a real space after the day: a screen reader read «10 oct» and «vs Sabana» as one word (UX-422)
     expect(html).toContain("</span> vs Sabana");
   });

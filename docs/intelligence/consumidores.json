@@ -165,7 +165,7 @@
    "sin_pruebas": 36
   },
   "decision_v1": {
-   "archivos": 131,
+   "archivos": 130,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/compare_probabilities.py",
@@ -275,7 +275,7 @@
    },
    "por_clase": {
     "módulo": 48,
-    "prueba": 60,
+    "prueba": 59,
     "ruta": 10,
     "script": 9,
     "trabajo": 3,
@@ -715,7 +715,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 110,
+   "archivos": 111,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_counts_ahead.py",
@@ -765,7 +765,8 @@
     "backend/src/fbi/research/outcome_cal.py",
     "backend/src/fbi/research/protocol.py",
     "backend/src/fbi/research/seal_b03.py",
-    "backend/src/fbi/research/trace.py"
+    "backend/src/fbi/research/trace.py",
+    "backend/src/fbi/research/units_forward.py"
    ],
    "destino": "consolidar",
    "escriben": [
@@ -785,17 +786,17 @@
     "intel": 2,
     "outcomecal": 1,
     "picks": 1,
-    "research": 8,
+    "research": 9,
     "scripts": 8
    },
    "por_clase": {
-    "módulo": 29,
+    "módulo": 30,
     "prueba": 61,
     "ruta": 10,
     "script": 8,
     "trabajo": 2
    },
-   "sin_pruebas": 49
+   "sin_pruebas": 50
   },
   "forecast_v2": {
    "archivos": 51,

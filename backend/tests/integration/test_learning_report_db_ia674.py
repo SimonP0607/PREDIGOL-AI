@@ -121,9 +121,10 @@ def test_a_verdict_a_withdrawal_and_the_hypotheses_are_read(db: psycopg.Connecti
                    "VALUES ('ai', %s, 'x', 'x', %s, %s, %s, %s)",
                    (f"Hipótesis {i}", status, END - timedelta(days=30), None if status == "PROPOSED" else END - timedelta(days=2), Jsonb([{"by": by}])))
     content = make(db).content
-    told = {c["key"].split(":")[0]: c for c in content["conclusions"]}
+    every = [*content["conclusions"], *content["held_back"]]  # five a Monday, and the studies of these days are more: the alarm's may be told the next one
+    told = {c["key"].split(":")[0]: c for c in every}
     assert told["prueba"]["es"] == "El modelo nuevo de tarjetas no acierta más que el que usa la página." and told["alarma"]["figures"] == {"n": 3000, "matches": 1500, "said": 0.55, "happened": 0.5}
-    assert sum(1 for c in content["conclusions"] if c["key"].startswith("alarma")) == 1, "a correction that leaves for a better one is not the alarm's doing"
+    assert sum(1 for c in every if c["key"].startswith("alarma")) == 1, "a correction that leaves for a better one is not the alarm's doing"
     assert (content["counts"]["waiting"], content["counts"]["in_test"], content["counts"]["archived"]) == (1, 1, 1)
 
 

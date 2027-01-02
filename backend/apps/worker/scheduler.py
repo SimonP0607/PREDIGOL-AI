@@ -3277,8 +3277,8 @@ OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
 
 @_booked("owner_stakes_weekly")
 def _owner_stakes_now() -> None:
-    """IA-405: the units in shadow of the selections of the day beside one fixed unit, to the owner's Telegram only
-    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled selections. Never raises."""
+    """IA-405, IA-722: the picks with their unit beside one fixed unit, to the owner's Telegram only
+    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled picks. Never raises."""
     from fbi.notify.service import ChannelError, channel_from_env
     from fbi.ops import owner_stakes
 
@@ -3305,7 +3305,7 @@ def _owner_stakes_now() -> None:
 
 
 async def _owner_stakes() -> None:
-    """Weekly: the units in shadow, to the owner only (fbi.ops.owner_stakes)."""
+    """Weekly: the picks with their unit, to the owner only (fbi.ops.owner_stakes)."""
     await asyncio.to_thread(_owner_stakes_now)
 
 

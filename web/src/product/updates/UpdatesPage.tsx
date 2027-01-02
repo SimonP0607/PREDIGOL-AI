@@ -19,7 +19,6 @@ import {
   Zap,
 } from "lucide-react";
 import { UnreadDot } from "@/components/layout/MoreSheet";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipChoice } from "@/components/ui/ChipChoice";
 import { v1 } from "@/lib/api/v1/client";
@@ -30,6 +29,7 @@ import { t, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatDateYear } from "@/lib/time";
 import { digestOf } from "@/product/profile/consents";
+import { PageTitle } from "@/product/shared/States";
 import { useReportProblem } from "@/product/support/report";
 import { LATEST_UPDATE } from "./latest";
 import {
@@ -209,7 +209,7 @@ export function UpdatesView({
   }, [older]);
   return (
     <div className="mx-auto max-w-2xl space-y-5" data-testid="updates">
-      <PageHeader title={t("support.updates.title")} description={t("support.updates.intro")} />
+      <PageTitle title={t("support.updates.title")} subtitle={t("support.updates.intro")} />
       {/* «Avisarme de novedades» (sheet T04) with the preference that already exists: the weekly summary by e-mail names
           the week's Novedades. The page says whether it is on and leads to where the reader decides it (their
           notifications, with its own words); it changes no consent from here. */}

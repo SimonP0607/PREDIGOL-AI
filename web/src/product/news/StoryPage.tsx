@@ -7,7 +7,8 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
@@ -196,12 +197,8 @@ export function StoryPage({ storyKey }: { storyKey: string }) {
   else content = <StoryResult data={q.data.data?.story} />;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="story-view">
-      <Link
-        to="/news"
-        className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-        data-testid="story-back"
-      >
-        <ArrowLeft aria-hidden className="h-4 w-4" />
+      <Link to="/news" className={BACK_LINK} data-testid="story-back">
+        <ChevronLeft aria-hidden className="h-5 w-5" />
         {ti("newsitem.back")}
       </Link>
       {content}
