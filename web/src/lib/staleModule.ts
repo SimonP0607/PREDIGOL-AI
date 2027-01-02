@@ -44,10 +44,16 @@ export async function quietly(ask: () => Promise<unknown> | undefined): Promise<
   }
 }
 
+/** The browser says it has no connection. */
+function offline(): boolean {
+  return typeof window !== "undefined" && window.navigator?.onLine === false;
+}
+
 /**
  * Asks for a piece of the app and, if it does not arrive, once more a moment later (UX-372): a hiccup of the server or of the
  * network is over by then, and the reader keeps the page as it was. The second failure is the real one: after a deploy the file is
- * no longer there, and the page reloads as before.
+ * no longer there, and the page reloads as before. Without a connection no piece can come, and loading the page again would put «Sin
+ * conexión» in the place of what they are reading: it waits for the connection and has its two chances then (UX-644).
  */
 export async function askTwice<T>(ask: () => Promise<T>, wait = AGAIN_AFTER_MS): Promise<T> {
   again += 1;
@@ -59,6 +65,10 @@ export async function askTwice<T>(ask: () => Promise<T>, wait = AGAIN_AFTER_MS):
     again -= 1;
   }
   await new Promise((done) => setTimeout(done, wait));
+  if (offline()) {
+    await new Promise((back) => window.addEventListener("online", back, { once: true }));
+    return askTwice(ask, wait);
+  }
   const piece = await ask();
   // nothing came and nobody complained: the page is about to reload (src/lib/pwa.ts), and what is on the screen stays until then
   return piece === undefined ? new Promise<never>(() => undefined) : piece;
