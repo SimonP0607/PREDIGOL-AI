@@ -1,0 +1,871 @@
+{
+  "contract": "C-23",
+  "contract_version": "1.2.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-18T12:20:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "version": "learning-report-v1",
+  "week": "2027-01-18",
+  "since": "2027-01-10T05:00:00Z",
+  "until": "2027-01-17T05:00:00Z",
+  "made_at": "2027-01-18T12:15:00Z",
+  "head": {
+    "es": "Del 10 de enero al 16 de enero: 60 partidos con cuenta.",
+    "en": "From 10 January to 16 January: 60 matches with an account."
+  },
+  "conclusions": {
+    "items": [
+      {
+        "key": "laboratorio:2027-01-11",
+        "rung": "prueba",
+        "rung_text": {
+          "es": "Prueba terminada",
+          "en": "Test finished"
+        },
+        "text": {
+          "es": "El laboratorio de parlays contestó 3 de sus 16 preguntas. Se cumple que los de 3 selecciones se ganan menos que los de 2. Se suponía que el método de antes exagera en más puntos con el total de goles que sin él, y es al revés. Se suponía que los de varios días se ganan distinto que los de un día, y no se ve.",
+          "en": "The parlay laboratory answered 3 of its 16 questions. It holds that 3 selections are won less often than 2. It was supposed that the method of before overstates by more points with the total of goals than without it, and it is the other way round. It was supposed that those over several days are not won as often as those of one day, and it is not seen."
+        },
+        "sample": {
+          "es": "200 combinaciones o más de cada lado, sin ningún partido en común, en 30 días o más",
+          "en": "200 combinations or more on each side, with no match in common, in 30 days or more"
+        },
+        "next": {
+          "es": "No cambia nada por sí solo. Siguen abiertas 12.",
+          "en": "It changes nothing by itself. 12 are still open."
+        }
+      }
+    ]
+  },
+  "moving": null,
+  "questions": [
+    {
+      "key": "expulsiones",
+      "question": {
+        "es": "¿Hubo expulsiones?",
+        "en": "Was anybody sent off?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "bajas",
+      "question": {
+        "es": "¿Tenía bajas importantes?",
+        "en": "Did they miss anybody important?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "gol_temprano",
+      "question": {
+        "es": "¿Recibió un gol temprano?",
+        "en": "Did they concede early?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "domino",
+      "question": {
+        "es": "¿Dominó?",
+        "en": "Did they have more of the match?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "pocas_ocasiones",
+      "question": {
+        "es": "¿El rival aprovechó pocas ocasiones?",
+        "en": "Did their rivals score from few chances?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "senales",
+      "question": {
+        "es": "¿Había señales previas?",
+        "en": "Were there signs beforehand?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "cifra_inflada",
+      "question": {
+        "es": "¿La cifra estaba inflada?",
+        "en": "Was the figure too high?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "variable",
+      "question": {
+        "es": "¿Faltó alguna variable?",
+        "en": "Was something not looked at?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    }
+  ],
+  "unexpected": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "figures": {
+    "items": [
+      {
+        "key": "tramo:BTTS:60-70",
+        "about": "tramo",
+        "name": {
+          "es": "Marcan los dos, o no, entre 60 y 70 %",
+          "en": "Both to score, or not, between 60 and 70%"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      },
+      {
+        "key": "liga:5",
+        "about": "liga",
+        "name": {
+          "es": "Liga del Litoral (Litoral)",
+          "en": "Liga del Litoral (Litoral)"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      }
+    ]
+  },
+  "facts": null,
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 3000,
+      "have_text": {
+        "es": "0 de 3.000 partidos",
+        "en": "0 of 3,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
+  "lab": {
+    "until": "2027-01-11",
+    "questions": [
+      {
+        "code": "control_mas_selecciones_aciertan_menos",
+        "supposed": {
+          "es": "los de 3 selecciones se ganan menos que los de 2",
+          "en": "3 selections are won less often than 2"
+        },
+        "state": "sustentada",
+        "state_text": {
+          "es": "Se cumple",
+          "en": "It holds"
+        },
+        "sides": {
+          "es": "Se ganó el 9,4 %, contra el 18,0 %",
+          "en": "9.4% were won, against 18.0%"
+        },
+        "have_text": {
+          "es": "200 y 212 de 200 de cada lado, en 30 de 28 días",
+          "en": "200 and 212 of 200 on each side, in 30 of 28 days"
+        }
+      },
+      {
+        "code": "optimismo_crece_con_las_selecciones",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con 4 selecciones o más que con 2",
+          "en": "the method of before overstates by more points with 4 selections or more than with 2"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "67 y 82 de 200 de cada lado, en 19 de 28 días",
+          "en": "67 and 82 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "optimismo_en_cuotas_combinadas_altas",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con cuota final de 25 o más que entre 2,5 y 5",
+          "en": "the method of before overstates by more points at total odds of 25 or more than between 2.5 and 5"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "74 y 89 de 200 de cada lado, en 19 de 28 días",
+          "en": "74 and 89 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "mismo_partido_difiere_de_partidos_distintos",
+        "supposed": {
+          "es": "el método de antes no exagera lo mismo con dos cosas de un mismo partido",
+          "en": "the method of before overstates otherwise with two things of one match"
+        },
+        "state": "sin_un_lado",
+        "state_text": {
+          "es": "Sin datos de un lado",
+          "en": "No data on one side"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "0 y 212 de 200 de cada lado, en 30 de 28 días",
+          "en": "0 and 212 of 200 on each side, in 30 of 28 days"
+        }
+      },
+      {
+        "code": "multidia_difiere_del_mismo_dia",
+        "supposed": {
+          "es": "los de varios días se ganan distinto que los de un día",
+          "en": "those over several days are not won as often as those of one day"
+        },
+        "state": "no_sustentada",
+        "state_text": {
+          "es": "No se ve diferencia",
+          "en": "No difference is seen"
+        },
+        "sides": {
+          "es": "Se ganó el 17,1 %, contra el 16,6 %",
+          "en": "17.1% were won, against 16.6%"
+        },
+        "have_text": {
+          "es": "236 y 212 de 200 de cada lado, en 30 de 28 días",
+          "en": "236 and 212 of 200 on each side, in 30 of 28 days"
+        }
+      },
+      {
+        "code": "elegibles_menos_optimistas_que_exploratorias",
+        "supposed": {
+          "es": "el método de antes exagera en menos puntos con las reglas de la página que sin ellas",
+          "en": "the method of before overstates by fewer points with the page's rules than without them"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "95 y 110 de 200 de cada lado, en 19 de 28 días",
+          "en": "95 and 110 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "ambos_marcan_optimista",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con «ambos marcan» que sin él",
+          "en": "the method of before overstates by more points with both teams to score than without it"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "102 y 117 de 200 de cada lado, en 19 de 28 días",
+          "en": "102 and 117 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "handicap_asiatico_optimista",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con hándicap que sin él",
+          "en": "the method of before overstates by more points with a handicap than without one"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "109 y 124 de 200 de cada lado, en 19 de 28 días",
+          "en": "109 and 124 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "goles_totales_optimista",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con el total de goles que sin él",
+          "en": "the method of before overstates by more points with the total of goals than without it"
+        },
+        "state": "al_reves",
+        "state_text": {
+          "es": "Salió al revés",
+          "en": "It came out the other way"
+        },
+        "sides": {
+          "es": "Decía 24,4 % y se ganó el 20,8 %. En el otro lado decía 30,1 % y se ganó el 21,9 %",
+          "en": "It said 24.4% and 20.8% were won. On the other side it said 30.1% and 21.9% were won"
+        },
+        "have_text": {
+          "es": "272 y 212 de 200 de cada lado, en 30 de 28 días",
+          "en": "272 and 212 of 200 on each side, in 30 of 28 days"
+        }
+      },
+      {
+        "code": "retorno_hipotetico_elegibles_difiere",
+        "supposed": {
+          "es": "con las reglas de la página se pierde distinto que sin ellas",
+          "en": "with the page's rules one does not lose as much as without them"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "123 y 138 de 200 de cada lado, en 19 de 28 días",
+          "en": "123 and 138 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "una_seleccion_menos_optimista_que_dos",
+        "supposed": {
+          "es": "el método de antes exagera en menos puntos con una selección que con 2",
+          "en": "the method of before overstates by fewer points with one selection than with 2"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "130 y 145 de 200 de cada lado, en 19 de 28 días",
+          "en": "130 and 145 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "largas_mas_optimistas_que_cortas",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos con 6 selecciones o más que con 2 a 5",
+          "en": "the method of before overstates by more points with 6 selections or more than with 2 to 5"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "137 y 152 de 200 de cada lado, en 19 de 28 días",
+          "en": "137 and 152 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "conjunta_baja_mas_optimista",
+        "supposed": {
+          "es": "el método de antes exagera en más puntos donde decía 10 % o menos que donde decía 30 % o más",
+          "en": "the method of before overstates by more points where it said 10 % or less than where it said 30 % or more"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "144 y 159 de 200 de cada lado, en 19 de 28 días",
+          "en": "144 and 159 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "cuota_combinada_baja_acierta_mas",
+        "supposed": {
+          "es": "los de cuota final menor de 2,5 se ganan más que los de 5 a 10",
+          "en": "total odds under 2.5 are won more often than those of 5 to 10"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "151 y 166 de 200 de cada lado, en 19 de 28 días",
+          "en": "151 and 166 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "doble_oportunidad_menos_optimista",
+        "supposed": {
+          "es": "el método de antes exagera en menos puntos con doble oportunidad que sin ella",
+          "en": "the method of before overstates by fewer points with double chance than without it"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "158 y 173 de 200 de cada lado, en 19 de 28 días",
+          "en": "158 and 173 of 200 on each side, in 19 of 28 days"
+        }
+      },
+      {
+        "code": "pocas_selecciones_mejor_retorno",
+        "supposed": {
+          "es": "los de 1 o 2 selecciones pierden menos que los de 4 o más",
+          "en": "1 or 2 selections lose less than 4 or more"
+        },
+        "state": "en_marcha",
+        "state_text": {
+          "es": "En marcha",
+          "en": "Under way"
+        },
+        "sides": null,
+        "have_text": {
+          "es": "165 y 180 de 200 de cada lado, en 19 de 28 días",
+          "en": "165 and 180 of 200 on each side, in 19 of 28 days"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "code": "selecciones:1",
+        "by": "selecciones",
+        "name": {
+          "es": "1 selección",
+          "en": "1 selection"
+        },
+        "combinations": 640,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 42.0,
+        "won_pct": 42.8,
+        "lost": {
+          "value": 5.0,
+          "low": -8.0,
+          "high": 17.0
+        },
+        "announced": 6.0
+      },
+      {
+        "code": "selecciones:2",
+        "by": "selecciones",
+        "name": {
+          "es": "2 selecciones",
+          "en": "2 selections"
+        },
+        "combinations": 609,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 21.0,
+        "won_pct": 21.8,
+        "lost": {
+          "value": 10.0,
+          "low": -3.0,
+          "high": 22.0
+        },
+        "announced": 11.0
+      },
+      {
+        "code": "selecciones:3",
+        "by": "selecciones",
+        "name": {
+          "es": "3 selecciones",
+          "en": "3 selections"
+        },
+        "combinations": 578,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 14.0,
+        "won_pct": 14.8,
+        "lost": {
+          "value": 15.0,
+          "low": 2.0,
+          "high": 27.0
+        },
+        "announced": 16.0
+      },
+      {
+        "code": "selecciones:4-5",
+        "by": "selecciones",
+        "name": {
+          "es": "4 a 5 selecciones",
+          "en": "4 to 5 selections"
+        },
+        "combinations": 547,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 10.5,
+        "won_pct": 11.3,
+        "lost": {
+          "value": 20.0,
+          "low": 7.0,
+          "high": 32.0
+        },
+        "announced": 21.0
+      },
+      {
+        "code": "selecciones:6-9",
+        "by": "selecciones",
+        "name": {
+          "es": "6 a 9 selecciones",
+          "en": "6 to 9 selections"
+        },
+        "combinations": 516,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 8.4,
+        "won_pct": 9.2,
+        "lost": {
+          "value": 25.0,
+          "low": 12.0,
+          "high": 37.0
+        },
+        "announced": 26.0
+      },
+      {
+        "code": "selecciones:10-20",
+        "by": "selecciones",
+        "name": {
+          "es": "10 a 20 selecciones",
+          "en": "10 to 20 selections"
+        },
+        "combinations": 485,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 7.0,
+        "won_pct": 7.8,
+        "lost": {
+          "value": 30.0,
+          "low": 17.0,
+          "high": 42.0
+        },
+        "announced": 31.0
+      },
+      {
+        "code": "cuota:lt2_5",
+        "by": "cuota",
+        "name": {
+          "es": "Cuota final menor de 2,5",
+          "en": "Total odds under 2.5"
+        },
+        "combinations": 454,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 42.0,
+        "won_pct": 42.8,
+        "lost": {
+          "value": 5.0,
+          "low": -8.0,
+          "high": 17.0
+        },
+        "announced": 6.0
+      },
+      {
+        "code": "cuota:2_5_to_5",
+        "by": "cuota",
+        "name": {
+          "es": "De 2,5 a 5",
+          "en": "2.5 to 5"
+        },
+        "combinations": 423,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 21.0,
+        "won_pct": 21.8,
+        "lost": {
+          "value": 10.0,
+          "low": -3.0,
+          "high": 22.0
+        },
+        "announced": 11.0
+      },
+      {
+        "code": "cuota:5_to_10",
+        "by": "cuota",
+        "name": {
+          "es": "De 5 a 10",
+          "en": "5 to 10"
+        },
+        "combinations": 392,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 14.0,
+        "won_pct": 14.8,
+        "lost": {
+          "value": 15.0,
+          "low": 2.0,
+          "high": 27.0
+        },
+        "announced": 16.0
+      },
+      {
+        "code": "cuota:10_to_25",
+        "by": "cuota",
+        "name": {
+          "es": "De 10 a 25",
+          "en": "10 to 25"
+        },
+        "combinations": 361,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 10.5,
+        "won_pct": 11.3,
+        "lost": {
+          "value": 20.0,
+          "low": 7.0,
+          "high": 32.0
+        },
+        "announced": 21.0
+      },
+      {
+        "code": "cuota:ge25",
+        "by": "cuota",
+        "name": {
+          "es": "De 25 en adelante",
+          "en": "25 and over"
+        },
+        "combinations": 330,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 8.4,
+        "won_pct": 9.2,
+        "lost": {
+          "value": 25.0,
+          "low": 12.0,
+          "high": 37.0
+        },
+        "announced": 26.0
+      },
+      {
+        "code": "mercado:1x2",
+        "by": "mercado",
+        "name": {
+          "es": "Con un resultado",
+          "en": "With a result"
+        },
+        "combinations": 299,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 7.0,
+        "won_pct": 7.8,
+        "lost": {
+          "value": 30.0,
+          "low": 17.0,
+          "high": 42.0
+        },
+        "announced": 31.0
+      },
+      {
+        "code": "mercado:dc",
+        "by": "mercado",
+        "name": {
+          "es": "Con doble oportunidad",
+          "en": "With double chance"
+        },
+        "combinations": 268,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 42.0,
+        "won_pct": 42.8,
+        "lost": {
+          "value": 5.0,
+          "low": -8.0,
+          "high": 17.0
+        },
+        "announced": 6.0
+      },
+      {
+        "code": "mercado:ou",
+        "by": "mercado",
+        "name": {
+          "es": "Con un total de goles",
+          "en": "With a total of goals"
+        },
+        "combinations": 237,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 21.0,
+        "won_pct": 21.8,
+        "lost": {
+          "value": 10.0,
+          "low": -3.0,
+          "high": 22.0
+        },
+        "announced": 11.0
+      },
+      {
+        "code": "mercado:btts",
+        "by": "mercado",
+        "name": {
+          "es": "Con «ambos marcan»",
+          "en": "With both teams to score"
+        },
+        "combinations": 206,
+        "days": 41,
+        "enough": true,
+        "houses_pct": 14.0,
+        "won_pct": 14.8,
+        "lost": {
+          "value": 15.0,
+          "low": 2.0,
+          "high": 27.0
+        },
+        "announced": 16.0
+      },
+      {
+        "code": "mercado:ah",
+        "by": "mercado",
+        "name": {
+          "es": "Con hándicap",
+          "en": "With a handicap"
+        },
+        "combinations": 175,
+        "days": 41,
+        "enough": false,
+        "houses_pct": 10.5,
+        "won_pct": 11.3,
+        "lost": {
+          "value": 20.0,
+          "low": 7.0,
+          "high": 32.0
+        },
+        "announced": 21.0
+      },
+      {
+        "code": "dias:same_day",
+        "by": "dias",
+        "name": {
+          "es": "De un solo día",
+          "en": "Of one day"
+        },
+        "combinations": 144,
+        "days": 41,
+        "enough": false,
+        "houses_pct": 8.4,
+        "won_pct": 9.2,
+        "lost": {
+          "value": 25.0,
+          "low": 12.0,
+          "high": 37.0
+        },
+        "announced": 26.0
+      },
+      {
+        "code": "dias:multiday",
+        "by": "dias",
+        "name": {
+          "es": "De varios días",
+          "en": "Over several days"
+        },
+        "combinations": 113,
+        "days": 41,
+        "enough": false,
+        "houses_pct": 7.0,
+        "won_pct": 7.8,
+        "lost": {
+          "value": 30.0,
+          "low": 17.0,
+          "high": 42.0
+        },
+        "announced": 31.0
+      }
+    ]
+  },
+  "weeks": [
+    "2027-01-18",
+    "2027-01-11"
+  ]
+}

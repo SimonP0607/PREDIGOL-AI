@@ -1,0 +1,1167 @@
+{
+  "contract": "C-23",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-18T12:20:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "version": "learning-report-v1",
+  "week": "2027-02-01",
+  "since": "2027-01-24T05:00:00Z",
+  "until": "2027-01-31T05:00:00Z",
+  "made_at": "2027-01-18T12:15:00Z",
+  "head": {
+    "es": "Del 24 de enero al 30 de enero: 60 partidos con cuenta.",
+    "en": "From 24 January to 30 January: 60 matches with an account."
+  },
+  "conclusions": {
+    "items": [
+      {
+        "key": "adelante:SA-IA598-COUNTS:1",
+        "rung": "adelante",
+        "rung_text": {
+          "es": "Prueba hacia adelante",
+          "en": "Forward test"
+        },
+        "text": {
+          "es": "Todavía no se sabe si las cuotas de córners, tarjetas y tiros que elegimos un día antes ganan más de lo que decían las casas.",
+          "en": "It is not known yet whether the prices of corners, cards and shots we choose a day before win more than the houses said."
+        },
+        "sample": {
+          "es": "450 partidos, con la prueba escrita antes de mirarlos",
+          "en": "450 matches, with the test written before looking at them"
+        },
+        "next": {
+          "es": "Se mira una sola vez más, con 900 partidos.",
+          "en": "It is looked at only once more, with 900 matches."
+        }
+      },
+      {
+        "key": "riesgos:1",
+        "rung": "adelante",
+        "rung_text": {
+          "es": "Prueba hacia adelante",
+          "en": "Forward test"
+        },
+        "text": {
+          "es": "De los 22 riesgos de un pick, 1 le quita valor que su unidad no contaba (jugadores en duda en su equipo); 1 le suma (baja de peso solo en el rival); 16 no le quitan ni 1 de cada 100 puestas; de 4 todavía no se sabe. Lo que dicen las casas se mueve más hasta el partido en 2 (falta parte de la lectura y copa, eliminatoria o partido entre países).",
+          "en": "Of the 22 risks of a pick, 1 takes value its unit did not count (players in doubt on its own side); 1 adds some (a weighty man out on the rival side alone); 16 do not take even 1 of every 100 staked; of 4 it is not known yet. What the houses say moves more until the match in 2 (part of the reading missing and a cup, a knockout or a match between countries)."
+        },
+        "sample": {
+          "es": "1.130 selecciones de 940 partidos",
+          "en": "1,130 selections of 940 matches"
+        },
+        "next": {
+          "es": "Sigue una regla de la unidad que lo cuente, con su propia prueba. Se miden otra vez en el primer informe de marzo.",
+          "en": "A rule of the unit that counts it comes next, with a test of its own. They are measured again in the first report of March."
+        }
+      }
+    ]
+  },
+  "moving": null,
+  "questions": [
+    {
+      "key": "expulsiones",
+      "question": {
+        "es": "¿Hubo expulsiones?",
+        "en": "Was anybody sent off?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "bajas",
+      "question": {
+        "es": "¿Tenía bajas importantes?",
+        "en": "Did they miss anybody important?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "gol_temprano",
+      "question": {
+        "es": "¿Recibió un gol temprano?",
+        "en": "Did they concede early?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "domino",
+      "question": {
+        "es": "¿Dominó?",
+        "en": "Did they have more of the match?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "pocas_ocasiones",
+      "question": {
+        "es": "¿El rival aprovechó pocas ocasiones?",
+        "en": "Did their rivals score from few chances?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "senales",
+      "question": {
+        "es": "¿Había señales previas?",
+        "en": "Were there signs beforehand?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "cifra_inflada",
+      "question": {
+        "es": "¿La cifra estaba inflada?",
+        "en": "Was the figure too high?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "variable",
+      "question": {
+        "es": "¿Faltó alguna variable?",
+        "en": "Was something not looked at?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    }
+  ],
+  "unexpected": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "figures": {
+    "items": [
+      {
+        "key": "tramo:BTTS:60-70",
+        "about": "tramo",
+        "name": {
+          "es": "Marcan los dos, o no, entre 60 y 70 %",
+          "en": "Both to score, or not, between 60 and 70%"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      },
+      {
+        "key": "liga:5",
+        "about": "liga",
+        "name": {
+          "es": "Liga del Litoral (Litoral)",
+          "en": "Liga del Litoral (Litoral)"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      }
+    ]
+  },
+  "facts": null,
+  "tests": [
+    {
+      "code": "sa-ia715-hora",
+      "name": {
+        "es": "La cifra con las cuotas de última hora",
+        "en": "The figure with the odds of the last hour"
+      },
+      "state": "pasa",
+      "state_text": {
+        "es": "Pasó",
+        "en": "Passed"
+      },
+      "have": 400,
+      "asked": 400,
+      "have_text": {
+        "es": "400 partidos",
+        "en": "400 matches"
+      }
+    },
+    {
+      "code": "sa-ia712-ideas2",
+      "name": {
+        "es": "Los picks de la lectura",
+        "en": "The picks of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 96,
+      "asked": 200,
+      "have_text": {
+        "es": "96 de 200 picks",
+        "en": "96 of 200 picks"
+      }
+    },
+    {
+      "code": "sa-ia636-counts",
+      "name": {
+        "es": "Los picks de córners, tarjetas y tiros",
+        "en": "The picks of corners, cards and shots"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 41,
+      "asked": 200,
+      "have_text": {
+        "es": "41 de 200 picks",
+        "en": "41 of 200 picks"
+      }
+    },
+    {
+      "code": "sa-ia598-counts",
+      "name": {
+        "es": "Las cuotas de córners, tarjetas y tiros de un día antes",
+        "en": "The prices of corners, cards and shots a day before"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 450,
+      "asked": 900,
+      "have_text": {
+        "es": "450 de 900 partidos",
+        "en": "450 of 900 matches"
+      }
+    },
+    {
+      "code": "sa-ia722-precio",
+      "name": {
+        "es": "Lo que paga la cuota",
+        "en": "What the price pays"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 11250,
+      "asked": 25000,
+      "have_text": {
+        "es": "11.250 de 25.000 selecciones",
+        "en": "11,250 of 25,000 selections"
+      }
+    },
+    {
+      "code": "sa-ia722-razones",
+      "name": {
+        "es": "Lo que la lectura le añade a la cuota",
+        "en": "What the reading adds to the price"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 88,
+      "asked": 200,
+      "have_text": {
+        "es": "88 de 200 picks",
+        "en": "88 of 200 picks"
+      }
+    },
+    {
+      "code": "sa-ia722-units",
+      "name": {
+        "es": "Repartir 1, 0,5 y 0,25 unidades",
+        "en": "Sharing out 1, 0.5 and 0.25 units"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 92,
+      "asked": 400,
+      "have_text": {
+        "es": "92 de 400 picks",
+        "en": "92 of 400 picks"
+      }
+    },
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 3000,
+      "have_text": {
+        "es": "0 de 3.000 partidos",
+        "en": "0 of 3,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
+  "risks": {
+    "look": 1,
+    "of": 6,
+    "sample": {
+      "es": "1.130 selecciones de 940 partidos",
+      "en": "1,130 selections of 940 matches"
+    },
+    "rows": [
+      {
+        "code": "data_grade",
+        "about": {
+          "es": "Calidad de los datos",
+          "en": "Quality of the data"
+        },
+        "name": {
+          "es": "datos de la competición sin la nota más alta",
+          "en": "data of the competition below the top grade"
+        },
+        "with_it": 190,
+        "without": 940,
+        "takes": {
+          "value": -0.2,
+          "low": -0.9,
+          "high": 0.5
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": 1.5,
+          "low": -7.0,
+          "high": 10.0
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "few_stats",
+        "about": {
+          "es": "Calidad de los datos",
+          "en": "Quality of the data"
+        },
+        "name": {
+          "es": "menos de ocho partidos con estadística",
+          "en": "fewer than eight matches with statistics"
+        },
+        "with_it": 203,
+        "without": 927,
+        "takes": {
+          "value": -0.1,
+          "low": -0.8,
+          "high": 0.6
+        },
+        "moves": {
+          "value": 0.99,
+          "low": 0.84,
+          "high": 1.17
+        },
+        "misses": {
+          "value": 1.1,
+          "low": -7.4,
+          "high": 9.6
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "season_start",
+        "about": {
+          "es": "Calidad de los datos",
+          "en": "Quality of the data"
+        },
+        "name": {
+          "es": "principio de temporada",
+          "en": "the start of a season"
+        },
+        "with_it": 216,
+        "without": 914,
+        "takes": {
+          "value": 0.0,
+          "low": -0.7,
+          "high": 0.7
+        },
+        "moves": {
+          "value": 1.03,
+          "low": 0.88,
+          "high": 1.22
+        },
+        "misses": {
+          "value": 0.7,
+          "low": -7.8,
+          "high": 9.2
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "old_figure",
+        "about": {
+          "es": "Antigüedad",
+          "en": "Age"
+        },
+        "name": {
+          "es": "cifra de más de 12 horas",
+          "en": "a figure over 12 hours old"
+        },
+        "with_it": 19,
+        "without": 1111,
+        "takes": null,
+        "moves": null,
+        "misses": null,
+        "answer": "sin_respuesta",
+        "answer_text": {
+          "es": "Todavía no se sabe",
+          "en": "It is not known yet"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "few_houses",
+        "about": {
+          "es": "Mercado",
+          "en": "Market"
+        },
+        "name": {
+          "es": "de tres a cinco casas",
+          "en": "three to five houses"
+        },
+        "with_it": 242,
+        "without": 888,
+        "takes": {
+          "value": 0.2,
+          "low": -0.5,
+          "high": 0.9
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": -0.1,
+          "low": -8.6,
+          "high": 8.4
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Deja el pick en 0,5 unidades como mucho",
+          "en": "It keeps the pick at 0.5 units at most"
+        }
+      },
+      {
+        "code": "houses_apart",
+        "about": {
+          "es": "Mercado",
+          "en": "Market"
+        },
+        "name": {
+          "es": "casas que no coinciden",
+          "en": "houses that do not agree"
+        },
+        "with_it": 255,
+        "without": 875,
+        "takes": {
+          "value": -0.2,
+          "low": -0.9,
+          "high": 0.5
+        },
+        "moves": {
+          "value": 0.99,
+          "low": 0.84,
+          "high": 1.17
+        },
+        "misses": {
+          "value": -0.5,
+          "low": -9.0,
+          "high": 8.0
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "high_margin",
+        "about": {
+          "es": "Mercado",
+          "en": "Market"
+        },
+        "name": {
+          "es": "margen alto de las casas",
+          "en": "a high margin of the houses"
+        },
+        "with_it": 268,
+        "without": 862,
+        "takes": {
+          "value": -0.1,
+          "low": -0.8,
+          "high": 0.6
+        },
+        "moves": {
+          "value": 1.03,
+          "low": 0.88,
+          "high": 1.22
+        },
+        "misses": {
+          "value": -0.9,
+          "low": -9.4,
+          "high": 7.6
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "price_rising",
+        "about": {
+          "es": "Mercado",
+          "en": "Market"
+        },
+        "name": {
+          "es": "cuota que viene subiendo",
+          "en": "a price that has been rising"
+        },
+        "with_it": 281,
+        "without": 849,
+        "takes": {
+          "value": -0.8,
+          "low": -1.5,
+          "high": -0.1
+        },
+        "moves": {
+          "value": 1.07,
+          "low": 0.91,
+          "high": 1.26
+        },
+        "misses": {
+          "value": -1.3,
+          "low": -9.8,
+          "high": 7.2
+        },
+        "answer": "sin_respuesta",
+        "answer_text": {
+          "es": "Todavía no se sabe",
+          "en": "It is not known yet"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "over_houses",
+        "about": {
+          "es": "Calibración",
+          "en": "Calibration"
+        },
+        "name": {
+          "es": "nuestra cifra tres puntos o más sobre las casas",
+          "en": "our figure three points or more over the houses"
+        },
+        "with_it": 294,
+        "without": 836,
+        "takes": {
+          "value": 0.1,
+          "low": -0.6,
+          "high": 0.8
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": -1.7,
+          "low": -10.2,
+          "high": 6.8
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Ya cuenta en lo que vale el pick",
+          "en": "It counts already in what the pick is worth"
+        }
+      },
+      {
+        "code": "models_apart",
+        "about": {
+          "es": "Calibración",
+          "en": "Calibration"
+        },
+        "name": {
+          "es": "modelos que no coinciden",
+          "en": "models that do not agree"
+        },
+        "with_it": 307,
+        "without": 823,
+        "takes": {
+          "value": 0.2,
+          "low": -0.5,
+          "high": 0.9
+        },
+        "moves": {
+          "value": 0.99,
+          "low": 0.84,
+          "high": 1.17
+        },
+        "misses": {
+          "value": -2.1,
+          "low": -10.6,
+          "high": 6.4
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "league_missing",
+        "about": {
+          "es": "Calibración",
+          "en": "Calibration"
+        },
+        "name": {
+          "es": "liga en la que veníamos fallando",
+          "en": "a league where we had been missing"
+        },
+        "with_it": 320,
+        "without": 810,
+        "takes": {
+          "value": -0.2,
+          "low": -0.9,
+          "high": 0.5
+        },
+        "moves": {
+          "value": 1.03,
+          "low": 0.88,
+          "high": 1.22
+        },
+        "misses": {
+          "value": -2.5,
+          "low": -11.0,
+          "high": 6.0
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "own_absence",
+        "about": {
+          "es": "Noticias",
+          "en": "News"
+        },
+        "name": {
+          "es": "baja de peso en su equipo",
+          "en": "a weighty man out on its own side"
+        },
+        "with_it": 333,
+        "without": 797,
+        "takes": {
+          "value": -0.1,
+          "low": -0.8,
+          "high": 0.6
+        },
+        "moves": {
+          "value": 1.07,
+          "low": 0.91,
+          "high": 1.26
+        },
+        "misses": {
+          "value": -2.9,
+          "low": -11.4,
+          "high": 5.6
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Ya cuenta en lo que vale el pick",
+          "en": "It counts already in what the pick is worth"
+        }
+      },
+      {
+        "code": "rival_absence",
+        "about": {
+          "es": "Noticias",
+          "en": "News"
+        },
+        "name": {
+          "es": "baja de peso solo en el rival",
+          "en": "a weighty man out on the rival side alone"
+        },
+        "with_it": 346,
+        "without": 784,
+        "takes": {
+          "value": 2.1,
+          "low": 1.4,
+          "high": 2.8
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": -3.3,
+          "low": -11.8,
+          "high": 5.2
+        },
+        "answer": "suma",
+        "answer_text": {
+          "es": "Le suma valor que la unidad no contaba",
+          "en": "It adds value the unit did not count"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Ya cuenta en lo que vale el pick",
+          "en": "It counts already in what the pick is worth"
+        }
+      },
+      {
+        "code": "rumours",
+        "about": {
+          "es": "Contradicciones",
+          "en": "Contradictions"
+        },
+        "name": {
+          "es": "más rumores que hechos, o hechos que se contradicen",
+          "en": "more rumours than facts, or facts that contradict each other"
+        },
+        "with_it": 14,
+        "without": 1116,
+        "takes": null,
+        "moves": null,
+        "misses": null,
+        "answer": "sin_respuesta",
+        "answer_text": {
+          "es": "Todavía no se sabe",
+          "en": "It is not known yet"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "gaps",
+        "about": {
+          "es": "Falta de información",
+          "en": "Missing information"
+        },
+        "name": {
+          "es": "falta parte de la lectura",
+          "en": "part of the reading missing"
+        },
+        "with_it": 372,
+        "without": 758,
+        "takes": {
+          "value": 0.2,
+          "low": -0.5,
+          "high": 0.9
+        },
+        "moves": {
+          "value": 1.58,
+          "low": 1.34,
+          "high": 1.86
+        },
+        "misses": {
+          "value": -4.1,
+          "low": -12.6,
+          "high": 4.4
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": true,
+        "counted": {
+          "es": "Deja el pick en 0,5 unidades como mucho",
+          "en": "It keeps the pick at 0.5 units at most"
+        }
+      },
+      {
+        "code": "doubts",
+        "about": {
+          "es": "Alineaciones",
+          "en": "Line-ups"
+        },
+        "name": {
+          "es": "jugadores en duda en su equipo",
+          "en": "players in doubt on its own side"
+        },
+        "with_it": 385,
+        "without": 745,
+        "takes": {
+          "value": -1.9,
+          "low": -2.6,
+          "high": -1.2
+        },
+        "moves": {
+          "value": 1.07,
+          "low": 0.91,
+          "high": 1.26
+        },
+        "misses": {
+          "value": -4.5,
+          "low": -13.0,
+          "high": 4.0
+        },
+        "answer": "quita",
+        "answer_text": {
+          "es": "Le quita valor que la unidad no contaba",
+          "en": "It takes value the unit did not count"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "next_match",
+        "about": {
+          "es": "Alineaciones",
+          "en": "Line-ups"
+        },
+        "name": {
+          "es": "otro partido en cuatro días o menos",
+          "en": "another match within four days"
+        },
+        "with_it": 398,
+        "without": 732,
+        "takes": {
+          "value": -0.1,
+          "low": -0.8,
+          "high": 0.6
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": -4.9,
+          "low": -13.4,
+          "high": 3.6
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "short_rest",
+        "about": {
+          "es": "Alineaciones",
+          "en": "Line-ups"
+        },
+        "name": {
+          "es": "tres días de descanso o menos",
+          "en": "three days of rest or fewer"
+        },
+        "with_it": 411,
+        "without": 719,
+        "takes": {
+          "value": 0.0,
+          "low": -0.7,
+          "high": 0.7
+        },
+        "moves": {
+          "value": 0.99,
+          "low": 0.84,
+          "high": 1.17
+        },
+        "misses": {
+          "value": -5.3,
+          "low": -13.8,
+          "high": 3.2
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      },
+      {
+        "code": "cup",
+        "about": {
+          "es": "Competición",
+          "en": "Competition"
+        },
+        "name": {
+          "es": "copa, eliminatoria o partido entre países",
+          "en": "a cup, a knockout or a match between countries"
+        },
+        "with_it": 424,
+        "without": 706,
+        "takes": {
+          "value": 0.1,
+          "low": -0.6,
+          "high": 0.8
+        },
+        "moves": {
+          "value": 1.58,
+          "low": 1.34,
+          "high": 1.86
+        },
+        "misses": {
+          "value": -5.7,
+          "low": -14.2,
+          "high": 2.8
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": true,
+        "counted": {
+          "es": "Deja el pick en 0,5 unidades como mucho",
+          "en": "It keeps the pick at 0.5 units at most"
+        }
+      },
+      {
+        "code": "low_league",
+        "about": {
+          "es": "Competición",
+          "en": "Competition"
+        },
+        "name": {
+          "es": "liga de las de menos nivel",
+          "en": "a league of the lowest level"
+        },
+        "with_it": 437,
+        "without": 693,
+        "takes": {
+          "value": -0.8,
+          "low": -1.5,
+          "high": -0.1
+        },
+        "moves": {
+          "value": 1.07,
+          "low": 0.91,
+          "high": 1.26
+        },
+        "misses": {
+          "value": -6.1,
+          "low": -14.6,
+          "high": 2.4
+        },
+        "answer": "sin_respuesta",
+        "answer_text": {
+          "es": "Todavía no se sabe",
+          "en": "It is not known yet"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Deja el pick en 0,5 unidades como mucho",
+          "en": "It keeps the pick at 0.5 units at most"
+        }
+      },
+      {
+        "code": "long_odds",
+        "about": {
+          "es": "Precio",
+          "en": "Price"
+        },
+        "name": {
+          "es": "cuota de 1,80 o más",
+          "en": "odds of 1.80 or more"
+        },
+        "with_it": 450,
+        "without": 680,
+        "takes": {
+          "value": -0.2,
+          "low": -0.9,
+          "high": 0.5
+        },
+        "moves": {
+          "value": 0.95,
+          "low": 0.81,
+          "high": 1.12
+        },
+        "misses": {
+          "value": -6.5,
+          "low": -15.0,
+          "high": 2.0
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": {
+          "es": "Desde 2,20 deja el pick en 0,5 unidades como mucho",
+          "en": "From 2.20 it keeps the pick at 0.5 units at most"
+        }
+      },
+      {
+        "code": "league_losing",
+        "about": {
+          "es": "Rentabilidad",
+          "en": "Returns"
+        },
+        "name": {
+          "es": "liga y mercado que venían perdiendo",
+          "en": "a league and market that had been losing"
+        },
+        "with_it": 463,
+        "without": 667,
+        "takes": {
+          "value": -0.1,
+          "low": -0.8,
+          "high": 0.6
+        },
+        "moves": {
+          "value": 0.99,
+          "low": 0.84,
+          "high": 1.17
+        },
+        "misses": {
+          "value": -6.9,
+          "low": -15.4,
+          "high": 1.6
+        },
+        "answer": "no_pesa",
+        "answer_text": {
+          "es": "No le quita ni 1 de cada 100 puestas",
+          "en": "It does not take even 1 of every 100 staked"
+        },
+        "moves_more": false,
+        "counted": null
+      }
+    ]
+  },
+  "weeks": [
+    "2027-02-01",
+    "2027-01-25"
+  ]
+}

@@ -292,8 +292,8 @@ def _covered(inputs: MatchInputs, rule: Rule) -> bool:
 
 
 def parlay_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decimal, priced: Priced | None = None) -> tuple[str, ...]:
-    """The refusals of Mi parlay for one leg, in the order ``validate_parlay`` records them (``leg_count`` and ``same_fixture`` are
-    of a parlay, not of a selection). Empty: the leg is taken. ``priced``: the prices of its market, when the caller has them already."""
+    """The refusals of Mi parlay for one leg, in the order ``validate_parlay`` records them (``leg_count`` and what is said of several of
+    one match - ``contradictory_same_match`` ... - are of a parlay, not of a selection). Empty: the leg is taken. ``priced``: the prices of its market, when the caller has them already."""
     errors: list[str] = []
     r = inputs.rules
     core = market_key in r.core_markets

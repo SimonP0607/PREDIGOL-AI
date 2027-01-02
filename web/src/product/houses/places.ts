@@ -145,7 +145,7 @@ export function topOf(lines: readonly (readonly (string | null)[])[], columns: n
 /** A whole parlay at one of the reader's. */
 export interface Whole {
   place: Place;
-  /** What it pays complete: the product of its prices. Null when it lacks one, or in a market, where each is bought by itself. */
+  /** What it pays complete: the product of its prices - or about what the server says, with several of one match (IA-726). Null when it lacks one, or in a market, where each is bought by itself. */
   odds: number | null;
   /** The legs it has no price of, by their place in the parlay (from 0). */
   missing: number[];
@@ -154,24 +154,32 @@ export interface Whole {
 /** In which of the reader's a parlay can be put together: each with every leg says what it pays, and any other what it lacks. */
 export function wholeParlay(
   priced: {
-    houses?: readonly { bookmaker_id: number; odds: readonly (string | null)[] }[] | undefined;
+    houses?:
+      | readonly {
+          bookmaker_id: number;
+          odds: readonly (string | null)[];
+          total?: string | undefined;
+        }[]
+      | undefined;
     exchanges?: readonly { key: ExchangeKey; odds: readonly (string | null)[] }[] | undefined;
   },
   legs: number,
   mine: Places,
 ): Whole[] {
   return mine.all.map((place) => {
+    const house =
+      place.kind === "house" ? priced.houses?.find((h) => h.bookmaker_id === place.id) : undefined;
     const row =
-      place.kind === "house"
-        ? priced.houses?.find((h) => h.bookmaker_id === place.id)
-        : priced.exchanges?.find((e) => e.key === place.exchange);
+      place.kind === "house" ? house : priced.exchanges?.find((e) => e.key === place.exchange);
     const odds = Array.from({ length: legs }, (_, i) => toNumber(row?.odds[i] ?? null));
     const missing = odds.flatMap((o, i) => (o === null || o <= 1 ? [i] : []));
     const whole = missing.length === 0 && place.kind === "house";
     return {
       place,
       missing,
-      odds: whole ? odds.reduce<number>((all, o) => all * (o ?? 1), 1) : null,
+      odds: whole
+        ? (toNumber(house?.total) ?? odds.reduce<number>((all, o) => all * (o ?? 1), 1))
+        : null,
     };
   });
 }

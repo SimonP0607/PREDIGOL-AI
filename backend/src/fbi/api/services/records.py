@@ -29,6 +29,7 @@ from fbi.api.contracts.records import (
     ParlayProgress,
     ParlayRecord,
     ParlayRecordLeg,
+    ParlayTogether,
     ResultCorrection,
     SetSource,
     UserParlay,
@@ -37,8 +38,16 @@ from fbi.api.contracts.records import (
 )
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services import idea_board, pick_filter, pick_why, price_now, reading, transparency
-from fbi.api.switches import pick_ideas_on
+from fbi.api.services import (
+    idea_board,
+    pick_filter,
+    pick_why,
+    price_now,
+    reading,
+    reading_parlays,
+    transparency,
+)
+from fbi.api.switches import parlay_ideas_on, pick_ideas_on
 from fbi.core import match_state
 from fbi.core.clock import now as clock_now
 from fbi.market import closing_value
@@ -325,11 +334,13 @@ def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datet
             for i, r in enumerate(rows)]
         daily_set = DailySet(id=s["id"], day=s["day"], timezone=s["timezone"], source=s["source"],
                              rule_version=s["rule_version"], status=s["status"], items=items)
+    # IA-648: beside the picks born from a reading there is no parlay of the method of before - its legs would be picks this board does not have, and
+    # may say the contrary of the ones it has. The ones of the readings of its matches are there once they are on (IA-726)
+    mine = reading_parlays.of_the_day(conn, the_day, moment=moment) if include_shadow and parlay_ideas_on() else None
     board = DailyBoard(
         day=the_day, timezone=str(DAY_TZ), source=source, evaluation_mode=include_shadow, set=daily_set,
-        # IA-648: beside the picks born from a reading there is no parlay of the method of before - its legs would be picks this board does not
-        # have, and may say the contrary of the ones it has. None is built of these yet (the owner's tenth axis)
-        daily_parlay=None if ideas else _parlay(conn, "daily", the_day, source), multiday_parlay=None if ideas else _parlay(conn, "multiday", the_day, source),
+        daily_parlay=reading_parlays.front(mine or (), "daily") if ideas else _parlay(conn, "daily", the_day, source),
+        multiday_parlay=reading_parlays.front(mine or (), "multiday") if ideas else _parlay(conn, "multiday", the_day, source), parlays=mine,
         reason=None if daily_set and daily_set.items else (
             "no_shadow_picks" if include_shadow else "no_qualified_picks"),
         previous_day_open=idea_board.day_open(conn, the_day - timedelta(days=1), moment=moment) if ideas else _previous_day_open(conn, the_day, source))
@@ -500,9 +511,12 @@ def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = N
     parlays = parlays[:limit]
     total = fetch_one(conn, USER_PARLAYS_TOTAL_SQL, {"user": user_id, "status": status})
     legs: dict[int, list[UserParlayLeg]] = defaultdict(list)
+    of_one: dict[int, list[ParlayTogether]] = defaultdict(list)
     if parlays:
         for r in fetch_all(conn, USER_LEGS_SQL, {"ids": [p["id"] for p in parlays]}):
             kept = r.get("snapshot") or {}
+            if (group := kept.get("together")) and group["legs"][0] == r["leg_no"]:
+                of_one[int(r["user_parlay_id"])].append(ParlayTogether.model_validate(group))
             legs[int(r["user_parlay_id"])].append(UserParlayLeg(
                 leg_no=r["leg_no"], match=match_of(r), market_key=r["market_key"], selection=r["selection"],
                 line=r["line"], odds=r["odds"], status=r["status"], odds_source=kept.get("odds_source"),
@@ -513,7 +527,7 @@ def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = N
         id=p["id"], name=p["name"], created_at=p["created_at"], combined_odds=p["combined_odds"], status=p["status"],
         profit_units=p["profit_units"], settled_at=p["settled_at"],
         warnings=list((p["validation"] or {}).get("warnings", [])), legs=legs[int(p["id"])],
-        corrections=trail.get(p["id"], [])) for p in parlays]
+        corrections=trail.get(p["id"], []), together=of_one[int(p["id"])]) for p in parlays]
     next_cursor = encode_cursor("l", parlays[-1]["created_at"], int(parlays[-1]["id"])) if more else None
     n = int(total["n"]) if total else 0
     if n > 0:
@@ -543,8 +557,9 @@ def history(conn: Conn, *, user_id: int, period: userdata.Period, tz: str, inclu
     since, until = userdata.period_bounds(period, at=moment, tz=tz)
     groups = userdata.history(conn, user_id=user_id, period=period, tz=tz, at=moment,
                               include_evaluation=include_shadow)
-    if include_shadow and pick_ideas_on():  # IA-648: PrediGol's, beside his own, are the ones his board shows; no parlay is built of them yet
-        groups = {**groups, "predigol_picks": idea_board.record(conn, since=since, until=until), "predigol_parlays": userdata.GroupStats()}
+    if include_shadow and pick_ideas_on():  # IA-648: PrediGol's, beside his own, are the ones his board shows; and the parlays, once they are on (IA-726)
+        groups = {**groups, "predigol_picks": idea_board.record(conn, since=since, until=until),
+                  "predigol_parlays": reading_parlays.tally(conn, since=since, until=until) if parlay_ideas_on() else userdata.GroupStats()}
     body = History(period=period, timezone=tz, since=since, until=until, evaluation_mode=include_shadow,
                    groups={name: history_group(g) for name, g in groups.items()},
                    min_sample=transparency.MIN_SAMPLE, conclusive=transparency.CONCLUSIVE)

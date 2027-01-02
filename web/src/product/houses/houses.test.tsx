@@ -129,6 +129,21 @@ describe("UX-568 · what is the reader's", () => {
     expect(whole[0]?.odds).toBeNull();
     expect(whole[3]?.odds).toBeNull();
   });
+
+  test("with several of one match a house pays what the server says, not its odds multiplied (IA-726)", () => {
+    const whole = wholeParlay(
+      {
+        houses: [
+          { bookmaker_id: 2, odds: ["1.80", "1.70"], total: "2.45" },
+          { bookmaker_id: 3, odds: ["1.80", null] },
+        ],
+      },
+      2,
+      MINE,
+    );
+    expect(whole[1]?.odds).toBe(2.45);
+    expect(whole[0]?.odds).toBeNull();
+  });
 });
 
 describe("UX-568 · Perfil, «Mis casas y mercados»", () => {

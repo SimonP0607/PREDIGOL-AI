@@ -13,6 +13,10 @@ none says how it is going while it waits. ``risks`` comes in the first report of
 as a table in the order it comes, grouped by ``about``: the name, what it takes of every hundred staked with its two ends, how many times more the houses move, how the unit counts it
 (``counted``) and the words of its answer. The ones with ``answer`` ``quita`` or ``suma``, or with ``moves_more``, are the news of the table.
 
+SINCE 1.2.0 (IA-727), ``lab`` comes every Monday: the parlay laboratory. Its sixteen questions, each with what it supposed, where it stands and how far it is - none says how it is going while
+it waits -; and a table of how each kind of combination went in the last sixty days, grouped by ``by``: how many selections, what they pay, which markets, one day or several. Of each, what the
+houses expected to be won, what was won, and of every hundred staked what was lost beside what the odds announced. A row without ``enough`` is to be dimmed: it is only an observation.
+
 THE RUNGS (``rung``): ``observacion`` · ``se_repite`` / ``no_se_repite`` (looked at once more in new matches) · ``hipotesis`` · ``prueba`` · ``adelante`` · ``su_si`` · ``publicado`` ·
 ``seguimiento``. None of it moves a probability, a threshold or a pick.
 """
@@ -42,6 +46,8 @@ Stands = Literal["en_marcha", "pasa", "no_pasa", "sin_respuesta", "contestada"]
 Risk = Literal["data_grade", "few_stats", "season_start", "old_figure", "few_houses", "houses_apart", "high_margin", "price_rising", "over_houses", "models_apart", "league_missing",
                "own_absence", "rival_absence", "rumours", "gaps", "doubts", "next_match", "short_rest", "cup", "low_league", "long_odds", "league_losing"]
 Weighs = Literal["quita", "suma", "no_pesa", "sin_respuesta"]
+LabState = Literal["en_marcha", "sustentada", "al_reves", "no_sustentada", "sin_un_lado"]
+LabBy = Literal["selecciones", "cuota", "mercado", "dias"]
 MOST: Final = 5
 
 
@@ -156,11 +162,45 @@ class RisksLook(IntelligenceModel):
     rows: list[RiskRow]
 
 
+class LabQuestion(IntelligenceModel):
+    """A question of the parlay laboratory, written before the combinations that answer it were drawn."""
+
+    code: str
+    supposed: Words = Field(description="What it supposed: «los de 3 selecciones se ganan menos que los de 2».")
+    state: LabState
+    state_text: Words
+    sides: Words | None = Field(description="What came on each side, the one it asks about first: «Se ganó el 9,4 %, contra el 18,0 %». Null while it is not answered.")
+    have_text: Words = Field(description="«116 y 204 de 200 de cada lado, en 19 de 28 días».")
+
+
+class LabRow(IntelligenceModel):
+    """How a kind of combination went, over the ones of it that share no match and could be won or lost and nothing else."""
+
+    code: str
+    by: LabBy
+    name: Words
+    combinations: int = Field(ge=1)
+    days: int = Field(ge=1)
+    enough: bool = Field(description="It has the combinations and the days a question asks for. Without them it is only an observation.")
+    houses_pct: float = Field(description="What the houses expected to be won.")
+    won_pct: float
+    lost: Ends = Field(description="Of every hundred staked, what was lost; under 0, what was won.")
+    announced: float = Field(description="Of every hundred staked, what the odds said would be lost.")
+
+
+class LabLook(IntelligenceModel):
+    """Where the questions of the parlay laboratory stand, and how each kind of combination went in the last sixty days."""
+
+    until: date = Field(description="The last day looked at: six days on, every match of its combinations is known.")
+    questions: list[LabQuestion]
+    rows: list[LabRow]
+
+
 class LearningReport(IntelligenceContract):
     """C-23, private projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-23"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     version: str = Field(pattern=r"^learning-report-v\d+$")
@@ -177,6 +217,7 @@ class LearningReport(IntelligenceContract):
     facts: FactsLook | None
     tests: list[ForwardTest] | None = Field(default=None, exclude_if=_absent, description="1.1.0 (IA-724): the tests that wait for a sample; absent in the reports of before.")
     risks: RisksLook | None = Field(default=None, exclude_if=_absent, description="1.1.0 (IA-724): the risks of a pick measured again; absent when the report made no look.")
+    lab: LabLook | None = Field(default=None, exclude_if=_absent, description="1.2.0 (IA-727): the parlay laboratory; absent in the reports of before and where it could not be read.")
     weeks: list[date] = Field(description="Every Monday that has a report, the newest first.")
 
 

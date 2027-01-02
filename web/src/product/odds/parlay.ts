@@ -4,7 +4,7 @@
  * A selection can be added when its market is one a parlay takes, it has a real price that is not an outlier
  * (more than 25 % above fair: one book's stale or mistaken quote - the server refuses it too), its line is not a
  * quarter line (.25 / .75: a half-won leg has no clean meaning inside a parlay) and its match has not kicked
- * off. The slip itself keeps one leg per match: adding a second selection of a match replaces the first
+ * off. The slip itself keeps one leg per market of a match: adding a second selection of a market replaces the first
  * (records/model.ts), so nothing here has to.
  */
 import { toNumber } from "@/lib/i18n/format";

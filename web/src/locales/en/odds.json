@@ -3,7 +3,7 @@
     "help": "Tap a price to add it to your parlay, or to remove it.",
     "add": "Add to my parlay",
     "remove": "Remove from my parlay",
-    "replaces": "Replaces the other selection of this match in your parlay: one per match",
+    "replaces": "Replaces the one you have in your parlay in this market of the match",
     "outlier": "It is far above the rest: it may be a mistake, and it does not go into your parlay"
   },
   "status": {
