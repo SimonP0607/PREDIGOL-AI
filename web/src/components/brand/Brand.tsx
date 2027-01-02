@@ -66,10 +66,11 @@ export function Wordmark({
       {tagline === undefined ? null : (
         // Under 400 px the tagline gives its room to the header's controls (touch-sized on a phone): at 375 px it was cut
         // with «…» (UX-095; it was hidden only under 375). It is part of the logo (its link is named «PrediGol»), so the
-        // 12 px minimum of a reader's text does not apply (plan UX, A15).
+        // 12 px minimum of a reader's text does not apply (plan UX, A15). Its line leaves room for the accent of «FÚTBOL», that
+        // `truncate` cut, and the whole takes the same height as before.
         <span
           data-brand-tagline
-          className="mt-1 min-h-[0.625rem] truncate text-[0.625rem] font-medium uppercase tracking-[0.14em] text-subtle-foreground max-[399px]:hidden"
+          className="-mb-0.5 mt-0.5 min-h-[0.875rem] truncate text-[0.625rem] font-medium uppercase leading-[0.875rem] tracking-[0.14em] text-subtle-foreground max-[399px]:hidden"
         >
           {tagline}
         </span>
