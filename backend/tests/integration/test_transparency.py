@@ -284,10 +284,10 @@ def test_the_published_picks_by_period_with_their_sample(db: psycopg.Connection[
     month = by["30d"]
     assert (month.published, month.settled) == (33, 31)
     assert month.units == Decimal("0.75")
-    assert month.roi == Decimal("0.0242") and month.margin == Decimal("0.1796") and not month.conclusive
+    assert month.roi == Decimal("0.0242") and month.margin == Decimal("0.1745") and not month.conclusive
     whole = by["all"]
     assert whole.since is None and (whole.published, whole.settled) == (36, 34)
-    assert (whole.units, whole.roi, whole.margin) == (Decimal("0.25"), Decimal("0.0074"), Decimal("0.1715"))
+    assert (whole.units, whole.roi, whole.margin) == (Decimal("0.25"), Decimal("0.0074"), Decimal("0.1706")), "of what each one paid (IA-723)"
     assert page.data_as_of is not None
 
 

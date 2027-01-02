@@ -370,8 +370,8 @@ class HistoryGroup(Contract):
     profit_units: Decimal | None = Field(description="The profit at one unit per record; null below min_sample.")
     roi: float | None = Field(description="Profit over the units staked; null below min_sample.")
     margin: float | None = Field(default=None, description=(
-        "Plus or minus one standard error of the ROI, a share: 1 / sqrt(staked) (0.20 with 25, 0.10 with 100); null below "
-        "min_sample."))
+        "Plus or minus one standard error of the ROI, a share, from what each record paid (0.20 with 25 at 2.00, 0.10 with 100; less below "
+        "2.00 and more above it); null below min_sample."))
     conclusive: bool = Field(default=False, description="False below `conclusive` settled records (100).")
 
 
