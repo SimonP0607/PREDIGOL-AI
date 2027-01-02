@@ -162,7 +162,14 @@ describe("what it brings and where it leads", () => {
       expect(html).not.toContain("/api/");
       expect(html).not.toMatch(/<form|<iframe|https?:\/\/(?!predigolai\.com)(?!www\.w3\.org)/);
     }
-    expect(program).not.toMatch(/fetch|XMLHttpRequest|sendBeacon|cookie/);
+    // only the files of the page that follows, once they read this one (UX-647): nothing is asked of the API nor said of who reads
+    expect(program).not.toMatch(/XMLHttpRequest|sendBeacon|cookie|\/api\b|method:|body:/);
+    expect([...program.matchAll(/\bfile\(([^)]+)\)/g)].map((m) => m[1])).toEqual([
+      "address",
+      '"/register"',
+      'l.getAttribute("href"',
+    ]);
+    expect(program.match(/fetch\(/g)).toHaveLength(1);
   });
 
   test("only to the ways in, the legal texts, its own parts and the other language", () => {

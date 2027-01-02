@@ -89,6 +89,23 @@ export function phaseSeen(
   return isInPlay(seen.status) && now - Date.parse(seen.at) < SEEN_FOR ? "live" : phase;
 }
 
+/**
+ * The sheet of a match whose result is awaited: a part of it with nothing said «El partido aún no ha empezado» under «Pendiente de resultado»,
+ * half an hour after the kick-off (UX-646).
+ */
+export function pastItsHour(center: MatchCenter, phase: Phase): MatchCenter {
+  if (phase !== "awaiting") return center;
+  const say = <T extends { status: string }>(part: T, code: string): T =>
+    part.status === "ok" ? part : { ...part, code };
+  return {
+    ...center,
+    events: say(center.events, "no_events"),
+    statistics: say(center.statistics, "no_detail_yet"),
+    players: say(center.players, "no_detail_yet"),
+    lineups: say(center.lineups, "lineups_none"),
+  };
+}
+
 /** Not played to the end: nothing to show as a result, the bets void or wait for a human. */
 export function notPlayed(phase: Phase): boolean {
   return (

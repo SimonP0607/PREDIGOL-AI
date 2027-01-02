@@ -17,6 +17,7 @@ TicketStatus = Literal["open", "answered", "closed"]
 Channel = Literal["web", "email", "whatsapp", "telegram"]
 Author = Literal["customer", "owner", "system"]
 Device = Literal["phone", "tablet", "desktop"]
+Tried = Literal["notice_sent", "notice_checked", "notice_off", "page"]
 FirstAnswer = Literal["same_day", "24h", "48h", "week"]
 InboxStatus = Literal["open", "waiting", "answered", "closed", "all"]
 
@@ -29,6 +30,7 @@ class SupportContext(Contract):
     device: Device | None = None
     pwa: bool | None = Field(default=None, description="True: the installed app; false: a browser tab.")
     match_id: int | None = Field(default=None, description="The match a «wrong data» report is about.")
+    tried: list[Tried] | None = Field(default=None, description="What they had already tried with PrediGol's bot before asking a person (UX-605).")
 
 
 class SupportContextIn(BaseModel):

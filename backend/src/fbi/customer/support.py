@@ -99,7 +99,9 @@ MAX_MESSAGES: Final = 50
 MAX_CONTEXT_BYTES: Final = 2048
 EFFORT: Final = range(1, 6)
 
-CONTEXT_KEYS: Final = ("route", "request_id", "web_version", "device", "pwa", "match_id")
+CONTEXT_KEYS: Final = ("route", "request_id", "web_version", "device", "pwa", "match_id", "tried")
+TRIED: Final = ("notice_sent", "notice_checked", "notice_off", "page")
+"""What was already tried with the bot before asking a person (UX-605): a test notice that left, the phone looked at, the steps to turn them on, the page opened again."""
 DEVICES: Final = ("phone", "tablet", "desktop")
 ROUTE = re.compile(r"/[A-Za-z0-9/_.$-]{0,199}")
 REQUEST_ID = re.compile(r"[A-Za-z0-9]{1,32}")
@@ -229,6 +231,11 @@ def clean_context(raw: Mapping[str, object] | None) -> dict[str, Any] | None:
         if not isinstance(pwa, bool):
             raise CustomerError(422, "invalid_context", "pwa is true or false")
         out["pwa"] = pwa
+    tried = raw.get("tried")
+    if tried is not None:
+        if not isinstance(tried, (list, tuple)) or not tried or len(tried) > len(TRIED) or any(t not in TRIED for t in tried):
+            raise CustomerError(422, "invalid_context", f"what was tried is some of {TRIED}")
+        out["tried"] = [t for t in TRIED if t in tried]
     match_id = raw.get("match_id")
     if match_id is not None:
         if isinstance(match_id, bool) or not isinstance(match_id, int) or not 1 <= match_id < 10**12:

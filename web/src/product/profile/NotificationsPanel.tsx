@@ -1,6 +1,6 @@
 /**
- * «Avisos y correos» (UX-515; plan UX, A5 and B7; F12; UX-594): first this device, how much PrediGol tells and what, then Telegram (UX-537) and
- * the e-mails the reader can choose, with the ones that always arrive in one sentence - and, when their address bounced or they marked a message as
+ * «Avisos y correos» (UX-515; plan UX, A5 and B7; F12; UX-594): first this device, how much PrediGol tells and what, with the bot to ask when
+ * they do not arrive (UX-605), and the e-mails the reader can choose, with the ones that always arrive in one sentence - and, when their address bounced or they marked a message as
  * spam, why nothing arrives -; at the end, everything it warned about in the last 30 days.
  */
 import { useState } from "react";
@@ -19,11 +19,11 @@ import { track } from "@/lib/track";
 import { formatDateLong } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState, errorMessage, SkeletonCards } from "@/product/shared/States";
+import { AskTheBot } from "@/product/telegram/AskTheBot";
 import { FOCUS, Group } from "./Block";
 import { DigestSection } from "./DigestSection";
 import { PushSection } from "./PushSection";
 import { SwitchRow } from "./SwitchRow";
-import { TelegramSection } from "./TelegramSection";
 
 export const PREFERENCES_KEY = ["me", "notification-preferences"] as const;
 
@@ -142,7 +142,7 @@ export function NotificationsPanel() {
 
   return (
     <>
-      <PushSection beside={<TelegramSection />} />
+      <PushSection beside={<AskTheBot topic="avisos" />} />
       {q.isPending ? (
         <SkeletonCards count={2} />
       ) : q.isError ? (

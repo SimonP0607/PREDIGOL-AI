@@ -28,6 +28,11 @@ describe("the Match Center's tabs (decision 11)", () => {
     expect(initialTab("scheduled")).toBe("summary");
     expect(initialTab(null)).toBe("summary");
   });
+  test("while it is played, on its Resumen when it brings no figures (UX-646)", () => {
+    expect(initialTab("live", true)).toBe("summary");
+    expect(initialTab("live", false)).toBe("stats");
+    expect(initialTab("finished", true)).toBe("summary");
+  });
 });
 
 describe("a tab inside Avanzado (UX-435)", () => {

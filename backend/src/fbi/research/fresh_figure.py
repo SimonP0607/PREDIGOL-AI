@@ -113,12 +113,25 @@ def progress(found: Sequence[Pair]) -> dict[str, int]:
     return {"matches": len(mine), "days": len({p.day for p in mine}), "asked_matches": MIN_MATCHES, "asked_days": MIN_DAYS}
 
 
+def sample(found: Sequence[Pair], asked: int) -> list[Pair] | None:
+    """The matches of the first day on which there are as many as asked, in days enough, and of the days before it: its protocol looks that day, and this is the same whenever it is looked
+    at (IA-724). None: not yet. Pure."""
+    out: list[Pair] = []
+    for day in sorted({p.day for p in found if p.market == RESULT}):
+        out = [p for p in found if p.day <= day]
+        there = progress(out)
+        if there["matches"] >= asked and there["days"] >= MIN_DAYS:
+            return out
+    return None
+
+
 def judge(found: Sequence[Pair], *, widened: bool = False) -> dict[str, Any]:
     """The verdict of the protocol, and what is told beside it. Pure."""
-    there = progress(found)
-    out: dict[str, Any] = {"version": VERSION, "protocol": PROTOCOL, **there}
-    if there["matches"] < (WIDENED if widened else MIN_MATCHES) or there["days"] < MIN_DAYS:
+    there = sample(found, WIDENED if widened else MIN_MATCHES)
+    out: dict[str, Any] = {"version": VERSION, "protocol": PROTOCOL, **progress(found if there is None else there)}
+    if there is None:
         return {**out, "verdict": "sin_muestra"}
+    found = there
     told = {m: day_bootstrap_ci([p.gain for p in found if p.market == m], [p.day for p in found if p.market == m], seed=SEED) for m in (RESULT, GOALS)}
     out["gain"] = {m[0]: {"mean": round(a, 2), "low": round(b, 2), "high": round(c, 2)} for m, (a, b, c) in told.items()}
     mean, _, high = told[RESULT]

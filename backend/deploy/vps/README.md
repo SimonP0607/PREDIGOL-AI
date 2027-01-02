@@ -191,6 +191,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl front-door` | Caddy lee el `Caddyfile` del checkout sin cortar ninguna petición; si no es válido, sigue con el que tenía. El despliegue lo hace solo |
 | `predigolctl diag on [LLAVE.pub]` / `off` / `rotate` / `status` / `verify` | la cuenta de diagnóstico `predigol-diag`: mira el servidor y la base y no puede cambiar nada (§8) |
 | `predigolctl root-door status` / `user NOMBRE LLAVE.pub` / `console-ok` / `close` / `confirm` / `open` | la entrada directa como root por SSH: se cierra desde tu propio usuario y, si no lo confirmas, vuelve sola (§8) |
+| `predigolctl payment show` / `set` | dónde pagan los lectores: lo que se ve, y cambiarlo. Lo escribe el dueño en su computador (§8) |
 | `predigolctl config-baseline [--status]` | toma la línea base del aviso «cambió la configuración» (solo huellas; imprime los nombres de los ficheros que mueve); `--status` no cambia nada |
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
@@ -598,6 +599,17 @@ ssh -t predigol "predigolctl secret set FBI_APIFOOTBALL_KEY"      cambiarla: pid
 
 La lista está en `deploy/vps/secrets.conf`; lo propio de cada una, en `docs/owner/SECRETS_AND_ROTATION.md`.
 
+### Dónde pagan los lectores (`predigolctl payment`, SEG-052)
+
+A nombre de quién, la llave Bre-B y la imagen del QR. Los escribe el dueño en su computador, con «Mis datos de cobro», que llama a esta orden; nunca una sesión. Quedan en
+`/srv/predigol/payment/`, que la API solo lee, y se ven en la petición siguiente: nada se reinicia. La orden le pregunta a la propia API qué enseña; si no es lo que se escribió, vuelve lo
+de antes. Cada cambio le llega al dueño a Telegram y queda en `state/payment/`; uno hecho a mano es el aviso `config.drift`.
+
+```
+ssh predigol predigolctl payment show          lo que ve quien va a pagar
+ssh -t predigol "predigolctl payment set"      lo mismo que la ventana, si un día falta el PC (la imagen se queda la que haya)
+```
+
 ### Las cargas y las firmas (`predigolctl task`, SEG-035)
 
 Lo que una sesión escribe a mano en la base (una carga de estadios, una firma del dueño) era un `docker exec` como root dentro del worker. Ahora es una orden, con la misma
@@ -749,10 +761,12 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
 | `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `diag-measure`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base, sus mediciones (SEG-033) y su usuario en la base |
 | `bin/root-door.sh` | cierra la entrada directa como root y la abre otra vez (SEG-027); la vuelta atrás queda lista antes de cerrar nada |
+| `bin/payment.sh` | `predigolctl payment`: los datos de cobro del dueño, en su sitio y comprobados con la API (SEG-052) |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
 | `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh`, `security_alerts_bots.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy, del diario de `sshd` y de lo que Telegram dice de nuestros bots; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
-| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto y hasta qué día alcanza el disco |
+| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto y hasta qué día alcanza el disco. Calla cuando lo cuenta el bot del dueño, con lo que le deja `owner-side.sh` |
+| `bin/owner-side.sh` | lo que el servidor le deja cada hora al bot del dueño, en `audit.owner_side`: la última copia que está fuera, el disco y las fallas de siete días (OPS-052) |
 | `bin/incident.sh`, `incident-dump.sh` | el registro de incidentes: la pluma del dueño (`predigolctl incident`) y su copia a la base cada 10 minutos |
 | `bin/alert-test.sh`, `alert-drill.sh`, `../../scripts/sentry_drill.py` | probar el camino de los avisos: un mensaje de prueba, los simulacros de cada aviso y el error inventado a Sentry |
 | `bin/import.sh` | el corte, en el servidor |

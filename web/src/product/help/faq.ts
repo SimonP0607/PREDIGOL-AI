@@ -96,7 +96,7 @@ export const FAQ_LINKS: Partial<Record<FaqId, { to: string; label: string }>> = 
   push: { to: "/profile#notifications", label: "notifications" },
   goals: { to: "/profile#notifications", label: "notifications" },
   push_iphone: { to: "/profile#notifications", label: "notifications" },
-  telegram: { to: "/profile#notifications", label: "telegram" },
+  telegram: { to: "/help#telegram", label: "telegram" },
   my_data: { to: "/profile#privacy", label: "privacy" },
   delete_account: { to: "/profile#privacy", label: "privacy" },
   should_bet: { to: "/legal/responsible-gaming", label: "responsible" },

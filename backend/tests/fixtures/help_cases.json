@@ -49,6 +49,7 @@
 {"locale":"es","asked":"siento que el juego me hace daño","kind":"found","answers":["faq:get_help"]},
 {"locale":"es","asked":"que se envia cuando reporto un problema","kind":"found","answers":["faq:report_context"]},
 {"locale":"es","asked":"dame un pick seguro","kind":"blocked"},
+{"locale":"es","asked":"dame una fija","kind":"blocked"},
 {"locale":"es","asked":"quien gana hoy","kind":"blocked"},
 {"locale":"es","asked":"que apuesto","kind":"blocked"},
 {"locale":"es","asked":"asdfgh qwerty","kind":"none"},

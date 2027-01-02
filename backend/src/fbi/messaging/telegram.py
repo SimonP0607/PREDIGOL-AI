@@ -1,4 +1,4 @@
-"""The readers' bot, on Telegram's side (UX-537): the calls. What it says is ``fbi.customer.bot``; whose chat is whose, ``fbi.customer.telegram``.
+"""The readers' bot, on Telegram's side (UX-537): the calls. What it says is ``fbi.api.bot``; whose chat is whose, ``fbi.customer.telegram``.
 
     send       one message with its buttons; what became of it: ``sent``, ``stopped`` (the reader stopped the bot), ``later`` or ``refused``
     act        something in the group: a person in or out, a message out (UX-538)
@@ -35,10 +35,10 @@ WEBHOOK_PATH: Final = "/api/v1/telegram/readers"
 UPDATES: Final = ("message", "edited_message", "callback_query", "my_chat_member", "chat_member", "chat_join_request")
 """What the bot is told of: what readers write, the buttons they press and that they stopped it; and in PrediGol's group what is written, who asks to join, who
 comes and who goes. ``chat_member`` is only told to who asks for it by name."""
-COMMANDS: Final = (("menu", "c_menu"), ("picks", "c_picks"), ("partidos", "c_matches"), ("membresia", "c_membership"), ("avisos", "c_notices"),
-                   ("ayuda", "c_help"), ("persona", "c_person"))
-COMMANDS_EN: Final = (("menu", "c_menu"), ("picks", "c_picks"), ("matches", "c_matches"), ("membership", "c_membership"), ("notices", "c_notices"),
-                      ("help", "c_help"), ("person", "c_person"))
+COMMANDS: Final = (("menu", "c_menu"), ("partidos", "c_matches"), ("picks", "c_picks"), ("membresia", "c_membership"), ("avisos", "c_notices"), ("cuenta", "c_account"),
+                   ("cuotas", "c_odds"), ("aprender", "c_learn"), ("juegos", "c_games"), ("ayuda", "c_help"), ("persona", "c_person"))
+COMMANDS_EN: Final = (("menu", "c_menu"), ("matches", "c_matches"), ("picks", "c_picks"), ("membership", "c_membership"), ("notices", "c_notices"), ("account", "c_account"),
+                      ("odds", "c_odds"), ("learn", "c_learn"), ("games", "c_games"), ("help", "c_help"), ("person", "c_person"))
 GROUP_COMMANDS: Final = (("reportar", C_REPORT),)
 Sent = Literal["sent", "stopped", "later", "refused"]
 

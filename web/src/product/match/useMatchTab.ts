@@ -51,9 +51,13 @@ export function sectionInHash(hash: string): string {
   return hash.split(/[=&]/, 1)[0] ?? "";
 }
 
-/** The section a match opens on when the link names none (plan section 25). */
-export function initialTab(phase: Phase | null): TabKey {
-  if (phase === "live") return "stats";
+/**
+ * The section a match opens on when the link names none (plan section 25): while it is played, its figures - or its Resumen when it brings
+ * none (`bare`): a league nobody measures, or the first minutes, opened on «Esta competición no ofrece…» with what had happened one tab
+ * away (UX-646).
+ */
+export function initialTab(phase: Phase | null, bare = false): TabKey {
+  if (phase === "live" && !bare) return "stats";
   return "summary";
 }
 
@@ -66,6 +70,8 @@ export function useMatchTab(
   fixtureId: string,
   available: readonly TabKey[],
   phase: Phase | null,
+  /** The match brings no figures of its own; null while that is not known yet. */
+  bare: boolean | null,
 ): [TabKey, (tab: TabKey) => void] {
   const hash = useRouterState({ select: (s) => sectionInHash(s.location.hash) });
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
@@ -76,11 +82,13 @@ export function useMatchTab(
   const fromLink = named ? tabOf(named) : null;
   // The state the match had when the page learnt it decides, once: a match that kicks off while its Resumen is open does not
   // move the reader to Estadísticas (the documented way of keeping a value from an earlier render).
-  const [opened, setOpened] = useState<{ id: string; tab: TabKey } | null>(
-    phase === null ? null : { id: fixtureId, tab: initialTab(phase) },
-  );
+  const opening = { id: fixtureId, tab: initialTab(phase, bare === true), sure: bare !== null };
+  const [opened, setOpened] = useState<typeof opening | null>(phase === null ? null : opening);
   if (phase !== null && (opened === null || opened.id !== fixtureId)) {
-    setOpened({ id: fixtureId, tab: initialTab(phase) });
+    setOpened(opening);
+  } else if (opened?.id === fixtureId && !opened.sure && bare !== null) {
+    // its figures were asked for with the match: once their answer is in, the section is settled for good
+    setOpened({ ...opened, tab: bare ? "summary" : opened.tab, sure: true });
   }
   const fallback: TabKey = opened?.id === fixtureId ? opened.tab : "summary";
   const requested: TabKey = fromLink ?? fallback;
@@ -145,7 +153,7 @@ export function withoutForecast(availability: Pick<MatchAvailability, "markets">
 /**
  * The tabs of a match read from C-16 (plan PM, PM-14-02, láminas I01 and I04; UX-177), only with `FBI_MATCH_COVERAGE` on: the same
  * six in the same order, less the ones that would open on nothing in this competition - never one that has something to show.
- *  - Alineaciones: kept whenever C-16 says the match has its line-up; gone when a played match has none, and before kick-off when
+ *  - Alineaciones: kept whenever C-16, or the match's own sheet, says the match has its line-up; gone when a played match has none, and before kick-off when
  *    C-16 grades the line-ups D (the competition does not deliver them; C still shows the line-up alone).
  *  - Mercados: gone when no market exists for the match in C-16 and the page holds no price for it either.
  *  - Análisis: gone when PrediGol computed no probability for the match result and C-16 grades that market C or D (lámina I04:
@@ -163,6 +171,8 @@ export function tabsForCoverage(
     played?: boolean;
     /** The match has its chronicle written. */
     chronicle?: boolean;
+    /** The match's own sheet has both line-ups, whatever C-16 knows of it yet (UX-646). */
+    lineups?: boolean;
   },
 ): TabKey[] {
   const noPrices = opts.noPrices === true;
@@ -177,7 +187,7 @@ export function tabsForCoverage(
       // PM-14-02 (PM's test of 13-dic-2026 over 208 played matches): a match whose line-up C-16 says it has keeps the tab whatever
       // its competition grades - two Coupe de France ties and a Taça de Portugal one have it at D -; a played match without one loses
       // it; before kick-off (and in play) the competition's level decides, as before.
-      if (lineups?.exists) return true;
+      if (lineups?.exists || opts.lineups) return true;
       if (opts.played) return false;
       return lineupsLevel !== "D";
     }

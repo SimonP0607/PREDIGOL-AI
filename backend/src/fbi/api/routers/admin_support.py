@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from fbi.api import bot
 from fbi.api.contracts.support import AdminTicket, TicketAnswerIn
 from fbi.api.errors import ApiError
 from fbi.api.routers import telegram_bot
 from fbi.api.routers.support import TicketId, admin_ticket
-from fbi.customer import bot, support
+from fbi.customer import support
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import telegram as wire
 

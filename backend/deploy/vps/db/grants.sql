@@ -284,6 +284,8 @@ BEGIN
     'customer.telegram_group:INSERT, UPDATE, DELETE', 'customer.telegram_group_members:INSERT, UPDATE, DELETE',
     -- whom the owner put out of it, by their account (UX-564, migration 0214): until he lets them back, or the account is anonymised
     'customer.telegram_group_put_out:INSERT, UPDATE, DELETE',
+    -- how many questions the bot answers each day and about what (UX-605, migration 0217): figures added to as they come, never whose
+    'customer.bot_days:INSERT, UPDATE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -617,6 +619,7 @@ DECLARE
     'customer.activity_daily               cliente     -     r',
     'customer.announcement_log             cliente     -     ar',
     'customer.announcements                cliente     -     arw',
+    'customer.bot_days                     cliente     -     arw',
     'customer.calendar_feeds               cliente     -     arwd',
     'customer.challenge_plays              cliente     -     arwd',
     'customer.consents                     cliente     -     ar',
@@ -952,6 +955,8 @@ DECLARE
     'customer.telegram_group_members: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_posts: SELECT, INSERT, UPDATE, DELETE',
     'customer.telegram_group_put_out: SELECT (user_id)',
+    -- how many questions the bot answered in the week and about what (UX-605): for «Tu semana». Figures, never whose they were
+    'customer.bot_days: SELECT',
     'customer.daily_challenges: SELECT (day)',
     -- «La polla» (UX-563): of which matches a reader has said no score, where they stood when a round ended (UX-594) and where they ended. Never a score, nor
     -- whose group it is nor its link

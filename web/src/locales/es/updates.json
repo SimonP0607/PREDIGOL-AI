@@ -1,5 +1,9 @@
 {
   "items": {
+    "helpBot": {
+      "title": "Más ayuda en Telegram",
+      "body": "El bot ahora te dice en qué va tu pago, por qué no te llegan los avisos, dónde dan un partido o en qué puesto va tu equipo. Y si no basta, te responde una persona."
+    },
     "notices": {
       "title": "Los avisos, a tu manera",
       "body": "Cada gol de tus equipos al momento, quién marcó y cómo terminó. En Perfil eliges cuánto te avisamos, de qué equipo y a qué horas no. Y si un partido lo vas a ver más tarde, lo silencias desde su campana."

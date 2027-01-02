@@ -67,7 +67,9 @@ function When({ m, now, named }: { m: TodayMatch; now: number; named: boolean })
       <span
         className={cn(
           "numeric text-sm font-semibold",
-          off && "text-subtle-foreground line-through",
+          off && "text-subtle-foreground",
+          // the hour of a match whose result is awaited is still its hour (UX-646)
+          off && phase !== "awaiting" && "line-through",
         )}
       >
         <Hour at={m.kickoff_at} />

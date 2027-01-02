@@ -48,6 +48,36 @@ for (const [locale, h1, start] of [
   });
 }
 
+test("whoever reads on finds the page that follows already here (UX-647)", async ({ browser }) => {
+  const parts = (asked: string[]) => asked.filter((u) => /\/assets\/.+\.js$/.test(u)).length;
+  const context = await browser.newContext({ locale: "es-CO", serviceWorkers: "block" });
+  const page = await context.newPage();
+  const { asked, wrong } = listen(page);
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  // nothing of the product until they move the page
+  expect(parts(asked)).toBe(0);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => parts(asked)).toBeGreaterThan(5);
+  await page.waitForLoadState("networkidle");
+  expect(asked.filter((url) => url.includes("/api/"))).toEqual([]);
+  expect(wrong).toEqual([]);
+  await context.close();
+
+  // with data saving, nothing comes before it is asked for
+  const saver = await browser.newContext({ locale: "es-CO", serviceWorkers: "block" });
+  await saver.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+  );
+  const sparing = await saver.newPage();
+  const heard = listen(sparing);
+  await sparing.goto("/");
+  await sparing.mouse.wheel(0, 300);
+  await sparing.waitForTimeout(1_500);
+  expect(parts(heard.asked)).toBe(0);
+  await saver.close();
+});
+
 test("it fits from 320 px up, and a finger reaches its links", async ({ browser }) => {
   for (const width of [320, 390, 768, 1024, 1440]) {
     const context = await browser.newContext({

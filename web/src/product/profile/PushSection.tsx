@@ -226,7 +226,7 @@ export function PushSectionView({
   onRemove: (device: PushDevice) => void;
   onTest: () => void;
   onCheck: () => void;
-  /** What goes after the devices: Telegram (UX-537). */
+  /** What goes after the devices: the bot, to ask it (UX-605). */
   beside?: ReactNode;
 }) {
   const on = here === "on";

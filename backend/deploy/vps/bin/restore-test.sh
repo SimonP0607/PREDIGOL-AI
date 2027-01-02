@@ -57,8 +57,11 @@ fi
 
 cleanup
 pw="$(openssl rand -hex 16)"
+# OPS-051: a server that goes away with its test keeps no journal of what pg_restore loads and indexes: nobody will recover it, and it was half of everything the test wrote on
+# the disk where the live database is (7.4 GB for a copy of 2.3; now 3.7). What it restores and what is compared afterwards are the same.
+NO_JOURNAL=(-c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=4GB -c maintenance_work_mem=256MB)
 docker run -d --name "$BOX" --network none --shm-size 256m -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=restore \
-  -v "$DB_BACKUPS:/backups:ro" postgres:16-alpine > /dev/null
+  -v "$DB_BACKUPS:/backups:ro" postgres:16-alpine "${NO_JOURNAL[@]}" > /dev/null
 ready=0
 for _ in $(seq 1 90); do
   # The image starts a temporary server to initialise, then the real one: wait for the real one.
