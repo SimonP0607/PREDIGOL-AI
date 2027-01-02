@@ -472,20 +472,25 @@ describe("Inicio of a reader with no favourites", () => {
     expect(fixtures(html, "home-results")).toEqual([3, 7]);
   });
 
-  test("whoever has just opened their account is asked for their team once: the first steps do it (UX-640)", async () => {
-    const trial = { state: "trial", kind: "trial", ends_at: null, days_left: 15, limited: false };
-    const html = await draw(
-      { today, me },
-      {
-        more: (c) =>
-          c.setQueryData(["auth", "me"], (was: object | undefined) => ({
-            ...was,
-            membership: trial,
-          })),
-      },
-    );
-    expect(html).not.toContain('data-testid="choose-prompt"');
-    expect(onPhone(html)).toContain("home-live");
+  test("whoever has just opened their account is asked for their team once: the first steps do it, while their free days last (UX-640)", async () => {
+    const asked = async (state: string) =>
+      (
+        await draw(
+          { today, me },
+          {
+            more: (c) =>
+              c.setQueryData(["auth", "me"], (was: object | undefined) => ({
+                ...was,
+                membership: { state, kind: "trial", ends_at: null, days_left: 1, limited: false },
+              })),
+          },
+        )
+      ).includes('data-testid="choose-prompt"');
+    expect([await asked("trial"), await asked("expiring"), await asked("grace")]).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   test("a day without picks is said once: the hero has it, and no empty card repeats it", async () => {

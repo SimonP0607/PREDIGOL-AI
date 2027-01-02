@@ -11,6 +11,7 @@
  * A step goes when it is done or with «Ahora no», and the rest follow; the cross puts them all away. Kept in this browser only: it is a help,
  * never state that matters. Pure but for what it reads and keeps there.
  */
+import type { MembershipSummary } from "@/lib/api/v1/types_membership";
 import { pushSupport, rememberedDevice } from "@/lib/push";
 
 export type StepKey = "team" | "notices" | "match" | "pool";
@@ -61,6 +62,11 @@ export function noticesHere(): NoticesHere {
   if (support === "needs_install") return "install";
   if (support === "unsupported" || Notification.permission === "denied") return "cannot";
   return rememberedDevice() ? "on" : "ask";
+}
+
+/** In their free days. Once these are over, in the three days that are left to pay, the page is about that. */
+export function inFreeDays(m: MembershipSummary | null | undefined): boolean {
+  return m?.kind === "trial" && (m.state === "trial" || m.state === "expiring");
 }
 
 export interface StepFacts {

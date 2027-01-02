@@ -59,7 +59,7 @@ import { holdsLayers, LAYERS_HOLD_MS, layersOf } from "./layers";
 import { wantsYesterday } from "./yesterday";
 import { mineByRank } from "./related";
 import { EditFavorites } from "./EditFavorites";
-import { keptSteps, noticesHere, stepsOf } from "./newcomer";
+import { inFreeDays, keptSteps, noticesHere, stepsOf } from "./newcomer";
 import { IdleTeamsNote } from "./IdleTeams";
 import { ChoosePrompt, LayersHold, MineFailed, NoticesBlock, PlayersBlock } from "./ParaTi";
 
@@ -226,7 +226,7 @@ export function HomePage() {
     opening?.match ??
     null;
   const step =
-    reader && day !== undefined && user?.membership?.kind === "trial"
+    reader && day !== undefined && inFreeDays(user?.membership)
       ? stepsOf({
           team: teams.length > 0 && !choosing,
           notices: noticesHere(),
