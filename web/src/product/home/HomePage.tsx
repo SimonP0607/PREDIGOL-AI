@@ -25,10 +25,11 @@
  * already painted. Nothing here calls the AI.
  */
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ALONGSIDE, tellsItsHeight } from "@/lib/alongside";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
+import { onDemand } from "@/lib/onDemand";
 import { getTimeZone, shiftDay, todayKey } from "@/lib/time";
 import { useAuth, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { Envelope } from "@/lib/api/v1/types";
@@ -63,7 +64,10 @@ import { IdleTeamsNote } from "./IdleTeams";
 import { ChoosePrompt, LayersHold, MineFailed, NoticesBlock, PlayersBlock } from "./ParaTi";
 
 // only an account in its free days has first steps, and only until they are done: nobody else downloads them
-const FirstSteps = lazy(() => import("./FirstSteps").then((m) => ({ default: m.FirstSteps })));
+const FirstSteps = onDemand(
+  () => import("./FirstSteps").then((m) => m.FirstSteps),
+  <LoadingBlock className="h-56 rounded-feature" />,
+);
 
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
 
@@ -302,9 +306,7 @@ export function HomePage() {
           >
             {step ? (
               <div className="order-1 min-w-0 empty:hidden">
-                <Suspense fallback={<LoadingBlock className="h-56 rounded-feature" />}>
-                  <FirstSteps teams={teams} match={proposed} />
-                </Suspense>
+                <FirstSteps teams={teams} match={proposed} />
               </div>
             ) : null}
             <div className="order-4 min-w-0 empty:hidden">
