@@ -1,4 +1,5 @@
 /** «Avisos» (plan maestro UX/UI 2026, decision 1): the bell's figure and what keeps it true. */
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { v1 } from "@/lib/api/v1/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -29,5 +30,13 @@ export function useInboxUnread(): { open: boolean; unread: number } {
     staleTime: 60_000,
     refetchInterval: 120_000,
   });
-  return { open, unread: open ? (q.data?.unread ?? 0) : 0 };
+  const unread = open ? q.data?.unread : undefined;
+  // the installed app wears the same figure on its icon (UX-594): a notice sets it (public/sw.js), and reading them takes it off
+  useEffect(() => {
+    if (unread === undefined || !("setAppBadge" in navigator)) return;
+    void navigator.setAppBadge(unread).catch(() => {
+      // a browser that shows no figure on this device
+    });
+  }, [unread]);
+  return { open, unread: unread ?? 0 };
 }

@@ -1,21 +1,29 @@
 {
   "offer": {
     "follow": {
-      "title": "Shall we tell you when {team}'s line-ups are out?",
-      "body": "As soon as they are confirmed - and the result of what you save, too."
+      "title": "Shall we tell you {team}'s goals?",
+      "body": "As they happen, even with PrediGol closed. The line-ups and the result too.",
+      "next": "{team}'s next match is {when}. We will tell you."
     },
     "save": {
       "title": "Shall we tell you how your pick ends?",
       "body": "As soon as the result is official."
     },
-    "rules": "Never from {from} to {to} and {cap} a day at most. You turn them off whenever you like in your profile.",
-    "enable": "Turn on notices",
+    "rules": "Change them whenever you like in your profile.",
+    "enable": "Yes, tell me",
     "later": "Not now",
     "close": "Close",
     "busy": "Turning on…",
     "done": "Done: we'll notify you on this device.",
+    "doneTitle": "Done",
+    "doneBody": "We'll notify you on this device.",
     "denied": "You blocked PrediGol's notices in this browser. If you change your mind, allow them in its settings and turn them on in your profile, in “Notices and e-mails”.",
+    "deniedBody": "If you change your mind, allow them in the settings and turn them on in your profile, in “Notices and e-mails”.",
     "failed": "We could not turn the notices on. Try from your profile, in “Notices and e-mails”.",
+    "failedTitle": "We could not turn the notices on",
+    "failedBody": "Try from your profile, in “Notices and e-mails”.",
+    "blockedBody": "It takes a minute to fix, and we guide you.",
+    "blockedHow": "See how",
     "installTitle": "On an iPhone or iPad, notices reach the installed PrediGol",
     "understood": "Got it"
   },
@@ -31,31 +39,106 @@
     "button": "Install PrediGol",
     "accepted": "Installed: open it from its icon."
   },
+  "when": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "date": "{date}",
+    "one": "{day} at {time}",
+    "other": "{day} at {time}"
+  },
+  "place": {
+    "phone": "This phone",
+    "computer": "This computer",
+    "other": "This device",
+    "onPhone": "On this phone.",
+    "onComputer": "On this computer.",
+    "onOther": "On this device."
+  },
+  "topic": {
+    "lineup": {
+      "row": "Line-ups and changes of time",
+      "said": "the line-ups"
+    },
+    "start": {
+      "row": "The match starts",
+      "said": "when it starts"
+    },
+    "goals": {
+      "row": "Goals",
+      "said": "the goals"
+    },
+    "reds": {
+      "row": "Red cards",
+      "said": "the red cards"
+    },
+    "half": {
+      "row": "Half-time",
+      "said": "the half-time"
+    },
+    "end": {
+      "row": "The result",
+      "said": "the result"
+    },
+    "story": {
+      "row": "The report",
+      "said": "the report"
+    }
+  },
   "bell": {
-    "add": "Notify me before kick-off",
-    "on": "Reminder set: {minutes}",
-    "title": "Notify me before kick-off",
+    "label": "Notices of this match",
+    "labelOn": "Notices of this match: on",
+    "labelMuted": "Notices of this match: muted",
+    "title": "Notices of this match",
     "description": "{home} – {away}, {when}.",
+    "playing": "{home} – {away}, being played.",
+    "following": "You follow {team}: we already tell you {topics}.",
+    "before": "Remind me before",
+    "choice": {
+      "0": "No",
+      "15": "15 min",
+      "30": "30 min",
+      "60": "1 hour"
+    },
     "minutes": {
       "15": "15 minutes before",
       "30": "30 minutes before",
       "60": "1 hour before"
     },
-    "choose": "When should we notify you?",
-    "save": "Save reminder",
+    "goals": "Each goal and the end",
+    "goalsHelp": "As it happens, until the match is over.",
+    "goalsHave": "You have it already, for following {team}.",
+    "more": "The start and half-time too",
+    "moreHave": "You have it already, for following {team}.",
+    "mute": "Mute this match",
+    "muteHelp": "If you'd rather not know how it is going, for instance because you will watch it later.",
+    "muted": "This match is muted",
+    "mutedHelp": "We tell you nothing about it.",
+    "unmute": "Tell me again",
+    "save": "Save",
     "saveEnable": "Turn on notices and save",
-    "remove": "Remove reminder",
-    "night": "It reaches you even at night.",
-    "elsewhere": "It reaches your devices with notices on.",
-    "telegram": "It arrives on Telegram.",
-    "needsDevice": "To receive it, turn notices on on this device.",
-    "saved": "We will tell you {minutes}.",
-    "removed": "Reminder removed.",
-    "choice": {
-      "15": "15 minutes",
-      "30": "30 minutes",
-      "60": "1 hour"
-    }
+    "night": "What you choose here arrives at night too.",
+    "elsewhere": "It arrives on your devices with notices.",
+    "needsDevice": "To get it, turn on notices on this device.",
+    "saved": "Done: we will tell you about this match.",
+    "removed": "Done: no notices of this match.",
+    "silenced": "Muted: we will tell you nothing more about this match.",
+    "back": "Done: we will tell you about this match again."
+  },
+  "team": {
+    "title": "Notices of {team}",
+    "profile": "As in my profile",
+    "own": "I choose for {team}",
+    "none": "Nothing about {team}",
+    "noneHelp": "You follow them, with no notices",
+    "save": "Save",
+    "saved": "Saved.",
+    "list": "Your teams' notices",
+    "listHelp": "More for yours, less for the others.",
+    "asProfile": "As in your profile",
+    "nothing": "No notices",
+    "bellOn": "Notices of {team}: on",
+    "bellOff": "Notices of {team}: off"
   },
   "picks": {
     "add": "Notify me",
@@ -65,36 +148,106 @@
     "inbox": "Meanwhile it waits for you in «Notices», PrediGol's bell.",
     "onShort": "We tell you",
     "on": "We tell you on days with picks",
-    "saved": "We'll tell you on days with picks."
+    "saved": "We'll tell you on days with picks.",
+    "remove": "Remove notice",
+    "removed": "Notice removed."
   },
   "profile": {
     "thisDevice": "This device",
     "status": {
-      "on": "We notify you on this device.",
-      "off": "This device gets no notices.",
-      "denied": "You blocked PrediGol's notices in this browser. Allow them in its settings (on Android: Settings → Apps → Chrome → Notifications; on iPhone: Settings → Notifications → PrediGol) and come back here.",
+      "on": "{place} gets notices",
+      "off": "{place} gets no notices.",
+      "denied": "{place} has PrediGol's notices blocked.",
       "unsupported": "This browser can't receive notices. Try Chrome, Edge or Firefox or, on an iPhone, PrediGol installed.",
       "needs_install": "On an iPhone or iPad, notices reach the installed PrediGol."
     },
+    "last": "The last one, {when}.",
+    "noLast": "None has arrived yet.",
+    "how": "See how to fix it",
     "enable": "Turn notices on",
     "disable": "Turn off",
-    "categories": "What we notify you about",
-    "category": {
-      "result": "How what you save ended",
-      "picks": "Picks today",
-      "pools": "Score pool",
-      "lineup": "Your teams' line-ups",
-      "digest": "Summary of the day",
-      "account": "Your account"
+    "test": "Try it",
+    "testSent": "Sent: it arrives in a few seconds.",
+    "howMuch": "How much we tell you",
+    "level": {
+      "important": "What matters",
+      "all": "Everything",
+      "mine": "I choose"
     },
-    "categoryHelp": {
-      "result": "Whether your pick or your parlay won or lost, as soon as the result is official.",
-      "picks": "One notice a day, when PrediGol publishes the picks. On days without picks nothing arrives.",
-      "pools": "One per round if a score of yours is missing, and one at the end with your place.",
-      "lineup": "As soon as the ones of your teams' match are confirmed.",
-      "digest": "In the morning: today's matches of your teams and leagues.",
-      "account": "A day before your membership ends and when you sign in from a new device."
+    "levelHelp": {
+      "important": "Your teams' goals, line-ups and results; what you save; the day's picks and your account.",
+      "importantNoPicks": "Your teams' goals, line-ups and results, and your account.",
+      "all": "What matters and also the start and half-time, the report, the challenge and the morning summary.",
+      "mine": "What you leave on below."
     },
+    "teams": "Your teams",
+    "teamsAside_one": "{team} and {count} more",
+    "teamsAside_other": "{team} and {count} more",
+    "noTeams": "You follow no team yet.",
+    "chooseTeams": "Choose my teams",
+    "row": {
+      "before": {
+        "title": "Before the match",
+        "help": "Line-ups, and whether the time changes"
+      },
+      "during": {
+        "title": "While they play",
+        "help": "Goals and red cards"
+      },
+      "after": {
+        "title": "At the end",
+        "help": "The result"
+      },
+      "more": {
+        "title": "The start and half-time too",
+        "help": "When it kicks off and how it stands at half-time"
+      },
+      "story": {
+        "title": "The report",
+        "help": "On the day of the match, before it starts"
+      },
+      "saved_goals": {
+        "title": "Goals of those matches",
+        "help": "Even if you don't follow those teams"
+      },
+      "result": {
+        "title": "How it ended",
+        "help": "Won or lost, as soon as it is official"
+      },
+      "picks": {
+        "title": "There are picks today",
+        "help": "One a day, only when there are any"
+      },
+      "pools": {
+        "title": "The pool",
+        "help": "If you are missing a score, and your place each round"
+      },
+      "challenge": {
+        "title": "The day's challenge",
+        "help": "In the morning, when it is ready"
+      },
+      "digest": {
+        "title": "Morning summary",
+        "help": "Today's matches of your teams and leagues"
+      },
+      "account": {
+        "title": "Your account",
+        "help": "Your membership, your payment and our answers. Security we always tell you."
+      }
+    },
+    "saved": "What you save",
+    "ours": "PrediGol",
+    "quiet": "Do not disturb",
+    "quietHours": "From {from} to {to}",
+    "quietHelp": "Except a match that had already started",
+    "quietNone": "At any hour",
+    "quietNoneHelp": "No quiet hours",
+    "change": "Change",
+    "from": "From",
+    "to": "To",
+    "saveQuiet": "Save",
+    "cancel": "Cancel",
+    "anyHour": "Tell me at any hour",
     "devices": "Devices with notices",
     "noDevices": "None yet.",
     "device": "{browser} on {system}",
@@ -105,8 +258,6 @@
     "remove": "Remove",
     "removeLabel": "Remove {device}",
     "removed": "That device will no longer receive notices.",
-    "test": "Send a test",
-    "testSent": "Sent: it arrives in a few seconds.",
     "families": {
       "chrome": "Chrome",
       "firefox": "Firefox",
@@ -122,7 +273,52 @@
       "linux": "Linux",
       "other": "another system"
     },
-    "rules": "From {from} to {to} we do not notify you, except for the reminders you set on the bell of a match. Results, picks, line-ups and summary: {cap} a day at most."
+    "checkLink": "Notices not arriving?"
+  },
+  "check": {
+    "title": "Notices not arriving?",
+    "lead": "We check it for you.",
+    "permission": "PrediGol has permission",
+    "lastOk": "The last one went out fine",
+    "lastFailed": "The last one could not arrive",
+    "lastSaid": "{when}: «{title}».",
+    "lastNone": "We have sent you none yet",
+    "lastNoneHelp": "They come when something of yours happens.",
+    "teams_one": "You follow {count} team",
+    "teams_other": "You follow {count} teams",
+    "teamsAll": "And none is muted.",
+    "teamsMuted_one": "And {count} is muted.",
+    "teamsMuted_other": "And {count} are muted.",
+    "noTeams": "You follow no team",
+    "noTeamsHelp": "With no teams there are no goals to tell you.",
+    "quiet": "You are in «Do not disturb»",
+    "quietHelp": "From {from} to {to} nothing arrives.",
+    "send": "Send me a test",
+    "sent": "Did you see it?",
+    "yes": "Yes",
+    "no": "No",
+    "fine": "Then all is well: the next one will arrive the same way.",
+    "look": "Look at this on your phone:",
+    "lookComputer": "Look at this on your computer:",
+    "steps": {
+      "android": {
+        "1": "In Settings → Apps → Chrome (or PrediGol, if you installed it) → Notifications, leave them allowed.",
+        "2": "In Settings → Battery, take Chrome out of battery saving.",
+        "3": "Check that the phone is not in «Do not disturb»."
+      },
+      "ios": {
+        "1": "In Settings → Notifications → PrediGol, turn on «Allow notifications».",
+        "2": "Check that no Focus is on, such as «Do Not Disturb».",
+        "3": "Open PrediGol from its icon, not from Safari."
+      },
+      "computer": {
+        "1": "In the padlock beside the address, allow the notifications of predigolai.com.",
+        "2": "In the computer's settings, in Notifications, leave your browser on.",
+        "3": "Check that it is not in «Do not disturb»."
+      }
+    },
+    "person": "Still the same? A person will answer you.",
+    "write": "Write to us"
   },
   "inbox": {
     "title": "Notices",
@@ -146,11 +342,15 @@
     "more": "See more notices",
     "empty": "You have no notices yet",
     "emptyFilter": "No notices of this kind",
-    "emptyBody": "The result of what you save, your teams' line-ups and the day's summary arrive here.",
+    "emptyBody": "Your teams' goals and line-ups, how what you save ended and your account's news arrive here.",
     "closed": "This section is not available yet.",
     "toSettings": "Choose which",
     "row": "Your notices",
     "rowHelp": "Everything we told you about in the last 30 days.",
-    "newMark": "new"
+    "newMark": "new",
+    "markAll": "Mark all as read",
+    "seeMatch": "See the match",
+    "over": "Full time",
+    "live": "In play"
   }
 }

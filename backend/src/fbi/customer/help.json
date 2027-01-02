@@ -186,7 +186,7 @@
    {
     "id": "faq:follow_team",
     "title": "¿Cómo sigo a mi equipo?",
-    "text": "En tu perfil, en «Equipos y ligas». Sus partidos y sus noticias te salen primero, y si activas los avisos te contamos sus alineaciones y sus resultados.",
+    "text": "En tu perfil, en «Equipos y ligas». Sus partidos y sus noticias te salen primero, y si activas los avisos te contamos sus goles, sus alineaciones y sus resultados.",
     "page": "/profile/football",
     "open": "Elegir mis equipos"
    },
@@ -281,22 +281,29 @@
    {
     "id": "faq:push",
     "title": "¿Puedo recibir avisos en el teléfono?",
-    "text": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque.",
+    "text": "Sí: los goles, las alineaciones y el resultado de tus equipos, cómo terminó lo que guardas, los picks del día y lo de tu cuenta. Actívalos en tu perfil, en «Avisos y correos»: ahí eliges cuánto, de qué equipo y a qué horas no quieres ninguno.",
+    "page": "/profile#notifications",
+    "open": "Elegir tus avisos"
+   },
+   {
+    "id": "faq:goals",
+    "title": "¿Me avisan de los goles?",
+    "text": "Sí: cada gol de los equipos que sigues, al momento y con quién marcó, y cómo terminó. También los de un partido en el que guardaste un pick. Para uno solo, toca su campana; ahí mismo lo silencias si lo vas a ver más tarde.",
     "page": "/profile#notifications",
     "open": "Elegir tus avisos"
    },
    {
     "id": "faq:push_iphone",
     "title": "¿Por qué no me llegan los avisos en el iPhone?",
-    "text": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol.",
+    "text": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si siguen sin llegar, en «Avisos y correos» toca «¿No te llegan los avisos?»: lo revisamos contigo.",
     "page": "/profile#notifications",
     "open": "Elegir tus avisos"
    },
    {
     "id": "faq:telegram",
     "title": "¿PrediGol está en Telegram?",
-    "text": "Sí. En tu perfil, en «Avisos y correos», toca «Conectar Telegram»: ahí recibes tus avisos y preguntas lo que quieras. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Allí nunca te pedimos contraseñas ni pagos.",
-    "page": "/profile#notifications",
+    "text": "Sí, para ayudarte. En Ayuda, en «PrediGol en Telegram», conecta tu cuenta y pregunta lo que quieras: tu membresía, cuándo juega tu equipo, cuánto paga una cuota o cualquier duda. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Tus avisos no llegan ahí, sino a tu teléfono. Allí nunca te pedimos contraseñas ni pagos.",
+    "page": "/help#telegram",
     "open": "Conectar Telegram"
    },
    {
@@ -768,6 +775,7 @@
     "answers": [
      "faq:emails",
      "faq:push",
+     "faq:goals",
      "faq:push_iphone",
      "faq:telegram",
      "faq:install"
@@ -1070,7 +1078,7 @@
    {
     "id": "faq:follow_team",
     "title": "How do I follow my team?",
-    "text": "In your profile, in “Teams and leagues”. Its matches and its news come first, and if you turn on the notices we tell you its line-ups and its results.",
+    "text": "In your profile, in “Teams and leagues”. Its matches and its news come first, and if you turn on the notices we tell you its goals, its line-ups and its results.",
     "page": "/profile/football",
     "open": "Choose my teams"
    },
@@ -1165,22 +1173,29 @@
    {
     "id": "faq:push",
     "title": "Can I get notices on my phone?",
-    "text": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap.",
+    "text": "Yes: your teams' goals, line-ups and results, how what you save ended, the day's picks and your account's news. Turn them on in your profile, in “Notices and e-mails”: there you choose how much, of which team and at what hours you want none.",
+    "page": "/profile#notifications",
+    "open": "Choose your notices"
+   },
+   {
+    "id": "faq:goals",
+    "title": "Will you tell me about goals?",
+    "text": "Yes: each goal of the teams you follow, as it happens and with who scored it, and how it ended. Also those of a match in which you saved a pick. For just one match, tap its bell; you can mute it right there if you will watch it later.",
     "page": "/profile#notifications",
     "open": "Choose your notices"
    },
    {
     "id": "faq:push_iphone",
     "title": "Why don't notices reach my iPhone?",
-    "text": "On an iPhone or iPad, notices only reach PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then «Add to Home Screen», open it from its icon and turn them on in your profile. If you blocked them, allow them in Settings → Notifications → PrediGol.",
+    "text": "On iPhone and iPad notices reach only PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then “Add to Home Screen”, open it from its icon and turn them on in your profile. If they still don't arrive, in “Notices and e-mails” tap “Notices not arriving?”: we check it with you.",
     "page": "/profile#notifications",
     "open": "Choose your notices"
    },
    {
     "id": "faq:telegram",
     "title": "Is PrediGol on Telegram?",
-    "text": "Yes. In your profile, in “Notices and e-mails”, tap “Link Telegram”: there you get your notices and ask whatever you like. With an active membership you also join the group, to talk football with other members. We never ask for passwords or payments there.",
-    "page": "/profile#notifications",
+    "text": "Yes, to help you. In Help, in “PrediGol on Telegram”, link your account and ask whatever you like: your membership, when your team plays, what some odds pay or any question. With an active membership you also join the group, to talk football with other members. Your notices do not arrive there, but on your phone. We never ask for passwords or payments there.",
+    "page": "/help#telegram",
     "open": "Link Telegram"
    },
    {
@@ -1652,6 +1667,7 @@
     "answers": [
      "faq:emails",
      "faq:push",
+     "faq:goals",
      "faq:push_iphone",
      "faq:telegram",
      "faq:install"
@@ -2051,7 +2067,7 @@
    "\\b(quien|cual) (va a ganar|gana|ganara)\\b",
    "\\bque (apuesto|juego|me recomiendas apostar)\\b",
    "\\b(a que|a quien|a cual|por quien|por cual) (le )?(apuesto|voy|juego)\\b",
-   "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |el |los |unos )?(pick|picks|pronostico|pronosticos|parlay|fijo|fijos)\\b",
+   "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |una |el |la |los |las |unos |unas )?(pick|picks|pronostico|pronosticos|parlay|fij[oa]s?)\\b",
    "\\b(apuesta|pick|parlay) segur[ao]\\b",
    "\\bfij[oa]s? (de|para) (hoy|manana)\\b",
    "\\b(cuanto|cuanta plata|cuanto dinero) (le |les |se )?(apuesto|apostar|debo (apostar|meter)|deberia (apostar|meter)|meto)\\b",
@@ -2661,6 +2677,18 @@
    },
    {
     "answers": [
+     "faq:goals",
+     "faq:push"
+    ],
+    "when": [
+     "\\b(avis[a-z]*|notific[a-z]*|alertas?|suene?|enterarme)\\b.*\\bgol(es)?\\b",
+     "\\bgol(es)?\\b.*\\b(avis[a-z]*|notific[a-z]*|alertas?|al momento|al instante)\\b",
+     "\\bgoal (alerts?|notices?|notifications?)\\b",
+     "\\b(notify|tell|alert|let) me\\b.*\\bgoals?\\b"
+    ]
+   },
+   {
+    "answers": [
      "how:matches",
      "how:analysis"
     ],
@@ -2675,6 +2703,7 @@
      "faq:follow_team"
     ],
     "when": [
+     "^(los |mis |las )?(avisos|notificaciones|alertas|notices|notifications|alerts)$",
      "\\b(recordatorio|recordatorios|recordarme|recuerdame|reminder|remind)\\b",
      "\\b(avisame|avisenme|avisarme|me avisen|me avisan|notify me)\\b"
     ]
@@ -2934,7 +2963,9 @@
     ],
     "when": [
      "\\b(que|venden|usan|guardan|comparten)\\b.*\\b(mis|nuestros|los) datos\\b",
-     "\\b(what|sell|use|keep)\\b.*\\bmy data\\b"
+     "\\b(what|sell|use|keep)\\b.*\\bmy data\\b",
+     "\\bquien(es)? (puede )?(ve|ven|ver) (mi|mis)\\b",
+     "\\bwho (can see|sees) my\\b"
     ]
    },
    {

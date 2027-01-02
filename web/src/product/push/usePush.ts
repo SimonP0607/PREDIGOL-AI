@@ -31,7 +31,7 @@ export interface PushView {
   available: boolean;
   /** What this browser is - null while it is being found out. */
   device: DeviceState | null;
-  /** A notice has somewhere to arrive: a device of the account, this one, or the reader's Telegram (UX-537). */
+  /** A notice has somewhere to arrive: a device of the account, or this one. */
   receives: boolean;
   loading: boolean;
   error: unknown;
@@ -44,7 +44,7 @@ export interface PushView {
 
 /** Whether the account has where to receive, whatever this browser is. */
 export function arrives(state: PushState | undefined): boolean {
-  return (state?.devices.length ?? 0) > 0 || state?.telegram === true;
+  return (state?.devices.length ?? 0) > 0;
 }
 
 export function usePush(enabled = true): PushView {

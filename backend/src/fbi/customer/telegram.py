@@ -5,12 +5,13 @@ it to the bot when they press «Empezar» and the chat becomes theirs. The code 
 only its SHA-256 (as ``fbi.customer.calendar_feed`` does). A chat is of one account at a time, and no link takes it from the account that has it: whoever
 holds the chat unlinks it first (SEG-043: a link sent by somebody else is one tap away, and the owner's chat is where the questions arrive).
 
-WHAT IS KEPT. The number of the chat, since when and whether their notices go there too. Never their name, user name or phone in Telegram. Unlinking -
+WHAT IS KEPT. The number of the chat and since when. Never their name, user name or phone in Telegram. Unlinking -
 here, in the bot or by anonymising the account (A7) - deletes the row. So does what closes the account to whoever was in it (SEG-043): a password chosen with a
 recovery link or set by the owner, and the account disabled. A chat is not a session, but it reads what its reader reads and asks in their name.
 
-WHAT IT OPENS. The chat reads what its reader reads and can ask, answer their own questions and choose their notices. It never signs in, never changes the
-account, its password, its address or a payment, and never sees another reader's. ``FBI_TELEGRAM_READERS_TOKEN`` is the bot's key, written on the server
+WHAT IT OPENS. The chat reads what its reader reads and can ask and answer their own questions. It never signs in, never changes the
+account, its password, its address or a payment, and never sees another reader's. No notice goes there (UX-594: the owner, 30 Dec 2026): they are the phone's,
+and there they would arrive twice. ``telegram_links.notices``, which said whether they did, is read by nobody. ``FBI_TELEGRAM_READERS_TOKEN`` is the bot's key, written on the server
 by the owner: without it nothing here is offered.
 """
 
@@ -87,7 +88,6 @@ def registered(conn: psycopg.Connection[Any], username: str, *, at: datetime) ->
 class State:
     bot: str | None
     linked_at: datetime | None
-    notices: bool
     blocked: bool
 
 
@@ -101,13 +101,12 @@ class Reader:
     super_admin: bool
     language: str
     timezone: str
-    notices: bool
 
 
 def state(conn: psycopg.Connection[Any], user_id: int) -> State:
-    row = conn.execute("SELECT linked_at, notices, blocked_at FROM customer.telegram_links WHERE user_id = %s", (user_id,)).fetchone()
-    linked, notices, blocked = row or (None, True, None)
-    return State(bot=bot(conn), linked_at=linked, notices=bool(notices), blocked=blocked is not None)
+    row = conn.execute("SELECT linked_at, blocked_at FROM customer.telegram_links WHERE user_id = %s", (user_id,)).fetchone()
+    linked, blocked = row or (None, None)
+    return State(bot=bot(conn), linked_at=linked, blocked=blocked is not None)
 
 
 def new_code(user_id: int, *, at: datetime) -> str:
@@ -120,12 +119,6 @@ def new_code(user_id: int, *, at: datetime) -> str:
                      "ON CONFLICT (user_id) DO UPDATE SET code_sha256 = EXCLUDED.code_sha256, code_expires_at = EXCLUDED.code_expires_at",
                      (user_id, _hash(code), at + CODE_LIVES))
     return code
-
-
-def set_notices(user_id: int, on: bool) -> None:
-    with write_connection() as conn:
-        if conn.execute("UPDATE customer.telegram_links SET notices = %s WHERE user_id = %s AND chat_id IS NOT NULL", (on, user_id)).rowcount == 0:
-            raise CustomerError(409, "not_linked", "no Telegram is linked")
 
 
 def unlink(user_id: int) -> bool:
@@ -146,7 +139,7 @@ def _leave_the_group(conn: psycopg.Connection[Any], user_id: int) -> None:
 # ── the chat's side ───────────────────────────────────────────────────────────────────
 
 READER_SQL: Final = """
-SELECT u.id AS user_id, u.email, u.display_name AS name, u.role = 'SUPER_ADMIN' AS super_admin, u.language, u.timezone, l.notices
+SELECT u.id AS user_id, u.email, u.display_name AS name, u.role = 'SUPER_ADMIN' AS super_admin, u.language, u.timezone
   FROM customer.telegram_links l JOIN auth.users u ON u.id = l.user_id AND u.status = 'active'
  WHERE {where}
 """
@@ -168,12 +161,6 @@ def chat_of(conn: psycopg.Connection[Any], user_id: int) -> int | None:
     row = conn.execute("SELECT l.chat_id FROM customer.telegram_links l JOIN auth.users u ON u.id = l.user_id AND u.status = 'active' "
                        "WHERE l.user_id = %s AND l.chat_id IS NOT NULL AND l.blocked_at IS NULL", (user_id,)).fetchone()
     return int(row[0]) if row else None
-
-
-def receives(conn: psycopg.Connection[Any], user_id: int) -> bool:
-    """Whether the notices of their devices go to their chat too."""
-    return conn.execute("SELECT 1 FROM customer.telegram_links WHERE user_id = %s AND chat_id IS NOT NULL AND notices AND blocked_at IS NULL",
-                        (user_id,)).fetchone() is not None and token() is not None
 
 
 def owner_chat(conn: psycopg.Connection[Any]) -> int | None:
@@ -218,9 +205,9 @@ def put_out_since(conn: psycopg.Connection[Any], user_id: int) -> datetime | Non
 
 
 def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, Any]]:
-    """The reader's own copy (A4): since when, and whether their notices go there. The number of the chat is Telegram's name for them: theirs too."""
+    """The reader's own copy (A4): since when. The number of the chat is Telegram's name for them: theirs too."""
     with conn.cursor(row_factory=dict_row) as cur:
-        return list(cur.execute("SELECT l.chat_id, l.linked_at, l.notices, l.blocked_at, m.state AS group_state, m.since AS group_since "
+        return list(cur.execute("SELECT l.chat_id, l.linked_at, l.blocked_at, m.state AS group_state, m.since AS group_since "
                                 "FROM customer.telegram_links l LEFT JOIN customer.telegram_group_members m ON m.chat_id = l.chat_id "
                                 "WHERE l.user_id = %s AND l.chat_id IS NOT NULL", (user_id,)).fetchall())
 

@@ -163,6 +163,7 @@ describe("the help centre", () => {
       /^\/transparency$/,
       /^\/my-picks$/,
       /^\/legal\/(responsible-gaming|terms)$/,
+      /^\/help#telegram$/,
       /^\/(competitions|donde-verlo|reto)$/,
       /^\/polla\/reglas$/,
     ];

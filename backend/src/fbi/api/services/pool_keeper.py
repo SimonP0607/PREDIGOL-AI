@@ -1,4 +1,4 @@
-"""What «La polla» (UX-563) does with nobody asking: PrediGol's own group, PrediGol's score of each match, and the end of each group.
+"""What «La polla» (UX-563) does with nobody asking: PrediGol's own group, PrediGol's score of each match, and the end of each round and of each group.
 
 * PrediGol's own group (``OFFICIAL``) is made as soon as the first matches of a tournament are known, once for each: its first reader finds it there.
 * PrediGol plays the score it sees as the likeliest. It is read off its last forecast before the match - the figures the page of the match states,
@@ -6,6 +6,8 @@
   a score it has none, like anybody who did not say one.
 * A group ends with its last match: its round's, or its competition's (``over``). Where each one ended is written then, and the messenger tells them.
   A calendar comes a stretch at a time, so that nothing else is known does not say that nothing else is to come: it is better told late than wrong.
+* A round ends with its last match (UX-594): where each one who played it stands then is written too, and the messenger tells them. One put off to
+  another week is not waited for.
 
 The keeper of the API's answers runs it every few minutes (``fbi.api.warm``); several processes may do it at once, and whoever writes first counts.
 """
@@ -46,6 +48,8 @@ NOTHING_ELSE: Final = timedelta(days=14)
 the last match known so far, and moves on with each stretch of the calendar."""
 NO_FINAL_YET: Final = timedelta(days=75)
 """A cup that has not had its final, for this long: its next round may be drawn weeks after the last one."""
+ROUND_NEWS: Final = timedelta(hours=30)
+"""How long after its last match started the end of a round is still news."""
 
 AHEAD_SQL: Final = """
 SELECT s.id AS season_id, f.round, count(*) FILTER (WHERE f.status_group = 'scheduled' AND f.kickoff_at > %(at)s) AS ahead,
@@ -57,9 +61,9 @@ SELECT s.id AS season_id, f.round, count(*) FILTER (WHERE f.status_group = 'sche
 """
 HELD_SQL: Final = "SELECT competition_season_id, tournament FROM customer.pools WHERE official"
 MATCHES_SQL: Final = f"""
-SELECT f.id, f.round, f.kickoff_at, f.status_group, f.status_short, c.competition_type
+SELECT f.id, f.round, f.kickoff_at, f.status_group, f.status_short, c.competition_type, r.reg_goals_home IS NOT NULL AS counted
   FROM customer.pools p JOIN core.fixtures f ON {store.IN_POOL} JOIN core.competition_seasons s ON s.id = f.competition_season_id
-  JOIN core.competitions c ON c.id = s.competition_id
+  JOIN core.competitions c ON c.id = s.competition_id LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
  WHERE p.id = %(pool)s ORDER BY f.kickoff_at, f.id
 """
 
@@ -117,27 +121,50 @@ def over(rows: Sequence[Row], *, at: datetime, alone: bool, cup: bool = False) -
     return bool(at - last["kickoff_at"] > (AFTER_FINAL if final else NO_FINAL_YET if cup else NOTHING_ELSE))
 
 
-def _end(conn: Conn, at: datetime) -> int:
-    ended = 0
+def round_over(rows: Sequence[Row], *, at: datetime) -> str | None:
+    """The round of a group that has just been played whole, while it is news (``ROUND_NEWS``): none of its matches in play nor about to be played, and the
+    score of each one that ended known. One put off beyond ``NEVER_TOLD`` is not waited for. Pure."""
+    rounds: dict[str, list[Row]] = {}
+    for m in rows:
+        if m["round"]:
+            rounds.setdefault(m["round"], []).append(m)
+    ended: list[tuple[datetime, str]] = []
+    for label, of in rounds.items():
+        played = [m["kickoff_at"] for m in of if m["status_group"] == "finished"]
+        waits = any(m["status_group"] == "live" or (m["status_group"] in ("scheduled", "postponed") and abs(m["kickoff_at"] - at) < NEVER_TOLD)
+                    or (m["status_short"] in pools.PLAYED and not m["counted"]) for m in of)
+        if played and not waits:
+            ended.append((max(played), label))
+    last = max(ended, default=None)
+    return last[1] if last is not None and at - last[0] < ROUND_NEWS else None
+
+
+def _end(conn: Conn, at: datetime) -> tuple[int, int]:
+    """The groups whose last match was played, and the ones with a round that has just ended."""
+    ended = rounds = 0
     for p in store.going(conn):
         rows = fetch_all(conn, MATCHES_SQL, {"pool": p.id})
-        if not over(rows, at=at, alone=p.round is not None, cup=bool(rows) and rows[0]["competition_type"] != "domestic_league"):
-            continue
-        s = pools.standing(conn, p.id, p.predigol)
-        store.end(p.id, s.place if s.rounds else {}, at=at)
-        ended += 1
-    return ended
+        if over(rows, at=at, alone=p.round is not None, cup=bool(rows) and rows[0]["competition_type"] != "domestic_league"):
+            s = pools.standing(conn, p.id, p.predigol)
+            store.end(p.id, s.place if s.rounds else {}, at=at)
+            ended += 1
+        elif p.round is None and (label := round_over(rows, at=at)) is not None and label != p.last_round:
+            played = {who for who, of in store.tallies(conn, p.id).items() if label in of}
+            store.round_over(p.id, label, {who: place for who, place in pools.standing(conn, p.id, p.predigol).place.items() if who in played}, at=at)
+            rounds += 1
+    return ended, rounds
 
 
 @shared(KEPT_SECONDS)
 def ready(conn: Conn) -> dict[str, int]:
-    """Everything that is due: how many groups of PrediGol's were opened, scores of its own written and groups ended."""
+    """Everything that is due: how many groups of PrediGol's were opened, scores of its own written, groups ended and rounds ended."""
     at = now()
     opened = _open_official(conn, at)
     waiting = store.without_call(conn)
     for fixture_id, kickoff in waiting:
         call_of(conn, fixture_id, kickoff)
-    return {"opened": opened, "calls": len(waiting), "ended": _end(conn, at)}
+    ended, rounds = _end(conn, at)
+    return {"opened": opened, "calls": len(waiting), "ended": ended, "rounds": rounds}
 
 
-__all__ = ["A_ROUND", "ENOUGH", "KEPT_SECONDS", "OFFICIAL", "call_of", "likeliest", "over", "ready"]
+__all__ = ["A_ROUND", "ENOUGH", "KEPT_SECONDS", "OFFICIAL", "ROUND_NEWS", "call_of", "likeliest", "over", "ready", "round_over"]

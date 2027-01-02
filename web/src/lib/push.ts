@@ -275,23 +275,34 @@ export async function followMovedSubscription(
   remember({ id: device.id, endpoint: body.endpoint }, win);
 }
 
+const COUNTED: ReadonlySet<string> = new Set<Exclude<NoticeCategory, "test">>([
+  "lineup",
+  "start",
+  "goals",
+  "reds",
+  "half",
+  "end",
+  "story",
+  "saved_goals",
+  "result",
+  "picks",
+  "pools",
+  "challenge",
+  "digest",
+  "account",
+  "change",
+  "security",
+  "reminder",
+]);
+
 /**
  * The product events' name for a notice's category (notification_opened, notification_enabled and
  * notification_disabled): the reader's own test is not counted.
  */
 export function eventCategory(category: string | null): Exclude<NoticeCategory, "test"> | null {
-  switch (category) {
-    case "result":
-    case "lineup":
-    case "digest":
-    case "picks":
-    case "pools":
-    case "reminder":
-    case "account":
-      return category;
-    default:
-      return null;
-  }
+  return category !== null && COUNTED.has(category)
+    ? (category as Exclude<NoticeCategory, "test">)
+    : null;
 }
 
 /** The page the notice opened, without the notice's mark (sw.js adds ?notice=<category> to count the opening). */

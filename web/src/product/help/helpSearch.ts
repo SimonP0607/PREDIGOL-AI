@@ -44,7 +44,7 @@ export const BLOCKED: readonly RegExp[] = [
   /\b(quien|cual) (va a ganar|gana|ganara)\b/,
   /\bque (apuesto|juego|me recomiendas apostar)\b/,
   /\b(a que|a quien|a cual|por quien|por cual) (le )?(apuesto|voy|juego)\b/,
-  /\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |el |los |unos )?(pick|picks|pronostico|pronosticos|parlay|fijo|fijos)\b/,
+  /\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |una |el |la |los |las |unos |unas )?(pick|picks|pronostico|pronosticos|parlay|fij[oa]s?)\b/,
   /\b(apuesta|pick|parlay) segur[ao]\b/,
   /\bfij[oa]s? (de|para) (hoy|manana)\b/,
   /\b(cuanto|cuanta plata|cuanto dinero) (le |les |se )?(apuesto|apostar|debo (apostar|meter)|deberia (apostar|meter)|meto)\b/,

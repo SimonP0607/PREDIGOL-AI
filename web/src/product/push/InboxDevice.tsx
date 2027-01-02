@@ -11,14 +11,14 @@ import { t } from "@/lib/i18n";
 import { Card, errorMessage } from "@/product/shared/States";
 import { InstallGuide } from "./InstallGuide";
 import { usePush } from "./usePush";
+import { placeOf, placeText, thisSystem } from "./words";
 
 export function InboxDevice() {
   const push = usePush();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const here = push.device?.status;
-  // who gets them on Telegram chose where to receive (UX-537)
-  if (!push.available || push.state?.telegram) return null;
+  if (!push.available) return null;
   if (here !== "off" && here !== "needs_install" && !failure) return null;
 
   function enable() {
@@ -40,7 +40,11 @@ export function InboxDevice() {
         aria-hidden
         className="mt-0.5 h-[1.125rem] w-[1.125rem] shrink-0 text-muted-foreground"
       />
-      <span>{t(`push.profile.status.${here === "needs_install" ? here : "off"}`)}</span>
+      <span>
+        {t(`push.profile.status.${here === "needs_install" ? here : "off"}`, {
+          place: placeText(placeOf(thisSystem())),
+        })}
+      </span>
     </span>
   );
   return (

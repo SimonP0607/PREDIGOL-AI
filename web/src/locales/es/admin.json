@@ -432,16 +432,26 @@
       "sent": "Enviados",
       "dropped": "No enviados",
       "categories": {
-        "result": "Resultados",
         "lineup": "Alineaciones",
-        "digest": "Resumen del día",
+        "change": "Cambios de hora",
+        "start": "Empieza el partido",
+        "goals": "Goles",
+        "reds": "Rojas",
+        "half": "Descanso",
+        "end": "Final del partido",
+        "story": "Crónica",
+        "saved_goals": "Goles de lo que guardan",
+        "result": "Resultados",
         "picks": "Hoy hay picks",
         "pools": "La polla",
-        "reminder": "Recordatorios",
+        "challenge": "El reto del día",
+        "digest": "Resumen del día",
         "account": "Cuenta",
+        "security": "Seguridad",
+        "reminder": "Recordatorios",
         "test": "Pruebas"
       },
-      "note": "Un aviso no se envía si cae en las horas de silencio del lector, si ya recibió el máximo del día, si apagó ese tipo o si no tiene dispositivo."
+      "note": "Un aviso no se envía si cae en las horas en que el lector no quiere ninguno y luego ya no sirve, si apagó ese tipo o si no tiene dispositivo."
     },
     "lifecycle": {
       "title": "Tus clientes",

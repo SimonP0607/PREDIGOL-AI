@@ -22,7 +22,6 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.customer import bot as private
 from fbi.customer import bot_teams, community, membership, telegram, updates, votes
 from fbi.customer import community_texts as texts
 from fbi.customer.bot_say import Key, Say, e
@@ -97,7 +96,7 @@ def prepare(conn: psycopg.Connection[Any], bot: wire.Telegram, g: community.Grou
             community.prepared(conn, g.chat_id, missing=missing)
             conn.commit()
             if owner is not None:
-                bot.send(Say(owner, private.lacks(said, missing), [[Key(said["k_g_done"], data="u1", main=True)]]))
+                bot.send(Say(owner, community.lacks(said, missing), [[Key(said["k_g_done"], data="u1", main=True)]]))
         return False
     topics = dict(g.topics)
     icons = bot.call("getForumTopicIconStickers")

@@ -83,10 +83,7 @@
     "cancel": "Cancel",
     "saved": "Saved.",
     "failed": "We could not save your leagues and teams. Try again.",
-    "bellOn": "Notices of {name}: on",
-    "bellOff": "Notices of {name}: off",
-    "bellsHelp": "Without the bell we do not tell you about its line-ups and it stays out of your summary of the day.",
-    "bellFailed": "We could not change the notice. Try again."
+    "bellsHelp": "Tap the bell to choose what we tell you about each one."
   },
   "follow": {
     "add": "Follow {team}",
