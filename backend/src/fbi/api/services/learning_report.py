@@ -14,7 +14,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.aftermath import forward_say, learning, learning_say, say
+from fbi.api.services.aftermath import forward_say, lab_say, learning, learning_say, say
 from fbi.api.services.idea_board import told as named
 from fbi.core import side_names
 from fbi.core.clock import now
@@ -85,6 +85,18 @@ def _risks(look: Mapping[str, Any] | None) -> c23.RisksLook | None:
     return c23.RisksLook(look=look["look"], of=look["of"], sample=_words(forward_say.risks_sample(look)), rows=rows)
 
 
+def _lab(look: Mapping[str, Any] | None) -> c23.LabLook | None:
+    if look is None:
+        return None
+    questions = [c23.LabQuestion(code=q["key"], supposed=_words(lab_say.SUPPOSED.get(q["key"], (q["title"], q["title"]))), state=q["state"], state_text=_words(lab_say.STATES[q["state"]]),
+                                 sides=None if (told := lab_say.sides(q)) is None else _words(told), have_text=_words(lab_say.have(q))) for q in look["questions"]]
+    rows = [c23.LabRow(code=f"{x['by']}:{x['kind']}".lower(), by=x["by"], name=_words(lab_say.KINDS[(x["by"], x["kind"])]), combinations=x["combinations"], days=x["days"], enough=x["enough"],
+                       houses_pct=round(100 * x["houses"], 1), won_pct=round(100 * x["came_in"], 1),
+                       lost=c23.Ends(value=round(-100 * x["left"], 1), low=round(-100 * x["left_ci95"][1], 1), high=round(-100 * x["left_ci95"][0], 1)), announced=round(-100 * x["announced"], 1))
+            for x in look["table"]]
+    return c23.LabLook(until=look["until"], questions=questions, rows=rows)
+
+
 def sheet(r: Mapping[str, Any], weeks: Sequence[date], matches: Mapping[int, Mapping[str, Any]], *, moment: datetime) -> c23.LearningReport:
     """A kept report in the words of the contract. Pure. ``matches``: the rows of ``MATCHES_SQL`` of the ones in its list."""
     content = r["content"]
@@ -101,7 +113,7 @@ def sheet(r: Mapping[str, Any], weeks: Sequence[date], matches: Mapping[int, Map
                    for key, sides in content["questions"]["answers"].items()],
         unexpected=ItemList[c23.UnexpectedMatch](items=listed, missing_reason=None if listed else "sin_datos"),
         figures=ItemList[c23.FigureRow](items=rows, missing_reason=None if rows else "sin_datos"), facts=_facts(content["facts"]),
-        tests=None if content.get("tests") is None else [_test(t) for t in content["tests"]], risks=_risks(content.get("risks")), weeks=list(weeks))
+        tests=None if content.get("tests") is None else [_test(t) for t in content["tests"]], risks=_risks(content.get("risks")), lab=_lab(content.get("lab")), weeks=list(weeks))
 
 
 def private_report(conn: Conn, week: date | None) -> Envelope[c23.LearningReport]:

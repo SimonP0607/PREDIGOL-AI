@@ -283,6 +283,7 @@ def explain_slip(conn: Conn, legs: list[LegIn], *, at: datetime | None = None) -
     lines = [_say("parlay_single") if len(legs) == 1 else _say("parlay_all_win", legs=len(legs))]
     missing: list[str] = []
     probabilities: list[float] = []
+    of_one = {n: group for group in v.together for n in group["legs"]}  # several of one match are one bet: how likely that is, and not each of them, is what is multiplied (IA-726)
     for leg in v.legs:
         p = leg.get("p_used") or leg.get("p_model") or leg.get("p_fair")
         named = names.get(int(leg["fixture_id"]), {})
@@ -290,18 +291,23 @@ def explain_slip(conn: Conn, legs: list[LegIn], *, at: datetime | None = None) -
                           market=str(leg["market_key"]), selection=str(leg["selection"]), line=float(Decimal(leg["line"])),
                           p=None if p is None else float(Decimal(p)),
                           source=None if p is None else ("model" if leg.get("p_model") else "market")))
+        group = of_one.get(int(leg["leg"]))
         if p is None:
             missing.append(str(leg["leg"]))
-        else:
+        elif group is None:
             probabilities.append(float(Decimal(p)))
+        elif int(leg["leg"]) == group["legs"][0]:
+            probabilities.append(float(Decimal(group["p"])))
     if missing:
         lines.append(_say("parlay_leg_missing", legs=missing))
         return ok(_answer("parlay", None, "probability", lines, answered=False, terms=terms))
+    lines += [_say("parlay_same_match", legs=group["legs"], p=float(group["p"]), multiplied=float(group["multiplied_p"]), measured=group["measured"]) for group in v.together]
     if len(legs) > 1:
         product = 1.0
         for p in probabilities:
             product *= p
-        lines.append(_say("parlay_product", probabilities=probabilities, p=round(product, 6)))
+        if len(probabilities) > 1:
+            lines.append(_say("parlay_product", probabilities=probabilities, p=round(product, 6)))
         level = str((v.dependency or {}).get("level") or "low")
         if level != "low":
             reasons = [str(r) for r in (v.dependency or {}).get("reasons", [])]

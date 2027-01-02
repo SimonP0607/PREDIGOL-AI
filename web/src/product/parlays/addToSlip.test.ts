@@ -64,10 +64,20 @@ describe("«Añadir a Mi parlay»", () => {
     });
   });
 
-  test("nothing is replaced and nothing doubles: the same selection stays, another of the same match is not touched", () => {
+  test("nothing is replaced and nothing doubles: the same selection stays, another of the same market is not touched", () => {
     const merge = mergeParlay([slipLeg(1), slipLeg(2, "Away")], [leg(1), leg(2), leg(3)], NOW);
-    expect(merge).toMatchObject({ added: 1, already: 1, sameMatch: 1 });
+    expect(merge).toMatchObject({ added: 1, already: 1, sameMarket: 1 });
     expect(merge.legs.find((l) => l.fixture_id === 2)?.selection).toBe("Away");
+  });
+
+  test("two things of one match go in together, as the parlay had them", () => {
+    const merge = mergeParlay(
+      [],
+      [leg(1), { ...leg(1), leg_no: 2, market_key: "OU", selection: "Over", line: "2.5" }],
+      NOW,
+    );
+    expect(merge).toMatchObject({ added: 2, sameMarket: 0 });
+    expect(merge.legs.map((l) => l.market_key)).toEqual(["1X2", "OU"]);
   });
 
   test("a match that has started, or a market the slip does not take, is left out and counted", () => {

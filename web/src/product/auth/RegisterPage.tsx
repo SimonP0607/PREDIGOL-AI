@@ -17,7 +17,10 @@ import { t, useI18n } from "@/lib/i18n";
 import { detectTimeZone } from "@/lib/time";
 import { ConsentBox } from "@/product/legal/ConsentBox";
 import { priceLine } from "@/product/membership/membership";
-import { Card, ErrorState, SkeletonBlock, SkeletonCards } from "@/product/shared/States";
+import { Opening } from "@/components/layout/Splash";
+import { Loading } from "@/components/system/Loading";
+import { useHold } from "@/lib/useHold";
+import { Card, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,6 +41,23 @@ import { waitText } from "./wait";
 import { keepWay } from "./wayBack";
 
 type Sent = "idle" | "sent";
+
+/** For how long the page waits for its answer before it is drawn without it. */
+const OPENING_MS = 600;
+
+/**
+ * The form while its sentences come, with the height of its three cards: the title is already where it stays. With one low card the page was
+ * drawn in the middle of the screen, and jumped to the top when the form took its place (UX-648).
+ */
+function FormOnItsWay() {
+  return (
+    <Loading className="space-y-3.5" data-testid="register-waiting">
+      <SkeletonBlock className="h-[30.75rem]" />
+      <SkeletonBlock className="h-[18.875rem]" />
+      <SkeletonBlock className="h-[31rem]" />
+    </Loading>
+  );
+}
 
 /**
  * While the registration is closed (UX-624): the public page sends here whoever wants to start, so the page asks for the account in their
@@ -114,6 +134,11 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
     staleTime: 60_000,
   });
   const closed = boxes.error instanceof LiveApiError && boxes.error.status === 404;
+  // The crest stays until the answer is here, which the head of the page has asked for already (earlyScript.ts): a page drawn for a moment
+  // without it jumped when it came, whichever it was (UX-648). Only as the page opens: whoever changes its language later keeps the page.
+  const [drawn, setDrawn] = useState(false);
+  const opening = useHold(!drawn && boxes.isPending, "register", OPENING_MS);
+  if (!drawn && !opening) setDrawn(true);
   const purposes = boxes.data?.purposes ?? [];
 
   const [firstName, setFirstName] = useState("");
@@ -207,6 +232,8 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
     }
   }
 
+  if (opening) return <Opening />;
+
   if (closed) {
     return (
       <AccountShell
@@ -282,7 +309,7 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
       scene={<RegisterScene days={days} price={price} />}
     >
       {boxes.isPending ? (
-        <SkeletonCards count={1} />
+        <FormOnItsWay />
       ) : boxes.isError ? (
         // without its boxes the form could never be sent
         <Card>

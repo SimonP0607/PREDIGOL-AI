@@ -13,6 +13,7 @@ from fbi.api.services.aftermath.say import Pair
 MATCH: Final[tuple[Pair, Pair]] = (("partido", "match"), ("partidos", "matches"))
 PICK: Final[tuple[Pair, Pair]] = (("pick", "pick"), ("picks", "picks"))
 SELECTION: Final[tuple[Pair, Pair]] = (("selección", "selection"), ("selecciones", "selections"))
+PARLAY: Final[tuple[Pair, Pair]] = (("parlay", "parlay"), ("parlays", "parlays"))
 """What a test counts: one of them, and many."""
 
 
@@ -82,7 +83,13 @@ TESTS: Final[Mapping[str, Told]] = {
         ("si repartir 1, 0,5 y 0,25 unidades deja al menos lo mismo que poner siempre una", "whether sharing out 1, 0.5 and 0.25 units leaves at least what always one leaves"),
         ("Repartir 1, 0,5 y 0,25 unidades no deja 4 menos de cada 100 puestas que poner siempre una.", "Sharing out 1, 0.5 and 0.25 units does not leave 4 less of every 100 staked than always one."),
         _UNITS, ("Repartir 1, 0,5 y 0,25 unidades deja menos que poner siempre una.", "Sharing out 1, 0.5 and 0.25 units leaves less than always one."),
-        ("Las unidades no se proponen para los lectores.", "The units are not proposed for the readers."), PICK, False)}
+        ("Las unidades no se proponen para los lectores.", "The units are not proposed for the readers."), PICK, False),
+    "SA-IA726-PARLAYS": Told(
+        ("Los parlays de la lectura", "The parlays of the reading"), ("si los parlays de la lectura se ganan tan seguido como decimos", "whether the parlays of the reading are won as often as we say"),
+        ("Los parlays de la lectura se ganan tan seguido como decimos, con 2 puntos de diferencia como mucho.", "The parlays of the reading are won as often as we say, within 2 points."),
+        ("Es lo que pidió para enseñar parlays: espera su sí para que los vea un lector.", "It is what the owner asked for before showing parlays: it waits for his yes, for a reader to see them."),
+        ("Los parlays de la lectura no se ganan tan seguido como decimos.", "The parlays of the reading are not won as often as we say."),
+        ("Siguen solo en su vista. Otra forma de armarlos lleva su propia prueba.", "They stay in his view alone. Another way of making them takes a test of its own."), PARLAY, True)}
 """Each test by its protocol (``scripts.forward_tests``)."""
 OWN: Final[Mapping[str, Pair]] = {"SA-IA675-HECHOS": ("Los hechos de la lectura", "The facts of the reading"), "SA-IA682-AMBOS": ("Ambos marcan", "Both teams to score")}
 """The two the report makes out of its accounts, as they are called in the list of the tests."""
@@ -235,4 +242,4 @@ def after_risks(look: Mapping[str, Any], month: Pair | None) -> Pair:
     return es, en
 
 
-__all__ = ["ANSWERS", "COUNTED", "OWN", "RISKS", "STATES", "TESTS", "Told", "after", "after_risks", "count", "counted", "how_far", "listed", "many", "name", "risks", "risks_sample", "sample", "test", "unit"]
+__all__ = ["ANSWERS", "COUNTED", "OWN", "PARLAY", "RISKS", "STATES", "TESTS", "Told", "after", "after_risks", "count", "counted", "how_far", "listed", "many", "name", "risks", "risks_sample", "sample", "test", "unit"]

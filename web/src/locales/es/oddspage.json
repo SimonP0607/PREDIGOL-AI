@@ -188,7 +188,7 @@
     "count_one": "Mi parlay: {count} selección.",
     "count_other": "Mi parlay: {count} selecciones.",
     "added": "Agregada: {leg}.",
-    "replaced": "Agregada: {leg}, en lugar de la otra selección de ese partido.",
+    "replaced": "Agregada: {leg}, en lugar de la que tenías en ese mercado.",
     "removed": "Quitada: {leg}."
   },
   "tab": {

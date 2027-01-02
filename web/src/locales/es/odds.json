@@ -3,7 +3,7 @@
     "help": "Toca una cuota para agregarla a tu parlay o quitarla.",
     "add": "Agregar a mi parlay",
     "remove": "Quitar de mi parlay",
-    "replaces": "Reemplaza la otra selección de este partido en tu parlay: una por partido",
+    "replaces": "Reemplaza la que tienes en tu parlay en este mercado del partido",
     "outlier": "Está muy por encima de las demás: puede ser un error, y no entra en tu parlay"
   },
   "status": {

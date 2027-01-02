@@ -8,9 +8,9 @@
  *
  * The AI never analyses a user's own parlay: nothing here calls an AI endpoint.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { keepPreviousData, useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Bookmark,
@@ -27,11 +27,11 @@ import {
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { intlTag, t, translateOr } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { v1 } from "@/lib/api/v1/client";
-import type { ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
+import type { ParlayTogether, ParlayValidation } from "@/lib/api/v1/types_records";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { ParlayAtMine } from "@/product/houses/ParlayAtMine";
 import { keepable } from "@/product/odds/parlay";
@@ -52,48 +52,50 @@ import {
   type SlipEstimate,
   type SlipLeg,
 } from "./model";
+import { clashes, issueText, numbers, useSlipCheck } from "./slipCheck";
 import { useSlip } from "./slipContext";
 import { track } from "@/lib/track";
 
-/** The server is asked once the legs stop changing for this long; the client's figures show at once. */
-const CHECK_DELAY_MS = 250;
 /** The user's parlays in "Mis picks". */
 const HISTORY_HASH = "my-parlays";
 const SAVING = ["v1", "me", "parlays", "create"];
 
 type ServerLeg = ParlayValidation["legs"][number];
 
-/** «1, 3 y 4»: which selections, by their numbers. */
-const numbers = (legs: readonly (number | null | undefined)[]) =>
-  new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(
-    legs.filter((n) => n !== null && n !== undefined).map(String),
-  );
-
-function issueText(kind: "error" | "warning", issue: ValidationIssue): string {
-  return translateOr(`records.slip.${kind}.${issue.code}`, issue.code, {
-    leg: issue.leg,
-    with: issue.with,
-    min: issue.min ?? MIN_SLIP_LEGS,
-    max: issue.max ?? MAX_SLIP_LEGS,
-  });
-}
-
 /** What the figures above already say: which selections go together, and how unlikely all of them are. */
 const SAID: ReadonlySet<string> = new Set(["shared_team", "same_competition_day", "very_unlikely"]);
+
+/** What the selections of one match pay together, which is not what multiplying them says (IA-726). */
+function oneBetText(of: ParlayTogether): string {
+  const legs = numbers(of.legs);
+  const apart = of.measured ? "" : ` ${t("records.slip.together.unmeasured")}`;
+  if (of.odds === null) return t("records.slip.together.oneBet", { legs }) + apart;
+  const odds = formatOdds(of.odds);
+  const multiplied = formatOdds(of.multiplied_odds);
+  if (of.sold_by !== null)
+    return t("records.slip.together.sold", { legs, odds, multiplied, house: of.sold_by }) + apart;
+  return (
+    t(odds === multiplied ? "records.slip.together.same" : "records.slip.together.about", {
+      legs,
+      odds,
+      multiplied,
+    }) + apart
+  );
+}
 
 /** Whether some selections depend on others, naming them once the server has: null while nobody knows. */
 function togetherText(
   dep: SlipEstimate["dependency"],
-  warnings: readonly ValidationIssue[],
+  validation: ParlayValidation | null,
   waiting: boolean,
 ): string | null {
-  const named = warnings.flatMap((w) =>
-    w.code === "shared_team"
-      ? [t("records.slip.together.sharedTeam", { legs: numbers([w.with, w.leg]) })]
-      : w.code === "same_competition_day" && w.significant
-        ? [t("records.slip.together.sameDay", { legs: numbers(w.legs ?? []) })]
-        : [],
-  );
+  const named = (validation?.together ?? []).map(oneBetText);
+  for (const w of validation?.warnings ?? []) {
+    if (w.code === "shared_team")
+      named.push(t("records.slip.together.sharedTeam", { legs: numbers([w.with, w.leg]) }));
+    else if (w.code === "same_competition_day" && w.significant)
+      named.push(t("records.slip.together.sameDay", { legs: numbers(w.legs ?? []) }));
+  }
   if (named.length > 0) return named.join(" ");
   if (!dep) return waiting ? t("records.slip.together.pending") : null;
   if (dep.level === "low") return t("records.slip.together.low");
@@ -102,25 +104,6 @@ function togetherText(
       ? "records.slip.together.team"
       : "records.slip.together.some",
   );
-}
-
-function legsBody(legs: readonly SlipLeg[]) {
-  return legs.map((l) => ({
-    fixture_id: l.fixture_id,
-    market_key: l.market_key,
-    selection: l.selection,
-    line: l.line,
-  }));
-}
-
-/** The value once it has stopped changing for `ms`. */
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const id = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(id);
-  }, [value, ms]);
-  return settled;
 }
 
 /** A probability with the digits it needs: 54,3 % · 0,42 % · < 0,01 %. */
@@ -297,8 +280,7 @@ function Summary({
   // the server uses the market's probability for a selection PrediGol has no figure of its own for: it is said
   const mixed = (validation?.legs ?? []).some((l) => toProbability(l.p_model) === null);
   const known = p?.value ?? fair;
-  const together =
-    legs >= MIN_SLIP_LEGS ? togetherText(dep, validation?.warnings ?? [], waiting) : null;
+  const together = legs >= MIN_SLIP_LEGS ? togetherText(dep, validation, waiting) : null;
   return (
     <section
       aria-labelledby="slip-summary-title"
@@ -526,21 +508,7 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
   const leave = () => slip.setOpen(false);
 
   // The server checks the legs once they stop changing; until it answers, the client's figures stand.
-  const settled = useSettled(legs, CHECK_DELAY_MS);
-  const body = useMemo(() => legsBody(settled), [settled]);
-  const check = useQuery({
-    queryKey: ["v1", "me", "validate", body],
-    queryFn: () => v1.validateParlay(body),
-    enabled: slip.open && body.length > 0,
-    staleTime: 30_000,
-    placeholderData: keepPreviousData,
-  });
-  // The latest answer, perhaps for an earlier set of legs: only what it says of each selection is reused.
-  const latest = check.data?.data ?? null;
-  // The answer for exactly these legs, or none yet.
-  const current = settled === legs && !check.isPlaceholderData;
-  const validation = current ? latest : null;
-  const failed = current && check.isError;
+  const { body, check, latest, validation, failed } = useSlipCheck(legs, slip.open);
   const waiting = legs.length > 0 && validation === null && !failed;
 
   const serverLegs = useMemo(() => {
@@ -558,7 +526,12 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
     };
   });
   const estimate = slipEstimate(
-    shown.map(({ leg, probability }) => ({ home: leg.home, away: leg.away, p_model: probability })),
+    shown.map(({ leg, probability }) => ({
+      fixture_id: leg.fixture_id,
+      home: leg.home,
+      away: leg.away,
+      p_model: probability,
+    })),
     validation,
     failed,
   );
@@ -631,8 +604,9 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
                   {t("records.slip.needMore", { count: missing })}
                 </p>
               ) : null}
-              {/* one selection is not a parlay yet: its row already says its odds and how likely it is */}
-              {missing === 0 ? (
+              {/* one selection is not a parlay yet: its row already says its odds and how likely it is; and two of one match that cannot
+                  go together add up to nothing: what to change is said below, and not a total (UX-649) */}
+              {missing === 0 && clashes(validation).length === 0 ? (
                 <>
                   <Summary
                     legs={legs.length}

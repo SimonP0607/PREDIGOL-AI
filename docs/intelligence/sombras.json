@@ -471,6 +471,10 @@
   {
    "interruptor": "FBI_FORECAST_FRESH",
    "motivo": "IA-715 (1-ene-2027): nace apagado; su modo shadow escribe en cada pasada de los pronósticos, para los partidos de las próximas 24 horas, la cifra de la página hecha con las cuotas en vigor cuando son más nuevas que la última captura, en models.match_forecasts con la versión forecast-v1-fresh. No pide nada a nadie ni usa un modelo de lenguaje; ningún lector, pick ni crónica la lee. La juzga SA-IA715-HORA con 400 partidos y 14 días. Publicarla es del dueño. Se registra aquí hasta que producción lo encienda; entonces pasa a sombras. Vuelta atrás: predigolctl switch off FBI_FORECAST_FRESH."
+  },
+  {
+   "interruptor": "FBI_PARLAY_IDEAS",
+   "motivo": "IA-726 (2-ene-2027): nace apagado; su modo shadow guarda, en la misma pasada de FBI_PICK_IDEAS, lo que cada partido puede poner en un parlay (intel.parlay_pool) y da una vez al día los parlays del día, de varios días y de dos cosas de un partido, cada uno junto a uno sacado al azar, en intel.given_parlays, given_parlay_legs y given_parlay_results. No pide nada a nadie ni usa un modelo de lenguaje. Con on los lee la vista de evaluación del dueño; ningún lector los ve en ninguno de los tres. Los juzga SA-IA726-PARLAYS con 100 parlays y 30 días, y decide el dueño. Se registra aquí hasta que producción lo encienda; entonces pasa a sombras. Vuelta atrás: predigolctl switch off FBI_PARLAY_IDEAS."
   }
  ]
 }
