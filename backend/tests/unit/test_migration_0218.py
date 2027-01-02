@@ -36,9 +36,9 @@ def render(direction: str) -> list[str]:
     return recorder.statements
 
 
-def test_it_follows_0216_and_knows_every_kind_and_part_of_the_code() -> None:
+def test_it_follows_0222_and_knows_every_kind_and_part_of_the_code() -> None:
     m = load()
-    assert (m.revision, m.down_revision) == ("0218", "0217")
+    assert (m.revision, m.down_revision) == ("0218", "0222")
     assert set(m.KINDS) == set(service.KINDS) and m.PARTS == side.PARTS
 
 

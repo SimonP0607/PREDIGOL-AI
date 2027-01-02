@@ -22,7 +22,7 @@ given by whoever linked their chat; who had switched it off had switched off som
 from alembic import op
 
 revision = "0218"
-down_revision = "0217"
+down_revision = "0222"  # main already held 0222 (IA-726) when this one went in
 branch_labels = None
 depends_on = None
 
