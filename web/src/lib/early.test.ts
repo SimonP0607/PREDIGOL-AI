@@ -25,6 +25,7 @@ import {
   NOT_FRAMED,
   OPEN_TO_ALL,
   SIGN_IN_ASKED,
+  SIGN_UP_ASKED,
 } from "./earlyScript";
 import { firstInHead } from "./firstInHead";
 
@@ -48,6 +49,7 @@ function run(
     html = new Map<string, string>(),
     sent = [] as string[],
     network = undefined as string | undefined,
+    lang = "es",
   } = {},
 ): string[] {
   const asked: string[] = [];
@@ -64,7 +66,12 @@ function run(
     EARLY_SCRIPT,
   )(
     window,
-    { documentElement: { setAttribute: (name: string, value: string) => html.set(name, value) } },
+    {
+      documentElement: {
+        lang,
+        setAttribute: (name: string, value: string) => html.set(name, value),
+      },
+    },
     {
       origin: ORIGIN,
       pathname: url.pathname,
@@ -323,6 +330,15 @@ describe("whoever has not been in goes to the sign-in at once (UX-619)", () => {
     expect(page).not.toMatch(/<img[^>]*predigol-logo[^>]*alt="[^"]/);
   });
 
+  test("opening an account asks at once for what its form needs, in the language it will speak (UX-648)", () => {
+    const asked = (lang: string) => ["/auth/me", SIGN_UP_ASKED.replace("{lang}", lang)];
+    expect(run("/register", { kept: null })).toEqual(asked("es"));
+    expect(run("/register/?next=%2Fpolla", { kept: null, lang: "en" })).toEqual(asked("en"));
+    // the one chosen in this browser, over the server's
+    expect(run("/register", { kept: "en" })).toEqual(asked("en"));
+    expect(run("/verify-email", { kept: null })).toEqual(["/auth/me"]);
+  });
+
   test("what the browser keeps: who reads, who is in without reading, and nothing where nobody is", () => {
     const kept = new Map<string, string>();
     (globalThis as { window?: unknown }).window = {
@@ -364,6 +380,7 @@ describe("the app takes them", () => {
     const app = await asks(
       v1.me,
       v1.accountOptions,
+      () => v1.signupConsents("es"),
       v1.home,
       v1.today,
       v1.todayNews,
@@ -419,6 +436,7 @@ describe("the app takes them", () => {
     const ahead = new Set(
       [
         "/login",
+        "/register",
         "/home",
         "/matches",
         "/matches/7",
@@ -472,6 +490,22 @@ describe("the app takes them", () => {
     };
     expect(await takeEarly("/api/v1/home")).toBeNull();
     expect(await takeEarly("/api/v1/auth/me")).toBe(nobody);
+  });
+
+  test("that no account can be opened is an answer too, and that somebody else is asking is not (UX-648)", async () => {
+    const address = "/api/v1/auth/signup/consents?lang=es";
+    for (const [status, taken] of [
+      [404, true],
+      [429, false],
+      [503, false],
+    ] as const) {
+      const answer = new Response("{}", { status });
+      (globalThis as { __early?: Asked }).__early = {
+        at: Date.now(),
+        asked: { [address]: Promise.resolve(answer) },
+      };
+      expect(await takeEarly(address)).toBe(taken ? answer : null);
+    }
   });
 
   test("whoever signs in next never gets what was asked for the one before", async () => {
