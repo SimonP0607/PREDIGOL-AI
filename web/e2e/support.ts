@@ -242,6 +242,10 @@ export async function quietGuides(request: APIRequestContext): Promise<void> {
   }
 }
 
+/** What asks a reader without favourites for their team: the first of «Primeros pasos» in their free days (UX-640), or the discreet line. */
+export const asksForTheirTeam = (page: Page) =>
+  page.locator('[data-testid="first-steps"][data-step="team"], [data-testid="choose-prompt"]');
+
 export async function getJson<T>(
   request: APIRequestContext,
   path: string,

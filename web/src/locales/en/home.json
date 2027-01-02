@@ -61,6 +61,34 @@
     "body": "Choose your teams and see their matches and news first.",
     "action": "Choose"
   },
+  "first": {
+    "label": "First steps",
+    "count": "{n} of {total}",
+    "hide": "Hide the first steps",
+    "team": {
+      "title": "Who do you support?",
+      "body": "Look them up: their matches and their news go first, and we can tell you about their goals.",
+      "action": "Find my team"
+    },
+    "notices": {
+      "titleMany": "Shall we tell you about your teams' goals?"
+    },
+    "install": {
+      "title": "Put PrediGol on your home screen",
+      "body": "It opens like an app and, on an iPhone, it is how the notices reach you.",
+      "action": "Show me how"
+    },
+    "match": {
+      "title": "See a match from the inside",
+      "body": "{home} – {away}, {when}: what is likeliest, how they arrive and what is at stake.",
+      "action": "See the match"
+    },
+    "pool": {
+      "title": "Start a score pool with your friends",
+      "body": "Set your scores and watch the table. PrediGol plays too, and sometimes loses.",
+      "action": "Start the pool"
+    }
+  },
   "players": {
     "title": "Your players",
     "next": "{home} – {away} · {when}",

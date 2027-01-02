@@ -33,6 +33,7 @@ import { askAgainFor, lastSeen, matchPhase, pastItsHour, phaseSeen, shownScore }
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
 import { broughtBy, useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
+import { keepSteps } from "@/product/home/newcomer";
 import { useHasChronicle } from "@/product/reading/useReading";
 import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab, withoutForecast } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
@@ -375,7 +376,9 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
   // Plan UX, A6: which matches readers open, from where, and which sections they read.
   useEffect(() => {
-    if (valid) track("match_opened", { match_id: Number(fixtureId), origin: originOf() });
+    if (!valid) return;
+    track("match_opened", { match_id: Number(fixtureId), origin: originOf() });
+    keepSteps(["match"]); // «Mira un partido por dentro» (UX-640) is done, however they came here
   }, [fixtureId, valid]);
   // the names of the sections are the ones the figures always had (decision 11): «postmatch» is still counted when a
   // link or a button asks for it, though it now opens on top of the Resumen

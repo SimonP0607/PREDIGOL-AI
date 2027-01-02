@@ -4,6 +4,7 @@
  *
  *   1  El día en PrediGol       the day's picks, with their cards under it; without any, the day's match with its forecast, and in one line
  *                               that there are none and why (UX-618)
+ *      Primeros pasos           in the free days of a new account: one thing at a time, until they are done (UX-640)
  *   2  Tus partidos             only once the reader follows a league or a team: today's, live first, or what comes next; without
  *                               favourites, one line that asks for their teams (it can be closed)
  *   3  Tus jugadores            the ones they follow: starter, bench, left out, missing or doubtful
@@ -28,6 +29,7 @@ import { useEffect, useState } from "react";
 import { ALONGSIDE, tellsItsHeight } from "@/lib/alongside";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
+import { onDemand } from "@/lib/onDemand";
 import { getTimeZone, shiftDay, todayKey } from "@/lib/time";
 import { useAuth, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { Envelope } from "@/lib/api/v1/types";
@@ -49,7 +51,7 @@ import { MoreToday } from "./MoreToday";
 import { OfflineNote } from "./offline";
 import { NewsBlock } from "./NewsBlock";
 import { TodayBlock } from "./TodayBlocks";
-import { idsOf, myMatches } from "./today";
+import { idsOf, myMatches, played } from "./today";
 import { UpcomingBlock } from "./UpcomingBlock";
 import { upcoming } from "./upcoming";
 import { ResultsBlock } from "./ResultsBlock";
@@ -57,8 +59,15 @@ import { holdsLayers, LAYERS_HOLD_MS, layersOf } from "./layers";
 import { wantsYesterday } from "./yesterday";
 import { mineByRank } from "./related";
 import { EditFavorites } from "./EditFavorites";
+import { inFreeDays, keptSteps, noticesHere, stepsOf } from "./newcomer";
 import { IdleTeamsNote } from "./IdleTeams";
 import { ChoosePrompt, LayersHold, MineFailed, NoticesBlock, PlayersBlock } from "./ParaTi";
+
+// only an account in its free days has first steps, and only until they are done: nobody else downloads them
+const FirstSteps = onDemand(
+  () => import("./FirstSteps").then((m) => m.FirstSteps),
+  <LoadingBlock className="h-56 rounded-feature" />,
+);
 
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
 
@@ -164,6 +173,8 @@ export function HomePage() {
   // A reader's own blocks go near the top, so they are painted together with the rest, not after it (they would push it down): the page
   // waits for /me/today, /today, /home and /daily - at most LAYERS_HOLD_MS - and shows one block meanwhile. The owner is never held.
   const [holdExpired, setHoldExpired] = useState(false);
+  // they are looking for their team in the sheet of «Primeros pasos»: the step stays until they close it
+  const [choosing, setChoosing] = useState(false);
   const hold = holdsLayers({
     reader,
     mePending: me.isPending,
@@ -205,6 +216,24 @@ export function HomePage() {
   // reader who follows something, in «Próximos partidos» for the rest
   const onlyOpening = said !== null && mine !== null && mine.today.length + mine.next.length === 0;
   const showMine = (layers.mine && !onlyOpening) || (layers.forYou && !day);
+  // «Primeros pasos»: their team, its goals on this device, a match from the inside - theirs, if one plays - and the score pool
+  const teams =
+    day?.following && !day.following.suggested ? day.following.teams.map((x) => x.name) : [];
+  const proposed =
+    mine?.today.find((m) => !played(m, now)) ??
+    mine?.next[0] ??
+    next[0]?.match ??
+    opening?.match ??
+    null;
+  const step =
+    reader && day !== undefined && inFreeDays(user?.membership)
+      ? stepsOf({
+          team: teams.length > 0 && !choosing,
+          notices: noticesHere(),
+          match: proposed !== null,
+          kept: keptSteps(),
+        }).now
+      : null;
   // what a forecast is, once on the page: under the last list that has one («solo fútbol» or a pause: it speaks of picks)
   const noteIn = noPrices
     ? null
@@ -257,7 +286,8 @@ export function HomePage() {
                 />
               ) : null}
               {noteIn === "mine" ? <ForecastNote /> : null}
-              {layers.prompt && reader ? <ChoosePrompt /> : null}
+              {/* not while the first steps ask for the same */}
+              {layers.prompt && reader && step !== "team" ? <ChoosePrompt /> : null}
               {reader ? <MineFailed query={me} /> : null}
               {layers.forYou ? <IdleTeamsNote reader={reader} /> : null}
             </div>
@@ -276,6 +306,16 @@ export function HomePage() {
             data-testid="home-side"
             aria-label={t("home.sideLabel")}
           >
+            {step ? (
+              <div className="order-1 min-w-0 empty:hidden">
+                <FirstSteps
+                  teams={teams}
+                  match={proposed}
+                  choosing={choosing}
+                  onChoosing={setChoosing}
+                />
+              </div>
+            ) : null}
             <div className="order-4 min-w-0 empty:hidden">
               <HomeParlay board={board} />
             </div>

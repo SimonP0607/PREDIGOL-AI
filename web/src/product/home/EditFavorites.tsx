@@ -7,7 +7,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   Sheet,
   SheetContent,
@@ -36,7 +36,7 @@ import { createSaver, type LatestSaver } from "./latestSaver";
 
 type Saving = "idle" | "saving" | "saved" | "failed";
 
-function Editor({ view }: { view: FavoritesView }) {
+function Editor({ view, searching }: { view: FavoritesView; searching: boolean }) {
   const qc = useQueryClient();
   const [choice, setChoice] = useState<Choice>(() => choiceOf(view));
   const [state, setState] = useState<Saving>("idle");
@@ -67,7 +67,13 @@ function Editor({ view }: { view: FavoritesView }) {
 
   return (
     <div className="mt-4 space-y-4" data-testid="edit-favorites-body">
-      <FavoritesPicker inDialog choice={choice} limits={limitsOf(view)} onChange={onChange} />
+      <FavoritesPicker
+        inDialog
+        choice={choice}
+        limits={limitsOf(view)}
+        onChange={onChange}
+        searching={searching}
+      />
       <div className="min-h-6 text-sm" aria-live="polite">
         {state === "saving" ? (
           <p
@@ -107,7 +113,7 @@ function Editor({ view }: { view: FavoritesView }) {
   );
 }
 
-function Body() {
+function Body({ searching }: { searching: boolean }) {
   const favorites = useQuery(live.favorites);
   const view = favorites.data;
   // An editor that is already open keeps its own choice: the answers its saves put in the cache do not reset it.
@@ -119,24 +125,42 @@ function Body() {
   if (favorites.isError || !first) {
     return <ErrorState error={favorites.error} onRetry={() => void favorites.refetch()} />;
   }
-  return <Editor view={first} />;
+  return <Editor view={first} searching={searching} />;
 }
 
-/** «Editar favoritos», beside the title of the first block of the reader's own, and the sheet it opens. */
-export function EditFavorites() {
+/**
+ * «Editar favoritos», beside the title of the first block of the reader's own, and the sheet it opens. Another button can open it too: the
+ * one of «Primeros pasos», which goes to look for a team.
+ */
+export function EditFavorites({
+  trigger,
+  onOpenChange,
+}: {
+  trigger?: ReactElement;
+  /** For whom has to stay while the sheet is open: a button that goes takes its sheet with it. */
+  onOpenChange?: (open: boolean) => void;
+}) {
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        onOpenChange?.(next);
+      }}
+    >
       <SheetTrigger asChild>
-        <button
-          type="button"
-          data-testid="layer-edit"
-          className="tap-y relative -my-2 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-chip px-2 text-sm font-semibold text-primary hover:bg-primary-soft"
-        >
-          <Pencil aria-hidden className="h-3.5 w-3.5" />
-          {t("home.editFavorites.open")}
-        </button>
+        {trigger ?? (
+          <button
+            type="button"
+            data-testid="layer-edit"
+            className="tap-y relative -my-2 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-chip px-2 text-sm font-semibold text-primary hover:bg-primary-soft"
+          >
+            <Pencil aria-hidden className="h-3.5 w-3.5" />
+            {t("home.editFavorites.open")}
+          </button>
+        )}
       </SheetTrigger>
       <SheetContent
         side={mobile ? "bottom" : "right"}
@@ -152,7 +176,7 @@ export function EditFavorites() {
           <SheetTitle>{t("home.editFavorites.title")}</SheetTitle>
           <SheetDescription>{t("home.editFavorites.description")}</SheetDescription>
         </SheetHeader>
-        {open ? <Body /> : null}
+        {open ? <Body searching={trigger !== undefined} /> : null}
       </SheetContent>
     </Sheet>
   );
