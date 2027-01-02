@@ -284,10 +284,10 @@ def test_the_published_picks_by_period_with_their_sample(db: psycopg.Connection[
     month = by["30d"]
     assert (month.published, month.settled) == (33, 31)
     assert month.units == Decimal("0.75")
-    assert month.roi == Decimal("0.0242") and month.margin == Decimal("0.1796") and not month.conclusive
+    assert month.roi == Decimal("0.0242") and month.margin == Decimal("0.1745") and not month.conclusive
     whole = by["all"]
     assert whole.since is None and (whole.published, whole.settled) == (36, 34)
-    assert (whole.units, whole.roi, whole.margin) == (Decimal("0.25"), Decimal("0.0074"), Decimal("0.1715"))
+    assert (whole.units, whole.roi, whole.margin) == (Decimal("0.25"), Decimal("0.0074"), Decimal("0.1706")), "of what each one paid (IA-723)"
     assert page.data_as_of is not None
 
 
@@ -434,6 +434,27 @@ def test_what_is_in_evaluation(db: psycopg.Connection[Any], world: World) -> Non
 def test_every_figure_matches_its_independent_query(db: psycopg.Connection[Any], world: World) -> None:
     assert transparency_check.check(db, tz=TZ, at=AT) == []
     assert transparency_check.check(db, tz="Europe/Madrid", at=AT) == []
+
+
+def test_the_contrast_reads_both_to_score_as_the_page_tells_it(db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Since IA-624 the page takes it off the goals that say its result and its total; the contrast went on with the figure of before and said they did not agree (IA-724)."""
+    sheets = (({"Home": 0.50, "Draw": 0.27, "Away": 0.23}, 0.52), ({"Home": 0.62, "Draw": 0.22, "Away": 0.16}, 0.62), ({"Home": 0.36, "Draw": 0.29, "Away": 0.35}, 0.44))
+    for k in range(312):
+        kick = AT - timedelta(days=1 + k % 13, hours=k % 5)
+        fid = world.other_fixture(kick)
+        world.finished(fid, k % 3, (k // 3) % 2)
+        if k < 300:
+            result, over = sheets[k % 3]
+            world.forecast(fid, kick, "1X2", "0", result, "CALIBRATED")
+            world.forecast(fid, kick, "OU", "2.5", {"Over": over, "Under": round(1 - over, 4)}, "CALIBRATED")
+        world.forecast(fid, kick, "BTTS", "0", {"Yes": 0.91, "No": 0.09}, "CALIBRATED" if k >= 300 else "UNCALIBRATED")
+    for module in (service, transparency_check):
+        monkeypatch.setattr(module, "reader_lines_on", lambda: True)
+    both = next(f for f in service.build(db, tz=TZ, at=AT).forecasts if f.market == "BTTS")
+    assert (both.matches, both.calibrated, both.state) == (312, 312, "CALIBRATED") and sum(b.n for b in both.bins) == 300 and both.omitted == 12
+    assert transparency_check.check(db, tz=TZ, at=AT) == []
+    monkeypatch.setattr(transparency_check, "reader_lines_on", lambda: False)
+    assert {m.figure for m in transparency_check.check(db, tz=TZ, at=AT)} == {"forecasts.BTTS.matches", "forecasts.BTTS.bins"}
 
 
 def test_the_contrast_sees_a_wrong_parlay_and_a_wrong_list(db: psycopg.Connection[Any], world: World,

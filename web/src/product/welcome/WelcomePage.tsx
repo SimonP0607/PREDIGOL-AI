@@ -7,7 +7,8 @@
  *   «¿Dónde juegas?»   their houses and markets (UX-568), the same chooser as in Perfil: a tap keeps one at once - a new account only,
  *                      while readers may keep them
  *   «Qué es PrediGol»  three sentences, the way to «Cómo le va a PrediGol» when it is open, and the optional tour
- *                      - a new account only: an account from before A13 sees the favourites alone
+ *                      - a new account only: an account from before A13 sees the favourites alone. Until when the free days go is said
+ *                      here (UX-631): whoever opens an account alone gets one e-mail, the link, and no other that tells it
  *
  * Every step can be skipped; the welcome is recorded as done either way (POST /me/onboarding) and never shown again.
  * FBI_ONBOARDING=0 sends every account straight to Inicio (the server says no welcome is owed). The product's analytics
@@ -43,6 +44,7 @@ import { useOnboardingState, welcomeSteps } from "@/product/favorites/onboarding
 import { HOW_PATH } from "@/product/help/howItWorks";
 import { useGuides } from "@/product/guides/context";
 import { HousesPanel } from "@/product/houses/HousesPanel";
+import { trialUntil } from "@/product/membership/membership";
 import { afterWelcome, welcomeExit } from "./next";
 
 const PRIMARY = buttonVariants({ variant: "primary", size: "lg" });
@@ -157,6 +159,7 @@ function Houses({ last, busy, onDone }: { last: boolean; busy: boolean; onDone: 
 }
 
 function About({
+  trial,
   transparency,
   busy,
   onEnter,
@@ -164,6 +167,8 @@ function About({
   onHow,
   onTour,
 }: {
+  /** The day the reader's free days end; null for who has none. */
+  trial: string | null;
   transparency: boolean;
   busy: boolean;
   onEnter: () => void;
@@ -232,6 +237,14 @@ function About({
           {t("onboarding.welcome.about.howItWorks")}
         </button>
       </p>
+      {trial ? (
+        <p
+          className="text-[0.9375rem] leading-relaxed text-foreground-soft"
+          data-testid="welcome-trial"
+        >
+          {t("onboarding.welcome.about.trial", { date: trial })}
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <button
           type="button"
@@ -263,10 +276,12 @@ function About({
 export function WelcomePage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const guides = useGuides();
+  const { request, decline } = useGuides();
   const record = useOnboardingState();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
-  const steps = welcomeSteps(auth.user);
+  // the account owes no step once the welcome is done: the page that is leaving stays as it was, not back at its first step (UX-636)
+  const [kept, setKept] = useState<readonly WelcomeStep[] | null>(null);
+  const steps = kept ?? welcomeSteps(auth.user);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -276,6 +291,8 @@ export function WelcomePage() {
   const skipped = useRef(0);
   const started = useRef(false);
   const finishing = useRef(false);
+  /** The short tour was asked for: Inicio opens with its first step. */
+  const touring = useRef(false);
   const due = Boolean(auth.user?.welcome_due);
   useEffect(() => {
     if (!due) return;
@@ -290,8 +307,13 @@ export function WelcomePage() {
   // The welcome was recorded as done: leave it once the account the gate reads agrees (same render), never before.
   const exit = welcomeExit(due, leaving);
   useEffect(() => {
-    if (exit !== null) void navigate({ to: exit as never, replace: true });
-  }, [exit, navigate]);
+    if (exit === null) return;
+    // the tour waits for the account as the rest do: asked for at the API's answer, the gate sent the reader back here (UX-636)
+    if (touring.current) {
+      touring.current = false;
+      request("general", 1, { replace: true });
+    } else void navigate({ to: exit as never, replace: true });
+  }, [exit, navigate, request]);
 
   // each step starts at its top, and a screen reader goes on from there: the button that led to it is gone
   const body = useRef<HTMLDivElement>(null);
@@ -304,26 +326,34 @@ export function WelcomePage() {
   const step: WelcomeStep = steps[index] ?? "football";
   const name = (auth.user?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
   const last = index >= steps.length - 1;
+  // the last step offers the short tour, unless the account is shown no guide (FBI_GUIDES=0) or comes to renew
+  const offersTour =
+    step === "about" && auth.user?.guides_on !== false && !auth.user?.membership?.limited;
 
   async function finish(then: "next" | "tour" | "transparency" | "how") {
     setBusy(true);
     setFailure(null);
+    setKept(steps);
     finishing.current = true;
     try {
       const state = await v1.completeOnboarding();
       track("onboarding_completed", { skipped: skipped.current });
       record(state);
-      if (then === "tour") guides.request("general", 1);
-      else
-        setLeaving(
-          then === "transparency"
-            ? "/transparency"
-            : then === "how"
-              ? HOW_PATH
+      touring.current = then === "tour";
+      // they went in without it: Inicio does not ask the same again, over their first page (UX-644)
+      if (offersTour && then !== "tour") decline("general");
+      setLeaving(
+        then === "transparency"
+          ? "/transparency"
+          : then === "how"
+            ? HOW_PATH
+            : then === "tour"
+              ? "/home"
               : afterWelcome(searchStr),
-        );
+      );
     } catch (err) {
       finishing.current = false;
+      setKept(null);
       setFailure(err);
       setBusy(false);
     }
@@ -418,16 +448,13 @@ export function WelcomePage() {
             <Houses last={last} busy={busy} onDone={advance} />
           ) : (
             <About
+              trial={trialUntil(auth.user?.membership)}
               transparency={Boolean(auth.user?.transparency)}
               busy={busy}
               onEnter={() => void finish("next")}
               onTransparency={() => void finish("transparency")}
               onHow={() => void finish("how")}
-              onTour={
-                auth.user?.guides_on === false || auth.user?.membership?.limited
-                  ? undefined
-                  : () => void finish("tour")
-              }
+              onTour={offersTour ? () => void finish("tour") : undefined}
             />
           )}
           {failure ? <ErrorState error={failure} onRetry={() => void finish("next")} /> : null}

@@ -378,6 +378,11 @@ export interface TeamSummary {
   logo_url?: string | null;
 }
 
+/** UX-630: a country's own national side (the senior one). `country`: as the provider writes it («South-Africa»). */
+export interface NationRef extends TeamRef {
+  country: string;
+}
+
 export interface TeamRecord {
   played: number;
   won: number;

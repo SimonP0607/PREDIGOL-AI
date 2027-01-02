@@ -32,7 +32,7 @@ const left = () => (globalThis as { __early?: Early }).__early;
 /**
  * The answer the page asked for before the app was here, once; nothing when it did not, when it is old, when it did not arrive or when it
  * was a refusal: something may have changed since (a text accepted, a step of signing in), so that one is asked again. That nobody is
- * signed in is an answer.
+ * signed in is an answer, and that no account can be opened today is another (UX-648).
  */
 export async function takeEarly(address: string): Promise<Response | null> {
   const early = left();
@@ -41,7 +41,10 @@ export async function takeEarly(address: string): Promise<Response | null> {
   delete early.asked[address];
   if (Date.now() - early.at > FRESH_MS) return null;
   const answer = await asked;
-  return answer && (answer.ok || address.endsWith("/auth/me")) ? answer : null;
+  const said =
+    address.endsWith("/auth/me") ||
+    (answer?.status === 404 && address.includes("/auth/signup/consents"));
+  return answer && (answer.ok || said) ? answer : null;
 }
 
 /** For a page the reader goes to and whose code is not here yet (nextPages.ts): its first answers come at the same time. */

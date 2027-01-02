@@ -13,12 +13,16 @@ from zoneinfo import ZoneInfo
 
 from fbi.core.country_names import club_side, team_names
 from fbi.messaging.clock import Locale, TimeFormat, hour
+from fbi.messaging.match_events import Goal, SentOff, Side
+from fbi.messaging.templates import MONTHS
 
 
 @dataclass(frozen=True)
 class Words:
     title: str
     body: str
+    line: str | None = None
+    """What «Avisos» writes of it under its match, whose name and score are already there."""
 
 
 def locale_of(language: str | None) -> Locale:
@@ -154,15 +158,215 @@ def parlay_result(status: str, name: str | None, legs: Sequence[str], locale: Lo
 def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h") -> Words:
     at = at_words(kickoff, zone, time_format, locale)
     if locale == "es":
-        return Words(f"Ya hay alineaciones: {match_name(home, away)}", f"Empieza {at}.")
-    return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off {at}.")
+        return Words(f"Ya hay alineaciones: {match_name(home, away)}", f"Empieza {at}.", "Alineaciones confirmadas")
+    return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off {at}.", "Line-ups confirmed")
+
+
+DASH: Final = "\u2013"
+WEEKDAYS: Final[dict[Locale, tuple[str, ...]]] = {
+    "es": ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
+    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+}
+
+
+def _joined(parts: Sequence[str], locale: Locale) -> str:
+    """«a», «a y b», «a, b y c»."""
+    if len(parts) < 2:
+        return "".join(parts)
+    return f"{', '.join(parts[:-1])} {'y' if locale == 'es' else 'and'} {parts[-1]}"
+
+
+def _score_line(home: str, away: str, goals: tuple[int, int]) -> str:
+    return f"{home} {goals[0]}{DASH}{goals[1]} {away}"
+
+
+def _how(g: Goal, locale: Locale) -> str:
+    return {"": "", "penalty": " (penalti)" if locale == "es" else " (pen.)", "own": " (autogol)" if locale == "es" else " (o.g.)"}[g.how]
+
+
+NAMED: Final = 4
+"""How many goals a line names: a locked phone shows some four lines."""
+
+
+def _before(goals: Sequence[Goal], locale: Locale) -> str:
+    """«Antes: C. Moreno 34' y A. Castro 57'.»: the ones that were there, the last ones when they are many."""
+    if not goals or any(g.name is None for g in goals):
+        return ""
+    said = [f"{g.name} {g.at}{_how(g, locale)}" for g in goals[-NAMED:]]
+    return f" {'Antes' if locale == 'es' else 'Before'}: {_joined(said, locale)}."
+
+
+def _by_side(goals: Sequence[Goal], locale: Locale) -> str:
+    """«C. Moreno 34' y 78' (penalti); A. Castro 57'.»: the home side's scorers, then the other's, each with all of theirs."""
+    sides = []
+    for side in ("home", "away"):
+        whose: dict[str, list[str]] = {}
+        for g in goals:
+            if g.side == side:
+                whose.setdefault(str(g.name), []).append(f"{g.at}{_how(g, locale)}")
+        if whose:
+            sides.append(_joined([f"{who} {_joined(when, locale)}" for who, when in whose.items()], locale))
+    return f"{'; '.join(sides)}."
+
+
+def _how_it_stands(score: tuple[int, int], goals: Sequence[Goal] | None, locale: Locale) -> str:
+    if score == (0, 0):
+        return "Sin goles." if locale == "es" else "No goals."
+    if not goals or any(g.name is None for g in goals):
+        return "Toca para ver los goles y las estadísticas." if locale == "es" else "Tap to see the goals and the stats."
+    return _by_side(goals, locale)
+
+
+def started(home: str, away: str, *, told: bool, locale: Locale) -> Words:
+    """``told``: the reader is told its goals too."""
+    if locale == "es":
+        return Words(f"Empezó {match_name(home, away)}", "Te avisamos de cada gol." if told else "Toca para seguirlo en vivo.", "Empezó el partido")
+    return Words(f"{match_name(home, away)} has started", "We will tell you each goal." if told else "Tap to follow it live.", "Kick-off")
+
+
+def goal(home: str, away: str, goals: tuple[int, int], side: Side, *, theirs: bool, at: str | None, scorers: Sequence[Goal] | None, saved: bool = False, locale: Locale) -> Words:
+    """A goal while the match is played (UX-594): whose, the score, who scored it and the ones before. With «¡…!» only when it is of a team the
+    reader follows; ``saved``, of a match in which they have something. ``scorers``: every goal of the match, when who scored them is known."""
+    es, team_ = locale == "es", home if side == "home" else away
+    score = f"{goals[0]}{DASH}{goals[1]}"
+    last = next((g for g in reversed(scorers or ()) if g.side == side), None)
+    who = f"{last.name}{_how(last, locale)}, {last.at}." if last is not None and last.name is not None else f"{'Minuto' if es else 'Minute'} {at.rstrip(chr(39))}." if at else ""
+    before = _before([g for g in scorers or () if g is not last], locale)
+    more = ("" if not saved else " Tienes un pick en este partido." if es else " You have a pick in this match.")
+    body = f"{who}{before}{more}".strip() or ("Toca para ver el partido." if es else "Tap to see the match.")
+    title = (f"¡Gol de {team_}! {score}" if theirs else f"Gol de {team_}: {score}") if es else (f"Goal for {team_}! {score}" if theirs else f"Goal for {team_}: {score}")
+    line = f"{'Gol de' if es else 'Goal for'} {team_}" + (f", {last.name}{_how(last, locale)}" if last is not None and last.name is not None else "")
+    return Words(title, body, line)
+
+
+def goal_taken_back(home: str, away: str, goals: tuple[int, int], side: Side, *, at: str | None, locale: Locale) -> Words:
+    team_, score = home if side == "home" else away, f"{goals[0]}{DASH}{goals[1]}"
+    if locale == "es":
+        return Words(f"Gol anulado: sigue {score}", f"Era de {team_}{f', {at}' if at else ''}.", f"Gol anulado de {team_}")
+    return Words(f"Goal disallowed: still {score}", f"It was {team_}'s{f', {at}' if at else ''}.", f"Goal disallowed, {team_}")
+
+
+def red_card(home: str, away: str, goals: tuple[int, int] | None, card: SentOff, locale: Locale) -> Words:
+    team_, es = home if card.side == "home" else away, locale == "es"
+    stands = "" if goals is None else f" {'Van' if es else 'It is'} {goals[0]}{DASH}{goals[1]}."
+    who = (f"Roja a {card.name}, de {team_}" if card.name else f"Roja para {team_}") if es else (f"Red card for {card.name}, {team_}" if card.name else f"Red card for {team_}")
+    return Words(who, f"{card.at}.{stands}", who)
+
+
+def half_time(home: str, away: str, goals: tuple[int, int], scorers: Sequence[Goal] | None, locale: Locale) -> Words:
+    word = "Descanso" if locale == "es" else "Half-time"
+    return Words(f"{word}: {_score_line(home, away, goals)}", _how_it_stands(goals, scorers, locale), f"{word}, {goals[0]}{DASH}{goals[1]}")
+
+
+def match_over(home: str, away: str, goals: tuple[int, int], pens: tuple[int, int] | None, scorers: Sequence[Goal] | None, locale: Locale) -> Words:
+    """How a match ended and who scored; decided on penalties, by whom."""
+    es = locale == "es"
+    if pens is not None and pens[0] != pens[1]:
+        won = pens[0] > pens[1]
+        winner, other = (home, away) if won else (away, home)
+        score, shots = (goals, pens) if won else ((goals[1], goals[0]), (pens[1], pens[0]))
+        line = f"{'Terminó' if es else 'Full time:'} {goals[0]}{DASH}{goals[1]}, {pens[0]}{DASH}{pens[1]} {'en penaltis' if es else 'on penalties'}"
+        if es:
+            return Words(f"{winner} gana en penaltis", f"{score[0]}{DASH}{score[1]} con {other}, y {shots[0]}{DASH}{shots[1]} en los penaltis.", line)
+        return Words(f"{winner} win on penalties", f"{score[0]}{DASH}{score[1]} with {other}, and {shots[0]}{DASH}{shots[1]} on penalties.", line)
+    return Words(f"{'Terminó' if es else 'Full time'}: {_score_line(home, away, goals)}", _how_it_stands(goals, scorers, locale),
+                 f"{'Terminó' if es else 'Full time:'} {goals[0]}{DASH}{goals[1]}")
+
+
+def _a_day(at: datetime, now: datetime, zone: str | None, locale: Locale, *, article: bool) -> str:
+    """«hoy», «mañana», «el domingo 17», and with its month when it is far: «el domingo 14 de febrero»."""
+    tz = ZoneInfo(zone or "America/Bogota")
+    day, today = at.astimezone(tz).date(), now.astimezone(tz).date()
+    es, away = locale == "es", (day - today).days
+    if article and away in (0, 1):
+        return ("hoy", "mañana")[away] if es else ("today", "tomorrow")[away]
+    name, month = WEEKDAYS[locale][day.weekday()], MONTHS[locale][day.month - 1]
+    far = abs(away) > 20
+    if es:
+        return f"{'el ' if article else ''}{name} {day.day}{f' de {month}' if far else ''}"
+    return f"{'on ' if article else ''}{name} {day.day}{f' {month}' if far else ''}"
+
+
+def hour_changed(home: str, away: str, now_at: datetime, before: datetime | None, at: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h") -> Words:
+    """A match that is played at another moment. ``before`` None: nobody had said its hour until now."""
+    es, when = locale == "es", f"{_a_day(now_at, at, zone, locale, article=True)} {at_words(now_at, zone, time_format, locale)}"
+    if before is None:
+        if es:
+            return Words(f"{match_name(home, away)} ya tiene hora", f"Es {when}.", f"Ya tiene hora: {when}")
+        return Words(f"{match_name(home, away)} has its time", f"It is {when}.", f"It has its time: {when}")
+    was = f"{_a_day(before, at, zone, locale, article=False)}, {hour(before.astimezone(ZoneInfo(zone or 'America/Bogota')), time_format)}"
+    if es:
+        return Words(f"{match_name(home, away)} cambió de hora", f"Ahora es {when}. Antes: {was}.", f"Cambió de hora: {when}")
+    return Words(f"{match_name(home, away)} has a new time", f"It is now {when}. Before: {was}.", f"New time: {when}")
+
+
+def put_off(home: str, away: str, locale: Locale) -> Words:
+    if locale == "es":
+        return Words(f"Aplazado: {match_name(home, away)}", "Todavía no hay nueva fecha.", "Aplazado, sin nueva fecha")
+    return Words(f"Postponed: {match_name(home, away)}", "There is no new date yet.", "Postponed, with no new date")
+
+
+def story(home: str, away: str, kickoff: datetime, at: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h") -> Words:
+    """The chronicle of a match, written before it is played: what each side plays for, how they arrive and who is missing."""
+    when = f"{_a_day(kickoff, at, zone, locale, article=True)} {at_words(kickoff, zone, time_format, locale)}"
+    if locale == "es":
+        return Words(f"Ya está la crónica de {match_name(home, away)}", f"Qué se juegan, cómo llegan y quién falta. Es {when}.", "La crónica está lista")
+    return Words(f"The report on {match_name(home, away)} is ready", f"What is at stake, how they arrive and who is missing. It is {when}.", "The report is ready")
+
+
+ENDED: Final[tuple[tuple[Outcome, dict[Locale, tuple[str, str]]], ...]] = (
+    ("WIN", {"es": ("ganado", "ganados"), "en": ("won", "won")}), ("HALF_WIN", {"es": ("medio ganado", "medio ganados"), "en": ("half won", "half won")}),
+    ("LOSS", {"es": ("perdido", "perdidos"), "en": ("lost", "lost")}), ("HALF_LOSS", {"es": ("medio perdido", "medio perdidos"), "en": ("half lost", "half lost")}),
+    ("PUSH", {"es": ("devuelto", "devueltos"), "en": ("refunded", "refunded")}), ("VOID", {"es": ("anulado", "anulados"), "en": ("void", "void")}))
+
+
+def several_ended(picks: int, parlays: int, outcomes: Sequence[Outcome], locale: Locale) -> Words:
+    """What ended at the same time, in one notice: «Terminaron 3 de tus picks», «2 ganados y 1 perdido.»."""
+    es = locale == "es"
+    ways = [f"{n} {words[locale][n != 1]}" for outcome, words in ENDED if (n := sum(o == outcome for o in outcomes))]
+    if es:
+        what = f"{picks} de tus picks" if not parlays else f"{parlays} de tus parlays" if not picks else \
+            f"{picks} {'pick' if picks == 1 else 'picks'} y {parlays} {'parlay' if parlays == 1 else 'parlays'} tuyos"
+        return Words(f"Terminaron {what}", f"{_joined(ways, locale)}.")
+    what = f"{picks} of your picks" if not parlays else f"{parlays} of your parlays" if not picks else \
+        f"{picks} {'pick' if picks == 1 else 'picks'} and {parlays} {'parlay' if parlays == 1 else 'parlays'} of yours"
+    return Words(f"{what} are over", f"{_joined(ways, locale)}.".capitalize())
+
+
+def challenge(tries: int, locale: Locale) -> Words:
+    if locale == "es":
+        return Words("El reto de hoy ya está", f"¿Quién es? Tienes {_number(tries, locale)} intentos.")
+    return Words("Today's challenge is ready", f"Who is it? You have {_number(tries, locale)} tries.")
+
+
+def _number(n: int, locale: Locale) -> str:
+    said = {"es": ("cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"),
+            "en": ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")}[locale]
+    return said[n] if 0 <= n < len(said) else str(n)
+
+
+def paid(until: datetime | None, zone: str | None, locale: Locale) -> Words:
+    """A payment that was looked at and is good: until when the membership goes."""
+    es = locale == "es"
+    day = None if until is None else until.astimezone(ZoneInfo(zone or "America/Bogota")).date()
+    if es:
+        return Words("Confirmamos tu pago", "Ya tienes acceso." if day is None else f"Tu membresía va hasta el {day.day} de {MONTHS['es'][day.month - 1]}.")
+    return Words("We confirmed your payment", "You have access." if day is None else f"Your membership goes until {day.day} {MONTHS['en'][day.month - 1]}.")
+
+
+def answered(ticket: int, topic: str, locale: Locale) -> Words:
+    """A person answered a question asked on the page. ``topic``: what it is about, as the e-mail says it («tu acceso a la cuenta»). Never what it
+    says: a locked phone shows it to anybody."""
+    if locale == "es":
+        return Words("Te respondimos", f"Pregunta {ticket}, sobre {topic}.")
+    return Words("We answered you", f"Question {ticket}, about {topic}.")
 
 
 def reminder(minutes: int, home: str, away: str, locale: Locale) -> Words:
     """When first, then which match: a locked phone cuts a title at some thirty letters, and two long names would leave the time out."""
     if locale == "es":
-        return Words(f"En {_minutes(minutes, locale)}: {match_name(home, away)}", "Pediste este aviso con la campana.")
-    return Words(f"In {_minutes(minutes, locale)}: {match_name(home, away)}", "You asked for this notice with the bell.")
+        return Words(f"En {_minutes(minutes, locale)}: {match_name(home, away)}", "Pediste este aviso con la campana.", f"Te avisamos {_minutes(minutes, locale)} antes")
+    return Words(f"In {_minutes(minutes, locale)}: {match_name(home, away)}", "You asked for this notice with the bell.", f"We told you {_minutes(minutes, locale)} before")
 
 
 def digest(teams: Sequence[str], first_home: str, first_away: str, others: int, kickoff: datetime, zone: str | None, locale: Locale,
@@ -208,6 +412,20 @@ def pool_missing(count: int, first_home: str, first_away: str, kickoff: datetime
 
 def _ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def pool_round(of: Sequence[tuple[str, int, int]], *, numbered: bool, locale: Locale) -> Words:
+    """Where a reader stands in their groups of «La polla» once a round was played (UX-594). ``of``: the name, their place and the players of each group;
+    ``numbered``: «la fecha», not a round of a cup."""
+    name, place, players = of[0]
+    if locale == "es":
+        over = "Terminó la fecha" if numbered else "Terminó la ronda"
+        if len(of) == 1:
+            return Words(f"{over}: vas {place}.º de {players}", f"En «{name}».")
+        return Words(f"{over} en tus {len(of)} pollas", "Vas " + _joined([f"{p}.º de {n} en «{g}»" for g, p, n in of[:3]], locale) + ".")
+    if len(of) == 1:
+        return Words(f"Round over: you are {_ordinal(place)} of {players}", f"In “{name}”.")
+    return Words(f"Round over in your {len(of)} pools", "You are " + _joined([f"{_ordinal(p)} of {n} in “{g}”" for g, p, n in of[:3]], locale) + ".")
 
 
 def pool_ended(name: str, place: int, players: int, locale: Locale) -> Words:

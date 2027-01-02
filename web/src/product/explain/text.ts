@@ -271,6 +271,18 @@ function writers(): Record<string, (p: P) => string | null> {
         ? null
         : say("parlay_product", { chain: each.map(share).join(" × "), pct: share(all) });
     },
+    parlay_same_match: (p) => {
+      const legs = numbers(p, "legs");
+      const all = num(p, "p");
+      const multiplied = num(p, "multiplied");
+      if (!legs || all === null || multiplied === null) return null;
+      const said = say("parlay_same_match", {
+        legs: joinAnd(legs.map(String)),
+        pct: share(all),
+        multiplied: share(multiplied),
+      });
+      return p["measured"] === false ? `${said} ${t("explain.say.parlay_unmeasured")}` : said;
+    },
     parlay_dependency: (p) => {
       const reasons = reasonsText(p);
       const all = num(p, "p");

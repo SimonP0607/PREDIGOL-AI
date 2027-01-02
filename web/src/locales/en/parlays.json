@@ -20,6 +20,7 @@
     "none": "PrediGol has no parlay today",
     "noPicks": "It is built with the day’s picks, and today there are none.",
     "noMix": "It is built with two or more picks that can go together, and today there are none.",
+    "noReading": "They come out every morning from what the reading of the matches says. Today there was nothing to build them with, or it is not time yet.",
     "building": "We are building it",
     "buildingBody": "It appears here as soon as there are picks that can go together.",
     "why": "See why",
@@ -49,7 +50,21 @@
     "cap": "None with odds above 3.00: in our history, high odds lose money.",
     "better": "Each one added has to make the parlay better, being cautious with our forecast.",
     "frozen": "Once built we do not change it, and we follow it to the end.",
-    "none": "If there is nothing to build it with, there is no parlay that day: we never pad it."
+    "none": "If there is nothing to build it with, there is no parlay that day: we never pad it.",
+    "reading": {
+      "ideas": "With what the reading of each match holds, even where its odds are not enough for a pick.",
+      "apart": "From different matches, but for the one of two things of one match. No match is in two parlays of the same day.",
+      "house": "At one bookmaker, the one that keeps least of the whole parlay.",
+      "least": "Of every combination that reaches those odds, the one that leaves the bookmaker least.",
+      "frozen": "Once built we do not change it, and we follow it to the end.",
+      "none": "If there is no way to reach some odds, there is no parlay of those odds that day: we never pad it."
+    }
+  },
+  "reading": {
+    "oneMatch": "of one match",
+    "units": "By the rule of the units it would carry {units}. Only you see it.",
+    "waits": "It hangs on a player in doubt: the line-up will tell.",
+    "gone": "The reading of the match no longer holds it: something changed since we built it."
   },
   "why": {
     "title": "Why it is here",
@@ -92,7 +107,25 @@
     "build": "Build the parlay",
     "building": "Building…",
     "reset": "Clear filters",
+    "reading": {
+      "subtitle": "You say which odds you want to reach, and PrediGol chooses, from what the reading of the matches says, the combination that leaves the bookmaker least.",
+      "nothing": "There is nothing to build with now: matches are read two days ahead, and there are not two yet that can be combined.",
+      "total": "Which odds to reach",
+      "other": "Other",
+      "otherTotal": "Other odds",
+      "with": "With which selections",
+      "reasoned": "Only with reasons",
+      "everything": "The whole market",
+      "house": "At which bookmaker",
+      "anyHouse": "The one that keeps least",
+      "noneTotal": "With what there is now, {min} to {max} selections of one bookmaker do not reach odds of {total}.",
+      "noneAny": "With what there is now there are no {min} to {max} selections of one bookmaker.",
+      "noneRead": "No match that starts in the next {hours} hours has been read yet.",
+      "advice": "Try more hours, more selections or the whole market.",
+      "shadow": "With readings we are still measuring. Only you see it, and it is not a recommendation."
+    },
     "issue": {
+      "total": "The odds you look for go from 1.01 to 1000.",
       "minOdds": "The lowest odds go from 1.01 to 1000.",
       "maxOdds": "The highest odds go from 1.01 to 1000.",
       "oddsOrder": "The lowest odds cannot be above the highest.",
@@ -114,7 +147,15 @@
         "better": "We do not look for the highest odds: each one has to make the parlay better, being cautious with our forecast.",
         "news": "We reviewed the news of their matches.",
         "together_one": "{count} pair of selections tends to go together, so we lower the probability.",
-        "together_other": "{count} pairs of selections tend to go together, so we lower the probability."
+        "together_other": "{count} pairs of selections tend to go together, so we lower the probability.",
+        "reading": {
+          "reasons_one": "{count} of the {legs} comes from the reading of its match and says why.",
+          "reasons_other": "{count} of the {legs} come from the reading of their match and say why.",
+          "least": "Of every combination that reaches those odds, it is the one that leaves the bookmaker least.",
+          "house": "They are all odds of {book}: a parlay is made at one bookmaker.",
+          "against": "None goes against what the reading of its match says.",
+          "hardest": "The hardest is number {n}. Of the parlays like it that are lost, {share} fall by one selection alone."
+        }
       }
     },
     "save": "Save to My picks",

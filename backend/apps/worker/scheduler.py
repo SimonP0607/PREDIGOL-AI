@@ -71,18 +71,19 @@ at worst, and a duplicated tick costs nothing at all.
     each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``pick_ideas``  every 15 min, only while ``FBI_PICK_IDEAS`` is not off (off by default): the matches of the next two days, the nearest ones more often, read
     from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
-    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
+    (``fbi.picks.ideas.job``, IA-635, ``ideas-v2``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
     only, and no language model.
   * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
     sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.
   * ``match_account``  every 5 min, unless ``FBI_MATCH_ACCOUNT`` is off: whether some match that is over asks for its account; and only then what was expected beside what
-    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v2``). In a process of its own
+    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v3``). In a process of its own
     (``scripts.match_account``). Database only. No reader is shown it.
   * ``club_sheets``  every day at 11:20 UTC, unless ``FBI_CLUB_SHEETS`` is off: the memory of each club, a sheet a competition and season made again from its finished matches
     (``fbi.chronicle.club_sheet_job``, IA-673, ``club-sheet-v1``). In a process of its own (``scripts.club_sheets``). Database only. No reader is shown it and it moves no
     probability.
   * ``learning_report``  on Mondays at 12:15 UTC, unless ``FBI_LEARNING_REPORT`` is off: what the accounts of the week left to learn, five conclusions at most, kept once and sent
-    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). In a process of its own (``scripts.learning_report``). Database only.
+    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). It judges too the tests that had been waiting for their sample and, in the first one of a month, measures
+    the risks of a pick again (IA-724). In a process of its own (``scripts.learning_report``). Database only.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -1496,7 +1497,7 @@ async def _club_sheets() -> None:
     await asyncio.to_thread(_club_sheets_now)
 
 
-LEARNING_REPORT_TIMEOUT = 5 * 60.0
+LEARNING_REPORT_TIMEOUT = 20 * 60.0
 
 
 @_booked("learning_report")
@@ -1512,6 +1513,8 @@ def _learning_report_now() -> None:
         log.error("learning_report.not_sent", **done)
     else:
         log.info("learning_report.done", **done)
+    if done.get("not_asked"):
+        log.error("learning_report.not_asked", tests=done["not_asked"], hint="the report was made without them: they are asked again next Monday (IA-724)")
 
 
 async def _learning_report() -> None:
@@ -3277,8 +3280,8 @@ OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
 
 @_booked("owner_stakes_weekly")
 def _owner_stakes_now() -> None:
-    """IA-405: the units in shadow of the selections of the day beside one fixed unit, to the owner's Telegram only
-    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled selections. Never raises."""
+    """IA-405, IA-722: the picks with their unit beside one fixed unit, to the owner's Telegram only
+    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled picks. Never raises."""
     from fbi.notify.service import ChannelError, channel_from_env
     from fbi.ops import owner_stakes
 
@@ -3305,7 +3308,7 @@ def _owner_stakes_now() -> None:
 
 
 async def _owner_stakes() -> None:
-    """Weekly: the units in shadow, to the owner only (fbi.ops.owner_stakes)."""
+    """Weekly: the picks with their unit, to the owner only (fbi.ops.owner_stakes)."""
     await asyncio.to_thread(_owner_stakes_now)
 
 

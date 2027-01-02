@@ -1,12 +1,13 @@
 /// <reference types="bun" />
 /**
  * Plan PM, PM-14-10 (OP-50; FE-008): `robots.txt`, `llms.txt` and the pages' `noindex` say the same thing - the decision DM-12 of the
- * owner, «mantener cerrado». No page is indexed (every page carries noindex, so robots.txt must let a search engine read it), the API
- * is never crawled, AI crawlers read nothing but /llms.txt, and /llms.txt opens nothing. A change that contradicts one of the three
- * fails here; opening anything needs another decision of the owner (DM-12) and the legal consultation (DM-08).
+ * owner, «mantener cerrado». One page is indexed, the public one at «/» (UX-624; the owner said yes to it on 31-Dec-2026), and no other
+ * (every page of the product carries noindex, so robots.txt must let a search engine read it); the API is never crawled, AI crawlers read
+ * nothing but /llms.txt, and /llms.txt opens nothing. A change that contradicts one of the three fails here; opening anything else needs
+ * another decision of the owner (DM-12) and the legal consultation (DM-08).
  */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const WEB = join(import.meta.dir, "..", "..", "..");
@@ -88,9 +89,21 @@ const AI_AGENTS = [
   "cohere-ai",
 ];
 
-describe("no page is indexed", () => {
-  test("every page carries noindex, nofollow from the root route", () => {
+describe("one page is indexed: the public one", () => {
+  test("every page of the product carries noindex, nofollow from the root route", () => {
     expect(ROOT).toContain('{ name: "robots", content: "noindex, nofollow" }');
+  });
+
+  test("nothing but the public page says «index, follow», and only «/» answers with it", () => {
+    const files = (readdirSync(join(WEB, "src"), { recursive: true }) as string[])
+      .map((f) => f.replaceAll("\\", "/"))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+    const saying = files.filter((f) => /"index, follow"/.test(read(`src/${f}`)));
+    expect(saying).toEqual(["product/landing/document.tsx"]);
+    const answering = files.filter((f) =>
+      /from "[^"]*landing\/answer\.server"/.test(read(`src/${f}`)),
+    );
+    expect(answering).toEqual(["routes/index.tsx"]);
   });
 
   test("the offline page too", () => {
@@ -105,7 +118,7 @@ describe("no page is indexed", () => {
     }
   });
 
-  test("no sitemap: nothing is offered for indexing", () => {
+  test("no sitemap: the one page there is needs none", () => {
     expect(ROBOTS).not.toMatch(/^\s*sitemap\s*:/im);
   });
 });

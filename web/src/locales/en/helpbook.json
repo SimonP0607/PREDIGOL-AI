@@ -106,11 +106,15 @@
     },
     "push": {
       "q": "Can I get notices on my phone?",
-      "a": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap."
+      "a": "Yes: your teams' goals, line-ups and results, how what you save ended, the day's picks and your account's news. Turn them on in your profile, in “Notices and e-mails”: there you choose how much, of which team and at what hours you want none."
+    },
+    "goals": {
+      "q": "Will you tell me about goals?",
+      "a": "Yes: each goal of the teams you follow, as it happens and with who scored it, and how it ended. Also those of a match in which you saved a pick. For just one match, tap its bell; you can mute it right there if you will watch it later."
     },
     "push_iphone": {
       "q": "Why don't notices reach my iPhone?",
-      "a": "On an iPhone or iPad, notices only reach PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then «Add to Home Screen», open it from its icon and turn them on in your profile. If you blocked them, allow them in Settings → Notifications → PrediGol."
+      "a": "On iPhone and iPad notices reach only PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then “Add to Home Screen”, open it from its icon and turn them on in your profile. If they still don't arrive, in “Notices and e-mails” tap “Notices not arriving?”: we check it with you."
     },
     "no_forecast": {
       "q": "Why does a match have no forecast?",
@@ -146,7 +150,7 @@
     },
     "follow_team": {
       "q": "How do I follow my team?",
-      "a": "In your profile, in “Teams and leagues”. Its matches and its news come first, and if you turn on the notices we tell you its line-ups and its results."
+      "a": "In your profile, in “Teams and leagues”. Its matches and its news come first, and if you turn on the notices we tell you its goals, its line-ups and its results."
     },
     "which_houses": {
       "q": "Which bookmakers do you compare?",
@@ -162,7 +166,7 @@
     },
     "create_account": {
       "q": "How do I create my account?",
-      "a": "From the sign-in screen, in “Make yours”. If you do not see that link, for now it is by invitation only: to ask for yours, {reach}."
+      "a": "From the sign-in screen, in “Make yours”. If it says “Ask for yours”, for now we open accounts one at a time: to ask for it, {reach}."
     },
     "no_mail": {
       "q": "The e-mail does not arrive",
@@ -174,7 +178,7 @@
     },
     "telegram": {
       "q": "Is PrediGol on Telegram?",
-      "a": "Yes. In your profile, in “Notices and e-mails”, tap “Link Telegram”: there you get your notices and ask whatever you like. With an active membership you also join the group, to talk football with other members. We never ask for passwords or payments there."
+      "a": "Yes, to help you. In Help, in “PrediGol on Telegram”, link your account and ask whatever you like: your membership, when your team plays, what some odds pay or any question. With an active membership you also join the group, to talk football with other members. Your notices do not arrive there, but on your phone. We never ask for passwords or payments there."
     },
     "how_pay": {
       "q": "How do I pay?",

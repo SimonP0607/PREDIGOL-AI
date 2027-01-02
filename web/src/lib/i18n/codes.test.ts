@@ -60,12 +60,28 @@ const SLIP_ERRORS = [
   "quarter_line",
   "outlier_price",
   "same_fixture",
+  "contradictory_same_match",
+  "repeated_same_match",
+  "unmeasured_same_match",
   "started",
   "unknown_fixture",
 ];
 /** The other warnings - `shared_team`, `same_competition_day`, `very_unlikely` - are said by the summary of Mi parlay (UX-513): see below. */
-const SLIP_WARNINGS = ["no_price"];
-const SLIP_TOGETHER = ["low", "sharedTeam", "sameDay", "team", "some", "pending"];
+const SLIP_WARNINGS = ["no_price", "repeated_selection"];
+const SLIP_TOGETHER = [
+  "low",
+  "sharedTeam",
+  "sameDay",
+  "team",
+  "some",
+  "pending",
+  // several of one match, as the one bet they are (IA-726)
+  "about",
+  "sold",
+  "same",
+  "oneBet",
+  "unmeasured",
+];
 
 const EXPECTED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["records.status", RESULT],

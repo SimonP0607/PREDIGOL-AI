@@ -337,6 +337,19 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     [persist, close],
   );
 
+  const decline = useCallback(
+    (guide: GuideKey) => {
+      const { user: me } = now.current;
+      // with the one it covers (Inicio, by the general tour), as in `skip`; one already seen stays as it is
+      for (const def of GUIDE_LIST) {
+        if (def.key !== guide && def.coveredBy !== guide) continue;
+        if (owed(def, seenNow(me, def.key)) === null) continue;
+        persist(def.key, { version: def.version, status: "skipped", step: 0 });
+      }
+    },
+    [persist, seenNow],
+  );
+
   const pause = useCallback(() => {
     const current = now.current.active;
     if (!current) return;
@@ -490,12 +503,12 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   readyRef.current = screenReady;
 
   const request = useCallback(
-    (guide: GuideKey, from = 0) => {
+    (guide: GuideKey, from = 0, { replace = false }: { replace?: boolean } = {}) => {
       const def = GUIDES[guide];
       if (!launchable(def)) return;
       if (!showsGuides(now.current.user)) {
         // no guide for this account (the owner's, FBI_GUIDES=0): the reader still goes where they asked to
-        if (now.current.pathname !== def.path) void navigate({ to: def.path as never });
+        if (now.current.pathname !== def.path) void navigate({ to: def.path as never, replace });
         return;
       }
       if (guide === "match" && readyOn("match") && MATCH_PAGE.test(now.current.pathname)) {
@@ -517,7 +530,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
           start(guide, "replay", from);
           return;
         }
-        void navigate({ to: path as never });
+        void navigate({ to: path as never, replace });
       })();
     },
     [navigate, qc, readyOn, start],
@@ -532,6 +545,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       next,
       back,
       skip,
+      decline,
       finish,
       dismiss,
       resume,
@@ -546,6 +560,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       next,
       back,
       skip,
+      decline,
       finish,
       dismiss,
       resume,

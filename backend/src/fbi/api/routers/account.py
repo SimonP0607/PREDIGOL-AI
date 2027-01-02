@@ -35,6 +35,7 @@ from fbi.api.deps import get_db
 from fbi.api.routers.auth import _signed_in
 from fbi.api.security import client_ip, same_site_only
 from fbi.auth import email_change, invitations, recovery, signup, tokens
+from fbi.customer import membership
 from fbi.customer.consents import Decision
 
 router = APIRouter(prefix="/auth", tags=["account"], dependencies=[Depends(same_site_only)])
@@ -44,7 +45,8 @@ Db = Annotated[psycopg.Connection[Any], Depends(get_db)]
 @router.get("/options", response_model=AccountOptions)
 def options() -> AccountOptions:
     """What the sign-in page may offer: recovery and unlocking by e-mail only while they work."""
-    return AccountOptions(self_service=tokens.self_service_enabled(), signup=signup.is_open())
+    opened = signup.is_open()
+    return AccountOptions(self_service=tokens.self_service_enabled(), signup=opened, trial_days=membership.trial_days() if opened else None)
 
 
 @router.post("/activate/check", response_model=ActivationInfo)
@@ -138,16 +140,18 @@ def keep_email(body: TokenIn, request: Request) -> Response:
 
 @router.get("/signup/consents", response_model=SignupConsents)
 def signup_consents(lang: Annotated[Literal["es", "en"], Query()] = "es") -> SignupConsents:
-    """The boxes of the registration form: each required consent with its exact sentence, document and version."""
+    """The boxes of the registration form: each required consent with its exact sentence, document and version. And how many
+    free days the account starts with once its address is confirmed."""
     signup.require_open()
-    return SignupConsents(purposes=[ConsentPurpose.model_validate(b) for b in signup.consent_boxes(lang)])
+    return SignupConsents(purposes=[ConsentPurpose.model_validate(b) for b in signup.consent_boxes(lang)],
+                          trial_days=membership.trial_days())
 
 
 @router.post("/signup", response_model=Accepted, status_code=202)
 def sign_up(body: SignupIn, request: Request) -> Accepted:
     """Registers a person: a pending account, its four consents and a confirmation link by e-mail (valid 24 hours). The
     same answer whether the address is new, awaits its link or already has an account. 409 ``display_name_taken`` when
-    the nickname is another's. It gives no access to anything."""
+    the nickname is another's. It gives no access to anything: confirming the address does."""
     ip = client_ip(request)
     signup.accept_registration(ip)
     data = signup.validate(first_name=body.first_name, last_name=body.last_name, email=body.email, phone=body.phone,
@@ -168,7 +172,7 @@ def check_verification(body: TokenIn, request: Request) -> VerifyInfo:
 @router.post("/verify", response_model=Me)
 def verify_email(body: VerifyIn, request: Request, response: Response, conn: Db) -> Me:
     """The address is proven with its link and the password the person chose (or, with ``replace_password``, a new one
-    that replaces it): the account becomes active and signed in. It has no membership yet."""
+    that replaces it): the account becomes active and signed in, and its free trial starts."""
     signup.require_open()
     issued = signup.confirm(body.token, password=body.password, ip=client_ip(request),
                             user_agent=request.headers.get("user-agent"), replace_password=body.replace_password)

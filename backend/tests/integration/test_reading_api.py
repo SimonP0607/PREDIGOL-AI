@@ -4,6 +4,7 @@ never shown (the text of a rumour, a link, a price, a bookmaker, a model's name,
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -163,7 +164,7 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
     assert set(likely) == {"1X2", "OU", "BTTS"}
     assert likely["OU"]["outcome"] == "over" and likely["OU"]["line"] == "2.5"
 
-    text = r.text.lower()
+    text = re.sub(r"\d{4}-\d\d-\d\dt[\d:.]+z", "", r.text.lower())  # its hours are not prices: «06:44:13.057» held the 3.05 of the best odds
     for never in (RUMOUR.lower(), LINK, "rumours.example", "bet365", "pinnacle", "best_odds", "fair_odds", "dixon",
                   "poisson", "edge", "elo", "1810", "3.05", "value", "seguro", "fijo", "garantizado"):
         assert never not in text, never

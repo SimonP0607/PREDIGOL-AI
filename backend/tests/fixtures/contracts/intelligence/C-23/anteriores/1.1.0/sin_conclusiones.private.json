@@ -1,0 +1,221 @@
+{
+  "contract": "C-23",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-18T12:20:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "version": "learning-report-v1",
+  "week": "2027-01-18",
+  "since": "2027-01-10T05:00:00Z",
+  "until": "2027-01-17T05:00:00Z",
+  "made_at": "2027-01-18T12:15:00Z",
+  "head": {
+    "es": "Del 10 de enero al 16 de enero: 60 partidos con cuenta.",
+    "en": "From 10 January to 16 January: 60 matches with an account."
+  },
+  "conclusions": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "moving": null,
+  "questions": [
+    {
+      "key": "expulsiones",
+      "question": {
+        "es": "¿Hubo expulsiones?",
+        "en": "Was anybody sent off?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "bajas",
+      "question": {
+        "es": "¿Tenía bajas importantes?",
+        "en": "Did they miss anybody important?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "gol_temprano",
+      "question": {
+        "es": "¿Recibió un gol temprano?",
+        "en": "Did they concede early?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "domino",
+      "question": {
+        "es": "¿Dominó?",
+        "en": "Did they have more of the match?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "pocas_ocasiones",
+      "question": {
+        "es": "¿El rival aprovechó pocas ocasiones?",
+        "en": "Did their rivals score from few chances?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "senales",
+      "question": {
+        "es": "¿Había señales previas?",
+        "en": "Were there signs beforehand?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "cifra_inflada",
+      "question": {
+        "es": "¿La cifra estaba inflada?",
+        "en": "Was the figure too high?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    },
+    {
+      "key": "variable",
+      "question": {
+        "es": "¿Faltó alguna variable?",
+        "en": "Was something not looked at?"
+      },
+      "unexpected": {
+        "answered": 0,
+        "yes": 0
+      },
+      "others": {
+        "answered": 0,
+        "yes": 0
+      }
+    }
+  ],
+  "unexpected": {
+    "items": [],
+    "missing_reason": "sin_datos"
+  },
+  "figures": {
+    "items": [
+      {
+        "key": "tramo:BTTS:60-70",
+        "about": "tramo",
+        "name": {
+          "es": "Marcan los dos, o no, entre 60 y 70 %",
+          "en": "Both to score, or not, between 60 and 70%"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      },
+      {
+        "key": "liga:5",
+        "about": "liga",
+        "name": {
+          "es": "Liga del Litoral (Litoral)",
+          "en": "Liga del Litoral (Litoral)"
+        },
+        "matches": 60,
+        "said_pct": 65.0,
+        "happened_pct": 65.0,
+        "away": false
+      }
+    ]
+  },
+  "facts": null,
+  "tests": [
+    {
+      "code": "sa-ia675-hechos",
+      "name": {
+        "es": "Los hechos de la lectura",
+        "en": "The facts of the reading"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 3000,
+      "have_text": {
+        "es": "0 de 3.000 partidos",
+        "en": "0 of 3,000 matches"
+      }
+    },
+    {
+      "code": "sa-ia682-ambos",
+      "name": {
+        "es": "Ambos marcan",
+        "en": "Both teams to score"
+      },
+      "state": "en_marcha",
+      "state_text": {
+        "es": "En marcha",
+        "en": "Under way"
+      },
+      "have": 0,
+      "asked": 2000,
+      "have_text": {
+        "es": "0 de 2.000 partidos",
+        "en": "0 of 2,000 matches"
+      }
+    }
+  ],
+  "weeks": [
+    "2027-01-18",
+    "2027-01-11"
+  ]
+}

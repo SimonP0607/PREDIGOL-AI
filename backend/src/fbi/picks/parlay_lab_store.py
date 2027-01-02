@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Final
 
@@ -153,6 +153,18 @@ SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::floa
  ORDER BY c.id DESC LIMIT %(cap)s
 """
 MAX_ROWS: Final = 50_000
+SETTLED_SQL: Final = """
+SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::float8 AS p_joint, c.combined_odds::float8 AS combined_odds,
+       CASE WHEN count(l.p_market) = count(*) THEN exp(sum(ln(l.p_market::float8))) END AS p_market_joint,
+       c.known_at, (c.first_kickoff AT TIME ZONE 'America/Bogota')::date AS day, s.result, s.profit_units::float8 AS profit_units,
+       s.n_void = 0 AND bool_and(l.market_key NOT IN ('AH', 'OU') OR abs(mod(l.line * 2, 2)) = 1) AS plain,
+       array_agg(DISTINCT l.market_key) AS markets, array_agg(DISTINCT l.fixture_id) AS fixture_ids
+  FROM ai.parlay_lab_combos c JOIN ai.parlay_lab_legs l ON l.combo_id = c.id JOIN ai.parlay_lab_settlements s ON s.combo_id = c.id
+ WHERE c.known_at >= %(since)s AND (c.first_kickoff AT TIME ZONE 'America/Bogota')::date <= %(until)s
+ GROUP BY c.id, s.id
+"""
+"""Every settled combination drawn since a moment and up to a day, with no limit of how many (IA-727). ``plain``: none of its matches was called off and none of its lines gives anything back, so
+it could be won or lost and nothing else."""
 
 
 def register_hypotheses(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | None, items: Any, version: str) -> int:
@@ -181,6 +193,12 @@ def load_hypotheses(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
 def load_rows(conn: psycopg.Connection[Any], *, cap: int = MAX_ROWS) -> list[dict[str, Any]]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(ROWS_SQL, {"cap": cap})
+        return list(cur.fetchall())
+
+
+def load_settled(conn: psycopg.Connection[Any], *, since: datetime, until: date) -> list[dict[str, Any]]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(SETTLED_SQL, {"since": since, "until": until})
         return list(cur.fetchall())
 
 

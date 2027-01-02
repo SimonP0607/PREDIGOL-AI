@@ -1,7 +1,10 @@
 /**
  * The pure rules behind the product's records on screen: which selection is which, what a
- * result means, and the parlay slip a user is assembling (one leg per match, at most ten) and
+ * result means, and the parlay slip a user is assembling (from one match or from several, at most twenty) and
  * what it adds up to - arithmetic only: the user's own parlay is never sent to an AI.
+ *
+ * Several selections of one match are one bet (IA-726): they share what happens in it, so neither their odds nor their chances are
+ * multiplied. Only the server can count them, on the goals of the match: until it answers, this device says no total and no probability.
  */
 import type {
   LegMarketKey,
@@ -14,7 +17,7 @@ import type {
 import type { TermKey } from "@/lib/glossary";
 import { isCatalogueKey } from "@/product/shared/markets";
 
-export const MAX_SLIP_LEGS = 10;
+export const MAX_SLIP_LEGS = 20;
 export const MIN_SLIP_LEGS = 2;
 
 /** "2.50" / 2.5 / "2.5" are one line: compare lines as numbers, never as text. */
@@ -141,11 +144,19 @@ export type SlipAction =
 
 export interface SlipChange {
   legs: SlipLeg[];
-  /** What happened, for the UI to say so: added, removed, replaced (same match), full. */
+  /** What happened, for the UI to say so: added, removed, replaced (the one it had in that market of the match), full. */
   effect: "added" | "removed" | "replaced" | "full" | "cleared" | "loaded";
 }
 
-/** One leg per match: adding a second selection of a match replaces the first. */
+/** The selection of `legs` in the same market of the same match: two of one market are a change of mind, two of two markets are one bet more. */
+export function rivalOf(
+  legs: readonly SlipLeg[],
+  leg: Pick<SelectionRef, "fixture_id" | "market_key">,
+): number {
+  return legs.findIndex((l) => l.fixture_id === leg.fixture_id && l.market_key === leg.market_key);
+}
+
+/** One leg per market of a match: adding a second selection of the same market replaces the first; another market of the match goes beside it. */
 export function slipReduce(legs: readonly SlipLeg[], action: SlipAction): SlipChange {
   switch (action.type) {
     case "toggle": {
@@ -154,10 +165,10 @@ export function slipReduce(legs: readonly SlipLeg[], action: SlipAction): SlipCh
         return { legs: legs.filter((l) => l.key !== key), effect: "removed" };
       }
       const leg: SlipLeg = { ...action.leg, line: normLine(action.leg.line), key };
-      const sameMatch = legs.findIndex((l) => l.fixture_id === leg.fixture_id);
-      if (sameMatch >= 0) {
+      const rival = rivalOf(legs, leg);
+      if (rival >= 0) {
         const next = [...legs];
-        next[sameMatch] = leg;
+        next[rival] = leg;
         return { legs: next, effect: "replaced" };
       }
       if (legs.length >= MAX_SLIP_LEGS) return { legs: [...legs], effect: "full" };
@@ -239,8 +250,7 @@ export function parseSlip(raw: string | null): SlipLeg[] {
 }
 
 function dedupe(legs: SlipLeg[]): SlipLeg[] {
-  const seen = new Set<number>();
-  return legs.filter((l) => (seen.has(l.fixture_id) ? false : (seen.add(l.fixture_id), true)));
+  return legs.filter((l, i) => rivalOf(legs, l) === i);
 }
 
 /** What the server answered for a selection: the odds it priced and when it captured them. */
@@ -268,9 +278,15 @@ export function savedBody(legs: readonly SlipLeg[], server: ReadonlyMap<string, 
   });
 }
 
-/** The combined price of the legs that have one; null when any leg has none. */
+/** Whether two legs are of one match: what they pay and how likely they are together is for the server to say. */
+export function sharesMatch(legs: readonly { fixture_id?: number | undefined }[]): boolean {
+  const ids = legs.flatMap((l) => (l.fixture_id === undefined ? [] : [l.fixture_id]));
+  return new Set(ids).size < ids.length;
+}
+
+/** The combined price of the legs that have one; null when any leg has none, or when two are of one match (their odds are not multiplied). */
 export function slipOdds(legs: readonly SlipLeg[]): number | null {
-  if (legs.length === 0) return null;
+  if (legs.length === 0 || sharesMatch(legs)) return null;
   let product = 1;
   for (const l of legs) {
     const o = l.odds === null ? NaN : Number(l.odds);
@@ -319,10 +335,17 @@ function teamKey(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** Two legs share a team (by name, ignoring case and spacing): their results are linked. */
-export function sharedTeamHint(legs: readonly { home: string; away: string }[]): boolean {
+/** Two legs of different matches share a team (by name, ignoring case and spacing): their results are linked. */
+export function sharedTeamHint(
+  legs: readonly { fixture_id?: number | undefined; home: string; away: string }[],
+): boolean {
   const seen = new Set<string>();
+  const matches = new Set<number>();
   for (const l of legs) {
+    if (l.fixture_id !== undefined) {
+      if (matches.has(l.fixture_id)) continue;
+      matches.add(l.fixture_id);
+    }
     const teams = new Set([teamKey(l.home), teamKey(l.away)].filter((k) => k !== ""));
     for (const team of teams) if (seen.has(team)) return true;
     for (const team of teams) seen.add(team);
@@ -391,14 +414,22 @@ export interface SlipEstimate {
  * product when the dependence is medium or high, or could not be checked.
  */
 export function slipEstimate(
-  legs: readonly { home: string; away: string; p_model?: string | number | null | undefined }[],
+  legs: readonly {
+    fixture_id?: number | undefined;
+    home: string;
+    away: string;
+    p_model?: string | number | null | undefined;
+  }[],
   server: ServerCheck | null,
   failed = false,
 ): SlipEstimate {
+  const oneMatch = sharesMatch(legs);
   const hint: SlipEstimate["dependency"] = sharedTeamHint(legs)
     ? { level: "high", reasons: ["shared_team"], source: "hint" }
-    : null;
-  const product = slipProbability(legs);
+    : oneMatch
+      ? { level: "medium", reasons: [], source: "hint" }
+      : null;
+  const product = oneMatch ? null : slipProbability(legs);
   if (server) {
     const told = dependencyOf(server);
     const dependency: SlipEstimate["dependency"] = told ? { ...told, source: "server" } : hint;

@@ -758,7 +758,8 @@ export function OddsBoard({
               placeholder={t("oddspage.filters.search")}
               label={t("oddspage.filters.search")}
               testId="odds-search"
-              className="lg:w-64"
+              // beside the days and «Elige tus casas», at 820 px, one letter of it was left: with no room it takes the chips to a line below
+              className="min-w-56 lg:w-60"
             />
             <div className="ml-auto min-w-0">{chips}</div>
           </>

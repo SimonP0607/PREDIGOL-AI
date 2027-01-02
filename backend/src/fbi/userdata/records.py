@@ -5,11 +5,14 @@
   PrediGol's picks - the model's numbers). The user may add the price they actually got at
   their own bookmaker; settlement and profit use that price when given, ours otherwise.
   A pick can be removed until its match starts; after that it is history.
-* A user's parlay is validated before it is stored: 2 to 10 legs, one leg per match (two
-  selections on one match are dependent), no quarter lines (a half-won leg has no clean
-  meaning inside a parlay), no leg whose current best price is an outlier (more than 25%
-  above its fair price: one book's stale or mistaken quote), every match still to start. A
+* A user's parlay is validated before it is stored: 2 to 20 legs, no quarter lines (a half-won
+  leg has no clean meaning inside a parlay), no leg whose current best price is an outlier (more
+  than 25% above its fair price: one book's stale or mistaken quote), every match still to start. A
   team appearing in two legs is allowed with a warning: two matches of one team share its news.
+  Several selections of ONE match are one bet (IA-726): they share its goals, so neither their
+  chances nor their prices are multiplied (``MarketPolicy.same_match``), and two that cannot both
+  come in, or that say the same thing twice, are refused. A selection that is already in others of
+  the user's open parlays is allowed, and its reader is told (``repeated``).
 * A parlay being built is also MEASURED (no AI call - everything is already stored): the combined odds,
   the probability every leg wins by the de-vigged market (the best estimate there is, and the one shown as
   "estimated"), the PrediGol model's own estimate where it has one (labelled evaluation: no model has beaten
@@ -23,7 +26,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+import math
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -37,7 +41,8 @@ from psycopg.types.json import Jsonb
 from fbi.parlays.engine import GateConfig
 from fbi.picks.settlement import market_outcome
 
-MIN_LEGS, MAX_LEGS = 2, 10
+MIN_LEGS, MAX_LEGS = 2, 20
+"""Twenty is as many as the houses take (IA-726; ten until then)."""
 CORE_MARKETS = frozenset({"1X2", "OU", "BTTS", "AH", "DC"})
 """The five markets settled on the score; any other market key is a market of the catalogue (``MarketPolicy``)."""
 SNAPSHOT_LOOKBACK = timedelta(hours=36)
@@ -78,14 +83,6 @@ def outlier_price(price: dict[str, Any]) -> bool:
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, cs.competition_id
   FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id WHERE f.id = %s
-"""
-
-MODEL_SQL = """
-SELECT p.p_calibrated, p.p_push FROM models.predictions p
-  JOIN models.model_versions v ON v.id = p.model_version_id JOIN models.model_registry m ON m.id = v.model_id
- WHERE p.fixture_id = %(fixture)s AND p.market_key = %(market)s AND p.selection = %(selection)s AND p.line = %(line)s
-   AND p.backtest_session_id IS NULL AND m.name = 'dixon_coles' AND p.data_cutoff_ts <= %(at)s
- ORDER BY p.data_cutoff_ts DESC LIMIT 1
 """
 
 PRICE_SQL = """
@@ -228,16 +225,45 @@ class Validation:
     fair_probability: Decimal | None = None
     """Every leg wins, by the de-vigged market (legs of different matches treated as independent)."""
     model_probability: Decimal | None = None
-    """The same by PrediGol's model, where it priced every leg - evaluation, not a recommendation."""
+    """The same by the figures PrediGol writes beside each price, where every leg has one (IA-725)."""
     expected_value: Decimal | None = None
     """combined odds x fair probability - 1: what the market's own view says the parlay is worth."""
     risk: str | None = None
     correlation: dict[str, Any] = field(default_factory=dict)
     estimated_probability: Decimal | None = None
-    """Every leg wins by PrediGol's model (the market's where the model did not price a leg), adjusted for the
+    """Every leg wins by the figure the page writes beside its price (the houses' where it writes none), adjusted for the
     measured dependence of legs of the same competition and day - never a blind product of dependent legs."""
     dependency: dict[str, Any] = field(default_factory=dict)
     """low / medium / high and why: legs sharing a team, legs of the same competition and day, measured dependence."""
+    together: list[dict[str, Any]] = field(default_factory=list)
+    """The legs of one match, as the one bet they are (IA-726): what the two or more pay and how likely they are, neither of them multiplied."""
+
+
+Beside = Callable[[str, str, Decimal, Decimal | None], float | None]
+"""What the page writes beside a price of one match: (market, selection, line, best price now) -> PrediGol's figure, or None where the price is shown alone."""
+
+
+@dataclass(frozen=True, slots=True)
+class SameMatch:
+    """Several selections of one match as one bet (IA-726), or why they cannot be one."""
+
+    problem: str | None = None
+    """``contradictory``: they cannot all come in; ``repeated``: one of them already holds the other; ``unmeasured``: nobody knows how often they come in together."""
+    between: tuple[int, int] = (0, 1)
+    """Which two, by their place among the ones of the match."""
+    p: float | None = None
+    multiplied: float = 1.0
+    """What multiplying their figures would say."""
+    odds: Decimal | None = None
+    """What a house pays for all of them; None when one has no price."""
+    sold_by: str | None = None
+    """The house whose price it is; None: an estimate, from the price of each and how they go together."""
+    measured: bool = True
+    """False: how two of them go together was never measured, and they are counted as if they did not touch."""
+
+
+Judge = Callable[[psycopg.Connection[Any], int, Beside, Sequence["LegIn"], Sequence[float | None], Sequence[Decimal | None]], SameMatch]
+"""(the match, what its page writes beside each price, its legs, the figure and the price of each) -> what they are as one bet."""
 
 
 @dataclass(frozen=True)
@@ -248,6 +274,11 @@ class MarketPolicy:
 
     enabled: bool = False
     state_of: Callable[[int], str] | None = None
+    beside: Callable[[psycopg.Connection[Any], int, datetime], Beside] | None = None
+    """IA-725: the figures the page writes beside the prices of a match. What PrediGol says of a leg is the number the reader had beside the price they
+    chose; until then it was the one of the method of before, and for over 2.5 of a match the page said 74 % and the parlay added up 45 %."""
+    same_match: Judge | None = None
+    """IA-726: what several selections of one match are as one bet. Without it a match has one leg, as before."""
 
 
 def _catalogue_leg(conn: psycopg.Connection[Any], leg: LegIn, f: dict[str, Any], at: datetime,
@@ -297,6 +328,8 @@ def validate_parlay(conn: psycopg.Connection[Any], legs: list[LegIn], *, at: dat
         v.errors.append({"code": "leg_count", "min": MIN_LEGS, "max": MAX_LEGS, "got": len(legs)})
     fixtures: dict[int, int] = {}
     teams: dict[int, int] = {}
+    figures: dict[int, Beside] = {}
+    of_one: dict[int, list[int]] = {}
     odds_product = Decimal(1)
     all_priced = True
     for n, leg in enumerate(legs, start=1):
@@ -320,11 +353,12 @@ def validate_parlay(conn: psycopg.Connection[Any], legs: list[LegIn], *, at: dat
                 v.errors.append({"code": refused, "leg": n})
             if catalogue_price is not None:
                 entry.update({"rule_key": catalogue_price["rule_key"], "settles_with": catalogue_price["settles_with"]})
-        if leg.fixture_id in fixtures:
+        if leg.fixture_id in fixtures and (policy is None or policy.same_match is None):
             v.errors.append({"code": "same_fixture", "leg": n, "with": fixtures[leg.fixture_id]})
         fixtures.setdefault(leg.fixture_id, n)
+        of_one.setdefault(leg.fixture_id, []).append(n)
         for team in (f["home_team_id"], f["away_team_id"]):
-            if team in teams and teams[team] != n:
+            if team in teams and legs[teams[team] - 1].fixture_id != leg.fixture_id:
                 v.warnings.append({"code": "shared_team", "leg": n, "with": teams[team]})
             teams.setdefault(team, n)
         price = (_snapshot(conn, fixture_id=leg.fixture_id, market_key=leg.market_key, selection=leg.selection,
@@ -356,19 +390,53 @@ def validate_parlay(conn: psycopg.Connection[Any], legs: list[LegIn], *, at: dat
         else:
             odds_product *= odds
         entry["p_fair"] = None if price is None or price.get("p_fair") is None else str(price["p_fair"])
-        model = None
-        if core:
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(MODEL_SQL, {"fixture": leg.fixture_id, "market": leg.market_key, "selection": leg.selection,
-                                        "line": leg.line, "at": at})
-                model = cur.fetchone()
-        entry["p_model"] = None if model is None else str(model["p_calibrated"])
+        told = None
+        if policy is not None and policy.beside is not None:
+            if leg.fixture_id not in figures:
+                figures[leg.fixture_id] = policy.beside(conn, leg.fixture_id, at)
+            told = figures[leg.fixture_id](leg.market_key, leg.selection, leg.line, None if price is None else Decimal(price["best_odds"]))
+        entry["p_model"] = None if told is None else str(round(told, 6))
         entry["competition_id"] = f.get("competition_id")
         v.legs.append(entry)
+    if policy is not None and policy.same_match is not None and not v.errors:
+        for fixture_id, ns in of_one.items():
+            if len(ns) > 1:
+                _as_one(conn, v, [legs[n - 1] for n in ns], ns, policy.same_match, figures.get(fixture_id, _nothing))
+    for group in v.together:
+        odds_product *= _factor(v, group) or Decimal(1)
     v.ok = not v.errors
     v.combined_odds = odds_product.quantize(Decimal("0.001")) if all_priced and legs else None
     _measure(conn, v)
     return v
+
+
+def _nothing(market: str, selection: str, line: Decimal, odds: Decimal | None) -> None:
+    """A match whose page writes no figure."""
+    return None
+
+
+def _factor(v: Validation, group: Mapping[str, Any]) -> Decimal | None:
+    """What the prices of the legs of one match, multiplied, have to be multiplied by to be what they pay as one bet; None when one has no price."""
+    if group["odds"] is None:
+        return None
+    return Decimal(group["odds"]) / math.prod((Decimal(v.legs[n - 1]["odds"]) for n in group["legs"]), start=Decimal(1))
+
+
+def _as_one(conn: psycopg.Connection[Any], v: Validation, legs: Sequence[LegIn], ns: Sequence[int], judge: Judge, told: Beside) -> None:
+    """The legs of one match (IA-726): what they are as one bet, or what stops them."""
+    entries = [v.legs[n - 1] for n in ns]
+    odds = [None if e.get("odds") is None else Decimal(e["odds"]) for e in entries]
+    found = judge(conn, legs[0].fixture_id, told, legs, [None if (p := e.get("p_model") or e.get("p_fair")) is None else float(p) for e in entries], odds)
+    if found.problem is not None:
+        a, b = sorted(found.between)
+        v.errors.append({"code": f"{found.problem}_same_match", "leg": ns[b], "with": ns[a]})
+        return
+    product = math.prod((o for o in odds if o is not None), start=Decimal(1))
+    priced = found.odds is not None and None not in odds
+    v.together.append({
+        "legs": list(ns), "odds": str(found.odds) if priced else None, "sold_by": found.sold_by if priced else None,
+        "multiplied_odds": str(product.quantize(Decimal("0.01"))) if priced else None,
+        "p": None if found.p is None else str(round(found.p, 6)), "multiplied_p": str(round(found.multiplied, 6)), "measured": found.measured})
 
 
 def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
@@ -380,10 +448,15 @@ def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
     legs = [leg for leg in v.legs if "kickoff_at" in leg]
     if not legs or len(legs) != len(v.legs):
         return
+    lift = Decimal(1)
+    for group in v.together:  # the legs of one match come in together more often, or less, than multiplying them says (IA-726)
+        if group["p"] is not None and Decimal(group["multiplied_p"]) > 0:
+            lift *= Decimal(group["p"]) / Decimal(group["multiplied_p"])
     if all(leg.get("p_fair") for leg in legs):
         fair = Decimal(1)
         for leg in legs:
             fair *= Decimal(leg["p_fair"])
+        fair *= lift
         v.fair_probability = fair.quantize(Decimal("0.000001"))
         v.risk = risk_of(fair)
         if v.combined_odds is not None:
@@ -392,10 +465,13 @@ def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
         model = Decimal(1)
         for leg in legs:
             model *= Decimal(leg["p_model"])
-        v.model_probability = model.quantize(Decimal("0.000001"))
+        v.model_probability = (model * lift).quantize(Decimal("0.000001"))
     estimates = correlation.latest(conn)
     groups: dict[tuple[Any, Any], list[int]] = {}
+    again = {n for group in v.together for n in group["legs"][1:]}
     for leg in legs:
+        if int(leg["leg"]) in again:  # of one match, one: how the rest go with it is already counted
+            continue
         day = product_day(datetime.fromisoformat(leg["kickoff_at"]))
         groups.setdefault((leg.get("competition_id"), day), []).append(int(leg["leg"]))
     clusters = [ids for (comp, _), ids in groups.items() if comp is not None and len(ids) >= 2]
@@ -432,7 +508,7 @@ def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
     if probs:
         from fbi.parlays.correlation import joint_probability
 
-        v.estimated_probability = Decimal(str(round(joint_probability(probs, pairs), 6)))
+        v.estimated_probability = Decimal(str(round(joint_probability(probs, pairs) * float(lift), 6)))
         for leg, p in zip(legs, probs, strict=True):
             leg["p_used"] = str(round(p, 6))
             leg["fair_odds"] = str(round(1 / p, 3)) if p > 0 else None
@@ -440,6 +516,30 @@ def _measure(conn: psycopg.Connection[Any], v: Validation) -> None:
         v.warnings.append({"code": "very_unlikely", "probability": str(v.fair_probability)})
     for leg in legs:
         leg.pop("competition_id", None)
+
+
+REPEATED_IN = 2
+"""From this many of the user's other open parlays on, a selection is told to be in them: with the one being built, three."""
+
+REPEATED_SQL = """
+SELECT l.fixture_id, l.market_key, l.selection, l.line, count(DISTINCT p.id) AS parlays
+  FROM picks.user_parlays p JOIN picks.user_parlay_legs l ON l.user_parlay_id = p.id
+ WHERE p.user_id = %(user)s AND p.status IN ('READY', 'ACTIVE') AND l.fixture_id = ANY(%(fixtures)s)
+ GROUP BY l.fixture_id, l.market_key, l.selection, l.line HAVING count(DISTINCT p.id) >= %(least)s
+"""
+
+
+def repeated(conn: psycopg.Connection[Any], *, user_id: int, legs: Sequence[LegIn]) -> dict[str, Any] | None:
+    """The selection of a parlay being built that is already in the most of its user's open ones (IA-729), as a warning: if it fails, all of them are lost with it. One and no more is told.
+    It is the mistake in building parlays that came back in the owner's own, who asked to look for them (2 January 2027)."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(REPEATED_SQL, {"user": user_id, "fixtures": [leg.fixture_id for leg in legs], "least": REPEATED_IN})
+        held = {(r["fixture_id"], r["market_key"], r["selection"], r["line"]): int(r["parlays"]) for r in cur.fetchall()}
+    found = [(held[key], -n) for n, leg in enumerate(legs, start=1) if (key := (leg.fixture_id, leg.market_key, leg.selection, leg.line)) in held]
+    if not found:
+        return None
+    parlays, n = max(found)
+    return {"code": "repeated_selection", "leg": -n, "parlays": parlays}
 
 
 def create_parlay(conn: psycopg.Connection[Any], *, user_id: int, name: str | None, legs: list[LegIn],
@@ -454,12 +554,16 @@ def create_parlay(conn: psycopg.Connection[Any], *, user_id: int, name: str | No
         row = cur.fetchone()
         assert row is not None
         parlay_id = int(row["id"])
+        for group in v.together:  # settled with them: the legs of one match are one bet (fbi.picks.product_settlement.one_bet)
+            factor = _factor(v, group)
+            for n in group["legs"]:
+                v.legs[n - 1]["together"] = {**group, "factor": None if factor is None else str(factor)}
         for n, (leg, entry) in enumerate(zip(legs, v.legs, strict=True), start=1):
             cur.execute("INSERT INTO picks.user_parlay_legs (user_parlay_id, leg_no, fixture_id, market_key, selection, "
                         "line, odds, snapshot) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                         (parlay_id, n, leg.fixture_id, leg.market_key, leg.selection, leg.line,
                          Decimal(entry["odds"]) if entry.get("odds") else None, Jsonb(entry)))
-    return {"id": parlay_id, "combined_odds": v.combined_odds, "warnings": v.warnings}
+    return {"id": parlay_id, "combined_odds": v.combined_odds, "warnings": v.warnings, **({"together": v.together} if v.together else {})}
 
 
 # ── history ──────────────────────────────────────────────────────────────────
@@ -510,6 +614,8 @@ class GroupStats:
     profit: Decimal = Decimal(0)
     priced: int = 0
     """Settled records with a price, the ones profit is counted over."""
+    spread: Decimal = Decimal(0)
+    """What each stake paid over one, added up: what the margin of the ROI is made of."""
 
     @property
     def hit_rate(self) -> float | None:
@@ -544,8 +650,13 @@ def history(conn: psycopg.Connection[Any], *, user_id: int, period: Period, tz: 
     return out
 
 
+def spread_of(odds: Decimal | None) -> Decimal:
+    """The variance of one unit at a fair price: what it pays over one. A record without its price counts as one at 2.00."""
+    return max(Decimal(odds) - 1, Decimal(0)) if odds is not None else Decimal(1)
+
+
 def counted(rows: Iterable[Mapping[str, Any]]) -> GroupStats:
-    """Records (``status``, ``profit``) counted: how each ended and what one unit on each made."""
+    """Records (``status``, ``profit``, ``odds``) counted: how each ended and what one unit on each made."""
     stats = GroupStats()
     for r in rows:
         stats.total += 1
@@ -566,4 +677,5 @@ def counted(rows: Iterable[Mapping[str, Any]]) -> GroupStats:
             stats.profit += Decimal(r["profit"])
             if status != "VOID":
                 stats.staked += Decimal(1)
+                stats.spread += spread_of(r["odds"])
     return stats

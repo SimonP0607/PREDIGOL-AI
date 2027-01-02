@@ -83,6 +83,8 @@ async function draw(
   p_model: string | null = "0.5",
   /** The reader's houses and markets (UX-568); none by default. */
   mine: Pick<FavoritesView, "bookmakers" | "exchanges"> | null = null,
+  /** Whether the server has answered yet. */
+  answered = true,
 ): Promise<string> {
   const client = new QueryClient();
   if (mine) client.setQueryData(["me", "favorites"], mine);
@@ -92,7 +94,7 @@ async function draw(
     selection: l.selection,
     line: l.line,
   }));
-  client.setQueryData(["v1", "me", "validate", body], check(legs, over, p_model));
+  if (answered) client.setQueryData(["v1", "me", "validate", body], check(legs, over, p_model));
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -212,6 +214,50 @@ describe("what the figures of Mi parlay mean (UX-513)", () => {
     });
     expect(said(html)).toContain("Las selecciones 1 y 2 son de la misma competición y día");
     expect(html).not.toContain('data-testid="slip-issues"');
+  });
+});
+
+describe("several of one match, which are one bet (IA-726, UX-649)", () => {
+  const legs = [leg(1), leg(1, "OU"), leg(2)];
+  const together = [
+    {
+      legs: [1, 2],
+      odds: "3.10",
+      sold_by: null,
+      multiplied_odds: "4.20",
+      p: "0.30",
+      multiplied_p: "0.23",
+      measured: true,
+    },
+  ];
+  const oneBet = "Las selecciones 1 y 2 son del mismo partido: cuentan como una sola apuesta.";
+
+  test("the card at a desk says what the server counts and that they are one bet, never a dash without a word", async () => {
+    const html = await draw(<SlipCard />, legs, { combined_odds: "6.36", together });
+    expect(html).toMatch(/data-testid="slip-card-odds"[^>]*>6,36</);
+    expect(html).toContain(oneBet);
+    const asked = await draw(<SlipCard />, legs, {}, null, null, false);
+    expect(asked).toMatch(/data-testid="slip-card-odds"[^>]*>calculando/);
+    // of different matches it adds up by itself, as always
+    const apart = await draw(<SlipCard />, [leg(1), leg(2)], {}, null, null, false);
+    expect(apart).toMatch(/data-testid="slip-card-odds"[^>]*>4,20</);
+    expect(apart).not.toContain("una sola apuesta");
+  });
+
+  test("two that cannot go together: what to change, and neither a total nor a chance, in the card and in the sheet", async () => {
+    const refused = {
+      ok: false,
+      errors: [{ code: "contradictory_same_match", leg: 2, with: 1 }],
+      combined_odds: "8.61",
+    };
+    const why = "Selecciones 1 y 2: no pueden darse las dos en el mismo partido.";
+    const card = await draw(<SlipCard />, legs, refused);
+    expect(card).toMatch(/data-testid="slip-card-clash"[^>]*>Selecciones 1 y 2/);
+    expect(card).toMatch(/<dl class="[^"]*\bhidden\b/);
+    const html = await draw(sheet, legs, refused);
+    expect(html).toContain(why);
+    expect(html).not.toContain('data-testid="slip-summary"');
+    expect(html).not.toContain("8,61");
   });
 });
 

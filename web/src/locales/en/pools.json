@@ -185,6 +185,9 @@
     "predigol": "And against PrediGol, which plays too.",
     "enter": "Join the pool",
     "account": "Sign in and join",
+    "create": "Make my free account",
+    "free_one": "To play you need a PrediGol account. The first day is free, no card needed.",
+    "free_other": "To play you need a PrediGol account. The first {count} days are free, no card needed.",
     "noAccount": "To play you need a PrediGol account with an active membership.",
     "member": "To play you need an active membership.",
     "membership": "See my membership",
@@ -234,7 +237,7 @@
     },
     "notices": {
       "title": "Notices",
-      "text": "One per round if a score of yours is missing, and one at the end with your place. You turn them off in Profile."
+      "text": "One per round if a score of yours is missing, and another when it ends, with your place. You turn them off in Profile."
     }
   },
   "share": {

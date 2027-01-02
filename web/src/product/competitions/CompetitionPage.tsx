@@ -58,6 +58,7 @@ import {
 } from "./model";
 import { competitionApi } from "./api";
 import { Block } from "./Block";
+import { ChampionBlock } from "./ChampionBlock";
 import { CompetitionMatches } from "./CompetitionMatches";
 import { ExpectedTableView } from "./ExpectedTableBlock";
 import { expectedToShow } from "./expectedModel";
@@ -470,11 +471,20 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   const format = useQuery({ ...competitionApi.format(competitionId), enabled: competitionPage });
   // UX-625: what its last match day came to; none in a cup, before the first one is over or a month after the last
   const recap = useQuery({ ...competitionApi.recap(competitionId), enabled: competitionPage });
-  // which tabs it has is known with these four: until then the bar and what is under it keep their place, two seconds at most, so no
+  // UX-629: who won its last final, until it is played again
+  const champion = useQuery({
+    ...competitionApi.champion(competitionId),
+    enabled: competitionPage,
+  });
+  // which tabs it has is known with these five: until then the bar and what is under it keep their place, two seconds at most, so no
   // tab comes or goes under a finger (UX-488, as in a match)
   const undecided = useHold(
     competitionPage &&
-      (standings.isPending || reference.isPending || format.isPending || recap.isPending),
+      (standings.isPending ||
+        reference.isPending ||
+        format.isPending ||
+        recap.isPending ||
+        champion.isPending),
     competitionId,
   );
   useNamedTab(detail.data?.data.competition.name);
@@ -505,8 +515,9 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   // a question that failed says nothing about the league: its tab stays, with what happened and a way to ask again (UX-443)
   const unread = (q: { isError: boolean; error: unknown }) => q.isError && !missing(q.error);
   const hasTable = standings.isPending || unread(standings) || !!standings.data?.data;
+  const told = { day: recap.data?.data ?? null, champion: champion.data?.data ?? null };
   const tabs = competitionTabs({
-    recap: !!recap.data?.data,
+    recap: !!(told.day ?? told.champion),
     table: hasTable,
     leaders: hasLeaders,
     format: format.isPending || unread(format) || hasFormat(format.data?.data),
@@ -566,8 +577,19 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       ) : null}
       {/* there from the start, so what it asks for is asked at once */}
       <div hidden={undecided}>
-        {tab === "recap" && recap.data?.data ? (
-          <RecapTab recap={recap.data.data} current={c.current_season} tabs={tabs} onTab={open} />
+        {tab === "recap" ? (
+          <div className="space-y-4 sm:space-y-5">
+            {told.champion ? (
+              <ChampionBlock
+                told={told.champion}
+                last={!told.day}
+                onMatches={() => open("calendar")}
+              />
+            ) : null}
+            {told.day ? (
+              <RecapTab recap={told.day} current={c.current_season} tabs={tabs} onTab={open} />
+            ) : null}
+          </div>
         ) : tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
         ) : tab === "leaders" && ref ? (

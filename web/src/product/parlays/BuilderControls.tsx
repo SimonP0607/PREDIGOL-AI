@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import type { BuilderOption } from "@/lib/api/v1/types_builder";
+import type { BuilderHouse, BuilderOption } from "@/lib/api/v1/types_builder";
 import type { MarketKey } from "@/lib/api/v1/types_records";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { countryLabel } from "@/product/matches/country";
@@ -221,6 +221,34 @@ export function LegsSelect({
       {LEG_COUNTS.map((n) => (
         <option key={n} value={n}>
           {n}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** In which house the parlay is made (IA-730): the one that keeps least of it, or the one chosen. */
+export function HouseSelect({
+  value,
+  houses,
+  onChange,
+}: {
+  value: number | null;
+  houses: readonly BuilderHouse[];
+  onChange: (id: number | null) => void;
+}) {
+  return (
+    <select
+      aria-label={t("parlays.builder.reading.house")}
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      data-testid="builder-house"
+      className={cn(FIELD, "w-full cursor-pointer sm:w-72", value !== null && "border-primary/45")}
+    >
+      <option value="">{t("parlays.builder.reading.anyHouse")}</option>
+      {houses.map((h) => (
+        <option key={h.id} value={h.id}>
+          {h.name}
         </option>
       ))}
     </select>

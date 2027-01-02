@@ -167,7 +167,8 @@ def _team(row: Mapping[str, Any]) -> TeamRef:
     return TeamRef(id=int(row["id"]), name=str(row["name"]), provider_team_id=int(row["provider_team_id"]), logo_url=row["logo_url"])
 
 
-def _match(row: Mapping[str, Any], at: datetime, forecast: ListForecast | None) -> RecapMatch:
+def recap_match(row: Mapping[str, Any], at: datetime, forecast: ListForecast | None) -> RecapMatch:
+    """A decided match as it is told: its result and the forecast it had."""
     m = matches.summary(dict(row), at, forecast=forecast)
     assert m.score is not None  # only decided ones are told
     return RecapMatch(id=m.id, kickoff_at=m.kickoff_at, home=m.home, away=m.away, score=m.score, forecast=m.forecast)
@@ -269,7 +270,7 @@ def recap(conn: Conn, competition_id: int) -> RoundRecapOut | None:
         version=VERSION,
         competition=LeadersCompetition(id=int(season["competition_id"]), name=str(season["name"]), country=season["country"]),
         season=int(season["season"]), round=told.label, matchday=told.number, first_at=told.played[0]["kickoff_at"], last_at=told.last_at,
-        matches=[_match(r, at, forecasts.get(int(r["id"]))) for r in listed], moved=told.moved,
+        matches=[recap_match(r, at, forecasts.get(int(r["id"]))) for r in listed], moved=told.moved,
         moves=None if table is None else table[0], lead=None if table is None else table[1],
         eleven=best_eleven(fetch_all(conn, RATED_SQL, {"fixtures": ids}), len(ids)) if profiles_on() else None,
         next=coming(rows, told, at=at))

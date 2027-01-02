@@ -10,6 +10,8 @@ HERE="$(dirname "$0")"
 . "$HERE/lib.sh"
 
 DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
+# The owner asked for one message a week (UX-603): once his bot tells it, with what this server leaves it every hour (owner-side.sh), this one would be the second of the morning
+if (( ! DRY )) && [[ -n "$(find "$STATE/owner-side.json" -mmin -180 2> /dev/null)" ]]; then echo "weekly-summary: the owner's bot tells it"; exit 0; fi
 NOW=${SUMMARY_NOW:-$(date +%s)}
 since="$(date -u -d "@$(( NOW - 7 * 86400 ))" +%FT%TZ)"
 inc="$STATE/incidents.jsonl"

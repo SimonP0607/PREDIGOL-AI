@@ -25,7 +25,9 @@ import { useNamedTab } from "@/lib/useNamedTab";
 import { cn } from "@/lib/utils";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
+import { asPlayed, OwnScore } from "@/components/football/OwnScore";
 import { FollowStar } from "@/product/favorites/FollowStar";
+import { TeamBell } from "@/product/push/TeamNotices";
 import { TeamServes } from "@/product/serves/blocks";
 import { t as st } from "@/product/serves/text";
 import { DifficultyLine } from "./DifficultyBlock";
@@ -160,6 +162,12 @@ function MatchLine({
   const rival = home ? m.away : m.home;
   const now = playing?.match.id === m.id ? playing : null;
   const score = now ? now.score : m.score;
+  const [own, rivals] = score
+    ? home
+      ? [score.home, score.away]
+      : [score.away, score.home]
+    : [null, null];
+  const result = own === null || now ? null : own > rivals ? "W" : own < rivals ? "L" : "D";
   return (
     <Link
       to="/matches/$fixtureId"
@@ -185,9 +193,23 @@ function MatchLine({
           className="shrink-0"
         />
       ) : null}
-      {score ? (
-        <span className="numeric shrink-0 text-sm font-semibold">
-          {home ? `${score.home}–${score.away}` : `${score.away}–${score.home}`}
+      {own !== null ? (
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="numeric text-sm">
+            <OwnScore away={!home} own={own} rival={rivals} />
+          </span>
+          {result ? (
+            // how it ended for the club, as in the rows of «Forma»: «en Barcelona 3–0» alone had to be worked out (UX-642)
+            <span
+              className={cn(
+                "numeric inline-flex h-5 w-5 items-center justify-center rounded-md text-micro font-bold",
+                RESULT_TONE[result],
+              )}
+            >
+              <span aria-hidden>{t(`profiles.result.${result}`)}</span>
+              <span className="sr-only">{t(`match.form.long.${result}`)}</span>
+            </span>
+          ) : null}
         </span>
       ) : null}
       <ChevronRight
@@ -216,10 +238,7 @@ function FormStrip({ items }: { items: FormItem[] }) {
           title={`${f.match.home.name} ${f.match.score?.home}–${f.match.score?.away} ${f.match.away.name}`}
         >
           {t(`profiles.result.${f.result}`)}
-          <span className="sr-only">
-            {" "}
-            {f.goalsFor}–{f.goalsAgainst}
-          </span>
+          <span className="sr-only"> {asPlayed(!f.home, f.goalsFor, f.goalsAgainst)}</span>
         </li>
       ))}
     </ol>
@@ -366,15 +385,7 @@ function FormRows({
                 </span>
               </span>
               <span className="numeric shrink-0 text-sm">
-                {f.home ? (
-                  <>
-                    <b>{f.goalsFor}</b> – {f.goalsAgainst}
-                  </>
-                ) : (
-                  <>
-                    {f.goalsAgainst} – <b>{f.goalsFor}</b>
-                  </>
-                )}
+                <OwnScore away={!f.home} own={f.goalsFor} rival={f.goalsAgainst} />
               </span>
             </Link>
           </li>
@@ -1030,13 +1041,23 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
               </div>
             </div>
             {/* from a tablet on, beside the name: across the page it was a button of 1,100 px (UX-511) */}
-            <div className="empty:hidden sm:w-44 sm:shrink-0">
+            <div className="flex gap-2 empty:hidden sm:w-56 sm:shrink-0">
               <FollowStar
                 wide
+                playsNext={detail.upcoming[0]?.kickoff_at}
                 labels={{ follow: tt("teamtable.follow"), following: tt("teamtable.following") }}
                 team={{
                   id: detail.team.id,
                   name: detail.team.name,
+                  logo_url: detail.team.logo_url ?? null,
+                }}
+              />
+              {/* what they want told of it (UX-594): there once they follow it */}
+              <TeamBell
+                wide
+                team={{
+                  id: detail.team.id,
+                  name: teamLabel(detail.team),
                   logo_url: detail.team.logo_url ?? null,
                 }}
               />

@@ -89,6 +89,23 @@ export function phaseSeen(
   return isInPlay(seen.status) && now - Date.parse(seen.at) < SEEN_FOR ? "live" : phase;
 }
 
+/**
+ * The sheet of a match whose result is awaited: a part of it with nothing said «El partido aún no ha empezado» under «Pendiente de resultado»,
+ * half an hour after the kick-off (UX-646).
+ */
+export function pastItsHour(center: MatchCenter, phase: Phase): MatchCenter {
+  if (phase !== "awaiting") return center;
+  const say = <T extends { status: string }>(part: T, code: string): T =>
+    part.status === "ok" ? part : { ...part, code };
+  return {
+    ...center,
+    events: say(center.events, "no_events"),
+    statistics: say(center.statistics, "no_detail_yet"),
+    players: say(center.players, "no_detail_yet"),
+    lineups: say(center.lineups, "lineups_none"),
+  };
+}
+
 /** Not played to the end: nothing to show as a result, the bets void or wait for a human. */
 export function notPlayed(phase: Phase): boolean {
   return (
@@ -738,6 +755,8 @@ export interface StatRow {
   format: StatFormat;
   home: number | null;
   away: number | null;
+  /** Which side stands out: the larger unless said. «less» for what is better low (goals against), «none» for what is neither. */
+  stands?: "less" | "none";
 }
 
 export function statRows(lines: readonly TeamStatLine[], keys?: readonly string[]): StatRow[] {
@@ -779,10 +798,23 @@ export function seasonRows(
       format: "dec2" as const,
       home: per(home.goals_against, home.played),
       away: per(away.goals_against, away.played),
+      stands: "less" as const,
     },
     { key: "wins", format: "int" as const, home: home.wins, away: away.wins },
-    { key: "draws", format: "int" as const, home: home.draws, away: away.draws },
-    { key: "losses", format: "int" as const, home: home.losses, away: away.losses },
+    {
+      key: "draws",
+      format: "int" as const,
+      home: home.draws,
+      away: away.draws,
+      stands: "none" as const,
+    },
+    {
+      key: "losses",
+      format: "int" as const,
+      home: home.losses,
+      away: away.losses,
+      stands: "less" as const,
+    },
   ].filter((r) => r.home !== null || r.away !== null);
 }
 

@@ -4,18 +4,20 @@
  * and a stand-in push service on 127.0.0.1:9996 that the QA stack lists (FBI_PUSH_SERVICE_HOSTS, QA only):
  *
  * * Opening PrediGol never asks; the profile's «Notificaciones» shows this browser off; «Activar en este dispositivo»
- *   asks the browser once and the device is the account's (Chrome on Android for a Pixel 7); the categories switch and
- *   stay switched; the test notice crosses the real path - API, queue, messenger - and reaches the push service
+ *   asks the browser once and the device is the account's (Chrome on Android for a Pixel 7); how much, what and the hours
+ *   in which nothing arrives change and stay (UX-594); the test notice crosses the real path - API, queue, messenger - and reaches the push service
  *   encrypted for this browser alone (RFC 8291: decrypted here with the browser's own key), with PrediGol's VAPID
  *   signature over the push service's origin; «Desactivar» stops it.
  * * The offer comes after a moment, never on opening: following a team brings PrediGol's own card with «Ahora no»;
  *   «Ahora no» keeps it away; on another device «Activar avisos» turns notices on from the card.
- * * The bell of a match that starts within 7 days: 15 minutes before, saved and kept, then removed; the star only
- *   follows.
+ * * The bell of a match that starts within 7 days: 15 minutes before and its goals, saved and kept, then nothing, then the match
+ *   silenced and heard again; the star only follows.
+ * * A team they follow: its own choice, from its page (UX-594).
+ * * «¿No te llegan los avisos?»: what PrediGol sees, a test that arrives, and what to look at when it did not.
  * * «Avisos» (UX-517): opening it reads what is new; a result wears its mark and opens its own parlay, however far back;
  *   a device that receives no notice is told so first, with the button that changes it.
  * * An iPhone in Safari is shown how to install PrediGol (notices reach the installed app only), never a button that
- *   cannot work; a browser that blocked notices is told how to allow them, and no offer comes to it.
+ *   cannot work; a browser that blocked notices is told how to allow them, also after following a team (UX-594).
  * * The owner's card in /admin/product: available, the devices and the week's notices - counts, never who.
  *
  * Every row is checked against SQL written here. Run with E2E_PUSH=1 against the QA stack with QA_PUSH=1 QA_MESSENGER=1
@@ -355,7 +357,9 @@ interface PushState {
   available: boolean;
   public_key: string | null;
   devices: Array<{ id: number; family: string; system: string }>;
+  level: string;
   categories: Record<string, boolean>;
+  teams: Array<{ team_id: number; mode: string; topics: string[] }>;
 }
 
 async function waitForDelivery(endpoint: string, after: number): Promise<Delivery> {
@@ -406,7 +410,7 @@ test.describe("with PrediGol's key", () => {
 
   let reader: Reader;
 
-  test("from the profile: asked once, the device is the account's, the categories stay, the test notice arrives encrypted for this browser alone, and off again", async ({
+  test("from the profile: asked once, the device is the account's, what they choose stays, the test notice arrives encrypted for this browser alone, and off again", async ({
     browser,
   }) => {
     test.setTimeout(240_000);
@@ -422,11 +426,8 @@ test.describe("with PrediGol's key", () => {
       const section = page.getByTestId("push-section");
       await expect(section).toBeVisible();
       await expect(section.getByTestId("push-here")).toHaveAttribute("data-status", "off");
-      await expect(section).toContainText(
-        t.push.profile.rules
-          .replace("{from}", "22:00")
-          .replace("{to}", "08:00")
-          .replace("{cap}", "3"),
+      await expect(section.getByTestId("push-quiet-hours")).toHaveText(
+        t.push.profile.quietHours.replace("{from}", "22:00").replace("{to}", "07:00"),
       );
       expect(await smallTargets(page, '[data-testid="push-section"]')).toEqual([]);
       await section.getByTestId("push-enable").click();
@@ -434,10 +435,10 @@ test.describe("with PrediGol's key", () => {
       expect(
         await page.evaluate(() => (window as unknown as { __pushAsked: number }).__pushAsked),
       ).toBe(1);
-      const [row] = sql(
+      const [found] = sql(
         `SELECT id || '|' || family || '|' || system || '|' || endpoint || '|' || p256dh || '|' || auth FROM customer.push_subscriptions WHERE user_id = ${reader.id} AND revoked_at IS NULL`,
       ).split("\n");
-      const [id, family, system, endpoint, p256dh, auth] = (row ?? "").split("|");
+      const [id, family, system, endpoint, p256dh, auth] = (found ?? "").split("|");
       expect([family, system, endpoint, p256dh, auth]).toEqual([
         "chrome",
         "android",
@@ -449,18 +450,37 @@ test.describe("with PrediGol's key", () => {
       await expect(section.getByTestId("push-device")).toContainText("Chrome en Android");
       await expect(section.getByTestId("push-device")).toContainText(t.push.profile.here);
 
-      // the categories: switched and kept
-      const digest = section.getByTestId("push-category-digest").getByRole("switch");
-      await expect(digest).toHaveAttribute("aria-checked", "true");
-      await digest.click();
-      await expect(digest).toHaveAttribute("aria-checked", "false");
-      expect(sql(`SELECT push_off FROM customer.preferences WHERE user_id = ${reader.id}`)).toBe(
-        "{digest}",
+      // how much: «Lo importante» until they say otherwise; a switch turned is a choice of theirs, and it is kept
+      const level = (value: string) => section.getByTestId(`push-level-${value}`);
+      const row = (key: string) => section.getByTestId(`push-row-${key}`).getByRole("switch");
+      await expect(level("important")).toHaveAttribute("aria-checked", "true");
+      await expect(row("picks")).toHaveAttribute("aria-checked", "true");
+      await expect(section.getByTestId("push-row-more")).toHaveCount(0); // beyond «Lo importante»
+      await level("all").click();
+      await expect(row("more")).toHaveAttribute("aria-checked", "true");
+      await level("important").click();
+      await expect(section.getByTestId("push-row-more")).toHaveCount(0);
+      await row("picks").click();
+      await expect(row("picks")).toHaveAttribute("aria-checked", "false");
+      await expect(level("mine")).toHaveAttribute("aria-checked", "true");
+      expect(
+        sql(
+          `SELECT notice_level || '|' || ('picks' = ANY(push_off)) || '|' || ('goals' = ANY(push_off)) FROM customer.preferences WHERE user_id = ${reader.id}`,
+        ),
+      ).toBe("mine|true|false");
+      // the hours in which nothing arrives
+      await section.getByTestId("push-quiet-change").click();
+      await section.getByTestId("push-quiet-from").selectOption("23");
+      await section.getByTestId("push-quiet-to").selectOption("6");
+      expect(await smallTargets(page, '[data-testid="push-quiet-form"]')).toEqual([]);
+      await section.getByTestId("push-quiet-save").click();
+      await expect(section.getByTestId("push-quiet-hours")).toHaveText(
+        t.push.profile.quietHours.replace("{from}", "23:00").replace("{to}", "06:00"),
       );
       await page.reload();
-      await expect(page.getByTestId("push-category-digest").getByRole("switch")).toHaveAttribute(
-        "aria-checked",
-        "false",
+      await expect(row("picks")).toHaveAttribute("aria-checked", "false");
+      await expect(section.getByTestId("push-quiet-hours")).toHaveText(
+        t.push.profile.quietHours.replace("{from}", "23:00").replace("{to}", "06:00"),
       );
 
       // the test notice: API → queue → QA messenger → the push service, encrypted for this browser
@@ -563,36 +583,37 @@ test.describe("with PrediGol's key", () => {
     }
   });
 
-  test("the bell of a match within 7 days: 15 minutes before, saved and kept, then removed - the star only follows", async ({
+  test("the bell of a match within 7 days: 15 minutes before and its goals, saved and kept, then nothing, then silenced - the star only follows", async ({
     browser,
   }) => {
     test.setTimeout(180_000);
     const fan = await account("alarm"); // not «bell»: a password may not hold a piece of the address
     const { context, page } = await device(browser);
+    const kept = () =>
+      sql(
+        `SELECT coalesce(minutes_before::text, '-') || '|' || goals || '|' || more || '|' || muted FROM customer.match_alerts WHERE user_id = ${fan.id}`,
+      );
     try {
       await signIn(page, fan.email);
       const match = await laterToday(page.request);
       await page.goto(`/matches/${match.fixture}`);
       const bell = page.getByTestId("match-bell");
-      await expect(bell).toHaveAttribute("aria-pressed", "false");
-      await expect(bell).toHaveAttribute("aria-label", t.push.bell.add);
+      await expect(bell).toHaveAttribute("data-on", "0");
+      await expect(bell).toHaveAttribute("aria-label", t.push.bell.label);
       await bell.click();
       const sheet = page.getByTestId("match-bell-sheet");
       await expect(sheet).toBeVisible();
       await expect(sheet).toContainText(t.push.bell.needsDevice);
       await expect(sheet).toContainText(t.push.bell.night);
+      await expect(sheet.getByTestId("match-bell-goals")).toHaveAttribute("aria-checked", "true");
       expect(await smallTargets(page, '[data-testid="match-bell-sheet"]')).toEqual([]);
       await sheet.getByTestId("match-bell-15").click();
       // no device yet: «Activar avisos y guardar» asks the browser from this tap, then saves
       await expect(sheet.getByTestId("match-bell-save")).toHaveText(t.push.bell.saveEnable);
       await sheet.getByTestId("match-bell-save").click();
       await expect(sheet).toHaveCount(0);
-      await expect(bell).toHaveAttribute("aria-pressed", "true");
-      expect(
-        sql(
-          `SELECT minutes_before FROM customer.match_alerts WHERE user_id = ${fan.id} AND fixture_id = ${match.fixture}`,
-        ),
-      ).toBe("15");
+      await expect(bell).toHaveAttribute("data-on", "1");
+      expect(kept()).toBe("15|true|false|false");
       expect(
         sql(
           `SELECT count(*) FROM customer.push_subscriptions WHERE user_id = ${fan.id} AND revoked_at IS NULL`,
@@ -603,12 +624,87 @@ test.describe("with PrediGol's key", () => {
         "the bell follows no team",
       ).toBe("0");
       await page.reload();
-      await expect(bell).toHaveAttribute("aria-pressed", "true");
+      await expect(bell).toHaveAttribute("data-on", "1");
       await bell.click();
       await expect(page.getByTestId("match-bell-15").locator("input")).toBeChecked();
-      await page.getByTestId("match-bell-remove").click();
-      await expect(bell).toHaveAttribute("aria-pressed", "false");
-      expect(sql(`SELECT count(*) FROM customer.match_alerts WHERE user_id = ${fan.id}`)).toBe("0");
+      // nothing asked for any more: the bell goes out
+      await sheet.getByTestId("match-bell-0").click();
+      await sheet.getByTestId("match-bell-goals").click();
+      await sheet.getByTestId("match-bell-save").click();
+      await expect(bell).toHaveAttribute("data-on", "0");
+      expect(kept()).toBe("");
+      // silenced: said where the bell is, and heard again in one tap
+      await bell.click();
+      await sheet.getByTestId("match-bell-mute").click();
+      await expect(bell).toHaveAttribute("data-muted", "1");
+      expect(kept()).toBe("-|false|false|true");
+      await bell.click();
+      await expect(sheet).toContainText(t.push.bell.mutedHelp);
+      await sheet.getByTestId("match-bell-unmute").click();
+      await expect(bell).toHaveAttribute("data-muted", "0");
+      expect(kept()).toBe("");
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a team they follow: its own choice from its page, said in the profile; and the check of the notices, with a test they did not see", async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const fan = await account("team");
+    const { context, page, keys } = await device(browser);
+    try {
+      await signIn(page, fan.email);
+      const match = await laterToday(page.request);
+      await page.goto(`/matches/${match.fixture}`);
+      await page.locator(`[data-testid="follow-star"][data-team="${match.team}"]`).click();
+      const card = page.getByTestId("push-offer");
+      await card.getByTestId("push-offer-enable").click();
+      await expect(card).toHaveAttribute("data-phase", "done");
+      await page.goto(`/teams/${match.team}`);
+      const bell = page.getByTestId("team-bell");
+      await expect(bell).toHaveAttribute("data-mode", "profile");
+      await bell.click();
+      const sheet = page.getByTestId("team-notices-sheet");
+      await expect(sheet).toBeVisible();
+      await sheet.getByTestId("team-notices-own").click();
+      // it starts from what they get of it now
+      await expect(sheet.getByTestId("team-notices-topic-goals")).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(await smallTargets(page, '[data-testid="team-notices-sheet"]')).toEqual([]);
+      for (const topic of ["lineup", "reds"])
+        await sheet.getByTestId(`team-notices-topic-${topic}`).click();
+      await sheet.getByTestId("team-notices-save").click();
+      await expect(sheet).toHaveCount(0);
+      await expect(bell).toHaveAttribute("data-mode", "own");
+      const mine = (await getJson<PushState>(page.request, "/api/v1/me/push")).body.teams;
+      expect(mine).toEqual([{ team_id: match.team, mode: "own", topics: ["goals", "end"] }]);
+      // the same from the profile, with one team: its own sheet at once
+      await page.goto("/profile#notifications");
+      await page.getByTestId("push-teams").click();
+      await expect(sheet).toContainText(t.push.team.title.replace("{team}", match.name));
+      await sheet.getByTestId("team-notices-none").click();
+      await sheet.getByTestId("team-notices-save").click();
+      await expect(sheet).toHaveCount(0);
+
+      // «¿No te llegan los avisos?»: the permission is there, and the team is silenced
+      await page.getByTestId("push-check").click();
+      const check = page.getByTestId("notices-check");
+      await expect(check.getByTestId("notices-check-permission")).toHaveAttribute(
+        "data-ok",
+        "true",
+      );
+      await expect(check.getByTestId("notices-check-teams")).toHaveAttribute("data-ok", "false");
+      expect(await smallTargets(page, '[data-testid="notices-check-sheet"]')).toEqual([]);
+      const before = received.length;
+      await check.getByTestId("notices-check-test").click();
+      await waitForDelivery(keys.endpoint, before);
+      await check.getByTestId("notices-check-no").click();
+      await expect(check.getByTestId("notices-steps")).toHaveAttribute("data-system", "android");
+      await expect(check.getByTestId("notices-check-write")).toBeVisible();
     } finally {
       await context.close();
     }
@@ -681,7 +777,7 @@ test.describe("with PrediGol's key", () => {
     }
   });
 
-  test("an iPhone in Safari is shown how to install PrediGol; a blocked browser how to allow notices - and no offer comes to either", async ({
+  test("an iPhone in Safari is shown how to install PrediGol; a blocked browser how to allow notices, also after following a team - and neither is asked", async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -719,13 +815,17 @@ test.describe("with PrediGol's key", () => {
       await blocked.page.goto("/profile#notifications");
       await expect(blocked.page.getByTestId("push-here")).toHaveAttribute("data-status", "denied");
       await expect(blocked.page.getByTestId("push-here-status")).toHaveText(
-        t.push.profile.status.denied,
+        t.push.profile.status.denied.replace("{place}", t.push.place.phone),
       );
+      await expect(blocked.page.getByTestId("push-fix")).toBeVisible();
       const match = await laterToday(blocked.page.request);
       await blocked.page.goto(`/matches/${match.fixture}`);
       await blocked.page.locator(`[data-testid="follow-star"][data-team="${match.team}"]`).click();
-      await blocked.page.waitForTimeout(2_000);
-      await expect(blocked.page.getByTestId("push-offer")).toHaveCount(0);
+      const card = blocked.page.getByTestId("push-offer");
+      await expect(card).toHaveAttribute("data-phase", "blocked");
+      await expect(card.getByTestId("push-offer-enable")).toHaveCount(0);
+      await card.getByTestId("push-offer-fix").click();
+      await expect(card.getByTestId("notices-steps")).toHaveAttribute("data-system", "android");
       expect(
         await blocked.page.evaluate(
           () => (window as unknown as { __pushAsked: number }).__pushAsked,

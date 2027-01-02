@@ -253,6 +253,18 @@ PINNED_IA635 = {"SA-IA635-IDEAS": "ab8aaa87f50957629b8edcb2286ca24e7f6e4a598c18b
                 "SA-IA636-COUNTS": "8a3cec946193ef6b56e7530a92e72ea408e66e9984c0c48e32bfeea896d747b1"}
 """The picks born from the reading of their match (``fbi.picks.ideas``) and, apart, the ones of the corners, the cards and the shots: what they say is held in
 tests/unit/test_pick_ideas_measure_ia635.py and test_pick_ideas_counts_ia636.py."""
+PINNED_IA712 = {"SA-IA712-IDEAS2": "65d15bba85f268ac06e1ee05a440406c1875823c9d0624147187684406c91d4e"}
+"""The same picks with the page's figure up to date (``ideas-v2``): the one before was closed without being looked at, and stays as it was written."""
+PINNED_IA715 = {"SA-IA715-HORA": "0bc22fef43b56d00c0231aac44f70fd69634a089f729f4652e417c359c1d5656"}
+"""The page's figure with the prices of now, in shadow (``fbi.research.fresh_figure``): what its rule says is held in tests/unit/test_fresh_figure_ia715.py."""
+PINNED_IA722 = {"SA-IA722-PRECIO": "e8617aed882b943860ae4fb892a95b83e6c20e9b1a91fcc5c7a8bda28cb26d69",
+                "SA-IA722-RAZONES": "a029c31ef253a0e045196277647d72dc3fb56212c000cecaa3b13413c04c6991",
+                "SA-IA722-UNITS": "4cd9e55042a081b9d16444fcec667de76122fb010162cc5212c152227d670b01"}
+"""What the units of the picks rest on (``fbi.research.units_forward``): what they say is held in tests/unit/test_units_forward_ia722.py."""
+
+
+PINNED_IA726 = {"SA-IA726-PARLAYS": "a23ba367478864aa6d7d20fd3c99aeae04ed2d7b01ba38fbf7f795d46a88873d"}
+"""Whether what is said of the parlays of the readings comes true (``fbi.picks.parlays.forward``): what it says is held in tests/unit/test_reading_parlays_ia726.py."""
 
 
 PINNED_IA671 = {"SA-IA671-CLUB": "d4880e5a8bb921a77fe751c700625d2eb8e0690b5e826b26cab225f8e278ae36"}
@@ -265,11 +277,14 @@ PINNED_IA696 = {"SA-IA696-TEMPORADA": "defbb9bc674976ec281a42bd2710551f2008f7e45
 PINNED_IA699 = {"SA-IA699-FINALES": "b2a3360fc88849dc1ee677429c3154e5188b89f1b3ffbbe6b358ab12dbf925ba"}
 """The same where a phase after the table decides it (``scripts.lab_season_finals``): what it says is held in tests/unit/test_lab_season_finals_ia699.py."""
 
+PINNED_IA724 = {"SA-IA724-RIESGOS": "c8ce0515f943c5bdc67e49e0f8cc56cdaebd1858d641cecc9140738a84646680"}
+"""The twenty-two risks of a pick, measured again every month (``fbi.research.pick_risks``): what it says is held in tests/unit/test_pick_risks_ia724.py."""
+
 
 def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_ia671() -> None:
     """The owner's fourth decision (31-dic-2026): only a class of line that holds in the matches after it is called a tendency; and that moves no probability."""
-    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675) | set(PINNED_IA682) | set(PINNED_IA696) | set(PINNED_IA699)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA675, **PINNED_IA682, **PINNED_IA696, **PINNED_IA699}.items())
+    assert set(proto.LEARNING) == set(PINNED_IA671) | set(PINNED_IA675) | set(PINNED_IA682) | set(PINNED_IA696) | set(PINNED_IA699) | set(PINNED_IA724)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA675, **PINNED_IA682, **PINNED_IA696, **PINNED_IA699, **PINNED_IA724}.items())
     assert not set(proto.LEARNING) & (set(proto.PROTOCOLS) | set(proto.PM_LAB) | set(proto.SA_GATES))
     p = proto.require("SA-IA671-CLUB")
     assert proto.fingerprint(p) == PINNED_IA671[p.key] == proto.stamp(p.key)["fingerprint"]
@@ -281,8 +296,8 @@ def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_i
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635}.items())
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635) | set(PINNED_IA712) | set(PINNED_IA715) | set(PINNED_IA722) | set(PINNED_IA726)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635, **PINNED_IA712, **PINNED_IA715, **PINNED_IA722, **PINNED_IA726}.items())
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)

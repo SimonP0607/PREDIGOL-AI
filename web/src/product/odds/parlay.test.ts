@@ -86,7 +86,7 @@ describe("parlayBlock: the 'can add to parlay' rule", () => {
     expect(parlayActionText({ inSlip: true, replaces: false })).toBe("Quitar de mi parlay");
     expect(parlayActionText({ inSlip: false, replaces: false })).toBe("Agregar a mi parlay");
     expect(parlayActionText({ inSlip: false, replaces: true })).toBe(
-      "Reemplaza la otra selección de este partido en tu parlay: una por partido",
+      "Reemplaza la que tienes en tu parlay en este mercado del partido",
     );
     setLocale("en");
     expect(parlayActionText({ inSlip: true, replaces: false })).toBe("Remove from my parlay");

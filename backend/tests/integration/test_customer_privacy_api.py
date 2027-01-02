@@ -490,7 +490,9 @@ def test_no_table_of_the_customer_schema_has_room_for_an_ip_a_card_a_token_or_an
                                        # PrediGol's group in Telegram (UX-538): the group, who is in it by the number of their chat, and what the bot wrote
                                        "telegram_group", "telegram_group_members", "telegram_group_posts",
                                        # UX-564 (0214): that the owner put an account out of the group, with the number of the chat he did it to, and since when
-                                       "telegram_group_put_out"}
+                                       "telegram_group_put_out",
+                                       # UX-605: how many questions the bot answered each day and about what: a figure, never whose nor their words
+                                       "bot_days"}
     offending = [(t, c) for t, c in columns if any(c == f or c.startswith(f + "_") or c.endswith("_" + f)
                                                    for f in forbidden)]
     assert not offending, offending

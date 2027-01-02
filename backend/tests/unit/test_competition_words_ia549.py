@@ -161,3 +161,22 @@ def test_the_story_and_its_checks_are_the_same() -> None:
     assert text(a.content, "es", "summary")[0].endswith("en la FA Cup.") and text(b.content, "es", "summary")[0].endswith("en la Copa de Escocia.")
     assert [s["refs"] for s in a.content["es"][0]["sentences"]] == [s["refs"] for s in b.content["es"][0]["sentences"]]
     assert text(a.content, "es", "home") == text(b.content, "es", "home")
+
+
+@pytest.mark.parametrize(("name", "country", "es", "en"), [
+    ("Premier League", "England", "Premier League (Inglaterra)", "Premier League (England)"),
+    ("Premier League", "Egypt", "Premier League (Egipto)", "Premier League (Egypt)"),
+    ("Emperor Cup", "Japan", "Copa del Emperador (Japón)", "Emperor's Cup (Japan)"),
+    ("Primera A", "Colombia", "Liga BetPlay (Colombia)", "Liga BetPlay (Colombia)"),
+    ("FA Cup", "Scotland", "Copa de Escocia", "Scottish Cup"),
+    ("UEFA Champions League", "World", "UEFA Champions League", "UEFA Champions League"),
+    ("Liga del Litoral", "Litoral", "Liga del Litoral", "Liga del Litoral"),
+    ("Premier League", "Costa-Firme", "Premier League (Costa Firme)", "Premier League (Costa Firme)")])
+def test_in_a_list_of_many_countries_each_goes_with_its_own(name: str, country: str, es: str, en: str) -> None:
+    """IA-705: the Monday report names competitions of everywhere one beside the other, and called them as the provider does («Emperor Cup (Japan)»)."""
+    assert cw.listed(name, country) == (es, en)
+
+
+def test_every_country_followed_has_a_name_of_its_own() -> None:
+    unnamed = {e.country for e in sheet.loaded().sheets.competitions if e.country and e.country != cw.WORLD and cw.country_told(e.country) is None}
+    assert unnamed == set()

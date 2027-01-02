@@ -32,6 +32,9 @@ describe("leaving the welcome (UX-081)", () => {
     );
     expect(finish).toContain("setLeaving(");
     expect(finish).not.toContain("navigate(");
+    // nor does it ask for the short tour there, which navigates too: the gate sent the reader back to «¿A quién sigues?» (UX-636)
+    expect(finish).not.toContain("request(");
+    expect(page).toContain('request("general", 1, { replace: true })');
     expect(page).toContain("welcomeExit(due, leaving)");
   });
 });

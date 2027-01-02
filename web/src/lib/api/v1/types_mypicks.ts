@@ -43,7 +43,7 @@ export interface PicksTally {
   units: Dec | null;
   /** A share. */
   roi: Dec | null;
-  /** ± one standard error of the ROI, a share (1 / sqrt(settled)). */
+  /** ± one standard error of the ROI, a share, from what each pick paid. */
   margin: Dec | null;
   hit_rate: Dec | null;
   sample: PicksSample;

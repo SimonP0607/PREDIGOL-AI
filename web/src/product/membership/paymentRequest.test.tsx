@@ -142,9 +142,31 @@ describe("what the form sends", () => {
 });
 
 describe("when the page speaks", () => {
-  test("only a reader without cover or with it ending may ask", () => {
-    for (const s of ["none", "expiring", "grace", "expired"]) expect(mayPay(s)).toBe(true);
-    for (const s of ["trial", "active", "renewed", "suspended"]) expect(mayPay(s)).toBe(false);
+  test("a reader without cover, with it ending or in their free days may pay", () => {
+    for (const s of ["none", "trial", "expiring", "grace", "expired"]) expect(mayPay(s)).toBe(true);
+    for (const s of ["active", "renewed", "suspended"]) expect(mayPay(s)).toBe(false);
+  });
+
+  test("in the free days: when the paid month would start; once they end, only how to pay (UX-631)", async () => {
+    setLocale("es");
+    const of = (state: "trial" | "expiring" | "grace" | "expired", data = view()) =>
+      routed(<PaymentRequestBody state={state} trialEnds="2026-11-25T15:00:00Z" data={data} />);
+    for (const state of ["trial", "expiring"] as const) {
+      const html = await of(state);
+      expect(html).toContain(">Activa tu membresía</h2>");
+      expect(html).toContain(
+        "Si pagas ahora, tu mes empieza el miércoles, 25 de noviembre, cuando acaba tu prueba.",
+      );
+    }
+    for (const state of ["grace", "expired"] as const) {
+      const html = await of(state);
+      expect(html).toContain(">Activa tu membresía</h2>");
+      expect(html).not.toContain("pay-after-trial");
+    }
+    // while nothing can be paid here, who has free days left is not told so at every visit
+    const closed = view({ available: false, locks: ["payment_not_configured"], pay: null });
+    expect(await of("trial", closed)).not.toContain("pay-closed");
+    expect(await of("expiring", closed)).toContain("pay-closed");
   });
 
   test("closed: no holder, no key, no QR and no form - only a way to write", async () => {

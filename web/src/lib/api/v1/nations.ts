@@ -46,8 +46,10 @@ const SIDES = [
   ["home", "away"],
   ["team", "opponent"],
   ["team", "rival"],
+  ["champion", "runner_up"], // the last final of a competition (UX-629)
+  ["leader", "second"], // who goes first in each group of a match day (UX-625)
 ] as const;
-const TEAMS = ["team", "opponent", "rival", "home", "away"] as const;
+const TEAMS = ["team", "opponent", "rival", "home", "away", "champion", "runner_up"] as const;
 const TITLES = ["competition", "competition_name", "last_competition"] as const;
 /**
  * The clubs that share their name with a country, their youth sides too. No other team of the provider does: its search was asked for

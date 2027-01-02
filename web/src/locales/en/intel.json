@@ -825,7 +825,13 @@
       "slice_known": "Every part knew only what was known then",
       "agent_known": "Every agent knew only what was known then",
       "shadow_review_known": "Every review on trial knew only what was known then",
-      "memory_known": "Every memory note knew only what was known then"
+      "memory_known": "Every memory note knew only what was known then",
+      "scenarios_rank_explained": "Places between level clubs, explained",
+      "tactics_reread_explained": "Matches read again, explained",
+      "tactics_half_time_explained": "Half-times that came or went later, explained",
+      "forecast_pass_open_explained": "Forecasts that were being written, explained",
+      "h2h_reread_explained": "Head-to-heads read again, explained",
+      "slice_moved_explained": "Matches the league brought forward, explained"
     },
     "run": {
       "running": "running",

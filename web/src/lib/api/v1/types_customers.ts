@@ -48,6 +48,30 @@ export interface CustomerList {
   offset: number;
 }
 
+/** Counts of who arrives (UX-633), never a name. */
+export interface ArrivalCounts {
+  /** Accounts that people opened themselves. */
+  opened: number;
+  confirmed: number;
+  /** Readers who paid for the first time, however their account was made. */
+  paid: number;
+}
+
+export interface Arrivals {
+  /** The registration takes accounts now. */
+  open: boolean;
+  /** While it is closed, what it still needs, in the codes of the server. */
+  missing: string[];
+  /** How many accounts fit in 24 hours. */
+  fits: number;
+  /** How many still fit now. */
+  left: number;
+  /** Attempts of the last 24 hours that found it full. */
+  turned_away: number;
+  day: ArrivalCounts;
+  week: ArrivalCounts;
+}
+
 export interface CustomerIdentity {
   id: number;
   email: string;

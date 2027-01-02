@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { PickExplanation } from "@/lib/api/v1/types_explanation";
@@ -241,11 +242,8 @@ export function PickDetailPage({ pickId }: { pickId: string }) {
       data-testid="pick-detail"
     >
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/picks"
-          className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft aria-hidden className="h-4 w-4" />
+        <Link to="/picks" className={BACK_LINK}>
+          <ChevronLeft aria-hidden className="h-5 w-5" />
           {t("nav.picks")}
         </Link>
         {idea && owner ? <ShadowBadge /> : null}

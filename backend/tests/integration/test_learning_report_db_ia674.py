@@ -89,6 +89,8 @@ def test_it_is_made_once_and_never_written_over(db: psycopg.Connection[Any], wee
     week.match(END - timedelta(days=1))
     first = make(db)
     assert (first.kept, first.rows) == (True, 1) and first.content["conclusions"], "what the studies of the axis found is told in the first one"
+    told = [c["key"] for c in (*first.content["conclusions"], *first.content["held_back"]) if c["key"].startswith("estudio:")]
+    assert told and len(told) == len(set(told)), "each once, as it stands (IA-703)"
     week.match(END - timedelta(days=2))
     again = make(db, AT + timedelta(days=3))
     assert (again.kept, again.content) == (False, first.content), "any day of the same week it is the report of that Monday"
@@ -119,9 +121,10 @@ def test_a_verdict_a_withdrawal_and_the_hypotheses_are_read(db: psycopg.Connecti
                    "VALUES ('ai', %s, 'x', 'x', %s, %s, %s, %s)",
                    (f"Hipótesis {i}", status, END - timedelta(days=30), None if status == "PROPOSED" else END - timedelta(days=2), Jsonb([{"by": by}])))
     content = make(db).content
-    told = {c["key"].split(":")[0]: c for c in content["conclusions"]}
-    assert told["prueba"]["es"].startswith("«Modelo jerárquico de tarjetas»: no cumplió") and told["alarma"]["figures"] == {"n": 3000, "matches": 1500, "said": 0.55, "happened": 0.5}
-    assert sum(1 for c in content["conclusions"] if c["key"].startswith("alarma")) == 1, "a correction that leaves for a better one is not the alarm's doing"
+    every = [*content["conclusions"], *content["held_back"]]  # five a Monday, and the studies of these days are more: the alarm's may be told the next one
+    told = {c["key"].split(":")[0]: c for c in every}
+    assert told["prueba"]["es"] == "El modelo nuevo de tarjetas no acierta más que el que usa la página." and told["alarma"]["figures"] == {"n": 3000, "matches": 1500, "said": 0.55, "happened": 0.5}
+    assert sum(1 for c in every if c["key"].startswith("alarma")) == 1, "a correction that leaves for a better one is not the alarm's doing"
     assert (content["counts"]["waiting"], content["counts"]["in_test"], content["counts"]["archived"]) == (1, 1, 1)
 
 
@@ -133,7 +136,7 @@ def test_the_sample_of_a_verdict_is_told_in_matches_whatever_its_test_counts(db:
                    "recorded_by) VALUES (%s, %s, %s, 'abandono', 'la variable no aporta', %s, 0.002, 0.001, 0.003, %s, %s, %s, 'system')",
                    (key, protocol.version, fingerprint(protocol), n, Jsonb(population), END, END))
     told = {c["key"].split(":")[1]: c["sample_es"] for c in make(db).content["conclusions"] if c["key"].startswith("prueba:")}
-    assert told == {"EXP-E9": "2.310 partidos", "EXP-E10": "1.612 partidos"}
+    assert told == {key: f"{n} partidos, con la prueba escrita antes de mirarlos" for key, n in (("EXP-E9", "2.310"), ("EXP-E10", "1.612"))}
 
 
 def test_a_look_writes_nothing(db: psycopg.Connection[Any], week: Week) -> None:
@@ -162,7 +165,7 @@ def test_the_owner_reads_any_of_them_and_nobody_else_does(db: psycopg.Connection
     newest = LearningReport.model_validate(ask(db).json()["data"])
     assert newest.week == MONDAY + timedelta(days=7) and newest.weeks == [MONDAY + timedelta(days=7), MONDAY]
     first = LearningReport.model_validate(ask(db, f"?week={MONDAY}").json()["data"])
-    assert first.week == MONDAY and first.conclusions.items[0].rung == "su_si" and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
+    assert first.week == MONDAY and [c.rung for c in first.conclusions.items][:2] == ["prueba", "adelante"] and first.head.es.startswith("Del 10 de enero al 16 de enero: 1 partido con cuenta; 1 inesperado (100 de cada 100;")
     listed, = first.unexpected.items
     assert (listed.match.fixture_id, listed.pct, listed.match.kickoff_at) == (fid, round(100 * ACCOUNT["surprise"]["least"]["p"]), END - timedelta(days=1)) and listed.what.es and listed.match.home.name
     assert newest.unexpected.items == [], "that match is not of the week after"

@@ -105,7 +105,7 @@ def params(user_id: int, flt: PickFilter, tz: str, at: datetime) -> dict[str, ob
 
 def tally_fields(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     """A tally of saved picks with the sample rule of «Cómo le va a PrediGol» - the same function, then named for Mis picks."""
-    c = transparency.count(rows)
+    c = transparency.count({**r, "odds": r["price"]} for r in rows)
     fields = transparency.tally_fields(c)
     enough = c.staked >= transparency.MIN_SAMPLE
     wins, decided = c.won + c.half_won, c.won + c.half_won + c.lost + c.half_lost

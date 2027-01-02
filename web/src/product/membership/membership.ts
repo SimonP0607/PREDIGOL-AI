@@ -27,6 +27,23 @@ function day(iso: string | null): string {
   return iso ? formatDateLong(iso) : "";
 }
 
+/** What it has is its free days, or had: nothing of it was paid, so nothing of it is «renewed» (UX-631). */
+export function onTrial(m: Pick<MembershipSummary, "kind">): boolean {
+  return m.kind === "trial";
+}
+
+/** The day the free days end, for who is in them; null for anybody else. */
+export function trialUntil(
+  m: Pick<MembershipSummary, "kind" | "ends_at" | "limited"> | null | undefined,
+): string | null {
+  return m && onTrial(m) && !m.limited && m.ends_at ? day(m.ends_at) : null;
+}
+
+/** What the way to the payment is called: it starts where nothing was paid yet, and is renewed where something was. */
+export function wayIn(m: Pick<MembershipSummary, "kind" | "state">): "start" | "renew" {
+  return m.state === "none" || onTrial(m) ? "start" : "renew";
+}
+
 /** The card's sentence for the state now. */
 export function membershipLine(m: MembershipSummary): string {
   switch (m.state) {
@@ -41,9 +58,11 @@ export function membershipLine(m: MembershipSummary): string {
         ? t("profile.membership.line.expiringTrial", { date: day(m.ends_at) })
         : t("profile.membership.line.expiring", { date: day(m.ends_at) });
     case "grace":
-      return t("profile.membership.line.grace", { date: day(m.grace_until) });
+      return t(`profile.membership.${onTrial(m) ? "banner.graceTrial" : "line.grace"}`, {
+        date: day(m.grace_until),
+      });
     case "expired":
-      return t("profile.membership.line.expired");
+      return t(`profile.membership.line.${onTrial(m) ? "expiredTrial" : "expired"}`);
     case "suspended":
       return t("profile.membership.line.suspended");
     case "none":
@@ -70,15 +89,17 @@ export function bannerText(m: MembershipSummary): string | null {
         : t("profile.membership.banner.expiring", { date: day(m.ends_at) });
     }
     case "grace":
-      return t("profile.membership.banner.grace", { date: day(m.grace_until) });
+      return t(`profile.membership.banner.${onTrial(m) ? "graceTrial" : "grace"}`, {
+        date: day(m.grace_until),
+      });
     case "expired":
       return m.limited
-        ? t("profile.membership.banner.expired")
-        : t("profile.membership.line.expired");
+        ? t(`profile.membership.banner.${onTrial(m) ? "expiredTrial" : "expired"}`)
+        : membershipLine(m);
     case "suspended":
       return t("profile.membership.banner.suspended");
     case "none":
-      // A registered account has no trial: while the membership is enforced it waits for its first period.
+      // An account without a period - it registered when that gave no trial (UX-631) - waits for its first one.
       return m.limited ? t("profile.membership.banner.none") : null;
     default:
       return null;
@@ -100,13 +121,13 @@ export function membershipQuiet(m: Pick<MembershipSummary, "state" | "limited">)
   );
 }
 
-/** From when it can be renewed here, for whoever wants to pay before being told: the days of notice of the server (membership.py). */
-export function renewsFrom(
-  m: Pick<MembershipSummary, "state" | "kind" | "ends_at">,
-): string | null {
-  if (!m.ends_at || !["trial", "active"].includes(m.state)) return null;
-  const notice = m.kind === "trial" ? 3 : 7;
-  return new Date(Date.parse(m.ends_at) - notice * 86_400_000).toISOString();
+/**
+ * From when it can be renewed here, for whoever wants to pay before being told: the days of notice of the server (membership.py). A trial is
+ * paid whenever its reader likes (UX-631).
+ */
+export function renewsFrom(m: Pick<MembershipSummary, "state" | "ends_at">): string | null {
+  if (!m.ends_at || m.state !== "active") return null;
+  return new Date(Date.parse(m.ends_at) - 7 * 86_400_000).toISOString();
 }
 
 /** Days left are said while the cover runs. */

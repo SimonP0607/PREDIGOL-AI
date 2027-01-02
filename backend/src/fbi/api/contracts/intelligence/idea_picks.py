@@ -15,6 +15,9 @@ One figure: ``selection.figure`` is C-14's of that moment, and ``now.pct`` the o
 owner's sixth decision): ``houses`` travels to be read beside it.
 
 No reader is shown any (the owner's ninth decision): the private routes serve it today; the public projection is written so that it can be drawn, and has no route.
+
+1.2.0 (IA-722, the owner's ninth axis): ``stake`` (private), how much of a unit each pick carries and why - what adds and what takes, what holds it at half a unit, and what makes it fail with
+its figure. The why is the owner's alone: «o sea, por qué 0.25 y ya, mostrárselo al lector». The day he opens the units (his decision D8) the public projection gets the number and nothing else.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from fbi.api.contracts.intelligence.base import (
     Missing,
     Probability,
     UtcDatetime,
+    _absent,
     private,
 )
 from fbi.api.contracts.intelligence.stats_profile import Ref
@@ -60,9 +64,18 @@ Level = Literal["confirmada", "probable"]
 """How firm a piece of news is. A rumour is never one of a pick."""
 Outcome = Literal["pick", "sin_pick"]
 WhyNot = Literal["amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cifra", "cifra_en_contra", "contra_cronica", "sin_cuota", "pocas_casas",
-                 "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio", "en_duda", "otra_idea"]
+                 "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones", "en_estudio", "en_duda", "otra_idea"]
 """Why an idea gave no pick, in the order it is asked (``fbi.picks.ideas.catalogue.WhyNot``: a test holds the two equal). ``precio_corto`` is «lectura clara, sin pick»:
-the reading holds, and the price already has it."""
+the reading holds, and the price already has it. ``cifra_atrasada`` (1.1.0, IA-712): it holds, but the houses came down after the page's figure was made, and the price only seems to
+pay its worth; it is asked again with the next figure."""
+
+
+StakeWhy = Literal["price", "our_figure", "own_absence", "rival_absence"]
+StakeHold = Literal["few_houses", "cup", "low_league", "gaps", "long_odds", "fair_reasons"]
+StakeFail = Literal["draw", "loses", "by_one", "few_goals", "many_goals", "one_scoreless", "both_score"]
+StakeBound = Literal["partido", "competicion", "dia"]
+StakeNone = Literal["en_evaluacion", "en_estudio", "sin_casas"]
+UNITS: Final = (0.0, 0.25, 0.5, 1.0)
 
 
 class Words(IntelligenceModel):
@@ -243,12 +256,62 @@ class IdeaPick(IntelligenceModel):
         return self
 
 
+class StakePart(IntelligenceModel):
+    """One thing that adds to what a pick is worth at the close, or takes from it."""
+
+    code: StakeWhy
+    points: float = Field(description="In per cent of what is staked. The first is always the price, and it is nearly all of it.")
+    text: Words
+
+
+class StakeHeld(IntelligenceModel):
+    """What keeps a pick at half a unit, out of prudence: nothing measured says it loses."""
+
+    code: StakeHold
+    text: Words
+
+
+class StakeRisk(IntelligenceModel):
+    """What makes the pick fail, with the page's own figure of it: the likeliest first."""
+
+    code: StakeFail
+    pct: int = Field(ge=0, le=100)
+    text: Words = Field(description="«que empaten», «que gane Porto»: it goes after «Falla si pasa esto».")
+
+
+class Stake(IntelligenceModel):
+    """How much of a unit a pick carries (``fbi.picks.ideas.units``), as it was given: it never changes afterwards. A unit does not say how likely the pick is, which is its figure: it says how
+    far its price is trusted to pay for its risk."""
+
+    rule: str = Field(pattern=r"^stake-v\d+$")
+    units: float | None = Field(description="0,25, 0,5 or 1. 0: there was no room left for it (``bound_by``). Null: it carries none (``none``).")
+    weighed: float | None = Field(description="What it would carry with nothing else out.")
+    worth_pct: float | None = Field(description="What it is expected to be worth at the close, in per cent of what is staked: the sum of ``parts``. From 0 up, a whole unit; down to -2, half.")
+    parts: list[StakePart]
+    held_by: list[StakeHeld]
+    fails: list[StakeRisk]
+    bound_by: StakeBound | None = Field(description="The limit that cut it: of its match (1 unit), of its competition that day (2) or of its day (10).")
+    bound_text: Words | None
+    none: StakeNone | None
+    none_text: Words | None
+
+    @model_validator(mode="after")
+    def _whole(self) -> Stake:
+        if (self.units is None) != (self.none is not None) or (self.none is None) != (self.none_text is None) or (self.bound_by is None) != (self.bound_text is None):
+            raise ValueError("a pick carries a unit, or says why it carries none; and a limit is told in words")
+        if self.units is not None and (self.units not in UNITS or self.weighed is None or self.units > self.weighed or (self.units < self.weighed) != (self.bound_by is not None)):
+            raise ValueError("the unit is one of the steps, and only a limit cuts it")
+        return self
+
+
 class IdeaPickPrivate(IdeaPick):
     selection: SelectionPrivate
     strength: int = private(description="What the picks are put in order by; never the value.")
     layers_for: list[Layer] = private(description="The layers that speak for it, more than against it.")
     layers_against: list[Layer] = private(description="And the ones that speak against it.")
     closing_value_pct: float | Missing = private(description="The price taken against the last one of the houses together, in per cent: the earliest sign that a pick knew something.")
+    stake: Stake | None = private(default=None, exclude_if=_absent, description="1.2.0 (IA-722): how much of a unit it carries and why, for the owner alone. Absent in a pick given before the "
+                                                                              "rule.")
 
 
 class IdeaRead(IntelligenceModel):
@@ -277,7 +340,7 @@ class IdeaPicks(IntelligenceContract):
     """C-19, public projection."""
 
     CONTRACT_ID: ClassVar[str] = "C-19"
-    CONTRACT_VERSION: ClassVar[str] = "1.0.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
 
     catalogue: str = Field(pattern=CATALOGUE_PATTERN, description="The version of the ideas and of their rules.")
     picks: ItemList[IdeaPick]

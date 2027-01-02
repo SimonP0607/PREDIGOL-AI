@@ -20,6 +20,7 @@
     "none": "Hoy PrediGol no tiene parlay",
     "noPicks": "Se arma con los picks del día, y hoy no hay ninguno.",
     "noMix": "Se arma con dos picks o más que se puedan combinar, y hoy no los hay.",
+    "noReading": "Salen cada mañana de lo que dice la lectura de los partidos. Hoy no hubo con qué, o todavía no es la hora.",
     "building": "Lo estamos armando",
     "buildingBody": "Sale aquí en cuanto haya picks que se puedan combinar.",
     "why": "Ver por qué",
@@ -49,7 +50,21 @@
     "cap": "Ninguna con una cuota por encima de 3,00: en nuestro historial, las cuotas altas pierden dinero.",
     "better": "Cada una que se suma tiene que mejorar el parlay, siendo prudentes con nuestro pronóstico.",
     "frozen": "Una vez armado no lo cambiamos, y lo seguimos hasta el final.",
-    "none": "Si no hay con qué, ese día no hay parlay: nunca lo rellenamos."
+    "none": "Si no hay con qué, ese día no hay parlay: nunca lo rellenamos.",
+    "reading": {
+      "ideas": "Con lo que sostiene la lectura de cada partido, aunque su cuota no dé para un pick.",
+      "apart": "De partidos distintos, menos el que junta dos cosas de un mismo partido. Ningún partido está en dos parlays del mismo día.",
+      "house": "En una sola casa, la que menos se queda de todo el parlay.",
+      "least": "De todas las combinaciones que llegan a esa cuota, la que menos le deja a la casa.",
+      "frozen": "Una vez armado no lo cambiamos, y lo seguimos hasta el final.",
+      "none": "Si no hay con qué llegar a una cuota, ese día no hay parlay de esa cuota: nunca lo rellenamos."
+    }
+  },
+  "reading": {
+    "oneMatch": "de un mismo partido",
+    "units": "Con la regla de las unidades llevaría {units}. Solo lo ves tú.",
+    "waits": "Depende de un jugador en duda: se sabrá con la alineación.",
+    "gone": "La lectura del partido ya no la sostiene: algo cambió desde que lo armamos."
   },
   "why": {
     "title": "Por qué está",
@@ -92,7 +107,25 @@
     "build": "Armar el parlay",
     "building": "Armando…",
     "reset": "Borrar filtros",
+    "reading": {
+      "subtitle": "Dices a qué cuota quieres llegar, y PrediGol escoge, de lo que dice la lectura de los partidos, la combinación que menos le deja a la casa.",
+      "nothing": "Ahora no tiene con qué: los partidos se leen dos días antes, y todavía no hay dos que se puedan combinar.",
+      "total": "A qué cuota quieres llegar",
+      "other": "Otra",
+      "otherTotal": "Otra cuota",
+      "with": "Con qué selecciones",
+      "reasoned": "Solo con razones",
+      "everything": "Todo el mercado",
+      "house": "En qué casa",
+      "anyHouse": "La que menos se queda",
+      "noneTotal": "Con lo que hay ahora, de {min} a {max} selecciones de una misma casa no llegan a cuota {total}.",
+      "noneAny": "Con lo que hay ahora no salen de {min} a {max} selecciones de una misma casa.",
+      "noneRead": "Todavía no hay partidos leídos que empiecen en las próximas {hours} horas.",
+      "advice": "Prueba con más horas, con más selecciones o con todo el mercado.",
+      "shadow": "Con lecturas que todavía estamos midiendo. Solo lo ves tú, y no es una recomendación."
+    },
     "issue": {
+      "total": "La cuota que buscas va de 1,01 a 1000.",
       "minOdds": "La cuota mínima va de 1,01 a 1000.",
       "maxOdds": "La cuota máxima va de 1,01 a 1000.",
       "oddsOrder": "La cuota mínima no puede ser mayor que la máxima.",
@@ -114,7 +147,15 @@
         "better": "No buscamos la cuota más alta: cada una tiene que mejorar el parlay, siendo prudentes con nuestro pronóstico.",
         "news": "Revisamos las noticias de sus partidos.",
         "together_one": "Hay {count} pareja de selecciones que suelen ir juntas, y por eso bajamos la probabilidad.",
-        "together_other": "Hay {count} parejas de selecciones que suelen ir juntas, y por eso bajamos la probabilidad."
+        "together_other": "Hay {count} parejas de selecciones que suelen ir juntas, y por eso bajamos la probabilidad.",
+        "reading": {
+          "reasons_one": "{count} de las {legs} sale de la lectura de su partido y dice por qué.",
+          "reasons_other": "{count} de las {legs} salen de la lectura de su partido y dicen por qué.",
+          "least": "De todas las combinaciones que llegan a esa cuota, es la que menos le deja a la casa.",
+          "house": "Todas son cuotas de {book}: un parlay se arma en una sola casa.",
+          "against": "Ninguna va en contra de lo que dice la lectura de su partido.",
+          "hardest": "La más difícil es la número {n}. De los parlays así que se pierden, el {share} cae por una sola selección."
+        }
       }
     },
     "save": "Guardar en Mis picks",

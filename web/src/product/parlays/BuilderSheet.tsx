@@ -12,7 +12,7 @@ import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import type { BuilderFunnel } from "@/lib/api/v1/types_builder";
 import { ParlayBuilder } from "./Builder";
-import { BUILDER_HOURS, DEFAULT_BUILDER, toBuilderQuery } from "./builderForm";
+import { BUILDER_HOURS, DEFAULT_BUILDER, ofReadings, toBuilderQuery } from "./builderForm";
 import { noneText } from "./noneText";
 
 const WIDEST = Math.max(...BUILDER_HOURS);
@@ -24,7 +24,7 @@ export function availableText(f: Pick<BuilderFunnel, "combinable" | "matches">):
 
 const FRAME = "flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left";
 
-function Words({ line }: { line: string | null }) {
+function Words({ line, readings }: { line: string | null; readings: boolean }) {
   return (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/12 text-gold">
@@ -33,7 +33,7 @@ function Words({ line }: { line: string | null }) {
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">{t("parlays.builder.title")}</span>
         <span className="mt-0.5 block text-caption text-muted-foreground">
-          {t("parlays.builder.subtitle")}
+          {t(readings ? "parlays.builder.reading.subtitle" : "parlays.builder.subtitle")}
         </span>
         {line ? (
           <span className="mt-1.5 block text-caption font-medium" data-testid="builder-available">
@@ -53,6 +53,7 @@ export function BuilderSheet() {
     live.builtParlay(toBuilderQuery({ ...DEFAULT_BUILDER, hours: WIDEST }), preview),
   );
   const body = now.data?.data;
+  const readings = ofReadings(body);
   if (body && body.status !== "ok")
     return (
       <div
@@ -62,10 +63,13 @@ export function BuilderSheet() {
         data-guide="parlays-builder"
       >
         <Words
+          readings={readings}
           line={
-            body.reason === null || body.reason === "no_candidates"
-              ? t("parlays.builder.nothing")
-              : noneText(body)
+            readings
+              ? t("parlays.builder.reading.nothing")
+              : body.reason === null || body.reason === "no_candidates"
+                ? t("parlays.builder.nothing")
+                : noneText(body)
           }
         />
       </div>
@@ -79,7 +83,7 @@ export function BuilderSheet() {
           data-guide="parlays-builder"
           className={`${FRAME} transition-colors hover:border-border-strong hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         >
-          <Words line={body ? availableText(body.funnel) : null} />
+          <Words readings={readings} line={body ? availableText(body.funnel) : null} />
           <ChevronRight
             aria-hidden
             className="mt-3 h-4 w-4 shrink-0 self-start text-muted-foreground"

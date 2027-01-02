@@ -4,15 +4,18 @@ import type { BuilderLeg, BuilderOption } from "@/lib/api/v1/types_builder";
 import { setLocale } from "@/lib/i18n";
 import {
   DEFAULT_BUILDER,
+  READING_BUILDER,
   adviceFor,
   builtToSlip,
   competitionsLike,
+  extraFilters,
   formIssues,
   legsBody,
   parsePrice,
   toBuilderQuery,
   toggled,
   withLegs,
+  withTotal,
 } from "./builderForm";
 
 describe("the automatic parlay builder's form (REVIEW point 15)", () => {
@@ -54,6 +57,52 @@ describe("the automatic parlay builder's form (REVIEW point 15)", () => {
     expect(toBuilderQuery(DEFAULT_BUILDER).market).toBeUndefined();
   });
 
+  test("what it should pay brings the selections and the days it takes to get there (IA-730)", () => {
+    const room = (total: string) => {
+      const f = withTotal(DEFAULT_BUILDER, total);
+      return [f.minLegs, f.maxLegs, f.hours];
+    };
+    expect(["2", "5", "20", "200", "3,5", "60"].map(room)).toEqual([
+      [2, 4, 24],
+      [2, 8, 24],
+      [2, 15, 48],
+      [2, 20, 48],
+      [2, 8, 24],
+      [2, 20, 48],
+    ]);
+    // while it is being typed nothing else moves
+    expect(withTotal({ ...DEFAULT_BUILDER, maxLegs: 6 }, "")).toMatchObject({
+      total: "",
+      maxLegs: 6,
+    });
+    expect(withTotal(READING_BUILDER, "2", true)).toMatchObject({ total: "2", typed: true }); // on the way to «25»
+    expect(withTotal(withTotal(READING_BUILDER, "25", true), "5").typed).toBe(false);
+    expect(formIssues(withTotal(DEFAULT_BUILDER, "1"))).toEqual(["total"]);
+    expect(formIssues(withTotal(DEFAULT_BUILDER, "2000"))).toEqual(["total"]);
+  });
+
+  test("the builder of the readings is asked for odds, reasons and a house; the one of before, for none of them (IA-730)", () => {
+    expect(toBuilderQuery(READING_BUILDER)).toEqual({
+      hours: 24,
+      min_legs: 2,
+      max_legs: 8,
+      total_odds: "5",
+      reasoned: true,
+    });
+    expect(toBuilderQuery({ ...READING_BUILDER, reasoned: false, house: 8 })).toMatchObject({
+      total_odds: "5",
+      bookmaker_id: 8,
+    });
+    const before = toBuilderQuery(DEFAULT_BUILDER);
+    expect([before.total_odds, before.reasoned, before.bookmaker_id]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(extraFilters(READING_BUILDER)).toBe(0);
+    expect(extraFilters({ ...READING_BUILDER, house: 8 })).toBe(1);
+  });
+
   test("a competition is found by its name or its country, in the reader's words and without accents (UX-467, UX-468)", () => {
     setLocale("es");
     const option = (id: number, name: string, country: string | null): BuilderOption => ({
@@ -81,7 +130,7 @@ describe("the automatic parlay builder's form (REVIEW point 15)", () => {
       minLegs: 3,
       maxLegs: 3,
     });
-    expect(withLegs(DEFAULT_BUILDER, "max", 99).maxLegs).toBe(7);
+    expect(withLegs(DEFAULT_BUILDER, "max", 99).maxLegs).toBe(20);
     expect(withLegs(DEFAULT_BUILDER, "min", 0).minLegs).toBe(2);
   });
 

@@ -10,12 +10,8 @@
   - la semana anterior, de lunes a domingo en Bogotá, y todo lo anterior: hechos, ganados, perdidos, anulados y pendientes;
   - las unidades y el rendimiento por unidad apostada (una unidad por parlay, como se guarda; un parlay anulado devuelve su unidad y no cuenta como apostado);
   - los parlays por número de patas;
-  - las patas por mercado y por cuota, cada grupo con lo que decía su cuota (1 / cuota, con el margen de la casa).
-- **Lo que se ve** (`fbi.ops.owner_parlays.lessons`):
-  - cuántos parlays perdidos cayeron por una sola pata;
-  - los mercados y las cuotas en que las patas aciertan cinco puntos o más por encima o por debajo de lo que decía su cuota. Se mide contra la cuota, no con el acierto solo: un 54 % a cuota 1,60 no es lo mismo que a cuota 2,50;
-  - el rendimiento de los parlays de hasta 2 patas frente a los de 3 o más. Con menos de 10 ganados en un lado, el mensaje avisa de que un solo parlay grande mueve mucho la cifra.
-  - Cada cosa solo se dice con suficiente detrás: 20 patas por grupo, o 10 parlays por lado. Un grupo más pequeño se nombra como pequeño. Nunca se saca un patrón de unos pocos casos (regla 9 del §21 del plan).
+  - las patas por mercado y por cuota, cada grupo con lo que decían las casas (IA-728; antes, lo que decía su cuota, con el margen de la casa).
+- **Lo que se ve**: desde el 2-ene-2027 (IA-728) se cuenta contra lo que decían las casas y solo se dice lo que pasa de lo que da el azar. Ver `IA_728_LO_QUE_ENSENAN_TUS_PARLAYS.md`.
 - **Comprobado con los datos reales** (15-dic, solo lectura, sin enviar): el mensaje sale bien formado, con unos 1.500 caracteres; el límite de Telegram es 4.000.
 
 ## Lo que nunca hace

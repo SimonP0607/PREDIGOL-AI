@@ -836,6 +836,9 @@ def test_para_ti_marks_which_of_todays_picks_are_the_readers_and_their_bells(
     follow("player", "player", int(scalar(db.execute("SELECT id FROM core.players WHERE provider_player_id = 7713951"))))
     db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before) VALUES (%s, %s, 30)",
                (users["team"], over))
+    # only its goals, and one they silenced: the first is a bell of theirs, the second is not (UX-594)
+    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, goals) VALUES (%s, %s, NULL, true)", (users["team"], home))
+    db.execute("INSERT INTO customer.match_alerts (user_id, fixture_id, minutes_before, muted) VALUES (%s, %s, NULL, true)", (users["market"], home))
 
     def answer(who: str) -> dict[str, Any]:
         r = reader_app(db, users[who]).get("/api/v1/me/today")
@@ -859,10 +862,10 @@ def test_para_ti_marks_which_of_todays_picks_are_the_readers_and_their_bells(
     assert answer("player")["players"][0]["state"] == "no_match"
 
     bells = answer("team")["notices"]
-    assert [(b["fixture_id"], b["minutes_before"]) for b in bells["bells"]] == [(over, 30)]
-    assert (bells["available"], bells["devices"], bells["lineup"]) == (False, 0, True), (
-        "FBI_PUSH is off in the tests: no invitation, no device, the line-up category on by default")
-    assert answer("league")["notices"]["bells"] == [], "each reader's own bells"
+    assert [(b["fixture_id"], b["minutes_before"], b["goals"]) for b in bells["bells"]] == [(over, 30, False), (home, None, True)]
+    assert (bells["available"], bells["devices"], bells["teams"]) == (False, 0, True), (
+        "FBI_PUSH is off in the tests: no invitation, no device; what matters of their team is told by default")
+    assert answer("league")["notices"]["bells"] == [] == answer("market")["notices"]["bells"], "each reader's own bells, and none of a match they silenced"
 
     shown = reader_app(db, users["team"]).get("/api/v1/daily").json()["data"]["set"]["items"]
     assert [(i["rank"], i["match"]["fixture_id"]) for i in shown] == [(1, over), (2, home)], (

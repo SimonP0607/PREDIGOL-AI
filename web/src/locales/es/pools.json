@@ -185,6 +185,9 @@
     "predigol": "Y con PrediGol, que juega también.",
     "enter": "Entrar a la polla",
     "account": "Entrar con mi cuenta",
+    "create": "Crear mi cuenta gratis",
+    "free_one": "Para jugar necesitas una cuenta de PrediGol. El primer día es gratis, sin tarjeta.",
+    "free_other": "Para jugar necesitas una cuenta de PrediGol. Los primeros {count} días son gratis, sin tarjeta.",
     "noAccount": "Para jugar necesitas una cuenta de PrediGol con la membresía activa.",
     "member": "Para jugar necesitas la membresía activa.",
     "membership": "Ver mi membresía",
@@ -234,7 +237,7 @@
     },
     "notices": {
       "title": "Los avisos",
-      "text": "Uno por fecha si te falta algún marcador, y uno al terminar con tu puesto. Se quitan en Perfil."
+      "text": "Uno por fecha si te falta algún marcador, y otro cuando termina, con tu puesto. Se quitan en Perfil."
     }
   },
   "share": {

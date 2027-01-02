@@ -432,16 +432,26 @@
       "sent": "Sent",
       "dropped": "Not sent",
       "categories": {
-        "result": "Results",
         "lineup": "Line-ups",
-        "digest": "Summary of the day",
+        "change": "Changes of time",
+        "start": "The match starts",
+        "goals": "Goals",
+        "reds": "Red cards",
+        "half": "Half-time",
+        "end": "End of the match",
+        "story": "Report",
+        "saved_goals": "Goals of what they save",
+        "result": "Results",
         "picks": "Picks today",
         "pools": "Score pool",
-        "reminder": "Reminders",
+        "challenge": "The day's challenge",
+        "digest": "Summary of the day",
         "account": "Account",
+        "security": "Security",
+        "reminder": "Reminders",
         "test": "Tests"
       },
-      "note": "A notice is not sent if it falls in the reader's quiet hours, if they already got the day's maximum, if they turned that kind off or if they have no device."
+      "note": "A notice is not sent if it falls in the reader's quiet hours and is no use afterwards, if they turned that kind off or if they have no device."
     },
     "lifecycle": {
       "title": "Your customers",
@@ -580,7 +590,12 @@
       "signup_paused": "Sign-up paused: the day's limit",
       "membership_coupon_created": "Coupon created",
       "membership_coupon_disabled": "Coupon switched off",
-      "membership_coupon_redeemed": "Coupon used"
+      "membership_coupon_redeemed": "Coupon used",
+      "membership_payment_requested": "A reader said they paid",
+      "membership_payment_request_cancelled": "Payment notice cancelled by the reader",
+      "membership_payment_request_approved": "Payment notice approved",
+      "membership_payment_request_rejected": "Payment notice rejected",
+      "membership_period_annulled": "Payment annulled"
     },
     "keys": {
       "fields": "fields",
@@ -635,7 +650,17 @@
       "active": "active",
       "ip_streak": "failures in a row from that IP",
       "checked": "how it was checked",
-      "why": "cause"
+      "why": "cause",
+      "expected": "membership price",
+      "declared": "says they paid",
+      "received": "received",
+      "matches_expected": "matches the price",
+      "due_on": "answer by",
+      "terms_version": "terms version",
+      "reference_seen": "other notices with that reference",
+      "payment_id": "payment",
+      "code": "reason",
+      "tickets_closed": "messages closed"
     },
     "values": {
       "language": "language",
@@ -666,7 +691,14 @@
       "USER": "reader",
       "SUPER_ADMIN": "administrator",
       "address_taken": "that e-mail already has another account",
-      "email_change": "change of e-mail"
+      "email_change": "change of e-mail",
+      "amount_mismatch": "the amount does not match",
+      "not_received": "the money has not arrived",
+      "duplicate": "that payment was already recorded",
+      "unreadable": "details that could not be checked",
+      "other": "other",
+      "nequi": "Nequi",
+      "transfer": "Bre-B or transfer"
     },
     "loadMore": "Load more",
     "shown": "Showing {shown} of {total}",
@@ -1227,7 +1259,8 @@
       "monthsOption_one": "{count} month",
       "monthsOption_other": "{count} months",
       "tick": "I saw the money in my account and want to approve it despite the differences.",
-      "confirm": "Approve and activate"
+      "confirm": "Approve and activate",
+      "done": "Approved: {name} has their membership now, and we wrote to tell them."
     },
     "reject": {
       "open": "Reject",
@@ -1235,6 +1268,7 @@
       "note": "Message for the reader",
       "noteHelp": "3 to 200 characters. They get it by e-mail.",
       "confirm": "Reject payment",
+      "done": "Turned down. {name} gets your message by e-mail.",
       "codes": {
         "amount_mismatch": "The amount does not match",
         "not_received": "We do not see the money yet",
@@ -1247,7 +1281,8 @@
       "open": "Annul approval",
       "warning": "The payment stays in the history but stops counting: they go back to limited access and get an e-mail.",
       "reason": "Reason for the annulment",
-      "confirm": "Annul approval"
+      "confirm": "Annul approval",
+      "done": "Approval annulled. We tell {name} by e-mail."
     }
   },
   "evaluationBoard": {
@@ -1383,6 +1418,7 @@
       "football_provider": "The football data"
     },
     "tasks": {
+      "full": "No more new accounts fit today",
       "payments_one": "{count} payment to review",
       "payments_other": "{count} payments to review",
       "messages_one": "{count} message to answer",
@@ -1397,6 +1433,9 @@
       "books_other": "{count} bookmakers with late odds"
     },
     "notes": {
+      "full": "{n} arrived in 24 hours, the limit",
+      "away_one": "{count} attempt was left out",
+      "away_other": "{count} attempts were left out",
       "payments": "Approving it starts the membership.",
       "late_one": "{count} overdue",
       "late_other": "{count} overdue",
@@ -1415,6 +1454,47 @@
       "picks_other": "picks today",
       "accounts_one": "customer",
       "accounts_other": "customers"
+    },
+    "arrivals": {
+      "title": "Who is arriving",
+      "window": "Last 7 days",
+      "opened_one": "new account",
+      "opened_other": "new accounts",
+      "confirmed_one": "confirmed their e-mail",
+      "confirmed_other": "confirmed their e-mail",
+      "paid_one": "paid for the first time",
+      "paid_other": "paid for the first time",
+      "day": "{n} in 24 hours",
+      "left_one": "new account still fits today",
+      "left_other": "new accounts still fit today",
+      "of": "of {n} in 24 hours"
+    },
+    "opening": {
+      "title": "To open the sign-up",
+      "left_one": "{count} thing left",
+      "left_other": "{count} things left",
+      "step": {
+        "mail": "E-mails going out",
+        "legal": "The final legal texts",
+        "membership": "A membership needed to come in",
+        "payment": "Your payment details",
+        "switch": "Switching it on"
+      },
+      "note": {
+        "mail": "Without the link in the e-mail nobody confirms their account.",
+        "legal": "Whoever signs up accepts them with their version.",
+        "membership": "Without it, whoever signs up would come in free for ever.",
+        "payment": "The Bre-B key or the QR, the holder and the price.",
+        "switch": "The last step. From then on {n} new accounts fit in 24 hours."
+      },
+      "name": {
+        "mail": "the e-mails",
+        "legal": "the legal texts",
+        "membership": "the membership",
+        "payment": "the payment details",
+        "switch": "the sign-up"
+      },
+      "done": "Ready: {list}."
     }
   },
   "jobs": {

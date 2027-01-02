@@ -44,6 +44,7 @@ from fbi.api.services.story import Fact
 from fbi.market import reader_lines as measured
 from fbi.picks.ideas.sheet import Expected, Told, obj
 from fbi.picks.ideas.store import Held
+from fbi.statmath import formulas as fx
 
 VERSION: Final = "seal-v1"
 WHOLE: Final = 10_000
@@ -56,8 +57,13 @@ FORECAST: Final = "P:forecast."
 
 
 def whole(p: float | Decimal | None) -> int | None:
-    """A probability in ten-thousandths."""
-    return None if p is None else round(float(p) * WHOLE)
+    """A probability in ten-thousandths, that reads in whole points what the probability itself does: 60.497 is «60 %» on the page, and the 60.50 it is nearest to would be read «61 %»
+    in its account (IA-717: one figure in two hundred)."""
+    if p is None:
+        return None
+    x = round(float(p) * WHOLE)
+    said, read = fx.pct_int(float(p)), fx.pct_int(x / WHOLE)
+    return x + (said > read) - (said < read)
 
 
 def share(x: int | None) -> float | None:

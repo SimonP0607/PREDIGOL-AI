@@ -41,7 +41,7 @@ WITHDRAWN: Final = "retirado"
 
 REACHED: Final[tuple[str, ...]] = (
     "otra_idea", "amistoso", "sin_estadistica", "sin_buscar", "sin_razones", "en_contra", "razones_ajenas", "sin_cuota", "sin_cifra", "cifra_en_contra", "contra_cronica",
-    "pocas_casas", "cuota_vieja", "cuota_atipica", "en_estudio", "cuota_baja", "precio_corto", "condiciones", "en_duda")
+    "pocas_casas", "cuota_vieja", "cuota_atipica", "en_estudio", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones", "en_duda")
 """How far an idea got before it gave no pick, the nearest to one last (``fbi.picks.ideas.choose.choose`` asks in this order; what is kept to be studied, over 3,00,
 before the ones the price alone stopped). A match is told by the idea that got furthest: «lectura clara, sin pick» says more of it than the idea nothing spoke for.
 ``otra_idea`` is of a match that has a pick, and is first: it never tells a match without one unless nothing else does. A test holds every reason of the catalogue here
@@ -49,10 +49,10 @@ before the ones the price alone stopped). A match is told by the idea that got f
 
 READ_SQL: Final = """
 WITH last AS (
-    SELECT DISTINCT ON (r.fixture_id, r.version) r.fixture_id, r.version, r.known_at, r.ideas
+    SELECT DISTINCT ON (r.fixture_id, split_part(r.version, '-', 1)) r.fixture_id, r.version, r.known_at, r.ideas
       FROM intel.pick_readings r JOIN core.fixtures f ON f.id = r.fixture_id
      WHERE f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
-     ORDER BY r.fixture_id, r.version, r.known_at DESC)
+     ORDER BY r.fixture_id, split_part(r.version, '-', 1), r.known_at DESC, r.id DESC)
 SELECT l.fixture_id, max(l.known_at) AS known_at, jsonb_agg(i ORDER BY l.version DESC, n) AS ideas
   FROM last l, jsonb_array_elements(l.ideas) WITH ORDINALITY AS x(i, n)
  GROUP BY l.fixture_id
@@ -88,6 +88,8 @@ class Told:
     """One of the five of the day (Inicio's)."""
     result: str | None
     """How it ended, once settled: ``win``, ``loss``, ``push``…"""
+    units: float | None = None
+    """How much of a unit it was given with (IA-722): 1, 0,5 or 0,25; 0, when a limit left it no room; None, when it carries none or is of before the rule. Of the owner alone (D8)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +134,7 @@ def one(p: c19.IdeaPickPrivate, row: Mapping[str, Any], *, front: bool) -> Told:
     return Told(
         pick_id=p.id, fixture_id=p.match.fixture_id, kickoff_at=p.match.kickoff_at, competition=p.match.competition.name, home=p.match.home.name, away=p.match.away.name,
         selection=_said(p.selection.label), odds=odds, pct=pct, pays=None if looked is None else looked.pays, state=p.stands, note=note, apart=p.idea.apart,
-        front=front, result=p.result.result if isinstance(p.result, c19.Result) else None)
+        front=front, result=p.result.result if isinstance(p.result, c19.Result) else None, units=None if p.stake is None else p.stake.units)
 
 
 def furthest(ideas: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
@@ -157,6 +159,8 @@ _OF_MANY: Final[dict[str, Pair]] = {
     "cifra_en_contra": ("La lectura lo dice y nuestra cifra no.", "The reading says so and our figure does not."),
     "cuota_baja": ("Paga menos de {lowest}: no sale como pick suelto.", "It pays under {lowest}: it is no pick by itself."),
     "precio_corto": ("Lectura clara, sin pick: la mejor cuota no llega a lo justo.", "A clear reading, no pick: the best price is short of the fair one."),
+    "cifra_atrasada": ("Las casas se movieron después de nuestra cifra, y un pick no sale con una cifra atrasada.",
+                       "The houses moved after our figure was made, and no pick is given with a figure that is behind."),
     "condiciones": ("De {priority} a {highest} pedimos más, y no lo cumple.", "From {priority} to {highest} we ask for more, and it falls short."),
     "en_estudio": ("Paga más de {highest}: queda en estudio.", "It pays over {highest}: it is kept to be studied."),
     "en_duda": ("Depende de un jugador en duda: espera a la alineación oficial.", "It depends on a player in doubt: it waits for the official line-ups.")}

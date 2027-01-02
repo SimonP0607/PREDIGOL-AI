@@ -89,7 +89,7 @@ def detail_counts(conn: Conn, fixture_id: int) -> list[Row]:
             WHERE fixture_id = %(f)s GROUP BY source
         UNION ALL SELECT 'lineups', source, count(*), max(fetched_at), min(payload_hash) FROM core.fixture_lineups
             WHERE fixture_id = %(f)s GROUP BY source
-        UNION ALL SELECT 'player_stats', source, count(*), max(fetched_at), min(payload_hash)
+        UNION ALL SELECT 'player_stats', source, count(*), max(fetched_at), (array_agg(payload_hash ORDER BY fetched_at DESC))[1]
             FROM core.fixture_player_stats WHERE fixture_id = %(f)s GROUP BY source
         UNION ALL SELECT 'facts', 'api-football', count(*), max(observed_at),
                (array_agg(payload_hash ORDER BY observed_at DESC))[1] FROM core.fixture_facts WHERE fixture_id = %(f)s
