@@ -1,19 +1,18 @@
-"""The units in shadow, told to the owner (IA-405): ``owner-stakes-v1``.
+"""The units of the picks, told to the owner (IA-405, 16-dec-2026): ``owner-stakes-v2``, of IA-722 (1-jan-2027).
 
-The owner, 16-dec-2026, on D8: «eso de los escalones fijos hay que hacerlo ya en sombra y ver como lo haces para yo poder verlo tambien».
-The decision layer already gives each selection of the day its units in shadow (``intel.day_selections.stake_units``, rule ``stake-v1``
-of ``fbi.intel.stake``: a quarter of Kelly on the calibrated probability, rounded down to a quarter of a unit and capped by the decision's
-state; a parlay at most 0.25). Nothing showed them. This report does, to the owner only, beside what one unit per selection would have
-given - the comparison contract C-17 asks for («Transparencia» counts the settled lines twice, with the variable units and with one fixed
-unit each) - and says which line falls outside C-17's steps (0.25, 0.5, 0.75 or 1; a parlay at most 0.5).
+The owner, 16-dec-2026, on D8: «eso de los escalones fijos hay que hacerlo ya en sombra y ver como lo haces para yo poder verlo tambien». Until now this told the units of the method of before
+(``stake-v1``: a quarter of Kelly on a figure, over ``intel.day_selections``), which stopped being his picks on 30-dec-2026. It tells the ones of the picks born from the reading of their match,
+each with the unit it was given with (``fbi.picks.ideas.units``, ``stake-v2``: 1, 0,5 or 0,25), beside what one unit for each would have given - the comparison contract C-17 asks for
+(«Transparencia» counts the settled lines twice, with the variable units and with one fixed unit each). Parlays have none yet: they are the owner's tenth axis.
 
-WHAT IT IS NOT. Units are not shown to any reader and no money moves: D8 stays postponed for readers (master plan, §12: «La modificación
-de unidades para lectores sigue sujeta a las puertas científicas y al estado de D8»). A handful of selections proves nothing (§21, rule 9):
-the report counts them and says so below ``MIN_LINES``.
+WHAT IT IS NOT. Units are not shown to any reader and no money moves: D8 stays postponed for readers (master plan, §12: «La modificación de unidades para lectores sigue sujeta a las puertas
+científicas y al estado de D8»). And it is no verdict: that is ``SA-IA722-UNITS``, once, at ``MIN_LINES`` picks; until then the report says how many are left.
 
-WHERE. The owner's Telegram chat (``fbi.notify.service.channel_from_env``), weekly with the worker's ``owner_stakes_weekly`` and on demand
-with ``python -m scripts.ia_owner_stakes``. It reads ``intel.day_selections`` and the settled outcome of their decisions
-(``intel.decision_outcomes``); it writes nothing.
+WHO COUNTS. Every pick given with a unit whose match is over, whether it stood until then or had been withdrawn: it was given. One a limit left without room counts at zero. One given before the
+rule, a corner, a card or a shot has no unit and is not here; one whose match was not played gives its stake back and is not either.
+
+WHERE. The owner's Telegram chat (``fbi.notify.service.channel_from_env``), weekly with the worker's ``owner_stakes_weekly`` and on demand with ``python -m scripts.ia_owner_stakes``. It reads
+``intel.idea_picks`` and how each one ended (``intel.idea_pick_results``); it writes nothing.
 """
 
 from __future__ import annotations
@@ -28,33 +27,33 @@ from zoneinfo import ZoneInfo
 import psycopg
 from psycopg.rows import dict_row
 
-VERSION: Final = "owner-stakes-v1"
+VERSION: Final = "owner-stakes-v2"
 TZ: Final = ZoneInfo("America/Bogota")
 STEPS: Final[tuple[Decimal, ...]] = (Decimal("0.25"), Decimal("0.5"), Decimal("0.75"), Decimal("1"))
-"""C-17's units (``fbi.api.contracts.intelligence.stakes.STAKE_UNITS``; a test holds the two equal)."""
+"""C-17's units (``fbi.api.contracts.intelligence.stakes.STAKE_UNITS``; a test holds the two equal, and the ones a pick may carry inside them)."""
 PARLAY_MAX: Final = Decimal("0.5")
-MIN_LINES: Final = 100
-"""Below this many settled lines the report says the sample is small: no conclusion about the units."""
+MIN_LINES: Final = 400
+"""The settled picks ``SA-IA722-UNITS`` is judged with (``fbi.research.units_forward``; a test holds the two equal): below them nothing is concluded about the units."""
 FACTORS: Final[Mapping[str, Decimal | None]] = {"win": None, "half_win": None, "push": Decimal(1), "void": Decimal(1),
                                                 "half_loss": Decimal("0.5"), "loss": Decimal(0)}
 """What a leg returns per unit staked, by its settled state; ``None``: it depends on the price (``fbi.parlays.settlement_states``; a test
 holds the two equal)."""
+MONTHS: Final = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 
-SELECTIONS_SQL: Final = """
-SELECT s.id, s.day, s.kind, s.rank, s.rule_version, s.odds, s.stake_units, s.decision_ids,
-       (SELECT json_agg(json_build_object('decision', d.id, 'odds', d.odds, 'result', o.result_status, 'calibrator_role', d.calibrator_role,
-                                          'state', d.state) ORDER BY d.id)
-          FROM intel.decisions d LEFT JOIN intel.decision_outcomes o ON o.decision_id = d.id
-         WHERE d.id = ANY(s.decision_ids)) AS legs
-  FROM intel.day_selections s
- WHERE s.day <= %(until)s
- ORDER BY s.day, s.kind, s.rank
+PICKS_SQL: Final = """
+SELECT p.id, (p.kickoff_at AT TIME ZONE 'America/Bogota')::date AS day, 'pick' AS kind, p.odds, (p.content->'stake'->>'units')::numeric AS stake_units,
+       json_build_array(json_build_object('odds', p.odds, 'result', NULLIF(res.status, 'void'), 'calibrator_role', 'CHAMPION')) AS legs
+  FROM intel.idea_picks p
+  LEFT JOIN LATERAL (SELECT x.status FROM intel.idea_pick_results x WHERE x.pick_id = p.id ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) res ON true
+ WHERE p.scope = 'pick' AND p.content->'stake'->>'units' IS NOT NULL AND (p.kickoff_at AT TIME ZONE 'America/Bogota')::date <= %(until)s
+ ORDER BY p.kickoff_at, p.id
 """
+"""Each at the price it was given at, in the order of their matches. A pick has the page's own figure or is none: always of a calibrator that is champion (``fbi.picks.ideas.prices``)."""
 
 
 @dataclass(frozen=True, slots=True)
 class Line:
-    """One selection of the day: a pick (one leg) or a parlay, with its units in shadow and its settled legs."""
+    """A pick (one leg) or a parlay, with the unit it was given with and how each leg ended."""
 
     id: int
     day: date
@@ -83,8 +82,8 @@ class Line:
 
     @property
     def in_steps(self) -> bool:
-        """Whether its units are one of C-17's steps (a parlay at most ``PARLAY_MAX``)."""
-        return self.units in STEPS and (self.kind != "parlay" or self.units <= PARLAY_MAX)
+        """Whether its units are one of C-17's steps, or none for want of room (a parlay at most ``PARLAY_MAX``)."""
+        return self.units in (Decimal(0), *STEPS) and (self.kind != "parlay" or self.units <= PARLAY_MAX)
 
 
 def lines_of(rows: Iterable[Mapping[str, Any]]) -> list[Line]:
@@ -97,10 +96,20 @@ def lines_of(rows: Iterable[Mapping[str, Any]]) -> list[Line]:
 
 
 def load(conn: psycopg.Connection[Any], *, until: date) -> list[Line]:
-    """Every selection of the day up to ``until`` with its legs (reading only)."""
+    """Every pick given with a unit up to ``until``, in the order of their matches (reading only)."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(SELECTIONS_SQL, {"until": until})
+        cur.execute(PICKS_SQL, {"until": until})
         return lines_of(cur.fetchall())
+
+
+def deepest(results: Iterable[Decimal]) -> Decimal:
+    """The most that was lost from a high, one result after another."""
+    at = top = worst = Decimal(0)
+    for x in results:
+        at += x
+        top = max(top, at)
+        worst = max(worst, top - at)
+    return worst
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,28 +119,27 @@ class Totals:
     profit_fixed: Decimal
     staked_variable: Decimal
     profit_variable: Decimal
+    fall_fixed: Decimal = Decimal(0)
+    """The most that was lost from a high, in the order the lines come in."""
+    fall_variable: Decimal = Decimal(0)
 
     @staticmethod
     def of(lines: Sequence[Line]) -> Totals:
         settled = [x for x in lines if x.settled]
-        return Totals(len(settled), Decimal(len(settled)), sum((x.profit(Decimal(1)) for x in settled), Decimal(0)),
-                      sum((x.units for x in settled), Decimal(0)), sum((x.profit(x.units) for x in settled), Decimal(0)))
+        each, varied = [x.profit(Decimal(1)) for x in settled], [x.profit(x.units) for x in settled]
+        return Totals(len(settled), Decimal(len(settled)), sum(each, Decimal(0)), sum((x.units for x in settled), Decimal(0)), sum(varied, Decimal(0)), deepest(each), deepest(varied))
 
     @staticmethod
     def roi(profit: Decimal, staked: Decimal) -> Decimal | None:
         return None if staked <= 0 else profit / staked * 100
 
 
-def _u(x: Decimal) -> str:
-    return f"{x.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):+}".replace(".", ",")
-
-
-def _s(x: Decimal) -> str:
-    return f"{x.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}".replace(".", ",")
-
-
-def _pct(x: Decimal | None) -> str:
-    return "sin datos" if x is None else f"{x.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP):+} %".replace(".", ",")
+def _n(x: Decimal, *, signed: bool = False) -> str:
+    """«6,25», «+0,8»: two decimals at most, a comma and a true minus sign."""
+    told = f"{x.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP).normalize():f}"
+    if Decimal(told) == 0:
+        return "0"
+    return f"{'+' if signed and Decimal(told) > 0 else ''}{told}".replace("-", "\u2212").replace(".", ",")
 
 
 def week_before(at: datetime) -> tuple[date, date]:
@@ -141,38 +149,46 @@ def week_before(at: datetime) -> tuple[date, date]:
     return monday - timedelta(days=7), monday - timedelta(days=1)
 
 
+def _day(d: date) -> str:
+    return f"{d.day} de {MONTHS[d.month - 1]}"
+
+
+def _result(name: str, profit: Decimal, staked: Decimal) -> str:
+    share = Totals.roi(profit, staked)
+    of = "" if share is None else f", {_n(share.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP), signed=True)} de cada 100"
+    return f"• {name}: {_n(profit, signed=True)}, con {_n(staked)} {'puesta' if staked == 1 else 'puestas'}{of}."
+
+
 def _block(title: str, lines: Sequence[Line]) -> list[str]:
     t = Totals.of(lines)
     if t.lines == 0:
-        return [f"{title}: ninguna selección liquidada."]
-    return [f"{title}: {t.lines} liquidadas.",
-            f"  Unidad fija: apostado {_s(t.staked_fixed)} u, resultado {_u(t.profit_fixed)} u ({_pct(Totals.roi(t.profit_fixed, t.staked_fixed))}).",
-            f"  Unidades en sombra (stake-v1): apostado {_s(t.staked_variable)} u, resultado {_u(t.profit_variable)} u "
-            f"({_pct(Totals.roi(t.profit_variable, t.staked_variable))})."]
+        return [f"{title}: ninguno terminado."]
+    return [f"{title}: {t.lines} {'terminado' if t.lines == 1 else 'terminados'}.", _result("Con su unidad", t.profit_variable, t.staked_variable),
+            _result("A una unidad cada uno", t.profit_fixed, t.staked_fixed)]
+
+
+def _by_unit(lines: Sequence[Line]) -> str:
+    """How many were given with each unit and how many of them won, the most first."""
+    out = []
+    for unit in sorted({x.units for x in lines if x.settled}, reverse=True):
+        mine = [x for x in lines if x.settled and x.units == unit]
+        won = sum(x.profit(Decimal(1)) > 0 for x in mine)
+        out.append(f"• A {_n(unit)}: {len(mine)}, {won} {'ganado' if won == 1 else 'ganados'}." if unit else f"• Sin lugar ese día: {len(mine)}, {won} {'ganado' if won == 1 else 'ganados'}.")
+    return "\n".join(out)
 
 
 def report(lines: Sequence[Line], *, at: datetime) -> tuple[str, str, int]:
-    """(title, text, settled lines counted) for the owner's chat (pure)."""
-    start, end = week_before(at)
-    week = [x for x in lines if start <= x.day <= end]
-    picks = [x for x in lines if x.kind == "pick"]
-    parlays = [x for x in lines if x.kind == "parlay"]
-    total = Totals.of(lines).lines
-    out = ["Unidades en sombra (stake-v1), solo para ti. Ningún lector las ve y no hay dinero real (D8 sigue aplazada para lectores).",
-           "Regla: un cuarto de Kelly sobre la probabilidad calibrada, redondeado hacia abajo a un cuarto de unidad, con el tope de su estado; "
-           "un parlay, como mucho 0,25 u.", ""]
-    out += _block(f"Semana del {start.strftime('%d-%m')} al {end.strftime('%d-%m')}", week)
-    out += _block("Desde el principio, picks", picks)
-    out += _block("Desde el principio, parlays", parlays)
-    outside = [x for x in lines if not x.in_steps]
-    if outside:
-        out.append(f"Fuera de los escalones de C-17 (0,25 / 0,5 / 0,75 / 1; un parlay como mucho 0,5): {len(outside)} de {len(lines)}.")
-    uncal = [x for x in lines if not x.calibrated]
-    if uncal:
-        out.append(f"Con algún calibrador que no es campeón (cifra de investigación): {len(uncal)} de {len(lines)}.")
-    if total < MIN_LINES:
-        out.append(f"Muestra pequeña: {total} selecciones liquidadas (hacen falta {MIN_LINES} para sacar una conclusión sobre las unidades).")
-    return "Unidades en sombra", "\n".join(out), total
+    """(title, text, settled picks counted) for the owner's chat (pure)."""
+    title, (start, end) = "Tus picks, con su unidad", week_before(at)
+    if not lines:
+        return title, "Todavía no hay ningún pick con unidad.\n\nSolo lo ves tú.", 0
+    total, left = Totals.of(lines), MIN_LINES - Totals.of(lines).lines
+    out = [*_block(f"Semana del {start.day if start.month == end.month else _day(start)} al {_day(end)}", [x for x in lines if start <= x.day <= end]), "", *_block(f"Desde el {_day(lines[0].day)}", lines)]
+    if total.lines:
+        out += [f"• Lo más que se ha caído: {_n(total.fall_variable)} con su unidad y {_n(total.fall_fixed)} a una cada uno.", "", "Por unidad", _by_unit(lines)]
+    out += ["", f"Es pronto para sacar conclusiones: {'falta 1 terminado' if left == 1 else f'faltan {left} terminados'}." if left > 0 else "Ya están todos los que hacían falta: el veredicto te lo cuento aparte.",
+            "Solo lo ves tú, y no se mueve dinero."]
+    return title, "\n".join(out), total.lines
 
 
-__all__ = ["FACTORS", "MIN_LINES", "PARLAY_MAX", "STEPS", "VERSION", "Line", "Totals", "lines_of", "load", "report", "week_before"]
+__all__ = ["FACTORS", "MIN_LINES", "PARLAY_MAX", "STEPS", "VERSION", "Line", "Totals", "deepest", "lines_of", "load", "report", "week_before"]

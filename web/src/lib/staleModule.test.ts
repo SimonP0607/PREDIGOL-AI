@@ -46,6 +46,37 @@ describe("a piece of the app that does not arrive", () => {
     expect([asked, first]).toEqual([2, "still waiting"]);
   });
 
+  test("without a connection it waits for it, and the page is never loaded again meanwhile (UX-644)", async () => {
+    const scope = globalThis as { window?: unknown };
+    const before = scope.window;
+    const back: Array<() => void> = [];
+    const navigator = { onLine: false };
+    scope.window = {
+      navigator,
+      addEventListener: (name: string, fn: () => void) => name === "online" && back.push(fn),
+    };
+    try {
+      let asked = 0;
+      const piece = askTwice(async () => {
+        asked += 1;
+        if (!navigator.onLine) throw missing();
+        return "here";
+      }, 5);
+      const first = await Promise.race([
+        piece,
+        new Promise((done) => setTimeout(() => done("still waiting"), 40)),
+      ]);
+      // asked for once: the second time would have been the one that loads the page again
+      expect([asked, first, hasSecondChance()]).toEqual([1, "still waiting", false]);
+      navigator.onLine = true;
+      back.forEach((fn) => fn());
+      expect(await piece).toBe("here");
+      expect(asked).toBe(2);
+    } finally {
+      scope.window = before;
+    }
+  });
+
   test("a fault of the piece itself is told at once", async () => {
     let asked = 0;
     const piece = askTwice(async () => {

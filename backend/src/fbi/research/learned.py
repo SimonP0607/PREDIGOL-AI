@@ -100,6 +100,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "Ese pick no sale con la cifra vieja. Los que salgan con esta regla se miden aparte, desde cero.", "That pick is not given with the old figure. The ones given with this rule are measured "
           "apart, from scratch.",
           "docs/owner/IA_712_UN_PICK_ESPERA_A_SU_CIFRA.md"),
+    Study("estudio:la_cifra_hasta_la_ultima_hora", date(2027, 1, 1), "adelante",
+          "Si la página renovara su cifra hasta la última hora, acertaría más en quién gana. Cuando las casas bajaban algo en las tres últimas horas, la página decía 41,6 %, habría dicho 38,5 % y "
+          "pasó 37,1 %. En los goles casi no cambia.",
+          "If the page renewed its figure up to the last hour it would hit more on who wins. When the houses came down on something in the last three hours the page said 41.6%, it would have said "
+          "38.5% and 37.1% happened. In the goals it hardly changes.",
+          "922 partidos del 27 de noviembre al 1 de enero", "922 matches from 27 November to 1 January",
+          "Se guarda al lado de la de ahora, sin enseñarse, y se mide con partidos nuevos: 400 como mínimo. Si cumple, usted decide.",
+          "It is kept beside the one of now, shown to no one, and measured with new matches: 400 at least. If it holds, the owner decides.",
+          "docs/owner/IA_715_LA_CIFRA_CON_LAS_CUOTAS_DE_AHORA.md"),
     Study("estudio:la_cronica_y_quien_juega", date(2027, 1, 1), "se_repite",
           "De los jugadores que la crónica da por fuera antes de la alineación oficial, 92 de cada 100 no están en la lista. En la League One de Inglaterra son 81; en las demás ligas juntas, 95.",
           "Of the players the chronicle has out before the official line-ups, 92 in 100 are not in the squad. In England's League One they are 81; in the other leagues together, 95.",
@@ -108,6 +117,15 @@ STUDIES: Final[tuple[Study, ...]] = (
           "La cuenta de cada partido dice ya a quién dio por fuera y estaba. Busqué qué tienen en común los que fallan y nada se sostuvo: se mira otra vez con el doble de casos.",
           "The account of each match now says who it had out and was there. What the ones it got wrong have in common was looked for and nothing held: it is looked at again with twice the cases.",
           "docs/owner/IA_672_LA_CUENTA_DEL_PARTIDO.md"),
+    Study("estudio:lo_que_paga_la_cuota", date(2027, 1, 1), "adelante",
+          "Lo que dice si a un pick se le pone una unidad entera es lo que paga su cuota frente a las casas. Las que pagaban lo mismo que dicen ellas, o más, dejaron 5,7 de cada 100; las que se quedaban "
+          "cortas más de 2 %, \u22123,7. La ventaja que ve nuestra cifra no sirve para eso: cuanta más veía, más fallaba.",
+          "What says whether a pick is given a whole unit is what its price pays against the houses. The ones that paid what they say, or more, left 5.7 in every 100; the ones more than 2% short, "
+          "\u22123.7. The advantage our figure sees is no good for it: the more it saw, the more it missed.",
+          "26.514 selecciones de 6.183 partidos, igual en las dos mitades", "26,514 selections of 6,183 matches, the same in both halves",
+          "Cada pick lleva ya su unidad por dentro, 1, 0,5 o 0,25, y solo la ve usted. Se mide con partidos nuevos: el precio, hacia mediados de marzo; el reparto, a los 400 picks.",
+          "Each pick now carries its unit inside, 1, 0.5 or 0.25, and only the owner sees it. It is measured with new matches: the price, around the middle of March; the sharing out, at 400 picks.",
+          "docs/owner/IA_722_UNIDADES_Y_RIESGO.md"),
 )
 
 

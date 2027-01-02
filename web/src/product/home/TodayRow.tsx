@@ -14,6 +14,7 @@ import { fmtPct } from "@/lib/i18n/format";
 import { formatDate, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { TodayMatch } from "@/lib/api/v1/types_today";
+import { FinalMark } from "@/product/matches/FinalMark";
 import { RowClock } from "@/product/matches/MatchRow";
 import { rowClock } from "@/product/matches/status";
 import { factText } from "@/product/reading/text";
@@ -48,20 +49,15 @@ function When({ m, now, named }: { m: TodayMatch; now: number; named: boolean })
   }
   const phase = phaseOf(m, now);
   if (phase === "finished") {
-    // «Final», «Final (prór.)» or «Final (pen.)», and the shoot-out when there was one (the same words as the match list).
+    // «Final», and the shoot-out or the extra time when there was one: the same piece as the match list
     const pens =
       m.pens_home != null && m.pens_away != null ? { home: m.pens_home, away: m.pens_away } : null;
     return (
-      <span className="flex flex-col leading-tight">
-        <span className="text-xs font-medium text-muted-foreground">
-          {t(`matches.clock.${m.status === "AET" || m.status === "PEN" ? m.status : "FT"}`)}
-        </span>
-        {pens ? (
-          <span className="numeric text-micro text-subtle-foreground">
-            {t("matches.row.pens", pens)}
-          </span>
-        ) : null}
-      </span>
+      <FinalMark
+        status={m.status}
+        pens={pens}
+        className="text-xs font-medium text-muted-foreground"
+      />
     );
   }
   const day = named ? null : dayLabel(m.kickoff_at, now);

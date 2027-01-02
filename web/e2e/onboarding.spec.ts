@@ -171,8 +171,6 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
     await page.getByTestId("welcome-enter").click();
     await expect(page).toHaveURL(/\/home$/);
     const block = page.getByTestId("home-today");
-    // by its text, not by its role: the welcome tour comes up over Inicio on the first visit, and while it is open the page
-    // behind it is out of the accessibility tree
     await expect(block.locator("h2")).toHaveText(t.home.today.title);
     await expect(block).toContainText(team.name);
     const elapsed = Date.now() - started;
@@ -226,6 +224,42 @@ test("the short tour from the last step of the welcome: Inicio opens with its fi
     await expect(page.getByTestId("guide-card")).toContainText(t.guides.general.home.title);
     await page.goBack();
     await expect(page).not.toHaveURL(/\/welcome/);
+  } finally {
+    await remove(admin, id, email);
+    await admin.dispose();
+  }
+});
+
+test("who goes in without the short tour is not asked again over Inicio, nor on the next visit, and «?» still opens it (UX-644)", async ({
+  page,
+}) => {
+  const admin = await owner();
+  const { id, email } = await account(admin, "notour");
+  try {
+    await signIn(page, email);
+    await consents(page);
+    await page.getByTestId("welcome-skip").click();
+    await page.getByTestId("welcome-houses-done").click();
+    await expect(page.getByTestId("welcome-tour")).toBeVisible();
+    await page.getByTestId("welcome-enter").click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByTestId("home-results")).toBeVisible();
+    await settle(page);
+    await expect(page.getByTestId("guide-card")).toHaveCount(0);
+    await expect(async () => {
+      const { body } = await getJson<{ guides?: { guide: string; status: string }[] }>(
+        page.request,
+        "/api/v1/auth/me",
+      );
+      const said = (key: string) => body.guides?.find((g) => g.guide === key)?.status;
+      expect([said("general"), said("home")]).toEqual(["skipped", "skipped"]);
+    }).toPass({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByTestId("home-results")).toBeVisible();
+    await settle(page);
+    await expect(page.getByTestId("guide-card")).toHaveCount(0);
+    await page.getByTestId("guide-help").click();
+    await expect(page.getByTestId("guide-card")).toBeVisible();
   } finally {
     await remove(admin, id, email);
     await admin.dispose();
