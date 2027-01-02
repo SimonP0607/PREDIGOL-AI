@@ -32,18 +32,10 @@ PROPOSED_LIMIT: Final = 20
 TRIAGE_DAYS: Final = 31
 ACCEPTED_GRACE_HOURS: Final = 24
 
-WEEKLY_JOB: Final = "research_v2_weekly"
-ALIVE_SKIPS: Final = ("", "no_toca_aun")
-"""A weekly pass counts as a run when it did the research or when it looked and found it was not due yet (same code, under four weeks since the
-last one: ``no_toca_aun``). A pass that skipped because its switch is off is not a run of the stage: the stage is stopped, on purpose or not."""
-DELEGATED_JOB: Final = "experiment_run"
-DELEGATED_NAME: Final = "research_v2"
-DELEGATED_ALIVE: Final = ("", "same model code, last run under four weeks old")
-"""While the weekly research is delegated to the operations timer (``FBI_RESEARCH_RUNNER=ops``, RP-1.6) the worker's pass only says it delegated,
-and the run of the stage is the launcher's row of the book (``fbi.research.launcher``: job ``experiment_run`` of ``research_v2``), when it did the
-research or looked and found it not due. A launch that was refused (another experiment, match hours, the worker runs it) is not a run. The three
-values are the launcher's own (``JOB_TYPE``, the job's name and ``NOT_DUE_RESEARCH``); a test holds them equal, since ``fbi.ops`` does not import
-``fbi.research``."""
+WEEKLY_JOB: Final = "learning_report"
+"""Who looks for what repeats, once a week: the learning report of each Monday (``fbi.chronicle.learning_job``, IA-674), since the weekly research V2 was
+retired (IA-684). It asks the same questions of every match with an account, pays for how many it asks and looks at each answer once more in new matches. A
+pass that skipped because its switch is off is not a run of the stage: the stage is stopped, on purpose or not."""
 
 
 @dataclass(frozen=True)
@@ -149,14 +141,8 @@ def read_observation(conn: Conn, at: datetime, stage: Stage) -> Reading:
 
 
 def read_pattern(conn: Conn, at: datetime, stage: Stage) -> Reading:
-    own = _one(conn, "SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_name = %s AND status = 'completed' "
-                     "AND coalesce(params->>'skipped', '') = ANY(%s)", (WEEKLY_JOB, list(ALIVE_SKIPS)))
-    delegated = _one(conn, "SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_name = %s AND status = 'completed' "
-                           "AND params->>'job' = %s AND coalesce(params->>'skipped', '') = ANY(%s)",
-                     (DELEGATED_JOB, DELEGATED_NAME, list(DELEGATED_ALIVE)))
-    runs = [r[0] for r in (own, delegated) if r and r[0] is not None]
-    return _age_reading(stage, max(runs) if runs else None, at, timedelta(days=PATTERN_DAYS), since=book_since(conn),
-                        what="Última corrida de la investigación semanal")
+    row = _one(conn, "SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_name = %s AND status = 'completed' AND coalesce(params->>'skipped', '') = ''", (WEEKLY_JOB,))
+    return _age_reading(stage, row[0] if row else None, at, timedelta(days=PATTERN_DAYS), since=book_since(conn), what="Último informe de aprendizaje de los lunes")
 
 
 def read_hypotheses(conn: Conn, at: datetime, stage: Stage) -> Reading:

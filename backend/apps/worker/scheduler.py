@@ -202,6 +202,8 @@ at worst, and a duplicated tick costs nothing at all.
     pipeline in shadow (``fbi.news.pipeline``, IA-099 to IA-102) - who each new article names, its story, the story's category, language,
     country and level, the rules of moderation; and, only with ``FBI_NEWS_TEXT=shadow`` (off by default), PrediGol's own text of the
     stories whose sources allow it, paid by the LAB (at most US$ 2 a month). Nothing a reader sees.
+    The same pass makes, every three hours, the sweep of general news (``fbi.news.sweep``, IA-585, ``FBI_NEWS_SWEEP``) and, after one, chooses the headline
+    of each team that has one that day (``fbi.news.team_headline``, IA-685): database only, for the notice of whoever follows it.
   * ``reference_refresh``  every 30 min: the reference feeds (``fbi.ingestion.reference``) -
     the provider's predictions (auxiliary), rounds, top scorers, coaches, transfers, sidelined,
     trophies, the odds catalogues and mapping - what is due on the documented cadence, at most
@@ -209,9 +211,8 @@ at worst, and a duplicated tick costs nothing at all.
   * ``channel_daily``  every 10 min from 08:00 to noon in Bogotá, only while ``FBI_CHANNEL_DAILY`` is on (off by default): today's matches and
     yesterday's results to the channel of ``FBI_TELEGRAM_CHANNEL_ID``, once a day (``fbi.notify.channel_daily``, BE-140). Database only; it
     never says a price, a pick or a probability.
-  * ``research_monitor`` (07:05 Bogotá) / ``research_v2_weekly`` (Monday 04:20 Bogotá)  the
-    evolution loop (``fbi.research.loop``): results into memory and proposals for the owner.
-    Database only; the weekly run only when the code changed or four weeks passed.
+  * ``research_monitor`` (07:05 Bogotá)  the evolution loop (``fbi.research.loop``): results into memory and proposals for the owner. Database
+    only. What the matches leave to learn, once a week, is the report of each Monday (``learning_report``).
 
 Standing cost is therefore about 12 requests/day, leaving roughly 48 of the
 60-request budget for odds capture - enough for a Premier League matchday at
@@ -491,10 +492,6 @@ query when nothing changed, one row when something did. The first look is one mi
 RESEARCH_MONITOR_HOUR = int(os.environ.get("FBI_RESEARCH_MONITOR_HOUR", "7"))
 """The evolution loop's daily monitor (Bogotá): the shadow-pick audit and the prospective
 evaluation, turned into memory and proposals. Seconds of database reads, zero requests."""
-RESEARCH_V2_WEEKDAY = os.environ.get("FBI_RESEARCH_V2_WEEKDAY", "mon")
-RESEARCH_V2_HOUR = int(os.environ.get("FBI_RESEARCH_V2_HOUR", "4"))
-"""The weekly research-V2 run (Bogotá), in its own process so its memory is returned; it runs
-only when the code changed or the last run is four weeks old (``fbi.research.loop.v2_due``)."""
 INTEL_DECIDE_MINUTES = int(os.environ.get("FBI_INTEL_DECIDE_MINUTES", "15"))
 """PrediGol Intelligence's decision layer (``fbi.intel.cycle.run_decide``): the next 36 hours' candidates through the
 ten filters, written at their checkpoints; the picks of the day of daily-set-v6 once the AI has read the day. Shadow,
@@ -1792,8 +1789,24 @@ def _news_sweep_now() -> None:
             conn.commit()
         if done.skipped != "not_due":
             log.info("news_sweep.run", **done.as_json())
+        if done.skipped is None:
+            _team_headlines_now()
     except Exception as exc:
         log.error("news_sweep.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _team_headlines_now() -> None:
+    """The headline of each team that has one (IA-685), after a sweep: chosen among the stories the front page of the news lists, with no model and no search.
+    Database only; writes ``news.team_headlines``. Never raises: the news stand whatever happens here."""
+    from fbi.news import team_headline
+
+    try:
+        with _connect() as conn:
+            told = team_headline.run(conn, at=now())
+            conn.commit()
+        log.info("team_headlines.run", written=len(told), front_page=sum(h.front_page for h in told), confirmed=sum(h.certainty == "CONFIRMED" for h in told))
+    except Exception as exc:
+        log.error("team_headlines.failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 async def _news_stories() -> None:
@@ -2984,53 +2997,6 @@ async def _research_monitor() -> None:
     await asyncio.to_thread(_research_monitor_now)
 
 
-def _research_weekly_now() -> None:
-    """The full research-V2 run when it is due, in a child process. Never raises. While the research is frozen for audit
-    (``FBI_RESEARCH_FROZEN``) it does not open the database at all - not even for the book of runs - so it leaves nothing until the freeze ends."""
-    from fbi.research.loop import frozen
-
-    try:
-        why = frozen()
-        if why:
-            log.info("research.weekly.frozen", reason=why)
-            return
-    except Exception as exc:  # research must never stop the worker
-        log.error("research.weekly.failed", error=f"{type(exc).__name__}: {exc}"[:300])
-        return
-    _research_weekly_pass()
-
-
-@_booked("research_v2_weekly")
-def _research_weekly_pass() -> None:
-    from fbi.research import launcher
-    from fbi.research.loop import v2_due
-
-    if launcher.runner() == "ops":
-        # RP-1.6 (IA-233): the operations timer runs it through the launcher (predigol-research.timer). This pass runs nothing and says so
-        # in its row of the book, so the weekly stage reads the launcher's run and never two runs of the same research.
-        log.info("research.weekly.delegated", runner="ops")
-        job_book.skip(launcher.DELEGATED)
-        return
-    try:
-        with _connect() as conn:
-            reason = v2_due(conn, at=now())
-        if reason is None:
-            log.info("research.weekly.skipped", reason="same code, last run under four weeks old")
-            job_book.skip("no_toca_aun")
-            return
-        proc = subprocess.run([sys.executable, "-m", "scripts.research_v2", "--apply"], cwd=REPO_ROOT,
-                              capture_output=True, text=True, timeout=3600, check=False)
-        log.info("research.weekly", reason=reason, exit=proc.returncode,
-                 tail=(proc.stdout or "")[-300:] if proc.returncode == 0 else (proc.stderr or "")[-300:])
-    except Exception as exc:  # research must never stop the worker
-        log.error("research.weekly.failed", error=f"{type(exc).__name__}: {exc}"[:300])
-
-
-async def _research_weekly() -> None:
-    new_run_id()
-    await asyncio.to_thread(_research_weekly_now)
-
-
 def family_decide_steps(conn: psycopg.Connection[Any], at: datetime) -> dict[str, list[tuple[str, Callable[[], Any]]]]:
     """The decision of the families (plan F11) as a step of the decide job: it runs AFTER the one that chooses the picks of the day, so that it
     cannot delay them, and only while ``FBI_FAMILY_DECISIONS`` is not ``off``: with the switch off the job is what it was before the families
@@ -3146,7 +3112,7 @@ WORKER_JOB_TYPES = frozenset({
     "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill", "player_careers",
     "pick_pipeline", "quality_sweep", "context_refresh", "context_due", "results_repair", "final_prematch",
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
-    "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
+    "research_monitor", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
     "exchange_prices", "pick_ideas", "match_seal", "match_account", "club_sheets",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
@@ -4227,9 +4193,6 @@ async def main() -> None:
         # missed while the worker was down: once now, then on the clock
         scheduler.add_job(_research_monitor, "date", run_date=moment + timedelta(minutes=13),
                           id="research_monitor_catch_up", misfire_grace_time=3600)
-    scheduler.add_job(_research_weekly, "cron", day_of_week=RESEARCH_V2_WEEKDAY, hour=RESEARCH_V2_HOUR, minute=20,
-                      timezone="America/Bogota", id="research_v2_weekly", max_instances=1, coalesce=True,
-                      misfire_grace_time=12 * 3600)
     # PrediGol Intelligence (fbi.intel): the decision layer every 15 minutes, the nightly learning after the AI's,
     # the market discovery weekly - each caught up once when the worker was down at its time.
     scheduler.add_job(_intel_decide, "interval", minutes=INTEL_DECIDE_MINUTES, id="intel_decide", max_instances=1,

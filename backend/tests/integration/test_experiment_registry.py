@@ -75,3 +75,12 @@ def test_a_reproduction_marks_the_original(db: psycopg.Connection, tmp_path: Pat
     after = load_experiment(db, str(orig.id))
     assert after is not None and after.research_status == "RESEARCH"
     assert after.gate["checks"]["reproducible"]["passed"]
+
+
+def test_environment_records_the_model_code_and_what_the_caller_adds() -> None:
+    from fbi.core.version import model_code_version
+    from fbi.research.experiments import environment
+
+    env = environment(dataset_version="DATASET_V2")
+    assert env["model_code"] == model_code_version() and env["dataset_version"] == "DATASET_V2"
+    assert "dataset_version" not in environment()

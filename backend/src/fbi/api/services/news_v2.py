@@ -154,13 +154,7 @@ def publisher(conn: Conn) -> Publish:
     policy = source_policy.load(conn)
 
     def publish(item: Item) -> str:
-        if policy is None:
-            return "none"
-        standing = policy.standing(item.canonical_url)
-        level = source_policy.can_publish(standing).level
-        if level == "none" and item.written_by.startswith(reads.SWEEP) and source_policy.may_link(standing):
-            level = "link"
-        return reads.stricter(item.publish_level, level)
+        return reads.stricter(item.publish_level, source_policy.level_now(policy, item.canonical_url, general=item.written_by.startswith(reads.SWEEP)))
 
     return publish
 
@@ -258,7 +252,7 @@ def card(b: Bundle, at: datetime) -> StoryCardPrivate:
 def public_ok(b: Bundle) -> bool:
     """A card of a list: active, with an article that may be shown and a headline of PrediGol's own. A story without one (IA-585: 5.105 of the store on
     26 Dec 2026, links with nothing of ours to read) is still found by its key; it is no news of a front page."""
-    return b.story.status == "activa" and bool(b.shown()) and b.titled()
+    return b.listed()
 
 
 def _list[T](items: list[T], reason: str) -> ItemList[T]:

@@ -80,7 +80,6 @@ def test_the_page_and_the_list_say_the_three_markets_once_the_owner_signs(
     in_the_list = service.result_forecasts(db, [fid], at=AT)[fid]
     page = {o["selection"]: Decimal(str(o["probability"])) for o in markets["1X2"]["outcomes"]}
     assert (in_the_list.home, in_the_list.draw, in_the_list.away) == (page["Home"], page["Draw"], page["Away"]), "one number in both places"
-    assert service.likely_results(db, [fid], at=AT)[fid][0] == "Home"
     preview = client(db, "SUPER_ADMIN", monkeypatch, users=True).get(url(fid, preview=True)).json()
     assert set(markets_of(preview)) == {"1X2", "OU", "BTTS"}
 
@@ -120,7 +119,7 @@ def test_who_wins_is_said_only_in_a_league_and_the_goals_in_a_cup_too(
         return False
 
     monkeypatch.setattr(levels, "kind", a_cup)
-    assert service.result_forecasts(db, [fid], at=AT) == {} and service.likely_results(db, [fid], at=AT) == {}
+    assert service.result_forecasts(db, [fid], at=AT) == {}
     assert set(markets_of(client(db, "USER", monkeypatch, users=True).get(url(fid)).json())) == {"OU", "BTTS"}
     of_the_provider = db.execute("SELECT provider_league_id FROM core.competitions WHERE id = %s", (league(db, fid),))
     assert set(asked) == {int(scalar(of_the_provider))}, "asked by the provider's number"

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -40,28 +41,14 @@ def test_the_environment_freezes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert loop.frozen() == "FBI_RESEARCH_FROZEN=audit"
 
 
-def test_the_weekly_job_does_not_even_open_the_database_when_frozen(monkeypatch: pytest.MonkeyPatch) -> None:
-    from apps.worker import scheduler
+def test_the_launcher_of_the_experiments_starts_none_when_frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gate answers before it asks the database anything: a frozen research starts no experiment of the plan."""
+    from fbi.research import launcher
 
-    opened: list[int] = []
-
-    def refuse() -> None:
-        opened.append(1)
-        raise RuntimeError("must not connect")
-
-    monkeypatch.setenv("FBI_RESEARCH_FROZEN", "audit")
-    monkeypatch.setattr(scheduler, "_connect", refuse)
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: opened.append(2))
-    scheduler._research_weekly_now()
-    assert opened == []
-
-
-def test_the_research_script_refuses_to_store_when_frozen(monkeypatch: pytest.MonkeyPatch,
-                                                          capsys: pytest.CaptureFixture[str]) -> None:
-    from scripts import research_v2
+    class NoDatabase:
+        def __getattr__(self, name: str) -> object:
+            raise AssertionError("must not ask the database")
 
     monkeypatch.setenv("FBI_RESEARCH_FROZEN", "audit")
-    monkeypatch.setattr(research_v2, "dirty", lambda: False)
-    monkeypatch.setattr("sys.argv", ["research_v2", "--apply"])
-    assert research_v2.main() == 3
-    assert "research is frozen" in capsys.readouterr().err
+    why = launcher.experiments_gate(cast(Any, NoDatabase()), datetime(2027, 1, 5, 12, tzinfo=UTC), launcher.JOBS["experiments_due"])
+    assert why == "research is frozen: FBI_RESEARCH_FROZEN=audit"

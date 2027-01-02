@@ -1,6 +1,6 @@
 """Where the research writes its files (plan RP-1.5, root cause of the weekly research that stopped on 9 Oct 2026).
 
-The weekly research (``scripts.research_v2 --apply``) and the experiments write a report and the artifacts of each experiment under
+The experiments - and the weekly research, until it was retired (IA-684) - write a report and the artifacts of each experiment under
 ``data/reports`` and ``data/experiments``. Since the image of 9 Oct 2026 the worker runs as an unprivileged user and ``/app/data`` belongs to
 root: ``mkdir`` failed with ``PermissionError`` before anything was computed or stored, the child process exited, and the parent logged it at
 info level - a run that left no row anywhere. The last research on record is 4 Oct.

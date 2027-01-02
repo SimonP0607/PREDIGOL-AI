@@ -26,7 +26,6 @@ from psycopg.types.json import Json, Jsonb
 
 from fbi.research.pick_audit import AuditResult
 from fbi.research.prospective import ProspectiveResult, SegmentResult
-from fbi.research.roles import ROLES
 
 SOURCES = ("research_v2", "prospective", "audit", "owner")
 MIN_Z = 3.0
@@ -267,53 +266,6 @@ def learn_from_prospective(conn: psycopg.Connection[Any], p: ProspectiveResult, 
                           hypothesis=f"A blend of the close and {r.model} beats the close alone in {r.segment}.",
                           rationale=f"Blend weight {r.w[0]:+.2f} [{r.w[1]:+.2f}, {r.w[2]:+.2f}] above zero.",
                           evidence=r.as_json())
-            if pid:
-                out.proposals.append(pid)
-    return out
-
-
-PLAN = (
-    ("plan:E4:shots", "E4: shots and shots-on-target ratings as features",
-     "Shot-based team ratings forecast totals and BTTS better than goal-based ones.",
-     "New information, not new algorithms, is what the literature says can add to the market "
-     "(docs/research/MODEL_RESEARCH_V2_2026.md, sections 1 and 8)."),
-    ("plan:E6:lineups", "E6: line-up and player-strength features",
-     "Knowing who plays moves a forecast where the market has not priced it yet.",
-     "The second source of new information in the research plan; line-ups are stored from about an hour before "
-     "kick-off."),
-    ("plan:totals_history", "Historical totals prices, so O/U and BTTS can be judged against a market",
-     "Over/Under and BTTS forecasts can be compared with a de-vigged market as 1X2 is.",
-     "Research V2 judged 1X2 only: no historical totals price is stored."),
-)
-
-
-def learn_from_v2(conn: psycopg.Connection[Any], *, run: str, champion: str, roles: dict[str, tuple[str, str]],
-                  at: datetime) -> Learned:
-    """``roles``: model -> (role, reason) of a stored research-V2 run."""
-    out = Learned()
-    mid = remember(conn, topic="research_v2:champion", finding=f"The market champion is {champion} ({run}).",
-                   evidence={"run": run}, source="research_v2", at=at)
-    if mid:
-        out.memory.append(mid)
-    for model, (role, reason) in sorted(roles.items()):
-        if role not in ROLES:
-            continue
-        mid = remember(conn, topic=f"research_v2:role:{model}", finding=f"{model}: {role} - {reason}",
-                       evidence={"run": run, "role": role}, source="research_v2", at=at)
-        if mid:
-            out.memory.append(mid)
-        if role == "CHALLENGER":
-            pid = propose(conn, key=f"v2:challenger:{model}:{run}", proposed_by="system", at=at,
-                          title=f"Review {model} for promotion (CHALLENGER in {run})",
-                          hypothesis=f"{model} should feed qualified picks.",
-                          rationale=reason + " A challenger waits for an explicit promotion by the owner.",
-                          evidence={"run": run})
-            if pid:
-                out.proposals.append(pid)
-    if not any(role == "CHALLENGER" for role, _ in roles.values()):
-        for key, title, hypothesis, rationale in PLAN:
-            pid = propose(conn, key=key, proposed_by="system", at=at, title=title, hypothesis=hypothesis,
-                          rationale=rationale + f" No model beat the market in {run}.", evidence={"run": run})
             if pid:
                 out.proposals.append(pid)
     return out

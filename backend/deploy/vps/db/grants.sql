@@ -772,6 +772,7 @@ DECLARE
     'news.moderation_log                   usuario     arwd  ar',
     'news.stories                          interno     arwd  ar',
     'news.story_texts                      interno     arwd  r',
+    'news.team_headlines                   interno     ar    r',
     'picks.daily_set_items                 interno     arw   r',
     'picks.daily_sets                      interno     arw   r',
     'picks.daily_shown                     interno     r     r',

@@ -1,5 +1,13 @@
 # IA-173 · Lanzador de experimentos fuera del trabajador (RP-1.6, hallazgo H30)
 
+> **Desde IA-684 (enero de 2027) la investigación semanal está retirada.** Llevaba desde el 4 de octubre de 2026 negándose a guardar nada (ninguna
+> temporada está probada como para aprender de ella) y el trabajo de cada lunes solo dejaba escrito que no tocaba. Lo que ocupa su lugar es el informe
+> de los lunes (IA-674) y las pruebas hacia adelante registradas en `fbi/research/protocol.py`. Se quitaron `scripts/research_v2.py` y sus módulos, el
+> trabajo semanal del trabajador, `FBI_RESEARCH_RUNNER`, `predigolctl research`, `bin/research-run.sh` y las dos unidades `predigol-research`. El
+> lanzador y su temporizador diario (`predigol-experiments`, EXP-E1 a E8) siguen igual. Lo que sigue en este documento sobre la investigación semanal es
+> historia. En un servidor donde llegó a instalarse la unidad: `systemctl disable --now predigol-research.timer` y borrar
+> `/etc/systemd/system/predigol-research.*` (si quedara, el lanzador contesta que no conoce ese trabajo y no toca nada).
+
 El trabajador vive a 2,77 de 3 GB y `period_backfill` aborta por falta de margen. La investigación semanal corría como hijo del trabajador, así que su
 memoria y su carga caían sobre el mismo contenedor y la misma máquina que los partidos. Esta pieza da un lanzador para el **contenedor de operaciones**.
 

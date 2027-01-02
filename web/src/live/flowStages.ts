@@ -80,7 +80,6 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
   value: ["decision_v2_shadow", "parlay_v6_shadow", "parlay_lab"],
   intelligence: [
     "research_monitor",
-    "research_v2",
     "news_stories",
     "council_reduced_shadow",
     "source_credibility_shadow",

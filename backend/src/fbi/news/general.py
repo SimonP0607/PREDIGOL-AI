@@ -814,13 +814,32 @@ _WORD: Final = re.compile(r"[a-z0-9]+")
 
 
 def _team_keys(teams: Iterable[str]) -> frozenset[str]:
-    out = set()
-    for t in teams:
-        every = _WORD.findall(fold(t))
-        words = [w for w in every if w not in _CLUB_WORDS] or every
-        if words:
-            out.add(" ".join(words))
-    return frozenset(out)
+    return frozenset(" ".join(words) for t in teams if (words := club_words(t)))
+
+
+def club_words(name: str | None) -> list[str]:
+    """The words that tell a club from the others («tottenham», «hotspur»), or all of them when it has none («Real Club Deportivo»)."""
+    every = _WORD.findall(fold(name))
+    return [w for w in every if w not in _CLUB_WORDS] or every
+
+
+_SHARED: Final = frozenset({"real", "deportivo", "atletico", "united", "city"})
+"""Of the words many clubs share, the ones that still tell two of a city apart: «Manchester City», and not «Manchester United»."""
+
+
+def clubs_named(text: str, clubs: Mapping[int, Iterable[str | None]]) -> frozenset[int]:
+    """The clubs a sentence names, of these - each with the names it goes by: PrediGol's and the page's. A word of two of them is of the one the sentence says
+    more of: «América de Cali» names América and not Deportivo Cali."""
+    said = set(_WORD.findall(fold(text)))
+    own: dict[int, set[str]] = {}
+    much: dict[int, int] = {}
+    for club, goes_by in clubs.items():
+        for name in goes_by:
+            hit = set(club_words(name)) & said
+            whole = len((set(club_words(name)) | (set(_WORD.findall(fold(name))) & _SHARED)) & said)
+            if hit and whole > much.get(club, 0):
+                own[club], much[club] = hit, whole
+    return frozenset(c for c in own if not any(o != c and much[o] > much[c] and own[c] <= own[o] for o in own))
 
 
 _SUFFIX: Final = frozenset({"jr", "junior", "jnr", "sr", "filho", "neto", "ii", "iii"})

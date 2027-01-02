@@ -4673,10 +4673,10 @@ def test_the_header_and_the_first_section_say_where_the_phase_stands_who_writes_
     )
     # the research of the forecasts of F10 is another thing, and other files
     assert (
-        "no confundir con el «research v2» de los pronósticos de la F10 del plan anterior, que es otra cosa y otros ficheros"
+        "no confundir con el «research v2» de los pronósticos de la F10 del plan anterior, que es otra cosa y otros ficheros (retirado en enero de 2027, IA-684)"
         in sec
     )
-    assert (BACKEND / "src" / "fbi" / "research" / "v2.py").is_file() and (
+    assert not (BACKEND / "src" / "fbi" / "research" / "v2.py").exists() and (
         BACKEND / "src" / "fbi" / "ai" / "entity_research.py"
     ).is_file()
     row = next(r for r in table(sec, "| Pieza") if r[0] == "Lectores")

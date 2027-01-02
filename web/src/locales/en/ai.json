@@ -47,7 +47,7 @@
     "lastV2": "Last research V2",
     "never": "Never",
     "due": "The weekly research would run now: {reason}.",
-    "notDue": "The weekly research is not needed: same code and under four weeks.",
+    "notDue": "The weekly research was retired in January 2027: a change is measured forward, on new matches, and told in the Monday report.",
     "counts": "{proposed} to decide · {decided} decided",
     "today": {
       "title": "What this is today",

@@ -209,6 +209,17 @@ def may_link(source: Standing, mode: Mode | None = None) -> bool:
     return (policy_mode() if mode is None else mode) == "shadow" or can_store(source) != "none"
 
 
+def level_now(policy: SourcePolicy | None, url: str, *, general: bool) -> PublishLevel:
+    """What of a page may be shown by the policy in force: nothing without one (it could not be read). ``general``: a page of the sweep of general news
+    (IA-585) has the rule of the news of a match - its outlet's name and its link, while ``may_link`` lets them be shown. One rule for the page of the news
+    (C-06) and for the headline of a team (IA-685)."""
+    if policy is None:
+        return "none"
+    source = policy.standing(url)
+    level = can_publish(source).level
+    return "link" if level == "none" and general and may_link(source) else level
+
+
 def rights(source: Standing, claim_type: str | None = None) -> dict[str, Any]:
     """What may be done with a page of this source, as a FACT keeps it beside its sentence (IA-561, ``attributes.rights``; the owner's
     fifth axis, 8.2 «derechos y permisos de uso»): the state of the source in the directory, whether the owner signed it, what of it
@@ -443,5 +454,5 @@ def guard(conn: psycopg.Connection[Any] | None, results: Sequence[SearchResult],
 
 
 __all__ = ["EXCLUSION_ENV", "POLICY_ENV", "VERSION", "Event", "Permission", "Publication", "Screened", "SourcePolicy", "Standing",
-           "can_extract", "can_fetch", "can_publish", "can_store", "exclusion_mode", "for_storage", "guard", "host_of", "load",
-           "may_link", "policy_mode", "record", "reset_cache", "rights", "screen"]
+           "can_extract", "can_fetch", "can_publish", "can_store", "exclusion_mode", "for_storage", "guard", "host_of", "level_now",
+           "load", "may_link", "policy_mode", "record", "reset_cache", "rights", "screen"]

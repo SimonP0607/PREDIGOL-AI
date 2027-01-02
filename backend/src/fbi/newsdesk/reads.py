@@ -88,6 +88,8 @@ class Entity:
     confidence: Decimal
     image_url: str | None = None
     """IA-585: the crest of the team or the photo of the player the provider gives, as the rest of the site shows them; None when there is none."""
+    seen_as: str | None = None
+    """How the article wrote its name: never shown, it tells whether a headline names it (IA-685)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +135,10 @@ class Bundle:
     def titled(self) -> bool:
         """Whether a reader would see a headline: a story without one is no card of a list."""
         return bool(self.story.headline_es) and self.may_summarise()
+
+    def listed(self) -> bool:
+        """Whether it is a card of a list a reader sees: active, with an article that may be shown and a headline of PrediGol's own."""
+        return self.story.status == "activa" and bool(self.shown()) and self.titled()
 
     def latest_at(self) -> datetime:
         shown = self.shown()
@@ -209,11 +215,11 @@ SELECT DISTINCT ON (i.url_sha256) i.id, l.story_key, i.canonical_url, i.source_n
  LIMIT %(limit)s
 """
 ENTITIES_SQL: Final = """
-SELECT x.item_id, x.entity_type AS type, x.entity_id AS id, x.role, x.method, x.confidence,
+SELECT x.item_id, x.entity_type AS type, x.entity_id AS id, x.role, x.method, x.confidence, x.name_seen,
        CASE x.entity_type WHEN 'team' THEN t.name WHEN 'player' THEN p.name WHEN 'competition' THEN c.name WHEN 'venue' THEN v.name
                           WHEN 'coach' THEN co.name WHEN 'referee' THEN r.name END AS name,
        CASE x.entity_type WHEN 'team' THEN t.logo_url WHEN 'player' THEN p.photo_url END AS image_url
-  FROM (SELECT DISTINCT ON (item_id, entity_type, entity_id) item_id, entity_type, entity_id, role, method, confidence, active
+  FROM (SELECT DISTINCT ON (item_id, entity_type, entity_id) item_id, entity_type, entity_id, role, method, confidence, name_seen, active
           FROM news.item_entities WHERE item_id = ANY(%(ids)s) ORDER BY item_id, entity_type, entity_id, id DESC) x
   LEFT JOIN core.teams t ON x.entity_type = 'team' AND t.id = x.entity_id
   LEFT JOIN core.players p ON x.entity_type = 'player' AND p.id = x.entity_id
@@ -302,7 +308,7 @@ def bundles(conn: psycopg.Connection[Any], stories: Iterable[Story], publish: Pu
     if ids:
         for r in _rows(conn, ENTITIES_SQL, {"ids": ids}):
             entities[int(r["item_id"])].append(Entity(int(r["item_id"]), str(r["type"]), int(r["id"]), r["name"], str(r["role"]),
-                                                      str(r["method"]), Decimal(r["confidence"]), r["image_url"]))
+                                                      str(r["method"]), Decimal(r["confidence"]), r["image_url"], r["name_seen"]))
     said = labels(conn, [s.key for s in stories if (s.text_version or "").startswith(GENERAL_TEXT)])
     out: list[Bundle] = []
     for s in stories:

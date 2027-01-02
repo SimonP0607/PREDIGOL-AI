@@ -41,7 +41,6 @@
 #   predigolctl config-baseline [--status]   take (or just look at) the baseline of the alert "the configuration changed" (bin/config-baseline.sh): deploy and
 #                                  rollback take it when they finish; take it by hand as the LAST step of any change to an env file, the Caddyfile or sshd
 #   predigolctl maint              the owner's daily maintenance: partitions ahead, retention (scripts/db_maintenance)
-#   predigolctl research [--dry-run|--force|--allow-match-hours]   the weekly research V2 outside the worker, one at a time, under a memory and time ceiling (bin/research-run.sh)
 #   predigolctl experiments [--dry-run|--force]   the plan's experiments that are due (EXP-E1..E8), in their own container with ceilings of memory, CPU and time (bin/experiments-run.sh)
 #   predigolctl import FOLDER      ONCE, on a fresh server: the old machine's export (deploy/cutover/export.sh)
 #   predigolctl psql               a read-only psql session
@@ -219,7 +218,6 @@ case "${1:-}" in
   payment) shift; exec "$BIN/payment.sh" "$@" ;;
   config-baseline) shift; exec "$BIN/config-baseline.sh" "$@" ;;
   maint) shift; exec "$BIN/maint.sh" "$@" ;;
-  research) shift; exec "$BIN/research-run.sh" "$@" ;;
   experiments) shift; exec "$BIN/experiments-run.sh" "$@" ;;
   bench) shift; exec "$BIN/bench.sh" "$@" ;;
   loadtest) shift; exec "$BIN/loadtest.sh" "$@" ;;

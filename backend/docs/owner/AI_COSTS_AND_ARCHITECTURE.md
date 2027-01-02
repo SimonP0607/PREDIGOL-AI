@@ -12,7 +12,7 @@ tope mensual configurado es 20 USD y 30 preguntas al día; gastado: 0.
 | Pieza | Qué hace | ¿Es IA? |
 |---|---|---|
 | Monitor diario (`research_monitor`) | compara la evaluación prospectiva y las auditorías con el mercado; si una cifra está a ≥ 3 errores estándar de cero, guarda el hallazgo y propone una hipótesis "Sistema" | **No**: reglas fijas |
-| Investigación semanal (`research_v2_weekly`) | walk-forward completo cuando cambia el código de los modelos o el dataset, o cada 4 semanas | **No**: estadística |
+| Investigación semanal (`research_v2_weekly`), **retirada en enero de 2027** (IA-684) | walk-forward completo cuando cambiaba el código de los modelos o el dataset, o cada 4 semanas; en su lugar, el informe de los lunes (IA-674) y las pruebas hacia adelante | **No**: estadística |
 | Informe diario y revisión de picks (`ai_daily_report`, `ai_pick_review`) | sin claves: datos de la plataforma y reglas; con claves: añadiría búsqueda web con fuentes | solo si el dueño configura un proveedor |
 
 Nada "aprende solo". Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo.

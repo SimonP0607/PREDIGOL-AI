@@ -13,7 +13,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
 | forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 114 | 52 | 1 | 10 | 2 | 0 | 8 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
-| circuito de noticias: news.items (`news_items`) | consolidar | 40 | 25 | 2 | 3 | 1 | 1 | 3 |
+| circuito de noticias: news.items (`news_items`) | consolidar | 42 | 26 | 2 | 3 | 1 | 1 | 3 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 254 | 137 | 2 | 20 | 4 | 1 | 7 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 35 | 16 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
@@ -25,7 +25,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |
 | informe diario ai.shadow_reports (filas not_configured) (`shadow_reports`) | retirar | 10 | 6 | 1 | 2 | 0 | 0 | 0 |
 | revisiones del modelo de lenguaje sobre candidatos (`pick_reviews`) | retirar | 111 | 60 | 2 | 11 | 0 | 2 | 3 |
-| modelos experimentales hgb y hgb_market (`hgb`) | retirar | 7 | 4 | 0 | 1 | 0 | 0 | 0 |
+| modelos experimentales hgb y hgb_market (`hgb`) | retirar | 5 | 3 | 0 | 1 | 0 | 0 | 0 |
 
 ## decision-v1 (referencia estable) (`decision_v1`) — conservar
 
@@ -71,7 +71,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## circuito de noticias: news.items (`news_items`) — consolidar
 
-Paquetes: `ai` (2), `api` (3), `apps` (1), `factlinks` (1), `ingestion` (1), `news` (9), `newsdesk` (2), `newsroom` (1), `proposals` (1), `scripts` (3), `web` (1).
+Paquetes: `ai` (2), `api` (3), `apps` (1), `factlinks` (1), `ingestion` (1), `news` (9), `newsdesk` (3), `newsroom` (1), `proposals` (1), `scripts` (3), `web` (1).
 
 Escriben: `backend/src/fbi/news/store.py`, `backend/src/fbi/newsroom/moderation.py`.
 
@@ -143,6 +143,6 @@ Escriben: `backend/src/fbi/ai/orchestrator_store.py`, `backend/src/fbi/ai/review
 
 ## modelos experimentales hgb y hgb_market (`hgb`) — retirar
 
-Paquetes: `api` (1), `backtesting` (1), `research` (2).
+Paquetes: `api` (1), `backtesting` (1), `research` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
