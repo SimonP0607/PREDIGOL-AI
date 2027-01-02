@@ -98,6 +98,8 @@ export const OPEN_TO_ALL = new RegExp(
 );
 /** What the sign-in asks for: whether an account can be opened and a password recovered. */
 export const SIGN_IN_ASKED = "/auth/options";
+/** What opening an account asks for before it can draw its form, or say that none can be opened: the sentences to accept and the free days (UX-648). */
+export const SIGN_UP_ASKED = "/auth/signup/consents?lang={lang}";
 /** What the app has from the page before, whichever it was. */
 const KNOWN_INSIDE = "/me/favorites";
 /** Of a page's answers, those asked for ahead on a network that Chrome takes for slow, besides who is reading. */
@@ -144,6 +146,12 @@ export const EARLY_SCRIPT = `(function () {
     at.setDate(at.getDate() + days);
     return encodeURIComponent(at.toISOString());
   }
+  // the language the page will speak: the one chosen in this browser, else the one the server wrote on it
+  function language() {
+    var kept = null;
+    try { kept = localStorage.getItem("predigol.lang"); } catch (e) {}
+    return kept === "es" || kept === "en" ? kept : document.documentElement.lang === "en" ? "en" : "es";
+  }
   function open(address, inside) {
     if (inside) { early.at = Date.now(); early.asked = {}; }
     for (var i = 0; reader() && i < pages.length; i++) {
@@ -166,5 +174,6 @@ export const EARLY_SCRIPT = `(function () {
   if (framed || (signIn && nobody())) document.documentElement.setAttribute("data-frame", "");
   ask("/auth/me");
   if (signIn) ask("${SIGN_IN_ASKED}");
+  if (/^\\/register\\/?$/.test(path)) ask("${SIGN_UP_ASKED}".replace("{lang}", language()));
   open(location.pathname + location.search);
 })()`;
