@@ -101,7 +101,7 @@ export function OpenParlayCard({ parlay }: { parlay: UserParlay }) {
         </header>
         {begun ? <LegBars parlay={parlay} className="px-4 pb-3 sm:px-5" /> : null}
         <div className="border-t border-border/60">
-          <ParlayLegs legs={parlay.legs} />
+          <ParlayLegs legs={parlay.legs} together={parlay.together} />
         </div>
         <CorrectionNote
           corrections={parlay.corrections}

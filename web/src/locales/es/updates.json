@@ -1,5 +1,9 @@
 {
   "items": {
+    "sameMatch": {
+      "title": "Varias selecciones de un mismo partido",
+      "body": "En Mi parlay ya puedes juntar varias cosas de un partido: quién gana, cuántos goles, si marcan los dos. Te decimos cuánto pagan juntas, que no es lo mismo que multiplicarlas, y cuántos de cada 100 como ese acertarían."
+    },
     "helpBot": {
       "title": "Más ayuda en Telegram",
       "body": "El bot ahora te dice en qué va tu pago, por qué no te llegan los avisos, dónde dan un partido o en qué puesto va tu equipo. Y si no basta, te responde una persona."

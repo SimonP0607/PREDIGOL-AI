@@ -156,6 +156,29 @@ export function rivalOf(
   return legs.findIndex((l) => l.fixture_id === leg.fixture_id && l.market_key === leg.market_key);
 }
 
+/**
+ * The selections by match, in the order each match came in, and each with its place in the parlay. Two or more of one match are one bet
+ * (IA-726), and they are shown as one (UX-650).
+ */
+export function byMatch<L>(
+  legs: readonly L[],
+  matchOf: (leg: L) => number,
+  placeOf: (leg: L, i: number) => number = (_, i) => i + 1,
+): Array<{ match: number; legs: Array<{ leg: L; n: number }> }> {
+  const all = new Map<number, Array<{ leg: L; n: number }>>();
+  legs.forEach((leg, i) => {
+    const match = matchOf(leg);
+    const of = all.get(match) ?? [];
+    of.push({ leg, n: placeOf(leg, i) });
+    all.set(match, of);
+  });
+  return [...all].map(([match, of]) => ({ match, legs: of }));
+}
+
+/** Those of one match side by side: as they are shown, as the server numbers them and as they are saved. */
+const besideTheirMatch = (legs: readonly SlipLeg[]): SlipLeg[] =>
+  byMatch(legs, (l) => l.fixture_id).flatMap((m) => m.legs.map((x) => x.leg));
+
 /** One leg per market of a match: adding a second selection of the same market replaces the first; another market of the match goes beside it. */
 export function slipReduce(legs: readonly SlipLeg[], action: SlipAction): SlipChange {
   switch (action.type) {
@@ -172,14 +195,17 @@ export function slipReduce(legs: readonly SlipLeg[], action: SlipAction): SlipCh
         return { legs: next, effect: "replaced" };
       }
       if (legs.length >= MAX_SLIP_LEGS) return { legs: [...legs], effect: "full" };
-      return { legs: [...legs, leg], effect: "added" };
+      return { legs: besideTheirMatch([...legs, leg]), effect: "added" };
     }
     case "remove":
       return { legs: legs.filter((l) => l.key !== action.key), effect: "removed" };
     case "clear":
       return { legs: [], effect: "cleared" };
     case "load":
-      return { legs: action.legs.slice(0, MAX_SLIP_LEGS), effect: "loaded" };
+      return {
+        legs: besideTheirMatch(action.legs.slice(0, MAX_SLIP_LEGS)),
+        effect: "loaded",
+      };
   }
 }
 
