@@ -55,8 +55,10 @@ def codes(stake: Stake) -> list[str]:
 
 
 def out(side: str, *names: str, **marks: Any) -> Change:
+    of: dict[str, Any] = {"key": True, **marks}
+
     def change(c: dict[str, Any]) -> None:
-        c["absences"][side] = {"players": [absent(n, player_id=60 + i, **({"key": True} | marks)) for i, n in enumerate(names)]}
+        c["absences"][side] = {"players": [absent(n, player_id=60 + i, **of) for i, n in enumerate(names)]}
     return change
 
 

@@ -136,13 +136,23 @@ def test_the_weekly_report_reads_each_pick_with_its_unit_and_how_it_ended(match:
     match.ends(2, 0)
     match.settle(KO + timedelta(hours=3))
     lines = owner_stakes.load(match.db, until=local_day(KO))
-    assert [(x.units, x.status, x.each) for x in lines] == [(Decimal("0.5"), "win", Decimal("1.0500")), (Decimal("0.5"), "loss", Decimal("-1.0000"))], "one without a unit is not here"
+    assert [(x.kind, x.units, x.legs, x.profit(Decimal(1))) for x in lines] == [
+        ("pick", Decimal("0.5"), ((Decimal("2.05"), "win"),), Decimal("1.05")), ("pick", Decimal("0.5"), ((Decimal("1.66"), "loss"),), Decimal(-1))], "one without a unit is not here"
     t = owner_stakes.Totals.of(lines)
-    assert (t.lines, t.staked, t.profit, t.staked_each, t.profit_each) == (2, Decimal(1), Decimal("0.025"), Decimal(2), Decimal("0.05"))
+    assert (t.lines, t.staked_variable, t.profit_variable, t.staked_fixed, t.profit_fixed) == (2, Decimal(1), Decimal("0.025"), Decimal(2), Decimal("0.05"))
+    taken = {r["pick_id"]: r["profit_units"] for r in match.rows("idea_pick_results")}
+    assert {x.id: x.profit(Decimal(1)) for x in lines} == taken, "what one unit left is what its own settlement says"
     assert owner_stakes.load(match.db, until=local_day(KO) - timedelta(days=1)) == []
     match.ends(2, 1)
     match.settle(KO + timedelta(hours=5))
-    assert [x.status for x in owner_stakes.load(match.db, until=date(2026, 12, 31))] == ["win", "win"], "the last result of each"
+    assert [x.legs[0][1] for x in owner_stakes.load(match.db, until=date(2026, 12, 31))] == ["win", "win"], "the last result of each"
+
+
+def test_one_whose_match_was_not_played_is_not_counted(match: Match) -> None:  # noqa: F811
+    match.run(AT)
+    for r in match.rows("idea_picks"):
+        match.db.execute("INSERT INTO intel.idea_pick_results (pick_id, status, profit_units, basis, settled_at) VALUES (%s, 'void', 0, 'x', %s)", (r["id"], KO + timedelta(hours=3)))
+    assert [x.settled for x in owner_stakes.load(match.db, until=local_day(KO))] == [False, False] and forward.read_picks(match.db, rule=units.RULE) == []
 
 
 # ── what they rest on, in matches nobody had seen ─────────────────────────────────────────────────────
