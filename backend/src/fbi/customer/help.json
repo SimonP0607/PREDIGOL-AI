@@ -507,7 +507,7 @@
    {
     "id": "term:parlay",
     "title": "Parlay",
-    "text": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas se multiplican, y lo difícil también.",
+    "text": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas de partidos distintos se multiplican, y lo difícil también.",
     "page": "/help/glossary#term-parlay"
    },
    {
@@ -639,7 +639,7 @@
    {
     "id": "how:parlays",
     "title": "Parlays",
-    "text": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, que solo llevan picks.",
+    "text": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, los días que hay.",
     "page": "/help/how-it-works#card-parlays"
    },
    {
@@ -1399,7 +1399,7 @@
    {
     "id": "term:parlay",
     "title": "Parlay",
-    "text": "Several selections in one bet: you win only if you get them all right. The odds multiply, and so does the difficulty.",
+    "text": "Several selections in one bet: you win only if you get them all right. The odds of different matches multiply, and so does the difficulty.",
     "page": "/help/glossary#term-parlay"
    },
    {
@@ -1531,7 +1531,7 @@
    {
     "id": "how:parlays",
     "title": "Parlays",
-    "text": "Several selections in one set of odds. You build yours or look at PrediGol's, which only have picks.",
+    "text": "Several selections in one set of odds. You build yours or look at PrediGol's, on the days there are any.",
     "page": "/help/how-it-works#card-parlays"
    },
    {

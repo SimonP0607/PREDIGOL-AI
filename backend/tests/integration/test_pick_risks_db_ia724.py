@@ -157,7 +157,7 @@ def test_every_test_that_waits_can_be_read(db: psycopg.Connection[Any], seed: Se
 def test_the_matches_are_asked_first_with_a_connection_that_can_only_read(one_connection: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
     measured, failed = learning_report.asked(NOW)
     (opened,) = OPENED
-    assert failed == [] and len(measured.tests) == len(forward_tests.TESTS) == 8 and measured.risks is None and "default_transaction_read_only=on" in opened["options"] and opened["autocommit"] is True
+    assert failed == [] and len(measured.tests) == len(forward_tests.TESTS) == 9 and measured.risks is None and "default_transaction_read_only=on" in opened["options"] and opened["autocommit"] is True
     monkeypatch.setattr(pr, "due", lambda _week, _earlier: 1)
     asked: list[datetime] = []
 
@@ -187,6 +187,6 @@ def test_what_cannot_be_read_is_named_and_the_rest_goes_on(one_connection: psyco
     monkeypatch.setattr(pr, "due", lambda _week, _earlier: 1)
     monkeypatch.setattr(pr, "read", broken)
     measured, failed = learning_report.asked(NOW)
-    assert failed == ["SA-IA724-RIESGOS: QueryCanceled"] and len(measured.tests) == len(forward_tests.TESTS) == 8 and measured.risks is None
+    assert failed == ["SA-IA724-RIESGOS: QueryCanceled"] and len(measured.tests) == len(forward_tests.TESTS) == 9 and measured.risks is None
     monkeypatch.setattr(psycopg, "connect", broken)
     assert learning_report.asked(NOW) == (job.Measured([], None), ["nothing could be asked: QueryCanceled"])

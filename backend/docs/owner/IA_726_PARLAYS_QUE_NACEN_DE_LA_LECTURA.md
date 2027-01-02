@@ -11,6 +11,7 @@ Un pick necesita una cuota que pague lo que vale. Una selección de un parlay ne
 | Los parlays que PrediGol armó del 4-oct al 1-ene con el método de antes | 3 ganados de 176. El método esperaba 22 y las casas 10. A cada selección le daba 57 %, las casas 43 %, y acertó el 40 % |
 | Multiplicar entre partidos distintos (6.301 partidos, 70 días) | Está bien: con 2 a 6 selecciones, a menos de 1 punto de lo que pasó |
 | Dos cosas del mismo partido (5.437 partidos, 16 parejas) | Multiplicando se falla hasta en 13 puntos. Contando sobre los goles de la página, todas a 1,2 puntos o menos |
+| Tres y cuatro cosas del mismo partido (los mismos partidos, 14 grupos) | Multiplicando se falla hasta en 17 puntos. Contando sobre los goles de la página, todos a 1 punto o menos |
 | La cuota final de dos cosas del mismo partido (13.652 cuotas de cinco casas) | Cuota ≈ a × b × (pa × pb ÷ pab). La mitad de las veces a menos de 4,5 %; multiplicando, 12,3 % |
 | Lo que se queda una casa en cada selección (32.675 cuotas, diez casas) | De 5,7 de cada 100 en cuotas de 1,10 a 1,20 a 12,1 en las de 3,00 a 4,50. Para llegar a 20 con cuotas de 1,10 a 1,20 hacen falta 22 selecciones y se pierden 73 |
 | Lo que dice una cuota frente a las casas (127.595 selecciones, 71 días) | Es lo que da. Donde la página iba 3 puntos o más por debajo de las casas, se perdió 6,3 en vez de 2,4 |
@@ -50,6 +51,8 @@ Las de un mismo partido son **una sola apuesta**. Mi parlay no multiplica ni sus
 - **Qué tan probable es que entren juntas**: se cuenta sobre los goles del partido, con la misma cuenta de la que salen las cifras de su página. Con córners y tarjetas se usa lo medido en 59.252 partidos.
 - **Qué pagan juntas**: la cuota de la casa que las vende como una sola apuesta, si alguna lo hace. Si ninguna, una aproximada, y la página dice «cerca de».
 - **Cómo se liquida**: con esa cuota. Si devuelven una de las dos, la otra paga la suya.
+
+**La cuenta se prueba sola en partidos nuevos (IA-731).** La ve cualquier lector, y los 5.437 partidos de arriba son los mismos con los que se miró. `SA-IA731-JUNTAS`, registrado el 2-ene-2027 antes de leer ninguno nuevo, le pregunta lo mismo que un lector sobre los primeros 3.000 partidos desde el 3 de enero, en 28 días o más: 22 combinaciones de dos y de tres cosas. Pasa si ninguna se aparta más de 2 puntos de lo que pasa. Si alguna se aparta más de 2 puntos y de 3,5 errores, hay que corregir la cuenta. Lo juzga el informe de los lunes, en la segunda quincena de febrero. En solo lectura, `python -m scripts.forward_tests` dice cuántos partidos lleva.
 
 Se rechazan, diciendo cuáles son: dos que no pueden darse a la vez, dos en que una ya incluye a la otra, y dos del mismo conteo que no sea el de goles (córners del partido y de un equipo), porque nadie ha medido cuánto van juntas. No lleva interruptor: cambia lo que Mi parlay acepta, y un parlay de partidos distintos se cuenta como antes.
 

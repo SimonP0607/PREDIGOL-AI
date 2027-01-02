@@ -131,7 +131,7 @@
   "parlays": {
     "official": {
       "title": "Los de PrediGol",
-      "body": "El del día y el de varios días se arman solo con picks. Si no hay con qué, no hay parlay."
+      "body": "El del día y el de varios días, cuando PrediGol tiene con qué armarlos. Si no, ese día no hay parlay."
     },
     "builder": {
       "title": "Que lo arme PrediGol",
