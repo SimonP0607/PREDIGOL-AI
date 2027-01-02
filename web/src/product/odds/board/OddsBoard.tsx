@@ -749,6 +749,8 @@ export function OddsBoard({
             <Store aria-hidden className="h-4 w-4" />
             {t("oddspage.mine.choose")}
           </Link>
+        ) : places.waiting ? (
+          <span aria-hidden className={wide ? "h-9 w-36" : "h-9 w-full"} />
         ) : null}
         {wide ? (
           <>
