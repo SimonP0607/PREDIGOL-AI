@@ -16,6 +16,7 @@ import { passwordReady } from "@/lib/auth/passwordRule";
 import { t, useI18n } from "@/lib/i18n";
 import { detectTimeZone } from "@/lib/time";
 import { ConsentBox } from "@/product/legal/ConsentBox";
+import { priceLine } from "@/product/membership/membership";
 import { Opening } from "@/components/layout/Splash";
 import { Loading } from "@/components/system/Loading";
 import { useHold } from "@/lib/useHold";
@@ -32,7 +33,9 @@ import {
   accountInput,
 } from "./AccountShell";
 import { meantAddress } from "./emailTypo";
+import { OpenMailbox } from "./Mailbox";
 import { NewPassword } from "./NewPassword";
+import { RegisterScene } from "./RegisterScene";
 import { stepError } from "./stepError";
 import { waitText } from "./wait";
 import { keepWay } from "./wayBack";
@@ -160,6 +163,7 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
   const everyBox = purposes.length > 0 && missing === 0;
   // the free days of a new account; until they are known, their sentence keeps its room and is not read
   const days = boxes.data?.trial_days;
+  const price = priceLine(boxes.data?.prices ?? []);
   // only what the field itself says (the browser's own rule for an address): a tick, never a promise that it exists
   const meant = meantAddress(email);
   const emailLooksRight = !meant && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
@@ -254,6 +258,7 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
             {t("auth.signup.sentNext", { count: days })}
           </p>
         ) : null}
+        <OpenMailbox email={email} />
         {resent === "sent" ? (
           <Notice tone="ok" testId="signup-resent">
             {t("auth.resendConfirmationSent")}
@@ -301,6 +306,7 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
       }
       testId="register-page"
       sections
+      scene={<RegisterScene days={days} price={price} />}
     >
       {boxes.isPending ? (
         <FormOnItsWay />
@@ -432,6 +438,7 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
           </FormSection>
           <FormSection n={2} title={t("auth.signup.groupAccess")}>
             <NewPassword
+              first
               hideEmail
               email={email.trim()}
               name={nickname.trim()}
@@ -490,6 +497,15 @@ export function RegisterPage({ next }: { next?: string | undefined }) {
               {whatIsMissing(blank, missing)}
             </p>
           )}
+          {/* what comes after the free days, said before the account is open; at a desk the picture side says it */}
+          {price ? (
+            <p
+              className="text-center text-xs text-balance text-subtle-foreground lg:hidden"
+              data-testid="signup-then"
+            >
+              {t("auth.signup.then", { price })}
+            </p>
+          ) : null}
         </form>
       )}
       <SideLink href="/login">{t("auth.signup.haveAccount")}</SideLink>

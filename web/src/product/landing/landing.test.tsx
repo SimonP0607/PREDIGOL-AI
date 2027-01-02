@@ -6,6 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { READER_KEY } from "@/lib/early";
+import { LANG_KEY } from "@/lib/i18n/negotiate";
 import { hasSession, landingDocument, landingLocale } from "./document";
 import { dip, FIRST_SAID, LIGHTS, SAID, thousands } from "./figures";
 import { PICTURES } from "./LandingPage";
@@ -250,25 +252,48 @@ describe("who sees it", () => {
 
   test("in the language of the address, then the browser's, then Spanish", () => {
     expect(landingLocale(request("/?lang=en", { "accept-language": "es-CO" }))).toBe("en");
-    expect(landingLocale(request("/", { "accept-language": "en-GB,es;q=0.5" }))).toBe("en");
+    expect(landingLocale(request("/", { "accept-language": "en-GB,en;q=0.5" }))).toBe("en");
+    // a computer in English whose owner also has Spanish in it (UX-638)
+    expect(landingLocale(request("/", { "accept-language": "en-US,en;q=0.9,es-CO;q=0.8" }))).toBe(
+      "es",
+    );
     expect(landingLocale(request("/?lang=fr"))).toBe("es");
     expect(landingLocale(request("/"))).toBe("es");
   });
 
-  test("whoever has been signed in here goes on to Inicio, unless they ask to see it", () => {
+  /** The program in the head, run with what a browser keeps, the address and the page's language: where it goes, and what it keeps then. */
+  const opens = (kept: Record<string, string>, search: string, lang = "es") => {
     const first = between(page("es"), '<script nonce="NUMBER">', "</script>")[0] ?? "";
-    const goes = (mark: string | null, search: string): string | undefined => {
-      const to: string[] = [];
-      new Function("localStorage", "location", first)(
-        { getItem: () => mark },
-        { search, replace: (address: string) => to.push(address) },
-      );
-      return to[0];
-    };
-    expect(goes("1", "")).toBe("/home");
-    expect(goes("1", "?lang=en")).toBe("/home");
-    expect(goes("1", "?ver")).toBeUndefined();
-    expect(goes("1", "?lang=en&ver=1")).toBeUndefined();
-    expect(goes(null, "")).toBeUndefined();
+    const store = { ...kept };
+    const to: string[] = [];
+    new Function("localStorage", "location", "document", first)(
+      {
+        getItem: (key: string) => store[key] ?? null,
+        setItem: (key: string, value: string) => (store[key] = value),
+      },
+      { search, replace: (address: string) => to.push(address) },
+      { documentElement: { lang } },
+    );
+    return { to: to[0], lang: store[LANG_KEY] };
+  };
+
+  test("whoever has been signed in here goes on to Inicio, unless they ask to see it", () => {
+    const reader = { [READER_KEY]: "1" };
+    expect(opens(reader, "").to).toBe("/home");
+    expect(opens(reader, "?lang=en").to).toBe("/home");
+    expect(opens(reader, "?ver").to).toBeUndefined();
+    expect(opens(reader, "?lang=en&ver=1").to).toBeUndefined();
+    expect(opens({}, "").to).toBeUndefined();
+  });
+
+  test("the language touched here is the registration's, and the one chosen in the product is this page's (UX-638)", () => {
+    expect(opens({}, "?lang=en", "en")).toEqual({ to: undefined, lang: "en" });
+    expect(opens({ [LANG_KEY]: "en" }, "?lang=es", "es")).toEqual({ to: undefined, lang: "es" });
+    expect(opens({ [LANG_KEY]: "en" }, "", "es")).toEqual({ to: "/?lang=en", lang: "en" });
+    expect(opens({ [LANG_KEY]: "es" }, "?ver", "en").to).toBe("/?lang=es&ver");
+    // the page is already in it, nothing was chosen, or what is kept is not one of ours
+    expect(opens({ [LANG_KEY]: "es" }, "", "es").to).toBeUndefined();
+    expect(opens({}, "", "en")).toEqual({ to: undefined, lang: undefined });
+    expect(opens({ [LANG_KEY]: "fr" }, "", "es").to).toBeUndefined();
   });
 });

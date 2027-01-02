@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { ConsentPurpose } from "@/lib/api/v1/types_customer";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { legalPath } from "./links";
 
 export function ConsentBox({
@@ -25,8 +26,8 @@ export function ConsentBox({
   note?: ReactNode;
 }) {
   return (
-    <div className="py-2.5">
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm leading-relaxed">
+    <div className={cn((note || purpose.kind !== "age_18") && "pb-2.5")}>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm leading-relaxed">
         <input
           type="checkbox"
           name={purpose.kind}

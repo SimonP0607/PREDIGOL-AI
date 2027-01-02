@@ -66,6 +66,7 @@ import type {
   MyMembership,
   PaymentIn,
   PaymentRecorded,
+  PlanPrice,
 } from "./types_membership";
 import type {
   AdminPaymentRequest,
@@ -704,7 +705,10 @@ export const v1 = {
   renewInvitation: (token: string) => postJson<Accepted>("/auth/activate/renew", { token }),
   // a person opens their own account (UX-038): public, only while the registration is open
   signupConsents: (lang: "es" | "en") =>
-    getJson<{ purposes: ConsentPurpose[]; trial_days: number }>("/auth/signup/consents", { lang }),
+    getJson<{ purposes: ConsentPurpose[]; trial_days: number; prices: PlanPrice[] }>(
+      "/auth/signup/consents",
+      { lang },
+    ),
   signup: (body: SignupIn) => postJson<Accepted>("/auth/signup", body),
   checkVerification: (token: string) => postJson<VerifyInfo>("/auth/verify/check", { token }),
   verifyEmail: (body: VerifyIn) => postJson<Me>("/auth/verify", body),

@@ -8,7 +8,7 @@ keyed so that drafting it again is free. At once, what needs him now:
     ticket_new        a privacy request or an urgent support ticket (access) opened since the    - per newest one
                       last notice (A14: section 32, «aviso inmediato al dueño»); and what was asked
                       to the readers' bot (UX-537) that is not in the owner's chat with it (UX-564)
-    outbox_failing    messages that failed in 24 h, or waiting over an hour while sending is on - once a day (UTC)
+    outbox_failing    messages that failed in 24 h, or over an hour late while sending is on - once a day (UTC)
                       (also: sending switched on without a provider)
     synthetic_failed  the synthetic journey failed twice in a row or more                       - once per streak
                       and, when it passes again, that it does                                   - once per notice
@@ -119,16 +119,18 @@ def asked_by_telegram(conn: psycopg.Connection[Any], *, at: datetime) -> list[Dr
 
 
 def outbox_failing(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:
+    """One is late when its turn passed over an hour ago, or when it was tried and is still here; never by its age alone: on a full day the
+    notices that can wait are kept for tomorrow on purpose (outbox.hold_notices), and they are not a fault to tell the owner of."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("""
             SELECT count(*) FILTER (WHERE status = 'failed' AND updated_at > %s - interval '24 hours') AS failed,
-                   count(*) FILTER (WHERE status = 'queued' AND created_at < %s) AS stuck,
+                   count(*) FILTER (WHERE status = 'queued' AND created_at < %s AND (attempts > 0 OR next_attempt_at < %s)) AS stuck,
                    (SELECT last_error FROM customer.messages_outbox
                      WHERE status IN ('failed', 'queued') AND last_error IS NOT NULL
                      ORDER BY updated_at DESC LIMIT 1) AS last_error
               FROM customer.messages_outbox
              WHERE status IN ('failed', 'queued')
-        """, (at, at - STUCK_AFTER))
+        """, (at, at - STUCK_AFTER, at - STUCK_AFTER))
         row = cur.fetchone() or {"failed": 0, "stuck": 0, "last_error": None}
     failed = int(row["failed"] or 0)
     stuck = int(row["stuck"] or 0) if sending else 0

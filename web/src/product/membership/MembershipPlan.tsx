@@ -9,7 +9,16 @@ import { Card } from "@/product/shared/States";
 import { priceLine } from "./membership";
 import { Part } from "./pieces";
 
-const INCLUDES = ["matches", "picks", "odds", "news", "myPicks", "explain"] as const;
+const INCLUDES = [
+  "matches",
+  "picks",
+  "odds",
+  "news",
+  "myPicks",
+  "explain",
+  "games",
+  "notices",
+] as const;
 
 function Includes({ plan }: { plan: Plan }) {
   const price = priceLine(plan.prices);

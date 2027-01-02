@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from fbi.api.contracts.common import Contract
 from fbi.api.contracts.customer import ConsentPurpose
 from fbi.api.contracts.guides import GuideState
-from fbi.api.contracts.membership import MembershipSummary
+from fbi.api.contracts.membership import MembershipSummary, PlanPrice
 from fbi.api.contracts.wellbeing import WellbeingState
 
 Language = Literal["es", "en"]
@@ -399,6 +399,7 @@ class SignupConsents(Contract):
 
     purposes: list[ConsentPurpose]
     trial_days: int = Field(description="The free days that start when the address is confirmed (UX-631).")
+    prices: list[PlanPrice] = Field(description="What a month costs after them, per currency (UX-638); empty while the owner has set none.")
 
 
 class SignupIn(BaseModel):

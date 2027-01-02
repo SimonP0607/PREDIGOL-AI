@@ -10,6 +10,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { CATALOGS, type Catalog, type Locale } from "./catalogs";
+import { LANG_KEY, localeFromTags } from "./negotiate";
 import { hasOne, oneOf } from "./oneOf";
 
 export type { Locale } from "./catalogs";
@@ -151,18 +152,20 @@ export function useI18n(): I18nValue {
 /** The language a signed-out reader sees: their last choice on this browser, else the browser's. */
 export function browserLocale(): Locale {
   try {
-    const saved = window.localStorage.getItem("predigol.lang");
+    const saved = window.localStorage.getItem(LANG_KEY);
     if (isLocale(saved)) return saved;
   } catch {
     /* storage unavailable: fall through */
   }
-  const nav = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "";
-  return nav.startsWith("en") ? "en" : "es";
+  if (typeof navigator === "undefined") return DEFAULT_LOCALE;
+  // a page inside another app can lack the list, or have it empty: then the one language it says
+  const { languages, language } = navigator as Partial<Navigator>;
+  return localeFromTags(languages?.length ? languages : language ? [language] : []);
 }
 
 export function rememberLocale(locale: Locale): void {
   try {
-    window.localStorage.setItem("predigol.lang", locale);
+    window.localStorage.setItem(LANG_KEY, locale);
   } catch {
     /* storage unavailable: the account preference still applies after sign-in */
   }
