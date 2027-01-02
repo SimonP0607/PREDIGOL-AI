@@ -98,6 +98,14 @@ class BuilderOption(Contract):
     reason: BuildReason | None = Field(default=None, description="When it cannot: the builder's own reason (IA-271).")
 
 
+class BuilderHouse(Contract):
+    """A house the builder of the readings can be asked to make the parlay in (IA-730)."""
+
+    id: int
+    name: str
+    matches: int = Field(description="Matches of the window with a selection it prices.")
+
+
 class BuiltParlay(Contract):
     status: Literal["ok", "no_valid_parlay"]
     reason: BuildReason | None
@@ -121,3 +129,5 @@ class BuiltParlay(Contract):
     generated_at: datetime
     reading: BuilderReading | None = Field(default=None, exclude_if=lambda v: v is None, description=(
         "IA-726: only in a parlay built from the readings of the matches (``rule_version`` reading-parlays-vN). Then ``p_all_low`` is how likely all of it is by the figures of the page."))
+    houses: list[BuilderHouse] | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-730: only in the builder of the readings: what ``bookmaker_id`` can ask for, the house with most matches first, whether there is a parlay or not."))

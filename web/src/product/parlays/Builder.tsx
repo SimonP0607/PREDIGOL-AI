@@ -4,7 +4,8 @@
  * selection, and the user decides: save it to "Mis picks", change it in "Mi parlay", or leave it. With nothing worth combining it says so
  * and why: never a padded parlay.
  *
- * A user builds from qualified picks only; the Admin Console's preview builds from shadow picks, labelled.
+ * A user builds from qualified picks only; the Admin Console's preview builds from shadow picks, labelled - and from the readings of the
+ * matches (IA-726) where they are on: then the first thing asked is what the parlay should pay (IA-730).
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -20,14 +21,26 @@ import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { ChipGroup } from "@/product/picks/Controls";
 import {
   BUILDER_HOURS,
+  BUILDER_TOTALS,
   DEFAULT_BUILDER,
   extraFilters,
   formIssues,
+  ofReadings,
+  READ_HOURS,
+  READING_BUILDER,
   toBuilderQuery,
   withLegs,
+  withTotal,
   type BuilderForm,
 } from "./builderForm";
-import { CompetitionsPicker, Field, LegsSelect, MarketChips, OddsInput } from "./BuilderControls";
+import {
+  CompetitionsPicker,
+  Field,
+  HouseSelect,
+  LegsSelect,
+  MarketChips,
+  OddsInput,
+} from "./BuilderControls";
 import { NoParlay, Result } from "./BuilderResult";
 import { track } from "@/lib/track";
 
@@ -38,16 +51,78 @@ export function windowText(hours: number): string {
     : t("parlays.builder.hours", { count: hours });
 }
 
+/** What a parlay of the readings is asked for before anything else: the odds to reach, and whether every selection has to have a reading behind it. */
+function ReadingFields({
+  form,
+  invalid,
+  onChange,
+}: {
+  form: BuilderForm;
+  invalid: boolean;
+  onChange: (form: BuilderForm) => void;
+}) {
+  const words = "parlays.builder.reading";
+  return (
+    <>
+      <Field label={t(`${words}.total`)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ChipGroup
+            label={t(`${words}.total`)}
+            value={form.typed ? "other" : form.total}
+            options={[
+              ...BUILDER_TOTALS.map((n) => ({ value: n, label: n })),
+              { value: "other", label: t(`${words}.other`) },
+            ]}
+            onChange={(n) =>
+              onChange(n === "other" ? withTotal(form, "", true) : withTotal(form, n))
+            }
+            testId="builder-total"
+          />
+          {form.typed ? (
+            <OddsInput
+              label={t(`${words}.otherTotal`)}
+              value={form.total}
+              onChange={(typed) => onChange(withTotal(form, typed, true))}
+              invalid={invalid}
+              placeholder="50"
+              testId="builder-other-total"
+            />
+          ) : null}
+        </div>
+      </Field>
+      <Field label={t(`${words}.with`)}>
+        <ChipGroup
+          label={t(`${words}.with`)}
+          value={form.reasoned ? "reasoned" : "everything"}
+          options={[
+            { value: "reasoned", label: t(`${words}.reasoned`) },
+            { value: "everything", label: t(`${words}.everything`) },
+          ]}
+          onChange={(which) => onChange({ ...form, reasoned: which === "reasoned" })}
+          testId="builder-with"
+        />
+      </Field>
+    </>
+  );
+}
+
 export function ParlayBuilder() {
   const preview = usePreviewParam();
-  const [form, setForm] = useState<BuilderForm>(DEFAULT_BUILDER);
+  // null: nobody has touched it yet; where it begins depends on which builder answers
+  const [touched, setForm] = useState<BuilderForm | null>(null);
   const [asked, setAsked] = useState<ReturnType<typeof toBuilderQuery> | null>(null);
-  const issues = formIssues(form);
   // What the filters can offer in the chosen window: the competitions and markets with selections that pass.
   const options = useQuery({
-    ...live.builtParlay(toBuilderQuery({ ...DEFAULT_BUILDER, hours: form.hours }), preview),
+    ...live.builtParlay(
+      toBuilderQuery({ ...DEFAULT_BUILDER, hours: (touched ?? DEFAULT_BUILDER).hours }),
+      preview,
+    ),
     placeholderData: keepPreviousData,
   });
+  const readings = ofReadings(options.data?.data);
+  const start = readings ? READING_BUILDER : DEFAULT_BUILDER;
+  const form = touched ?? start;
+  const issues = formIssues(form);
   const result = useQuery({
     ...live.builtParlay(asked ?? toBuilderQuery(DEFAULT_BUILDER), preview),
     enabled: asked !== null,
@@ -60,7 +135,7 @@ export function ParlayBuilder() {
     track("builder_run", { legs: Math.min(Math.max(form.maxLegs, 0), 30) });
     setAsked(toBuilderQuery(form));
   };
-  const set = (patch: Partial<BuilderForm>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<BuilderForm>) => setForm({ ...form, ...patch });
   const body = result.data?.data;
   // the answer comes under the form, out of a phone's sight: it is brought up once for each parlay asked for, never on a refresh
   const answer = useRef<HTMLDivElement>(null);
@@ -75,13 +150,21 @@ export function ParlayBuilder() {
 
   return (
     <div data-testid="parlay-builder">
-      <p className="px-4 text-sm text-muted-foreground sm:px-5">{t("parlays.builder.subtitle")}</p>
+      <p className="px-4 text-sm text-muted-foreground sm:px-5">
+        {t(readings ? "parlays.builder.reading.subtitle" : "parlays.builder.subtitle")}
+      </p>
       <form onSubmit={submit} className="space-y-4 px-4 py-4 sm:px-5" noValidate>
+        {readings ? (
+          <ReadingFields form={form} invalid={issues.includes("total")} onChange={setForm} />
+        ) : null}
         <Field label={t("parlays.builder.window")}>
           <ChipGroup
             label={t("parlays.builder.window")}
             value={form.hours}
-            options={BUILDER_HOURS.map((h) => ({ value: h, label: windowText(h) }))}
+            options={BUILDER_HOURS.filter((h) => !readings || h <= READ_HOURS).map((h) => ({
+              value: h,
+              label: windowText(h),
+            }))}
             onChange={(hours) => set({ hours, competitions: [] })}
             testId="builder-window"
           />
@@ -92,13 +175,13 @@ export function ParlayBuilder() {
             <LegsSelect
               label={t("parlays.builder.legsMin")}
               value={form.minLegs}
-              onChange={(n) => setForm((f) => withLegs(f, "min", n))}
+              onChange={(n) => setForm(withLegs(form, "min", n))}
             />
             <span>{t("parlays.builder.legsTo")}</span>
             <LegsSelect
               label={t("parlays.builder.legsMax")}
               value={form.maxLegs}
-              onChange={(n) => setForm((f) => withLegs(f, "max", n))}
+              onChange={(n) => setForm(withLegs(form, "max", n))}
             />
           </div>
         </Field>
@@ -135,7 +218,7 @@ export function ParlayBuilder() {
                     value={form.minOdds}
                     onChange={(minOdds) => set({ minOdds })}
                     invalid={issues.includes("minOdds") || issues.includes("oddsOrder")}
-                    placeholder={localDecimalText("1.40")}
+                    placeholder={localDecimalText(readings ? "1.10" : "1.40")}
                     testId="builder-min-odds"
                   />
                   <span>{t("parlays.builder.oddsTo")}</span>
@@ -149,17 +232,28 @@ export function ParlayBuilder() {
                   />
                 </div>
               </Field>
-              <Field label={t("parlays.builder.maxTotal")}>
-                <OddsInput
-                  label={t("parlays.builder.maxTotal")}
-                  value={form.maxTotal}
-                  onChange={(maxTotal) => set({ maxTotal })}
-                  invalid={issues.includes("maxTotal")}
-                  placeholder="20"
-                  testId="builder-max-total"
+              {readings ? null : (
+                <Field label={t("parlays.builder.maxTotal")}>
+                  <OddsInput
+                    label={t("parlays.builder.maxTotal")}
+                    value={form.maxTotal}
+                    onChange={(maxTotal) => set({ maxTotal })}
+                    invalid={issues.includes("maxTotal")}
+                    placeholder="20"
+                    testId="builder-max-total"
+                  />
+                </Field>
+              )}
+            </div>
+            {readings ? (
+              <Field label={t("parlays.builder.reading.house")}>
+                <HouseSelect
+                  value={form.house}
+                  houses={options.data?.data.houses ?? []}
+                  onChange={(house) => set({ house })}
                 />
               </Field>
-            </div>
+            ) : null}
           </div>
         </details>
         {issues.length ? (
@@ -183,7 +277,7 @@ export function ParlayBuilder() {
             <button
               type="button"
               onClick={() => {
-                setForm(DEFAULT_BUILDER);
+                setForm(null);
                 setAsked(null);
               }}
               data-testid="builder-reset"
