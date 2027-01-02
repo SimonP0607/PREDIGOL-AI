@@ -14,6 +14,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { HomeResult } from "@/lib/api/v1/types_product";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
+import { FinalMark } from "@/product/matches/FinalMark";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
@@ -61,16 +62,11 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
     >
       {/* the column of every list of Inicio, whatever the way of ending: the teams of all the rows start at the same place (UX-506) */}
       <div className="w-14 shrink-0 pt-0.5">
-        <span className="flex flex-col leading-tight">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t(`matches.clock.${r.status}`)}
-          </span>
-          {pens ? (
-            <span className="numeric text-micro text-subtle-foreground">
-              {t("matches.row.pens", pens)}
-            </span>
-          ) : null}
-        </span>
+        <FinalMark
+          status={r.status}
+          pens={pens}
+          className="text-xs font-medium text-muted-foreground"
+        />
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
         <Matchup

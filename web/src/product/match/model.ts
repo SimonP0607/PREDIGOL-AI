@@ -738,6 +738,8 @@ export interface StatRow {
   format: StatFormat;
   home: number | null;
   away: number | null;
+  /** Which side stands out: the larger unless said. «less» for what is better low (goals against), «none» for what is neither. */
+  stands?: "less" | "none";
 }
 
 export function statRows(lines: readonly TeamStatLine[], keys?: readonly string[]): StatRow[] {
@@ -779,10 +781,23 @@ export function seasonRows(
       format: "dec2" as const,
       home: per(home.goals_against, home.played),
       away: per(away.goals_against, away.played),
+      stands: "less" as const,
     },
     { key: "wins", format: "int" as const, home: home.wins, away: away.wins },
-    { key: "draws", format: "int" as const, home: home.draws, away: away.draws },
-    { key: "losses", format: "int" as const, home: home.losses, away: away.losses },
+    {
+      key: "draws",
+      format: "int" as const,
+      home: home.draws,
+      away: away.draws,
+      stands: "none" as const,
+    },
+    {
+      key: "losses",
+      format: "int" as const,
+      home: home.losses,
+      away: away.losses,
+      stands: "less" as const,
+    },
   ].filter((r) => r.home !== null || r.away !== null);
 }
 

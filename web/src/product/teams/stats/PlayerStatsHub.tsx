@@ -99,13 +99,16 @@ export function PlayerStatsHub({
             reading={lastFiveReading(name, body.last5, chosen)}
             testId="player-last5"
           >
-            <ChipChoice
-              value={chosen}
-              onChange={setMetric}
-              label={t("stats.last5")}
-              options={stripKeys.map((k) => ({ value: k, label: figName(k) }))}
-            />
-            <LastFive strip={body.last5} metric={chosen} />
+            {/* the figures over the bars sat against the buttons of the last row (UX-642) */}
+            <div className="space-y-4">
+              <ChipChoice
+                value={chosen}
+                onChange={setMetric}
+                label={t("stats.last5")}
+                options={stripKeys.map((k) => ({ value: k, label: figName(k) }))}
+              />
+              <LastFive strip={body.last5} metric={chosen} />
+            </div>
           </EvidenceChart>
         ) : null}
         {body.recent_minutes.length > 0 ? (

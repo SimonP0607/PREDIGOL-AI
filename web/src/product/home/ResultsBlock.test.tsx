@@ -161,9 +161,19 @@ describe("Últimos resultados", () => {
     const page = text(
       await html(<ResultsBlock query={query({ data: home([pen, aet]) })} now={NOW} />),
     );
-    expect(page).toContain("Final (prór.)");
-    expect(page).toContain("Final (pen.)");
-    expect(page).toContain("pen. 4-3");
+    // once each: «Final (pen.)» with «pen. 4-3» right under it said it twice (UX-642)
+    expect(page).toContain("Final pen. 4-3");
+    expect(page).toContain("Final Tiempo extra");
+    expect(page).not.toContain("Final (");
+    const unsaid = text(
+      await html(
+        <ResultsBlock
+          query={query({ data: home([{ ...pen, pens_home: null, pens_away: null }]) })}
+          now={NOW}
+        />,
+      ),
+    );
+    expect(unsaid).toContain("Final (pen.)");
   });
 
   test("none: said, never a blank block", async () => {

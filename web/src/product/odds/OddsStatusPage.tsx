@@ -17,6 +17,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { live } from "@/lib/api/v1/queries";
 import type { OddsStatus } from "@/lib/api/v1/types_odds_explorer";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -188,11 +189,8 @@ export function OddsStatusPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5" data-testid="odds-status">
       <div>
-        <Link
-          to="/odds"
-          className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft aria-hidden className="h-4 w-4" />
+        <Link to="/odds" className={BACK_LINK}>
+          <ChevronLeft aria-hidden className="h-5 w-5" />
           {t("nav.odds")}
         </Link>
         <h1 className={cn("mt-2", PAGE_TITLE)}>{t("odds.status.title")}</h1>
