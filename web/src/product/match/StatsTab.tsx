@@ -10,7 +10,7 @@ import { tableLabel } from "@/product/shared/rounds";
 import type { MatchCtx } from "./context";
 import { notPlayed, ratedPlayers, seasonRows } from "./model";
 import { CalendarBlock } from "./CalendarBlock";
-import { H2HBlock } from "./ContextBlocks";
+import { FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
 import { OrderedColumns } from "./layouts";
 import { ProfileBlock } from "./ProfileBlock";
 import { RefereeBlock } from "./RefereeBlock";
@@ -199,7 +199,15 @@ export function StatsTab({ ctx }: { ctx: MatchCtx }) {
       {/* what a reader comes for first (UX-505): the match's figures and who was the best; the charts of the shots, after */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <MatchStats ctx={ctx} />
-        {players ? <TopPlayersBlock ctx={ctx} /> : null}
+        {/* where nobody rates the players, how the two teams come and the table: what the tab of such a competition has always had */}
+        {players ? (
+          <TopPlayersBlock ctx={ctx} />
+        ) : (
+          <div className="space-y-4">
+            <FormBlock ctx={ctx} />
+            <StandingsBlock ctx={ctx} />
+          </div>
+        )}
       </div>
       {/* plan PM, block 10 (lámina I01): behind its own switch - off, nothing is drawn here */}
       <MatchVizSection ctx={ctx} />

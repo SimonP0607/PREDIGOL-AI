@@ -327,6 +327,9 @@ describe("Estadísticas drawn, with every figure on the page", () => {
       expect([l, html.includes("Estadísticas del partido")]).toEqual([l, true]);
       expect([l, html.includes('data-testid="coverage-stats"')]).toEqual([l, false]);
       expect([l, html.includes('data-testid="unavailable-notes"')]).toEqual([l, false]);
+      // beside them, what the tab of such a competition has always had
+      expect([l, html.includes("Forma reciente")]).toEqual([l, true]);
+      expect([l, html.includes("Tabla de posiciones")]).toEqual([l, true]);
       // the pieces of block 10 and the best players still follow the competition's level
       expect([l, html.includes('data-testid="shot-zones-figure"')]).toEqual([l, false]);
       expect([l, html.includes('data-testid="match-balance-badge"')]).toEqual([l, false]);
