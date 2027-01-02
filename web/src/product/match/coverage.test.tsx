@@ -18,7 +18,7 @@ import type { MatchEvent } from "@/lib/api/v1/types_center";
 import { setLocale } from "@/lib/i18n";
 import type { MatchCtx } from "./context";
 import { CoverageStats, actFacts, coverageNotes } from "./stats/CoverageStats";
-import { blockLevel } from "./stats/coverage";
+import { blockLevel, broughtBy } from "./stats/coverage";
 import { sectionsFor, tabsFor, tabsForCoverage } from "./useMatchTab";
 
 setLocale("es");
@@ -123,6 +123,13 @@ describe("the tabs by level (I01, I04)", () => {
     unmeasured.blocks = [{ ...block("lineups", "D"), reason: "sin_medir" }];
     expect(tabsForCoverage(unmeasured, { pricesShown: true })).toEqual(tabsFor());
   });
+  test("the line-ups the match itself has, whatever its competition grades (UX-646)", () => {
+    expect(tabsForCoverage(D, { pricesShown: false, lineups: true })).toContain("lineups");
+    expect(tabsForCoverage(D, { pricesShown: false, played: true, lineups: true })).toContain(
+      "lineups",
+    );
+    expect(tabsForCoverage(D, { pricesShown: false, lineups: false })).not.toContain("lineups");
+  });
   test("without C-16, the six; the owner's research view still behind its button", () => {
     expect(tabsForCoverage(null, { pricesShown: false })).toEqual(tabsFor());
     expect(sectionsFor(true, ["summary", "stats", "news"])).toEqual([
@@ -188,6 +195,29 @@ describe("Estadísticas without team statistics (I04 B, C, D)", () => {
       "estadísticas por jugador",
     ]);
     expect(notes.every((n) => n.state?.kind === "no_existe")).toBe(true);
+  });
+
+  test("what the match brought is never said to be missing (UX-646)", () => {
+    const ok = (n: number) => ({ status: "ok", data: Array.from({ length: n }, () => ({})) });
+    const none = { status: "empty", data: [] };
+    const of = (x: object) =>
+      broughtBy({ lineups: none, statistics: none, players: none, ...x } as unknown as Parameters<
+        typeof broughtBy
+      >[0]);
+    expect([...of({})]).toEqual([]);
+    expect([...of({ lineups: ok(2), statistics: ok(2), players: ok(22) })]).toEqual([
+      "lineups",
+      "team_stats",
+      "player_stats",
+    ]);
+    // one side's line-up alone is no tab (PM-14-02)
+    expect([...of({ lineups: ok(1) })]).toEqual([]);
+    expect([...broughtBy(null)]).toEqual([]);
+    const notes = coverageNotes(C.blocks, of({ lineups: ok(2) }));
+    expect(notes.map((n) => n.subject)).toEqual([
+      "estadísticas de partido",
+      "estadísticas por jugador",
+    ]);
   });
 
   test("rendered: facts, a single note, form and table; no empty card", () => {

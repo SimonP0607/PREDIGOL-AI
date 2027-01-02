@@ -29,10 +29,10 @@ import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
 import { ShareMatch } from "./ShareMatch";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
-import { askAgainFor, lastSeen, matchPhase, phaseSeen, shownScore } from "./model";
+import { askAgainFor, lastSeen, matchPhase, pastItsHour, phaseSeen, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
-import { useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
+import { broughtBy, useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
 import { useHasChronicle } from "@/product/reading/useReading";
 import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab, withoutForecast } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
@@ -340,26 +340,37 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     knownPhase === "finished" || knownPhase === "awaiting" || knownPhase === "abandoned";
   // a match without PrediGol's forecast keeps Análisis when it has its chronicle: it is read whole there (UX-459)
   const chronicle = useHasChronicle(fixtureId, valid && coverage && withoutForecast(availability));
+  // what the match itself brought: C-16 learns of it the night after it is played (UX-646)
+  const brought = broughtBy(center.data?.data);
   const tabs = coverage
     ? tabsForCoverage(availability, {
         pricesShown,
         noPrices,
         played,
         chronicle: chronicle === true,
+        lineups: brought.has("lineups"),
       })
     : tabsFor(noPrices);
-  // Which sections the match has is known when C-16 answers (and the chronicle, where it decides): the bar keeps its place
-  // without names until then, two seconds at most, so none changes place under a finger (UX-485)
+  // Which sections the match has is known when C-16 answers (and the chronicle, or the match's sheet, where they decide): the bar keeps
+  // its place without names until then, two seconds at most, so none changes place under a finger (UX-485)
   const availabilityPending = useAvailabilityPending(fixtureId);
   const undecided = useHold(
-    coverage && (availabilityPending || chronicle === undefined),
+    coverage &&
+      (availabilityPending ||
+        chronicle === undefined ||
+        (center.isPending && !tabs.includes("lineups"))),
     fixtureId,
   );
   // the guide rests on that bar: it comes up once its names are there
   useGuideScreen("match", { ready: valid && !view.isPending && !undecided });
   // a match only the odds follow has no statistics to open on: it opens where one still to be played does
   const recorded = view.data ? matchPhase(view.data.data.match) : null;
-  const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), recorded);
+  const [tab, setTab] = useMatchTab(
+    fixtureId,
+    sectionsFor(auth.showAdmin, tabs),
+    recorded,
+    center.data?.data ? !brought.has("team_stats") : center.isPending ? null : false,
+  );
   // the section a link opens on comes with the match's data, not after it
   useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
   // Plan UX, A6: which matches readers open, from where, and which sections they read.
@@ -393,7 +404,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
 
   const { match, venue, markets, price_status: priceStatus = [] } = view.data.data;
   const phase = phaseSeen(match, snapshot);
-  const detail = center.data?.data ? withoutUntouched(center.data.data) : null;
+  const detail = center.data?.data ? pastItsHour(withoutUntouched(center.data.data), phase) : null;
   const ctx: MatchCtx = {
     fixtureId,
     match,
