@@ -310,14 +310,14 @@ class ParlayValidation(Contract):
     legs: list[dict[str, Any]]
     combined_odds: Decimal | None
     fair_probability: Decimal | None = Field(default=None, description="Every leg wins, by the de-vigged market.")
-    model_probability: Decimal | None = Field(default=None, description="The same by PrediGol's model where it priced "
-                                                                        "every leg: evaluation, not a recommendation.")
+    model_probability: Decimal | None = Field(default=None, description="The same by the figures PrediGol writes beside each price, "
+                                                                        "where every leg has one (IA-725).")
     expected_value: Decimal | None = Field(default=None, description="Combined odds x fair probability - 1.")
     risk: Literal["moderate", "high", "very_high"] | None = None
     n_legs: int = 0
     correlation: dict[str, Any] = Field(default_factory=dict)
     estimated_probability: Decimal | None = Field(default=None, description=(
-        "Every leg wins by PrediGol's model (the market's where the model did not price a leg), adjusted for the "
+        "Every leg wins by the figure the page writes beside its price (the houses' where it writes none), adjusted for the "
         "measured dependence of legs of the same competition and day."))
     dependency: dict[str, Any] = Field(default_factory=dict, description="level low / medium / high and its reasons.")
     houses: list[ParlayHouse] = Field(default_factory=list, description="Every house with a price of some leg, by name (UX-568): the page says in "
