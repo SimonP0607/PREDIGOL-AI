@@ -677,6 +677,24 @@ def test_the_small_ones_that_are_missing_are_written_before_anything_is_asked(tm
     assert (files / "2.s.png").read_bytes() == crest[:200] and _seen((files / "5.s.png").read_bytes())[:2] == (64, 64)
 
 
+@pytest.mark.parametrize("wrong", [ValueError, KeyError, IndexError, MemoryError, zlib.error, struct.error, picture.RefusedError])
+def test_a_file_that_should_not_be_there_does_not_leave_the_shelf_without_its_new_pictures(
+        tmp_path: Path, provider: Provider, one_pass: Pass, monkeypatch: pytest.MonkeyPatch, wrong: type[Exception]) -> None:
+    """Whatever is wrong with what is on the disk (Seguridad, on #1330): its small one is the same picture, and the pass goes on to ask."""
+    provider.has = {f"football/teams/{n}.png": _png() for n in (1, 2)}
+    assert one_pass((1, _teams(1))).saved == 1
+    files = tmp_path / "files/football/teams"
+    (files / "1.s.png").unlink()
+
+    def breaks(_body: bytes) -> bytes | None:
+        raise wrong("no whole picture")
+
+    monkeypatch.setattr(mirror, "small", breaks)
+    done = one_pass((1, _teams(1, 2)))
+    assert (done.small, done.error, done.saved) == (1, None, 1)
+    assert (files / "1.s.png").read_bytes() == (files / "1.png").read_bytes() and (files / "2.png").exists()
+
+
 def test_what_the_provider_no_longer_has_leaves_only_when_it_says_so_for_more_than_a_day(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
     provider.has["football/players/7.png"] = _png()
     one_pass((3, [Address("players", "7")]))

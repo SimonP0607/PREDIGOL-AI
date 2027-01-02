@@ -144,7 +144,9 @@ class Shelf:
         if beside is None:
             return
         body = (self.files / name).read_bytes()
-        with contextlib.suppress(picture.RefusedError, zlib.error, struct.error, IndexError):  # one that is not whole any more goes on as it is
+        # one that is not whole any more goes on as it is, whatever is wrong with it: this comes before asking for anything, and a file
+        # that should not be there must not leave the shelf without its new pictures (Seguridad, on #1330)
+        with contextlib.suppress(ValueError, LookupError, MemoryError, zlib.error, struct.error):
             body = small(body) or body
         new = self._new / "small"
         new.write_bytes(body)
