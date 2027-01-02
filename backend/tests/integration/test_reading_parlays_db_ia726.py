@@ -13,6 +13,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
+from scripts import ia_parlay_ideas as tool
 
 from fbi.api.app import create_app
 from fbi.api.cache import clear as clear_cache
@@ -215,8 +216,36 @@ def test_one_lost_selection_loses_it_and_the_others_go_on_being_told(days: Days,
     assert next(r for r in forward.read(days.db) if r.size == "cinco" and r.arm == "armado").failed == 1
 
 
+def test_a_day_waits_until_all_its_parlays_are_decided(days: Days, closes: None) -> None:
+    """One is lost with its first selection that fails and won with the last that comes in: until then a day only knows its lost ones."""
+    days.give()
+    counted = [p for name, p in days.given().items() if name in forward.COUNTED]
+    assert len(counted) >= 2 and forward.waiting(days.db) == DAY
+    fixtures = {int(leg["fixture_id"]) for p in counted for leg in days.legs(p["id"])}
+    lost = int(days.legs(counted[0]["id"])[0]["fixture_id"])
+    days.ends(lost, 0, 5)
+    days.give(MORNING + timedelta(hours=30))
+    assert forward.read(days.db) and forward.waiting(days.db) == DAY, "one is lost already, and the day still waits for the others"
+    for fixture in fixtures - {lost}:
+        days.ends(fixture, 3, 0)
+    days.give(MORNING + timedelta(hours=72))
+    assert forward.waiting(days.db) is None
+
+
 def test_the_closes_of_a_parlay_are_the_ones_of_the_picks() -> None:
-    assert settle.closes_of is of_the_picks.closes_of
+    assert vars(settle)["closes_of"] is of_the_picks.closes_of
+
+
+def test_the_script_shows_what_there_is_and_refuses_to_look_before_its_sample(days: Days, closes: None, capsys: pytest.CaptureFixture[str]) -> None:
+    assert tool.dry(days.db, MORNING) == tool.OK
+    would = capsys.readouterr().out
+    assert "30 matches looked at, 30 with reasons" in would and "not enough for: dos_cosas" in would and "[control]" in would and rows(days.db, "given_parlays") == []
+    days.give()
+    assert tool.kept(days.db, MORNING, 3) == tool.OK
+    given = capsys.readouterr().out
+    assert "8 parlays in 3 days" in given and "Local " in given and "pending" in given and days.given()["dos"]["odds"].to_eng_string() in would
+    assert tool.progress(days.db, MORNING + timedelta(days=4)) == tool.OK and "SA-IA726-PARLAYS: 0 of 100 parlays in 0 of 30 days" in capsys.readouterr().out
+    assert tool.look(days.db, MORNING + timedelta(days=4), second=False) == tool.NOT_YET
 
 
 # ── what the pages show ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

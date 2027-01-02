@@ -114,7 +114,8 @@ def _shares(conn: Conn, at: datetime) -> Seen:
 
 
 def _parlays(conn: Conn, at: datetime) -> Seen:
-    rows = [r for r in parlays.read(conn) if r.day < local_day(at)]
+    until = min(local_day(at), parlays.waiting(conn) or local_day(at))
+    rows = [r for r in parlays.read(conn) if r.day < until]
     there = parlays.counted(rows)
     return Seen(len(there), len({r.day for r in there}), lambda taken: _verdict(parlays.judge(rows, widened=taken > 0)))
 

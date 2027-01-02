@@ -37,6 +37,12 @@ SELECT g.id, g.day, g.size, g.arm, g.odds::float8 AS odds, g.p_page::float8 AS p
  ORDER BY g.day, g.id
 """
 """The ones that are decided: one of which something was given back is of other selections than the ones that were said, and is left out."""
+WAITING_SQL: Final = """
+SELECT min(g.day)
+  FROM intel.given_parlays g
+  LEFT JOIN LATERAL (SELECT x.status FROM intel.given_parlay_results x WHERE x.parlay_id = g.id ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) last ON true
+ WHERE g.version = %(version)s AND g.arm = 'armado' AND g.size = ANY(%(counted)s) AND COALESCE(last.status, 'open') = 'open'
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +89,15 @@ def read(conn: psycopg.Connection[Any], *, version: str = rules.VERSION) -> list
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(GIVEN_SQL, {"version": version})
         return ended(cur.fetchall())
+
+
+def waiting(conn: psycopg.Connection[Any], *, version: str = rules.VERSION) -> date | None:
+    """The first day with a parlay of the ones that count still to be decided. One is lost with its first selection that fails and won only with the last that comes in: from that day on the
+    lost ones are known before the won ones, and the days are not looked at."""
+    with conn.cursor() as cur:
+        cur.execute(WAITING_SQL, {"version": version, "counted": list(COUNTED)})
+        row = cur.fetchone()
+    return None if row is None else row[0]
 
 
 def counted(rows: Iterable[Ended]) -> list[Ended]:
@@ -133,4 +148,4 @@ def chosen_against_drawn(rows: Sequence[Ended]) -> dict[str, dict[str, float | i
     return out
 
 
-__all__ = ["ASKED", "COUNTED", "DAYS", "PROTOCOL", "Ended", "Selection", "by_size", "chosen_against_drawn", "counted", "ended", "first", "judge", "read"]
+__all__ = ["ASKED", "COUNTED", "DAYS", "PROTOCOL", "Ended", "Selection", "by_size", "chosen_against_drawn", "counted", "ended", "first", "judge", "read", "waiting"]

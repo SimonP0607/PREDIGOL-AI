@@ -2680,7 +2680,10 @@ SA_IA726: Final = Protocol(
         "Los primeros parlays de la regla reading-parlays-v1, en orden de día y por días enteros, con la probabilidad guardada al darlos: las cifras de la página multiplicadas entre partidos distintos, y "
         "contadas sobre los goles de la página cuando son dos cosas del mismo partido."
     ),
-    split="Nada se ajusta. Los primeros días enteros que juntan 100 parlays en 30 días o más, y ninguno después, se mire cuando se mire.",
+    split=(
+        "Nada se ajusta. Los primeros días enteros que juntan 100 parlays en 30 días o más, y ninguno después, se mire cuando se mire. Un día cuenta cuando todos los suyos están decididos, y los de después "
+        "esperan: un parlay perdido se sabe antes que uno ganado."
+    ),
     primary_metric="Media de la probabilidad dicha menos proporción de parlays ganados, con intervalo al 95 % sacando otra vez días enteros (2.000 veces, semilla fija): la cuenta de fbi.parlays.acceptance.",
     pass_rule=(
         "PASA con 2 puntos o menos y el cero dentro del intervalo: es el criterio que el dueño fijó el 27-nov-2026 para enseñar parlays. Pasar no enseña nada a un lector: lo decide el dueño."

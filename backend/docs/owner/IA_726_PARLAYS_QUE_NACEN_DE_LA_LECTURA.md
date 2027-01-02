@@ -41,6 +41,18 @@ Todas sus selecciones dicen una idea que la lectura sostiene. Un partido no est�
 
 **El armador** (`GET /parlays/build`) usa la misma reserva con lo que pida la persona: cuota final (`total_odds`), de 2 a 20 selecciones, la casa (`bookmaker_id`), ligas, mercados, cuota de cada una y solo con razones (`reasoned`). Dice cuál es la más difícil, cada cuántas veces sale y cuántos de los que se pierden caen por una sola.
 
+## Varias selecciones de un mismo partido en Mi parlay
+
+Pedido del dueño: «uno puede combinar cuantas selecciones uno quiera de un partido en especial… y hay que entender bien esa fórmula matemática». Mi parlay solo aceptaba una por partido y diez en total. Ahora acepta hasta 20, de uno o de varios partidos.
+
+Las de un mismo partido son **una sola apuesta**. Mi parlay no multiplica ni sus probabilidades ni sus cuotas:
+
+- **Qué tan probable es que entren juntas**: se cuenta sobre los goles del partido, con la misma cuenta de la que salen las cifras de su página. Con córners y tarjetas se usa lo medido en 59.252 partidos.
+- **Qué pagan juntas**: la cuota de la casa que las vende como una sola apuesta, si alguna lo hace. Si ninguna, una aproximada, y la página dice «cerca de».
+- **Cómo se liquida**: con esa cuota. Si devuelven una de las dos, la otra paga la suya.
+
+Se rechazan, diciendo cuáles son: dos que no pueden darse a la vez, dos en que una ya incluye a la otra, y dos del mismo conteo que no sea el de goles (córners del partido y de un equipo), porque nadie ha medido cuánto van juntas. No lleva interruptor: cambia lo que Mi parlay acepta, y un parlay de partidos distintos se cuenta como antes.
+
 ## Quién lo ve
 
 `FBI_PARLAY_IDEAS`: `off` · `shadow` se dan, se liquidan y se miden sin que nadie los vea · `on` la vista de evaluación del dueño. **Ningún lector en ninguno de los tres.** Sin `FBI_PICK_IDEAS` no hace nada.
@@ -49,13 +61,15 @@ Todas sus selecciones dicen una idea que la lectura sostiene. Un partido no est�
 
 `SA-IA726-PARLAYS`, registrado antes del primero, con el criterio que el dueño fijó el 27-nov-2026: lo que se dice de un parlay supera en 2 puntos o menos a lo que pasa, con el cero dentro del intervalo, en 30 días y 100 parlays. Cuentan los de cuota 2, los de cuota 5 y los del mismo partido. De 20 y de 200 se cuenta cómo van, y no deciden: cien no dicen nada.
 
+Un día cuenta cuando todos los suyos están decididos: uno perdido se sabe antes que uno ganado.
+
 Al lado de cada uno se guarda otro sacado al azar de los mismos partidos, la misma casa y la misma cuota, que nadie ve. Dirá si las razones de la lectura saben algo que la cuota no.
 
 Lo juzga solo el informe de los lunes.
 
 ## Tablas (migración 0222)
 
-`intel.parlay_pool` (se escribe encima y se borra al empezar el partido) · `intel.given_parlays` · `intel.given_parlay_legs` · `intel.given_parlay_results` (solo crecen). La misma migración deja que un parlay de un lector guarde varias selecciones de un partido; que se acepten se decide aparte.
+`intel.parlay_pool` (se escribe encima y se borra al empezar el partido) · `intel.given_parlays` · `intel.given_parlay_legs` · `intel.given_parlay_results` (solo crecen). Y `picks.user_parlay_legs` pasa de una selección por partido a una por selección.
 
 ## Encender y apagar
 
@@ -64,4 +78,4 @@ predigolctl switch set FBI_PARLAY_IDEAS=on --why "…"
 predigolctl switch off FBI_PARLAY_IDEAS
 ```
 
-Se ve funcionar en la línea que imprime cada pasada (`offered`, `parlays`). Los primeros parlays salen a la mañana siguiente.
+Se ve funcionar en la línea que imprime cada pasada (`offered`, `parlays`). Los primeros parlays salen a la mañana siguiente. En solo lectura: `python -m scripts.ia_parlay_ideas dry` (qué daría ahora), `kept` (los dados y cómo van), `progress` (cuántos lleva la prueba).

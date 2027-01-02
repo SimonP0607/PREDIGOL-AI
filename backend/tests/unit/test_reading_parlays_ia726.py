@@ -21,6 +21,7 @@ from fbi.picks.ideas.sheet import Sheet
 from fbi.picks.parlays import build, forward, give, job, pair, pool, rules, settle
 from fbi.picks.parlays.build import Asked
 from fbi.picks.parlays.pool import Idea, Match, Offer
+from fbi.research import protocol
 
 from . import idea_matches as im
 
@@ -290,6 +291,18 @@ def test_it_is_judged_with_the_owner_s_own_criterion_once_it_has_its_sample() ->
     assert (forward.ASKED[0], forward.DAYS) == (acceptance.MIN_SETTLED, acceptance.MIN_DAYS)
 
 
+def test_the_protocol_says_what_is_done() -> None:
+    p = protocol.require(forward.PROTOCOL)
+    asked, widened = forward.ASKED
+    assert p.registered_on == "2027-01-02" and p.seed == acceptance.SEED and rules.VERSION in p.question and rules.VERSION in p.data
+    assert f"{asked} parlays en {forward.DAYS} días o más" in p.split and "Un día cuenta cuando todos los suyos están decididos" in p.split
+    assert f"una sola ampliación a {widened}" in p.reject_rule and p.min_sample == f"{asked} parlays decididos en {forward.DAYS} días distintos o más; la ampliación, {widened}."
+    assert f"más de {100 * acceptance.MAX_OPTIMISM:.0f} puntos" in p.null and "27-nov-2026" in p.pass_rule and "lo decide el dueño" in p.pass_rule
+    assert f"{acceptance.BOOTSTRAP:,}".replace(",", ".") in p.primary_metric and "fbi.parlays.acceptance" in p.primary_metric
+    assert set(forward.COUNTED) == {s.name for s in rules.SIZES if s.high <= 6} and "de cuota 2, de cuota 5 o de dos cosas del mismo partido" in p.unit
+    assert {s.name for s in rules.SIZES} - set(forward.COUNTED) == {"veinte", "doscientos"} and "cuota 20 y de cuota 200" in p.secondary[0]
+
+
 def test_the_long_ones_and_the_ones_drawn_are_told_and_decide_nothing() -> None:
     rows = [*ended(100), *ended(60, size="doscientos", page=0.005, won=0.0), *ended(100, arm="control", page=0.9, won=0.0)]
     assert forward.judge(rows) == forward.judge(ended(100)) and forward.counted(rows) == ended(100)
@@ -311,7 +324,7 @@ def test_the_builder_takes_twenty_selections_and_the_odds_it_is_asked_for() -> N
     assert [(a.low, a.high) for a in asked_of(Filters())] == [(4.5, 6.0), (1.2, 1000.0)]
     for bad in ({"max_legs": 21}, {"total_odds": D(1)}):
         with pytest.raises(FilterError):
-            Filters(**bad)  # type: ignore[arg-type]
+            Filters(**bad)
 
 
 def test_every_price_of_the_board_says_what_each_house_pays() -> None:
