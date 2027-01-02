@@ -1,6 +1,7 @@
 /**
  * What the server answers at «/» (UX-624): the public page, whole and on its own, to whoever has no account; to a reader, the way to Inicio.
  * No part of the product goes with it - no programs, no 60 KB of styles, no question to the API -, so it opens with what the first answer brings.
+ * What the page that follows is made of comes later, while they read (program.js, UX-647).
  *
  * A reader is known by two signs. The session's cookie, when it comes: it does not when they arrive from another site, because it is
  * SameSite=strict. Then the browser's own mark («somebody has been signed in here», early.ts), which the page reads before anything else.
