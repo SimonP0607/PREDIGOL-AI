@@ -2,7 +2,8 @@
  * «Mi parlay» as a card at the side of a desk (plan maestro unificado, sheets C06 and K08): the same parlay as the sheet - one store, the
  * same selections, the same words (UX-513) - shown while the reader picks prices. Its figures are the sheet's own client figures (the
  * product of the prices; PrediGol's estimate only when the selections carry it); saving opens the sheet, where the server checks the
- * parlay before it is kept. Nothing here calls an AI.
+ * parlay before it is kept. Several selections of one match are one bet, and what it pays is the server's to say: then the card asks for it
+ * as the sheet does, and says so - it was a dash without a word (UX-649). Nothing here calls an AI.
  *
  * It is never taller than the window: with many selections in a low one it is their list that scrolls, and the total and the button
  * to save stay in view (UX-585).
@@ -11,13 +12,21 @@ import { useEffect, useRef } from "react";
 import { Layers, Trash2, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { DASH, formatOdds, fmtPct } from "@/lib/i18n/format";
+import { DASH, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { keepable } from "@/product/odds/parlay";
 import { selectionLabel } from "@/product/shared/markets";
 import { KeepOne } from "./KeepOne";
 import { LegMarket } from "./LegMarket";
-import { MAX_SLIP_LEGS, MIN_SLIP_LEGS, slipEstimate, slipOdds, toProbability } from "./model";
+import {
+  MAX_SLIP_LEGS,
+  MIN_SLIP_LEGS,
+  sharesMatch,
+  slipEstimate,
+  slipOdds,
+  toProbability,
+} from "./model";
+import { clashes, issueText, numbers, useSlipCheck } from "./slipCheck";
 import { useSlip, type PanelFrom } from "./slipContext";
 
 export function SlipCard({
@@ -39,7 +48,10 @@ export function SlipCard({
     if (legs.length > held.current) list.current?.scrollTo({ top: list.current.scrollHeight });
     held.current = legs.length;
   }, [legs.length]);
-  const total = slipOdds(legs);
+  const shared = sharesMatch(legs);
+  const { validation, failed } = useSlipCheck(legs, shared);
+  const clash = clashes(validation);
+  const total = shared ? toNumber(validation?.combined_odds) : slipOdds(legs);
   const p =
     slipEstimate(
       legs.map((l) => ({
@@ -48,7 +60,7 @@ export function SlipCard({
         away: l.away,
         p_model: toProbability(l.p_model),
       })),
-      null,
+      validation,
     ).probability?.value ?? null;
   const missing = Math.max(0, MIN_SLIP_LEGS - legs.length);
   const alone = keepable(legs);
@@ -147,15 +159,30 @@ export function SlipCard({
             </p>
           ) : (
             <>
-              <dl className="space-y-2">
+              {clash.map((e, i) => (
+                <p
+                  key={i}
+                  data-testid="slip-card-clash"
+                  className="rounded-md bg-negative-soft px-2.5 py-1.5 text-xs text-negative"
+                >
+                  {issueText("error", e)}
+                </p>
+              ))}
+              <dl className={cn("space-y-2", clash.length > 0 && "hidden")}>
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-sm font-semibold">{t("records.slip.total")}</dt>
-                  <dd
-                    className="numeric font-display text-2xl font-bold leading-none text-gold-strong"
-                    data-testid="slip-card-odds"
-                  >
-                    {total === null ? DASH : formatOdds(total)}
-                  </dd>
+                  {total === null && shared && !failed && validation === null ? (
+                    <dd className="text-xs text-muted-foreground" data-testid="slip-card-odds">
+                      {t("records.slip.sum.calculating")}
+                    </dd>
+                  ) : (
+                    <dd
+                      className="numeric font-display text-2xl font-bold leading-none text-gold-strong"
+                      data-testid="slip-card-odds"
+                    >
+                      {total === null ? DASH : formatOdds(total)}
+                    </dd>
+                  )}
                 </div>
                 {p === null ? null : (
                   <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -169,6 +196,17 @@ export function SlipCard({
                   </div>
                 )}
               </dl>
+              {clash.length > 0
+                ? null
+                : validation?.together?.map((of) => (
+                    <p
+                      key={of.legs.join()}
+                      data-testid="slip-card-together"
+                      className="-mt-2 text-caption text-muted-foreground"
+                    >
+                      {t("records.slip.together.oneBet", { legs: numbers(of.legs) })}
+                    </p>
+                  ))}
               <button
                 type="button"
                 onClick={() => slip.setOpen(true)}
