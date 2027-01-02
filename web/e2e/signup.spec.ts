@@ -175,6 +175,42 @@ test("a person opens their own account: what is left is said, the e-mail confirm
   await api.dispose();
 });
 
+test("opening the registration, nothing moves from its place: with a quick answer, a slow one or none to open (UX-648)", async ({
+  browser,
+}) => {
+  const consents = "**/api/v1/auth/signup/consents*";
+  for (const [wait, closed] of [
+    [0, false],
+    [1_500, false],
+    [0, true],
+  ] as const) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      serviceWorkers: "block",
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const seen = window as unknown as { moved: number };
+      seen.moved = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as unknown as { value: number }[]) seen.moved += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.route(consents, async (route) => {
+      await new Promise((done) => setTimeout(done, wait));
+      await (closed
+        ? route.fulfill({ status: 404, json: { detail: "closed" } })
+        : route.continue());
+    });
+    await page.goto("/register");
+    await expect(page.getByTestId(closed ? "register-page" : "register-form")).toBeVisible();
+    await settle(page);
+    const moved = await page.evaluate(() => (window as unknown as { moved: number }).moved);
+    expect(moved, `after ${wait} ms, ${closed ? "closed" : "open"}`).toBeLessThan(0.05);
+    await context.close();
+  }
+});
+
 test("a friend's link to a «polla»: the account is opened from it, and once it is confirmed they are brought back to it (UX-632)", async ({
   page,
 }) => {
