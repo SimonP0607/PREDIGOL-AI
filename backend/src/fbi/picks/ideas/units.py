@@ -282,7 +282,10 @@ def part_words(code: str, points: float, params: Mapping[str, Any], *, team: str
 
 GAPS: Final[Mapping[str, Pair]] = {"h2h": ("sus enfrentamientos", "their past meetings"), "stats": ("estadística de sus partidos", "statistics of their matches"),
                                    "standings": ("la tabla", "the table"), "absences": ("el parte de bajas", "the report of absences"), "form": ("sus últimos partidos", "their last matches"),
-                                   "phase": ("la fase", "the stage")}
+                                   "phase": ("la fase", "the stage"), "dossier": ("sus últimos diez", "their last ten"), "schedule": ("su calendario", "their calendar"),
+                                   "factors": ("otros datos", "other data"), "forecast": ("otros datos", "other data")}
+"""Every block a packet can name as missing (``fbi.ai.packet``) and holds a pick, in words; a test holds the two together."""
+OTHER_GAP: Final[Pair] = ("otros datos", "other data")
 
 
 def held_words(code: str, params: Mapping[str, Any]) -> Pair:
@@ -291,7 +294,7 @@ def held_words(code: str, params: Mapping[str, Any]) -> Pair:
         n = int(params["books"])
         return f"Solo la cotizan {n} casas, y lo que dicen se mueve más hasta el partido.", f"Only {n} houses price it, and what they say moves more until the match."
     if code == "gaps":
-        gaps = [GAPS.get(str(g), (str(g), str(g))) for g in params["gaps"]]
+        gaps = list(dict.fromkeys(GAPS.get(str(g), OTHER_GAP) for g in params["gaps"]))
         return f"Falta parte de la lectura: {_names([g[0] for g in gaps], spanish=True)}.", f"Part of the reading is missing: {_names([g[1] for g in gaps], spanish=False)}."
     return {"cup": ("Es un partido de copa, de eliminatoria o entre países, y lo que dicen las casas se mueve más hasta el partido.",
                     "It is a cup, a knockout or a match between countries, and what the houses say moves more until the match."),

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from typing import Any, get_args
 
 import pytest
@@ -219,6 +220,18 @@ def test_what_holds_it_and_what_makes_it_fail_are_told_too() -> None:
     assert told == {"draw": "que empaten", "loses": f"que gane {HOME}", "by_one": f"que {AWAY} gane por un solo gol", "few_goals": "que haya 2 goles o menos",
                     "many_goals": "que haya 3 goles o más", "one_scoreless": "que uno de los dos no marque", "both_score": "que marquen los dos"}
     assert units.fail_words("few_goals", team=None, rival=None, line=1.5) == ("que haya 1 gol o menos", "1 goal or fewer")
+
+
+def test_every_block_a_packet_can_lack_has_its_word() -> None:
+    """A new block of the packet is told as «otros datos» until it has one, and never by its code."""
+    import re
+
+    from fbi.ai import packet
+
+    named = set(re.findall(r'missing\.append\("([a-z0-9_]+)"\)', Path(packet.__file__).read_text(encoding="utf-8")))
+    assert {"h2h", "stats", "lineups", "market"} <= named and named - units.NOT_A_GAP <= set(units.GAPS)
+    assert units.held_words("gaps", {"gaps": ["factors", "forecast", "algo_nuevo", "stats"]}) == (
+        "Falta parte de la lectura: otros datos y estadística de sus partidos.", "Part of the reading is missing: other data and statistics of their matches.")
 
 
 def test_no_word_of_it_is_a_code_or_says_luck_or_why_it_would_fail() -> None:
