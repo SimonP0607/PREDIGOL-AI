@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { BadgeCheck, Pencil, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";

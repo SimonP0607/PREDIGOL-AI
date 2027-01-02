@@ -41,6 +41,9 @@ SELECT p.id, p.fixture_id, p.idea, p.family, p.market_key, p.selection, p.line, 
  WHERE p.scope = 'pick' AND p.known_at >= %(since)s ORDER BY p.id
 """
 
+WRITING_SQL: Final = "SELECT min(x.known_at) AS began FROM models.match_forecasts x WHERE x.fixture_id = %(f)s AND x.known_at <= %(at)s AND x.created_at > %(at)s"
+"""When the pass that was being written at a moment had begun, of the forecasts of a match."""
+
 
 @dataclass
 class Asked:
@@ -124,14 +127,25 @@ def looked_with_lineups(rows: Sequence[Mapping[str, Any]]) -> Asked:
 
 def with_the_page(conn: Conn, rows: Sequence[Mapping[str, Any]]) -> Asked:
     """The figure each pick was given with, against the one the page had of the same selection at that moment. One nobody prices any more cannot be asked, and is not
-    counted."""
+    counted. A forecast is of the moment its pass began and is seen when that pass has written it, up to a quarter of an hour later (31-dic-2026): a pick given in between
+    has the figure the page still showed, the one of before (``WRITING_SQL``)."""
     out = Asked()
     for r in rows:
-        p = prices.read(conn, int(r["fixture_id"]), at=r["known_at"]).get(str(r["market_key"]), str(r["selection"]), Decimal(r["line"]))
-        if p is None or p.page is None:
+        fixture, at = int(r["fixture_id"]), r["known_at"]
+
+        def page(moment: datetime, r: Mapping[str, Any] = r, fixture: int = fixture) -> float | None:
+            p = prices.read(conn, fixture, at=moment).get(str(r["market_key"]), str(r["selection"]), Decimal(r["line"]))
+            return None if p is None else p.page
+
+        def same(shown: float | None, r: Mapping[str, Any] = r) -> bool:
+            return shown is not None and abs(shown - float(r["p_page"])) < 1e-6 and r["content"]["pick"]["pct"] == fx.half_up(shown * 100)
+
+        shown = page(at)
+        if shown is None:
             continue
-        same = abs(p.page - float(r["p_page"])) < 1e-6 and r["content"]["pick"]["pct"] == fx.half_up(p.page * 100)
-        out.note(same, f"{r['id']}: {float(r['p_page']):.4f} / {p.page:.4f}")
+        if not same(shown) and (began := fetch_all(conn, WRITING_SQL, {"f": fixture, "at": at})[0]["began"]) is not None:
+            shown = page(began - timedelta(microseconds=1)) or shown
+        out.note(same(shown), f"{r['id']}: {float(r['p_page']):.4f} / {shown:.4f}")
     return out
 
 

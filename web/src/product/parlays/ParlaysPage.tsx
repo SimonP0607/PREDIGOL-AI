@@ -88,7 +88,6 @@ export function ParlaysPage() {
   return (
     <div className="settles mx-auto w-full max-w-6xl space-y-6" data-testid="parlays-page">
       <PageTitle
-        quiet
         guide="parlays"
         title={t("nav.parlays")}
         subtitle={

@@ -390,6 +390,16 @@ def told(name: str | None, country: str | None) -> tuple[str, str]:
     return _named(name, country, placed=True)
 
 
+def listed(name: str | None, country: str | None) -> tuple[str, str]:
+    """A competition in a list of those of many countries (IA-705): the page's own name and its country in brackets, always - «Premier League (Inglaterra)», «Copa del Emperador (Japón)»,
+    «Liga BetPlay (Colombia)» -, but for a name that says it already («Copa de Escocia») and for a tournament of no country. A country this module cannot name keeps the provider's word:
+    there are nine Premier Leagues."""
+    es, en = _named(name, country, placed=False)
+    plain = (country or "").replace("-", " ").strip()
+    where = country_told(country) or (None if not plain or plain == WORLD else (plain, plain))
+    return (es, en) if where is None or where[0].casefold() in es.casefold() else (f"{es} ({where[0]})", f"{en} ({where[1]})")
+
+
 def _with_article(es: str) -> str:
     first = es.split(" ", 1)[0]
     if not es or BARE.search(es) is not None:

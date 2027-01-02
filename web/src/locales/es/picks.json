@@ -1,5 +1,4 @@
 {
-  "subtitle": "Lo que PrediGol recomienda cada día, y por qué.",
   "whyLine": "PrediGol le da un {model}; las casas, un {market}.",
   "riskChips": "Lo que pesa en contra",
   "waitingKickoff": "Esperando el inicio",
@@ -157,11 +156,61 @@
     "missing": "No encontramos este pick",
     "missingBody": "Puede que el enlace esté incompleto o que el pick ya no esté disponible."
   },
-  "updatedAt": "Actualizado {time}.",
   "probs": {
     "model": "PrediGol",
     "market": "Las casas"
   },
   "edge_one": "{count} punto más que las casas",
-  "edge_other": "{count} puntos más que las casas"
+  "edge_other": "{count} puntos más que las casas",
+  "forecasts": {
+    "subtitle": "Lo que recomendamos cada día, y lo más probable de cada partido.",
+    "title": "Lo más probable de cada partido",
+    "noPicks": "Hoy no hay picks.",
+    "noPicksBody": "Cuando los haya, salen aquí, los primeros.",
+    "reviewing": "Estamos revisando los partidos de hoy.",
+    "reviewingBody": "Si alguno da un pick, sale aquí, el primero.",
+    "noPicksPast": "Ese día no hubo picks.",
+    "yet": "Todavía sin picks.",
+    "yetBody": "Los elegimos en las 24 horas antes de cada partido.",
+    "why": "Por qué",
+    "which": "Qué pronósticos se ven",
+    "best": "Destacados",
+    "allToday": "Los {count} de hoy",
+    "all": "Los {count}",
+    "mine": "Tus equipos",
+    "main": "Ligas principales",
+    "mainNote": "de las ligas principales",
+    "clear": {
+      "title": "Los más claros",
+      "note": "un favorito marcado"
+    },
+    "even": {
+      "title": "Parejos",
+      "note": "cualquiera puede ganar"
+    },
+    "byHour": "Por hora",
+    "left": "Por jugar",
+    "over": "Ya jugados",
+    "seeAll": "Ver los {count}",
+    "seeMore": "Ver {count} más",
+    "wins": "gana",
+    "draw": "empate",
+    "happens": "pasa {n} de 100",
+    "before": "antes del inicio",
+    "hit": "acertó",
+    "missed": "falló",
+    "hits": "Lo más probable acertó en {hits} de {count}; esperábamos {expected}.",
+    "hitsShort": "acertó en {hits} de {count}",
+    "noneToday": "Hoy no hay pronósticos",
+    "none": "Ese día no tiene pronósticos",
+    "noneTodayBody": "Ningún partido de hoy tiene los datos para hacer uno.",
+    "noneBody": "Ningún partido de ese día tuvo los datos para hacer uno.",
+    "noneAhead": "Los pronósticos salen unos tres días antes de cada partido.",
+    "check": {
+      "title": "¿Se cumplen?",
+      "days_one": "último día",
+      "days_other": "últimos {count} días",
+      "note": "{n} partidos. La barra es lo que dijimos; la raya, lo que pasó."
+    }
+  }
 }

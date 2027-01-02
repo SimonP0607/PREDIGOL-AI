@@ -10,7 +10,7 @@ import { CompetitionTag, TeamLogo } from "@/components/football/Logos";
 import { Freshness, LiveMinute } from "@/product/shared/Bits";
 import { Card, SkeletonBlock } from "@/product/shared/States";
 import { FollowStar } from "@/product/favorites/FollowStar";
-import { MatchBell } from "@/product/push/MatchBell";
+import { MatchBell, type BellMatch } from "@/product/push/MatchBell";
 import { rivalryLine } from "@/product/shared/rivalry";
 import { venueFacts, venuePlace } from "@/product/shared/venue";
 import type { MatchCtx } from "./context";
@@ -43,6 +43,15 @@ const PILL_TONE: Record<Tone, string> = {
   warning: "border-warning/40 bg-warning-soft text-warning",
   negative: "border-negative/40 bg-negative-soft text-negative",
 };
+
+/** What the bell of a match needs of it. */
+const bellMatch = (m: MatchSummary, playing: boolean): BellMatch => ({
+  fixtureId: m.id,
+  kickoffAt: m.kickoff_at,
+  home: { id: m.home.id, name: m.home.name },
+  away: { id: m.away.id, name: m.away.name },
+  playing,
+});
 
 function StatePill({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
@@ -115,12 +124,7 @@ function Center({ ctx }: { ctx: MatchCtx }) {
           </StatePill>
         ) : null}
         {/* Plan UX, B7: «avísame antes de que empiece» - the bell asks for a notice; the star only follows a team. */}
-        <MatchBell
-          fixtureId={m.id}
-          kickoffAt={m.kickoff_at}
-          home={m.home.name}
-          away={m.away.name}
-        />
+        <MatchBell match={bellMatch(m, false)} />
       </div>
     );
   }
@@ -151,6 +155,8 @@ function Center({ ctx }: { ctx: MatchCtx }) {
             className="text-[0.8rem]"
           />
         )}
+        {/* the same bell, for what is left to tell: its goals and its end (UX-594) */}
+        {FINISHED_CODES.has(status) ? null : <MatchBell match={bellMatch(m, true)} />}
       </div>
     );
   }
@@ -216,8 +222,11 @@ function TeamSide({
   size,
   form = [],
   waiting = null,
+  next = null,
 }: {
   team: TeamRef;
+  /** This match, while it is still to be played: what who follows the team here will be told of next. */
+  next?: string | null;
   goals: ReturnType<typeof scorers>["home"];
   dim: boolean;
   /** `namesSize`: of both teams, so that they look alike. */
@@ -263,7 +272,10 @@ function TeamSide({
         <SkeletonBlock className="hidden h-5 w-28 sm:block" />
       ) : null}
       {/* Plan UX, A13: follow the team from its match - Inicio shows its matches first. */}
-      <FollowStar team={{ id: team.id, name: team.name, logo_url: team.logo_url ?? null }} />
+      <FollowStar
+        team={{ id: team.id, name: team.name, logo_url: team.logo_url ?? null }}
+        playsNext={next}
+      />
       {goals.length > 0 ? (
         <ul aria-label={t("match.header.scorers", { team: team.name })} className={SCORERS}>
           {goals.map((g) => (
@@ -403,6 +415,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
   const form = { home: headerForm(phase, center, "home"), away: headerForm(phase, center, "away") };
   const size = namesSize(m.home.name, m.away.name);
+  const next = phase === "scheduled" && !m.hour_unsaid ? m.kickoff_at : null;
   // UX-534: the channel, while the match can still be watched
   const where =
     phase === "scheduled" || phase === "live"
@@ -440,6 +453,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           size={size}
           form={form.home}
           waiting={waiting("home")}
+          next={next}
         />
         <div className="min-w-[6.25rem] sm:min-w-[9rem]">
           <Center ctx={ctx} />
@@ -452,6 +466,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           size={size}
           form={form.away}
           waiting={waiting("away")}
+          next={next}
         />
       </div>
       <FormRow home={m.home} away={m.away} form={form} waiting={asking && phase === "scheduled"} />

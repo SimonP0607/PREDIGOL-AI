@@ -75,6 +75,13 @@ IMPORTS: dict[str, dict[str, str]] = {
                                           "of the competition's page (fbi.knowledge.season_leaders); it writes nothing",
         "api/services/knowledge.py": "the page of a match: only the pure layers (the names of the layers, the version of the rules, the wait "
                                      "before a match is put together) - it imports nothing that writes",
+        "api/services/aftermath/happened.py": "the account of a match that is over (IA-672): its score, its figures and its events are the ones the pure layers read; it writes nothing",
+        "api/services/aftermath/played.py": "the same account: what a change and a goal are in the list of events, to tell who came on and when",
+        "api/services/aftermath/surprise.py": "the same account: which events no reading looks at beforehand (a penalty, an own goal, a goal ruled out)",
+        "api/services/aftermath/say.py": "the same account: the words of those events",
+        "api/services/aftermath/seen.py": "the same account: which goal is an own goal, that no chance of anybody's is worth",
+        "chronicle/account_job.py": "the pass that makes that account an hour after a match and the next day: it reads the match with the reader and the pure layers and keeps the account "
+                                    "in intel.match_accounts, that nothing said before a match reads (tests/unit/test_match_account_isolation_ia672.py)",
         "ingestion/match_knowledge.py": "the worker's job: a pass of the builder as a run of the ledger",
         "scripts/match_knowledge.py": "the owner's command: it builds (a dry run until --apply), counts, audits and shows",
         # read-only knowledge store, never on a decision path

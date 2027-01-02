@@ -6,8 +6,9 @@
     intel_nightly  07:50 Bogotá, after the AI's own learning (07:35): outcomes and closing-line value of the
                    decisions, post-mortems pm-v5, the longitudinal memory of yesterday (with what the days before it
                    learned late booked inside), calibration (prospective evaluation, refits, promotions by the gates),
-                   the leakage audit of yesterday's decisions, the DAILY LEARNING REPORT, and the hypotheses the
-                   calibration experiment answers
+                   the leakage audit of yesterday's decisions, the hypotheses that wait, classified by the rule the
+                   owner approved (``fbi.research.triage``), the ones the calibration experiment answers, and the
+                   DAILY LEARNING REPORT
     intel_weekly   Monday 04:40 Bogotá: the market catalogue, the market discovery engine, the matrix of markets and - only when
                    ``FBI_PATTERN_SEARCH`` says so - the search for patterns in the settled decisions (``fbi.research.pattern_search``)
 
@@ -87,6 +88,8 @@ def versions() -> dict[str, str]:
         discovery,
         leakage,
         leakage_v10,
+        leakage_v11,
+        leakage_v12,
         memory,
         outcomes,
         postmortem,
@@ -99,7 +102,8 @@ def versions() -> dict[str, str]:
             "calibration": calibration.VERSION, "calib_gate": calibration.GATE_VERSION,
             "edge_gate": calibration.EDGE_GATE_VERSION, "outcome": outcomes.VERSION, "postmortem": postmortem.VERSION,
             "memory": memory.VERSION, "report": report.VERSION, "discovery": discovery.VERSION,
-            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
+            "leakage": leakage.VERSION, "leakage_v10": leakage_v10.VERSION, "leakage_v11": leakage_v11.VERSION, "leakage_v12": leakage_v12.VERSION,
+            "selection": decision.RULE_DAY, "day_priority": day_priority.VERSION,
             "decision_families": DECISION_FAMILIES, "outcome_families": OUTCOME_FAMILIES,
             "postmortem_families": POSTMORTEM_FAMILIES, "memory_families": MEMORY_FAMILIES}
 
@@ -246,6 +250,9 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
     from fbi.intel.calibration import run_calibration
     from fbi.intel.leakage import audit_day
     from fbi.intel.leakage_v10 import audit_day as audit_day_v10
+    from fbi.intel.leakage_v11 import audit_day as audit_day_v11
+    from fbi.intel.leakage_v12 import audit_day as audit_day_v12
+    from fbi.intel.leakage_v12 import nights_due
     from fbi.intel.outcomes import settle_decisions
     from fbi.intel.report import days_to_report, write_report
     from fbi.market import closing_consensus
@@ -268,11 +275,24 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         out = audit_day_v10(conn, day=today - timedelta(days=1), at=at)
         return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
 
+    def _audit_v11() -> dict[str, Any]:
+        # IA-662 and IA-663: four rules of v9 said again, after v9 and v10 and in their own step: the newest row of a night and rule is the one the consoles show
+        out = audit_day_v11(conn, day=today - timedelta(days=1), at=at)
+        return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values())}
+
+    def _audit_v12() -> dict[str, Any]:
+        # IA-686: ``slice_known`` said again, for the matches the provider moves earlier; the last of the four, for Gate B reads the newest row of a night and rule
+        nights = {day: audit_day_v12(conn, day=day, at=at) for day in nights_due(conn, last=today - timedelta(days=1))}
+        out = nights[today - timedelta(days=1)]
+        return {k: v["violations"] for k, v in out.items()} | {"checked": sum(v["checked"] for v in out.values()), "nights": len(nights)}
+
     def _report() -> dict[str, Any]:
         return {d.isoformat(): write_report(conn, day=d, at=at) for d in days_to_report(at)}
 
-    def _hypotheses() -> int:
-        return link_hypotheses(conn, at=at, calibration=calib)
+    def _triage() -> dict[str, Any]:
+        from fbi.research import triage
+
+        return triage.run(conn, at=at)
 
     return _run(conn, "nightly", at, with_extra([
         ("outcomes", lambda: settle_decisions(conn, at=at)),
@@ -282,7 +302,9 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
         ("calibration", _calibration),
         ("leakage_audit", _audit),
         ("leakage_audit_v10", _audit_v10),
-        ("hypotheses", _hypotheses),
+        ("leakage_audit_v11", _audit_v11),
+        ("leakage_audit_v12", _audit_v12),
+        ("triage", _triage),
         ("report", _report),
     ], after))
 
@@ -336,52 +358,3 @@ def run_weekly(conn: psycopg.Connection[Any], *, at: datetime) -> RunReport:
     # before the matrix, and does nothing unless FBI_AI_LEARNING_ANALYST says so; a step that fails does not stop the others
     return _run(conn, "weekly", at, [("catalogue", _catalogue), ("discovery", _discovery), ("learning_analyst", _learning_analyst),
                                      ("matrix", _matrix), ("patterns", _patterns)])
-
-
-# ── the hypotheses the calibration experiment answers ────────────────────────────────────────────────────────────
-
-HYPOTHESIS_PATTERN = r"(sobreconfi|sobreestim|inflad|calibr|contraer p_model|por detr[aá]s del cierre|overconfid)"
-
-
-def link_hypotheses(conn: psycopg.Connection[Any], *, at: datetime, calibration: dict[str, Any]) -> int:
-    """The hypotheses about the model's overconfidence get the calibration experiment's evidence: an ACCEPTED or
-    RUNNING one moves to SHADOW (the calibrators are measured prospectively) with the walk-forward outcome; a PROPOSED
-    or INVESTIGATING one keeps its status (the owner decides) and gets the evidence appended to its history. Once per
-    day per hypothesis."""
-    from fbi.research.evolution import DecisionError, advance
-
-    summary = calibration.get("summary") or {}
-    if not summary:
-        return 0
-    evidence = {k: v.get("fits") for k, v in summary.items() if v.get("fits")}
-    if not evidence:
-        return 0
-    outcome = {"experiment": "cal-logit2-v1 walk-forward", "at": at.isoformat(), "by_market_model": evidence,
-               "gate_passed": False, "note": "calibration corrects the overconfidence; no market has validated edge"}
-    n = 0
-    with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute("SELECT id, status, stage_history FROM analytics.research_hypotheses "
-                    "WHERE (title ~* %(p)s OR hypothesis ~* %(p)s) AND status IN ('PROPOSED', 'INVESTIGATING', "
-                    "'ACCEPTED', 'RUNNING', 'SHADOW')", {"p": HYPOTHESIS_PATTERN})
-        rows = cur.fetchall()
-    day = local_day(at).isoformat()
-    for hid, status, history in rows:
-        if any((h or {}).get("experiment") == "cal-logit2-v1" and str((h or {}).get("at", ""))[:10] == day
-               for h in (history or [])):
-            continue
-        note = ("Experimento de calibración por mercado (cal-logit2-v1, walk-forward diario): ver outcome. "
-                "La sobreconfianza se corrige; ningún mercado muestra edge validado contra el cierre.")
-        if status in ("ACCEPTED", "RUNNING"):
-            try:
-                advance(conn, int(hid), stage="SHADOW", at=at, outcome=outcome, note=note)
-                n += 1
-                continue
-            except DecisionError:
-                conn.rollback()
-        with conn.cursor() as cur:
-            cur.execute("UPDATE analytics.research_hypotheses SET stage_history = stage_history || "
-                        "jsonb_build_array(jsonb_build_object('at', %s::timestamptz, 'by', 'system', "
-                        "'experiment', 'cal-logit2-v1', 'note', %s::text, 'evidence', %s::jsonb)) WHERE id = %s",
-                        (at, note, Jsonb(evidence), int(hid)))
-            n += max(cur.rowcount, 0)
-    return n

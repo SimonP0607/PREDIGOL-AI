@@ -50,7 +50,8 @@ THE CHECKS (each with its figures, its threshold and its own verdict):
                         the daily ``ai_learn`` (07:35 Bogotá), which attributes the day before. No such match is PENDIENTE POR TIEMPO REAL
     leak_audit          0 violations of ``slice_known``, ``agent_known``, ``review_known`` and ``shadow_review_known`` every night of the
                         window, and ``shadow_review_known`` with n > 0 (``leakage.passes_gate``), from the newest row of each rule and night
-                        of ``intel.audit_checks`` (an earlier row of the same night that saw violations is reported). A night not audited is
+                        of ``intel.audit_checks`` (an earlier row of the same night that saw violations is reported). ``slice_known`` is said
+                        twice a night: by v9 and, by the owner's word, by ``leak-audit-v12``, which is the newest (IA-686). A night not audited is
                         PENDIENTE POR ACCIONES MANUALES: the audit of that day has to be run
     battery             the newest ``battery`` gate row before the end of the window was written inside the window and PASA, and the
                         battery covers every agent that answered in the shadow in the window: a target named as the agent, or a target

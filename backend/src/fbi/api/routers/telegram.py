@@ -1,9 +1,8 @@
 """The reader's link with PrediGol's bot in Telegram (UX-537).
 
-* ``GET /me/telegram`` - whether there is a bot, whether their chat is linked and whether their notices go there; and what PrediGol's group is for them (UX-538).
+* ``GET /me/telegram`` - whether there is a bot and whether their chat is linked; and what PrediGol's group is for them (UX-538).
 * ``POST /me/telegram/link`` - a new one-use link, ten minutes: the address is shown once and the previous one stops working. The owner's asks for his password and
   his code first (SEG-043): the readers' questions arrive in his chat, and what is answered from it is PrediGol's word.
-* ``PUT /me/telegram/notices`` - the notices of their devices, in the chat too or not.
 * ``DELETE /me/telegram`` - unlinked: the chat is forgotten.
 
 The reader's own setting, as their devices are: outside the gates, so a limited reader still reaches a person. What the bot says is another module's, which is
@@ -21,7 +20,6 @@ from fbi.api.contracts.telegram import (
     TelegramGroup,
     TelegramLink,
     TelegramLinkIn,
-    TelegramNoticesIn,
     TelegramState,
 )
 from fbi.api.deps import get_db
@@ -45,7 +43,7 @@ def _refused(exc: CustomerError) -> ApiError:
 def _state(conn: psycopg.Connection[Any], who: App) -> TelegramState:
     s = telegram.state(conn, who.user_id)
     g = community.place_of(conn, who.user_id, email=who.email, super_admin=who.is_super_admin, at=now())
-    return TelegramState(bot=s.bot, linked_at=s.linked_at, notices=s.notices, stopped=s.blocked, group=None if g is None else TelegramGroup(state=g.state, url=g.url),
+    return TelegramState(bot=s.bot, linked_at=s.linked_at, stopped=s.blocked, group=None if g is None else TelegramGroup(state=g.state, url=g.url),
                          identity=who.is_super_admin)
 
 
@@ -68,16 +66,6 @@ def link(request: Request, conn: Db, principal: App, body: TelegramLinkIn | None
         raise _refused(exc) from exc
     url = f"https://t.me/{telegram.bot(conn)}?start={code}"
     return TelegramLink(url=url, qr_svg=qr_svg_data_uri(url), expires_at=at + telegram.CODE_LIVES)
-
-
-@router.put("/notices", response_model=TelegramState)
-def notices(body: TelegramNoticesIn, conn: Db, principal: App) -> TelegramState:
-    """409 ``not_linked`` without a chat."""
-    try:
-        telegram.set_notices(principal.user_id, body.on)
-    except CustomerError as exc:
-        raise _refused(exc) from exc
-    return _state(conn, principal)
 
 
 @router.delete("", status_code=204)

@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
+import { setTimeZone } from "@/lib/time";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { DailySetBlock } from "./DailySetBlock";
 import { DayFacts, DayStrip } from "./DayNav";
@@ -39,6 +40,30 @@ describe("the head of Picks", () => {
       /data-testid="daily-next"[^>]*disabled|disabled=""[^>]*data-testid="daily-next"/,
     );
     expect(html).not.toContain("daily-summary");
+  });
+
+  test("with days to come: today in the middle, tomorrow by its name, and nowhere to go after the last one (UX-617)", () => {
+    const strip = (day: string) =>
+      renderToStaticMarkup(<DayStrip day={day} today={TODAY} onDay={() => {}} ahead={3} />);
+    const html = strip(TODAY);
+    expect(html.match(/data-testid="daily-day"/g)).toHaveLength(7);
+    expect(html).toContain(">Mañana<");
+    const next = /<button[^>]*data-testid="daily-next"[^>]*>/;
+    expect(next.exec(html)?.[0]).not.toContain("disabled=");
+    expect(next.exec(strip("2026-12-09"))?.[0]).toContain("disabled=");
+  });
+
+  test("whose day it is, to a reader whose clock is not on Bogotá's, whatever the day holds (UX-630)", () => {
+    const strip = () =>
+      renderToStaticMarkup(<DayStrip day={TODAY} today={TODAY} onDay={() => {}} ahead={3} />);
+    setTimeZone("America/Bogota"); // and not the one the file before this one left: run alone, there was none (IA-702)
+    expect(strip()).not.toContain("daily-zone");
+    setTimeZone("Europe/Madrid");
+    try {
+      expect(strip()).toContain("Días de picks en hora estándar de Colombia (GMT-5)");
+    } finally {
+      setTimeZone("America/Bogota");
+    }
   });
 
   test("the facts: the date under «Picks de hoy», only the weekday when the title says the date; no summary of an empty set", () => {

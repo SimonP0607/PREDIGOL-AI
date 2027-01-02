@@ -2,6 +2,60 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
+      "id": "2027-01-02-mas-ayuda-en-telegram",
+      "key": "helpBot",
+      "kind": "improvement",
+      "title": {
+        "es": "Más ayuda en Telegram",
+        "en": "More help on Telegram"
+      }
+    },
+    {
+      "id": "2027-01-01-los-avisos-a-tu-manera",
+      "key": "notices",
+      "kind": "new",
+      "title": {
+        "es": "Los avisos, a tu manera",
+        "en": "Notices, your way"
+      }
+    },
+    {
+      "id": "2026-12-31-asi-quedo-la-fecha",
+      "key": "roundRecap",
+      "kind": "new",
+      "title": {
+        "es": "Así quedó la fecha",
+        "en": "How the round ended"
+      }
+    },
+    {
+      "id": "2026-12-31-el-analisis-en-una-mirada",
+      "key": "glance",
+      "kind": "improvement",
+      "title": {
+        "es": "El análisis de un partido, en una mirada",
+        "en": "The analysis of a match, at a glance"
+      }
+    },
+    {
+      "id": "2026-12-31-inicio-empieza-por-un-partido",
+      "key": "dayMatch",
+      "kind": "improvement",
+      "title": {
+        "es": "Inicio empieza por un partido",
+        "en": "Home starts with a match"
+      }
+    },
+    {
+      "id": "2026-12-31-lo-mas-probable-de-cada-partido",
+      "key": "forecasts",
+      "kind": "new",
+      "title": {
+        "es": "En Picks, lo más probable de cada partido",
+        "en": "In Picks, the likeliest result of each match"
+      }
+    },
+    {
       "id": "2026-12-30-pregunta-con-tus-palabras",
       "key": "ask",
       "kind": "improvement",

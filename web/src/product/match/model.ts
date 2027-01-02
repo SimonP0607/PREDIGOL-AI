@@ -738,6 +738,8 @@ export interface StatRow {
   format: StatFormat;
   home: number | null;
   away: number | null;
+  /** Which side stands out: the larger unless said. «less» for what is better low (goals against), «none» for what is neither. */
+  stands?: "less" | "none";
 }
 
 export function statRows(lines: readonly TeamStatLine[], keys?: readonly string[]): StatRow[] {
@@ -779,10 +781,23 @@ export function seasonRows(
       format: "dec2" as const,
       home: per(home.goals_against, home.played),
       away: per(away.goals_against, away.played),
+      stands: "less" as const,
     },
     { key: "wins", format: "int" as const, home: home.wins, away: away.wins },
-    { key: "draws", format: "int" as const, home: home.draws, away: away.draws },
-    { key: "losses", format: "int" as const, home: home.losses, away: away.losses },
+    {
+      key: "draws",
+      format: "int" as const,
+      home: home.draws,
+      away: away.draws,
+      stands: "none" as const,
+    },
+    {
+      key: "losses",
+      format: "int" as const,
+      home: home.losses,
+      away: away.losses,
+      stands: "less" as const,
+    },
   ].filter((r) => r.home !== null || r.away !== null);
 }
 
@@ -1001,17 +1016,7 @@ export function pitchSpots(lineup: TeamLineup, half: "bottom" | "top"): PitchSpo
   return spots;
 }
 
-/** "M. Spenkelink" -> "Spenkelink" for the small pitch labels. */
-export function pitchName(raw: string | null): string {
-  // IA-350: a name stored with an entity («A. N&apos;Diaye») is read as plain text first
-  const name = plainName(raw);
-  if (!name) return "";
-  // Lámina P07 names each player «J. Viáfara»: a full name («David Larrubia») becomes its initial and the rest - at 390 px
-  // the full name was cut to «David Larr…» -; an abbreviated one, or a single name, stays as it is.
-  const words = name.trim().split(/\s+/);
-  if (words.length < 2 || /^\p{Lu}\.$/u.test(words[0]!)) return name.trim();
-  return `${words[0]!.charAt(0).toLocaleUpperCase()}. ${words.slice(1).join(" ")}`;
-}
+export { pitchName } from "@/product/shared/pitchName";
 
 // ── Absences ────────────────────────────────────────────────────────────────
 

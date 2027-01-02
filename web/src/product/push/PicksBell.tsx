@@ -4,12 +4,12 @@
  * them on here - the same gesture as the bell of a match (MatchBell). Where this device cannot (an iPhone without the app, a browser that
  * blocked them) the notice still waits in «Avisos», and the sheet says so. The same switch is in the profile.
  *
- * It is always in the title's row, so it moves nothing when it comes; an API without the category does not offer it.
+ * It is always in the title's row, so it moves nothing when it comes.
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
@@ -31,13 +31,13 @@ import {
 import { errorMessage } from "@/product/shared/States";
 import { InstallGuide } from "./InstallGuide";
 import { usePush } from "./usePush";
+import { placeOf, placeText, thisSystem } from "./words";
 
 /** What the sheet says and its button, from what it is given: a test draws it without a browser. */
 export function PicksBellView({
   on,
   here,
   receives,
-  telegram = false,
   inbox,
   busy,
   note,
@@ -48,15 +48,14 @@ export function PicksBellView({
   on: boolean;
   /** This browser; null while it is being found out. */
   here: DeviceStatus | null;
-  /** Some device of the account receives notices, or their Telegram. */
+  /** Some device of the account receives notices. */
   receives: boolean;
-  /** Only their Telegram does (UX-537). */
-  telegram?: boolean;
   /** «Avisos» is open to the account: a notice waits there too. */
   inbox: boolean;
   busy: boolean;
   note: string | null;
-  quiet: { from: string; to: string };
+  /** The hours in which nothing arrives; null with none. */
+  quiet: { from: string; to: string } | null;
   onSave: () => void;
   onRemove: () => void;
 }) {
@@ -67,18 +66,20 @@ export function PicksBellView({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {cannot ? (
           <div className="space-y-2" data-testid="picks-bell-cannot">
-            <p className="text-sm">{t(`push.profile.status.${here}`)}</p>
+            <p className="text-sm">
+              {t(`push.profile.status.${here}`, { place: placeText(placeOf(thisSystem())) })}
+            </p>
             {here === "needs_install" ? <InstallGuide platform="ios" /> : null}
             {blocked ? null : <p className="text-sm">{t("push.picks.inbox")}</p>}
           </div>
         ) : !receives ? (
           <p className="text-sm">{t("push.bell.needsDevice")}</p>
         ) : here === "on" ? null : (
-          <p className="text-caption text-muted-foreground">
-            {t(telegram ? "push.bell.telegram" : "push.bell.elsewhere")}
-          </p>
+          <p className="text-caption text-muted-foreground">{t("push.bell.elsewhere")}</p>
         )}
-        <p className="text-caption text-muted-foreground">{t("push.picks.hours", quiet)}</p>
+        {quiet ? (
+          <p className="text-caption text-muted-foreground">{t("push.picks.hours", quiet)}</p>
+        ) : null}
         {note ? (
           <p role="alert" className="text-sm text-negative" data-testid="picks-bell-note">
             {note}
@@ -100,7 +101,7 @@ export function PicksBellView({
             {busy ? <Loader2 aria-hidden className="animate-spin" /> : null}
             {t(
               on
-                ? "push.bell.remove"
+                ? "push.picks.remove"
                 : receives || cannot
                   ? "push.picks.add"
                   : "push.bell.saveEnable",
@@ -146,8 +147,8 @@ export function PicksBell({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const state = push.state;
-  const wanted = state?.categories.picks;
-  if (!signedIn || !push.available || !state || wanted === undefined) return null;
+  if (!signedIn || !push.available || !state) return null;
+  const wanted = state.categories.picks;
 
   const here = push.device?.status ?? null;
   const receives = push.receives;
@@ -157,12 +158,15 @@ export function PicksBell({
   async function choose(next: boolean) {
     try {
       const categories = await v1.updatePushCategories({ picks: next });
-      qc.setQueryData<PushState>(live.push.queryKey, (was) => (was ? { ...was, categories } : was));
+      qc.setQueryData<PushState>(
+        live.push.queryKey,
+        (was) => was && { ...was, level: "mine", categories },
+      );
       track(next ? "notification_enabled" : "notification_disabled", {
         channel: "push",
         category: "picks",
       });
-      toast(t(next ? "push.picks.saved" : "push.bell.removed"));
+      toast(t(next ? "push.picks.saved" : "push.picks.removed"));
       setOpen(false);
     } catch (err) {
       setNote(errorMessage(err));
@@ -240,11 +244,14 @@ export function PicksBell({
           on={on}
           here={here}
           receives={receives}
-          telegram={state.devices.length === 0 && state.telegram === true}
           inbox={inbox}
           busy={busy}
           note={note}
-          quiet={{ from: wallClock(state.quiet_start), to: wallClock(state.quiet_end) }}
+          quiet={
+            state.quiet_start === state.quiet_end
+              ? null
+              : { from: wallClock(state.quiet_start), to: wallClock(state.quiet_end) }
+          }
           onSave={save}
           onRemove={() => {
             setBusy(true);

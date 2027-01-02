@@ -15,7 +15,7 @@
     python -m scripts.ia_pick_ideas progress
         how many picks of each protocol there are: how many, never how they go
     python -m scripts.ia_pick_ideas look [--counts] [--second]
-        the registered look (``SA-IA635-IDEAS``; with ``--counts``, that of the corners, the cards and the shots: ``SA-IA636-COUNTS``); it refuses until its sample is there
+        the registered look (``SA-IA712-IDEAS2``; with ``--counts``, that of the corners, the cards and the shots: ``SA-IA636-COUNTS``); it refuses until its sample is there
 
 With ``--counts``, the corners, the cards and the shots too. With ``--json`` each match is a line, with everything a pick keeps of why it is one. The connection is READ ONLY with a 95-second statement timeout. Exit 0 when it
 ran, 1 when the protocol does not allow the look yet, 2 when it cannot.
@@ -40,7 +40,7 @@ from fbi.api.audits import one_account
 from fbi.api.repositories import Conn
 from fbi.core.config import settings
 from fbi.market.eligibility import CORE
-from fbi.picks.ideas import answers, criteria, job, measure, store, words
+from fbi.picks.ideas import answers, criteria, job, measure, store, units, words
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
 from fbi.picks.ideas.measure import Settled
@@ -93,7 +93,7 @@ def looked(conn: Conn, fixture_id: int, at: datetime, *, counted: bool = False) 
     if seen is None:
         return None
     s = seen.sheet
-    picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(kept), "content": kept}
+    picks = [{"idea": c.idea.name, "outcome": c.outcome, "unbacked": answers.unbacked(kept), "content": {**kept, "stake": units.weigh(c, s, seen.board).kept()}}
              for c in seen.choices if c.outcome != "sin_pick" for kept in (answers.content(c, s),)]
     return {"fixture": fixture_id, "home": s.home, "away": s.away, "competition": s.competition, "kickoff": s.kickoff_at.isoformat(), "read_at": at.isoformat(), "kind": s.kind,
             "has_stats": s.has_stats, "lineups": s.lineups, "looked": sorted(s.looked), "ideas": [summed(c, s) for c in seen.choices], "picks": picks,
@@ -259,7 +259,7 @@ def _of_pages(conn: Conn, args: argparse.Namespace, at: datetime) -> int:
 
 
 PROTOCOLS: Final = {cat.VERSION: measure.PROTOCOL, cat.COUNTS_VERSION: measure.COUNTS_PROTOCOL}
-"""Each catalogue is measured by its own."""
+"""Each catalogue in force is measured by its own. The one of ``ideas-v1`` is closed (``measure.CLOSED``): its picks are counted and not looked at."""
 
 
 def _the_look(rows: Sequence[Mapping[str, Any]], *, second: bool, version: str = cat.VERSION) -> int:
@@ -308,12 +308,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return OK
         if args.what == "pages":
             return _of_pages(conn, args, at)
-        rows = _rows(conn, KEPT_SQL, {"versions": list(cat.VERSIONS), "since": at - timedelta(days=args.days) if args.what == "kept" else SINCE})
+        rows = _rows(conn, KEPT_SQL, {"versions": list(cat.GIVEN), "since": at - timedelta(days=args.days) if args.what == "kept" else SINCE})
     if args.what == "kept":
         return _of_kept(rows, args.json)
-    of = {v: [r for r in rows if r["version"] == v] for v in cat.VERSIONS}
+    of = {v: [r for r in rows if r["version"] == v] for v in cat.GIVEN}
     if args.what == "progress":
-        for version, key in PROTOCOLS.items():
+        for version, key in {**PROTOCOLS, cat.FIRST: f"{measure.CLOSED} (cerrado el 1-ene-2027 sin mirarse)"}.items():
             _print(progress(of[version], key))
         return OK
     version = cat.COUNTS_VERSION if args.counts else cat.VERSION

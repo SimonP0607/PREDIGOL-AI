@@ -77,8 +77,8 @@
   "notices": {
     "title": "Your notices",
     "noDevice": "Notices are off on all your devices.",
-    "lineupOn": "We notify you when your teams' line-ups come out.",
-    "lineupOff": "Line-up notices are off.",
+    "teamsOn": "We tell you about your teams' matches.",
+    "teamsOff": "Your teams' notices are off.",
     "enable": "Turn on notices",
     "manage": "Change",
     "bell": "{minutes} · {when}",
@@ -158,16 +158,18 @@
     "noMatchesBody": "None of the leagues we follow has a match.",
     "seePicks": "See the picks",
     "why": "See why",
-    "seeMatches": "See the matches"
+    "seeMatches": "See the matches",
+    "match": {
+      "today": "Today's match",
+      "tomorrow": "Tomorrow's match",
+      "forecast": "PrediGol's forecast",
+      "often": "Of every 100 forecasts like this one, {n} come true.",
+      "see": "See the match",
+      "all": "More forecasts"
+    }
   },
   "idleTeams_one": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
   "idleTeams_other": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
-  "dayHighlights": {
-    "title": "Worth a look today",
-    "label": "To read, not picks: we choose them by what the teams play for and by your favourites.",
-    "yours": "Yours",
-    "forecast": "PrediGol's forecast"
-  },
   "forecastNote": "The forecast says what is likeliest; it is not a recommendation. What we recommend are the picks.",
   "more": "More for today",
   "upcoming": {

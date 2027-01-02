@@ -1,5 +1,8 @@
 /// <reference types="bun" />
-/** A notice in «Avisos» (UX-517): the mark of how what it tells ended, its words, the dot while it is new, and the page it opens. */
+/**
+ * A notice in «Avisos» (UX-517): the mark of how what it tells ended, its words, the dot while it is new, and the page it opens. And a match with
+ * everything that was told of it (UX-594): how it stands, and under it each thing with its minute or its hour.
+ */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,10 +12,10 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { InboxItem } from "@/lib/api/v1/types_inbox";
+import type { InboxItem, InboxMatch } from "@/lib/api/v1/types_inbox";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
-import { Notice } from "./InboxPage";
+import { MatchNotices, Notice } from "./InboxPage";
 
 beforeEach(() => {
   setLocale("es");
@@ -38,11 +41,15 @@ const item = (patch: Partial<InboxItem> = {}): InboxItem => ({
   url: "/my-picks#parlay-12",
   at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   read: false,
+  match_id: null,
+  moment: null,
+  line: null,
   ...patch,
 });
 const words = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
     .replace(/[\s\u00a0]+/g, " ")
     .trim();
 
@@ -78,5 +85,65 @@ describe("a notice in the list", () => {
       expect(html).not.toContain("data-outcome");
       expect(html).toContain("bg-elevated");
     }
+  });
+});
+
+describe("a match with everything that was told of it", () => {
+  const match = (patch: Partial<InboxMatch> = {}): InboxMatch => ({
+    fixture_id: 77,
+    home: { id: 1, name: "Junior", logo_url: null, is_national: false },
+    away: { id: 2, name: "Nacional", logo_url: null, is_national: false },
+    status_group: "live",
+    status_short: "2H",
+    kickoff_at: "2026-12-30T20:20:00Z",
+    goals_home: 2,
+    goals_away: 0,
+    ...patch,
+  });
+  const told = [
+    item({
+      id: 3,
+      category: "goals",
+      match_id: 77,
+      moment: "61'",
+      line: "Gol de Junior: José Enamorado",
+    }),
+    item({
+      id: 2,
+      category: "goals",
+      match_id: 77,
+      moment: "23'",
+      line: "Gol de Junior: Guillermo Paiva",
+    }),
+    item({
+      id: 1,
+      category: "lineup",
+      match_id: 77,
+      line: "Ya hay alineaciones",
+      at: "2026-12-30T19:21:00Z",
+    }),
+  ];
+  const draw77 = (patch: Partial<InboxMatch> = {}, isNew = true) =>
+    draw(<MatchNotices match={match(patch)} items={told} isNew={isNew} />);
+
+  test("how it stands, each thing with its minute, or its hour before it began, and the way to the match", async () => {
+    const html = await draw77();
+    expect(words(html)).toBe(
+      "Junior 2–0 Nacional En juego nuevo 61' Gol de Junior: José Enamorado 23' Gol de Junior: Guillermo Paiva " +
+        "14:21 Ya hay alineaciones Ver el partido",
+    );
+    expect(html).toContain('href="/matches/77"');
+    expect(html.match(/data-testid="inbox-line"/g)?.length).toBe(3);
+  });
+
+  test("over, to come or put off: its own words, and no score before it is played", async () => {
+    expect(words(await draw77({ status_group: "finished" }, false))).toStartWith(
+      "Junior 2–0 Nacional Terminó 61'",
+    );
+    const to_come = { status_group: "scheduled", goals_home: null, goals_away: null };
+    expect(words(await draw77(to_come, false))).toStartWith("Junior – Nacional ");
+    expect(words(await draw77({ ...to_come, status_group: "postponed" }, false))).toStartWith(
+      "Junior – Nacional Aplazado 61'",
+    );
   });
 });

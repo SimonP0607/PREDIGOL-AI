@@ -129,7 +129,7 @@ describe("Sombra con brazos", () => {
       expect(html).toContain('data-off="true"');
       for (const w of WORDS) expect(html).toContain(w);
       expect(text(html)).toContain(
-        locale === "es" ? "La sombra está apagada" : "The shadow is off",
+        locale === "es" ? "La evaluación está apagada" : "The shadow is off",
       );
       expect(html).not.toContain('data-testid="arm-ma-v1"');
     }
@@ -146,11 +146,11 @@ describe("Sombra con brazos", () => {
       "Reglas",
       "Filtro de brecha 0,20",
       "IA actual",
-      "Council solo",
+      "Solo la segunda opinión",
     ]) {
       expect(t).toContain(name);
     }
-    expect(t).toContain("Multiagente + modelo rápido ma-v1-h");
+    expect(t).toContain("Varios agentes y modelo rápido");
     // approved 6 of 10 is 60 %
     expect(t).toContain("60");
     // the cost of a LAB arm, and a dash for an arm that is not the LAB's
@@ -208,7 +208,7 @@ describe("Sombra con brazos", () => {
       />,
     );
     expect(html).toContain('data-off="false"');
-    expect(text(html)).toContain("La sombra aún no ha escrito nada");
+    expect(text(html)).toContain("La evaluación aún no ha escrito nada");
   });
 });
 
@@ -282,11 +282,11 @@ describe("Contradicciones", () => {
     expect(t).toContain("sin veredicto 2");
   });
 
-  test("the recent list: match, candidates by name with the server's id, confirmation, refs - and a link only when given a way to open", () => {
+  test("the recent list: match, candidates by name, confirmation, refs - and a link only when given a way to open", () => {
     const html = renderToStaticMarkup(<ContradictionsBody d={contradictions(true)} />);
     const t = text(html);
     expect(t).toContain("Alfa - Beta");
-    expect(t).toContain("c1");
+    expect(t).not.toMatch(/\bc1\b/); // the server's id of a candidate says nothing to who reads
     expect(t).toContain("Confirmada");
     expect(t).toContain("P:market");
     expect(html).not.toContain("<button");

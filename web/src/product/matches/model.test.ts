@@ -22,7 +22,7 @@ import {
   wantsLiveBoard,
 } from "./model";
 import { fetchDay } from "./query";
-import { isInPlay, liveLabel, phaseOf, shortStatus } from "./status";
+import { isInPlay, liveLabel, phaseOf, rowClock, shortStatus } from "./status";
 import { readView, writeView } from "./viewState";
 
 afterEach(() => setLocale("es"));
@@ -142,6 +142,20 @@ describe("status", () => {
     expect(liveLabel("1H", null, null)).toBe("1T");
     expect(liveLabel("1H", 0, null)).toBe("1T");
     expect(liveLabel("?", null, null)).toBe("Vivo");
+    // UX-612: the column of a row holds 60 px. «● Descanso» was 66, and «● Suspendido» 77, over the crest
+    expect(rowClock("2H", 90, 4)).toEqual({ label: "90+4'", whole: "90+4'", beats: true });
+    expect(rowClock("HT", 45, null)).toEqual({
+      label: "Descanso",
+      whole: "Descanso",
+      beats: false,
+    });
+    expect(rowClock("P", 120, null).beats).toBe(true);
+    expect(rowClock("SUSP", 60, null)).toEqual({
+      label: "Susp.",
+      whole: "Suspendido",
+      beats: false,
+    });
+    expect(rowClock("INT", 60, null)).toMatchObject({ label: "Int.", whole: "Interrumpido" });
     setLocale("en");
     expect(liveLabel("Halftime", 45, null)).toBe("Half-time");
     expect(liveLabel("2H", null, null)).toBe("2H");

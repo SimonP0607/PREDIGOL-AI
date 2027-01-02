@@ -68,15 +68,15 @@
     },
     "features": {
       "title": "Como lo ven los modelos",
-      "subtitle": "Feature set {version} del partido {fixture}, con datos hasta {cutoff} (como {side})",
+      "subtitle": "Las variables {version} del partido {fixture}, con datos hasta {cutoff} (como {side})",
       "home": "local",
       "away": "visitante",
-      "newest": "Feature set más reciente",
+      "newest": "Las variables más recientes",
       "notEnough": "No hay historial suficiente para esta variable.",
-      "none": "Todavía ningún feature set incluye a este equipo.",
+      "none": "Este equipo todavía no está en ningún cálculo de los modelos.",
       "labels": {
         "elo": "Elo",
-        "pi": "pi-rating (según localía)",
+        "pi": "Índice pi (según localía)",
         "shotShare10": "Proporción de tiros, últimos 10",
         "sotShare10": "Proporción de tiros al arco, últimos 10",
         "eloResid10": "Forma no explicada por el Elo, últimos 10",
@@ -96,9 +96,9 @@
   },
   "models": {
     "title": "Registro de investigación",
-    "subtitle": "Todos los experimentos almacenados y el filtro de su modelo. Un modelo solo sale de RESEARCH si supera los seis controles: fuera de muestra, validación temporal, calibración, reproducción, estabilidad y batir al mercado.",
+    "subtitle": "Todos los experimentos guardados y el filtro de su modelo. Un modelo solo sale de investigación si supera los seis controles: fuera de muestra, validación temporal, calibración, reproducción, estabilidad y superar al mercado.",
     "experiment": "Experimento",
-    "vsMarket": "vs mercado (Δ, 95%)",
+    "vsMarket": "Frente al mercado (95 %)",
     "verdict": "Veredicto",
     "gate": "Filtro",
     "session": "sesión {id}",
@@ -106,7 +106,31 @@
     "reproducedBy": "reproducido por #{id}",
     "evidence": "evidencia {value}",
     "reruns_one": "{count} ejecución de reproducción no se muestra: está enlazada desde el experimento que repitió.",
-    "reruns_other": "{count} ejecuciones de reproducción no se muestran: cada una está enlazada desde el experimento que repitió."
+    "reruns_other": "{count} ejecuciones de reproducción no se muestran: cada una está enlazada desde el experimento que repitió.",
+    "gates": {
+      "out_of_sample": "Fuera de muestra",
+      "temporal_validation": "Validación temporal",
+      "calibrated": "Calibrado",
+      "reproducible": "Reproducible",
+      "stable": "Estable",
+      "beats_market": "Supera al mercado"
+    },
+    "status": {
+      "RESEARCH": "En investigación",
+      "CANDIDATE": "Candidato",
+      "PRODUCTION": "En uso",
+      "RETIRED": "Retirado"
+    },
+    "verdictName": {
+      "better": "Supera al mercado",
+      "worse": "Peor que el mercado",
+      "indistinguishable": "Sin diferencia clara"
+    },
+    "evidenceName": {
+      "sufficient": "suficiente",
+      "equivalent": "son equivalentes",
+      "insufficient": "insuficiente"
+    }
   },
   "market": {
     "calibration": {
@@ -123,7 +147,7 @@
     },
     "closing": {
       "title": "Lo que aportan las últimas horas de mercado",
-      "subtitle": "Log loss de los precios de pre-cierre y de cierre de Pinnacle sin margen, en los mismos partidos; la diferencia es lo que el mercado aprendió antes del inicio.",
+      "subtitle": "Cuánto se equivocaron las cuotas de antes del cierre y las del cierre de Pinnacle, sin margen, en los mismos partidos; la diferencia es lo que el mercado aprendió antes del inicio.",
       "preClosing": "Pre-cierre",
       "closing": "Cierre",
       "improvement": "Mejora",
@@ -225,8 +249,8 @@
       "liveConsensusHint": "partidos con consenso sin margen a partir de nuestras capturas",
       "margins": {
         "title": "Márgenes de las casas",
-        "subtitle": "Overround por casa y tipo de precio: la suma de 1/cuota en un mercado. La proporción de mejor precio cuenta cuántas veces una casa concreta tuvo el mejor precio 1X2 (los empates cuentan para cada una).",
-        "meanOverround": "Overround medio",
+        "subtitle": "El margen de cada casa, por tipo de precio: la suma de 1/cuota en un mercado. La proporción de mejor precio cuenta cuántas veces una casa concreta tuvo el mejor precio 1X2 (los empates cuentan para cada una).",
+        "meanOverround": "Margen medio",
         "median": "Mediana",
         "best1x2": "Mejor precio 1X2",
         "averageNotOffered": "Un promedio no es un precio que alguien haya ofrecido.",
@@ -234,11 +258,11 @@
       },
       "movement": {
         "title": "Pre-cierre → cierre",
-        "subtitle": "Pinnacle, sin margen con Shin. Cuánto se movió el precio entre las dos tomas y cuál de las dos predijo mejor el resultado.",
+        "subtitle": "Una sola casa, sin su margen. Cuánto se movió el precio entre las dos tomas y cuál de las dos predijo mejor el resultado.",
         "meanShift": "Media |Δ p(local)|",
         "favouriteShortened": "Cuota del favorito bajó",
-        "preClosingLogLoss": "Log loss (pre-cierre)",
-        "closingLogLoss": "Log loss (cierre)",
+        "preClosingLogLoss": "Error antes del cierre",
+        "closingLogLoss": "Error al cierre",
         "note": "Los precios de pre-cierre se toman los viernes o los martes por la tarde; ninguno de los dos tipos tiene una hora exacta, así que esto es el movimiento entre dos tomas etiquetadas, no un historial de la línea."
       }
     }
@@ -249,10 +273,10 @@
     "stakedUnits": "Apostado (unidades)",
     "notComputable": "Aún no se puede calcular.",
     "sample": "Muestra",
-    "settledPicks": "Picks liquidados",
+    "settledPicks": "Picks con resultado",
     "pendingPicks": "Picks pendientes",
     "slices": {
-      "intro": "± es un intervalo del 95 % sobre el ROI agrupado por partido: varios picks de un mismo partido (líneas de un mismo total, varios modelos) ganan o pierden juntos, así que cuenta cada partido como una sola observación (se muestra desde 20 partidos). Un intervalo que contiene el 0 —o el −5 % del margen típico— significa que el resultado no se distingue de la suerte. «Esperado (modelo)» es lo que prometía el VE del propio modelo para esas apuestas.",
+      "intro": "± es un intervalo del 95 % sobre la rentabilidad agrupada por partido: varios picks de un mismo partido (líneas de un mismo total, varios modelos) ganan o pierden juntos, así que cuenta cada partido como una sola observación (se muestra desde 20 partidos). Un intervalo que contiene el 0 —o el −5 % del margen típico— significa que el resultado no se distingue de la suerte. «Esperado (modelo)» es lo que prometía el valor esperado del propio modelo para esas apuestas.",
       "byMarket": "Por mercado",
       "byModel": "Por modelo",
       "byRule": "Por regla de decisión",
@@ -270,12 +294,12 @@
       "matches": "Partidos"
     },
     "fixtures": "Partidos distintos (muestra independiente)",
-    "roiInterval": "ROI con intervalo del 95 % (por partido)",
-    "note": "Picks en sombra liquidados al precio capturado: no es un historial de apuestas reales y no se ha apostado dinero."
+    "roiInterval": "Rentabilidad con intervalo del 95 % (por partido)",
+    "note": "Picks en evaluación, a la cuota que se leyó: no es un historial de apuestas reales y no se ha apostado dinero."
   },
   "historicalTables": {
     "series": "Serie histórica",
-    "about": "Precios de cierre y de pre-cierre de una serie histórica: PrediGol no los capturó. El pre-cierre se recoge los viernes o los martes por la tarde, y ninguno lleva hora exacta. MAX y AVG son el máximo y la media entre casas: no son casas reales.",
+    "about": "Precios de cierre y de pre-cierre de una serie histórica: PrediGol no los capturó. El pre-cierre se recoge los viernes o los martes por la tarde, y ninguno lleva hora exacta. El mejor precio y el promedio no son casas reales.",
     "composite": "compuesto",
     "fair": "Prob. justa L / E / V (Shin)",
     "noPrice": "No hay precio para esta selección.",

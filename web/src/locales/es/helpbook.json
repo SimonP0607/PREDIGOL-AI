@@ -106,11 +106,15 @@
     },
     "push": {
       "q": "¿Puedo recibir avisos en el teléfono?",
-      "a": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque."
+      "a": "Sí: los goles, las alineaciones y el resultado de tus equipos, cómo terminó lo que guardas, los picks del día y lo de tu cuenta. Actívalos en tu perfil, en «Avisos y correos»: ahí eliges cuánto, de qué equipo y a qué horas no quieres ninguno."
+    },
+    "goals": {
+      "q": "¿Me avisan de los goles?",
+      "a": "Sí: cada gol de los equipos que sigues, al momento y con quién marcó, y cómo terminó. También los de un partido en el que guardaste un pick. Para uno solo, toca su campana; ahí mismo lo silencias si lo vas a ver más tarde."
     },
     "push_iphone": {
       "q": "¿Por qué no me llegan los avisos en el iPhone?",
-      "a": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol."
+      "a": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si siguen sin llegar, en «Avisos y correos» toca «¿No te llegan los avisos?»: lo revisamos contigo."
     },
     "no_forecast": {
       "q": "¿Por qué un partido no tiene pronóstico?",
@@ -146,7 +150,7 @@
     },
     "follow_team": {
       "q": "¿Cómo sigo a mi equipo?",
-      "a": "En tu perfil, en «Equipos y ligas». Sus partidos y sus noticias te salen primero, y si activas los avisos te contamos sus alineaciones y sus resultados."
+      "a": "En tu perfil, en «Equipos y ligas». Sus partidos y sus noticias te salen primero, y si activas los avisos te contamos sus goles, sus alineaciones y sus resultados."
     },
     "which_houses": {
       "q": "¿Qué casas comparan?",
@@ -162,7 +166,7 @@
     },
     "create_account": {
       "q": "¿Cómo creo mi cuenta?",
-      "a": "Desde la pantalla de entrar, en «Crea la tuya». Si no ves ese enlace, por ahora se entra con invitación: para pedir la tuya, {reach}."
+      "a": "Desde la pantalla de entrar, en «Crea la tuya». Si dice «Pide la tuya», por ahora abrimos las cuentas una por una: para pedirla, {reach}."
     },
     "no_mail": {
       "q": "No me llega el correo",
@@ -174,7 +178,7 @@
     },
     "telegram": {
       "q": "¿PrediGol está en Telegram?",
-      "a": "Sí. En tu perfil, en «Avisos y correos», toca «Conectar Telegram»: ahí recibes tus avisos y preguntas lo que quieras. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Allí nunca te pedimos contraseñas ni pagos."
+      "a": "Sí, para ayudarte. En Ayuda, en «PrediGol en Telegram», conecta tu cuenta y pregunta lo que quieras: tu membresía, cuándo juega tu equipo, cuánto paga una cuota o cualquier duda. Con la membresía activa también entras al grupo, para hablar de fútbol con otros miembros. Tus avisos no llegan ahí, sino a tu teléfono. Allí nunca te pedimos contraseñas ni pagos."
     },
     "how_pay": {
       "q": "¿Cómo pago?",
@@ -190,7 +194,7 @@
     },
     "which_leagues": {
       "q": "¿Qué ligas hay y dónde veo la tabla?",
-      "a": "En Competiciones están todas: las grandes ligas, la Liga BetPlay y muchas más, también femeninas y de selecciones. Abre una y verás su tabla, sus goleadores y sus partidos. PrediGol es solo de fútbol."
+      "a": "En Competiciones están todas: las grandes ligas, la Liga BetPlay y muchas más, también femeninas y de selecciones. Abre una y verás cómo quedó su última fecha, su tabla, sus goleadores y sus partidos. PrediGol es solo de fútbol."
     },
     "save_pick": {
       "q": "¿Cómo guardo o quito un pick o un parlay?",
@@ -219,7 +223,7 @@
       "how": "Cómo funciona PrediGol"
     },
     "none": "No encontré «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
-    "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos.",
+    "blocked": "Aquí no doy pronósticos ni consejos de apuesta. Los de PrediGol están en Picks, y son los mismos para todos.",
     "crisis": "Si estás pensando en hacerte daño, no lo lleves a solas. Llama ahora a la Línea 106: es gratis y atiende las 24 horas en toda Colombia. Si corres peligro, llama al 123. Y cuéntaselo a alguien de confianza.",
     "call106": "Llamar a la Línea 106",
     "call123": "Llamar al 123",
@@ -314,9 +318,9 @@
     "cards": {
       "home": {
         "title": "Inicio",
-        "what": "Tu resumen de hoy: los picks o por qué no hay, los partidos de tus equipos, lo que está en vivo y las noticias.",
+        "what": "Tu resumen de hoy: los picks o, si no hay, un partido con su pronóstico; los partidos de tus equipos, lo que está en vivo y las noticias.",
         "read": "Cada partido sale una sola vez. Si una parte no tiene nada que mostrar, no aparece.",
-        "example": "Un día sin picks no es un fallo: ninguna opción cumplió todo lo que pedimos. En «Ver por qué» está el motivo."
+        "example": "Un día sin picks no es un fallo: ninguna opción cumplió todo lo que pedimos. En «Por qué» está el motivo."
       },
       "matches": {
         "title": "Partidos",
@@ -326,8 +330,8 @@
       },
       "picks": {
         "title": "Picks",
-        "what": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
-        "read": "Cada pick dice qué elegir, la cuota, quién la paga y por qué. Toca la cuota para agregarla a tu parlay.",
+        "what": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay. Y debajo, todos los días, lo más probable de cada partido.",
+        "read": "Cada pick dice qué elegir, la cuota, quién la paga y por qué; toca la cuota para agregarla a tu parlay. Cada pronóstico, cuántas veces de cada 100 se cumple algo así.",
         "example": "Le damos 55 % al local, y eso vale una cuota de 1,82 (1 ÷ 0,55). A 2,00 paga de más y hay valor; a 1,70, no."
       },
       "parlays": {

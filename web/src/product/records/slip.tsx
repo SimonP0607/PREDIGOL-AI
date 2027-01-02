@@ -8,7 +8,7 @@
  * later change withdraws the offer, so what comes back is the slip exactly as it was.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import {
   MAX_SLIP_LEGS,

@@ -42,6 +42,7 @@ Cada línea se comparó con partidos ya jugados, dicha como la diría producció
 | Distancia entre lo dicho y lo ocurrido, todo el recorrido | 1,5 puntos, y nunca más de la mitad de la propia cifra |
 | La misma, en los últimos 60 días | 2,5 puntos |
 | Distancia media por tramos de probabilidad | 2 puntos |
+| Los dos extremos, por separado (desde IA-683) | 3 puntos, o la cuarta parte de lo que se dice; más que el azar y también en la mitad más reciente |
 
 Las mitades pasan dos pruebas: lo que se diría antes del partido y, aparte, cómo caen los goles en cada mitad cuando ya se sabe el marcador final. Tienen que cumplir los límites en las dos.
 

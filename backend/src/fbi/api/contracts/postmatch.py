@@ -24,6 +24,8 @@ CauseCode = Literal["red_card", "penalty_scored", "penalty_missed", "early_goal"
 """The facts of a match the post-mortem looks for (``fbi.intel.postmortem.causes_of``): what a pre-match model could not see."""
 CauseEffect = Literal["for", "against", "neutral"]
 PickResult = Literal["pending", "win", "loss", "push", "void", "half_win", "half_loss"]
+NoFacts = Literal["sin_datos_del_partido"]
+"""Why nothing can be said of what happened in a match (IA-665): it was read again after it ended, and it has neither a list of events nor statistics."""
 
 
 class PostmatchCause(Contract):
@@ -53,11 +55,17 @@ class PostmatchPick(Contract):
     p_model: Decimal = Field(description="PrediGol's probability when it was published.")
     p_close: Decimal | None = Field(description="The market's fair probability at its close (null: no close was kept).")
     analysed: bool = Field(description="The post-mortem has looked at it and its result is the settlement's (written the "
-                                       "night after the match; a result corrected since waits for a new one).")
+                                       "night after the match; a result corrected since waits for a new one). Of a pick born "
+                                       "from the reading of its match: the match was read again after it ended, and its facts "
+                                       "are found on asking.")
     analysed_at: datetime | None = None
     causes: list[PostmatchCause] = Field(default_factory=list, description=(
         "The facts of the match behind the result, the most telling first; empty when nothing out of the ordinary happened or "
         "before the post-mortem."))
+    reason: NoFacts | None = Field(default=None, description=(
+        "Of a pick born from the reading of its match: why there will be no facts of the match behind it (IA-665). The match was read again "
+        "after it ended and has neither events nor statistics, so nothing can be said of what happened in it - which is not «nothing out of "
+        "the ordinary happened». `analysed` is true with it: the match was looked at. Null otherwise."))
 
 
 class PostMatch(Contract):

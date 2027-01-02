@@ -911,7 +911,7 @@
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
       "not_finished": "El partido todavía no consta como terminado.",
-      "not_settled_yet": "El postpartido se arma unas horas después del final, cuando los datos ya no cambian.",
+      "not_settled_yet": "El postpartido se arma al día siguiente del partido, cuando los datos ya no cambian.",
       "not_followed": "PrediGol no sigue esta competición, así que no arma su postpartido.",
       "no_build_yet": "PrediGol todavía no armó el postpartido de este partido."
     },
@@ -1012,10 +1012,7 @@
   },
   "picksTab": {
     "intro": "Las selecciones que PrediGol publicó para este partido, cada una con su estado ahora; las de más valor primero.",
-    "takenTitle": "Picks prepartido",
-    "postmortems": "Post-mortem de la IA",
-    "postmortemsAdmin": "Solo administradores",
-    "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
+    "takenTitle": "Picks prepartido"
   },
   "reading": {
     "title": "Crónica del día · antes del partido",
@@ -1360,6 +1357,7 @@
     },
     "market_total": "En el total, {total}: {pct}.",
     "no_context_yet": "PrediGol todavía no reunió los datos de este partido: por ahora solo tiene el pronóstico.",
+    "nothing_yet": "PrediGol todavía no reunió los datos de este partido.",
     "lineups_unconfirmed": "Las alineaciones aún no están confirmadas.",
     "short_rest": "{team} llega con poco descanso.",
     "rest_disadvantage": "{team} descansó varios días menos que su rival.",
@@ -1435,7 +1433,7 @@
       "corrected": "Cambió porque se corrigió el resultado."
     },
     "why": {
-      "cardTitle": "Por qué terminó así",
+      "cardTitle": "Lo que pasó en el partido",
       "outcome": {
         "win": "Ganó.",
         "loss": "Perdió.",
@@ -1450,6 +1448,7 @@
       "chancesAlone": "PrediGol le daba un {p} de probabilidad.",
       "nothing": "No pasó nada fuera de lo normal en el partido que lo explique.",
       "notYet": "El análisis del partido todavía no está: se escribe la noche siguiente.",
+      "noData": "De este partido no hay datos suficientes para contar qué pasó.",
       "effect": {
         "for": "A favor",
         "against": "En contra"
@@ -2100,5 +2099,38 @@
         "No": "No marcaron los dos"
       }
     }
+  },
+  "glance": {
+    "title": "El partido en una mirada",
+    "winner": "Quién gana",
+    "table": "En la tabla",
+    "place_one": "{rank} · {count} punto",
+    "place_other": "{rank} · {count} puntos",
+    "form": "Los últimos {count}",
+    "formAny": "Los últimos partidos",
+    "formOf": "de {of} puntos",
+    "chances": "Ocasiones",
+    "chancesNote": "por partido",
+    "goals": "Goles",
+    "goalsNote": "por partido en la liga",
+    "makes": "Crea",
+    "allows": "Concede",
+    "scores": "Marca",
+    "concedes": "Recibe",
+    "arrive": "Cómo llegan",
+    "outNone": "Sin bajas conocidas",
+    "doubts_one": "{count} duda",
+    "doubts_other": "{count} dudas",
+    "rest": "{days} de descanso",
+    "whole": "El análisis completo",
+    "minutes": "{count} min de lectura",
+    "min": "{count} min",
+    "sec": "{count} s",
+    "openAll": "Leer todo",
+    "closeAll": "Cerrar todo",
+    "near": "La tabla, alrededor de los dos",
+    "nearAll": "Ver la tabla entera",
+    "nearLess": "Ver solo los de alrededor",
+    "between": "Puestos que no se muestran"
   }
 }

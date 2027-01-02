@@ -68,8 +68,7 @@ function CountRow({ c }: { c: ContraCount }) {
   return (
     <TRow data-testid={`contra-count-${c.code}`}>
       <TD className="min-w-[12rem]">
-        <span className="numeric font-medium">{c.code}</span>{" "}
-        <span className="text-xs text-muted-foreground">{contraLabel(c.code)}</span>
+        <span className="font-medium">{contraLabel(c.code)}</span>
       </TD>
       <TD align="right">{localInt(c.n)}</TD>
       <TD align="right">{localInt(c.passes)}</TD>
@@ -95,10 +94,7 @@ function RecentRow({
 }) {
   return (
     <TRow data-testid="contra-item">
-      <TD className="numeric whitespace-nowrap">
-        <div className="font-medium">{x.code}</div>
-        <div className="text-caption text-muted-foreground">{contraLabel(x.code)}</div>
-      </TD>
+      <TD className="min-w-[9rem] font-medium">{contraLabel(x.code)}</TD>
       <TD className="min-w-[10rem]">
         {onMatch ? (
           <button
@@ -121,9 +117,7 @@ function RecentRow({
         ) : (
           <ul className="space-y-0.5 text-xs">
             {x.candidates.map((c) => (
-              <li key={c.key}>
-                <span className="numeric text-muted-foreground">{c.key}</span> {candidateText(c)}
-              </li>
+              <li key={c.key}>{candidateText(c)}</li>
             ))}
           </ul>
         )}

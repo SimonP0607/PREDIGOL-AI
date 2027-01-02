@@ -71,8 +71,18 @@ at worst, and a duplicated tick costs nothing at all.
     each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``pick_ideas``  every 15 min, only while ``FBI_PICK_IDEAS`` is not off (off by default): the matches of the next two days, the nearest ones more often, read
     from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
-    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
+    (``fbi.picks.ideas.job``, IA-635, ``ideas-v2``), in seven tables of their own. In a process of its own (``scripts.pick_ideas``). No reader is shown them. Database
     only, and no language model.
+  * ``match_seal``  every 2 min, unless ``FBI_MATCH_SEAL`` is off: whether some match about to start asks for its seal; and only then everything its page says, kept in one
+    sheet that nothing changes once it has started (``fbi.chronicle.seal_job``, IA-668, ``seal-v1``). In a process of its own (``scripts.match_seal``). Database only.
+  * ``match_account``  every 5 min, unless ``FBI_MATCH_ACCOUNT`` is off: whether some match that is over asks for its account; and only then what was expected beside what
+    happened, a provisional sheet about an hour after the end and the firm one the next day (``fbi.chronicle.account_job``, IA-672, ``account-v3``). In a process of its own
+    (``scripts.match_account``). Database only. No reader is shown it.
+  * ``club_sheets``  every day at 11:20 UTC, unless ``FBI_CLUB_SHEETS`` is off: the memory of each club, a sheet a competition and season made again from its finished matches
+    (``fbi.chronicle.club_sheet_job``, IA-673, ``club-sheet-v1``). In a process of its own (``scripts.club_sheets``). Database only. No reader is shown it and it moves no
+    probability.
+  * ``learning_report``  on Mondays at 12:15 UTC, unless ``FBI_LEARNING_REPORT`` is off: what the accounts of the week left to learn, five conclusions at most, kept once and sent
+    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). In a process of its own (``scripts.learning_report``). Database only.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -244,6 +254,7 @@ from fbi.core.config import settings
 from fbi.core.deadline import run_in_own_loop, run_with_deadline
 from fbi.core.logging import configure as configure_logging
 from fbi.core.logging import new_run_id
+from fbi.core.turns import InTurns, shortest_turns, take_short_turns
 from fbi.core.version import code_version
 from fbi.odds.horizons import DEFAULT_HORIZON_DAYS
 from fbi.odds.live_cadence import (
@@ -596,7 +607,7 @@ async def _live_tick() -> None:
 
 async def _live_match_tick() -> None:
     """Follow tracked matches in play. Spends nothing when none is. With FBI_LIVE_SCORE it wakes three times a minute, and between two whole
-    passes only reads the matches where something moved."""
+    passes only reads the matches where something moved. It goes before the other jobs for as long as it lasts (BE-164)."""
     from scripts.capture_odds import _client
 
     from fbi.ingestion import live_score
@@ -610,7 +621,7 @@ async def _live_match_tick() -> None:
     from fbi.providers.quota import read_usage
 
     cfg = settings.api_football
-    with _connect() as conn:
+    with shortest_turns(), _connect() as conn:
         moment = now()
         matches = fixtures_to_follow(conn, at=moment)
         whole = not LIVE_SCORE or live_score.MEMORY.whole_due(moment, every=timedelta(seconds=LIVE_MATCH_SECONDS))
@@ -1376,6 +1387,136 @@ def _pick_ideas_now() -> None:
 async def _pick_ideas() -> None:
     new_run_id()
     await asyncio.to_thread(_pick_ideas_now)
+
+
+MATCH_SEAL_TIMEOUT = 4 * 60.0
+"""The most the worker waits for a pass of the seals: a pass leaves the rest to the next one after a hundred seconds, and less than its deadline (5 minutes)."""
+
+
+@_booked("match_seal")
+def _match_seal_now() -> None:
+    """START a pass that seals the matches about to start (IA-668), in a process of its own (``scripts.match_seal``): PM-13-05. Never raises; a match that fails is counted,
+    asked for again two minutes later while it has not started, and does not stop the others."""
+    done = _own_process("match_seal", "match_seal", ["scripts.match_seal", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=MATCH_SEAL_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed") or done.get("holes"):
+        log.error("match_seal.incomplete", **done)
+    else:
+        log.info("match_seal.pass", **done)
+
+
+def _match_seal_due_now() -> None:
+    """Asks the database whether some match wants its seal, a few milliseconds, and only then starts the process: a pass every two minutes with nothing to do is no row of
+    the ledger."""
+    from fbi.chronicle import seal_job
+
+    try:
+        with _connect() as conn:
+            asked = seal_job.due(conn, now())
+    except psycopg.Error as exc:
+        log.error("match_seal.due_failed", error=str(exc)[:200])
+        return
+    if asked:
+        _match_seal_now()
+
+
+async def _match_seal() -> None:
+    new_run_id()
+    await asyncio.to_thread(_match_seal_due_now)
+
+
+MATCH_ACCOUNT_TIMEOUT = 5 * 60.0
+"""The most the worker waits for a pass of the accounts: a pass leaves the rest to the next one after a hundred and fifty seconds, and less than its deadline (6 minutes)."""
+
+
+@_booked("match_account")
+def _match_account_now() -> None:
+    """START a pass that makes the account of the matches that are over (IA-672), in a process of its own (``scripts.match_account``): PM-13-05. Never raises; a match that fails is
+    counted, asked for again an hour later and does not stop the others."""
+    done = _own_process("match_account", "match_account", ["scripts.match_account", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=MATCH_ACCOUNT_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed"):
+        log.error("match_account.incomplete", **done)
+    else:
+        log.info("match_account.pass", **done)
+
+
+def _match_account_due_now() -> None:
+    """Asks the database whether some match wants its account, a few milliseconds, and only then starts the process: a pass with nothing to do is no row of the ledger."""
+    from fbi.chronicle import account_job
+
+    try:
+        with _connect() as conn:
+            asked = account_job.due(conn, now())
+    except psycopg.Error as exc:
+        log.error("match_account.due_failed", error=str(exc)[:200])
+        return
+    if asked:
+        _match_account_now()
+
+
+async def _match_account() -> None:
+    new_run_id()
+    await asyncio.to_thread(_match_account_due_now)
+
+
+CLUB_SHEETS_TIMEOUT = 20 * 60.0
+"""The most the worker waits for the night of the clubs: a pass leaves the rest after fifteen minutes, and less than its deadline (25 minutes)."""
+
+
+@_booked("club_sheets")
+def _club_sheets_now() -> None:
+    """START the pass that makes the memory of each club again (IA-673), in a process of its own (``scripts.club_sheets``): PM-13-05. Never raises; a competition that fails is
+    counted and does not stop the others, and the next night makes it again."""
+    done = _own_process("club_sheets", "club_sheets", ["scripts.club_sheets", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=CLUB_SHEETS_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("skipped") is not None:
+        job_book.skip("ya hay una pasada en marcha")
+    elif done.get("failed") or done.get("left"):
+        log.error("club_sheets.incomplete", **done)
+    else:
+        log.info("club_sheets.pass", **done)
+
+
+async def _club_sheets() -> None:
+    new_run_id()
+    await asyncio.to_thread(_club_sheets_now)
+
+
+LEARNING_REPORT_TIMEOUT = 5 * 60.0
+
+
+@_booked("learning_report")
+def _learning_report_now() -> None:
+    """START the report of this Monday (IA-674), in a process of its own (``scripts.learning_report``): PM-13-05. Never raises; the report is kept once a week, and a second pass of the
+    same Monday sends nothing."""
+    done = _own_process("learning_report", "learning_report", ["scripts.learning_report", "run"], memory_mib=PICK_IDEAS_MEMORY_MIB, headroom_mib=PICK_IDEAS_HEADROOM_MIB,
+                        timeout_s=LEARNING_REPORT_TIMEOUT)
+    if done is None:
+        return
+    job_book.count(int(done.pop("rows", 0)))
+    if done.get("message") not in ("sent", "already"):
+        log.error("learning_report.not_sent", **done)
+    else:
+        log.info("learning_report.done", **done)
+
+
+async def _learning_report() -> None:
+    new_run_id()
+    await asyncio.to_thread(_learning_report_now)
 
 
 @_booked("prediction_markets")
@@ -2997,10 +3138,6 @@ _main_loop: asyncio.AbstractEventLoop | None = None
 EXIT_ANOTHER_WORKER = 75
 """EX_TEMPFAIL: not an error in this worker, and worth trying again later."""
 
-TURN_SECONDS = 0.001
-"""How long a job that computes keeps the interpreter while another one waits for it (BE-160). Python's own is five times that, and the live sends hundreds
-of short orders to the database and waits for its turn after each: on 30 Dec 2026, beside a busy job, twenty matches took 3.7 seconds to be kept, not 0.3."""
-
 
 WORKER_JOB_TYPES = frozenset({
     "odds_capture", "live_odds_capture", "live_match_capture", "live_score", "fixtures_sync", "results_sync", "historical_backfill", "player_careers",
@@ -3008,7 +3145,7 @@ WORKER_JOB_TYPES = frozenset({
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
-    "exchange_prices", "pick_ideas",
+    "exchange_prices", "pick_ideas", "match_seal", "match_account", "club_sheets",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3140,8 +3277,8 @@ OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
 
 @_booked("owner_stakes_weekly")
 def _owner_stakes_now() -> None:
-    """IA-405: the units in shadow of the selections of the day beside one fixed unit, to the owner's Telegram only
-    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled selections. Never raises."""
+    """IA-405, IA-722: the picks with their unit beside one fixed unit, to the owner's Telegram only
+    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled picks. Never raises."""
     from fbi.notify.service import ChannelError, channel_from_env
     from fbi.ops import owner_stakes
 
@@ -3168,7 +3305,7 @@ def _owner_stakes_now() -> None:
 
 
 async def _owner_stakes() -> None:
-    """Weekly: the units in shadow, to the owner only (fbi.ops.owner_stakes)."""
+    """Weekly: the picks with their unit, to the owner only (fbi.ops.owner_stakes)."""
     await asyncio.to_thread(_owner_stakes_now)
 
 
@@ -3351,7 +3488,8 @@ def _deadline(job_id: str, job_type: str, fn: Any) -> Any:
 
 
 def _connect() -> psycopg.Connection:
-    return psycopg.connect(settings.database.psycopg_url, connect_timeout=5)
+    """What every job reads and writes with. A job that reads a hundred thousand rows takes turns with the others while they arrive (BE-163)."""
+    return psycopg.connect(settings.database.psycopg_url, connect_timeout=5, cursor_factory=InTurns)
 
 
 def _writer(conn: psycopg.Connection) -> HeartbeatWriter:
@@ -3470,7 +3608,7 @@ def _on_done(event: JobEvent) -> None:
 async def main() -> None:
     global _scheduler, _lock, _stop, _main_loop
     configure_logging(settings.runtime.log_level)
-    sys.setswitchinterval(TURN_SECONDS)
+    take_short_turns()
     # One worker per database, host or container: the second one leaves at once.
     _lock = WorkerLock.acquire(settings.database.psycopg_url)
     if _lock is None:
@@ -3699,6 +3837,34 @@ async def main() -> None:
                           max_instances=1, coalesce=True, misfire_grace_time=ideas_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=8))
     else:
         log.info("worker.pick_ideas_off", hint="FBI_PICK_IDEAS off: no pick is born from the reading of its match (IA-635)")
+    from fbi.chronicle import seal_job
+
+    if seal_job.mode() != "off":
+        scheduler.add_job(_deadline("match_seal", "match_seal", _match_seal), "interval", minutes=seal_job.EVERY_MINUTES, id="match_seal",
+                          max_instances=1, coalesce=True, misfire_grace_time=seal_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(seconds=45))
+    else:
+        log.warning("worker.match_seal_off", hint="FBI_MATCH_SEAL off: what the page of a match says before it is not being sealed (IA-668)")
+    from fbi.chronicle import account_job
+
+    if account_job.mode() != "off":
+        scheduler.add_job(_deadline("match_account", "match_account", _match_account), "interval", minutes=account_job.EVERY_MINUTES, id="match_account",
+                          max_instances=1, coalesce=True, misfire_grace_time=account_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=3))
+    else:
+        log.warning("worker.match_account_off", hint="FBI_MATCH_ACCOUNT off: nobody sets what happened in a match beside what was expected (IA-672)")
+    from fbi.chronicle import club_sheet_job
+
+    if club_sheet_job.mode() != "off":
+        scheduler.add_job(_deadline("club_sheets", "club_sheets", _club_sheets), "cron", hour=club_sheet_job.HOUR, minute=club_sheet_job.MINUTE, timezone="UTC", id="club_sheets",
+                          max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
+    else:
+        log.warning("worker.club_sheets_off", hint="FBI_CLUB_SHEETS off: the memory of the clubs is not being made again (IA-673)")
+    from fbi.chronicle import learning_job
+
+    if learning_job.mode() != "off":
+        scheduler.add_job(_deadline("learning_report", "learning_report", _learning_report), "cron", day_of_week="mon", hour=learning_job.HOUR, minute=learning_job.MINUTE, timezone="UTC",
+                          id="learning_report", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    else:
+        log.warning("worker.learning_report_off", hint="FBI_LEARNING_REPORT off: nobody tells the owner on Mondays what the accounts left to learn (IA-674)")
     from fbi.ingestion import prediction_markets as pm_job
 
     if pm_job.mode() != "off":

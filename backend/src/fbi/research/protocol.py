@@ -2436,13 +2436,407 @@ SA_IA636: Final = Protocol(
     seed=20261229,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636)}
+SA_IA712: Final = Protocol(
+    "SA-IA712-IDEAS2",
+    version="proto-sa-ia712-ideas2-v1",
+    title="Picks nacidos de la lectura del partido, con la cifra al día (ideas-v2): ¿ocurre lo que decimos y la cuota tomada aguanta el cierre?",
+    question=(
+        "Un pick que nace de la lectura de su partido (fbi.picks.ideas, ideas-v2: la regla de ideas-v1 con una condición más) ¿ocurre tan a menudo como dice su cifra, y vale su "
+        "cuota al cierre lo que se pagó por ella? La condición: no se da mientras las casas hayan bajado esa selección 1,5 puntos o más desde que se hizo la cifra de la página, que se "
+        "renueva unas 24, 12, 6 y 3 horas antes del partido; las cuotas se leen cada tres horas y, en las seis últimas, cada hora. ideas-v1 no la tenía: de sus 22 primeros picks en que se puede mirar, seis nacieron "
+        "así. Medido el 1-ene-2027 con la regla escrita antes (SA-IA712-CIFRA), en los 3.560 partidos desde el 23-oct-2026 en que las casas se movieron tanto: la cifra de antes decía 46,1 % "
+        "y pasó 42,1 %; la siguiente, 43,3 %. Este protocolo empieza de cero: los picks de ideas-v1 quedan en SA-IA635-IDEAS, que se cierra sin mirarse, y no cuentan aquí."
+    ),
+    null="Lo que decimos no ocurre (la cifra promete de más) o la cuota a la que se da el pick vale, de media, menos que la de cierre.",
+    alternative="Los picks ocurren tan a menudo como dice su cifra, y la cuota a la que se dan vale al cierre lo que se pagó o más.",
+    unit=(
+        "Un pick de intel.idea_picks con version = 'ideas-v2' y scope = 'pick', tal como se dio. Cuentan todos: el que gana y el que pierde, y también el que después se "
+        "confirmó, se cambió o se retiró."
+    ),
+    data=(
+        "Picks dados con ideas-v2, que entra en producción tras este registro, con su partido terminado y liquidados ganados o perdidos (nulos y "
+        "devueltos se excluyen). La cifra, la probabilidad de las casas y la cuota son las guardadas en la fila al dar el pick, que no se reescribe. Valor al cierre: esa "
+        "cuota por el último consenso de las casas sin margen antes del inicio, menos 1 (intel.idea_pick_results, clv-v1). Nada posterior al momento de darlo entra en la "
+        "elección, salvo ese consenso y el resultado."
+    ),
+    split=(
+        "Prospectivo: solo picks dados después del registro. Una simulación con partidos ya jugados se informa aparte, sirve para ver cuántos salen y cómo se leen, y no "
+        "cuenta aquí ni cambia un umbral de ideas-v2."
+    ),
+    primary_metric=(
+        "Dos, las de la novena decisión del dueño (28-dic-2026). D = media de (ganado 1, perdido 0) menos la cifra dada. V = media del valor al cierre. Intervalos al 95 % "
+        "por bootstrap agrupado por día de Bogotá (2.000 remuestreos, semilla fija)."
+    ),
+    pass_rule=(
+        "PASA si el extremo superior del intervalo de D es 0 o más (lo que decimos ocurre) y la media de V es 0 o más con el extremo inferior de su intervalo por encima de "
+        "-1 %. Pasar no publica nada: se le presenta al dueño con los números delante, y él decide si los picks llegan a los lectores."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo superior del intervalo de D es menor que 0 (prometemos más de lo que ocurre) o el extremo superior del de V es menor que 0 (la cuota tomada "
+        "vale menos que la de cierre): se le dice así al dueño y una versión nueva de las ideas lleva su propio protocolo. INCONCLUSO en otro caso: una sola ampliación a "
+        "400 picks."
+    ),
+    secondary=(
+        "Rendimiento a una unidad fija a la cuota dada y a la segunda mejor, con su margen de error: se informa y no decide.",
+        "D y V por idea (un equipo superior, partido abierto, partido cerrado), por rango de cuota, por fuerza de la evidencia y por capas a favor.",
+        "D y V de los que llegaron en pie al inicio frente a los retirados, y de los confirmados con la alineación oficial.",
+        "D de los picks con un hecho confirmado de su partido entre sus razones: es la hipótesis del dueño (la diferencia viene de las noticias).",
+        "El método de antes sobre los mismos partidos: su cifra, lo ocurrido y su valor al cierre.",
+        "Los de más de 3,00, en estudio, aparte y solo descriptivo: alimentan el eje 8.",
+        "Los picks de ideas-v1, aparte y solo descriptivo.",
+    ),
+    min_sample="200 picks liquidados con valor al cierre y al menos 21 días de Bogotá con algún pick; la ampliación, 400.",
+    power_note=(
+        "Con 200 picks el error típico de D ronda 3,5 puntos: se vería una promesa de más de unos 7 puntos, y el método de antes prometía 14,7 de más. El de V ronda 0,4 "
+        "puntos, porque el valor al cierre de un pick varía unos 5,8. El rendimiento pediría miles de picks para una diferencia de 2 puntos."
+    ),
+    exclusions=("Partidos aplazados, suspendidos o sin resultado, nulos por la regla de liquidación.", "En V, los picks sin consenso de cierre."),
+    stopping="Una evaluación el primer día con la muestra mínima y, si queda inconclusa, la ampliación única. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones con estadística de partido.", "Por idea, rango de cuota y evidencia (secundario)."),
+    registered_on="2027-01-01",
+    seed=20270101,
+)
+
+SA_IA715: Final = Protocol(
+    "SA-IA715-HORA",
+    version="proto-sa-ia715-hora-v1",
+    title="La cifra de la página con las cuotas de ahora: ¿acierta más en partidos que nadie ha visto?",
+    question=(
+        "La página corrige su modelo con lo que dan las casas en la última captura, unas 72, 48, 24, 12, 6 y 3 horas antes del partido. Las cuotas se siguen leyendo después. Si en cada "
+        "pasada usara las cuotas en vigor cuando son más nuevas que la captura, ¿acertaría más su última cifra antes del saque? La misma pregunta se hizo con cinco semanas ya jugadas y su "
+        "regla escrita antes (SA-IA713-ULTIMA-HORA, 1-ene-2027, 922 partidos) y pasó: 5,4 milésimas menos de pérdida por partido [0,4, 10,4], todas en quién gana. Aquí se confirma con la "
+        "cifra que el producto escribe de verdad, en sombra (forecast-v1-fresh, FBI_FORECAST_FRESH), y con partidos nuevos."
+    ),
+    null="Con las cuotas de ahora la página no acierta más, o acierta menos.",
+    alternative="Con las cuotas de ahora la última cifra de la página pierde menos en quién gana, y no pierde más en los 2,5 goles.",
+    unit="Un partido terminado con las dos cifras calibradas y enteras antes de su saque: la última de forecast-v1 y la última de forecast-v1-fresh.",
+    data=(
+        "models.match_forecasts, desde que se enciende la sombra, y el marcador de los 90 minutos. Mercados: quién gana y 2,5 goles; «ambos marcan» no entra, porque la página lo saca de los "
+        "otros dos. Ninguna cifra se recalcula: se leen las guardadas, y ninguna es de después del saque."
+    ),
+    split="Prospectivo: solo partidos que empiezan después de encender la sombra. Los de SA-IA713 no cuentan.",
+    primary_metric=(
+        "Por partido, la pérdida logarítmica con las cuotas de ahora menos la de la página, en quién gana, en milésimas. Media e intervalo al 95 % sorteando los días enteros de Bogotá 2.000 "
+        "veces, semilla fija (fbi.research.fresh_figure)."
+    ),
+    pass_rule=(
+        "PASA si en quién gana la media es menor que 0 y el extremo superior del intervalo no llega a +2 milésimas, y en los 2,5 goles el extremo superior no llega a +4. Pide menos que el "
+        "primer estudio a propósito: aquel ya separó la mejora de cero, y este comprueba que sigue y que no empeora nada. Pasar no publica: se le lleva al dueño."
+    ),
+    reject_rule="NO PASA si en quién gana la media es 0 o más: la sombra se apaga y la página se queda como está. INCONCLUSO en otro caso: una sola ampliación a 800 partidos.",
+    secondary=(
+        "Los 2,5 goles, con su intervalo.",
+        "Donde las casas bajaron o subieron 1,5 puntos o más después de la última cifra de la página: qué dijo cada una y qué pasó.",
+    ),
+    min_sample="400 partidos con las dos cifras y 14 días de Bogotá; la ampliación, 800.",
+    power_note=(
+        "En el primer estudio el error típico de quién gana fue de 1,6 milésimas con 951 partidos: con 400 ronda 2,5. Si la mejora es la de entonces (4,8), quién gana pasa en unas 79 "
+        "de cada 100 veces a la primera; si no hubiera ninguna, pasaría en unas 13."
+    ),
+    exclusions=("Partidos aplazados, suspendidos o sin resultado.", "Los que no tienen las dos cifras calibradas y enteras.",),
+    stopping="Una evaluación el primer día con la muestra mínima y, si queda inconclusa, la ampliación única. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2027-01-01",
+    seed=20270102,
+)
+
+SA_IA722_PRICE: Final = Protocol(
+    "SA-IA722-PRECIO",
+    version="proto-sa-ia722-precio-v1",
+    title="Lo que paga una cuota frente a las casas: ¿sigue valiendo lo que dice en partidos que nadie ha visto?",
+    question=(
+        "Una cuota paga más o menos de lo que dicen todas las casas juntas, sin su margen. En 26.514 selecciones de 6.183 partidos (23-oct-2026 a 1-ene-2027), cada 1 % que pagaba de más dejó "
+        "1,1 % [0,6, 1,6], igual en las dos mitades y en los tres mercados. De ahí sale casi toda la unidad de un pick (stake-v2: 1, 0,5 o 0,25). Como se encontró mirando hacia atrás, aquí se "
+        "pregunta en partidos nuevos, a todas las selecciones y no solo a los picks: con los picks solos harían falta años."
+    ),
+    null="Lo que una cuota paga de más frente a las casas no dice nada de lo que deja: la pendiente es 0 o menos.",
+    alternative="La pendiente es mayor que 0: la cuota que paga más que las casas deja más.",
+    unit="Una selección de quién gana, de más o menos de 2,5 goles o de ambos marcan, con su cuota, lo que dicen las casas y la cifra de la página en el mismo momento.",
+    data=(
+        "Partidos terminados con saque desde el 2-ene-2027 a las 05:00 UTC (medianoche en Bogotá). De cada selección, la última cifra calibrada de la página (forecast-v1) hecha dos horas o más antes "
+        "del saque, con las casas de la captura con que se hizo (market.market_consensus, shin) y la mejor cuota de esa captura. Cuotas de 1,30 a 3,00 y tres casas o más."
+    ),
+    split=(
+        "Nada se ajusta: la regla es la escrita. Los días de Bogotá entran enteros y en orden hasta el primero en que haya 60 días con partidos y 25.000 selecciones; lo que llegue después no entra, se "
+        "mire el día que se mire."
+    ),
+    primary_metric=(
+        "La pendiente b de: lo que deja una unidad = a + b · (cuota · casas - 1) + c · cuota · (página - casas), por mínimos cuadrados con peso 1 / (cuota² · casas · (1 - casas)). Intervalo al 95 % "
+        "sacando otra vez días enteros (2.000 veces, semilla fija)."
+    ),
+    pass_rule="PASA si el extremo inferior del intervalo de b queda por encima de 0. Pasar no publica nada: es una de las pruebas que hacen falta para proponerle al dueño las unidades (D8).",
+    reject_rule=(
+        "NO PASA si el extremo superior queda por debajo de 0,5: la unidad deja de salir del precio y otra regla lleva su propio protocolo. INCONCLUSO en otro caso: una sola ampliación a 50.000 "
+        "selecciones."
+    ),
+    secondary=(
+        "c: cuánto deja lo que la página ve por encima de las casas (hoy cuenta una vigésima parte). Se informa y no decide.",
+        "Lo que dejan de cada 100 puestas las que pagan lo de las casas o más, las que se quedan cortas hasta 2 % y las demás: los tres escalones.",
+    ),
+    min_sample="60 días de Bogotá con partidos y 25.000 selecciones; la ampliación, 50.000.",
+    power_note=(
+        "Con el error de las 26.514 de antes (0,245): si la pendiente de verdad es 1, pasa 98 de cada 100 veces; si es 0,75, 84; si es 0,5, 51, y 80 con la ampliación; si es 0, 2. A unas 2.600 por "
+        "semana, las 25.000 se juntan hacia mediados de marzo de 2027."
+    ),
+    exclusions=(
+        "Cuotas de menos de 1,30 o de más de 3,00: un pick no puede llevarlas.",
+        "Menos de tres casas, sin cifra calibrada o sin lo que dicen las casas en ese momento.",
+        "Partidos sin resultado en los noventa minutos.",
+    ),
+    stopping="Un veredicto el primer día con la muestra y, si queda inconcluso, la ampliación única. Entre medias se cuenta cuántas van, no cómo van.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2027-01-01",
+    seed=20270103,
+)
+
+SA_IA722_REASONS: Final = Protocol(
+    "SA-IA722-RAZONES",
+    version="proto-sa-ia722-razones-v1",
+    title="Las razones de un pick: ¿acaban las casas dándonos la razón más que en el resto de selecciones?",
+    question=(
+        "Cuando la página ve una selección por encima de las casas, ellas acaban diciendo una vigésima parte de esa diferencia (4,9 % [2,8, 6,9], oct-dic 2026). Un pick lleva además las razones de la "
+        "lectura de su partido. Si supieran algo que la cuota todavía no tiene, las casas acabarían dándoles la razón más que en el resto, y nuestra diferencia merecería pesar más en su unidad."
+    ),
+    null="En los picks las casas acaban diciendo 0,05 de nuestra diferencia, como en el resto, o menos.",
+    alternative="En los picks acaban diciendo más de 0,05.",
+    unit="Un pick dado con unidad (stake-v2), con la cifra de la página y lo que decían las casas al darlo, y lo que decían al cierre.",
+    data=(
+        "Los primeros picks de intel.idea_picks con scope = 'pick' y unidad cuyo partido terminó y que tienen cierre (intel.idea_pick_results, closing_fair), en orden de saque. También los que después "
+        "se retiraron: fueron dados."
+    ),
+    split="Nada se ajusta. Los 200 primeros y ninguno más, se mire el día que se mire.",
+    primary_metric=(
+        "La parte de nuestra diferencia que las casas acaban diciendo: suma de (página - casas) · (cierre - casas) entre suma de (página - casas)². Intervalo al 95 % sacando otra vez días enteros "
+        "(2.000 veces, semilla fija)."
+    ),
+    pass_rule="PASA si el extremo inferior queda por encima de 0,05. Pasar no cambia la unidad: lleva al dueño una regla nueva, con su propio protocolo, en que nuestra diferencia pese más.",
+    reject_rule="NO PASA si el extremo superior queda por debajo de 0,05 o el valor no llega a pasarlo: la diferencia sigue contando una vigésima parte. INCONCLUSO en otro caso: una sola ampliación a 400.",
+    secondary=("Lo mismo en los picks con razones de tres tipos o más y nada en contra, y en los demás. Se informa y no decide.",),
+    min_sample="200 picks con cierre; la ampliación, 400.",
+    power_note=(
+        "Con los 135 picks repetidos hacia atrás que tienen cierre salió 8 % [-1, 18]. Con ese error: si de verdad es 15 %, pasa 74 de cada 100 veces a los 200 picks y 96 a los 400; si es 20 %, 97; si es "
+        "10 %, 25 y 45."
+    ),
+    exclusions=("Picks sin lo que decían las casas al darlos o sin cierre.", "Partidos aplazados, suspendidos o sin resultado."),
+    stopping="Un veredicto y una ampliación. Entre medias se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones con estadística de partido.",),
+    registered_on="2027-01-01",
+    seed=20270104,
+)
+
+SA_IA722_SHARES: Final = Protocol(
+    "SA-IA722-UNITS",
+    version="proto-sa-ia722-units-v1",
+    title="Repartir 1, 0,5 y 0,25 unidades: ¿deja al menos lo mismo que poner siempre una?",
+    question=(
+        "En los 547 picks repetidos hacia atrás (24-oct a 30-dic-2026) ninguna de seis formas de repartir dejó más que la unidad fija por cada 100 puestas; con stake-v2, -0,7 puntos [-3,6, +2,4]. ¿Deja al "
+        "menos lo mismo en los picks que se dan desde ahora?"
+    ),
+    null="Repartir deja 4 puntos menos, o más, de cada 100 puestas.",
+    alternative="Repartir no deja 4 puntos menos.",
+    unit="Un pick dado con unidad (stake-v2) y con su partido terminado.",
+    data=(
+        "Los primeros picks de intel.idea_picks con scope = 'pick' y unidad ya liquidados, en orden de saque, a la cuota a la que se dieron. También los que después se retiraron y los que se quedaron sin "
+        "lugar por un tope. Los nulos no cuentan."
+    ),
+    split="Nada se ajusta. Los 400 primeros y ninguno más, se mire el día que se mire.",
+    primary_metric=(
+        "Lo que queda de cada 100 puestas con la unidad que cada pick merece por sí mismo, antes de los topes de partido, competición y día, menos lo que queda con una unidad cada uno. Intervalo al 95 % "
+        "sacando otra vez días enteros (2.000 veces, semilla fija)."
+    ),
+    pass_rule="PASA si el extremo inferior queda por encima de -4 puntos. Pasar no publica nada: es una de las pruebas que hacen falta para proponerle al dueño las unidades (D8).",
+    reject_rule="NO PASA si el extremo superior queda por debajo de 0: repartir deja menos, y las unidades no se proponen. INCONCLUSO en otro caso: una sola ampliación a 800.",
+    secondary=(
+        "Lo mismo con la unidad dada, con sus topes: un tope no dice nada de un pick y solo añade ruido.",
+        "La caída máxima de cada forma, tal cual y como si se hubiera puesto lo mismo en total. Con unidades siempre cae menos porque se pone menos; eso no demuestra nada y por eso no decide.",
+        "Lo que dejaron, a una unidad, los picks con razones de tres tipos o más y nada en contra (hacia atrás, +14 puntos [4, 26] en 39 picks) y los demás.",
+    ),
+    min_sample="400 picks liquidados; la ampliación, 800.",
+    power_note=(
+        "Simulado con los 547 picks sacando días enteros: si las casas tienen razón, pasa 63 de cada 100 veces a los 400 y 91 a los 800; si la unidad no dijera nada, 58 y 87; si los de 1 unidad fueran "
+        "los peores y repartir dejara 1,8 puntos menos, 23 y 41. Esta prueba solo alcanza a ver un daño: que una unidad mayor sea un precio mejor lo contesta SA-IA722-PRECIO."
+    ),
+    exclusions=("Partidos aplazados, suspendidos o sin resultado, nulos por la regla de liquidación.", "Córners, tarjetas y tiros, y los de más de 3,00: no llevan unidad."),
+    stopping=(
+        "Un veredicto y una ampliación. El informe de los lunes le enseña al dueño lo que van dejando, porque pidió verlo; no cambia la regla, las unidades ni el día del veredicto."
+    ),
+    segments=("Todas las competiciones con estadística de partido.",),
+    registered_on="2027-01-01",
+    seed=20270105,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598, SA_IA635, SA_IA636, SA_IA712, SA_IA715, SA_IA722_PRICE, SA_IA722_REASONS, SA_IA722_SHARES)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
 pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before a match (``fbi.picks.counts_ahead``), registered before the first match
 it reads. IA-635 (28-dic-2026): the picks born from the reading of their match (``fbi.picks.ideas``), registered before the first one is given; and IA-636, the ones of
-the corners, the cards and the shots, apart."""
+the corners, the cards and the shots, apart. IA-722 (1-ene-2027): the three that what a pick carries has to pass before the owner is asked whether a reader sees it
+(``fbi.research.units_forward``), registered before the first pick is given with a unit."""
+
+SA_IA671: Final = Protocol(
+    "SA-IA671-CLUB",
+    version="proto-sa-ia671-club-v1",
+    title="Memoria del club: ¿qué clases de línea se mantienen y pueden llamarse tendencia?",
+    question=(
+        "De lo que la hoja de un club dice que se aparta de lo normal en su liga (frente a rivales fuertes o débiles, en casa o fuera, en goles, córners y tarjetas, según quién marca "
+        "primero, con poco descanso, sin un titular), ¿cuánto queda en sus partidos siguientes? Es la cuarta decisión del dueño (31-dic-2026): a la crónica entra como «tendencia» solo lo "
+        "que pase la prueba de mantenerse; lo demás, como conteo simple. Antes de este registro se midió una cosa, con otros datos (las rachas de diez partidos de los paquetes): más de "
+        "2,5 goles, pendiente 0,06; ambos marcan, 0,02; victorias, 0,42. De los datos de este estudio solo se ha mirado la cabecera y el número de filas."
+    ),
+    null="Lo que se aparta no se mantiene: era lo que le tocó a esa muestra.",
+    alternative="En los partidos siguientes queda al menos la mitad de lo que se apartaba.",
+    unit=(
+        "Una línea marcada: un club en una competición y una temporada, en un corte (tras sus partidos 10, 15, 20 y 25 de esa temporada), y una línea que en ese corte cumple la regla de "
+        "la hoja: su muestra mínima, una distancia a lo normal de su liga de 1,96 errores o más, y el mismo signo en las dos mitades de la muestra, por fecha, con al menos la mitad de "
+        "esa distancia en cada una."
+    ),
+    data=(
+        "Los 167.353 partidos terminados del 1-jul-2023 al 30-dic-2026 (resultado, descanso, primer gol, córners, tarjetas, ocasiones, técnicos) y quién empezó cada uno desde jul-2024, "
+        "sacados de producción en solo lectura el 31-dic-2026 a las 11:02 y 11:42 UTC (partidos_31, md5 95db0f6e9bfe436e3e600ed7768ea812; onces_31, md5 b71e41e32bfba75a6487b1bd732f8222). Solo ligas, temporadas con 8 clubes o más y sin campos "
+        "neutrales. Lo visto: los partidos del club en esa competición y temporada hasta el corte, y los de la temporada anterior con el peso que elija la exploración. Lo de después: sus "
+        "10 partidos siguientes en la misma competición y temporada, 5 como mínimo. Lo normal de la liga se calcula en cada lado con los partidos de toda la competición en ese tramo. "
+        "LÍNEAS. Rivales: puntos por partido frente al tercio alto y frente al tercio bajo de la tabla del corte, menos lo que el club suma de media y menos esa misma diferencia en su "
+        "liga (5 vistos, 2 después). Casa y fuera: puntos por partido en casa menos fuera, menos lo mismo en su liga (5 y 5; 2 y 2). Mercados: parte de sus partidos con más de 1,5, de 2,5 "
+        "y de 3,5 goles, con gol de los dos, con gol antes del descanso, y con más córners y con más tarjetas que la mediana de su liga (10; 5). Condiciones: puntos por partido cuando "
+        "marca primero, cuando recibe primero y con tres días de descanso o menos, menos lo que suma de media y menos lo mismo en su liga (5; 2). Ataque y defensa: ocasiones a favor y en "
+        "contra por partido frente a su liga (8; 4), y el cambio de los cinco últimos partidos frente a los anteriores, con la referencia de antes partida en dos para que lo visto y lo de "
+        "después no compartan su error. Ausencias: puntos por partido sin un titular habitual (empezó la mitad o más) menos con él (4 y 4; 2 y 2). CONTROLES. El que debe pasar: puntos por "
+        "partido frente a su liga (10; 5). El que no debe pasar: parte de sus partidos con un número par de goles (10; 5). El técnico y lo esperado por la página no se miden aquí: se "
+        "cuentan siempre como conteo simple."
+    ),
+    split=(
+        "Exploración: cortes anteriores al 1-jul-2025. Ahí se elige una sola cosa, la misma para todas las líneas: el peso de la temporada anterior (ninguno, o la mitad cada 3, cada 6 o "
+        "cada 12 meses, y ninguno si cambió el técnico o si más de la mitad de las titularidades son de jugadores nuevos). Se elige el que mejor ordena lo de después: la mayor correlación "
+        "media entre lo visto y lo de después en mercados, ocasiones y puntos por partido. Confirmación: cortes desde el 1-jul-2025 con su tramo de después ya jugado; se mira una vez."
+    ),
+    primary_metric=(
+        "Lo que queda, R: la suma de lo que se aparta después, con el signo de lo visto, entre la suma de lo que se apartaba, en las líneas marcadas de esa clase y pesando cada una por "
+        "sus partidos de después. Intervalo del 99 % remuestreando clubes enteros (2.000 veces, semilla fija)."
+    ),
+    pass_rule=(
+        "Una línea PUEDE LLAMARSE TENDENCIA si en la confirmación R es 0,50 o más y el extremo inferior de su intervalo es 0,30 o más, y si en la exploración ese extremo es mayor que 0. "
+        "Pasar solo permite la palabra en la hoja y en la crónica, y que la lectura de un pick la cuente como razón. No mueve una probabilidad: eso pide su propia prueba."
+    ),
+    reject_rule=(
+        "NO PASA en otro caso: se cuenta tal como es («3 de sus últimos 5»), como indicio o sin etiqueta, y nunca como tendencia. SIN MUESTRA con menos de 200 líneas marcadas o de 100 "
+        "clubes en la confirmación. Si el control que no debe pasar pasa, o el que debe pasar no pasa, el estudio no vale: se corrige el cálculo antes de decir nada de ninguna línea."
+    ),
+    secondary=(
+        "La pendiente de lo de después sobre lo visto en todas las líneas, marcadas o no.",
+        "R por tamaño de la muestra vista: 10, 15, 20 y 25 partidos.",
+        "Cuántas líneas marcaría la hoja de un club, de media: si son muchas, la regla marca ruido.",
+        "R en ligas masculinas y femeninas, solo descriptivo.",
+    ),
+    min_sample="200 líneas marcadas de 100 clubes o más en la confirmación, línea por línea.",
+    power_note=(
+        "Con 20 partidos, la parte con más de 2,5 goles tiene un error de 11 puntos y los clubes de una liga se separan bastante menos: lo esperable es que quede poco. En puntos por partido "
+        "el error ronda 0,3 y los clubes se separan 0,4 o más: ahí debería quedar más de la mitad."
+    ),
+    exclusions=("Copas, amistosos, selecciones y campos neutrales.", "En cada línea, los partidos sin su dato.", "Cortes sin cinco partidos después en la misma temporada."),
+    stopping="La exploración se mira una vez, para elegir el peso. La confirmación, una vez. Otra línea u otra regla llevan su propio protocolo y partidos posteriores.",
+    segments=("Todas las ligas que se siguen.", "Por tamaño de la muestra y por género (secundario)."),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+SA_IA675: Final = Protocol(
+    "SA-IA675-HECHOS",
+    version="proto-sa-ia675-hechos-v1",
+    title="Los hechos de la lectura: ¿cuáles dicen algo que la cifra de la página no dice ya?",
+    question=(
+        "Un pick se apoya en hechos: un equipo llega sin perder, los dos marcaron en siete de sus últimos diez partidos. La cifra de la página ya conoce los goles de cada partido y lee a las "
+        "casas. De cada clase de hecho que la lectura usa a favor de una idea: cuando aparece, ¿pasa lo que señala más veces de lo que la cifra decía? Es el primer candidato de la "
+        "escalera del eje 8 (documento que el dueño aprobó el 31-dic-2026). Se registra antes de que se juegue el primero de sus partidos; de los hechos solo se ha mirado cuántas veces "
+        "aparece cada uno en 111 lecturas, sin sus resultados."
+    ),
+    null="Cuando el hecho aparece, lo que señala pasa tantas veces como dice la cifra de la página: el hecho puede ser cierto y no añadir nada.",
+    alternative="Pasa más veces de lo que dice la cifra.",
+    unit=(
+        "Un hecho de la lectura en un partido: su clase (el código del hecho, y si habla del resultado o de los goles) y hacia dónde señala: gana el local, empate, gana el visitante, más de "
+        "2,5 goles o menos. El mismo hecho en dos ideas del mismo partido cuenta una vez."
+    ),
+    data=(
+        "Todas las cuentas firmes, en la versión que esté en vigor (account-v2 el día del registro), de los partidos con saque desde el 1-ene-2027 a las 05:00 UTC que tuvieron lectura antes del saque y "
+        "cifra calibrada de la página en su sello (seal-v1): la lectura en vigor, la cifra del 1X2 y de los 2,5 goles del sello, y si pasó lo que el hecho señalaba (el campo went de la cuenta). Lo que "
+        "se lee de la cuenta lo escribió el sello antes del saque o es el resultado: no cambia de una versión a otra. Entran todos los partidos con lectura, y no solo "
+        "los que dieron pick. Los hechos que hablan de córners, tarjetas o tiros quedan fuera: la página no tiene para ellos una cifra calibrada."
+    ),
+    split=(
+        "No hay exploración: las clases son las que la lectura ya usaba el 31-dic-2026 y ninguna se elige mirando resultados. Dos miradas, a los 3.000 y a los 9.000 partidos: lo que la "
+        "primera contesta queda contestado, y la segunda solo pregunta por las demás clases."
+    ),
+    primary_metric=(
+        "Por clase, D: lo que pasó menos lo que decía la cifra, de media, con el error contado por partidos enteros. Holm al 1 % entre todas las clases con 400 partidos o más."
+    ),
+    pass_rule=(
+        "DICE ALGO MÁS si D es mayor que 0 y pasa Holm. Pasar no cambia ninguna cifra ni ningún pick: da derecho a escribir otra prueba, la de si ese hecho mejora la cifra."
+    ),
+    reject_rule=(
+        "NO AÑADE NADA si el extremo superior de su intervalo del 99 % queda por debajo de 3 puntos: se le propone al dueño que el hecho se siga contando y deje de sumar para un pick. AL REVÉS "
+        "si D es menor que 0 y pasa Holm: la cifra ya lo contaba de más, y lleva la misma propuesta. SIN RESPUESTA en otro caso, o con menos de 400 partidos. Si el control habla, la mirada "
+        "no vale y no se dice nada de ninguna clase."
+    ),
+    secondary=(
+        "La tabla entera: cuántas veces apareció cada clase, qué decía la cifra y qué pasó.",
+        "Lo mismo en los picks que nacieron de la lectura, solo descriptivo: son muchos menos.",
+    ),
+    min_sample="3.000 partidos con lectura y cifra para la primera mirada y 9.000 para la segunda; 400 partidos en cada clase.",
+    power_note=(
+        "Con 400 partidos el error de D ronda 2,4 puntos; con 1.500, 1,3; con 4.000, 0,8. La primera mirada separa diferencias de cinco puntos en las clases frecuentes; la segunda, de tres."
+    ),
+    exclusions=("Partidos sin lectura, sin sello o sin cifra calibrada.", "Hechos sobre córners, tarjetas y tiros.", "Las cuentas provisionales."),
+    stopping="Dos miradas y ninguna más. Las hace el informe del primer lunes que tenga los partidos, sin que nadie lo decida. Otra pregunta u otra cifra llevan su propio protocolo.",
+    segments=("Todas las competiciones con lectura.",),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+SA_IA682: Final = Protocol(
+    "SA-IA682-AMBOS",
+    version="proto-sa-ia682-ambos-v1",
+    title="«Ambos marcan»: ¿la página lo sigue dando con más seguridad de la que tiene, y la corrección lo arregla?",
+    question=(
+        "La página lee «ambos marcan» de la cuenta de goles que dice su resultado y su total. En los 5.437 partidos del 26-oct al 31-dic-2026, cuando le daba 65 % o más decía 68,4 y pasó 63,0: la "
+        "pendiente entre lo dicho y lo ocurrido fue 0,70 con un error de 0,08, y en una cifra exacta es 1. Pero reajustada cada semana con lo que se sabía entonces la corrección no acertó más "
+        "que la página (3.773 partidos), y desde el 1-dic la pendiente fue 0,87 con un error de 0,13. ¿Sigue exagerando en partidos que nadie ha visto, y la corrección ya fijada lo arregla?"
+    ),
+    null="En los partidos nuevos la pendiente de la página es 1: la exageración era de aquellas semanas, y la cifra de hoy cumple.",
+    alternative="La pendiente es menor que 1, y con la corrección fijada deja de serlo sin decir peor los partidos.",
+    unit="Un partido: lo que la página daba a que marcaran los dos, y si marcaron los dos en los noventa minutos.",
+    data=(
+        "Todas las cuentas firmes, en la versión que esté en vigor, de los partidos con saque desde el 1-ene-2027 a las 05:00 UTC con cifra calibrada de «ambos marcan» en su sello (seal-v1) y "
+        "resultado oficial. La cifra la escribió el sello antes del saque."
+    ),
+    split=(
+        "El par se aprendió una sola vez con los 5.437 partidos de antes del registro (a = 0,045; b = 0,747) y no se vuelve a ajustar. Dos miradas, a los 2.000 y a los 5.000 partidos; si la primera "
+        "contesta, no hay segunda."
+    ),
+    primary_metric="La pendiente de la recta logística entre lo dicho por la página y lo ocurrido, con su error.",
+    pass_rule=(
+        "SE PROPONE si la pendiente de la página está por debajo de 1 en dos errores o más, la de la cifra corregida está a menos de dos errores de 1 y la corregida no dice peor los partidos por más de "
+        "un error (pérdida logarítmica). Pasar no publica nada: lleva la corrección al dueño, que decide."
+    ),
+    reject_rule=(
+        "NO LA ARREGLA si la página exagera en dos errores o más y la corregida no cumple lo anterior: queda dicho que exagera, y otra corrección lleva su propio protocolo. SE QUEDA la cifra de hoy si "
+        "tampoco en la segunda mirada exagera en dos errores. SIN RESPUESTA en la primera mirada, en otro caso."
+    ),
+    secondary=("De los partidos a los que la página dio 65 % o más: cuántos, qué decía, qué diría corregida y qué pasó.",),
+    min_sample="2.000 partidos con cifra y resultado para la primera mirada y 5.000 para la segunda.",
+    power_note=(
+        "Simulado con las cifras de esos 5.437 partidos: si la página es exacta se propone por azar 2 de cada 100 veces en cada mirada; si la pendiente sigue en 0,70, 55 de cada 100 en la "
+        "primera y 80 en la segunda; si es 0,87, 18 y 31."
+    ),
+    exclusions=("Partidos sin sello, sin cifra calibrada o sin resultado oficial.", "Las cuentas provisionales."),
+    stopping="Dos miradas y ninguna más. Las hace el informe del primer lunes que tenga los partidos, sin que nadie lo decida. Otro par de números u otra pregunta llevan su propio protocolo.",
+    segments=("Todas las competiciones con cifra calibrada.",),
+    registered_on="2026-12-31",
+    seed=20261231,
+)
+
+LEARNING: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA671, SA_IA675, SA_IA682)}
+"""What the owner's eighth axis learns from the matches already played, registered before the data are looked at (IA-671, 31-dic-2026): out of ``PROTOCOLS`` for the same reason
+as ``PM_LAB``; ``require`` finds them. A line of a club's sheet is called a tendency only when its class passed here."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, B15, K02, C08, C09,
                                                             K03, K04)}
@@ -2459,8 +2853,8 @@ def require(key: str) -> Protocol:
     from fbi.research.exp_protocol import EXPERIMENTS
 
     try:
-        return PROTOCOLS[key] if key in PROTOCOLS else PM_LAB[key] if key in PM_LAB else SA_GATES[key] if key in SA_GATES else EXPERIMENTS[key]
-    except KeyError:
+        return next(book[key] for book in (PROTOCOLS, PM_LAB, SA_GATES, LEARNING, EXPERIMENTS) if key in book)
+    except StopIteration:
         raise LookupError(f"no hay protocolo registrado para {key}: regístralo antes de mirar los datos") from None
 
 

@@ -154,8 +154,9 @@ def test_the_auto_workflow_holds_the_key_only_in_its_own_environment_and_never_i
 # server, follows its chain until the clock runs out, and when it does it ends RED saying the chain goes on. It never calls that a deploy.
 
 GITHUB_JOB_LIMIT_MINUTES = 360
-NIGHT_MINUTES = 163
-"""From 02:52 to 05:35 UTC no chain starts: the copies of the night (CI-029). A release in the queue outwaits it, or it would need a hand at dawn."""
+NIGHT_MINUTES = 190
+"""From 02:52 to 06:02 UTC no chain starts (CI-029, CI-030): the copy of the night, its restore test, which ended at 05:50 on 31 Dec 2026, and on the 2nd of
+each month the old prices. A release in the queue outwaits it, or it would need a hand at dawn."""
 LOOK_SECONDS = 28
 """One look at the server, besides the pause: 45 of them with 60 s in between ended after 66 minutes."""
 CHAIN_MINUTES = 95

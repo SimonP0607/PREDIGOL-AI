@@ -65,7 +65,7 @@ conteos y, cuando llegue a 25 liquidados, sus cifras con su margen.
 
 ## 5. Decisiones que tomé
 
-- **La muestra es la de «Cómo le va a PrediGol»** (25 para ver cifras, 100 para concluir, margen 1/√n): una sola regla en todo
+- **La muestra es la de «Cómo le va a PrediGol»** (25 para ver cifras, 100 para concluir, y el mismo margen): una sola regla en todo
   el producto, la misma función en el servidor.
 - **El rango de cuota es el precio con que se liquida** (el del cliente si lo indicó; si no, el mostrado al guardar).
 - **El valor de línea solo después del inicio** y con la última captura (Shin) anterior al inicio; una captura posterior o de

@@ -92,9 +92,6 @@
     },
     "channels": {
       "title": "También puedes escribirnos por",
-      "bot": "Telegram",
-      "botBody": "Respuestas al momento y, si no basta, una persona",
-      "botOpen": "Abrir Telegram",
       "whatsappBody": "Lo más rápido para los pagos y la membresía",
       "whatsappOpen": "Abrir WhatsApp",
       "emailOpen": "Escribir",
@@ -277,6 +274,13 @@
         "phone": "Teléfono",
         "tablet": "Tableta",
         "desktop": "Computador"
+      },
+      "tried": "Ya probó con el bot",
+      "triedWhat": {
+        "notice_sent": "La prueba salió bien y no le llegó",
+        "notice_checked": "Revisó «No molestar», los permisos y la batería",
+        "notice_off": "Siguió los pasos y no se le activan",
+        "page": "Cerró y abrió la página, y cambió de red"
       },
       "none": "Sin más datos"
     },

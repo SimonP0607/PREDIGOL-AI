@@ -20,6 +20,18 @@ def test_the_restore_test_removes_its_throwaway_database() -> None:
     assert "trap cleanup EXIT" in text, "removed on every way out, failures included"
 
 
+def test_the_throwaway_server_keeps_no_journal_and_everything_else_as_it_was() -> None:
+    """OPS-051: with the journal, a test wrote on the live database's disk twice what it restored. The rest of what makes it a throwaway stays: no network, the copies read
+    only, and a server that is asked to be durable (it is the disk of the live one: nothing here switches fsync off and leaves its writes for later, all together)."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    options = re.search(r"^NO_JOURNAL=\((.*)\)$", text, flags=re.MULTILINE)
+    assert options is not None and {"wal_level=minimal", "max_wal_senders=0"} <= set(options.group(1).split()), "the second is what lets the server start with the first"
+    assert "fsync" not in options.group(1) and "full_page_writes" not in options.group(1)
+    run = re.search(r"^docker run -d --name \"\$BOX\"(.*?) > /dev/null$", text, flags=re.MULTILINE | re.DOTALL)
+    assert run is not None and run.group(1).endswith('postgres:16-alpine "${NO_JOURNAL[@]}"'), "after the image: they are the server's, not docker's"
+    assert "--network none" in run.group(1) and '"$DB_BACKUPS:/backups:ro"' in run.group(1)
+
+
 def test_the_r2_restore_drill_removes_its_throwaway_database_too() -> None:
     """Same rule for the drill on the owner's machine: the container goes with its anonymous volume, on every way out. Only an
     explicit --keep (to look at the restored database) leaves it, and then the drill says so."""

@@ -6,7 +6,7 @@
  * `python -m scripts.truth_audit` on the machine.
  */
 import { useMemo, useState } from "react";
-import { spokenReason } from "@/components/system/sectionCode";
+import { auditText, spokenReason } from "@/components/system/sectionCode";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
@@ -389,7 +389,9 @@ function FreshnessRow({
   onToggle: () => void;
 }) {
   const worst = d.by_competition.filter((c) => (c.STALE ?? 0) + (c.UNKNOWN ?? 0) > 0).slice(0, 12);
-  const examples = [...(d.examples.STALE ?? []), ...(d.examples.UNKNOWN ?? [])].slice(0, 8);
+  const examples = (["STALE", "UNKNOWN"] as const)
+    .flatMap((s) => (d.examples[s] ?? []).map((e, i) => auditText(e, d.examples_es?.[s]?.[i])))
+    .slice(0, 8);
   return (
     <>
       <TRow>
@@ -609,7 +611,7 @@ function GateTab({
                     .filter(([, v]) => v.state !== "ok")
                     .map(
                       ([d, v]) =>
-                        `${datasetName(d)}: ${translateOr(`truth.gate.states.${v.state}`, v.state)}${v.why ? ` (${v.why})` : ""}`,
+                        `${datasetName(d)}: ${translateOr(`truth.gate.states.${v.state}`, v.state)}${v.why ? ` (${auditText(v.why, v.why_es)})` : ""}`,
                     );
                   return (
                     <TRow key={g.provider_fixture_id}>
@@ -737,7 +739,7 @@ function FindingsTab({ summary }: { summary: TruthSummary | null }) {
                         className="mt-0.5 text-caption text-subtle-foreground"
                         title={t("truth.findings.note")}
                       >
-                        {whole(f.note)}
+                        {whole(auditText(f.note, f.note_es))}
                       </div>
                     ) : null}
                   </TD>
@@ -811,7 +813,7 @@ function RepairsTab() {
                   <TD className="text-xs">
                     <div>{translateOr(`truth.repairs.rules.${r.rule}`, r.rule)}</div>
                     <div className="text-caption text-subtle-foreground">
-                      {r.reason ? whole(r.reason) : null}
+                      {r.reason ? whole(auditText(r.reason, r.reason_es)) : null}
                     </div>
                   </TD>
                   <TD className="font-mono text-[11px]">

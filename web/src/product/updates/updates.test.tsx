@@ -58,7 +58,7 @@ describe("the entries", () => {
       /^\/matches$/,
       /^\/picks$/,
       /^\/profile(#football|#wellbeing|#notifications|\/houses)?$/,
-      /^\/help$/,
+      /^\/help(#telegram)?$/,
       /^\/home$/,
       /^\/help\/how-it-works$/,
       /^\/teams(\?tab=players)?$/,
@@ -152,6 +152,8 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
   test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
     expect(toldTo(false, UPDATES)).toBe(UPDATES);
     expect(out).toEqual([
+      "dayMatch",
+      "forecasts",
       "myPlaces",
       "moreMarkets",
       "picksNotice",

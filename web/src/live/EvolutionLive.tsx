@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, translateOr } from "./texts/ai";
-import { localInt } from "@/lib/i18n/format";
+import { DASH, localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { todayKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -29,17 +29,22 @@ import { scoreText } from "./evolutionDue";
 import { DayInput, Note, NoteCard, ProposalCard, Stat, StatGrid } from "./AiBits";
 import { CodePromotionsPanel } from "./CodePromotionsPanel";
 import {
+  agentName,
   AI_TZ,
-  DECISION_TONE,
-  HYPOTHESIS_TONE,
-  PROMOTE_WORD,
   canPromote,
+  DECISION_TONE,
   decisionsFor,
+  entityText,
   gateTone,
   groupOf,
-  promoteUnlocked,
-  usd,
+  HYPOTHESIS_TONE,
   type HypothesisGroup,
+  PROMOTE_WORD,
+  promoteUnlocked,
+  selectionText,
+  signalName,
+  signalsInWords,
+  usd,
 } from "./aiModel";
 import { utcDateTime } from "./format";
 
@@ -224,9 +229,7 @@ function Findings({ day }: { day: string }) {
                 >
                   {translateOr(`ai.layer.memoryKind.${f.kind}`, f.kind)}
                 </StatusBadge>
-                <span>
-                  {f.entity_type}:{f.entity_id}
-                </span>
+                <span>{entityText(f.entity_type, f.entity_id)}</span>
                 <span>· {utcDateTime(f.created_at)}</span>
               </div>
               {f.hypothesis ? (
@@ -267,9 +270,10 @@ function Errors({ day }: { day: string }) {
                 </StatusBadge>
               </div>
               <p className="text-caption text-subtle-foreground">
-                {e.market} · {e.selection}
-                {e.line && e.line !== "0" ? ` ${e.line}` : ""}
-                {e.signals.length ? ` · ${e.signals.join(", ")}` : ""}
+                {e.market && e.selection
+                  ? selectionText(e.market, e.selection, e.line, e.match)
+                  : DASH}
+                {e.signals.length ? ` · ${e.signals.map(signalName).join(", ")}` : ""}
               </p>
               {e.narrative ? <p className="text-xs text-muted-foreground">{e.narrative}</p> : null}
             </li>
@@ -384,16 +388,17 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
         {h.agent && h.agent_version ? (
           <StatusBadge tone="info" dot={false}>
             <span data-testid="hypothesis-agent">
-              {h.agent} · {h.agent_version}
+              {agentName(h.agent)} · {h.agent_version}
             </span>
           </StatusBadge>
         ) : null}
         <span className="text-caption text-subtle-foreground">{utcDateTime(h.created_at)}</span>
       </div>
-      <p className="text-sm font-medium">{h.title}</p>
-      <p className="text-xs text-muted-foreground">{h.hypothesis}</p>
+      <p className="text-sm font-medium">{signalsInWords(h.title)}</p>
+      <p className="text-xs text-muted-foreground">{signalsInWords(h.hypothesis)}</p>
       <p className="text-caption text-subtle-foreground">
-        <span className="font-medium">{t("ai.evolution.rationale")}:</span> {h.rationale}
+        <span className="font-medium">{t("ai.evolution.rationale")}:</span>{" "}
+        {signalsInWords(h.rationale)}
       </p>
       {Object.keys(h.evidence).length ? (
         <details className="text-caption text-subtle-foreground">
@@ -428,7 +433,10 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
       <Promote h={h} />
       {h.decided_at && !decisionsFor(h.status).length ? (
         <p className="text-caption text-subtle-foreground">
-          {t("ai.evolution.decided", { who: h.decided_by ?? "—", when: utcDateTime(h.decided_at) })}
+          {t("ai.evolution.decided", {
+            who: h.decided_by ? translateOr(`ai.evolution.by.${h.decided_by}`, h.decided_by) : "—",
+            when: utcDateTime(h.decided_at),
+          })}
           {h.decision_note ? ` · ${h.decision_note}` : ""}
         </p>
       ) : null}

@@ -400,12 +400,6 @@ SURFACES: Final[tuple[Surface, ...]] = (
             ("fbi.ai.pick_postmortem:run_pick_postmortems", "fbi.ai.pm_narratives:run_narratives"),
             _attr("fbi.ai.prompts", "PICK_PM_SCHEMA"), True, "pick_postmortems, postmortem_narratives",
             {"summary": "shape", "lessons[]": "shape"}),
-    Surface("learning-v2", ("learning-v2",), ("fbi.ai.learning:learn_day",),
-            _attr("fbi.ai.prompts", "LEARNING_SCHEMA"), True, "learning_notes (admin view)",
-            {"lessons[].title": "shape", "lessons[].body": "shape"}),
-    Surface("patterns-v1", ("patterns-v1",), ("fbi.ai.patterns:run_patterns",),
-            _attr("fbi.ai.patterns", "AI_SCHEMA"), False, "the report of the job (hypotheses for the owner)",
-            {"hypotheses[].title": "shape", "hypotheses[].hypothesis": "shape", "hypotheses[].rationale": "shape"}),
     Surface("narrative", ("user-narrative-v3",), ("fbi.narrative.job:narrate",),
             _attr("fbi.narrative.job", "SCHEMA"), True, "user_narratives, evidence_translations",
             {**{f"{lang}.{sec}[].{k}": v for lang in ("es", "en") for sec in ("summary", "home", "away", "h2h", "risks")

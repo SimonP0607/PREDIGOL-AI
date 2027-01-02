@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 import os
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -84,6 +83,7 @@ from fbi.api.services import (
 )
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
+from fbi.api.services.reading import spelled
 from fbi.api.services.round_names import match_round
 from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
@@ -176,9 +176,11 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     if fx is None:
         return unavailable(None, f"No fixture {fixture_id} is stored.", status=DataStatus.EMPTY)
     f = {"f": fixture_id}
-    states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
+    seen = fetch_all(conn, repo.LIVE_STATES, {**f, "at": now()})
     # its record says «scheduled» to the end where only the odds follow the match: a minute seen says that it began (UX-607)
-    played = fx["status_group"] in ("live", "finished") or any(s.elapsed for s in states)
+    played = fx["status_group"] in ("live", "finished") or any(r["elapsed"] for r in seen)
+    # and one that nobody can believe any more does not say that it goes on (UX-613)
+    states = [LiveState(**_clean(r, ("holds",))) for r in seen if r["holds"]]
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
     stats = [TeamStatLine(**_clean(r, ("goals_prevented", "source"))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
@@ -786,7 +788,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
 def leader_name(ours: str | None, matches: str | None) -> str | None:
     """The name of his page, unless it is stored with its accents broken; then the one the matches write."""
     name = matches if not ours or season_leaders.MISREAD.search(ours) else ours
-    return html.unescape(name) if name else None
+    return spelled(name) if name else None
 
 
 def competition_reference(conn: Conn, competition_id: int, *, season: int | None = None,

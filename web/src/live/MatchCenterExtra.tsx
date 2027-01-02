@@ -22,13 +22,14 @@ import type {
   Side,
   TeamStatLine,
 } from "@/lib/api/v1/types_center";
-import { t } from "@/lib/i18n";
+import { t, translateOr } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { dec, relative, utcDate, utcDateTime } from "./format";
 import { minuteText, quoteLabel } from "./liveText";
 import { localFixed } from "@/lib/i18n/format";
 import { PlayerPhoto } from "@/components/football/Logos";
 import { absenceKind, absenceReason } from "@/product/match/model";
+import { matchStatus } from "./labels";
 
 export interface Sides {
   home: string;
@@ -516,7 +517,8 @@ export function ContextTab({ c, sides }: { c: MatchCenter; sides: Sides }) {
                               : t("center.context.form.away", { opponent: m.opponent })}
                           </Link>
                           <span className="numeric shrink-0">
-                            {m.goals_for}–{m.goals_against} {m.result}
+                            {m.goals_for}–{m.goals_against}{" "}
+                            {translateOr(`center.context.form.result.${m.result}`, m.result)}
                           </span>
                         </li>
                       ))}
@@ -565,7 +567,7 @@ export function ContextTab({ c, sides }: { c: MatchCenter; sides: Sides }) {
                       data-testid="admin-h2h-weight"
                     >
                       {t("center.context.h2h.weight", {
-                        weight: m.weight.toFixed(2),
+                        weight: localFixed(m.weight, 2),
                         scope: t(`center.context.h2h.scope.${m.scope}`),
                         ground: t(`center.context.h2h.ground.${m.home_side_was}`),
                       })}
@@ -736,7 +738,7 @@ export function LiveTab({ c }: { c: MatchCenter }) {
                             {s.goals_home ?? "?"}–{s.goals_away ?? "?"}
                           </Numeric>
                         </TD>
-                        <TD className="text-xs">{s.status}</TD>
+                        <TD className="text-xs">{matchStatus(s.status)}</TD>
                         <TD>
                           <StatusBadge tone={s.source === "fixture_feed" ? "brand" : "info"}>
                             {s.source === "fixture_feed"
@@ -778,7 +780,7 @@ export function LiveTab({ c }: { c: MatchCenter }) {
                   <TH>{t("center.columns.market")}</TH>
                   <TH align="right">{t("center.columns.from")}</TH>
                   <TH align="right">{t("center.columns.to")}</TH>
-                  <TH align="right">Δ</TH>
+                  <TH align="right">{t("center.columns.delta")}</TH>
                   <TH>{t("center.columns.change")}</TH>
                 </THead>
                 <tbody>
@@ -816,7 +818,9 @@ export function LiveTab({ c }: { c: MatchCenter }) {
                         </Numeric>
                       </TD>
                       <TD>
-                        <StatusBadge tone={MOVE_TONE[m.kind]}>{m.kind}</StatusBadge>
+                        <StatusBadge tone={MOVE_TONE[m.kind]}>
+                          {t(`center.live.movement.kind.${m.kind}`)}
+                        </StatusBadge>
                       </TD>
                     </TRow>
                   ))}

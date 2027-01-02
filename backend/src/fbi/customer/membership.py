@@ -1,4 +1,4 @@
-"""Membership (plan UX, A8; section 22): one full plan, a trial of 20 days (the owner's decision of 5-nov-2026; it was 14), seven states computed from dates, the
+"""Membership (plan UX, A8; section 22): one full plan, a trial of 15 days (the owner's decision of 31-dec-2026; it was 20), seven states computed from dates, the
 notices around a period's end, and the owner's manual renewal - the reader pays outside PrediGol, the owner records it
 here in under a minute, in rows a payment gateway (C4) could write later.
 
@@ -20,10 +20,10 @@ Suspending is not disabling: a disabled account cannot sign in (a security measu
 one signs in and reads what a limited account reads.
 
 Two more states the reader never sees as a membership: ``none`` - no period at all: the account of a person who
-registered on their own and has not been given access yet (UX-063), or one from before A8 the owner has not given a
-period -, flagged in the console, limited like an ended one once the membership is enforced; and ``exempt`` - the owner
-(SUPER_ADMIN) and the synthetic journey's account, never limited and never told. Registering gives no trial: a trial
-is for an invitation, a courtesy or a coupon.
+registered on their own before UX-631, when registering gave no trial (UX-063), or one from before A8 the owner has not
+given a period -, flagged in the console, limited like an ended one once the membership is enforced; and ``exempt`` -
+the owner (SUPER_ADMIN) and the synthetic journey's account, never limited and never told. Every account has one trial:
+it starts when an invitation is activated, and when a person who registered on their own proves their address (UX-631).
 
 FBI_MEMBERSHIP_ENFORCE (born off): only when it is on does ``none``, ``expired`` or ``suspended`` limit anything; off,
 every account has full access and the states are still shown as they are. Before turning it on, give every live
@@ -63,7 +63,7 @@ TRIAL_WARN = timedelta(days=3)
 WARN = timedelta(days=7)
 GRACE = timedelta(days=3)
 RENEWED_FOR = timedelta(days=7)
-TRIAL_DAYS_MIN, TRIAL_DAYS_MAX, TRIAL_DAYS_DEFAULT = 7, 20, 20
+TRIAL_DAYS_MIN, TRIAL_DAYS_MAX, TRIAL_DAYS_DEFAULT = 7, 20, 15
 COURTESY_DAYS_MAX = 90
 MONTHS_MAX = 12
 METHODS: tuple[str, ...] = ("transfer", "nequi", "daviplata", "cash", "card", "paypal", "other")
@@ -84,7 +84,7 @@ def enforced() -> bool:
 
 
 def trial_days() -> int:
-    """FBI_TRIAL_DAYS: 20 unless the owner says otherwise, between 7 and 20."""
+    """FBI_TRIAL_DAYS: 15 unless the owner says otherwise, between 7 and 20."""
     raw = os.environ.get("FBI_TRIAL_DAYS", "").strip()
     try:
         days = int(raw) if raw else TRIAL_DAYS_DEFAULT
@@ -445,6 +445,15 @@ def tell(conn: psycopg.Connection[Any], user_id: int, template: str, key: str, p
                    params={"ends": period.ends_at.astimezone(UTC).isoformat(timespec="seconds")}, dedup_key=key)
 
 
+def _tell_devices(conn: psycopg.Connection[Any], user_id: int, payment_id: int, period: Period, at: datetime) -> None:
+    """The same, on the reader's devices and in «Avisos» (UX-594): who has just paid is waiting for it."""
+    from fbi.customer import push  # as in ``tell``
+    from fbi.messaging import push_texts
+
+    push.account_notice(conn, user_id, key=f"account:payment:{payment_id}", url="/profile#membership", at=at,
+                        says=lambda locale, zone: push_texts.paid(period.ends_at, zone, locale))
+
+
 def plan_trial(conn: psycopg.Connection[Any], user_id: int, days: int, *, actor: int | None) -> None:
     """The trial the owner chose at the invitation (7 to 20 days), started when the account is activated."""
     if not TRIAL_DAYS_MIN <= days <= TRIAL_DAYS_MAX:
@@ -653,6 +662,7 @@ def record_payment_in(conn: psycopg.Connection[Any], actor: int, user_id: int, *
     events.record_server(conn, user_id, "membership_renewed")
     if period.ends_at > moment:
         tell(conn, user_id, "payment_recorded", f"payment_recorded:{payment[0]}", period)
+        _tell_devices(conn, user_id, int(payment[0]), period, moment)
     log.info("membership.payment_recorded", user_id=user_id, months=months, renewal=renewal)
     return Recorded(int(payment[0]), period, created=True)
 

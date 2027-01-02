@@ -93,15 +93,10 @@ export function LanguageRadios({
   );
 }
 
+/** The initials of a name, letters only: «Cami 2027» is «C», never «C2»; a name with no letter keeps its first character. */
 export function initialsOf(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "?"
-  );
+  const letters = name.split(/\s+/).flatMap((w) => /\p{L}/u.exec(w)?.[0] ?? []);
+  return letters.slice(0, 2).join("").toUpperCase() || [...name.trim()][0] || "?";
 }
 
 export function AccountMenu({

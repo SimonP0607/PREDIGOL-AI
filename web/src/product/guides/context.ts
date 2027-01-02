@@ -22,11 +22,14 @@ export interface GuidesValue {
   seen: (guide: GuideKey) => GuideState | undefined;
   /** Start a guide now (the reader asked: «?», Ayuda). */
   start: (guide: GuideKey, trigger?: Trigger, from?: number) => void;
-  /** Take the reader to the guide's screen and start it there, once the screen has its data (Ayuda > «Ver»). */
-  request: (guide: GuideKey, from?: number) => void;
+  /** Take the reader to the guide's screen and start it there, once the screen has its data (Ayuda > «Ver»); `replace`: the page
+   * they leave is done with and is not one to come back to (the welcome). */
+  request: (guide: GuideKey, from?: number, options?: { replace?: boolean }) => void;
   next: () => void;
   back: () => void;
   skip: (method?: LeaveMethod) => void;
+  /** They were offered a guide outside its screen and went on without it (the last step of the welcome): it does not ask again. */
+  decline: (guide: GuideKey) => void;
   finish: () => void;
   /** Escape or the system's back: pauses the mandatory guide, skips an optional one. */
   dismiss: (method: LeaveMethod) => void;
@@ -45,6 +48,7 @@ const NONE: GuidesValue = {
   next: () => {},
   back: () => {},
   skip: () => {},
+  decline: () => {},
   finish: () => {},
   dismiss: () => {},
   resume: () => {},

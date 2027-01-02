@@ -16,10 +16,107 @@
   },
   "tabsLabel": "Secciones de la competición",
   "tabs": {
+    "recap": "Resumen",
     "table": "Tabla",
     "calendar": "Partidos",
     "leaders": "Líderes",
     "format": "Formato"
+  },
+  "recap": {
+    "title": "Así quedó la fecha {n}",
+    "titleOf": "{stage} · Así quedó la fecha {n}",
+    "words": {
+      "2": "dos",
+      "3": "tres",
+      "4": "cuatro",
+      "5": "cinco",
+      "6": "seis",
+      "7": "siete",
+      "8": "ocho",
+      "9": "nueve",
+      "10": "diez",
+      "11": "once",
+      "12": "doce"
+    },
+    "line": {
+      "away": "Fecha de visitantes: ganaron {n} de los {of}",
+      "home": "Fecha de locales: ganaron {n} de los {of}",
+      "draws": "Fecha de empates: {n} en {of} partidos",
+      "goals": "Fecha de goles: {n} en {of} partidos",
+      "few": "Fecha de pocos goles: {n} en {of} partidos",
+      "plain": "{n} goles en {of} partidos"
+    },
+    "lead": {
+      "champion": "{team} gana el título",
+      "ends": "{team} termina en el primer lugar",
+      "new": "{team} pasa al primer lugar",
+      "away_one": "{team} le saca un punto a {second}",
+      "away_other": "{team} se escapó a {points} puntos",
+      "caught": "{second} alcanzó a {team} en puntos",
+      "near_one": "{second} quedó a un punto de {team}",
+      "near_other": "{second} quedó a {points} puntos de {team}",
+      "still": "{team} sigue en el primer lugar"
+    },
+    "both": "{line}, y {lead}",
+    "first": "{lead}. {line}",
+    "goals_one": "gol",
+    "goals_other": "goles",
+    "biggest": "{home} – {away}",
+    "level": "ningún equipo ganó",
+    "right": "acertó PrediGol",
+    "of": "{n} de {of}",
+    "said": {
+      "title": "Lo que dijimos y lo que pasó",
+      "win": "Dijimos {team}, {pct}",
+      "draw": "Dijimos empate, {pct}",
+      "none": "Sin pronóstico",
+      "hit": "Acertó",
+      "missed": "Falló",
+      "expected": "Esperábamos acertar {n}.",
+      "byDraw": "Los {n} que fallamos terminaron en empate."
+    },
+    "moved_one": "Queda un partido de esta fecha por jugar.",
+    "moved_other": "Quedan {count} partidos de esta fecha por jugar.",
+    "eleven": {
+      "title": "El once de la fecha",
+      "note": "por su nota en el partido",
+      "one": "{name}, {team}, {rating}"
+    },
+    "moves": {
+      "title": "Quién subió y quién bajó",
+      "groups": "cada uno en su grupo",
+      "none": "Nadie cambió de puesto.",
+      "up": "Sube",
+      "down": "Baja",
+      "from": "del {before} al {after}",
+      "table": "Ver la tabla"
+    },
+    "next": {
+      "title": "Sigue la fecha {n}",
+      "titleOf": "Sigue {round}",
+      "when": "Empieza el {when}",
+      "see": "Ver los partidos"
+    }
+  },
+  "champion": {
+    "ofTournament": "Campeón · {tournament} {season}",
+    "ofSeason": "Campeón · Temporada {season}",
+    "final": "La final",
+    "ninety": "marcador a los 90 minutos",
+    "won": {
+      "one": {
+        "goals": "Le ganó la final a {second}, {score}.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score}.",
+        "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score}."
+      },
+      "both": {
+        "goals": "Le ganó la final a {second}, {score} en el global.",
+        "extraTime": "Le ganó la final a {second} tras el tiempo extra, {score} en el global.",
+        "penalties": "Le ganó la final a {second} en penaltis, {pens}, después de un {score} en el global.",
+        "awayGoals": "Le ganó la final a {second} por gol de visitante, después de un {score} en el global."
+      },
+      "plain": "Le ganó la final a {second}."
+    }
   },
   "table": {
     "title": "Tabla",

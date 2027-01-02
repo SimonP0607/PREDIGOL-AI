@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import date
 from typing import Any, Final
 
 from fbi.competitions import season_tables as st
@@ -206,27 +207,42 @@ class Calendar:
     legs: tuple[dict[str, Any], ...]
     """The pairings with more matches than their phase says (a replay is one more), or with fewer when one of the two has already played its
     next tie."""
+    crowded: tuple[dict[str, Any], ...] = ()
+    """IA-661: the knock-out phases whose labels hold more clubs than the phase has: two series filed under one name. Costa Rica's Gran Final of
+    the Apertura 2026 was filed under «Apertura - Final», the label of the final before it - three clubs in a phase of two -, and for three
+    days the first leg of the tie for the title was told as that final (IA-659). Every pairing had its two matches: ``legs`` saw nothing."""
 
     @property
     def holds(self) -> bool:
-        return not self.uncovered and not self.legs
+        return not self.uncovered and not self.legs and not self.crowded
 
     def as_json(self) -> dict[str, Any]:
-        return {"uncovered": [list(u) for u in self.uncovered], "pairings": self.pairings, "legs": list(self.legs)}
+        return {"uncovered": [list(u) for u in self.uncovered], "pairings": self.pairings, "legs": list(self.legs), "crowded": list(self.crowded)}
 
 
-def calendar(rules: CompetitionRules, season: int, matches: Sequence[st.Match]) -> Calendar:
-    """The season's calendar against the rulebook's phases. ``matches`` come in the order they kick off."""
+def calendar(rules: CompetitionRules, season: int, matches: Sequence[st.Match], *, since: date | None = None) -> Calendar:
+    """The season's calendar against the rulebook's phases. ``matches`` come in the order they kick off. ``since`` (IA-661): a phase is asked
+    whether it holds more clubs than it has only when one of its matches is of that day or later - a round of last August is nobody's reading
+    today -; None: every phase. A version in force for some days (``valid_from``, ``valid_to``) is asked of the matches of those days."""
     mine = [m for m in matches if m.season == season and m.status not in NEVER_PLAYED]
+    lo, hi = rules.valid_from or date.min, rules.valid_to or date.max
     labels: dict[str, int] = {}
     for m in mine:
         if rules.phase_of_round(m.round) is None:
             labels[str(m.round)] = labels.get(str(m.round), 0) + 1
     looked = 0
     wrong: list[dict[str, Any]] = []
+    crowded: list[dict[str, Any]] = []
     for t in rules.tournaments:
         filed = [(i, next((p for p in t.phases if p.covers(m.round)), None), m) for i, m in enumerate(mine)]
         bracket = [(i, p, m) for i, p, m in filed if p is not None and p.knockout is not None]
+        for phase in (p for p in t.phases if p.knockout is not None and p.teams is not None):
+            inside = [m for _i, p, m in bracket if p is phase and (m.day is None or lo <= m.day <= hi)]
+            clubs = {m.home for m in inside} | {m.away for m in inside}
+            assert phase.teams is not None
+            if len(clubs) > phase.teams and (since is None or any(m.day is None or m.day >= since for m in inside)):
+                crowded.append({"phase": f"{t.key}.{phase.key}", "round": " / ".join(sorted({str(m.round) for m in inside})), "clubs": len(clubs),
+                                "teams": phase.teams})
         ties: dict[tuple[str, frozenset[int]], list[tuple[int, Phase, st.Match]]] = {}
         for i, p, m in bracket:
             ties.setdefault((p.key, frozenset((m.home, m.away))), []).append((i, p, m))  # by phase: the provider can file the two legs of
@@ -242,4 +258,4 @@ def calendar(rules: CompetitionRules, season: int, matches: Sequence[st.Match]) 
             if (len(found) > legs and not replayed) or (len(found) < least and went_on):
                 wrong.append({"phase": f"{t.key}.{phase.key}", "round": " / ".join(seen), "teams": sorted(pair), "matches": len(found),
                               "legs": phase.knockout.legs})
-    return Calendar(tuple(sorted(labels.items())), looked, tuple(wrong))
+    return Calendar(tuple(sorted(labels.items())), looked, tuple(wrong), tuple(crowded))

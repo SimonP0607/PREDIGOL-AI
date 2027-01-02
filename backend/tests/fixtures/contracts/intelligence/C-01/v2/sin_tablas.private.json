@@ -1,6 +1,6 @@
 {
   "contract": "C-01",
-  "contract_version": "2.1.0",
+  "contract_version": "2.2.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-11-21T16:45:00Z",
@@ -548,6 +548,42 @@
         "sentences": [
           "El líder del grupo recibe al tercero con la final en juego."
         ]
+      },
+      {
+        "key": "home",
+        "sentences": [
+          "Club Ejemplo Norte ganó cuatro de sus cinco últimos partidos."
+        ]
+      },
+      {
+        "key": "away",
+        "sentences": [
+          "Club Ejemplo Sur llega con dos derrotas seguidas fuera de casa."
+        ]
+      },
+      {
+        "key": "h2h",
+        "sentences": [
+          "En los tres últimos cruces ganó dos veces el local."
+        ]
+      },
+      {
+        "key": "markets",
+        "sentences": [
+          "En 7 de los 10 últimos partidos de Club Ejemplo Norte hubo más de 2,5 goles."
+        ]
+      },
+      {
+        "key": "outlook",
+        "sentences": [
+          "PrediGol espera que gane Club Ejemplo Norte: pasa casi 6 de cada 10 veces. No es una certeza."
+        ]
+      },
+      {
+        "key": "risks",
+        "sentences": [
+          "La alineación oficial todavía no ha salido."
+        ]
       }
     ],
     "en": [
@@ -555,6 +591,42 @@
         "key": "summary",
         "sentences": [
           "The group leader hosts the third side with the final at stake."
+        ]
+      },
+      {
+        "key": "home",
+        "sentences": [
+          "Club Ejemplo Norte won four of their last five matches."
+        ]
+      },
+      {
+        "key": "away",
+        "sentences": [
+          "Club Ejemplo Sur arrive after two away defeats in a row."
+        ]
+      },
+      {
+        "key": "h2h",
+        "sentences": [
+          "The hosts won two of the last three meetings."
+        ]
+      },
+      {
+        "key": "markets",
+        "sentences": [
+          "7 of Club Ejemplo Norte's last 10 matches had more than 2.5 goals."
+        ]
+      },
+      {
+        "key": "outlook",
+        "sentences": [
+          "PrediGol expects Club Ejemplo Norte to win: it happens almost 6 times in 10. It is no certainty."
+        ]
+      },
+      {
+        "key": "risks",
+        "sentences": [
+          "The official line-up is not out yet."
         ]
       }
     ],
@@ -1702,6 +1774,42 @@
         "sentences": [
           "El líder del grupo recibe al tercero con la final en juego."
         ]
+      },
+      {
+        "key": "home",
+        "sentences": [
+          "Club Ejemplo Norte ganó cuatro de sus cinco últimos partidos."
+        ]
+      },
+      {
+        "key": "away",
+        "sentences": [
+          "Club Ejemplo Sur llega con dos derrotas seguidas fuera de casa."
+        ]
+      },
+      {
+        "key": "h2h",
+        "sentences": [
+          "En los tres últimos cruces ganó dos veces el local."
+        ]
+      },
+      {
+        "key": "markets",
+        "sentences": [
+          "En 7 de los 10 últimos partidos de Club Ejemplo Norte hubo más de 2,5 goles."
+        ]
+      },
+      {
+        "key": "outlook",
+        "sentences": [
+          "PrediGol espera que gane Club Ejemplo Norte: pasa casi 6 de cada 10 veces. No es una certeza."
+        ]
+      },
+      {
+        "key": "risks",
+        "sentences": [
+          "La alineación oficial todavía no ha salido."
+        ]
       }
     ],
     "en": [
@@ -1709,6 +1817,42 @@
         "key": "summary",
         "sentences": [
           "The group leader hosts the third side with the final at stake."
+        ]
+      },
+      {
+        "key": "home",
+        "sentences": [
+          "Club Ejemplo Norte won four of their last five matches."
+        ]
+      },
+      {
+        "key": "away",
+        "sentences": [
+          "Club Ejemplo Sur arrive after two away defeats in a row."
+        ]
+      },
+      {
+        "key": "h2h",
+        "sentences": [
+          "The hosts won two of the last three meetings."
+        ]
+      },
+      {
+        "key": "markets",
+        "sentences": [
+          "7 of Club Ejemplo Norte's last 10 matches had more than 2.5 goals."
+        ]
+      },
+      {
+        "key": "outlook",
+        "sentences": [
+          "PrediGol expects Club Ejemplo Norte to win: it happens almost 6 times in 10. It is no certainty."
+        ]
+      },
+      {
+        "key": "risks",
+        "sentences": [
+          "The official line-up is not out yet."
         ]
       }
     ],

@@ -1,5 +1,29 @@
 {
   "items": {
+    "helpBot": {
+      "title": "More help on Telegram",
+      "body": "The bot now tells you how your payment is going, why your notices do not arrive, where a match is on or where your team stands. And if that is not enough, a person answers you."
+    },
+    "notices": {
+      "title": "Notices, your way",
+      "body": "Each goal of your teams as it happens, who scored it and how it ended. In Profile you choose how much we tell you, of which team and at what hours not. And if you will watch a match later, you mute it from its bell."
+    },
+    "roundRecap": {
+      "title": "How the round ended",
+      "body": "On each league’s page, “Overview” tells its last round: what we said and what happened in each match, the eleven with the best ratings, and who went up and who went down in the table."
+    },
+    "glance": {
+      "title": "The analysis of a match, at a glance",
+      "body": "Before a match, “Analysis” opens with what matters most, drawn: who wins, where they are in the table, their last matches, the chances they create and how they arrive. The full analysis is still there, in parts: open only the one you want to read."
+    },
+    "dayMatch": {
+      "title": "Home starts with a match",
+      "body": "On days without picks, the first thing you see is a match: what each team plays for, PrediGol's forecast and how often one like it comes true. If you follow a team, it is theirs. Under it, why there are no picks."
+    },
+    "forecasts": {
+      "title": "In Picks, the likeliest result of each match",
+      "body": "Now there is something to look at every day: the likeliest result of each match, how many times in 100 one like it comes true and, for the ones that are over, whether it did. On days with picks, the picks come first."
+    },
     "ask": {
       "title": "Ask in your own words",
       "body": "In Help and in the magnifier at the top you can now write the way you talk: “I paid and I am not active”, “what time do the picks come out”. The magnifier also finds every page of PrediGol."
@@ -14,7 +38,7 @@
     },
     "telegram": {
       "title": "PrediGol on Telegram",
-      "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. Get your notices there and, with an active membership, join the group."
+      "body": "Connect your account and ask whatever you like: when your team plays, how long your membership runs or any question. With an active membership, join the group too."
     },
     "starters": {
       "title": "Each starter's probability",
@@ -266,6 +290,7 @@
     "serves": "See what helps them",
     "myPicks": "Go to My picks",
     "matches": "See the matches",
+    "forecasts": "Go to Picks",
     "picks": "See the picks",
     "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",
@@ -284,7 +309,8 @@
     "challenge": "Play today's",
     "pool": "Go to the score pool",
     "telegram": "Connect Telegram",
-    "houses": "Choose my bookmakers"
+    "houses": "Choose my bookmakers",
+    "notices": "Choose my notices"
   },
   "older": "See earlier updates"
 }

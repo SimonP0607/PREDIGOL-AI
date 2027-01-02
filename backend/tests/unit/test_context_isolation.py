@@ -24,6 +24,7 @@ CONTEXT_MODULES: dict[str, dict[str, str]] = {
         "intel/dossier.py": "the dossier: how much the head-to-head is worth (its words, read by the narrative)",
         "intel/factors.py": "the registry: the key and the version of the head-to-head, which a validation is about",
         "intel/leakage.py": "the nightly proof: the rule h2h_known (it reads the constant N and nothing else)",
+        "intel/leakage_v11.py": "the nightly proof, said again (IA-663): the same rule with a meeting read again explained (the same constant and nothing else)",
         "api/services/center.py": "the match page: the same head-to-head, asked for now",
     },
     "fbi.competitions.scenarios": {
@@ -46,6 +47,7 @@ CONTEXT_MODULES: dict[str, dict[str, str]] = {
         "intel/dossier.py": "the dossier: the observable tactics of each side, as of the packet's moment (and which sheets are crossed)",
         "intel/factors.py": "the registry: the key and the version of the tactics, which a validation is about",
         "intel/leakage.py": "the nightly proof: the rule tactics_known (it reads the constants N and WINDOW and nothing else)",
+        "intel/leakage_v11.py": "the nightly proof, said again (IA-662): the same rule with what v9 takes for a leak and is not one (the same two constants and nothing else)",
         "scripts/context_ab.py": "the measurement of the owner's second axis (IA-522): the formations of each side as of kick-off, to "
                                  "know when a chronicle would have told another formation; it reads, and no model production reads is trained",
     },

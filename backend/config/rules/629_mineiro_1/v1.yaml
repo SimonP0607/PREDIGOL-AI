@@ -11,8 +11,7 @@ league_id: 629
 competition: Mineiro - 1
 country: Brazil
 version: 1
-state: shadow
-pending: "The provider does not have the season of 2027 yet (30-dec-2026): compare its rounds and its table when it does."
+state: coded
 seasons: [2027]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -65,7 +64,7 @@ tournaments:
         zones:
           - {kind: next_phase, from: 1, to: 4, per_group: true, target: quarter-finals, note: "art. 9 § 2"}
           - {kind: relegation, last: 1, per_group: true, target: Campeonato Mineiro Módulo II 2028, note: "art. 9 § 3"}
-        note: "Art. 8 §§ 2-3: every club plays the six of the other group once, three at home and three away; 36 matches in six rounds, 3 to 23 January 2027. Label expected, not yet used by the provider."
+        note: "Art. 8 §§ 2-3: every club plays the six of the other group once, three at home and three away; 36 matches in six rounds, 3 to 23 January 2027. The provider files them so, «Regular Season - 1» to «- 6», with the same two groups of six (31-dec-2026)."
       - key: quartas
         name: Quartas de final
         format: knockout

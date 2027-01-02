@@ -1,0 +1,125 @@
+{
+  "contract": "C-22",
+  "contract_version": "1.1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2027-01-02T22:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "match": {
+    "fixture_id": 4300,
+    "kickoff_at": "2027-01-03T22:00:00Z",
+    "competition": {
+      "id": 3,
+      "name": "Liga del Litoral",
+      "country": "Litoral",
+      "flag_url": null
+    },
+    "home": {
+      "id": 44,
+      "name": "Villa Marejada"
+    },
+    "away": {
+      "id": 11,
+      "name": "Costa Verde"
+    }
+  },
+  "home": {
+    "team": {
+      "id": 44,
+      "name": "Villa Marejada"
+    },
+    "last": {
+      "fixture_id": 4250,
+      "kickoff_at": "2026-12-27T22:00:00Z",
+      "competition": "Copa del Mar",
+      "rival": {
+        "id": 77,
+        "name": "Isla Mayor"
+      },
+      "at_home": false,
+      "own": 3,
+      "theirs": 0,
+      "unexpected": {
+        "missing_reason": "sin_datos"
+      }
+    },
+    "sentences": {
+      "items": [
+        {
+          "kind": "ultimo_partido",
+          "text": {
+            "es": "Viene de ganarle 3-0 a Isla Mayor, fuera (Copa del Mar).",
+            "en": "They come from a 3-0 win away against Isla Mayor (Copa del Mar)."
+          }
+        },
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "En 10 de sus 18 partidos hubo más de 3,5 goles; en su liga, en 34 de cada 100.",
+            "en": "In 10 of their 18 matches there were over 3.5 goals; in their league, in 34 of every 100."
+          }
+        },
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "Contra los equipos del tercio alto de la tabla, donde está su rival, no ganó, empató 3 y perdió 3.",
+            "en": "Against the sides of the top third of the table, where their rivals are, they won none, drew 3 and lost 3."
+          }
+        }
+      ]
+    }
+  },
+  "away": {
+    "team": {
+      "id": 11,
+      "name": "Costa Verde"
+    },
+    "last": {
+      "fixture_id": 4242,
+      "kickoff_at": "2026-12-28T22:00:00Z",
+      "competition": "Liga del Litoral",
+      "rival": {
+        "id": 22,
+        "name": "Puerto Azul"
+      },
+      "at_home": true,
+      "own": 2,
+      "theirs": 1,
+      "unexpected": true
+    },
+    "sentences": {
+      "items": [
+        {
+          "kind": "ultimo_partido",
+          "text": {
+            "es": "Viene de ganarle 2-1 a Puerto Azul, en casa. El favorito era su rival, con 61 %. Tiró 7 veces, 3 al arco, y tuvo la pelota el 38 % del tiempo.",
+            "en": "They come from a 2-1 win at home against Puerto Azul. Their rivals were the favourites, at 61%. They had 7 shots, 3 on target, and had the ball 38% of the time."
+          }
+        },
+        {
+          "kind": "tendencia",
+          "text": {
+            "es": "Crea más ocasiones de lo normal en su liga: dan para 1,90 goles por partido, contra 1,44.",
+            "en": "They make more chances than is usual in their league: worth 1.90 goals a match, against 1.44."
+          }
+        },
+        {
+          "kind": "tendencia",
+          "text": {
+            "es": "Concede menos ocasiones de lo normal en su liga: dan para 1,04 goles por partido, contra 1,44.",
+            "en": "They allow fewer chances than is usual in their league: worth 1.04 goals a match, against 1.44."
+          }
+        },
+        {
+          "kind": "conteo",
+          "text": {
+            "es": "Contra los equipos del tercio medio de la tabla, donde está su rival, ganó 3, empató 3 y perdió 2.",
+            "en": "Against the sides of the middle third of the table, where their rivals are, they won 3, drew 3 and lost 2."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -18,6 +18,8 @@ opened after a deploy waited a second and a half for them (IA-599).
 
 And the boards of Inicio and the list of competitions, which are given at once while another is made (``shared(stale=…)``, UX-609): after a
 deploy, or after a quarter of an hour with nobody here, there was none to give, and whoever came first waited one to three seconds for each.
+And the matches of today in Colombia, the first thing «Partidos» asks for (BE-162, asked for by UX): a second for one visit in ten, and thirty on
+31-dic-2026 for whoever came in while a deploy was starting the API again.
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -34,20 +36,27 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from datetime import time as clock
+from typing import Any, Final
+from zoneinfo import ZoneInfo
 
 import psycopg
 import structlog
 
 from fbi.ai import outlet_sources
 from fbi.api import cache
+from fbi.api.contracts.matches import MatchSummary
 from fbi.api.deps import read_only_connection
+from fbi.api.envelope import Envelope
+from fbi.api.repositories.fixtures import FixtureFilter
 from fbi.api.services import (
     analytics,
     catalog,
     center,
     challenge_choice,
     explorer,
+    match_list,
     odds,
     ops,
     pool_keeper,
@@ -58,8 +67,11 @@ from fbi.api.services import (
     transparency,
 )
 from fbi.competitions import rivalries, round_words, rules
+from fbi.core.clock import now as now_utc
 
 log = structlog.get_logger(__name__)
+
+BOGOTA: Final = ZoneInfo("America/Bogota")
 
 START_DELAY_S = 60.0
 RETRY_S = 600.0
@@ -75,12 +87,25 @@ class Job:
     """The arguments its route asks with: another set is another answer."""
 
 
+def day_of(moment: datetime) -> FixtureFilter:
+    """The matches of a day in Colombia, by the instants it begins and ends at: what «Partidos» asks for."""
+    begins = datetime.combine(moment.astimezone(BOGOTA).date(), clock(), BOGOTA)
+    return FixtureFilter(kickoff_after=begins.astimezone(UTC), kickoff_before=(begins + timedelta(days=1)).astimezone(UTC))
+
+
+def todays_matches(conn: psycopg.Connection[Any]) -> Envelope[list[MatchSummary]]:
+    """The first page of today's matches, asked for word for word as the web does (web/src/lib/earlyScript.ts): another order or another size is another answer."""
+    return cache.recompute(match_list.list_matches, conn, day_of(now_utc()), limit=200, offset=0, order="asc")
+
+
 # The lifetimes (`@shared(...)`) are in the services; every_s is a third shorter so the entry is replaced before it expires.
 # The first three live a minute, half a minute and five minutes, and are given for longer while they are made again: ten minutes keeps one at hand.
+# The day's matches live fifteen seconds and are given for five minutes more: four keep one at hand.
 JOBS: tuple[Job, ...] = (
     Job("home.today", today.today, every_s=600.0),
     Job("home.board", product.home, every_s=600.0, asked={"include_shadow": False}),
     Job("competitions", catalog.every_competition, every_s=600.0, asked={"tracked": None, "q": None}),
+    Job("matches.today", todays_matches, every_s=240.0),
     Job("overview.history", ops.history, every_s=ops.HISTORY_SECONDS * 2 / 3),
     Job("picks.totals", analytics.pick_totals, every_s=analytics.TOTALS_SECONDS * 2 / 3),
     Job("models.consensus", analytics.live_consensus, every_s=analytics.TOTALS_SECONDS * 2 / 3),

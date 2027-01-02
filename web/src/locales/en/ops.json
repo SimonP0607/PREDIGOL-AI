@@ -207,6 +207,11 @@
     "decisionState": {
       "selected": "selected",
       "rejected": "rejected"
+    },
+    "event": {
+      "selected": "chosen by the rule {what}",
+      "beatMarket": "that version of the model beat the market in its test",
+      "settled": "result: {what}"
     }
   }
 }

@@ -36,7 +36,7 @@ const STAKES: ReadonlySet<string> = new Set([
   "stakes_zone",
 ]);
 
-function stakesOf(fact: ReadingFact | null): string | null {
+export function stakesOf(fact: ReadingFact | null): string | null {
   return fact !== null && STAKES.has(fact.code) ? factText(fact) : null;
 }
 

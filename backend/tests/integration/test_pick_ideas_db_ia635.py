@@ -34,8 +34,7 @@ from fbi.picks.ideas import sheet as sheet_module
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
 from tests.integration.signed_in import SAME_SITE, signed_in
-from tests.integration.test_match_forecast import AT, KO, World, world  # noqa: F401  (the fixture and the data)
-from tests.integration.test_reading_api import match_with_forecast
+from tests.integration.test_match_forecast import AT, KO, SHEET, World, world  # noqa: F401  (the fixture and the data)
 from tests.integration.test_user_narrative import _matches, _teams, history
 from tests.unit.idea_matches import league_match, met
 
@@ -46,6 +45,8 @@ Odds = dict[tuple[str, str], tuple[str, str, str]]
 USUAL: Odds = {("1X2", "Home"): ("2.05", "2.00", "1.95"), ("1X2", "Draw"): ("3.70", "3.60", "3.60"), ("1X2", "Away"): ("4.00", "3.90", "3.80"),
                ("OU", "Over"): ("1.66", "1.62", "1.60"), ("OU", "Under"): ("2.40", "2.35", "2.30")}
 """What three houses pay: the home win at 2,05 with the page at 50 %, over 2.5 goals at 1,66 with it at 62 %."""
+SAID: dict[tuple[str, str], dict[str, float]] = {("1X2", "0"): {"Home": 0.484, "Draw": 0.269, "Away": 0.247}, ("OU", "2.5"): {"Over": 0.591, "Under": 0.409}}
+"""What those three houses say together: the page's figure was made with it, and they have not moved since (IA-712)."""
 BETS = {"1X2": (1, "result", "one_x_two", False, "0"), "OU": (5, "goals", "over_under", True, "2.5"), "CORNERS_OU": (45, "corners", "over_under", True, "9.5")}
 
 
@@ -126,13 +127,25 @@ def sheets(db: psycopg.Connection[Any], seed: Seed, *, older: int = 7) -> None:
                    "CROSS JOIN (VALUES ('home'), ('away')) AS s(side) WHERE %s IN (f.home_team_id, f.away_team_id) ON CONFLICT DO NOTHING", (seed.payload_hash, team))
 
 
+def match_with_figures(world: World) -> int:  # noqa: F811
+    """A match with its three core markets forecast: the page's figure is the model's own - its champion gives the houses no weight - and was made with what they still say."""
+    fid = world.fixture()
+    for model in ("poisson", "dixon_coles"):
+        world.predict_all(fid, model)
+    for (market, line), probs in SHEET.items():
+        world.champion(market, "dixon_coles", "logit2", {"a": 0.0, "b": 1.0, "c": 0.0})
+        world.consensus(fid, market, line, SAID.get((market, line), probs), as_of=AT - timedelta(minutes=40))
+    world.write(fid)
+    return fid
+
+
 @pytest.fixture()
 def match(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> Match:  # noqa: F811
     monkeypatch.setenv(forecast_service.USERS_SWITCH, "1")
     monkeypatch.setenv(READER_LINES, "off")
     houses = Houses()
     monkeypatch.setattr(in_force, "book", houses.book)
-    fid = match_with_forecast(world)
+    fid = match_with_figures(world)
     history(db, seed)
     sheets(db, seed)
     made = Match(db, fid, houses)
@@ -170,6 +183,14 @@ def test_a_look_that_finds_nothing_new_keeps_nothing_but_the_price_of_now(match:
     names = {r["id"]: r["idea"] for r in match.rows("idea_picks")}
     assert {(names[r["pick_id"]], str(r["odds"]), str(r["p_page"]), r["at"]) for r in match.rows("idea_pick_now", "pick_id")} == {
         ("superior:home", "2.100", "0.500000", AT + LATER), ("abierto", "1.660", "0.620000", AT + LATER)}
+
+
+def test_a_look_knows_whether_the_last_one_had_the_figure_of_the_page(match: Match) -> None:
+    match.run(AT)
+    assert {h.idea: h.unsaid for h in store.held(match.db, match.fid)} == {"superior:home": False, "abierto": False}
+    match.db.execute("UPDATE intel.idea_pick_now SET p_page = NULL WHERE pick_id = (SELECT min(pick_id) FROM intel.idea_pick_now)")
+    match.db.execute("UPDATE intel.idea_pick_now SET p_page = NULL, odds = NULL, bookmaker = NULL WHERE pick_id = (SELECT max(pick_id) FROM intel.idea_pick_now)")
+    assert sorted(h.unsaid for h in store.held(match.db, match.fid)) == [False, True], "one nobody prices says nothing either way"
 
 
 def test_a_price_under_the_least_withdraws_a_pick_and_one_that_is_back_confirms_it(match: Match) -> None:
@@ -386,7 +407,7 @@ def test_the_owner_sees_the_picks_born_from_a_reading_and_a_reader_none(match: M
     match.run(AT)
     board = asked(match, monkeypatch, "/picks")
     assert board["source"] == "shadow_preview" and [(p["market_key"], p["selection"], p["model"], p["user_status"]) for p in board["picks"]] == [
-        ("1X2", "Home", "ideas-v1", "EVALUATION"), ("OU", "Over", "ideas-v1", "EVALUATION")], "in the order of their reasons"
+        ("1X2", "Home", cat.VERSION, "EVALUATION"), ("OU", "Over", cat.VERSION, "EVALUATION")], "in the order of their reasons"
     win = board["picks"][0]
     assert (float(win["p_model"]), float(win["best_odds"]), win["bookmaker"], win["value_now"], win["freshness"]) == (0.5, 2.05, "Casa 1", True, "fresh")
     assert win["why"]["es"].startswith("Liverpool") and "full" not in win["why"] and win["why"]["has_full"] is True
@@ -410,7 +431,7 @@ def test_the_day_s_five_are_the_ones_with_most_behind_them(match: Match, monkeyp
     match.run(AT)
     day = KO.astimezone(DAY_TZ).date().isoformat()
     the_set = asked(match, monkeypatch, "/daily", day=day)["set"]
-    assert the_set["rule_version"] == "ideas-v1" and the_set["status"] == "BUILDING"
+    assert the_set["rule_version"] == cat.VERSION and the_set["status"] == "BUILDING"
     assert [(i["rank"], i["market_key"], i["status"], i["why"]["es"] is not None) for i in the_set["items"]] == [(1, "1X2", "PENDING", True), (2, "OU", "PENDING", True)]
     assert asked(match, monkeypatch, "/daily", day=day, role="USER")["set"] is None
 
@@ -441,7 +462,7 @@ def test_every_door_to_why_this_pick_answers_for_the_owner_and_for_nobody_else(m
     win = next(r for r in match.rows("idea_picks") if r["idea"] == "superior:home")
     soon = AT + timedelta(minutes=30)
     e = why(soon).json()["data"]
-    assert (e["pick_id"], e["version"], e["market_key"], e["selection"], e["user_status"], e["started"], e["day"]) == (win["id"], "ideas-v1", "1X2", "Home", "EVALUATION", False, None)
+    assert (e["pick_id"], e["version"], e["market_key"], e["selection"], e["user_status"], e["started"], e["day"]) == (win["id"], cat.VERSION, "1X2", "Home", "EVALUATION", False, None)
     assert {k: float(e["market"][k]) for k in ("p_model", "published_odds", "odds_now")} == {"p_model": 0.5, "published_odds": 2.05, "odds_now": 2.05} and e["market"]["value_now"] is True
     told = {s["key"]: [x["text"] for x in s["sentences"]] for s in e["narrative"]["es"]}
     assert e["narrative"]["level"] == "basic" and list(told) == ["home", "risks"] and len(told["home"]) >= 2
@@ -473,7 +494,7 @@ def test_the_sheet_of_a_pick_tells_its_ten_answers_and_its_whole_life(match: Mat
     for path in ("/idea-picks", f"/matches/{match.fid}/idea-picks"):
         body = private(match, monkeypatch, path, at=at).json()["data"]
         found = {p["selection"]["market_key"]: p for p in body["picks"]["items"]}
-        assert (body["contract"], body["catalogue"], body["projection"]) == ("C-19", "ideas-v1", "private") and body["front"] == [found["OU"]["id"]]
+        assert (body["contract"], body["catalogue"], body["projection"]) == ("C-19", cat.VERSION, "private") and body["front"] == [found["OU"]["id"]]
         assert (found["1X2"]["stands"], found["1X2"]["now"]["pays"], found["1X2"]["now"]["odds"], found["1X2"]["selection"]["odds"]) == ("retirado", False, 1.9, 2.05)
         assert [s["text"]["es"] for s in found["1X2"]["life"]] == ["Publicado, a la espera de la alineación oficial.", "Retirado: la cuota bajó a 1,90 y lo justo es 2,00."]
         assert (found["OU"]["stands"], found["OU"]["selection"]["figure"]["pct"], found["OU"]["now"]["pct"]) == ("a_la_espera", 62, 62)
@@ -544,6 +565,24 @@ def test_the_script_reads_the_picks_kept_as_the_protocol_does(match: Match) -> N
     assert tool._rows(match.db, tool.KEPT_SQL, asked | {"since": AT + timedelta(days=1)}) == []
 
 
+def state_again(match: Match, *, known_at: datetime, created_at: datetime, over: float) -> None:
+    """A second pass of the forecasts says another figure of over and under 2.5 goals: of the moment it began, written when it ended."""
+    for selection, p in (("Over", over), ("Under", 1 - over)):
+        match.db.execute(
+            "INSERT INTO models.match_forecasts (version, known_at, created_at, fixture_id, family, market_key, selection, line, model_name, model_version_id, data_cutoff_ts, p_model, p, "
+            "p_push, calibration, calibrator_id, basis, input_hash, code_version) SELECT version, %s, %s, fixture_id, family, market_key, selection, line, model_name, model_version_id, "
+            "%s, %s, %s, p_push, calibration, calibrator_id, basis, input_hash, code_version FROM models.match_forecasts "
+            "WHERE fixture_id = %s AND market_key = 'OU' AND line = 2.5 AND selection = %s ORDER BY known_at DESC, id DESC LIMIT 1",
+            (known_at, created_at, known_at, p, p, match.fid, selection))
+
+
+def kept_when(match: Match, known_at: str, created_at: str) -> None:
+    """The forecasts of the match as if they had been made and written at other moments: the table is append-only, and a test's are written by the clock of today."""
+    match.db.execute("SET session_replication_role = replica")
+    match.db.execute(f"UPDATE models.match_forecasts SET known_at = {known_at}, created_at = {created_at} WHERE fixture_id = %s", (match.fid,))
+    match.db.execute("SET session_replication_role = DEFAULT")
+
+
 def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
     match.run(AT)
     for side in ("home", "away"):
@@ -565,6 +604,13 @@ def test_what_the_axis_is_closed_with_is_asked_of_the_picks_kept(match: Match, s
     assert whole["met"] and {k: whole[k]["share"] for k in ("repeated", "page", "answers", "reasons", "lineups", "chronicle")} == {
         "repeated": 1.0, "page": 1.0, "answers": 1.0, "reasons": 1.0, "lineups": 1.0, "chronicle": None}, "there is no chronicle of this match to ask"
     assert (whole["picks"], whole["matches"], whole["page"]["of"]) == (2, 1, 2)
+    kept_when(match, "known_at - interval '1 hour'", "known_at - interval '1 hour'")
+    state_again(match, known_at=AT - timedelta(minutes=5), created_at=AT + timedelta(minutes=5), over=0.4)
+    written_later = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert written_later["page"] == {"of": 2, "right": 2, "share": 1.0, "wrong": []}, "a forecast that was still being written is not what the page showed"
+    kept_when(match, "known_at", "known_at")
+    another = criteria.of(match.db, since=AT - timedelta(days=1), at=AT + LATER + timedelta(minutes=10))
+    assert another["page"]["right"] == 1 and "/ 0.4000" in another["page"]["wrong"][0] and not another["met"], "one the page did show, and the pick did not say"
 
     def expects_the_contrary(conn: object, basis: object, *, preview: bool) -> ReadingNarrative:
         said = NarrativeSection(key="outlook", sentences=[NarrativeSentence(text="Lo más probable es la victoria de Liverpool: unas 5 de cada 10 veces.", refs=["P:forecast.1X2"])])

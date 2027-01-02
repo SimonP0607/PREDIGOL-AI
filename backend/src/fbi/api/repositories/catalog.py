@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from fbi.api.repositories import Conn, Row, fetch_all
@@ -121,6 +122,20 @@ def list_teams(
         "q": q or None, "competition_id": competition_id, "limit": limit,
         "offset": offset, "team_id": team_id,
     }, prepare=False)  # prepared, the whole list after five searches ran out of its 10 s (UX-428)
+
+
+NATIONS = """
+-- By the index of the name: no list is read, no match is counted (UX-630).
+SELECT DISTINCT ON (lower(t.name)) t.id, t.name, t.provider_team_id, t.logo_url, t.country
+  FROM core.teams t
+ WHERE lower(t.name) = ANY(%(names)s) AND replace(lower(t.country), '-', ' ') = replace(lower(t.name), '-', ' ')
+ ORDER BY lower(t.name), t.is_national DESC NULLS LAST, t.id
+"""
+
+
+def nations(conn: Conn, names: Sequence[str]) -> list[Row]:
+    """The senior national side of each country that has one stored. ``names``: in English, as the provider calls them."""
+    return fetch_all(conn, NATIONS, {"names": sorted({n.strip().lower() for n in names})})
 
 
 TEAM_RECORDS = """

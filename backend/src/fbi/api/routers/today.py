@@ -88,10 +88,10 @@ def get_me_today(conn: Db, principal: App) -> MeToday:
     picks = (me_today.related(conn, follows, more.markets, me_today.player_fixtures(watching), at=at)
              if mine or more.markets or more.players else None)
     state = push.state(conn, principal.user_id)
-    rung = [(b.fixture_id, int(b.minutes_before or 0)) for b in push.bells(conn, principal.user_id, at)]
+    rung = [(b.fixture_id, b.minutes_before, b.goals) for b in push.bells(conn, principal.user_id, at)]
     return MeToday(
         personalization=on, chosen=True, players=watching,
         markets=list(more.markets),  # type: ignore[arg-type]
         picks=picks,
-        notices=Notices(available=state.available, devices=len(state.devices), lineup=state.categories["lineup"],
+        notices=Notices(available=state.available, devices=len(state.devices), teams=any(t.topics for t in state.teams),
                         bells=me_today.bells(conn, rung)))

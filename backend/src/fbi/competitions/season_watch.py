@@ -188,6 +188,10 @@ def tables(league: int, name: str, country: str | None, ahead: int, rules: rl.Co
         first = calendar.legs[0]
         add("legs_differ", f"{first['round']}: {' - '.join(club(t) for t in first['teams'])}, {first['matches']} partidos y el reglamento dice "
                            f"{first['legs']}" + (f" (y {len(calendar.legs) - 1} cruces más)" if len(calendar.legs) > 1 else ""))
+    if calendar.crowded:  # IA-661
+        first = calendar.crowded[0]
+        add("phase_crowded", f"«{first['round']}»: {first['clubs']} clubes y la fase es de {first['teams']}. ¿El proveedor guardó dos series con el mismo "
+                             "nombre? Si es así, el reglamento necesita una versión para cada una, por sus fechas")
     if problems:
         add("decision_stale", str(problems[0])[:200])
     clean = calendar.holds and all(not c.differences and c.agrees for c in checks)

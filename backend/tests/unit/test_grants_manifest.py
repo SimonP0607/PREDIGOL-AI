@@ -93,7 +93,8 @@ def test_the_api_edits_nothing_of_a_favourite_but_the_bell_of_a_team() -> None:
     """SEG-019: a column grant, after the manifest, which takes every UPDATE of the table away."""
     assert manifest()["customer.favorites"].api == "ard"
     after = GRANTS.read_text(encoding="utf-8").split("$manifest$;", 1)[1]
-    assert "GRANT UPDATE (notify) ON customer.favorites TO predigol_api;" in after
+    assert "FOREACH one IN ARRAY ARRAY['notify', 'notices'] LOOP" in after, "the bell of a team and, since UX-594, what it wants told of it"
+    assert "EXECUTE format('GRANT UPDATE (%I) ON customer.favorites TO predigol_api', one);" in after
 
 
 def test_a_new_schema_gives_the_worker_nothing_by_default() -> None:

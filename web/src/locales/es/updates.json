@@ -1,5 +1,29 @@
 {
   "items": {
+    "helpBot": {
+      "title": "Más ayuda en Telegram",
+      "body": "El bot ahora te dice en qué va tu pago, por qué no te llegan los avisos, dónde dan un partido o en qué puesto va tu equipo. Y si no basta, te responde una persona."
+    },
+    "notices": {
+      "title": "Los avisos, a tu manera",
+      "body": "Cada gol de tus equipos al momento, quién marcó y cómo terminó. En Perfil eliges cuánto te avisamos, de qué equipo y a qué horas no. Y si un partido lo vas a ver más tarde, lo silencias desde su campana."
+    },
+    "roundRecap": {
+      "title": "Así quedó la fecha",
+      "body": "En la página de cada liga, «Resumen» cuenta su última fecha: lo que dijimos y lo que pasó en cada partido, el once con las mejores notas y quién subió y quién bajó en la tabla."
+    },
+    "glance": {
+      "title": "El análisis de un partido, en una mirada",
+      "body": "Antes de un partido, «Análisis» empieza por lo que más importa, dibujado: quién gana, cómo van en la tabla, sus últimos partidos, las ocasiones que crean y cómo llegan. El análisis completo sigue ahí, por partes: abre solo la que quieras leer."
+    },
+    "dayMatch": {
+      "title": "Inicio empieza por un partido",
+      "body": "Los días sin picks, lo primero que ves es un partido: qué se juega cada equipo, el pronóstico de PrediGol y cuántas veces se cumple uno así. Si sigues a un equipo, es el suyo. Debajo está el porqué de que no haya picks."
+    },
+    "forecasts": {
+      "title": "En Picks, lo más probable de cada partido",
+      "body": "Ahora hay algo que mirar todos los días: lo más probable de cada partido, cuántas veces de cada 100 se cumple algo así y, en los que ya terminaron, si acertó. Los días con picks, los picks salen los primeros."
+    },
     "ask": {
       "title": "Pregunta con tus palabras",
       "body": "En Ayuda y en la lupa de arriba ya puedes escribir como hablas: «ya pagué y no me activan», «a qué hora salen los picks». La lupa encuentra también cada página de PrediGol."
@@ -14,7 +38,7 @@
     },
     "telegram": {
       "title": "PrediGol en Telegram",
-      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Recibe ahí tus avisos y, con la membresía activa, entra al grupo."
+      "body": "Conecta tu cuenta y pregunta lo que quieras: cuándo juega tu equipo, hasta cuándo va tu membresía o cualquier duda. Con la membresía activa, entra también al grupo."
     },
     "starters": {
       "title": "La probabilidad de cada titular",
@@ -266,6 +290,7 @@
     "serves": "Ver qué le sirve",
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
+    "forecasts": "Ir a Picks",
     "picks": "Ver los picks",
     "profile": "Ir a Equipos y ligas",
     "wellbeing": "Ir a tu perfil",
@@ -284,7 +309,8 @@
     "challenge": "Jugar el de hoy",
     "pool": "Ir a La polla",
     "telegram": "Conectar Telegram",
-    "houses": "Elegir mis casas"
+    "houses": "Elegir mis casas",
+    "notices": "Elegir mis avisos"
   },
   "older": "Ver novedades anteriores"
 }

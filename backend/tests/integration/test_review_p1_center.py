@@ -99,6 +99,17 @@ def test_a_match_only_the_odds_follow_has_begun_though_its_record_does_not_say_i
     db.execute("UPDATE market.live_fixture_current SET elapsed_minute = 31, status_long = 'First Half' WHERE fixture_id = %s", (seed.fixture_id,))
     assert codes() == ["no_events", "no_detail_yet", "no_detail_yet", "lineups_none", "live_odds_not_kept"]
 
+    def goes_on() -> list[int | None]:
+        c = match_center(db, seed.fixture_id).data
+        assert c is not None
+        return [s.elapsed for s in c.live_states.data or []]
+
+    assert goes_on() == [31]
+    # UX-613: four hours after the kick-off the feed still had it at the 99th minute; it began, and nobody says that it goes on
+    db.execute("UPDATE core.fixtures SET kickoff_at = now() - interval '4 hours' WHERE id = %s", (seed.fixture_id,))
+    db.execute("UPDATE market.live_fixture_current SET elapsed_minute = 99, status_long = 'Second Half' WHERE fixture_id = %s", (seed.fixture_id,))
+    assert goes_on() == [] and codes() == ["no_events", "no_detail_yet", "no_detail_yet", "lineups_none", "live_odds_not_kept"]
+
 
 def test_the_admin_reads_one_matchs_postmortems_whatever_its_day(db: psycopg.Connection, seed: Seed) -> None:
     """REVIEW point 4: a finished match's Picks tab shows its post-mortems (admin), not only yesterday's."""

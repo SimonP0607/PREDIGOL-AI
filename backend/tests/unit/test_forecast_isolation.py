@@ -26,18 +26,23 @@ TABLE = re.compile(r"\bmodels\.match_forecasts\b|\bFROM\s+match_forecasts\b|\bJO
 NAMES_THE_TABLE = {
     "forecasting/match_forecast.py": "the writer: the only module that inserts, and the one that reads back its own rows",
     "api/services/market_probs.py": "C-14 (plan EA, EA-201): the published forecast's figure of an EVALUABLE market for the reader, and the figure of a model still in calibration for the owner only (decision D-EA-2); it reads, never writes, and nothing it serves feeds a pick or a decision",
+    "picks/ideas/criteria.py": "IA-679 (the criteria of the seventh axis, read only): since when a forecast was being written at the moment a pick was given, so that the pick is asked about the figure the page was still showing",
+    "chronicle/club_sheet_job.py": "IA-673 (the owner's eighth axis): of the matches a club has finished, how often what the page had seen likelier before each one happened, for the sheet the owner alone reads; it reads the last calibrated figure of before the kick-off, never writes, and nothing it makes feeds a forecast, a pick or a decision",
     "api/services/market_status.py": "AD-E01 (IA-070): the catalogue of market states asks whether a market has a model writing its forecast in the last 14 days (`models.match_forecasts`, counted, never its values); a state served to the contracts, never an input of a pick or a decision",
     "api/services/forecast.py": "the page of a match: the product's forecast (`forecast-v1`) and the Admin Console's preview, which also reads `family-v1` for a section of its own",
     "ai/packet.py": "the packet's `forecast` block: context a review or a brief may cite, never an input of a computation",
     "ai/package.py": "the `families` block of the `mcp-v1` package (IA phase 1): the forecasts of the counts (`family-v1`), read as of the pass's moment, that the Statistics Agent may cite in shadow - context, never an input of a computation",
     "intel/leakage.py": "the nightly proof (`forecast_known`) that no packet cited a forecast from after its moment",
+    "intel/leakage_v11.py": "the nightly proof, said again (IA-663): the same rule, with a newer forecast explained when the pass that stated it had not closed at the "
+                            "packet's moment; it reads when a forecast is known and whether one is there, never its values",
     "familylevel/match_job.py": "IA-578: which matches have both line-ups in and have not been stated with them yet (read-only: the rows are written by the writer), never an input",
     "families/score.py": "the scoreboard of the family forecasts (`family-v1`) after the matches: read-only, a measure of the research, never an input",
     "familydecisions/decide.py": "the decision layer for a family (F11, shadow): reads the last `family-v1` forecast of each selection to see which the model finds valuable; "
                           "the rows it writes are research under their own decision version, and the pipeline's decision layer does not import it",
     "research/trace.py": "the trace of the model code's promotions (F12): counts the stored forecasts per model version to say which code production used; read-only, never an input",
-    "research/exp_e10.py": "IA-399 (EXP-E10): the sample of a preregistered experiment counts the finished matches that had a 1X2 forecast stored before "
-                           "kick-off (whether one exists, never its values); read-only, never an input of a pick or a decision",
+    "ai/exp_e10.py": "IA-399 and IA-688 (EXP-E10): a preregistered experiment counts the finished matches that had a 1X2 forecast stored before kick-off and, once "
+                     "its sample is there, judges after the matches whether counting the regular starters missing unannounced improves it; read-only, a measure of "
+                     "the research, never an input of a pick or a decision",
     "research/exp_e11.py": "IA-399 (EXP-E11): the sample of a preregistered experiment counts the last forecast before kick-off whose raw probability "
                            "strays from the market's it used; a measure of the research, read-only, never an input of a pick or a decision",
     "research/seal_b03.py": "IA-403 (AD-B03 v2): the stable seal judged after the matches - the readings of `forecast-v1-seal` in force at fixed "
@@ -46,6 +51,10 @@ NAMES_THE_TABLE = {
     "research/noprice_b10.py": "IA-406 (AD-B10): the model's own calibrator judged after the matches on the readings of `forecast-v1-seal` that "
                                "had no price at all, against the result; read-only, a measure for the owner's signature, never an input of a "
                                "pick or a decision",
+    "research/fresh_figure.py": "IA-715 (SA-IA715-HORA): the shadow version with the prices of now (`forecast-v1-fresh`) judged after the matches beside `forecast-v1`, the last of each before the "
+                                "kick-off against the result; read-only, a measure for the owner's word, never an input of a pick or a decision",
+    "research/units_forward.py": "IA-722 (SA-IA722-PRECIO): what a price paid over the houses, with the page's figure of that moment, read after the matches to ask whether the units of the picks "
+                                 "rest on something that goes on; it counts and judges, and writes nothing",
     "research/outcome_cal.py": "IA-407 (AD-B11): a calibrator fitted on every outcome, judged after the matches on the readings of `forecast-v1`, "
                                "`forecast-v1-seal` and `family-v1` against the result; read-only, a measure for the owner's signature, never an "
                                "input of a pick or a decision",
@@ -123,9 +132,13 @@ def test_only_the_listed_files_import_the_module_that_writes_it() -> None:
         f"listed files that no longer do: {sorted(allowed - importing)}")
 
 
+PROOFS = {"intel/leakage.py", "intel/leakage_v11.py", "picks/ideas/criteria.py"}
+"""The nightly proofs that no packet read the future, and what the owner's seventh axis is closed with: they name the table to check what a packet or a pick says of it, and decide nothing."""
+
+
 def test_the_decision_layer_and_the_pick_engine_do_not_read_it() -> None:
     """The names, in words: whatever else changes, these never appear in a file that decides."""
-    deciding = [p for p in python_files(SRC) if rel(p).split("/")[0] in {"intel", "picks", "domain"} and rel(p) != "intel/leakage.py"]
+    deciding = [p for p in python_files(SRC) if rel(p).split("/")[0] in {"intel", "picks", "domain"} and rel(p) not in PROOFS]
     assert deciding, "the decision layer and the pick engine are where the test looks"
     for path in deciding:
         text = path.read_text(encoding="utf-8")

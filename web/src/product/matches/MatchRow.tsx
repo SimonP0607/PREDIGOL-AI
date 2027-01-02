@@ -15,42 +15,57 @@ import type { Place } from "@/product/houses/places";
 import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
 import { Soon } from "@/product/shared/Soon";
+import { FinalMark } from "./FinalMark";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
 import { rowForecast, rowHasPick } from "./rowForecast";
 import { chancesOf, DrawTag, forecastWords, PickTag, RivalryTag, StakeTag } from "./RowMarks";
 import { rowStake } from "./rowStake";
-import { liveLabel } from "./status";
+import { rowClock } from "./status";
 
-/** The pulsing live mark of a list row - the compact sibling of the shared LiveMinute pill. */
-export function RowClock({ label, className }: { label: string; className?: string | undefined }) {
+/** The live mark of a list row - the compact sibling of the shared LiveMinute pill -, from `rowClock`. */
+export function RowClock({
+  label,
+  whole,
+  beats,
+  className,
+}: ReturnType<typeof rowClock> & { className?: string | undefined }) {
   return (
     <span
+      data-testid="row-clock"
       className={cn(
         "numeric inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary",
         className,
       )}
     >
-      <span aria-hidden className="relative flex h-1.5 w-1.5 shrink-0">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-      </span>
+      {beats ? (
+        <span aria-hidden className="relative flex h-1.5 w-1.5 shrink-0">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+        </span>
+      ) : null}
       <span className="sr-only">{t("common.status.live")}</span>
-      {label}
+      {label === whole ? (
+        label
+      ) : (
+        <>
+          <span aria-hidden>{label}</span>
+          <span className="sr-only">{whole}</span>
+        </>
+      )}
     </span>
   );
 }
 
-function TimeCell({ item }: { item: MatchItem }) {
+/** The hour of a match, its minute or that it is over: the first column of a row. */
+export function TimeCell({ item }: { item: MatchItem }) {
   const { match, group, live } = item;
   if (group === "live") {
     return (
       <RowClock
-        label={
-          live
-            ? liveLabel(live.status, live.elapsed, live.extra)
-            : liveLabel(match.status_short, null, null)
-        }
+        {...(live
+          ? rowClock(live.status, live.elapsed, live.extra)
+          : rowClock(match.status_short, null, null))}
       />
     );
   }
@@ -61,18 +76,11 @@ function TimeCell({ item }: { item: MatchItem }) {
         ? { home: s.pen_home, away: s.pen_away }
         : null;
     return (
-      <span className="flex flex-col leading-tight">
-        <span className="font-display text-[0.8125rem] font-bold text-muted-foreground">
-          {t("matches.clock.FT")}
-        </span>
-        {pens ? (
-          <span className="numeric text-micro text-subtle-foreground">
-            {t("matches.row.pens", pens)}
-          </span>
-        ) : match.status_short === "AET" ? (
-          <span className="text-micro text-subtle-foreground">{t("matches.row.aet")}</span>
-        ) : null}
-      </span>
+      <FinalMark
+        status={match.status_short}
+        pens={pens}
+        className="font-display text-[0.8125rem] font-bold text-muted-foreground"
+      />
     );
   }
   const off = group === "postponed" || group === "cancelled";
@@ -166,7 +174,7 @@ function MatchRowView({
         group === "live" && "shadow-[inset_2px_0_0_var(--color-primary)]",
       )}
     >
-      <span className="w-[3.25rem] shrink-0">
+      <span className="w-[3.25rem] shrink-0 min-[360px]:w-14">
         <TimeCell item={item} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">

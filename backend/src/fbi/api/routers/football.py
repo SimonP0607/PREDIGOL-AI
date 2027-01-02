@@ -1,13 +1,20 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Path, Query
+from pydantic import StringConstraints
 
 from fbi.api.contracts.audit import MatchAudit
-from fbi.api.contracts.catalog import CompetitionDetail, CompetitionSummary, TeamDetail, TeamSummary
+from fbi.api.contracts.catalog import (
+    CompetitionDetail,
+    CompetitionSummary,
+    NationRef,
+    TeamDetail,
+    TeamSummary,
+)
 from fbi.api.contracts.intelligence.profiles import Profile, ProfilePrivate
 from fbi.api.contracts.intelligence.search import SearchV2, SearchV2Private
 from fbi.api.contracts.matches import MatchDetail, MatchSummary, MatchView
@@ -31,6 +38,11 @@ Offset = Annotated[int, Query(ge=0, le=100_000)]
 StatusFilter = Literal["scheduled", "live", "finished", "cancelled", "postponed"]
 
 
+def _one_zone(instant: datetime | None) -> datetime | None:
+    """The same instant is the same question, however its zone is written: the answer made ready for it is found (``fbi.api.warm``, BE-162)."""
+    return instant.astimezone(UTC) if instant is not None and instant.tzinfo is not None else instant
+
+
 @router.get("/matches", response_model=Envelope[list[MatchSummary]])
 def get_matches(
     conn: Db,
@@ -48,7 +60,7 @@ def get_matches(
 ) -> Envelope[list[MatchSummary]]:
     flt = FixtureFilter(date_from=date_from, date_to=date_to, status=status,
                         competition_id=competition_id, team_id=team_id,
-                        kickoff_after=kickoff_after, kickoff_before=kickoff_before)
+                        kickoff_after=_one_zone(kickoff_after), kickoff_before=_one_zone(kickoff_before))
     return match_list.list_matches(conn, flt, limit=limit, offset=offset, order=order)
 
 
@@ -94,6 +106,16 @@ def get_teams(
     offset: Offset = 0,
 ) -> Envelope[list[TeamSummary]]:
     return catalog.list_teams(conn, q=q, competition_id=competition_id, limit=limit, offset=offset)
+
+
+@router.get("/teams/nations", response_model=Envelope[list[NationRef]])
+def get_nations(
+    conn: Db,
+    name: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=60)]], Query(min_length=1, max_length=24)],
+) -> Envelope[list[NationRef]]:
+    """The senior national side of each country named, in English and in the order asked. «Equipos» needs eight, with their shields: one
+    question and not eight searches."""
+    return catalog.nations(conn, tuple(name))
 
 
 @router.get("/teams/{team_id}", response_model=Envelope[TeamDetail])

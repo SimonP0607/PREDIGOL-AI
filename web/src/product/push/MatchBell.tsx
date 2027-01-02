@@ -1,155 +1,301 @@
 /**
- * The bell of a match (plan UX, B7 and section 34: «Recordatorios propios: «Empieza en 30 minutos», configurado por el
- * cliente en la campana del partido»; «seguir y recibir son cosas distintas: la estrella sigue a un equipo; la campana
- * pide avisos»). In the header of a match that has not started and starts within 7 days, only while the owner made
- * notices available: a tap opens a sheet with 15 minutes, 30 minutes or 1 hour before, and «Quitar aviso» once it rings.
+ * The bell of a match (plan UX, B7 and section 34; UX-594; the owner's board, 4): «Avisos de este partido». In the header of a match that starts
+ * within 7 days or is being played, only while the owner made notices available: a tap opens a sheet with how long before to be reminded, its
+ * goals and its end, its start and half-time - or nothing at all of it, for who will watch it later. Of the three places that decide
+ * (the profile, a team, a match) this is the closest: it wins.
  *
- * The reminder reaches the account's devices that receive notices; when the account has none, the sheet turns them on
- * here first (the browser's question comes from that tap). An iPhone in Safari is shown how to install PrediGol and a
- * blocked browser how to allow it, with nothing to choose or save until then (UX-517). The reminder arrives at its minute
- * even in the quiet hours: the reader asked for it.
+ * What the reader gets already for following one of the teams is said and shown as it is: it is not chosen twice, and the way not to have it
+ * here is to silence the match. What is asked for here reaches the account's devices at any hour, the quiet ones too. When the account
+ * has none that receives, the sheet turns them on here first (the browser's question comes from that tap); an iPhone in Safari is shown how to
+ * install PrediGol and a blocked browser is told so, with nothing to choose until then (UX-517).
+ *
+ * MatchBellForm draws it from what it is given (a test renders it without a browser); MatchBell acts.
  */
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { Bell, BellOff, BellRing } from "lucide-react";
+import { toast } from "@/lib/toast";
+import { buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
-import type { AlertMinutes, MatchAlert } from "@/lib/api/v1/types_push";
+import type { AlertMinutes, MatchAlert, MatchAlertIn, TeamTopic } from "@/lib/api/v1/types_push";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { formatDateLong, formatTime } from "@/lib/time";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { errorMessage } from "@/product/shared/States";
-import { InstallGuide } from "./InstallGuide";
+import { SwitchRow } from "@/product/profile/SwitchRow";
 import { bellOffered } from "./moments";
-import { usePush } from "./usePush";
+import { DeviceNote, NoticeSheet, SaveButton, SheetNote } from "./NoticeSheet";
+import { followedSide, topicsText, type Followed } from "./topics";
+import { useNoticeSave } from "./useNoticeSave";
+import { usePush, type PushView } from "./usePush";
+import { dayAndHour } from "./words";
 
-const MINUTES: readonly AlertMinutes[] = [15, 30, 60];
+const MINUTES: ReadonlyArray<AlertMinutes | null> = [null, 15, 30, 60];
+const NOTHING: MatchAlertIn = { minutes_before: null, goals: false, more: false, muted: false };
 
-export function MatchBell({
-  fixtureId,
-  kickoffAt,
-  home,
-  away,
-}: {
+export interface BellMatch {
   fixtureId: number;
   kickoffAt: string;
-  home: string;
-  away: string;
+  home: { id: number; name: string };
+  away: { id: number; name: string };
+  /** In play: nothing is left to be told before it starts. */
+  playing: boolean;
+}
+
+const has = (followed: Followed | null, ...topics: TeamTopic[]) =>
+  followed !== null && topics.every((topic) => followed.topics.includes(topic));
+
+/** Whether the reader asked for something of this match with its bell. Once it starts, what is left of it is what happens in it. */
+export function bellOn(alert: MatchAlert | undefined, playing: boolean): boolean {
+  if (!alert || alert.muted) return false;
+  return alert.goals || alert.more || (!playing && alert.minutes_before !== null);
+}
+
+export function MatchBellForm({
+  value,
+  playing,
+  followed,
+  busy,
+  onChange,
+  onMute,
+}: {
+  value: MatchAlertIn;
+  playing: boolean;
+  /** The team of theirs that plays it, and what they hear of it. */
+  followed: Followed | null;
+  busy: boolean;
+  onChange: (value: MatchAlertIn) => void;
+  onMute: () => void;
 }) {
+  const group = useId();
+  const goalsHeld = has(followed, "goals", "end");
+  const moreHeld = has(followed, "start", "half");
+  return (
+    <>
+      {playing ? null : (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("push.bell.before")}</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {MINUTES.map((m) => {
+              const on = value.minutes_before === m;
+              return (
+                <label
+                  key={m ?? 0}
+                  className={cn(
+                    "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-1 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
+                    on
+                      ? "border-primary/60 bg-primary/12 text-primary"
+                      : "border-border-strong hover:bg-elevated",
+                  )}
+                  data-testid={`match-bell-${m ?? 0}`}
+                >
+                  <input
+                    type="radio"
+                    name={group}
+                    value={m ?? 0}
+                    checked={on}
+                    onChange={() => onChange({ ...value, minutes_before: m })}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                  {t(`push.bell.choice.${m ?? 0}`)}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+      <div className="divide-y divide-border border-y border-border">
+        <SwitchRow
+          on={goalsHeld || value.goals}
+          disabled={goalsHeld}
+          onToggle={() => onChange({ ...value, goals: !value.goals })}
+          title={t("push.bell.goals")}
+          help={
+            goalsHeld
+              ? t("push.bell.goalsHave", { team: followed!.name })
+              : t("push.bell.goalsHelp")
+          }
+          testId="match-bell-goals"
+        />
+        {playing ? null : (
+          <SwitchRow
+            on={moreHeld || value.more}
+            disabled={moreHeld}
+            onToggle={() => onChange({ ...value, more: !value.more })}
+            title={t("push.bell.more")}
+            help={moreHeld ? t("push.bell.moreHave", { team: followed!.name }) : undefined}
+            testId="match-bell-more"
+          />
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          onClick={onMute}
+          disabled={busy}
+          data-testid="match-bell-mute"
+          className={cn(buttonVariants({ variant: "secondary", block: true }), "min-h-11")}
+        >
+          <BellOff aria-hidden />
+          {t("push.bell.mute")}
+        </button>
+        <p className="text-caption text-muted-foreground">{t("push.bell.muteHelp")}</p>
+      </div>
+    </>
+  );
+}
+
+function Editing({
+  match,
+  now,
+  push,
+  followed,
+  onDone,
+}: {
+  match: BellMatch;
+  now: MatchAlert | undefined;
+  push: PushView;
+  followed: Followed | null;
+  onDone: () => void;
+}) {
+  const qc = useQueryClient();
+  const saving = useNoticeSave(push);
+  const { playing } = match;
+  const rung = bellOn(now, playing);
+  const [value, setValue] = useState<MatchAlertIn>(() =>
+    now && rung
+      ? {
+          minutes_before: playing ? null : now.minutes_before,
+          goals: now.goals,
+          more: now.more,
+          muted: false,
+        }
+      : // the first time: what most ask for, and nothing they have already
+        { ...NOTHING, minutes_before: playing ? null : 30, goals: !has(followed, "goals", "end") },
+  );
+  const asks = value.minutes_before !== null || value.goals || value.more;
+  // being played, by a team that tells them its goals already: silencing it is all there is to do
+  const chooses = !(playing && has(followed, "goals", "end"));
+
+  async function send(next: MatchAlertIn | null, said: string) {
+    const { fixtureId } = match;
+    let saved: MatchAlert;
+    if (next === null) {
+      await v1.clearMatchAlert(fixtureId);
+      saved = {
+        ...NOTHING,
+        fixture_id: fixtureId,
+        on: false,
+        kickoff_at: now?.kickoff_at ?? match.kickoffAt,
+      };
+    } else {
+      saved = await v1.setMatchAlert(fixtureId, next);
+    }
+    qc.setQueryData(live.matchAlert(fixtureId).queryKey, saved);
+    void qc.invalidateQueries({ queryKey: live.meToday.queryKey }); // Home's «Tus avisos» lists the bells
+    track(saved.on ? "notification_enabled" : "notification_disabled", {
+      channel: "push",
+      category: "reminder",
+    });
+    toast(t(said));
+    onDone();
+  }
+
+  const muted = now?.muted === true;
+  const description = followed
+    ? t("push.bell.following", { team: followed.name, topics: topicsText(followed.topics) })
+    : playing
+      ? t("push.bell.playing", { home: match.home.name, away: match.away.name })
+      : t("push.bell.description", {
+          home: match.home.name,
+          away: match.away.name,
+          when: dayAndHour(match.kickoffAt),
+        });
+  return (
+    <NoticeSheet
+      title={t(muted ? "push.bell.muted" : "push.bell.title")}
+      description={muted ? t("push.bell.mutedHelp") : description}
+      testId="match-bell-sheet"
+      footer={
+        muted ? (
+          <button
+            type="button"
+            onClick={() => void saving.run(() => send(null, "push.bell.back"))}
+            disabled={saving.busy}
+            data-testid="match-bell-unmute"
+            className={cn(buttonVariants({ variant: "primary", block: true }), "min-h-11")}
+          >
+            <Bell aria-hidden />
+            {t("push.bell.unmute")}
+          </button>
+        ) : saving.cannot || !chooses ? null : (
+          <SaveButton
+            saving={saving}
+            onClick={() =>
+              asks
+                ? saving.save(() => send(value, "push.bell.saved"))
+                : void saving.run(() => send(null, "push.bell.removed"))
+            }
+            // nothing asked for and nothing to take back: there is nothing to save
+            disabled={!asks && !rung}
+            testId="match-bell-save"
+            label={t("push.bell.save")}
+          />
+        )
+      }
+    >
+      {muted ? null : saving.cannot ? (
+        <DeviceNote saving={saving} testId="match-bell-blocked" />
+      ) : (
+        <>
+          <MatchBellForm
+            value={value}
+            playing={playing}
+            followed={followed}
+            busy={saving.busy}
+            onChange={setValue}
+            onMute={() =>
+              void saving.run(() => send({ ...NOTHING, muted: true }, "push.bell.silenced"))
+            }
+          />
+          {chooses ? (
+            <>
+              <DeviceNote saving={saving} testId="match-bell-device" />
+              <p className="text-caption text-muted-foreground">{t("push.bell.night")}</p>
+            </>
+          ) : null}
+        </>
+      )}
+      <SheetNote text={saving.note} testId="match-bell-note" />
+    </NoticeSheet>
+  );
+}
+
+export function MatchBell({ match }: { match: BellMatch }) {
   const auth = useAuth();
   const signedIn = auth.status === "signed-in" && (auth.user?.consents_due ?? []).length === 0;
   const push = usePush(signedIn);
-  const soon = bellOffered(kickoffAt);
-  const qc = useQueryClient();
-  const alert = useQuery({ ...live.matchAlert(fixtureId), enabled: push.available && soon });
+  const soon = match.playing || bellOffered(match.kickoffAt);
+  const alert = useQuery({ ...live.matchAlert(match.fixtureId), enabled: push.available && soon });
   const [open, setOpen] = useState(false);
-  const [minutes, setMinutes] = useState<AlertMinutes>(30);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const groupId = useId();
   if (!signedIn || !push.available || !soon) return null;
 
-  const on = alert.data?.on === true;
-  const receives = push.receives;
-  const here = push.device?.status ?? null;
-  const label = on
-    ? t("push.bell.on", { minutes: t(`push.bell.minutes.${alert.data?.minutes_before ?? 30}`) })
-    : t("push.bell.add");
-
-  function opened(next: boolean) {
-    setOpen(next);
-    setNote(null);
-    if (next) setMinutes(alert.data?.minutes_before ?? 30);
-  }
-
-  function saved(value: MatchAlert) {
-    qc.setQueryData(live.matchAlert(fixtureId).queryKey, value);
-    void qc.invalidateQueries({ queryKey: live.meToday.queryKey }); // Home's «Tus avisos» lists the bells
-    track("notification_enabled", { channel: "push", category: "reminder" });
-    toast(
-      t("push.bell.saved", { minutes: t(`push.bell.minutes.${value.minutes_before ?? minutes}`) }),
-    );
-    setOpen(false);
-  }
-
-  async function ring() {
-    setBusy(true);
-    setNote(null);
-    try {
-      saved(await v1.setMatchAlert(fixtureId, minutes));
-    } catch (err) {
-      setNote(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function enableAndRing() {
-    setBusy(true);
-    setNote(null);
-    // the browser's question first, from this tap
-    void push.enable().then(async (result) => {
-      if (!result.ok) {
-        setBusy(false);
-        setNote(
-          result.reason === "denied"
-            ? t("push.offer.denied")
-            : result.reason === "dismissed"
-              ? null
-              : t("push.offer.failed"),
-        );
-        return;
-      }
-      await ring();
-    });
-  }
-
-  async function silence() {
-    setBusy(true);
-    setNote(null);
-    try {
-      await v1.clearMatchAlert(fixtureId);
-      qc.setQueryData(live.matchAlert(fixtureId).queryKey, {
-        fixture_id: fixtureId,
-        on: false,
-        minutes_before: null,
-        kickoff_at: alert.data?.kickoff_at ?? null,
-      } satisfies MatchAlert);
-      void qc.invalidateQueries({ queryKey: live.meToday.queryKey });
-      track("notification_disabled", { channel: "push", category: "reminder" });
-      toast(t("push.bell.removed"));
-      setOpen(false);
-    } catch (err) {
-      setNote(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // no device receives and this one cannot: what to do first, and nothing to press that would not work
-  const cannot =
-    !receives && (here === "needs_install" || here === "denied" || here === "unsupported");
+  const muted = alert.data?.muted === true;
+  const on = bellOn(alert.data, match.playing);
+  const label = t(muted ? "push.bell.labelMuted" : on ? "push.bell.labelOn" : "push.bell.label");
+  const Icon = muted ? BellOff : on ? BellRing : Bell;
   return (
-    <Sheet open={open} onOpenChange={opened}>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
           type="button"
-          aria-pressed={on}
           aria-label={label}
           title={label}
           data-testid="match-bell"
           data-on={on ? "1" : "0"}
+          data-muted={muted ? "1" : "0"}
           className={cn(
             "tap relative inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             on
@@ -157,110 +303,18 @@ export function MatchBell({
               : "border-border-strong bg-card text-muted-foreground hover:text-foreground",
           )}
         >
-          {on ? (
-            <BellRing aria-hidden className="h-4 w-4" />
-          ) : (
-            <Bell aria-hidden className="h-4 w-4" />
-          )}
+          <Icon aria-hidden className="h-4 w-4" />
         </button>
       </SheetTrigger>
-      <SheetContent
-        side="bottom"
-        closeLabel={t("common.close")}
-        data-testid="match-bell-sheet"
-        className="mx-auto flex max-h-[88dvh] max-w-lg flex-col gap-0 p-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
-      >
-        <SheetHeader className="px-4 pb-1 pr-14 pt-4 text-left">
-          <SheetTitle className="font-display text-base">{t("push.bell.title")}</SheetTitle>
-          <SheetDescription className="text-caption">
-            {t("push.bell.description", {
-              home,
-              away,
-              when: `${formatDateLong(kickoffAt)} · ${formatTime(kickoffAt)}`,
-            })}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-          {cannot ? (
-            <div className="space-y-2" data-testid="match-bell-blocked">
-              <p className="text-sm">{t(`push.profile.status.${here}`)}</p>
-              {here === "needs_install" ? <InstallGuide platform="ios" /> : null}
-            </div>
-          ) : (
-            <>
-              <fieldset aria-describedby={`${groupId}-night`}>
-                <legend className="sr-only">{t("push.bell.choose")}</legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {MINUTES.map((m) => (
-                    <label
-                      key={m}
-                      className={cn(
-                        "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
-                        minutes === m
-                          ? "border-primary/60 bg-primary/12 text-primary"
-                          : "border-border-strong hover:bg-elevated",
-                      )}
-                      data-testid={`match-bell-${m}`}
-                    >
-                      <input
-                        type="radio"
-                        name={groupId}
-                        value={m}
-                        checked={minutes === m}
-                        onChange={() => setMinutes(m)}
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                      />
-                      {t(`push.bell.choice.${m}`)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {!receives ? (
-                <p className="text-sm">{t("push.bell.needsDevice")}</p>
-              ) : here === "on" ? null : (
-                <p className="text-caption text-muted-foreground">
-                  {t(push.state?.devices.length ? "push.bell.elsewhere" : "push.bell.telegram")}
-                </p>
-              )}
-              <p id={`${groupId}-night`} className="text-caption text-muted-foreground">
-                {t("push.bell.night")}
-              </p>
-            </>
-          )}
-          {note ? (
-            <p role="alert" className="text-sm text-negative" data-testid="match-bell-note">
-              {note}
-            </p>
-          ) : null}
-        </div>
-        {on || !cannot ? (
-          <div className="flex gap-2 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-            {on ? (
-              <button
-                type="button"
-                onClick={() => void silence()}
-                disabled={busy}
-                data-testid="match-bell-remove"
-                className="min-h-11 flex-1 rounded-lg border border-border-strong px-3 text-sm font-medium transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                {t("push.bell.remove")}
-              </button>
-            ) : null}
-            {cannot ? null : (
-              <button
-                type="button"
-                onClick={() => (receives ? void ring() : enableAndRing())}
-                disabled={busy || (!receives && here === null)}
-                data-testid="match-bell-save"
-                className="inline-flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
-                {receives ? t("push.bell.save") : t("push.bell.saveEnable")}
-              </button>
-            )}
-          </div>
-        ) : null}
-      </SheetContent>
+      {open ? (
+        <Editing
+          match={match}
+          now={alert.data}
+          push={push}
+          followed={followedSide(push.state, [match.home, match.away])}
+          onDone={() => setOpen(false)}
+        />
+      ) : null}
     </Sheet>
   );
 }

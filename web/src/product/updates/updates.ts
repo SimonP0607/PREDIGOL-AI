@@ -46,6 +46,49 @@ export function toldTo(noPrices: boolean, entries: readonly UpdateEntry[]): read
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
+    id: "2027-01-02-mas-ayuda-en-telegram",
+    key: "helpBot",
+    kind: "improvement",
+    to: "/help#telegram",
+    go: "telegram",
+  },
+  {
+    id: "2027-01-01-los-avisos-a-tu-manera",
+    key: "notices",
+    kind: "new",
+    to: "/profile#notifications",
+    go: "notices",
+  },
+  {
+    id: "2026-12-31-asi-quedo-la-fecha",
+    key: "roundRecap",
+    kind: "new",
+    to: "/competitions",
+    go: "competitions",
+  },
+  {
+    id: "2026-12-31-el-analisis-en-una-mirada",
+    key: "glance",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-31-inicio-empieza-por-un-partido",
+    key: "dayMatch",
+    kind: "improvement",
+    to: "/home",
+    go: "home",
+    priced: true,
+  },
+  {
+    id: "2026-12-31-lo-mas-probable-de-cada-partido",
+    key: "forecasts",
+    kind: "new",
+    to: "/picks",
+    go: "forecasts",
+  },
+  {
     id: "2026-12-30-pregunta-con-tus-palabras",
     key: "ask",
     kind: "improvement",
@@ -71,7 +114,7 @@ export const UPDATES: readonly UpdateEntry[] = [
     id: "2026-12-29-predigol-en-telegram",
     key: "telegram",
     kind: "new",
-    to: "/profile#notifications",
+    to: "/help#telegram",
     go: "telegram",
   },
   {

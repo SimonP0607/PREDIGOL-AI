@@ -3,12 +3,14 @@
  * «Escríbenos» (Ayuda, Más, Perfil, renew, the sign-in, an error) writes the same message and never builds it by hand.
  */
 import type { ReactNode } from "react";
+import { whatsappLink } from "@/product/membership/membership";
 import { useWhatsappHref } from "./whatsapp";
 
 export function WhatsappLink({
   digits,
   text,
   requestId,
+  code = true,
   className,
   testId,
   children,
@@ -18,11 +20,14 @@ export function WhatsappLink({
   text: string;
   /** The reference of the error the reader is looking at, when there is one. */
   requestId?: string | null | undefined;
+  /** False where the line is the whole message: whoever asks for an account was in no screen worth telling (UX-624). */
+  code?: boolean;
   className?: string | undefined;
   testId?: string | undefined;
   children: ReactNode;
 }) {
-  const href = useWhatsappHref(digits, text, requestId);
+  const coded = useWhatsappHref(digits, text, requestId);
+  const href = code || !digits ? coded : whatsappLink(digits, text);
   if (!href) return null;
   return (
     <a

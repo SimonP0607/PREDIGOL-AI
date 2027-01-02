@@ -446,7 +446,8 @@ function writers(): Record<string, (p: P) => string | null> {
       const v = pct(p);
       return tt && v ? t("match.facts.market_total", { total: tt, pct: v }) : null;
     },
-    no_context_yet: () => t("match.facts.no_context_yet"),
+    no_context_yet: (p) =>
+      t(p["forecast"] === false ? "match.facts.nothing_yet" : "match.facts.no_context_yet"),
     lineups_unconfirmed: () => t("match.facts.lineups_unconfirmed"),
     short_rest: (p) => withTeam(p, "match.facts.short_rest"),
     rest_disadvantage: (p) => withTeam(p, "match.facts.rest_disadvantage"),
@@ -543,7 +544,6 @@ function howMany(p: P, key: string): string | null {
 
 let cached: Record<string, (p: P) => string | null> | null = null;
 
-/** The fact in the reader's words, or null: a code this page does not know is left out, never shown raw. */
 /**
  * A reading with the country of its match's competition on the fact that names the competition (UX-399), so that `match_intro`
  * can name it in the reader's language. The same reading when there is nothing to add; never a change to the answer it was given.
@@ -564,6 +564,22 @@ export function inItsCountry(reading: MatchReading, country: string | null): Mat
   };
 }
 
+/** A reading that says there is no forecast does not say, three lines below, that the forecast is the only thing there is (UX-637). */
+export function withNoForecast(reading: MatchReading): MatchReading {
+  const says = (code: string) => reading.sections.some((s) => s.facts.some((f) => f.code === code));
+  if (!says("no_context_yet") || !(says("no_forecast") || says("forecast_missing"))) return reading;
+  return {
+    ...reading,
+    sections: reading.sections.map((s) => ({
+      ...s,
+      facts: s.facts.map((f) =>
+        f.code === "no_context_yet" ? { ...f, params: { ...f.params, forecast: false } } : f,
+      ),
+    })),
+  };
+}
+
+/** The fact in the reader's words, or null: a code this page does not know is left out, never shown raw. */
 export function factText(fact: ReadingFact): string | null {
   cached ??= writers();
   const write = cached[fact.code];

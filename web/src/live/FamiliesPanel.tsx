@@ -75,6 +75,7 @@ import {
   verdictTone,
 } from "./familiesText";
 import { stateName, verdictName } from "./familiesStates";
+import { checkpointText } from "./intelText";
 
 const STATES = ["INVESTIGACION", "RECHAZADO"] as const;
 const DEFAULT_DAYS = 14;
@@ -243,8 +244,7 @@ function FamilyCard({ card, rules }: { card: FamiliesCard; rules: Record<string,
             if (!rule) return null;
             const note = ruleNote(rule);
             return (
-              <li key={key} className="text-xs">
-                <span className="mr-1.5 font-mono text-caption text-subtle-foreground">{key}</span>
+              <li key={key} className="text-xs" title={key}>
                 {ruleText(rule)}
                 {note ? <span className="text-subtle-foreground"> {note}</span> : null}
               </li>
@@ -421,7 +421,7 @@ function ItemRow({
       <TD className="max-w-[14rem] align-top">
         <div className="break-words text-sm">{x.match}</div>
         <div className="text-caption text-muted-foreground">
-          {x.competition} · {bogotaDateTime(x.kickoff_at)} · {x.checkpoint}
+          {x.competition} · {bogotaDateTime(x.kickoff_at)} · {checkpointText(x.checkpoint)}
         </div>
       </TD>
       <TD className="max-w-[16rem] align-top">
@@ -461,9 +461,7 @@ function ItemRow({
       </TD>
       <TD className="align-top text-xs">
         {rule ? (
-          <span className="font-mono" title={ruleText(rule)}>
-            {rule.key}
-          </span>
+          <span title={rule.key}>{ruleText(rule).split(":")[0]}</span>
         ) : (
           <span className="text-subtle-foreground">{t("families.items.noRule")}</span>
         )}
