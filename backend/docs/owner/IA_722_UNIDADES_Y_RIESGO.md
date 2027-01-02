@@ -58,10 +58,30 @@ Tres protocolos registrados antes del primer pick con unidad. Solo cuentan parti
 | `SA-IA722-RAZONES` | ¿Las casas nos dan la razón en los picks más que en el resto? | 200 picks con cierre |
 | `SA-IA722-UNITS` | ¿Repartir deja al menos lo mismo que una unidad para cada uno? | 400 picks terminados |
 
+Las juzga solo el informe del primer lunes que tenga su muestra (IA-724). A mano:
+
 ```
 python -m scripts.ia_units progress                       # cuántos van, y nada de cómo van
 python -m scripts.ia_units judge prices|reasons|shares    # el veredicto, el día que esté la muestra
 ```
+
+## Los 22 riesgos, otra vez cada mes (IA-724)
+
+Usted pidió «ir calibrando el volumen de los riesgos, qué riesgo pesa más que otro». El primer informe de cada mes, de febrero a julio de 2027, vuelve a medir los mismos 22 con los mismos cortes, en partidos que nadie había visto (`SA-IA724-RIESGOS`, registrado el 2 de enero).
+
+| De cada riesgo se mira | Cómo se lee |
+|---|---|
+| **Cuánto vale** | Lo que gana o pierde la cuota hasta el cierre, de cada 100 puestas, sin contar lo que la unidad ya descuenta. Con el riesgo menos sin él |
+| **Cuánto se mueve** | Cuántas veces más cambia ese valor hasta el partido. Donde cambia más, lo que dicen las casas es menos de fiar |
+| **Cuánto falla** | Lo que pasó menos lo que decíamos. Se enseña y no decide: en seis meses solo ve diferencias de unos cuatro puntos |
+
+Se pregunta a todas las selecciones que la regla de los picks podría tomar por cifra y cuota un día antes, unas 1.100 al mes, y no solo a los picks. Cada riesgo termina en una de cuatro: **le quita** valor que la unidad no contaba, **le suma**, **no le quita ni 1 de cada 100**, o **todavía no se sabe**.
+
+- Son seis medidas y ninguna más, cada una sobre todo lo jugado desde el 3 de enero. Simulado con los días de antes, en las seis juntas se acusaría por azar a algún riesgo 6 de cada 100 veces.
+- Un riesgo que quite 2 de cada 100 se ve casi siempre en marzo (93 de cada 100 veces). Uno que quite 1, en mayo o en julio (63 y 91).
+- Ninguna medida cambia una unidad. La que encuentre algo lleva a una regla nueva, con su propia prueba; y en julio, el riesgo que hoy deja un pick en 0,5 y no se haya visto pesar ni mover más, deja de hacerlo en la regla siguiente.
+
+El código repite el estudio: sobre los partidos del 24 de octubre al 1 de enero toma las mismas selecciones (2.641 de 2.645) y pone los mismos riesgos en 19 de los 22; en los otros tres, que miran cómo venía la liga, cambian menos de 3 de cada 100.
 
 ## Lo que no se demostró
 

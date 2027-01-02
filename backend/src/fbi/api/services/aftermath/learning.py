@@ -16,7 +16,8 @@ three points or more. An observation is looked at ONCE MORE, by itself, in the m
 ``se_repite``; otherwise ``no_se_repite`` and it is closed. Out of one day, or one week, nothing comes out but an observation, and out of the accounts nothing else: a hypothesis is
 written with its test, by a person, before looking at more data. What a study found (``fbi.research.learned``), what a test of the plan answered and what the alarm withdrew come with
 the rung they have; and two tests are made here, each when its matches are there: which facts of the reading say something the page's figure does not (``facts``), and whether both
-teams to score is still said with too much confidence (``both``).
+teams to score is still said with too much confidence (``both``). Two things are asked of the matches themselves and come already asked (IA-724): the tests of the picks and of the page's
+figure that wait for a sample, each told the Monday it has it (``tests``); and, in the first report of a month, the risks of a pick measured again (``risks``).
 
 A conclusion is told once at each rung. When there are more than five, the ones further up go first and the rest wait for the next Monday (``held_back``): none is lost.
 
@@ -31,9 +32,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Final
 
-from fbi.api.services.aftermath import both, facts, learning_say, lines, seal, surprise
+from fbi.api.services.aftermath import both, facts, forward_say, learning_say, lines, seal, surprise
 from fbi.api.services.aftermath.say import Pair
 from fbi.intel import calibration_watch as cw
+from fbi.research import pick_risks
 from fbi.research.learned import Study
 
 VERSION: Final = "learning-report-v1"
@@ -227,6 +229,30 @@ def of_both(look: Mapping[str, Any] | None) -> list[dict[str, Any]]:
              "next_es": next_es, "next_en": next_en, "figures": {"matches": look["matches"], "look": look["look"], "answer": look["answer"]}}]
 
 
+def of_tests(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """What the tests that wait for a sample answered this Monday (``scripts.forward_tests``). What passed and changes something a reader could see waits for the owner's yes."""
+    out = []
+    for r in rows:
+        if (answer := r["answer"]) is None:
+            continue
+        his, unknown = forward_say.TESTS[r["protocol"]].his and answer["verdict"] == "pasa", answer["verdict"] == "inconcluso"
+        (es, en), (sample_es, sample_en), (next_es, next_en) = forward_say.test(r), forward_say.sample(r), forward_say.after(r)
+        out.append({"key": f"adelante:{r['protocol']}:{r['looks']}", "rung": "su_si" if his else "adelante" if unknown and r["state"] == "en_marcha" else "prueba", "es": es, "en": en,
+                    "sample_es": sample_es, "sample_en": sample_en, "next_es": next_es, "next_en": next_en, "figures": {"n": answer["n"], "look": r["looks"], "verdict": answer["verdict"]}})
+    return out
+
+
+def of_risks(look: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """What the look of a month at the risks of a pick answered (``fbi.research.pick_risks``). When its control speaks the sums are wrong, and nothing is told."""
+    if look is None or not look["valid"]:
+        return []
+    last = look["look"] == look["of"]
+    month = None if last else learning_say.MONTHS[pick_risks.MONTHS[look["look"]][1] - 1]
+    (es, en), (sample_es, sample_en), (next_es, next_en) = forward_say.risks(look), forward_say.risks_sample(look), forward_say.after_risks(look, month)
+    return [{"key": f"riesgos:{look['look']}", "rung": "prueba" if last else "adelante", "es": es, "en": en, "sample_es": sample_es, "sample_en": sample_en, "next_es": next_es, "next_en": next_en,
+             "figures": {"selections": look["selections"], "matches": look["matches"], "look": look["look"]}}]
+
+
 @dataclass(frozen=True, slots=True)
 class Given:
     """Everything a report is made of."""
@@ -244,6 +270,10 @@ class Given:
     """The reports of before, the oldest first."""
     counts: Mapping[str, Any] = field(default_factory=dict)
     """The hypotheses by where they stand and what waits for his yes."""
+    tests: Sequence[Mapping[str, Any]] = ()
+    """Where each test that waits for a sample stands this Monday."""
+    risks: Mapping[str, Any] | None = None
+    """The look at the risks of a pick, in the first report of a month."""
 
     @property
     def since(self) -> datetime:
@@ -283,12 +313,23 @@ def not_expected(week: Iterable[Account]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda m: (m["least"]["p"], m["match"]))
 
 
+def own_tests(g: Given, look: Mapping[str, Any] | None, scored: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """The two tests made of the accounts, as the others are listed: how many looks they have had, and how many matches there are for the next one."""
+    done, (looks, closed) = facts.looked(g.earlier)[0] + (look is not None), both.looked([*g.earlier, {"both": scored}])
+    out = []
+    for protocol, taken, over, asked, have in ((facts.PROTOCOL, done, done >= len(facts.LOOKS), facts.LOOKS, facts.matches), (both.PROTOCOL, looks, closed, both.LOOKS, both.matches)):
+        out.append({"protocol": protocol, "looks": taken, "state": "contestada" if over else "en_marcha", "have": asked[max(0, taken - 1)] if over else have(g.accounts),
+                    "asked": asked[max(0, taken - 1) if over else taken], "days": None, "asked_days": None, "answer": None})
+    return out
+
+
 def report(g: Given) -> dict[str, Any]:
     """The report of a Monday, whole."""
     waiting, closed = standing(g.earlier, g.until)
     told_before = {(c["key"], c["rung"]) for r in g.earlier for c in r["conclusions"]}
     look, scored, groups = facts.look(g.accounts, g.earlier), both.look(g.accounts, g.earlier), looked(g.accounts, until=g.until)
     everything = [*(g.earlier[-1]["held_back"] if g.earlier else ()), *(of_study(s) for s in g.studies), *(c for v in g.verdicts if (c := of_verdict(v)) is not None), *(of_withdrawal(r) for r in g.withdrawals), *of_facts(look), *of_both(scored),
+                  *of_tests(g.tests), *of_risks(g.risks),
                   *again(g.accounts, waiting, until=g.until, names=g.names), *observations(groups, until=g.until, closed=closed, names=g.names)]
     once = {(c["key"], c["rung"]): c for c in reversed(everything)}
     new = [c for k, c in once.items() if (c["rung"] in (*LOOKED_AGAIN, "observacion") and _of_the_accounts(c)) or k not in told_before]
@@ -299,7 +340,8 @@ def report(g: Given) -> dict[str, Any]:
     seen_again = {c["key"] for c in new if c["rung"] in LOOKED_AGAIN}
     return {"week": g.week.isoformat(), "accounts": {"matches": len(week), "with_figures": len(blocks), "unexpected": sum(1 for b in blocks if b["unexpected"]), "usual": round(USUAL_UNEXPECTED, 4)},
             "conclusions": new[:MOST], "held_back": rest, "waiting": sorted(o.key for o in waiting if o.key not in seen_again), "questions": surprise.count(blocks), "not_expected": not_expected(week), "figures": figures(groups, g.names),
-            "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look, "both": scored}
+            "tests_without_sample": sum(1 for v in g.verdicts if v["verdict"] == "insuficiente" and v["at"] >= g.since), "counts": dict(g.counts), "facts": look, "both": scored,
+            "tests": [*(dict(t) for t in g.tests), *own_tests(g, look, scored)], "risks": None if g.risks is None else dict(g.risks)}
 
 
-__all__ = ["LEAST", "LOOKED_AGAIN", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_study", "of_verdict", "of_withdrawal", "report", "standing", "told"]
+__all__ = ["LEAST", "LOOKED_AGAIN", "MOST", "ORDER", "VERSION", "WINDOW", "Account", "Given", "Open", "again", "band", "figures", "looked", "not_expected", "observations", "of_both", "of_facts", "of_risks", "of_study", "of_tests", "of_verdict", "of_withdrawal", "own_tests", "report", "standing", "told"]
