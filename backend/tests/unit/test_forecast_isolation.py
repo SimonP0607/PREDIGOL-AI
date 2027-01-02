@@ -55,6 +55,8 @@ NAMES_THE_TABLE = {
                                 "kick-off against the result; read-only, a measure for the owner's word, never an input of a pick or a decision",
     "research/pick_risks.py": "IA-724 (SA-IA724-RIESGOS): the page's figure a day before its match beside what became of it, read after the matches to measure the risks of a pick again; "
                               "it counts and answers, and writes nothing",
+    "ops/owner_parlays.py": "IA-728: of each selection of the owner's own parlays, what the page gave it when he made the parlay, to ask after its match whether there had been a sign of what became of "
+                            "it; told to him alone, read-only, never an input of a pick or a decision",
     "research/units_forward.py": "IA-722 (SA-IA722-PRECIO): what a price paid over the houses, with the page's figure of that moment, read after the matches to ask whether the units of the picks "
                                  "rest on something that goes on; it counts and judges, and writes nothing",
     "research/outcome_cal.py": "IA-407 (AD-B11): a calibrator fitted on every outcome, judged after the matches on the readings of `forecast-v1`, "

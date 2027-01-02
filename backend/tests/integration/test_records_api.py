@@ -174,6 +174,35 @@ def test_a_leg_at_an_outlier_price_is_refused(world: dict[str, Any], migrated_da
     assert c.post("/api/v1/me/parlays", json={"legs": legs}).status_code == 201
 
 
+def test_a_selection_already_in_others_of_the_open_parlays_is_told(world: dict[str, Any], migrated_database: str) -> None:
+    """IA-729. If it fails all of them are lost at once: told from two others on, once - the one in the most of them -, to the one whose parlays they are and only while they are open."""
+    c = client_for(world["user"])
+    f1, f2 = world["fixtures"]
+    home, draw, away = ({"fixture_id": f1, "market_key": "1X2", "selection": x} for x in ("Home", "Draw", "Away"))
+    over = {"fixture_id": f2, "market_key": "1X2", "selection": "Home"}
+
+    def told(*legs: dict[str, Any], by: TestClient = c) -> list[dict[str, Any]]:
+        answer = by.post("/api/v1/me/parlays/validate", json={"legs": list(legs)}).json()["data"]
+        assert answer["ok"] is True, answer["errors"]
+        return [w for w in answer["warnings"] if w["code"] == "repeated_selection"]
+
+    def build(*legs: dict[str, Any]) -> int:
+        made = c.post("/api/v1/me/parlays", json={"legs": list(legs)})
+        assert made.status_code == 201 and "repeated_selection" not in made.text, "what is kept of a parlay is of the parlay alone"
+        return int(made.json()["data"]["id"])
+
+    first = build(home, over)
+    assert told(home, over) == [], "one other is not worth a word"
+    build(home, over)
+    build(draw, over)
+    assert told(away, over) == [{"code": "repeated_selection", "leg": 2, "parlays": 3}]
+    assert told(home, over) == [{"code": "repeated_selection", "leg": 2, "parlays": 3}], "one line: the selection in the most of them, and not the home win that is in two"
+    assert told(home, over, by=client_for(999999)) == []
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        conn.execute("UPDATE picks.user_parlays SET status = 'LOST', profit_units = -1, settled_at = now() WHERE id = %s", (first,))
+    assert told(home, over) == [{"code": "repeated_selection", "leg": 2, "parlays": 2}], "one that ended has nothing left to lose"
+
+
 def test_writes_need_the_same_site_header_and_touch_only_the_users_own(world: dict[str, Any]) -> None:
     bare = client_for(world["user"], headers={})
     f1 = world["fixtures"][0]

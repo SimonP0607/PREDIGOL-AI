@@ -284,6 +284,29 @@ def test_0198_a_refresh_writes_only_what_changed_and_a_short_query_reads_the_ind
             c.execute("DROP ROLE search_reader_ia530")
 
 
+def test_be166_the_refresh_measures_the_loads_the_names_come_from(scratch: str) -> None:
+    """With two hundred thousand names and more the planner needs to know that there are eight loads in force, not one: nobody else tells it."""
+    from scripts import search_index
+
+    command.upgrade(_cfg(), "head")
+    with psycopg.connect(scratch) as c:
+        c.execute("DELETE FROM core.entity_id_loads")
+        c.execute("INSERT INTO core.entity_id_loads (source, release, rules_version, loaded_by) SELECT 'core', 'sync-' || i, 'entid-v1', 'test' "
+                  "FROM generate_series(1, 8) i")
+        c.commit()
+
+        def in_force() -> int:
+            row = c.execute("EXPLAIN (FORMAT JSON) SELECT 1 FROM core.entity_id_loads WHERE status = 'active'").fetchone()
+            assert row is not None
+            return int(row[0][0]["Plan"]["Plan Rows"])
+
+        assert in_force() < 8
+        assert search_index.refresh(c, apply=False, force=True) == 0
+        assert in_force() < 8, "a dry run touches nothing"
+        assert search_index.refresh(c, apply=True, force=True) == 0
+        assert in_force() == 8
+
+
 def test_the_routes_answer_c10_public_and_private(scratch: str) -> None:
     from fbi.api.app import create_app
     from fbi.api.deps import get_db

@@ -21,6 +21,7 @@ from fbi.api.deps import get_db
 from fbi.api.services import product, records
 from fbi.core.calendar import day_start
 from fbi.market.closing_reference import Close
+from fbi.ops import owner_stakes
 from fbi.picks.ideas import job as picks
 from fbi.picks.ideas import settle as of_the_picks
 from fbi.picks.parlays import forward, job, pool, rules, settle, store
@@ -230,6 +231,30 @@ def test_a_day_waits_until_all_its_parlays_are_decided(days: Days, closes: None)
         days.ends(fixture, 3, 0)
     days.give(MORNING + timedelta(hours=72))
     assert forward.waiting(days.db) is None
+
+
+def test_the_owner_s_units_count_each_whole_as_its_own_settlement_ends_it(days: Days, closes: None) -> None:
+    """IA-729. By its last row and on the day of its last match; the ones drawn at random beside them are nobody's."""
+    days.give()
+    given, until = days.given(), DAY + timedelta(days=2)
+    made = {str(x.size): x for x in owner_stakes.load(days.db, until=until)}
+    assert list(made) == sorted(given, key=lambda s: (given[s]["last_kickoff_at"], given[s]["id"])) and {x.kind for x in made.values()} == {"parlay"}
+    assert all(not x.settled and x.in_steps and (x.id, x.odds, x.units) == (given[s]["id"], given[s]["odds"], given[s]["units"]) for s, x in made.items())
+    assert owner_stakes.load(days.db, until=DAY - timedelta(days=1)) == []
+    won, lost, back, void = (given[s] for s in ("dos", "cinco", "veinte", "doscientos"))
+    for leg in days.legs(won["id"]):
+        days.ends(leg["fixture_id"], 2, 0)
+    days.ends(days.legs(lost["id"])[0]["fixture_id"], 0, 1)
+    gone, *rest = days.legs(back["id"])
+    days.db.execute("UPDATE core.fixtures SET status_short = 'CANC', status_group = 'cancelled' WHERE id = ANY(%s)", ([gone["fixture_id"], *(x["fixture_id"] for x in days.legs(void["id"]))],))
+    for leg in rest:
+        days.ends(leg["fixture_id"], 1, 0)
+    days.give(MORNING + timedelta(hours=60))
+    ended = {str(x.size): x for x in owner_stakes.load(days.db, until=until)}
+    taken = {r["parlay_id"]: (r["status"], r["profit_units"]) for r in rows(days.db, "given_parlay_results")}
+    assert [taken[p["id"]][0] for p in (won, lost, back, void)] == ["won", "lost", "partial_void", "void"]
+    assert {s: x.settled for s, x in ended.items()} == {"dos": True, "cinco": True, "veinte": True, "doscientos": False}, "one given back whole is not counted"
+    assert all(x.profit(D(1)) == taken[x.id][1] for x in ended.values() if x.settled) and ended["veinte"].profit(D(1)) < given["veinte"]["odds"] - 1
 
 
 def test_the_closes_of_a_parlay_are_the_ones_of_the_picks() -> None:

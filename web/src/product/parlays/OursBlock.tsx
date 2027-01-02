@@ -11,7 +11,7 @@ import { live } from "@/lib/api/v1/queries";
 import type { DailyBoard, ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
+import { isSettled, ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Card, ErrorState, LoadingBlock } from "@/product/shared/States";
 import { AddToSlipButton } from "./AddToSlipButton";
@@ -19,6 +19,7 @@ import { CopyParlayButton } from "./CopyParlayButton";
 import { KindSwitch } from "./KindSwitch";
 import { MultiDayNotes } from "./MultiDayNotes";
 import { OneIn } from "./OneIn";
+import { ReadingNotes } from "./ReadingNotes";
 
 const KINDS: readonly RecordKind[] = ["daily", "multiday"];
 
@@ -112,6 +113,7 @@ export function OursView({ board }: { board: DailyBoard }) {
           parlay={parlay}
           evaluation={board.evaluation_mode}
           chance={<OneIn kind={kind} market={parlay.reading?.p_market} />}
+          notes={<ReadingNotes parlay={parlay} over={isSettled(parlay.status)} />}
           footer={<ParlayActions kind={kind} parlay={parlay} />}
         />
       ))}

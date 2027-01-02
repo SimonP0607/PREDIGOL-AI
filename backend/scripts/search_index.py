@@ -22,7 +22,7 @@ import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from datetime import time as dtime
-from typing import Any
+from typing import Any, Final
 
 import psycopg
 
@@ -32,6 +32,12 @@ REFUSED = 2
 """The exit of a refresh that may not run now (the night's window, a calendar read open)."""
 QUIET_FROM, QUIET_TO = dtime(3, 50), dtime(5, 0)
 """The night's window the plan keeps free (AD-I01): never built between 03:50 and 05:00 UTC."""
+
+LOADS: Final = "core.entity_id_loads"
+"""The loads the names in force come from (``core.entity_aliases_live``): eight rows, and PostgreSQL measures a table on its own only when fifty change.
+Until somebody does, it counts on ONE load in force and five thousand names where there are a million and a half, and how it looks for the retired ones
+is a toss-up. From 31 Dec 2026 it came out row by row, twenty-two thousand for each name: the two minutes were more than fifteen, every night, and what
+the maintenance does after this was left undone (BE-166)."""
 
 STATE_SQL = """
 SELECT c.relispopulated AS populated, c.reltuples::bigint AS rows_estimate,
@@ -108,6 +114,8 @@ def refresh(conn: psycopg.Connection[Any], *, apply: bool, force: bool) -> int:
     conn.execute("SET statement_timeout = '15min'")
     conn.execute("SET lock_timeout = '10s'")
     started = time.perf_counter()
+    conn.execute(f"ANALYZE {LOADS}")
+    conn.commit()
     sql = ("REFRESH MATERIALIZED VIEW CONCURRENTLY core.search_entries" if before["populated"]
            else "REFRESH MATERIALIZED VIEW core.search_entries")
     conn.execute(sql)

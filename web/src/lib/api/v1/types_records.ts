@@ -361,6 +361,8 @@ export interface ValidationIssue {
   significant?: boolean;
   /** very_unlikely: the market's probability that every leg wins. */
   probability?: string;
+  /** repeated_selection: in how many others of the reader's open parlays it already is (IA-729). */
+  parlays?: number;
 }
 
 export interface ParlayValidation {

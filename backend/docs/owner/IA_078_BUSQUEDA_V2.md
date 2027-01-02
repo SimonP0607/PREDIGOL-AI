@@ -116,6 +116,10 @@ Los planes de consulta usan los tres índices y nunca recorren la vista entera (
    (por ejemplo tras cargar alias). Un día que no pueda (una lectura del calendario abierta) lo dice y lo hace el siguiente. Si
    el índice tiene más de 7 días, la respuesta lo dice (`indice_antiguo`).
 
+   Antes de empezar mide `core.entity_id_loads` (BE-166). Son ocho filas, y PostgreSQL no mide sola una tabla tan pequeña: contaba con una carga de
+   nombres en vigor en vez de ocho, y dos formas de descartar los nombres retirados le parecían iguales. Desde el 31-dic-2026 elegía la mala, comparar
+   cada nombre con los 22.150 retirados, y el refresco pasó de dos minutos a más de quince, que es su tope: tres noches sin nombres nuevos.
+
    Hasta entonces solo se refrescaba a mano: el 22-dic-2026 el índice era del 24-nov y le faltaban unas 33.800 filas. Además, el
    nombre que enseña cada resultado es el que la entidad tiene en ese momento (`NAMES_NOW_SQL`), el mismo que su ficha: el índice
    solo decide qué se encuentra. Así un club corregido hoy se lee bien hoy («Popayan» era Boca Juniors de Cali).

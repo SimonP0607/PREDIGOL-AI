@@ -205,7 +205,8 @@ def validate_my_parlay(body: ParlayIn, conn: Db, principal: App) -> Envelope[Par
     legs, at = _legs(body), now()
     v = userdata.validate_parlay(conn, legs, at=at, policy=parlay_policy())
     paid = houses.of_legs(conn, legs, at=at, together=v.together)
-    return ok(ParlayValidation(ok=v.ok, errors=v.errors, warnings=v.warnings, legs=v.legs,
+    again = userdata.repeated(conn, user_id=principal.user_id, legs=legs)
+    return ok(ParlayValidation(ok=v.ok, errors=v.errors, warnings=[*v.warnings, *([] if again is None else [again])], legs=v.legs,
                                combined_odds=v.combined_odds, fair_probability=v.fair_probability,
                                model_probability=v.model_probability, expected_value=v.expected_value,
                                risk=v.risk, n_legs=len(v.legs), correlation=v.correlation,  # type: ignore[arg-type]

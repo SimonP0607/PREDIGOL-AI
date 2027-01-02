@@ -22,9 +22,10 @@ export function isSettled(status: string): boolean {
   return ["WON", "LOST", "VOID", "PARTIAL_VOID"].includes(status);
 }
 
-/** «3 selecciones», and for one over several days, from which to which. */
+/** «3 selecciones», and for one over several days, from which to which; «de un mismo partido» when they are two things of one (IA-726). */
 export function scopeOf(parlay: ParlayRecord, kind: RecordKind): string {
   const count = t("parlays.legs", { count: parlay.legs.length });
+  if (parlay.reading?.size === "dos_cosas") return `${count} ${t("parlays.reading.oneMatch")}`;
   const span = kind === "multiday" ? dayRange(groupByDay(parlay.legs)) : null;
   return span ? `${count} · ${span}` : count;
 }
@@ -60,6 +61,7 @@ export function ParlayRecordCard({
   evaluation = false,
   className,
   chance,
+  notes,
   footer,
 }: {
   kind: RecordKind;
@@ -68,6 +70,8 @@ export function ParlayRecordCard({
   className?: string | undefined;
   /** What else is known of how likely it is that all of them are right, under PrediGol's own figure. */
   chance?: ReactNode;
+  /** What it says of itself before and after it ends, under how likely it is. */
+  notes?: ReactNode;
   footer?: ReactNode;
 }) {
   const title = parlayTitle(kind);
@@ -153,6 +157,7 @@ export function ParlayRecordCard({
             {chance}
           </>
         )}
+        {notes}
         {at ? (
           <p className="text-caption text-subtle-foreground">
             {t(`records.parlay.${parlay.settled_at ? "settledAt" : "builtAt"}`, {
