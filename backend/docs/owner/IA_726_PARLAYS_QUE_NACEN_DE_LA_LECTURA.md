@@ -39,7 +39,7 @@ Todas sus selecciones dicen una idea que la lectura sostiene. Un partido no est�
 
 **Su unidad:** 0,5 si se espera perder 2 de cada 100 o menos y paga 6 como mucho; 0,25 en otro caso (D3: nunca más de 0,5). Solo la ve el dueño. Cómo les va se cuenta en su informe semanal de las unidades (IA-729), aparte de los picks y por cuota: uno de 200 se pierde casi siempre, y sumado a los demás no dice nada de ninguno.
 
-**El armador** (`GET /parlays/build`) usa la misma reserva con lo que pida la persona: cuota final (`total_odds`), de 2 a 20 selecciones, la casa (`bookmaker_id`), ligas, mercados, cuota de cada una y solo con razones (`reasoned`). Dice cuál es la más difícil, cada cuántas veces sale y cuántos de los que se pierden caen por una sola.
+**El armador** (`GET /parlays/build`) usa la misma reserva con lo que pida la persona: cuota final (`total_odds`), de 2 a 20 selecciones, la casa (`bookmaker_id`), ligas, mercados, cuota de cada una y solo con razones (`reasoned`). Dice cuál es la más difícil, cada cuántas veces sale y cuántos de los que se pierden caen por una sola. En la página (IA-730) lo primero que se pregunta es a qué cuota se quiere llegar: 2, 5, 20, 200 u otra, y con eso vienen las selecciones y los días que hacen falta; después, si solo con razones o con todo el mercado, y en «Más filtros», la casa. Si no se llega, dice a qué cuota no se llega y qué cambiar.
 
 ## Varias selecciones de un mismo partido en Mi parlay
 

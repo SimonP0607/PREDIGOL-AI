@@ -112,6 +112,14 @@ export interface BuilderOption {
   reason?: BuildReason | null;
 }
 
+/** A house the builder of the readings can be asked to make the parlay in (IA-730). */
+export interface BuilderHouse {
+  id: number;
+  name: string;
+  /** Matches of the window with a selection it prices. */
+  matches: number;
+}
+
 export interface BuiltParlay {
   status: "ok" | "no_valid_parlay";
   reason: BuildReason | null;
@@ -145,4 +153,6 @@ export interface BuiltParlay {
   generated_at: Iso;
   /** Only in a parlay built from the readings of the matches (IA-726). */
   reading?: BuilderReading;
+  /** Only in the builder of the readings (IA-730): the houses it can be asked for, whether there is a parlay or not. */
+  houses?: BuilderHouse[];
 }

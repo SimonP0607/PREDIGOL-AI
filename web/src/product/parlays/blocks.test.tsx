@@ -13,6 +13,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { live } from "@/lib/api/v1/queries";
 import type { BuiltParlay } from "@/lib/api/v1/types_builder";
 import type { PickWhy } from "@/lib/api/v1/types_product";
 import type {
@@ -22,15 +23,18 @@ import type {
   ParlayRecordLeg,
   UserParlay,
 } from "@/lib/api/v1/types_records";
+import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type { SlipLeg } from "@/product/records/model";
 import { SlipContext } from "@/product/records/slipContext";
-import { availableText } from "./BuilderSheet";
-import { windowText } from "./Builder";
+import { availableText, BuilderSheet } from "./BuilderSheet";
+import { ParlayBuilder, windowText } from "./Builder";
+import { BUILDER_HOURS, DEFAULT_BUILDER, toBuilderQuery } from "./builderForm";
 import { chosenLines } from "./chosen";
 import { builtKinds, OursView } from "./OursBlock";
 import { MineView, OwnCard } from "./OwnBlock";
+import { adviceText, noneText } from "./noneText";
 import { OneIn } from "./OneIn";
 import { EntriesView } from "./ParlaysHistoryPage";
 
@@ -319,6 +323,99 @@ describe("the ones born from the readings of their matches (IA-726)", () => {
       "Ninguna va en contra de lo que dice la lectura de su partido.",
       "La más difícil es la número 2. De los parlays así que se pierden, el 62 % cae por una sola selección.",
     ]);
+  });
+});
+
+describe("«Que lo arme PrediGol» from the readings of the matches (IA-730)", () => {
+  const body = (over: Partial<BuiltParlay> = {}) =>
+    ({
+      status: "ok",
+      reason: null,
+      rule_version: "reading-parlays-v1",
+      filters: { hours: 24, min_legs: 2, max_legs: 8, total_odds: "5" },
+      funnel: { combinable: 40, matches: 15 },
+      competitions: [],
+      legs: [],
+      houses: [
+        { id: 8, name: "Casa Uno", matches: 15 },
+        { id: 9, name: "Casa Dos", matches: 12 },
+      ],
+      ...over,
+    }) as unknown as BuiltParlay;
+  const signedIn = (node: ReactNode) => (
+    <AuthContextForTests.Provider value={{ shadowPreview: false } as never}>
+      {node}
+    </AuthContextForTests.Provider>
+  );
+  const answers = (hours: number, answer: BuiltParlay) => {
+    const qc = new QueryClient();
+    const { queryKey } = live.builtParlay(toBuilderQuery({ ...DEFAULT_BUILDER, hours }), undefined);
+    qc.setQueryData(queryKey, { status: "ok", data: answer, reason: null, meta: {} });
+    return qc;
+  };
+
+  test("first, which odds to reach and with what; then when, how many, and in which house", async () => {
+    const out = await html(signedIn(<ParlayBuilder />), [], answers(24, body()));
+    const said = text(out);
+    expect(said).toContain("Dices a qué cuota quieres llegar");
+    expect(said).toContain("A qué cuota quieres llegar 2 5 20 200 Otra");
+    expect(out).toMatch(/aria-pressed="true"[^>]*>5</);
+    expect(said).toContain("Con qué selecciones Solo con razones Todo el mercado");
+    expect(said).toContain("La que menos se queda Casa Uno Casa Dos");
+    // a match is read two days ahead, and the limit of the total is what is asked for
+    expect(said).not.toContain("3 días");
+    expect(out).not.toContain("builder-max-total");
+    const before = await html(
+      signedIn(<ParlayBuilder />),
+      [],
+      answers(24, body({ rule_version: "builder-v2" })),
+    );
+    expect(before).not.toContain("builder-total");
+    expect(before).not.toContain("builder-house");
+    expect(before).toContain("builder-max-total");
+    expect(text(before)).toContain("3 días");
+  });
+
+  test("without a parlay it says what does not reach, and what to change", () => {
+    const none = (reason: BuiltParlay["reason"], filters: object = {}) =>
+      body({
+        status: "no_valid_parlay",
+        reason,
+        filters: {
+          hours: 24,
+          min_legs: 2,
+          max_legs: 4,
+          total_odds: "200",
+          ...filters,
+        } as BuiltParlay["filters"],
+      });
+    expect(noneText(none("total_odds_cap"))).toBe(
+      "Con lo que hay ahora, de 2 a 4 selecciones de una misma casa no llegan a cuota 200.",
+    );
+    expect(adviceText(none("total_odds_cap"))).toBe(
+      "Prueba con más horas, con más selecciones o con todo el mercado.",
+    );
+    expect(noneText(none("total_odds_cap", { total_odds: undefined }))).toBe(
+      "Con lo que hay ahora no salen de 2 a 4 selecciones de una misma casa.",
+    );
+    expect(noneText(none("no_candidates"))).toBe(
+      "Todavía no hay partidos leídos que empiecen en las próximas 24 horas.",
+    );
+    expect(noneText(none("no_match"))).toBe("Hay selecciones, pero ninguna cumple tus filtros.");
+  });
+
+  test("the door says where it chooses from; with nothing read yet there is no door", async () => {
+    const widest = Math.max(...BUILDER_HOURS);
+    const open = await html(signedIn(<BuilderSheet />), [], answers(widest, body()));
+    expect(text(open)).toContain("Ahora hay 40 selecciones para combinar, en 15 partidos.");
+    expect(text(open)).toContain("la combinación que menos le deja a la casa");
+    const shut = await html(
+      signedIn(<BuilderSheet />),
+      [],
+      answers(widest, body({ status: "no_valid_parlay", reason: "no_candidates" })),
+    );
+    expect(shut).toContain('data-testid="parlay-builder-none"');
+    expect(text(shut)).toContain("los partidos se leen dos días antes");
   });
 });
 

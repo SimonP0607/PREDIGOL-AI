@@ -19,11 +19,11 @@ import { hundredsText, RiskPill } from "@/product/records/chance";
 import { useRefreshMine } from "@/product/records/hooks";
 import { useSlip } from "@/product/records/slipContext";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
-import { adviceFor, builtToSlip, legsBody, termsFor } from "./builderForm";
+import { builtToSlip, legsBody, termsFor } from "./builderForm";
 import { chosenLines } from "./chosen";
 import { LegRow } from "./LegRow";
 import { viewOfBuilt } from "./legs";
-import { noneText } from "./noneText";
+import { adviceText, noneText } from "./noneText";
 import { track } from "@/lib/track";
 
 export function Result({ body }: { body: BuiltParlay }) {
@@ -88,7 +88,7 @@ export function Result({ body }: { body: BuiltParlay }) {
       </div>
       {shadow ? (
         <p className="px-4 pb-3 text-caption text-info sm:px-5">
-          {t("parlays.builder.result.shadow")}
+          {t(body.reading ? "parlays.builder.reading.shadow" : "parlays.builder.result.shadow")}
         </p>
       ) : null}
       <ol
@@ -196,9 +196,7 @@ export function NoParlay({ body }: { body: BuiltParlay }) {
       <div className="min-w-0 space-y-1.5 pt-0.5">
         <p className="text-sm font-semibold">{t("parlays.builder.none.title")}</p>
         <p className="text-sm text-muted-foreground">{noneText(body)}</p>
-        <p className="text-sm text-muted-foreground">
-          {t(`parlays.builder.advice.${adviceFor(body.reason)}`)}
-        </p>
+        <p className="text-sm text-muted-foreground">{adviceText(body)}</p>
         <p
           className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground"
           data-testid="builder-terms"

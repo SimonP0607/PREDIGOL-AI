@@ -341,6 +341,7 @@ def test_the_builder_puts_together_what_is_asked_for_in_one_house(days: Days, as
     assert made["reading"]["with_reasons"] == len(made["legs"]) and made["reading"]["one_in"] == round(1 / float(made["p_all_low"])) and made["legs"][0]["why"]["es"].startswith("Kairat")
     assert all(x["pick_id"] is None and x["p_low"] is None for x in made["legs"]) and made["filters"]["total_odds"] == "5" and len({x["fixture_id"] for x in made["legs"]}) == len(made["legs"])
     assert made["funnel"]["matches"] == 15 and made["competitions"][0]["matches"] == 15 and made["competitions"][0]["buildable"] is True and made["markets"] == ["1X2"]
+    assert made["houses"] == [{"id": 9002, "name": "Casa Dos", "matches": 15}, {"id": 9001, "name": "Casa Uno", "matches": 15}], "the ones it can be asked for (IA-730)"
     other = ask("/parlays/build", hours=24, total_odds="5", max_legs=8, bookmaker_id=9002)
     assert other["reading"]["bookmaker"] == "Casa Dos" and float(other["p_all_low"]) < float(made["p_all_low"]), "it pays less for each, and has to be longer or dearer"
     crazy = ask("/parlays/build", hours=48, min_legs=8, max_legs=20, total_odds="200")
@@ -350,5 +351,7 @@ def test_the_builder_puts_together_what_is_asked_for_in_one_house(days: Days, as
     none = ask("/parlays/build", hours=24, min_legs=2, max_legs=2, total_odds="500")
     assert (none["status"], none["reason"], none["legs"]) == ("no_valid_parlay", "total_odds_cap", []) and "reading" not in none
     assert ask("/parlays/build", hours=24, market="BTTS")["reason"] == "no_match" and ask("/parlays/build", hours=24, role="USER")["reason"] == "no_candidates"
+    assert "houses" not in ask("/parlays/build", hours=24, role="USER"), "the builder of before asks for none"
     days.db.execute("DELETE FROM intel.parlay_pool")
-    assert ask("/parlays/build", hours=24)["reason"] == "no_candidates"
+    empty = ask("/parlays/build", hours=24)
+    assert (empty["reason"], empty["houses"]) == ("no_candidates", [])
