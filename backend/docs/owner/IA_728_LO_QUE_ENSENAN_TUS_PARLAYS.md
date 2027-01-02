@@ -20,6 +20,10 @@ El informe llamaba lección a cinco puntos de diferencia con veinte selecciones.
 
 Varias selecciones de un mismo partido son una sola apuesta (IA-726): si fallan dos del mismo, el parlay cayó por una.
 
+## Y en Mi parlay (IA-729)
+
+El error de construcción que más vuelve es poner la misma selección en varios parlays: si falla, se caen todos. Desde IA-729, quien arma un parlay con una que ya tiene en dos o más de sus parlays abiertos lo lee antes de guardarlo: «Selección 2: ya está en otros 3 de tus parlays abiertos. Si falla, los pierdes todos.» Se dice una sola, la que está en más. Es un aviso y no una regla: el parlay se puede guardar igual. Lo ve cualquier lector, y cada uno solo de los suyos.
+
 ## La revisión de cada día
 
 «Un solo relato» (IA-650) avisaba si Inicio enseñaba un parlay, porque los de antes salían del método anterior. Los que nacen de la lectura de sus partidos (IA-726) ya no cuentan como error.

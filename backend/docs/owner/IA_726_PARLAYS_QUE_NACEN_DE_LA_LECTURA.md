@@ -37,7 +37,7 @@ Un pick necesita una cuota que pague lo que vale. Una selección de un parlay ne
 
 Todas sus selecciones dicen una idea que la lectura sostiene. Un partido no está en dos. Una vez dado no cambia. Un día sin con qué tiene menos, y no se rellena.
 
-**Su unidad:** 0,5 si se espera perder 2 de cada 100 o menos y paga 6 como mucho; 0,25 en otro caso (D3: nunca más de 0,5). Solo la ve el dueño.
+**Su unidad:** 0,5 si se espera perder 2 de cada 100 o menos y paga 6 como mucho; 0,25 en otro caso (D3: nunca más de 0,5). Solo la ve el dueño. Cómo les va se cuenta en su informe semanal de las unidades (IA-729), aparte de los picks y por cuota: uno de 200 se pierde casi siempre, y sumado a los demás no dice nada de ninguno.
 
 **El armador** (`GET /parlays/build`) usa la misma reserva con lo que pida la persona: cuota final (`total_odds`), de 2 a 20 selecciones, la casa (`bookmaker_id`), ligas, mercados, cuota de cada una y solo con razones (`reasoned`). Dice cuál es la más difícil, cada cuántas veces sale y cuántos de los que se pierden caen por una sola.
 

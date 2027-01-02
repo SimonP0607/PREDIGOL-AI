@@ -45,7 +45,7 @@ Lo que vale un pick al cierre, en % de lo puesto, es la suma de:
 
 - `intel.idea_picks.content.stake`, al dar el pick y para siempre: la unidad, lo que suma y lo que resta, qué la sujeta, qué lo haría fallar con la cifra de la página, el lugar que quedaba y el tope que la cortó. Los picks de antes no la tienen.
 - Contrato C-19 1.2.0, `stake`, solo en la respuesta privada. La pública no la lleva ni la nombra.
-- El informe de los lunes al Telegram del dueño (`owner-stakes-v2`): sus picks con su unidad y a una unidad cada uno. Antes contaba las unidades de `stake-v1` sobre selecciones que ya no son sus picks.
+- El informe de los lunes al Telegram del dueño (`owner-stakes-v2`): sus picks con su unidad y a una unidad cada uno. Desde IA-729, también los parlays que nacen de la lectura, aparte. Antes contaba las unidades de `stake-v1` sobre selecciones que ya no son sus picks.
 - El mensaje de los picks del día (`fbi.picks.ideas.day.Told.units`), para quien lo escribe.
 
 ## Cómo se sabrá si sirve

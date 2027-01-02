@@ -194,7 +194,8 @@
       "unmeasured_same_match": "Selecciones {with} y {leg}: son del mismo partido y todavía no sabemos qué tanto van juntas. Deja solo una."
     },
     "warning": {
-      "no_price": "Selección {leg}: ahora no tenemos su cuota."
+      "no_price": "Selección {leg}: ahora no tenemos su cuota.",
+      "repeated_selection": "Selección {leg}: ya está en otros {parlays} de tus parlays abiertos. Si falla, los pierdes todos."
     },
     "undo": "Deshacer",
     "undoRemoved": "Selección quitada.",
