@@ -1,5 +1,9 @@
 {
   "items": {
+    "sameMatch": {
+      "title": "Several selections of one match",
+      "body": "In My parlay you can now put together several things of one match: who wins, how many goals, whether both score. We tell you what they pay together, which is not what multiplying them says, and how many of every 100 like it would come in."
+    },
     "helpBot": {
       "title": "More help on Telegram",
       "body": "The bot now tells you how your payment is going, why your notices do not arrive, where a match is on or where your team stands. And if that is not enough, a person answers you."
