@@ -68,7 +68,6 @@ describe("the console's words", () => {
     expect(brings.sort()).toEqual([
       "components/layout/AdminShell.tsx",
       "product/match/AdvancedTab.tsx",
-      "product/match/Postmortems.tsx",
     ]);
     // the walk saw the whole product, not a corner of it
     expect(seen.size).toBeGreaterThan(500);

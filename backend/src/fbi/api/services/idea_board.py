@@ -39,7 +39,7 @@ from fbi.core.said_here import said_here
 from fbi.parlays.engine import Reject
 from fbi.picks.daily import DAY_TZ, day_bounds
 from fbi.picks.ideas import answers, words
-from fbi.picks.ideas.catalogue import BY_NAME, COUNTS_VERSION, FRONT, VERSION
+from fbi.picks.ideas.catalogue import BY_NAME, FRONT, OF_THE_IDEAS, VERSION
 from fbi.picks.ideas.prices import least_odds
 from fbi.picks.ideas.words import Pair
 from fbi.userdata.records import GroupStats, counted
@@ -144,7 +144,7 @@ def card(r: Row, moment: datetime, *, match: bool) -> PickCard:
     takes = price is not None and _dec(price) >= _dec(r["min_odds"])
     return PickCard(
         pick_id=int(r["pick_id"]), fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], **_badges(r), market_key=market_key(r), selection=r["selection"],
-        line=_dec(r["line"]), status="shadow", model=COUNTS_VERSION if apart(r) else VERSION, best_odds=None if price is None else _dec(price), bookmaker=by, price_at=at, p_model=page,
+        line=_dec(r["line"]), status="shadow", model=str(r["rule"]), best_odds=None if price is None else _dec(price), bookmaker=by, price_at=at, p_model=page,
         p_market=None if houses is None else _dec(houses), fair_odds=None if not houses else (1 / _dec(houses)).quantize(Decimal("0.001"), ROUND_HALF_UP),
         edge=None if houses is None else page - _dec(houses), ev=None if price is None else (_dec(price) * page - 1).quantize(Q6, ROUND_HALF_UP),
         freshness="none" if at is None else price_now.freshness(at, moment), value_now=takes,
@@ -159,7 +159,7 @@ def started(conn: Conn, *, moment: datetime, since: datetime, fixture_id: int | 
     out = []
     for r in repo.idea_started(conn, now=moment, since=since, fixture_id=fixture_id):
         page, houses, taken = _dec(r["p_model"]), _dec(r["p_market"]), _dec(r["odds_taken"])
-        row = {**r, "market_key": market_key(r), "pick_status": "shadow", "model": COUNTS_VERSION if apart(r) else VERSION, "fair_odds": (1 / houses).quantize(Decimal("0.001"), ROUND_HALF_UP), "edge": page - houses,
+        row = {**r, "market_key": market_key(r), "pick_status": "shadow", "model": str(r["rule"]), "fair_odds": (1 / houses).quantize(Decimal("0.001"), ROUND_HALF_UP), "edge": page - houses,
                "ev": (taken * page - 1).quantize(Q6, ROUND_HALF_UP), "evaluations": 1, "review_reason": None, "near_close_odds": None, "line_value": None}
         out.append(started_pick(row, moment).model_copy(update={"why": why(r, match=fixture_id is not None, started=True)}))
     return out
@@ -175,10 +175,10 @@ def board(conn: Conn, *, moment: datetime, started_from: datetime, competition_i
 
     shown = [p for p in every if asked(p) and (min_odds is None or (p.best_odds is not None and p.best_odds >= min_odds))
              and (max_odds is None or (p.best_odds is not None and p.best_odds <= max_odds))]
-    top = [p for p in shown if p.model == VERSION and p.kickoff_at <= moment + TOP_WINDOW][:FRONT]
+    top = [p for p in shown if p.model in OF_THE_IDEAS and p.kickoff_at <= moment + TOP_WINDOW][:FRONT]
     body = PicksBoard(
         source="shadow_preview", top=top, picks=shown, competitions=sorted({p.competition.id: p.competition for p in every}.values(), key=lambda c: c.name),
-        markets=sorted({p.market_key for p in every if p.model == VERSION}), window_hours=hours, reason="no_shadow_picks" if not every else "no_picks_match_filters" if not shown else None,
+        markets=sorted({p.market_key for p in every if p.model in OF_THE_IDEAS}), window_hours=hours, reason="no_shadow_picks" if not every else "no_picks_match_filters" if not shown else None,
         started=[p for p in started(conn, moment=moment, since=started_from, fixture_id=fixture_id) if asked(p)])
     return ok(body, count=len(shown), data_as_of=max((p.price_at for p in shown if p.price_at is not None), default=None))
 
@@ -213,7 +213,7 @@ def explanation(conn: Conn, pick_id: int, *, moment: datetime) -> Envelope[PickE
     page, houses = (r["now_page"], r["now_houses"]) if looked and r["now_page"] is not None else (r["p_page"], r["p_houses"])
     data_at = kept["times"]["data_at"]
     body = PickExplanation(
-        pick_id=int(r["pick_id"]), version=COUNTS_VERSION if apart(r) else VERSION, match=match, market_key=market_key(r), selection=r["selection"], line=_dec(r["line"]),
+        pick_id=int(r["pick_id"]), version=str(r["rule"]), match=match, market_key=market_key(r), selection=r["selection"], line=_dec(r["line"]),
         started=began, user_status="EVALUATION", status_reason="evaluation", context_pending=False, day=None, reading_shown=True, reading_complete=True, reading_at=data_at,
         context=[], narrative=ReadingNarrative(version=str(kept["words"]), written_at=r["known_at"], data_at=data_at, es=sections("es"), en=sections("en"), level="basic"),
         market=ExplanationMarket(
@@ -233,7 +233,7 @@ def day_set(conn: Conn, day: date, *, moment: datetime) -> DailySet | None:
     from fbi.api.services.records import MATCH_COLS, MATCH_JOINS, match_of
 
     start, end = day_bounds(day)
-    rows = fetch_all(conn, DAY_SQL.format(cols=MATCH_COLS, joins=MATCH_JOINS.format(alias="p")), {"start": start, "end": end, "front": FRONT, "version": VERSION})
+    rows = fetch_all(conn, DAY_SQL.format(cols=MATCH_COLS, joins=MATCH_JOINS.format(alias="p")), {"start": start, "end": end, "front": FRONT, "versions": list(OF_THE_IDEAS)})
     if not rows:
         return None
     asked = {i: ((int(r["fixture_id"]), str(r["market_key"]), str(r["selection"]), _dec(r["line"])), _dec(r["odds"])) for i, r in enumerate(rows)
@@ -247,7 +247,7 @@ def day_set(conn: Conn, day: date, *, moment: datetime) -> DailySet | None:
 def record(conn: Conn, *, since: datetime, until: datetime) -> GroupStats:
     """How the picks of the day of a stretch of time ended (IA-648): what «Cómo vas» puts beside the owner's own."""
     return counted(fetch_all(conn, RECORD_SQL, {"since": since, "until": until, "from": since - timedelta(days=1), "to": until + timedelta(days=1), "front": FRONT,
-                                                "version": VERSION, "zone": str(DAY_TZ)}))
+                                                "versions": list(OF_THE_IDEAS), "zone": str(DAY_TZ)}))
 
 
 def day_open(conn: Conn, day: date, *, moment: datetime) -> bool:
@@ -262,13 +262,13 @@ def _item(i: int, r: Row, now_: Any, match: Any) -> DailyItem:
     return DailyItem(
         rank=i + 1, pick_id=int(r["pick_id"]), match=match, market_key=r["market_key"], selection=r["selection"], line=_dec(r["line"]),
         stage=_stage(r["m_kickoff_at"] - r["known_at"]), selected_at=r["known_at"], odds=_dec(r["odds"]), bookmaker=r["bookmaker"], price_at=r["price_at"], p_model=page,
-        p_low=page, p_market=page if r["p_houses"] is None else _dec(r["p_houses"]), ev=(_dec(r["odds"]) * page - 1).quantize(Q6, ROUND_HALF_UP), model=VERSION,
+        p_low=page, p_market=page if r["p_houses"] is None else _dec(r["p_houses"]), ev=(_dec(r["odds"]) * page - 1).quantize(Q6, ROUND_HALF_UP), model=str(r["rule"]),
         status=cast(Any, "PENDING" if r["result"] is None else str(r["result"]).upper()), profit_units=r["profit_units"], settled_at=r["settled_at"],
         user_status="EVALUATION", status_reason="evaluation", context_pending=False, price_now=now_, why=why(named, match=False))
 
 
 ONE_SQL: Final = """
-SELECT p.id AS pick_id, p.fixture_id, p.idea, p.market_key, p.selection, p.line, p.known_at, p.odds, p.min_odds, p.bookmaker, p.p_page, p.p_houses, p.content,
+SELECT p.id AS pick_id, p.fixture_id, p.version AS rule, p.idea, p.market_key, p.selection, p.line, p.known_at, p.odds, p.min_odds, p.bookmaker, p.p_page, p.p_houses, p.content,
        th.is_national AS home_is_national, {step}, n.pick_id IS NOT NULL AS looked, n.p_page AS now_page, n.p_houses AS now_houses, n.odds AS now_odds,
        n.bookmaker AS now_bookmaker, n.price_at AS now_price_at, {cols}
   FROM intel.idea_picks p
@@ -278,25 +278,25 @@ SELECT p.id AS pick_id, p.fixture_id, p.idea, p.market_key, p.selection, p.line,
 """
 """One pick while it stands; of a match that has started, if it stood when it did."""
 RECORD_SQL: Final = """
-SELECT x.status, x.profit FROM (
-    SELECT coalesce(upper(pr.status), 'PENDING') AS status, pr.profit_units AS profit, f.kickoff_at,
+SELECT x.status, x.profit, x.odds FROM (
+    SELECT coalesce(upper(pr.status), 'PENDING') AS status, pr.profit_units AS profit, p.odds, f.kickoff_at,
            row_number() OVER (PARTITION BY (f.kickoff_at AT TIME ZONE %(zone)s)::date ORDER BY p.strength DESC, f.kickoff_at, p.id) AS n
       FROM intel.idea_picks p JOIN core.fixtures f ON f.id = p.fixture_id
       JOIN LATERAL (SELECT x.event FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.at < f.kickoff_at ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true
       LEFT JOIN LATERAL (SELECT x.status, x.profit_units FROM intel.idea_pick_results x WHERE x.pick_id = p.id ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) pr ON true
-     WHERE p.scope = 'pick' AND p.version = %(version)s AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(from)s AND f.kickoff_at < %(to)s) x
+     WHERE p.scope = 'pick' AND p.version = ANY(%(versions)s) AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(from)s AND f.kickoff_at < %(to)s) x
  WHERE x.n <= %(front)s AND x.kickoff_at >= %(since)s AND x.kickoff_at < %(until)s
 """
 """The picks of each day - the same five of ``DAY_SQL`` - whose match falls in a stretch of time: a day of Bogotá is ranked whole, whatever the hour the stretch cuts it at."""
 
 DAY_SQL: Final = """
-SELECT p.id AS pick_id, p.fixture_id, p.market_key, p.selection, p.line, p.known_at, p.odds, p.bookmaker, p.price_at, p.p_page, p.p_houses, p.content,
+SELECT p.id AS pick_id, p.fixture_id, p.version AS rule, p.market_key, p.selection, p.line, p.known_at, p.odds, p.bookmaker, p.price_at, p.p_page, p.p_houses, p.content,
        th.is_national AS home_is_national, pr.status AS result, pr.profit_units, pr.settled_at, {cols}
   FROM intel.idea_picks p
 {joins}
   JOIN LATERAL (SELECT x.event FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.at < f.kickoff_at ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true
   LEFT JOIN LATERAL (SELECT x.status, x.profit_units, x.settled_at FROM intel.idea_pick_results x WHERE x.pick_id = p.id
                       ORDER BY x.settled_at DESC, x.id DESC LIMIT 1) pr ON true
- WHERE p.scope = 'pick' AND p.version = %(version)s AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
+ WHERE p.scope = 'pick' AND p.version = ANY(%(versions)s) AND e.event IN ('publicado', 'confirmado') AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
  ORDER BY p.strength DESC, f.kickoff_at, p.id LIMIT %(front)s
 """

@@ -1,4 +1,4 @@
-"""What was not expected (IA-672, ``unexpected-v3``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
+"""What was not expected (IA-672, ``unexpected-v4``): a fixed rule that marks a match, the owner's eight questions answered with a fact or with «no se sabe», and apart, below, the
 hypotheses with how often each thing happens and how those matches ended. Pure.
 
 THE RULE, approved by the owner on 31 December 2026 and written before any account was made: a match is unexpected when something happened in it that the page gave 20 in 100 or
@@ -23,12 +23,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from fbi.api.services.aftermath import lines, seal
-from fbi.api.services.aftermath.happened import DISMISSALS, value
+from fbi.api.services.aftermath import ideas, lines, seal
+from fbi.api.services.aftermath.happened import DISMISSALS, SCORES, value
+from fbi.api.services.aftermath.played import LEFT_OUT
 from fbi.knowledge import events as ev
 from fbi.statmath import formulas as fx
 
-VERSION: Final = "unexpected-v3"
+VERSION: Final = "unexpected-v4"
 AT_MOST: Final = 0.20
 EARLY: Final = 15
 """A goal against is early up to this minute."""
@@ -36,6 +37,8 @@ FEW: Final = 3
 """Few shots on target: this many or fewer."""
 SURPLUS: Final = 0.5
 """From here a side scored more than its chances were worth."""
+SOME: Final = 0.3
+"""With few shots on target, from here. Of the 35 matches with statistics of 31 December and 1 January one goal from chances worth 0.95 was «Sí» and one from 0.90 «No» (IA-719)."""
 ABOVE: Final = 1.0
 """A side scores over its chances from this many goals more than its expected goals."""
 INFLATED: Final = 0.05
@@ -49,6 +52,9 @@ EVEN: Final = 1
 """The facts of the two sides are even up to this difference of weight."""
 UNSEEN: Final = frozenset({ev.PENALTY_GOAL, ev.PENALTY_MISSED, ev.OWN_GOAL, ev.VAR_GOAL_CANCELLED})
 """What no reading looks at before a match. The sendings-off and the regulars missing unannounced have a question of their own."""
+POINTS: Final[Mapping[tuple[str, str], str]] = {("1X2", "Home"): "home", ("1X2", "Draw"): "draw", ("1X2", "Away"): "away", ("OU", "Over"): "open", ("OU", "Under"): "closed",
+                                                 ("BTTS", "Yes"): "open", ("BTTS", "No"): "closed"}
+"""Where a fact of before had to point for each thing that can come: «que haya goles» is where both scoring is, and «que haya pocos» where one of them does not."""
 WENT_OFF: Final = "early_change"
 SOON: Final = 30
 """A man of the eleven went off early before this minute."""
@@ -111,12 +117,6 @@ def favourite(content: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"side": side, "p": round(said[word], 4), "houses": None if houses is None else round(houses, 4)}
 
 
-def band(market: str, p: float) -> dict[str, int] | None:
-    """How often a figure like this one happens: of the matches in which the page gave as much, tens by tens, how many it did. None with too few of them."""
-    row = rates()["bands"].get(market, {}).get(f"{min(int(p * 10), 8) / 10:.1f}")
-    return None if row is None or row[0] < LEAST_MATCHES else {"matches": int(row[0]), "happened": int(row[1])}
-
-
 def measured(market: str) -> list[dict[str, float]]:
     """The ranges of a market as they were measured, for whoever reads between two of them (IA-693): from where to where, what was said on average, how often it happened and in how
     many. The last one goes from 80 up."""
@@ -129,22 +129,36 @@ def measured(market: str) -> list[dict[str, float]]:
 def _sent_off(m: Match, _side: str) -> dict[str, Any]:
     if m.happened["events"] is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    reds = [{"side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
+    reds = [{"side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] if e["kind"] in DISMISSALS]
     return {"answer": _yes(bool(reds)), "facts": {"red": reds}}
 
 
+def _absent(men: Iterable[Mapping[str, Any]], side: str) -> list[Mapping[str, Any]]:
+    """The men of a side who were named before the match and were not there: on no list of it or, when it never came, given out. One given out whom the list has was there."""
+    return [a for a in men if a["side"] == side and (a["fate"] == LEFT_OUT or (a["fate"] == NOBODY_KNOWS and a["level"] == "out"))]
+
+
 def _missing(m: Match, side: str) -> dict[str, Any]:
-    """Of the side that was expected to win: who was out and weighs in it, and which regular was missing and nobody had said so."""
-    known = isinstance(m.content.get("absences"), list)
-    official = bool(m.played[side]["official"])
+    """Of the side that was expected to win: who weighs in it and was not there, and which regular was missing and nobody had said so; and beside it who the rival was without.
+
+    A man in doubt who was on no list was missing like one given out (IA-719): of the 58 accounts of 31 December and 1 January three said «Ninguna de peso», or named another, over a list
+    where a man of the ones who weigh most was in doubt and on no list. And where the line-ups came but nobody lists who is out nor had an eleven been worked out to set them against,
+    nobody knows who was missing: three Welsh matches and one of the A-League Women said that nobody was."""
+    known, official = isinstance(m.content.get("absences"), list), bool(m.played[side]["official"])
     if not known and not official:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    out = [a for a in m.played["absences"] if a["side"] == side and a["level"] == "out"]
-    key, sudden = ([{"id": a["id"], "name": a["name"]} for a in men] for men in ([a for a in out if a["key"]], m.played[side]["unannounced"]))
-    rival = sum(1 for a in m.played["absences"] if a["side"] != side and a["level"] == "out")
-    told = official or bool(out) or rival > 0  # in many leagues nobody lists who is out: a match with no absence known and no line-up says nothing (IA-676)
-    return {"answer": _yes(bool(key or sudden)) if told else NOBODY_KNOWS,
-            "facts": {"side": side, "out": len(out), "key": key, "unannounced": sudden, "line_up_known": official, "rival_out": rival}}
+    listed, rival = m.played["absences"], other(side)
+    gone = {s: _absent(listed, s) for s in (side, rival)}
+    key = {s: [{"id": a["id"], "name": a["name"], "doubt": a["level"] == "doubt"} for a in men if a["key"]] for s, men in gone.items()}
+    out = {s: sum(1 for a in men if a["level"] == "out") for s, men in gone.items()}
+    doubts = {s: sum(1 for a in men if a["level"] == "doubt" and a["fate"] == LEFT_OUT) for s, men in gone.items()}
+    sudden = [{"id": a["id"], "name": a["name"]} for a in m.played[side]["unannounced"]]
+    unsure = [{"id": a["id"], "name": a["name"]} for a in listed if a["side"] == side and a["key"] and a["level"] == "doubt" and a["fate"] == NOBODY_KNOWS]
+    compared = official and m.played[side]["eleven"] is not None
+    told = any(out.values()) or (official and (compared or bool(listed)))  # in many leagues nobody lists who is out: with nobody known and nothing to compare it says nothing (IA-676)
+    return {"answer": YES if key[side] or sudden else NO if told and not unsure else NOBODY_KNOWS,
+            "facts": {"side": side, "out": out[side], "key": key[side], "unannounced": sudden, "unsure": unsure, "line_up_known": official, "compared": compared, "rival_out": out[rival],
+                      "rival_key": key[rival], "doubts_out": doubts[side], "rival_doubts_out": doubts[rival]}}
 
 
 def _early_goal(m: Match, side: str) -> dict[str, Any]:
@@ -153,6 +167,8 @@ def _early_goal(m: Match, side: str) -> dict[str, Any]:
     if first is None and (result is None or result["home"] + result["away"] > 0):
         return {"answer": NOBODY_KNOWS, "facts": {}}
     half = result["half_time"] if result else None
+    if first is not None:  # 45 and 2: the story of the scoreboard counts minutes of the match and not of its added time
+        first = {**first, "extra": next((e["extra"] for e in m.happened["events"] or () if e["kind"] in SCORES and e["minute"] == first["minute"]), None)}
     return {"answer": _yes(first is not None and first["side"] != side and int(first["minute"]) <= EARLY), "facts": {"side": side, "first_goal": first, "half_time": half}}
 
 
@@ -171,32 +187,41 @@ def _dominated(m: Match, side: str) -> dict[str, Any]:
 
 
 def _few_chances(m: Match, side: str) -> dict[str, Any]:
-    """Whether the rival scored more than it had made: half a goal more than its chances were worth, or anything more from few shots on target. Where nobody measures the chances,
+    """Whether the rival scored more than it had made: half a goal more than its chances were worth or, from few shots on target, a third of one. Where nobody measures the chances,
     whether it scored with few shots on target. An own goal is not a chance of its own, and is told apart (IA-676: «Sí: marcó un gol con 3 tiros al arco. Sus ocasiones daban para 2,3»)."""
     rival, result = other(side), m.happened["result"]
     shots, worth = value(m.happened["stats"], "on_target", rival), value(m.happened["stats"], "xg", rival)
     if result is None or (shots is None and worth is None):
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    own = sum(1 for e in m.happened["events"] or () if e["kind"] == ev.OWN_GOAL and e["side"] == rival and int(e["minute"]) <= 90)
-    goals = max(0, int(result[rival]) - own)
+    end, last = (result["final"], 120) if result.get("final") else (result, 90)  # the shots and the chances of a match that went on are the ones of its two hours
+    own = sum(1 for e in m.happened["events"] or () if e["kind"] == ev.OWN_GOAL and e["side"] == rival and int(e["minute"]) <= last)
+    goals = max(0, int(end[rival]) - own)
     few = shots is not None and shots <= FEW
     surplus = None if worth is None else round(goals - round(worth, 1), 1)  # as it is read: «marcó un gol y sus ocasiones daban para 0,5»
-    more = few if surplus is None else surplus >= SURPLUS or (few and surplus > 0)
+    more = few if surplus is None else surplus >= (SOME if few else SURPLUS)
     return {"answer": _yes(goals >= 1 and more), "facts": {"side": rival, "goals": goals, "own": own, "on_target": None if shots is None else int(shots), "xg": worth}}
 
 
 def _signs(m: Match, _side: str) -> dict[str, Any]:
-    """Whether what was known before pointed to what happened: the facts of the reading about that very thing - the result, or the goals -, by their weight, with the heaviest of the
-    side that weighed more, and what the houses gave it. Hardly any fact points to a draw: of one is told which side they pointed to, or that they were even."""
     came = least(m.content, m.outcome)
     if came is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
     houses = next((x.houses for x in seal.lines(m.content) if x.unit == came["market"] and x.selection == came["selection"] and (came["market"] != "OU" or float(x.line) == 2.5)), None)
-    facts: dict[str, Any] = {"what": came, "houses": None if houses is None else round(houses, 4), "told": None}
-    if m.signals is None:
+    return signs(came, None if houses is None else round(houses, 4), m.signals)
+
+
+def signs(came: Mapping[str, Any], houses: float | None, signals: Sequence[Mapping[str, Any]] | None) -> dict[str, Any]:
+    """Whether what was known before pointed to what happened: the facts of the reading about that very thing - the result, or the goals -, by their weight, with the heaviest of the
+    side that weighed more, and what the houses gave it. Hardly any fact points to a draw: of one is told which side they pointed to, or that they were even.
+
+    Where a fact pointed is asked of WHAT CAME (``POINTS``), not of how many goals there were: of a 3-0 what was least expected was that the two did not score, and «su goleador no
+    sale desde el inicio» pointed there although three went in (IA-716). Pure of the account as it was kept, so that one made before is answered like one made now."""
+    facts: dict[str, Any] = {"what": came, "houses": houses, "told": None}
+    if signals is None:
         return {"answer": NOBODY_KNOWS, "facts": facts}
-    of_it = [s for s in m.signals if s["family"] == ("resultado" if came["market"] == "1X2" else "goles") and s["went"] is not None]
-    there, elsewhere = [s for s in of_it if s["went"]], [s for s in of_it if not s["went"]]
+    of_it = [s for s in signals if s["family"] == ("resultado" if came["market"] == "1X2" else "goles")]
+    there_is = POINTS[(str(came["market"]), str(came["selection"]))]
+    there, elsewhere = [s for s in of_it if s["points"] == there_is], [s for s in of_it if s["points"] != there_is]
     facts |= {"told": len(of_it), "there": len(there), "elsewhere": len(elsewhere), "sides": None}
     if not of_it:
         return {"answer": NOBODY_KNOWS, "facts": facts}
@@ -209,6 +234,15 @@ def _signs(m: Match, _side: str) -> dict[str, Any]:
     return {"answer": answer, "facts": facts | {"main": _main(elsewhere if answer == NO else there)}}
 
 
+def again(content: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """What was not expected in a match, as its account says it to whoever reads it. The signs of before are counted then, off the facts of the reading it keeps: an account is never
+    written over, and the ones made until IA-716 asked them how many goals there were also where what came was that the two did not score."""
+    kept, read = content.get("surprise"), content.get("reading")
+    if kept is None or read is None:
+        return None if kept is None else dict(kept)
+    return {**kept, "questions": [{**q, **signs(q["facts"]["what"], q["facts"]["houses"], ideas.signals(read))} if q["key"] == "senales" and q["facts"] else q for q in kept["questions"]]}
+
+
 def _weight(facts: Iterable[Mapping[str, Any]]) -> int:
     return sum(int(s["weight"]) for s in facts)
 
@@ -219,20 +253,21 @@ def _main(facts: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
 
 
 def _inflated(m: Match, _side: str) -> dict[str, Any]:
-    """What the page gave the favourite beside what the houses did, and how often one like it wins. One match does not say whether a figure is inflated."""
+    """What the page gave the favourite beside what the houses did. One match does not say whether a figure is inflated; how often one like it wins is told when it is read, off the
+    record of the page (``match_account``)."""
     f = favourite(m.content)
     if f is None:
         return {"answer": NOBODY_KNOWS, "facts": {}}
-    facts = {**f, "like_it": band("1X2", f["p"])}
-    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": facts}
+    return {"answer": NOBODY_KNOWS if f["houses"] is None else _yes(f["p"] - f["houses"] >= INFLATED), "facts": f}
 
 
 def _variable(m: Match, _side: str) -> dict[str, Any]:
     """Whether something was missing from the reading nobody knows, and it is always answered so. What happened that no reading looks at beforehand is noted beside it."""
-    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or () if e["kind"] in UNSEEN]
-    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
+    noted = [{"kind": e["kind"], "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["player"], "score": e["score"]} for e in m.happened["events"] or ()
+             if e["kind"] in UNSEEN]
+    noted += [{"kind": WENT_OFF, "side": e["side"], "minute": e["minute"], "extra": e["extra"], "player": e["other"], "score": e["score"]} for e in m.happened["events"] or ()
               if e["kind"] == ev.SUBSTITUTION and int(e["minute"]) < SOON and e["other"]]
-    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: int(n["minute"]))} if noted else {}}
+    return {"answer": NOBODY_KNOWS, "facts": {"noted": sorted(noted, key=lambda n: (int(n["minute"]), int(n["extra"] or 0)))} if noted else {}}
 
 
 ASKED: Final[Mapping[str, Callable[[Match, str], dict[str, Any]]]] = {
@@ -315,4 +350,5 @@ def count(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "band", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "surprise"]
+__all__ = ["AT_MOST", "HYPOTHESES", "QUESTIONS", "UNSEEN", "VERSION", "WENT_OFF", "Match", "again", "count", "facts_of", "favourite", "hypotheses", "least", "measured", "rates", "signs",
+           "surprise"]

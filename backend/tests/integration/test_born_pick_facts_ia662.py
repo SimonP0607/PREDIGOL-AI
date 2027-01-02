@@ -76,7 +76,7 @@ def test_a_match_where_nothing_out_of_the_ordinary_happened_says_so_and_one_with
     ended(match, 2, 0)
     read_again(match, seed)
     bare = by_market(told(match, monkeypatch, AFTER))
-    assert [(p["analysed"], p["causes"]) for p in bare.values()] == [(False, []), (False, [])], "neither events nor statistics: nothing can be said of what happened"
+    assert [(p["analysed"], p["causes"]) for p in bare.values()] == [(True, []), (True, [])], "it was looked at, and it has neither events nor statistics"
     assert [p["reason"] for p in bare.values()] == ["sin_datos_del_partido"] * 2, "IA-665: and the answer says that, apart from «not read again yet»"
     events(match, seed, [(40, "home", "Goal", "Normal Goal"), (80, "home", "Goal", "Normal Goal")])
     plain = by_market(told(match, monkeypatch, AFTER))

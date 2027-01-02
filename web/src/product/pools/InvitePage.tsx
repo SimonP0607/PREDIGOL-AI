@@ -1,6 +1,7 @@
 /**
  * The link of a «polla» (UX-563): what it is, how it is played and the way in. Anybody may open it, without an account: it says its name, its
- * competition and how many are in it, and nobody's name. To enter it takes an account and an active membership; whoever has them enters here.
+ * competition and how many are in it, and nobody's name. To enter it takes an account and an active membership; whoever has them enters here,
+ * and whoever has none opens one from here, while that is open, and is brought back (UX-632).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -13,14 +14,20 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { fmtInt } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { registerPath } from "@/product/auth/wayBack";
 import { LoginContact } from "@/product/support/LoginContact";
 import { followed, invitePath, poolName, problem, shut } from "./model";
 import { Head, HowItIsPlayed, NOTE, SeenAs } from "./pieces";
 import { t } from "./text";
 
-/** Who opened it: nobody signed in, an account without its membership, or a reader who may enter. */
+/**
+ * Who opened it: nobody signed in - and the free days an account opened now would start with, null while none can be (UX-632) -, an account
+ * without its membership, or a reader who may enter.
+ */
 export type Visitor =
-  { kind: "nobody" } | { kind: "limited" } | { kind: "reader"; seenAs: string; mustName: boolean };
+  | { kind: "nobody"; free: number | null }
+  | { kind: "limited" }
+  | { kind: "reader"; seenAs: string; mustName: boolean };
 
 export function InviteView({
   invite,
@@ -98,14 +105,30 @@ export function InviteView({
         </div>
       ) : (
         <div className="space-y-2 text-center">
+          {visitor.free ? (
+            <a
+              href={registerPath(invitePath(code))}
+              className={cn(buttonVariants({ variant: "primary" }), "w-full")}
+              data-testid="pool-register"
+            >
+              {t("pools.invited.create")}
+            </a>
+          ) : null}
           <a
             href={`/login?next=${encodeURIComponent(invitePath(code))}`}
-            className={cn(buttonVariants({ variant: "primary" }), "w-full")}
+            className={cn(
+              buttonVariants({ variant: visitor.free ? "secondary" : "primary" }),
+              "w-full",
+            )}
             data-testid="pool-sign-in"
           >
             {t("pools.invited.account")}
           </a>
-          <p className={NOTE}>{t("pools.invited.noAccount")}</p>
+          <p className={NOTE}>
+            {visitor.free
+              ? t("pools.invited.free", { count: visitor.free })
+              : t("pools.invited.noAccount")}
+          </p>
           <LoginContact />
         </div>
       )}
@@ -123,6 +146,13 @@ export function InvitePage() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const signedIn = auth.status === "signed-in";
+  // the same answer the sign-in asks for
+  const options = useQuery({
+    queryKey: ["auth", "options"],
+    queryFn: v1.accountOptions,
+    staleTime: 60_000,
+    enabled: !signedIn,
+  });
   const limited = signedIn && Boolean(auth.user?.membership?.limited);
   const invite = useQuery(live.poolInvite(code));
   const mine = useQuery({ ...live.pools, enabled: signedIn && !limited });
@@ -141,7 +171,9 @@ export function InvitePage() {
   const found = invite.data?.data;
   const me = mine.data?.data;
   const visitor: Visitor | null = !signedIn
-    ? { kind: "nobody" }
+    ? options.isPending
+      ? null
+      : { kind: "nobody", free: options.data?.trial_days ?? null }
     : limited
       ? { kind: "limited" }
       : me

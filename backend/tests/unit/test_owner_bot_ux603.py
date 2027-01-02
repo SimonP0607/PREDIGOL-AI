@@ -299,12 +299,12 @@ def test_the_searches_of_a_day_are_said_without_the_names_of_the_system() -> Non
 
 
 def test_the_units_in_trial_are_compared_in_two_lines() -> None:
-    from fbi.ops.owner_stakes import Line
+    from fbi.ops.owner_stakes import MIN_LINES, Line
 
     lines = [Line(1, DAY, "pick", Decimal("1.92"), Decimal("0.5"), ((Decimal("1.92"), "win"),), True), Line(2, DAY, "pick", Decimal("2"), Decimal("0.25"), ((Decimal("2"), "loss"),), True)]
     text = reports.stakes(lines, date(2027, 1, 11), date(2027, 1, 17))
     assert "Del 11 al 17 de enero\n• 2 terminados\n• Siempre una unidad: \u22120,08 unidades\n• Según lo claro que lo ve: +0,21 unidades" in text
-    assert not [w for w in OURS if w in text] and text.endswith("hacen falta 100 terminados para sacar una conclusión.")
+    assert not [w for w in OURS if w in text] and text.endswith(f"hacen falta {MIN_LINES} terminados para sacar una conclusión.")
     assert reports.stakes([], date(2027, 1, 11), date(2027, 1, 17)).endswith("Todavía no ha terminado ninguno.")
 
 

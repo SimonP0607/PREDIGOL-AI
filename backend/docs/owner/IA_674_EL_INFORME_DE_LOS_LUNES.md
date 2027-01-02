@@ -1,6 +1,6 @@
 # IA-674 · El informe de aprendizaje de los lunes
 
-**Estado (31-dic-2026): escrito y probado. Falta publicarlo.** Es la segunda mitad de su quinta decisión del octavo eje. El primero llega el lunes 4 de enero a las 7:15 de la mañana, a su Telegram, dos semanas antes de la fecha prometida. No gasta: lo arma el código y ningún modelo de lenguaje decide qué se aprendió.
+**Estado (1-ene-2027): en producción desde el 31 de diciembre.** Es la segunda mitad de su quinta decisión del octavo eje. El primero llega el lunes 4 de enero a las 7:15 de la mañana, a su Telegram, dos semanas antes de la fecha prometida. No gasta: lo arma el código y ningún modelo de lenguaje decide qué se aprendió.
 
 ## Qué trae
 
@@ -31,7 +31,7 @@ Quedaron escritas el 31 de diciembre, antes de la primera cuenta. De cada grupo 
 2. **Se repite, o no se repitió.** Se mira **una sola vez más**, en los partidos que vinieron después, cuando ya son tantos como los que la mostraron. Si no vuelve a pasar, se cierra. Quien busca entre muchos datos siempre encuentra algo; lo que es casualidad no se repite.
 3. **Hipótesis**, con su prueba escrita antes de mirar más datos. **Prueba** contra la referencia. **Prueba hacia adelante.** **Su sí.** **Publicado.** **Seguimiento.**
 
-Cada conclusión se dice una vez por escalón. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma.
+Cada conclusión se dice una vez por escalón; la que subió o bajó antes de contarse se dice solo como quedó. Además de las cuentas entran, con el escalón que tengan, los estudios terminados, lo que contestan las pruebas que corren solas y las correcciones que retira la alarma. Lo que contestó una prueba se dice con lo que averiguó, no con su nombre: «El modelo nuevo de tarjetas no acierta más que el que usa la página» (IA-707).
 
 ## La primera prueba que corre sola: los hechos de la lectura (IA-675)
 

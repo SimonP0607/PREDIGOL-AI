@@ -1,6 +1,6 @@
 /**
  * What a limited account sees instead of a page of the product (plan UX, A8; UX-515): its membership ended - after the 3 days
- * of grace -, the owner suspended it, or it was just registered and has no period yet (no trial at the door). First why and the
+ * of grace -, its free trial did, the owner suspended it, or it registered when that gave no trial and has no period yet. First why and the
  * way back, step by step; then what stays open: the saved picks to read, the profile, the copy of its data, the help and the
  * legal texts. The server refuses the rest (403).
  */
@@ -20,6 +20,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FOCUS } from "@/product/profile/Block";
 import { Card } from "@/product/shared/States";
+import { onTrial } from "./membership";
 import { PaymentRequestPanel } from "./PaymentRequestPanel";
 import { Part } from "./pieces";
 import { RenewOptions } from "./RenewOptions";
@@ -42,7 +43,7 @@ function Line({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode 
 export function LimitedAccess({ membership }: { membership: MembershipSummary }) {
   const kind =
     ({ suspended: "suspended", none: "none" } as Record<string, string>)[membership.state] ??
-    "expired";
+    (onTrial(membership) ? "trial" : "expired");
   return (
     <div
       className="mx-auto max-w-xl space-y-6"
@@ -60,7 +61,7 @@ export function LimitedAccess({ membership }: { membership: MembershipSummary })
         {/* a suspended account pays nothing: it asks */}
         {kind === "suspended" ? <RenewOptions contact={{ whatsapp: null, email: null }} /> : null}
       </Card>
-      {kind === "suspended" ? null : <PaymentRequestPanel state={membership.state} />}
+      {kind === "suspended" ? null : <PaymentRequestPanel membership={membership} />}
       <Part title={t("profile.membership.limited.meanwhile")}>
         <Card as="div" className="overflow-hidden p-0">
           <nav aria-label={t("profile.membership.limited.meanwhile")}>

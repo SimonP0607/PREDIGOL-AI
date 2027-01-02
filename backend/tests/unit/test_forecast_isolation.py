@@ -51,6 +51,10 @@ NAMES_THE_TABLE = {
     "research/noprice_b10.py": "IA-406 (AD-B10): the model's own calibrator judged after the matches on the readings of `forecast-v1-seal` that "
                                "had no price at all, against the result; read-only, a measure for the owner's signature, never an input of a "
                                "pick or a decision",
+    "research/fresh_figure.py": "IA-715 (SA-IA715-HORA): the shadow version with the prices of now (`forecast-v1-fresh`) judged after the matches beside `forecast-v1`, the last of each before the "
+                                "kick-off against the result; read-only, a measure for the owner's word, never an input of a pick or a decision",
+    "research/units_forward.py": "IA-722 (SA-IA722-PRECIO): what a price paid over the houses, with the page's figure of that moment, read after the matches to ask whether the units of the picks "
+                                 "rest on something that goes on; it counts and judges, and writes nothing",
     "research/outcome_cal.py": "IA-407 (AD-B11): a calibrator fitted on every outcome, judged after the matches on the readings of `forecast-v1`, "
                                "`forecast-v1-seal` and `family-v1` against the result; read-only, a measure for the owner's signature, never an "
                                "input of a pick or a decision",

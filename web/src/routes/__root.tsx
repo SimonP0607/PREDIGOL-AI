@@ -53,6 +53,7 @@ import {
 } from "@/components/layout/gate";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
 import { dropNoticeMark, eventCategory } from "@/lib/push";
+import { anyPage } from "@/lib/share/preview";
 import { GuideProvider } from "@/product/guides/GuideProvider";
 import { ReportProblemProvider } from "@/product/support/ReportProblem";
 
@@ -93,6 +94,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:type", content: "website" },
+        // what a chat draws under a link; a match and a «polla» bring their own, which take the place of these (UX-632)
+        ...anyPage(),
         // No page is indexed (plan PM, PM-14-10; DM-12 «mantener cerrado»): public/robots.txt lets search engines read this
         // line instead of blocking the pages, keeps /api/ out and AI crawlers out but for /llms.txt (crawlPolicy.test.ts).
         { name: "robots", content: "noindex, nofollow" },

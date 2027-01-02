@@ -6,6 +6,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { ParlayRecord } from "@/lib/api/v1/types_records";
@@ -15,7 +16,7 @@ import { ParlayLine } from "@/product/records/mine/ParlayLine";
 import { parlayOutcome } from "@/product/records/model";
 import { HISTORY_DAYS } from "@/product/records/parlayDays";
 import { isSettled } from "@/product/records/ParlayRecordCard";
-import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
+import { PAGE_TITLE } from "@/product/shared/pageTitle";
 import { Card, EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 import { parlayTitle } from "./parlayText";
@@ -123,15 +124,12 @@ export function ParlaysHistoryPage() {
   const entries = ourEntries(days.map((day, i) => ({ day, data: qs[i]?.data?.data })));
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5" data-testid="parlays-history">
-      <Link
-        to="/parlays"
-        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
+      <Link to="/parlays" className={BACK_LINK}>
+        <ChevronLeft aria-hidden className="h-5 w-5" />
         {t("parlayhist.back")}
       </Link>
       <div>
-        <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("parlayhist.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("parlayhist.days", { count: HISTORY_DAYS })}
         </p>

@@ -208,7 +208,8 @@ LACKS: Final[Mapping[Lack, tuple[str, str]]] = {
     "reasons": ("no tenía razones suficientes", "no tenían razones suficientes"), "data": ("no tenía datos", "no tenían datos")}
 """What a match lacked, the nearest to a pick first."""
 LACK_OF: Final[Mapping[str, Lack]] = {
-    **dict.fromkeys(("sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "condiciones", "en_estudio"), "price"), "en_duda": "doubt",
+    **dict.fromkeys(("sin_cuota", "pocas_casas", "cuota_vieja", "cuota_atipica", "cuota_baja", "precio_corto", "cifra_atrasada", "condiciones",
+                     "en_estudio"), "price"), "en_duda": "doubt",
     **dict.fromkeys(("otra_idea", "amistoso", "sin_razones", "en_contra", "razones_ajenas", "cifra_en_contra", "contra_cronica"), "reasons"),
     **dict.fromkeys(("sin_estadistica", "sin_buscar", "sin_cifra"), "data")}
 """Each reason of the page in the words of the message. ``retirado`` has none: a match whose pick was taken back is told apart, by its name."""

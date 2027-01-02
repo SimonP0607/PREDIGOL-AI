@@ -43,7 +43,7 @@ export function AccountShell({
   sections = false,
 }: {
   title: string;
-  subtitle?: string | undefined;
+  subtitle?: ReactNode;
   children: ReactNode;
   testId: string;
   /** The page draws its own cards, one per group of fields (sheet A03, «Crea tu cuenta»): no card around them. */

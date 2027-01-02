@@ -6,23 +6,26 @@ came on for whom - and the score at every moment. What the provider does not say
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from typing import Any, Final
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from typing import Any, Final, cast
 
 from fbi.api.services.reading import spelled
 from fbi.knowledge import events as ev
 from fbi.knowledge.layers import Inputs, Knowledge
 
 SIDES: Final = ("home", "away")
-STATS: Final = ("shots", "on_target", "xg", "possession", "corners", "fouls", "offsides", "yellow", "red", "saves")
-"""The figures of the account, in the order they are told."""
+STATS: Final = ("shots", "on_target", "off_target", "blocked", "in_box", "xg", "possession", "passes", "passes_ok", "corners", "fouls", "offsides", "yellow", "red", "saves")
+"""The figures of the account, in the order they are told: every one the provider gives of a side (IA-721; the shots from outside the box are the ones left)."""
 SCORES: Final = frozenset({ev.GOAL, ev.OWN_GOAL, ev.PENALTY_GOAL})
 DISMISSALS: Final = frozenset({ev.RED, ev.SECOND_YELLOW})
 TOLD: Final = SCORES | DISMISSALS | {ev.PENALTY_MISSED, ev.SUBSTITUTION, ev.VAR_GOAL_CANCELLED, ev.VAR_GOAL_CONFIRMED, ev.VAR_PENALTY_AWARDED, ev.VAR_PENALTY_CANCELLED,
                                      ev.VAR_CARD_UPGRADED, ev.VAR_CARD_CANCELLED}
 """What has a line in the story of the match. A booking counts among the figures; a shoot-out is the result's."""
 MEN: Final = (("minutes", "minutes"), ("goals", "goals"), ("assists", "assists"), ("shots", "shots"), ("shots_on", "on_target"), ("fouls", "fouls"), ("yellow_cards", "yellow"),
-              ("red_cards", "red"), ("saves", "saves"), ("rating", "rating"))
+              ("red_cards", "red"), ("saves", "saves"), ("rating", "rating"), ("passes", "passes"), ("passes_key", "key_passes"), ("tackles", "tackles"), ("duels_total", "duels"),
+              ("duels_won", "duels_won"), ("dribbles_success", "dribbles"))
 
 
 def result(known: Knowledge) -> dict[str, Any] | None:
@@ -94,11 +97,52 @@ def men(rows: Iterable[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
 
 
 def named(name: str | None) -> str | None:
-    """A man's name as it is written. A few come all in small letters («hamza bouhadi»: 466 of 40,698 of the matches of the end of December)."""
+    """A man's name as it is written. A few come all in small letters («hamza bouhadi»: 466 of 40,698 of the matches of the end of December), and some only the surname («Ali hayder»): no
+    particle ends a name."""
     if not name:
         return None
     written = spelled(name)
-    return written.title() if written == written.lower() else written
+    if written == written.lower():
+        return written.title()
+    *first, last = written.split(" ")
+    return " ".join([*first, last.capitalize()]) if first and last == last.lower() else written
+
+
+_INITIAL: Final = re.compile(r"\w{1,2}\.")
+
+
+def _fuller(names: Counter[str]) -> str:
+    """Of the ways a man is written in, the one with his first name whole; of several, the one he is written in most."""
+    return min(names, key=lambda name: (_INITIAL.match(name) is not None, -names[name], name))
+
+
+def _people(content: Any) -> Iterator[Mapping[str, Any]]:
+    """Every man an account names: whoever has an ``id``, the number of the provider, and a ``name`` beside it."""
+    if isinstance(content, Mapping):
+        if content.get("id") is not None and "name" in content:
+            yield content
+        for v in content.values():
+            yield from _people(v)
+    elif isinstance(content, list):
+        for v in content:
+            yield from _people(v)
+
+
+def one_name(content: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The account with every man written in one way (IA-718). The provider writes him in the line-up as «D. Lopy» and in the list of changes as «Dion Lopy», and on one sheet they read
+    as two: on 1 January 2027, 552 of the 1,673 men of 57 matches were. What is kept is not touched: it is how it is read."""
+    written: dict[int, Counter[str]] = defaultdict(Counter)
+    for man in _people(content):
+        if man["name"]:
+            written[int(man["id"])][str(man["name"])] += 1
+
+    def put(x: Any) -> Any:
+        if isinstance(x, Mapping):
+            names = written.get(int(x["id"])) if x.get("id") is not None and "name" in x else None
+            return {k: named(_fuller(names)) if k == "name" and names else put(v) for k, v in x.items()}
+        return [put(v) for v in x] if isinstance(x, list) else x
+
+    return cast(Mapping[str, Any], put(content))
 
 
 def _number(x: Any) -> int | float:
@@ -112,4 +156,4 @@ def happened(inputs: Inputs, known: Knowledge, players: Iterable[Mapping[str, An
             "listed": listed, "corrections": len(inputs.revisions)}
 
 
-__all__ = ["DISMISSALS", "SCORES", "SIDES", "STATS", "events", "happened", "men", "named", "result", "stats", "story", "value"]
+__all__ = ["DISMISSALS", "SCORES", "SIDES", "STATS", "events", "happened", "men", "named", "one_name", "result", "stats", "story", "value"]

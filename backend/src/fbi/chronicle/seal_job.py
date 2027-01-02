@@ -66,8 +66,8 @@ SELECT f.id, f.kickoff_at, f.home_team_id, h.name AS home, f.away_team_id, a.nam
  WHERE f.id = %(f)s
 """
 READINGS_SQL: Final = """
-SELECT DISTINCT ON (r.version) r.id, r.version, r.known_at, r.outcome FROM intel.pick_readings r
- WHERE r.fixture_id = %(f)s AND r.kickoff_at = %(kickoff)s AND r.known_at <= %(at)s ORDER BY r.version, r.known_at DESC
+SELECT DISTINCT ON (split_part(r.version, '-', 1)) r.id, r.version, r.known_at, r.outcome FROM intel.pick_readings r
+ WHERE r.fixture_id = %(f)s AND r.kickoff_at = %(kickoff)s AND r.known_at <= %(at)s ORDER BY split_part(r.version, '-', 1), r.known_at DESC, r.id DESC
 """
 PICKS_NOW_SQL: Final = """
 SELECT n.pick_id, n.at, n.p_page, n.odds FROM intel.idea_pick_now n JOIN intel.idea_picks p ON p.id = n.pick_id WHERE p.fixture_id = %(f)s

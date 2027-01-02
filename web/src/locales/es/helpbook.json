@@ -166,7 +166,7 @@
     },
     "create_account": {
       "q": "¿Cómo creo mi cuenta?",
-      "a": "Desde la pantalla de entrar, en «Crea la tuya». Si no ves ese enlace, por ahora se entra con invitación: para pedir la tuya, {reach}."
+      "a": "Desde la pantalla de entrar, en «Crea la tuya». Si dice «Pide la tuya», por ahora abrimos las cuentas una por una: para pedirla, {reach}."
     },
     "no_mail": {
       "q": "No me llega el correo",

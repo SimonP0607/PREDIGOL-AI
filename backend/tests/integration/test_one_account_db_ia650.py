@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -204,6 +205,19 @@ def test_a_pick_is_asked_its_figure_its_price_and_its_reasons(picks: Match) -> N
     assert not found.unread, found.unread
     assert found.checked["pct"] >= 2 and found.checked["board"] >= 4
     assert not {"pct", "tenths", "odds", "house", "board"} & set(found.as_log()["by"]), found.differences
+
+
+def test_the_ideas_of_the_reading_are_a_part_of_the_page_too(picks: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-720: what the reading in force says, as the owner's page is given it (C-19), and nothing when the picks of the reading are off."""
+    def parts() -> set[str]:
+        unread: Counter[str] = Counter()
+        said = oa.of_match(picks.db, picks.fid, at=AT, unread=unread)
+        assert not unread, unread
+        return {s.part for s in said}
+
+    assert "lectura" in parts()
+    monkeypatch.setenv(job.SWITCH, "off")
+    assert not {"lectura", "conteos", "pick"} & parts()
 
 
 def test_a_pick_that_still_waits_for_line_ups_already_out_is_found_and_the_next_pass_ends_it(picks: Match, seed: Seed) -> None:

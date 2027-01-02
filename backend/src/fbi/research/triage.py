@@ -16,6 +16,13 @@ oldest had been waiting for 80 days. Now it runs every night by itself (``fbi.in
 
 What the owner opened himself, or took out of the archive, is his: the rule never moves it. Archiving is a state, never a deletion, and is undone with ``reopen``.
 
+APART FROM THE RULE, a list he signed (``SETTLED``, IA-694): twelve hypotheses he had accepted, or left being looked into, between October and November 2026, before there was a
+cycle to run them. None ever had a test of its own, and what was built afterwards has answered them one by one. They are put away with that answer, and what stays alive is only
+what has its test written.
+
+AND THE CYCLE CLOSES (``judged``, IA-694): the day a test says its word, the hypotheses it answers pass to DONE with the verdict beside them. Until then nothing told them, and they
+would have gone on «waiting for their turn». A verdict promotes nothing: a good one is a proposal for the owner to sign (``fbi.proposals``).
+
 Nothing here changes a model, a probability, a pick or a threshold, and the rule neither promotes nor publishes anything: that is the owner's, hypothesis by hypothesis. The
 groups come from keyword rules, deliberately plain: what they cannot read stands alone and is never merged by guess.
 """
@@ -35,7 +42,7 @@ from psycopg.rows import tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.core.calendar import local_day
-from fbi.research import cycle_state, exp_protocol
+from fbi.research import cycle_state, evolution, exp_protocol, verdicts
 
 VERSION: Final = "triage-v2"
 APPROVED_ON: Final = date(2026, 12, 31)
@@ -61,6 +68,42 @@ ANSWERED: Final[Mapping[str, str]] = {
     "blend:": "la cifra de la página ya es esa mezcla del modelo con las casas (cal-logit2-v1), y cada noche se mide si mejora",
 }
 """What a measurement in force already answers, by the beginning of the group."""
+
+
+@dataclass(frozen=True, slots=True)
+class Settled:
+    """Why one of the twelve is put away: what has answered it since."""
+
+    rule: Rule
+    reason: str
+    into: str | None = None
+    """The key of the one that asks the same and has its test written."""
+
+
+UNREPORTED: Final = "ai:485bcb5f89c0c1013829f3b2"
+"""The one of the regulars missing that nobody had announced: EXP-E10."""
+_CORRECTED: Final = "la corrección de cada noche ya le quita esa exageración a la cifra del modelo, que queda casi igual a la de las casas y no les gana"
+"""Walk-forward of 25 to 30-dec-2026 (log loss, raw -> corrected, the houses): 1X2 0,614 -> 0,595, 0,595 (5.925); more or less goals 0,668 -> 0,627, 0,626 (28.370)."""
+_WHO_PLAYS: Final = "pregunta lo mismo que la número {id}, que tiene su prueba escrita: qué cambia cuando falta un titular y nadie lo había dicho"
+SETTLED_ON: Final = date(2027, 1, 1)
+"""The day the owner said yes to the list."""
+SETTLED: Final[Mapping[str, Settled]] = {
+    "audit:price_only:v1": Settled("metodo_de_antes", "medía los picks del método de antes; hoy un pick sale de la lectura del partido y tiene su cuota mínima"),
+    "audit:close_capture:v1": Settled("ya_respondida", "está hecho: desde el 27 de noviembre se guarda aparte lo que dan las casas en la última hora antes del saque"),
+    "plan:E4:shots": Settled("ya_respondida", "se probó una sola vez, el 11 de noviembre, en 2.738 partidos: los tiros y los goles esperados no le añadieron nada al modelo "
+                                              "frente a lo que dicen las casas"),
+    "plan:E6:lineups": Settled("duplicada", _WHO_PLAYS, UNREPORTED),
+    "plan:totals_history": Settled("ya_respondida", "está hecho: el total de goles y «marcan los dos» se comparan cada semana con lo que dicen las casas"),
+    "pattern:loss:CONTEXT_ERROR": Settled("metodo_de_antes", "sale de veinte picks perdidos del método de antes; hoy cada pick se mira otra vez con la alineación oficial"),
+    "pattern:loss:MARKET_ERROR": Settled("metodo_de_antes", "sale de veinte picks perdidos del método de antes; hoy el precio de cada pick se compara con el de cierre"),
+    "pattern:loss:EXECUTION_ERROR": Settled("metodo_de_antes", "sale de los picks perdidos del método de antes; hoy cada pick se mira otra vez antes del saque, con su precio"),
+    "pattern:loss:MODEL_ERROR": Settled("ya_respondida", _CORRECTED),
+    "ai:71a539422d83da91ae450592": Settled("ya_respondida", _CORRECTED),
+    "ai:9aa9886d30470464f3632d8d": Settled("ya_respondida", _CORRECTED),
+    "ai:2901db1713b784bf6b6ca5ae": Settled("duplicada", _WHO_PLAYS, UNREPORTED),
+}
+"""By ``dedup_key``. The test of the shots is ``docs/owner/IA_039_E4_TIROS_XG.md``; the price of the last hour, ``market.near_close_consensus``; the correction of every night,
+``cal-logit2-v1``; the week beside the houses, ``scripts/ia_reader_lines_score.py --houses``."""
 
 
 def plain(text: str) -> str:
@@ -349,10 +392,68 @@ def apply(conn: psycopg.Connection[Any], items: Sequence[Item], decisions: Seque
     return {**done, "by_rule": by_rule}
 
 
+SETTLED_SQL: Final = """
+SELECT h.id, h.status, h.dedup_key FROM analytics.research_hypotheses h
+ WHERE h.dedup_key = ANY(%(keys)s) AND h.status = ANY(%(open)s) AND cardinality(h.experiment_ids) = 0
+   AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(h.stage_history) e WHERE e->>'from' = 'ARCHIVED')
+ ORDER BY h.id FOR UPDATE
+"""
+"""The ones of the list still open. One the owner has taken out of the archive since is his."""
+
+
+def settle(conn: psycopg.Connection[Any], *, at: datetime) -> list[int]:
+    """Put away the ones of the list the owner signed, each with what answered it. The second time there is nothing left to do. Returns the ones put away."""
+    done: list[int] = []
+    with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(SETTLED_SQL, {"keys": sorted(SETTLED), "open": sorted(cycle_state.OPEN)})
+        found = [(int(i), str(status), str(key)) for i, status, key in cur.fetchall()]
+        cur.execute("SELECT id FROM analytics.research_hypotheses WHERE dedup_key = %s", (UNREPORTED,))
+        alive = cur.fetchone()
+        for hypothesis, status, key in found:
+            why = SETTLED[key]
+            if why.into is not None and alive is None:
+                continue  # the one it says the same as is not here: there is nothing to join it to
+            into = None if why.into is None or alive is None else int(alive[0])
+            cycle_state.check(status, cycle_state.ARCHIVED, by="owner")
+            note = f"Con su sí del {SETTLED_ON:%d/%m/%Y}: {why.reason.format(id=into)}"[:500]
+            entry = {"from": status, "to": cycle_state.ARCHIVED, "at": at.isoformat(), "by": "owner", "note": note,
+                     "triage": {"version": VERSION, "destination": "archive", "group": key, "direction": "?", "rule": why.rule, "merged_into": into, "sample": None}}
+            cur.execute("UPDATE analytics.research_hypotheses SET status = %s, decided_at = %s, decision_note = %s, stage_history = stage_history || %s::jsonb WHERE id = %s",
+                        (cycle_state.ARCHIVED, at, note, Jsonb([entry]), hypothesis))
+            done.append(hypothesis)
+    return done
+
+
+SAID: Final[Mapping[str, str]] = {"exito": "que sí", "abandono": "que no", "insuficiente": "que no alcanza para decidir"}
+IN_TEST: Final = (cycle_state.ACCEPTED, cycle_state.RUNNING, cycle_state.SHADOW)
+SIGNAL: Final = "pattern:signal:"
+
+
+def judged(conn: psycopg.Connection[Any], *, at: datetime) -> list[int]:
+    """The hypotheses whose test has said its word: each passes to DONE with the verdict, and one about a signal with the figures of its own. The tests of ``exp_protocol.TESTS``
+    look once at their whole sample, so «not enough to decide» is their last word too; a look that found the sample short computed nothing and is not one."""
+    done: list[int] = []
+    for experiment, keys in exp_protocol.TESTS.items():
+        last = next(iter(verdicts.history(conn, experiment)), None)
+        if last is None or (last.verdict == "insuficiente" and last.population.get("looked") is not True):
+            continue
+        with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:
+            cur.execute("SELECT id, dedup_key FROM analytics.research_hypotheses WHERE dedup_key = ANY(%s) AND status = ANY(%s) ORDER BY id FOR UPDATE", (list(keys), list(IN_TEST)))
+            for hypothesis, key in cur.fetchall():
+                outcome = {"experiment": experiment, "verdict_id": last.id, "verdict": last.verdict, "reason": last.reason, "n": last.n, "mean": last.mean, "low": last.low,
+                           "high": last.high, "gate_passed": False}
+                if str(key).startswith(SIGNAL):
+                    outcome["signal"] = (last.population.get("signals") or {}).get(str(key).removeprefix(SIGNAL))
+                evolution.advance(conn, int(hypothesis), stage=cycle_state.DONE, at=at, outcome=outcome, note=f"Su prueba ya se hizo y dice {SAID[last.verdict]}: {last.reason}"[:500])
+                done.append(int(hypothesis))
+    return done
+
+
 def run(conn: psycopg.Connection[Any], *, at: datetime) -> dict[str, Any]:
-    """The rule over what waits now: the step of the night."""
+    """The step of the night: what its test has judged, the list he signed, and the rule over what waits now."""
+    answered, settled = judged(conn, at=at), settle(conn, at=at)
     items = read(conn)
-    return apply(conn, items, propose(items, at=at), at=at)
+    return {**apply(conn, items, propose(items, at=at), at=at), "judged": len(answered), "settled": len(settled)}
 
 
 def reopen(conn: psycopg.Connection[Any], hypothesis_id: int, *, user_id: int, note: str, at: datetime) -> None:
@@ -371,21 +472,26 @@ __all__ = [
     "DESTINATIONS",
     "MIN_MATCHES",
     "RULES",
+    "SETTLED",
+    "SETTLED_ON",
     "UNCLASSIFIED",
     "UNTRIAGED_LIMIT",
     "VERSION",
     "WAITS",
     "Decision",
     "Item",
+    "Settled",
     "apply",
     "classify",
     "joined",
+    "judged",
     "lines",
     "plain",
     "propose",
     "read",
     "reopen",
     "run",
+    "settle",
     "summary",
     "untriaged",
 ]

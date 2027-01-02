@@ -65,7 +65,7 @@ class PostmatchPick(Contract):
     reason: NoFacts | None = Field(default=None, description=(
         "Of a pick born from the reading of its match: why there will be no facts of the match behind it (IA-665). The match was read again "
         "after it ended and has neither events nor statistics, so nothing can be said of what happened in it - which is not «nothing out of "
-        "the ordinary happened». `analysed` stays false with it until the page has a sentence of its own for it. Null otherwise."))
+        "the ordinary happened». `analysed` is true with it: the match was looked at. Null otherwise."))
 
 
 class PostMatch(Contract):
