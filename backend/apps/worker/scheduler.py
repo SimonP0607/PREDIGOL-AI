@@ -82,7 +82,8 @@ at worst, and a duplicated tick costs nothing at all.
     (``fbi.chronicle.club_sheet_job``, IA-673, ``club-sheet-v1``). In a process of its own (``scripts.club_sheets``). Database only. No reader is shown it and it moves no
     probability.
   * ``learning_report``  on Mondays at 12:15 UTC, unless ``FBI_LEARNING_REPORT`` is off: what the accounts of the week left to learn, five conclusions at most, kept once and sent
-    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). In a process of its own (``scripts.learning_report``). Database only.
+    to the owner (``fbi.chronicle.learning_job``, IA-674, ``learning-report-v1``). It judges too the tests that had been waiting for their sample and, in the first one of a month, measures
+    the risks of a pick again (IA-724). In a process of its own (``scripts.learning_report``). Database only.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -1496,7 +1497,7 @@ async def _club_sheets() -> None:
     await asyncio.to_thread(_club_sheets_now)
 
 
-LEARNING_REPORT_TIMEOUT = 5 * 60.0
+LEARNING_REPORT_TIMEOUT = 20 * 60.0
 
 
 @_booked("learning_report")
@@ -1512,6 +1513,8 @@ def _learning_report_now() -> None:
         log.error("learning_report.not_sent", **done)
     else:
         log.info("learning_report.done", **done)
+    if done.get("not_asked"):
+        log.error("learning_report.not_asked", tests=done["not_asked"], hint="the report was made without them: they are asked again next Monday (IA-724)")
 
 
 async def _learning_report() -> None:
