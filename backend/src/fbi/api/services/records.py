@@ -529,7 +529,7 @@ def history_group(g: userdata.GroupStats) -> HistoryGroup:
     the counts always; hit rate, units, ROI and its margin only from min_sample settled records."""
     n = int(g.staked)
     enough = n >= transparency.MIN_SAMPLE
-    margin = transparency.margin(n) if enough else None
+    margin = transparency.margin(g.spread, n) if enough else None
     return HistoryGroup(total=g.total, pending=g.pending, won=g.won, lost=g.lost, push=g.push, void=g.void,
                         hit_rate=g.hit_rate if enough else None, staked_units=g.staked,
                         profit_units=g.profit.quantize(Decimal("0.01")) if enough else None,

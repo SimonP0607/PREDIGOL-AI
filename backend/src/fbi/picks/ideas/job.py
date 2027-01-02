@@ -37,6 +37,7 @@ from fbi.picks.ideas import (
     settle,
     sheet,
     store,
+    units,
 )
 from fbi.picks.ideas import catalogue as cat
 from fbi.picks.ideas.choose import Choice
@@ -161,6 +162,7 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
                 standing[h.id] = h
     known = {(h.idea, h.scope) for h in held}
     new: list[tuple[Choice, dict[str, Any]]] = []
+    left: dict[units.Bound, float] | None = None
     if seen.sheet.kickoff_at - at >= LEAST_NOTICE:
         families = {h.family for h in standing.values()}
         room = cat.PER_MATCH - len(standing)
@@ -171,7 +173,14 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
             if lacking := answers.unbacked(kept):  # a number of the words its data does not have: it is not given
                 report.unbacked.append(f"{seen.sheet.fixture_id}:{c.idea.name}:{','.join(lacking)}")
                 continue
-            new.append((c, kept))
+            stake = units.weigh(c, seen.sheet, seen.board)
+            if stake.units is not None:  # held to what is left of its match, of its competition that day and of its day
+                if left is None:
+                    left = units.room(conn, seen.sheet.fixture_id, leaving=[h.id for h in held if h.stands and h.id not in standing],
+                                      back=[h.id for h in held if not h.stands and h.id in standing])
+                stake = units.within(stake, left)
+                left = units.less(left, stake.units)
+            new.append((c, {**kept, "stake": stake.kept()}))
             if c.outcome == "pick":
                 room -= 1
                 families.add(c.idea.family)

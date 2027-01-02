@@ -28,6 +28,8 @@ export interface GuidesValue {
   next: () => void;
   back: () => void;
   skip: (method?: LeaveMethod) => void;
+  /** They were offered a guide outside its screen and went on without it (the last step of the welcome): it does not ask again. */
+  decline: (guide: GuideKey) => void;
   finish: () => void;
   /** Escape or the system's back: pauses the mandatory guide, skips an optional one. */
   dismiss: (method: LeaveMethod) => void;
@@ -46,6 +48,7 @@ const NONE: GuidesValue = {
   next: () => {},
   back: () => {},
   skip: () => {},
+  decline: () => {},
   finish: () => {},
   dismiss: () => {},
   resume: () => {},

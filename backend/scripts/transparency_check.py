@@ -48,7 +48,8 @@ SELECT count(*)::int AS published,
        count(*) FILTER (WHERE i.status = 'PUSH')::int AS push,
        count(*) FILTER (WHERE i.status = 'VOID')::int AS void,
        count(*) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units
+       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units,
+       COALESCE(sum(i.odds - 1) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL), 0) AS over_one
   FROM b, picks.daily_sets s
   JOIN picks.daily_set_items i ON i.set_id = s.id
   JOIN core.fixtures f ON f.id = i.fixture_id
@@ -57,7 +58,7 @@ SELECT count(*)::int AS published,
 
 PARLAY_SQL = """
 WITH p AS (
-    SELECT p.id, p.kind, p.status, p.profit_units, min(f.kickoff_at) AS first_kickoff
+    SELECT p.id, p.kind, p.status, p.profit_units, p.combined_odds, min(f.kickoff_at) AS first_kickoff
       FROM picks.parlays p
       JOIN picks.parlay_legs l ON l.parlay_id = p.id
       JOIN core.fixtures f ON f.id = l.fixture_id
@@ -72,7 +73,8 @@ SELECT kind,
        count(*) FILTER (WHERE status = 'VOID')::int AS void,
        count(*) FILTER (WHERE status = 'PARTIAL_VOID')::int AS partial,
        count(*) FILTER (WHERE status IN ('WON', 'PARTIAL_VOID', 'LOST') AND profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(profit_units) FILTER (WHERE status NOT IN ('READY', 'ACTIVE')), 0) AS units
+       COALESCE(sum(profit_units) FILTER (WHERE status NOT IN ('READY', 'ACTIVE')), 0) AS units,
+       COALESCE(sum(combined_odds - 1) FILTER (WHERE status IN ('WON', 'PARTIAL_VOID', 'LOST') AND profit_units IS NOT NULL), 0) AS over_one
   FROM p
  WHERE first_kickoff < ((%(at)s::timestamptz AT TIME ZONE %(tz)s)::date + 1)::timestamp AT TIME ZONE %(tz)s
  GROUP BY kind
@@ -82,7 +84,8 @@ MARKET_SQL = """
 SELECT i.market_key,
        count(*)::int AS published,
        count(*) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL)::int AS settled,
-       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units
+       COALESCE(sum(i.profit_units) FILTER (WHERE i.status <> 'PENDING'), 0) AS units,
+       COALESCE(sum(i.odds - 1) FILTER (WHERE i.status NOT IN ('PENDING', 'VOID') AND i.profit_units IS NOT NULL), 0) AS over_one
   FROM picks.daily_sets s
   JOIN picks.daily_set_items i ON i.set_id = s.id
   JOIN core.fixtures f ON f.id = i.fixture_id
@@ -208,7 +211,7 @@ def _expect_tally(out: list[Mismatch], name: str, page: Any, row: dict[str, Any]
     enough = n >= service.MIN_SAMPLE
     units = _q(row["units"], "0.01") if enough else None
     roi = _q(Decimal(row["units"]) / n, "0.0001") if enough else None
-    margin = _q(1 / math.sqrt(n), "0.0001") if enough else None
+    margin = _q(math.sqrt(row["over_one"]) / n, "0.0001") if enough else None
     for key, expected in (("units", units), ("roi", roi), ("margin", margin), ("conclusive", n >= service.CONCLUSIVE)):
         if getattr(page, key) != expected:
             out.append(Mismatch(f"{name}.{key}", getattr(page, key), expected))
@@ -263,7 +266,7 @@ def check(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> list[Misma
         out.append(Mismatch("parlays.kinds", [pl.kind for pl in page.parlays], ["daily", "multiday"]))
     for pl in page.parlays:
         row = parlay_rows.get(pl.kind) or {"published": 0, "pending": 0, "won": 0, "lost": 0, "void": 0, "partial": 0,
-                                           "settled": 0, "units": 0}
+                                           "settled": 0, "units": 0, "over_one": 0}
         _expect_tally(out, f"parlays.{pl.kind}", pl, {**row, "half_won": 0, "half_lost": 0, "push": 0})
         if pl.partial != row["partial"]:
             out.append(Mismatch(f"parlays.{pl.kind}.partial", pl.partial, row["partial"]))
@@ -275,7 +278,8 @@ def check(conn: psycopg.Connection[Any], *, tz: str, at: datetime) -> list[Misma
     if small:
         expected_markets[service.OTHER] = {"published": sum(int(r["published"]) for r in small),
                                            "settled": sum(int(r["settled"]) for r in small),
-                                           "units": sum((Decimal(r["units"]) for r in small), Decimal(0))}
+                                           "units": sum((Decimal(r["units"]) for r in small), Decimal(0)),
+                                           "over_one": sum((Decimal(r["over_one"]) for r in small), Decimal(0))}
     if sorted(m.market for m in page.markets) != sorted(expected_markets):
         out.append(Mismatch("markets.kinds", sorted(m.market for m in page.markets), sorted(expected_markets)))
     for m in page.markets:

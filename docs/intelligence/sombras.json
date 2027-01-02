@@ -467,6 +467,10 @@
   {
    "interruptor": "FBI_PICK_IDEAS",
    "motivo": "IA-635 (28-dic-2026): nace apagado; su modo shadow lee cada quince minutos los partidos de los próximos dos días desde el paquete y las cuotas ya guardadas, y guarda los picks que nacen de su lectura en intel.pick_readings, idea_picks, idea_pick_events e idea_pick_results. No pide nada a nadie ni usa un modelo de lenguaje. Con on los lee la vista de evaluación del dueño en lugar de los del método de antes; ningún lector los ve en ninguno de los tres. Decide si llegan a los lectores el dueño, tras revisar la muestra y con 200 picks terminados que digan dos cosas: que lo que se dice ocurre y que la cuota tomada no vale menos que la de cierre. Se registra aquí hasta que producción lo encienda; entonces pasa a sombras. Vuelta atrás: predigolctl switch off FBI_PICK_IDEAS."
+  },
+  {
+   "interruptor": "FBI_FORECAST_FRESH",
+   "motivo": "IA-715 (1-ene-2027): nace apagado; su modo shadow escribe en cada pasada de los pronósticos, para los partidos de las próximas 24 horas, la cifra de la página hecha con las cuotas en vigor cuando son más nuevas que la última captura, en models.match_forecasts con la versión forecast-v1-fresh. No pide nada a nadie ni usa un modelo de lenguaje; ningún lector, pick ni crónica la lee. La juzga SA-IA715-HORA con 400 partidos y 14 días. Publicarla es del dueño. Se registra aquí hasta que producción lo encienda; entonces pasa a sombras. Vuelta atrás: predigolctl switch off FBI_FORECAST_FRESH."
   }
  ]
 }

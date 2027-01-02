@@ -88,6 +88,8 @@ class Told:
     """One of the five of the day (Inicio's)."""
     result: str | None
     """How it ended, once settled: ``win``, ``loss``, ``push``…"""
+    units: float | None = None
+    """How much of a unit it was given with (IA-722): 1, 0,5 or 0,25; 0, when a limit left it no room; None, when it carries none or is of before the rule. Of the owner alone (D8)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +134,7 @@ def one(p: c19.IdeaPickPrivate, row: Mapping[str, Any], *, front: bool) -> Told:
     return Told(
         pick_id=p.id, fixture_id=p.match.fixture_id, kickoff_at=p.match.kickoff_at, competition=p.match.competition.name, home=p.match.home.name, away=p.match.away.name,
         selection=_said(p.selection.label), odds=odds, pct=pct, pays=None if looked is None else looked.pays, state=p.stands, note=note, apart=p.idea.apart,
-        front=front, result=p.result.result if isinstance(p.result, c19.Result) else None)
+        front=front, result=p.result.result if isinstance(p.result, c19.Result) else None, units=None if p.stake is None else p.stake.units)
 
 
 def furthest(ideas: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:

@@ -8,7 +8,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import { t as tg } from "@/lib/i18n";
@@ -326,12 +327,8 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
   const load = useNews(fixtureId);
   const view = useQuery({ ...live.matchView(fixtureId), enabled: open });
   const back = (
-    <Link
-      to="/news"
-      className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      data-testid="item-back"
-    >
-      <ArrowLeft aria-hidden className="h-4 w-4" />
+    <Link to="/news" className={BACK_LINK} data-testid="item-back">
+      <ChevronLeft aria-hidden className="h-5 w-5" />
       {t("newsitem.back")}
     </Link>
   );

@@ -14,6 +14,7 @@ import { track } from "@/lib/track";
 import type { TeamRef } from "@/lib/api/v1/types";
 import type { Absence, H2HMatch, Side, StandingLine, TableRow } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
+import { OwnScore } from "@/components/football/OwnScore";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { sectionCodeText } from "@/components/system/sectionCode";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
@@ -56,7 +57,7 @@ export function beforeThisMatch<T extends { fixture_id: number; kickoff_at: stri
 /** The results the form block lists (second audit: the last six, newest first, under the squares). */
 const FORM_SHOWN = 6;
 
-/** «Rival (L) · 2–1 · G», the newest first: who, where, the score and how it ended. Only the matches the data names. */
+/** «Rival (V) · 0–2 · G», the newest first: who, where, the score as it was played and how it ended. Only the matches the data names. */
 function FormList({ chips }: { chips: readonly FormChip[] }) {
   const named = [...chips].reverse().filter((c) => c.opponent !== null);
   if (named.length === 0) return null;
@@ -74,9 +75,9 @@ function FormList({ chips }: { chips: readonly FormChip[] }) {
             ) : null}
           </span>
           <span className="numeric font-semibold">
-            {c.goalsFor !== null && c.goalsAgainst !== null
-              ? `${c.goalsFor}–${c.goalsAgainst}`
-              : ""}
+            {c.goalsFor !== null && c.goalsAgainst !== null ? (
+              <OwnScore away={c.venue === "A"} own={c.goalsFor} rival={c.goalsAgainst} />
+            ) : null}
           </span>
           <span
             title={t(`match.form.long.${c.result}`)}
