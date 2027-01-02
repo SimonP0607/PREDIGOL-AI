@@ -502,7 +502,8 @@ def of_match(conn: Conn, fixture_id: int, *, at: datetime, unread: Counter[str])
 # ── the picks of Inicio, of Picks and of the match ──────────────────────────────────────────────────
 
 def boards(conn: Conn, *, at: datetime) -> tuple[int, list[Difference]]:
-    """The owner's boards: every pick of the day of Inicio is in Picks or has started, none of the method of before is beside them, and no parlay of it either."""
+    """The owner's boards: every pick of the day of Inicio is in Picks or has started, none of the method of before is beside them, and no parlay of it either. The ones born of the readings of
+    their matches (IA-726) are of this method, whatever their selections are picks or not."""
     if not pick_ideas_on():
         return 0, []
     board = product.picks_board(conn, include_shadow=True, competition_id=None, market=None, min_odds=None, max_odds=None, hours=168, at=at).data
@@ -524,7 +525,7 @@ def boards(conn: Conn, *, at: datetime) -> tuple[int, list[Difference]]:
     for match, pick in (*((p.fixture_id, p.pick_id) for p in board.picks), *((p.fixture_id, p.pick_id) for p in board.started)):
         ask(match, str(pick), idea_board.ours(pick), ("picks", "enseña uno del método anterior"), ("inicio", "no"))
     for kind, parlay in (("daily", day.daily_parlay), ("multiday", day.multiday_parlay)):
-        ask(0, kind, parlay is None, ("inicio", "enseña un parlay del método anterior"), ("picks", "no tiene sus picks"))
+        ask(0, kind, parlay is None or parlay.reading is not None, ("inicio", "enseña un parlay del método anterior"), ("picks", "no tiene sus picks"))  # IA-726: one born of the readings says so
     try:  # IA-661: what the message of the day tells, beside the cards of Picks
         told_ = [t for t in picks_day.told(conn, product_day(at), moment=at).standing if t.kickoff_at >= at]
     except UNREADABLE as exc:

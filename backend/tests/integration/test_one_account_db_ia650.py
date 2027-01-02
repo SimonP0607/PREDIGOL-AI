@@ -8,6 +8,7 @@ import json
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import psycopg
@@ -247,11 +248,15 @@ def test_the_two_boards_show_the_same_picks_and_only_of_one_method(picks: Match,
     monkeypatch.setattr(product, "picks_board", whole)
     day: Callable[..., Any] = records.daily_board
 
+    born_of: dict[str, Any] = {"reading": None}
+
     def with_a_parlay(*a: Any, **k: Any) -> Any:
-        return day(*a, **k).model_copy(update={"data": day(*a, **k).data.model_copy(update={"daily_parlay": object()})})
+        return day(*a, **k).model_copy(update={"data": day(*a, **k).data.model_copy(update={"daily_parlay": SimpleNamespace(**born_of)})})
 
     monkeypatch.setattr(records, "daily_board", with_a_parlay)
     assert [oa.told(d) for d in oa.boards(picks.db, at=today)[1]] == ["Inicio enseña un parlay del método anterior y Picks no tiene sus picks."]
+    born_of["reading"] = object()
+    assert oa.boards(picks.db, at=today)[1] == [], "one born of the readings of its matches is of this method (IA-726)"
     monkeypatch.setenv(job.SWITCH, "off")
     assert oa.boards(picks.db, at=today) == (0, [])
 
