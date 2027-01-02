@@ -133,7 +133,8 @@ const EVENTS: MatchEvent[] = [
   ev(4, 81, "home", "Goal", "Normal Goal"),
 ];
 
-function ctxFor(c: E2ECase): MatchCtx {
+/** `figures`: whether the match itself brought its team statistics. */
+function ctxFor(c: E2ECase, figures: boolean): MatchCtx {
   return {
     fixtureId: String(c.match.fixture_id),
     phase: "finished",
@@ -148,7 +149,7 @@ function ctxFor(c: E2ECase): MatchCtx {
     center: {
       data: {
         events: { status: "ok", data: EVENTS },
-        statistics: { status: "ok", data: LINES },
+        statistics: figures ? { status: "ok", data: LINES } : { status: "not_available", data: [] },
         lineups: { status: "not_available", data: [] },
         players: { status: "not_available", data: [] },
         absences: { status: "not_available", data: [] },
@@ -169,7 +170,7 @@ function ctxFor(c: E2ECase): MatchCtx {
 }
 
 /** Estadísticas as a reader gets it with the Match Center's switches on and C-16 answering this case (nothing fetched). */
-function drawStats(c: E2ECase): string {
+function drawStats(c: E2ECase, figures = true): string {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, staleTime: Infinity } },
   });
@@ -199,7 +200,7 @@ function drawStats(c: E2ECase): string {
     return renderToStaticMarkup(
       <QueryClientProvider client={client}>
         <AuthProvider>
-          <StatsTab ctx={ctxFor(c)} />
+          <StatsTab ctx={ctxFor(c, figures)} />
         </AuthProvider>
       </QueryClientProvider>,
     );
@@ -320,9 +321,21 @@ describe("Estadísticas drawn, with every figure on the page", () => {
       expect([l, html.includes('data-testid="coverage-stats"')]).toEqual([l, false]);
     }
   });
-  test("C and D: no card of team figures, no funnel, no balance - what the competition delivers and one note", () => {
+  test("C and D, of a match that brought its figures: their card, and no note that says they are missing (UX-646)", () => {
     for (const l of ["C", "D"] as const) {
       const html = drawStats(CASES[l]);
+      expect([l, html.includes("Estadísticas del partido")]).toEqual([l, true]);
+      expect([l, html.includes('data-testid="coverage-stats"')]).toEqual([l, false]);
+      expect([l, html.includes('data-testid="unavailable-notes"')]).toEqual([l, false]);
+      // the pieces of block 10 and the best players still follow the competition's level
+      expect([l, html.includes('data-testid="shot-zones-figure"')]).toEqual([l, false]);
+      expect([l, html.includes('data-testid="match-balance-badge"')]).toEqual([l, false]);
+      expect([l, html.includes("Mejores valorados")]).toEqual([l, false]);
+    }
+  });
+  test("C and D, of one that did not: no card of team figures, no funnel, no balance - what the competition delivers and one note", () => {
+    for (const l of ["C", "D"] as const) {
+      const html = drawStats(CASES[l], false);
       expect([l, html.includes('data-testid="coverage-stats"')]).toEqual([l, true]);
       expect([l, html.includes('data-testid="shot-zones-figures"')]).toEqual([l, false]);
       expect([l, html.includes('data-testid="match-balance-badge"')]).toEqual([l, false]);

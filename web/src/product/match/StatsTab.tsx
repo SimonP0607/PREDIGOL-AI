@@ -19,7 +19,7 @@ import { RecentResults } from "./stats/RecentResults";
 import { MatchStats } from "./stats/MatchStats";
 import { MatchVizSection } from "./stats/MatchVizSection";
 import { useMatchVizSwitches, useStatsSwitches } from "@/lib/auth/AuthProvider";
-import { blockAllows, useMatchBlocks } from "./stats/coverage";
+import { blockAllows, broughtBy, useMatchBlocks } from "./stats/coverage";
 import { CoverageStats } from "./stats/CoverageStats";
 import { captionLabels } from "./tableLabel";
 import {
@@ -171,13 +171,20 @@ function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
 
 export function StatsTab({ ctx }: { ctx: MatchCtx }) {
   // plan PM, PM-14-02 (lámina I04): with FBI_MATCH_COVERAGE on and C-16 answering, a competition without team statistics at B gets
-  // what it does deliver instead of an empty card, and the best players only where the player statistics are at B
+  // what it does deliver instead of an empty card, and the best players only where the player statistics are at B - less in a match that
+  // did bring them: what is there is shown, whatever its competition grades (UX-646)
   const { coverage } = useMatchVizSwitches();
   const blocks = useMatchBlocks(ctx.fixtureId);
   if (ctx.phase === "scheduled" || notPlayed(ctx.phase)) {
     return <PreMatchStats ctx={ctx} />;
   }
-  if (coverage && blocks && blockAllows(blocks, "team_stats") === false) {
+  const brought = broughtBy(ctx.center.data);
+  if (
+    coverage &&
+    blocks &&
+    blockAllows(blocks, "team_stats") === false &&
+    !brought.has("team_stats")
+  ) {
     return (
       <div className="space-y-4">
         <MatchVizSection ctx={ctx} />
@@ -185,7 +192,8 @@ export function StatsTab({ ctx }: { ctx: MatchCtx }) {
       </div>
     );
   }
-  const players = !(coverage && blockAllows(blocks, "player_stats") === false);
+  const players =
+    brought.has("player_stats") || !(coverage && blockAllows(blocks, "player_stats") === false);
   return (
     <div className="space-y-4">
       {/* what a reader comes for first (UX-505): the match's figures and who was the best; the charts of the shots, after */}

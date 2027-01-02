@@ -14,7 +14,7 @@ import type { MatchCtx } from "../context";
 import { FormBlock, StandingsBlock } from "../ContextBlocks";
 import { eventKind, goalCredit, inPlay, isScoring, type Goals, type StatRow } from "../model";
 import { Block, StatBars, TeamsLegend } from "../ui";
-import { blockAllows, type MatchBlockKey } from "./coverage";
+import { blockAllows, broughtBy, type MatchBlockKey } from "./coverage";
 import { t } from "./matchvizText";
 
 /** The blocks whose absence the note names, in the lámina's words. */
@@ -59,11 +59,14 @@ export function actFacts(
   return rows;
 }
 
-/** One note for what the competition does not offer (grouped by state: never one per block, lámina I12). */
-export function coverageNotes(blocks: readonly BlockAvailability[]) {
+/** One note for what the competition does not offer (grouped by state: never one per block, lámina I12), less what this match did bring. */
+export function coverageNotes(
+  blocks: readonly BlockAvailability[],
+  brought: ReadonlySet<MatchBlockKey> = new Set(),
+) {
   return NOTED.flatMap((key) => {
     const block = blocks.find((b) => b.key === key);
-    if (!block) return [];
+    if (!block || brought.has(key)) return [];
     return [{ subject: t(`matchviz.coverage.subject.${key}`), state: blockUnavailable(block) }];
   });
 }
@@ -92,7 +95,7 @@ export function CoverageStats({
           </div>
         </Block>
       ) : null}
-      <UnavailableNotes entries={coverageNotes(blocks)} />
+      <UnavailableNotes entries={coverageNotes(blocks, broughtBy(data))} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <FormBlock ctx={ctx} />
         <StandingsBlock ctx={ctx} />

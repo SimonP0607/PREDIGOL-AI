@@ -468,7 +468,11 @@ export function LiveOddsBlock({ ctx }: { ctx: MatchCtx }) {
       icon={<Radio />}
       right={at ? <FreshnessLabel at={at} level={ageLevel(at, 3, 10)} /> : null}
     >
-      <CenterSection center={center} pick={(c) => c.live_odds}>
+      <CenterSection
+        center={center}
+        pick={(c) => c.live_odds}
+        empty={() => <SectionNote>{t("match.liveOdds.none")}</SectionNote>}
+      >
         {() => {
           const one = mk.find((x) => x.market === "1X2")?.rows[0];
           const ouMarket = mk.find((x) => x.market === "OU");

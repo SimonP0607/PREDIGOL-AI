@@ -36,7 +36,8 @@ export function HomeHeader({
   const first = word.length <= GREETING_MAX ? word : "";
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0">
+      {/* it gives way before the «?» goes to a line of its own: «Los datos van con retraso…» left it alone under it on a phone (UX-646) */}
+      <div className="min-w-0 flex-1 basis-56">
         <h1 className="font-display">
           {/* the day above the greeting, in the reader's zone (sheet I01) */}
           <span className="block text-label text-primary">
