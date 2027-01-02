@@ -4,7 +4,8 @@ import { LiveMinute } from "./Bits";
 
 const pill = (status: string, elapsed: number | null, extra: number | null = null) =>
   renderToStaticMarkup(<LiveMinute status={status} elapsed={elapsed} extra={extra} />);
-const words = (html: string) => html.replace(/<[^<>]*>/g, "");
+/** The word it ends on, after its dot. */
+const words = (html: string) => html.slice(0, html.lastIndexOf("</span>")).split("</span>").pop();
 
 describe("the pill of a live match (UX-646)", () => {
   test("the minute while the ball rolls, in short codes and in the other feed's words", () => {
