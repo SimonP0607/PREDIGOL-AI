@@ -16,6 +16,9 @@ export type SupportDevice = "phone" | "tablet" | "desktop";
 export type FirstAnswer = "same_day" | "24h" | "48h" | "week";
 export type InboxStatus = "open" | "waiting" | "answered" | "closed" | "all";
 
+/** What a reader had already tried with PrediGol's bot before asking a person (UX-605). */
+export type SupportTried = "notice_sent" | "notice_checked" | "notice_off" | "page";
+
 /** What the page attaches to a ticket; the server checks every key again. */
 export interface SupportContext {
   /** The screen's path, without its query. */
@@ -28,6 +31,8 @@ export interface SupportContext {
   pwa?: boolean | null;
   /** The match a «wrong data» report is about. */
   match_id?: number | null;
+  /** Only the bot attaches it. */
+  tried?: SupportTried[] | null;
 }
 
 export interface SupportMessage {

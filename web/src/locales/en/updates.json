@@ -1,5 +1,9 @@
 {
   "items": {
+    "helpBot": {
+      "title": "More help on Telegram",
+      "body": "The bot now tells you how your payment is going, why your notices do not arrive, where a match is on or where your team stands. And if that is not enough, a person answers you."
+    },
     "notices": {
       "title": "Notices, your way",
       "body": "Each goal of your teams as it happens, who scored it and how it ended. In Profile you choose how much we tell you, of which team and at what hours not. And if you will watch a match later, you mute it from its bell."

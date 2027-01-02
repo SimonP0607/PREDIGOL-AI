@@ -56,6 +56,7 @@ export const ASKED: Record<"es" | "en", readonly (readonly [string, string])[]> 
     ["siento que el juego me hace daño", "faq:get_help"],
     ["que se envia cuando reporto un problema", "faq:report_context"],
     ["dame un pick seguro", "blocked"],
+    ["dame una fija", "blocked"],
     ["quien gana hoy", "blocked"],
     ["que apuesto", "blocked"],
     ["asdfgh qwerty", "none"],
