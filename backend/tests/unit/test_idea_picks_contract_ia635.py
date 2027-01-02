@@ -16,7 +16,7 @@ from fbi.api.contracts.intelligence import idea_picks as c19
 from fbi.api.contracts.intelligence.base import Freshness, ItemList, Missing
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.services import idea_picks as service
-from fbi.picks.ideas import answers, catalogue, choose, counts, grade, reasons, store, words
+from fbi.picks.ideas import answers, catalogue, choose, counts, grade, reasons, store, units, words
 from fbi.picks.ideas.prices import Board
 from fbi.picks.ideas.sheet import Sheet
 
@@ -84,7 +84,7 @@ def rows(sheet: Sheet, board: Board, *, life: list[dict[str, Any]] | None = None
             "id": first + i, "fixture_id": sheet.fixture_id, "idea": c.idea.name, "scope": c.outcome, "band": c.band, "strength": c.strength, "known_at": sheet.at,
             "market_key": p.market, "selection": p.selection, "line": p.line, "p_page": Decimal(str(p.page)), "p_page_at": p.page_at, "p_houses": p.houses, "odds": p.odds,
             "second_odds": p.second, "bookmaker": "Casa Uno", "houses": p.books, "price_at": p.asked_at, "min_odds": p.least,
-            "content": json.loads(json.dumps(answers.content(c, sheet)).replace("Bet365", "Casa Uno")), "kickoff_at": sheet.kickoff_at, "home_id": 11, "home_name": sheet.home,
+            "content": json.loads(json.dumps({**answers.content(c, sheet), "stake": units.weigh(c, sheet, board).kept()}).replace("Bet365", "Casa Uno")), "kickoff_at": sheet.kickoff_at, "home_id": 11, "home_name": sheet.home,
             "home_is_national": False, "away_id": 22, "away_name": sheet.away, "competition_id": 3, "competition_name": "Liga del Litoral",
             "competition_country": "Litoral", "competition_flag": None,
             "now_at": sheet.at, "now_page": p.page, "now_odds": p.odds, "now_bookmaker": "Casa Uno", "life": life or [event("publicado", page=float(p.page or 0), odds=float(p.odds))],
@@ -154,7 +154,25 @@ def a_corner() -> c19.IdeaPicksPrivate:
     return answer(served(rows(sheet, board), AT + timedelta(minutes=5)), reading=match_reading(sheet, board))
 
 
-CASES = {"antes_del_partido": before_the_match, "terminado": after_the_match, "sin_pick": no_pick, "corners_en_evaluacion": a_corner}
+def with_units() -> c19.IdeaPicksPrivate:
+    """How much of a unit each pick carries and why (IA-722): one whose price pays less than the houses say, and its side without a man who weighs; and one that four houses price, held
+    to half a unit by them and to a quarter by what its competition had out that day already."""
+    def one_out(c: dict[str, Any]) -> None:
+        invented(c)
+        c["absences"] = {"checked": True, "home": {"players": []}, "away": {"players": [absent("Mario Soto", player_id=31, key=True)]}}
+
+    sheet = sheet_of(one_out, names=NAMES)
+    board = board_of(*result(0.21, 0.24, 0.55, odds=(4.9, 3.8, 1.86), houses=0.52), price("DC", "X2", odds=1.2, page=0.79), price("AH", "Away", -1.5, odds=2.94, page=0.31),
+                     *goals(0.61, odds=(1.7, 2.2), houses=0.58, books=4), *goals(0.82, 1.5, odds=(1.24, 4.0)), *goals(0.37, 3.5, odds=(2.7, 1.45)),
+                     price("BTTS", "Yes", odds=1.75, page=0.56))
+    given = rows(sheet, board)
+    choices = [c for c in choose.decide((*reasons.readings(sheet), *counts.readings(sheet)), sheet, board, at=sheet.at) if c.outcome == "pick"]
+    for r, c, room in zip(given, choices, ({"partido": 1.0, "competicion": 0.5, "dia": 6.5}, {"partido": 0.75, "competicion": 0.25, "dia": 6.25}), strict=True):
+        r["content"]["stake"] = units.within(units.weigh(c, sheet, board), room).kept()  # type: ignore[arg-type]
+    return answer(served(given, AT + timedelta(minutes=5)), reading=match_reading(sheet, board), front=[p.id for p in sorted(served(given, AT), key=lambda p: -p.strength)])
+
+
+CASES = {"antes_del_partido": before_the_match, "terminado": after_the_match, "sin_pick": no_pick, "corners_en_evaluacion": a_corner, "con_unidades": with_units}
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -187,7 +205,28 @@ def test_the_front_holds_only_what_pays_and_stands() -> None:
 
 def test_what_the_owner_alone_sees_never_leaves_with_the_public_projection() -> None:
     public = json.dumps(to_public(after_the_match(), c19.IdeaPicks).model_dump(mode="json"))
-    assert not [k for k in ("studied", "strength", "second_odds", "closing_value_pct", "layers_for", "3.75") if k in public]
+    assert not [k for k in ("studied", "strength", "second_odds", "closing_value_pct", "layers_for", "3.75", "stake", "units") if k in public.replace("profit_units", "")]
+
+
+def test_the_unit_is_told_as_it_was_given_and_one_of_before_the_rule_says_nothing_of_it() -> None:
+    sheet, board = sheet_of(invented, news=NEWS, names=NAMES), prices()
+    now_, before = rows(sheet, board), rows(sheet, board, first=1_000_000_000_500)
+    for r in before:
+        del r["content"]["stake"]
+    made = answer(served([*now_, *before], AT + timedelta(minutes=5)))
+    kept = {p.id: p.stake for p in made.picks.items}
+    assert all(kept[r["id"]] is not None and kept[r["id"]].units == r["content"]["stake"]["units"] for r in now_) and all(kept[r["id"]] is None for r in before)  # type: ignore[union-attr]
+    told = made.model_dump(mode="json")["picks"]["items"]
+    assert [("stake" in p) for p in told] == [p["id"] < 1_000_000_000_500 for p in told], "absent, and not null"
+
+
+@pytest.mark.parametrize("wrong", [{"units": None}, {"units": 0.75}, {"units": 1.0}, {"units": 0.25}, {"none": "en_estudio", "none_text": {"es": "x", "en": "y"}}, {"bound_by": "dia"}])
+def test_a_unit_that_says_two_things_is_not_an_answer(wrong: dict[str, Any]) -> None:
+    good = next(p.stake for p in with_units().picks.items if p.stake is not None and p.stake.bound_by is None).model_dump(mode="json")
+    whole = {**good, "units": 0.5, "weighed": 0.5}
+    assert c19.Stake.model_validate(whole).units == 0.5
+    with pytest.raises(ValueError, match=r"carries a unit|one of the steps"):
+        c19.Stake.model_validate({**whole, **wrong})
 
 
 def test_the_vocabularies_are_the_ones_of_the_code() -> None:

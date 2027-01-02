@@ -35,8 +35,8 @@ class PicksTally(Contract):
     settled: int = Field(description="Settled with a stake - won, lost, the halves and the pushes: the n of the sample.")
     units: Decimal | None = Field(description="The profit in units, from min_sample settled picks; null below (counts only).")
     roi: Decimal | None = Field(description="Units over settled stakes, a share; null below min_sample.")
-    margin: Decimal | None = Field(description="Plus or minus one standard error of the ROI, a share: 1 / sqrt(settled) (0.20 "
-                                               "with 25, 0.10 with 100); null below min_sample.")
+    margin: Decimal | None = Field(description="Plus or minus one standard error of the ROI, a share, from what each pick paid (0.20 with "
+                                               "25 at 2.00, 0.10 with 100; less below 2.00 and more above it); null below min_sample.")
     hit_rate: Decimal | None = Field(description="Won (a half win included) over won and lost, a share; null below min_sample.")
     sample: Sample = Field(description="counts_only below min_sample settled picks; inconclusive below `conclusive` (the page "
                                        "says the sample does not allow a conclusion yet); conclusive from there.")

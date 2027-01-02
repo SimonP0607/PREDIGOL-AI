@@ -278,8 +278,8 @@ SELECT p.id AS pick_id, p.fixture_id, p.version AS rule, p.idea, p.market_key, p
 """
 """One pick while it stands; of a match that has started, if it stood when it did."""
 RECORD_SQL: Final = """
-SELECT x.status, x.profit FROM (
-    SELECT coalesce(upper(pr.status), 'PENDING') AS status, pr.profit_units AS profit, f.kickoff_at,
+SELECT x.status, x.profit, x.odds FROM (
+    SELECT coalesce(upper(pr.status), 'PENDING') AS status, pr.profit_units AS profit, p.odds, f.kickoff_at,
            row_number() OVER (PARTITION BY (f.kickoff_at AT TIME ZONE %(zone)s)::date ORDER BY p.strength DESC, f.kickoff_at, p.id) AS n
       FROM intel.idea_picks p JOIN core.fixtures f ON f.id = p.fixture_id
       JOIN LATERAL (SELECT x.event FROM intel.idea_pick_events x WHERE x.pick_id = p.id AND x.at < f.kickoff_at ORDER BY x.at DESC, x.id DESC LIMIT 1) e ON true

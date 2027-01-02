@@ -69,6 +69,10 @@ const page = (
     `/?tab=${tab}`,
   );
 
+/** The club's own goals in bold, at home. */
+const OWN = (own: string, rival: string) =>
+  `<b class="font-bold">${own}</b>–<span class="font-medium">${rival}</span>`;
+
 describe("the match a club is playing", () => {
   test("may be the one that kicked off up to three and a half hours ago, while nothing says it is over", () => {
     expect(mayBePlaying([match({})])?.id).toBe(70);
@@ -107,9 +111,40 @@ describe("the match a club is playing", () => {
     const html = await page([match({})], [seen("First Half", 40)], undefined, "matches");
     const line = html.slice(html.indexOf('href="/matches/70"'));
     expect(line.slice(0, line.indexOf("</a>"))).toContain("40&#x27;");
-    expect(line.slice(0, line.indexOf("</a>"))).toContain("1–0");
+    expect(line.slice(0, line.indexOf("</a>"))).toContain(OWN("1", "0"));
+    // nobody has won it yet
+    expect(line.slice(0, line.indexOf("</a>"))).not.toContain("Victoria");
     const next = html.slice(html.indexOf('href="/matches/71"'));
     expect(next.slice(0, next.indexOf("</a>"))).not.toContain("40&#x27;");
+  });
+
+  test("what is over says how it ended, and its score as it was played: the side of the ground first (UX-642)", async () => {
+    const over = { phase: "finished", status_short: "FT", status_group: "finished" };
+    const html = await page(
+      [
+        match({ ...over, kickoff_at: ago(3000), score: { home: 2, away: 0 } } as never),
+        match({
+          ...over,
+          id: 69,
+          kickoff_at: ago(9000),
+          home: { id: 6, name: "Puerto Viejo", logo_url: null },
+          away: { id: 5, name: "Cordillera", logo_url: null },
+          score: { home: 3, away: 0 },
+        } as never),
+      ],
+      null,
+      undefined,
+      "matches",
+    );
+    const line = (id: number) => {
+      const from = html.slice(html.indexOf(`href="/matches/${id}"`));
+      return from.slice(0, from.indexOf("</a>"));
+    };
+    expect(line(70)).toContain(OWN("2", "0"));
+    expect(line(70)).toContain("Victoria");
+    // lost three nil there: «0–3» read as a win of theirs
+    expect(line(69)).toContain('<span class="font-medium">3</span>–<b class="font-bold">0</b>');
+    expect(line(69)).toContain("Derrota");
   });
 
   test("a match its record says is being played is told before its minute is known", async () => {

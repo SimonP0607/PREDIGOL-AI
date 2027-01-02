@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { formatDate } from "@/lib/time";
 import type { Side } from "@/lib/api/v1/types_center";
 import { TeamName } from "@/components/football/Logos";
+import { OwnScore } from "@/components/football/OwnScore";
 import type { MatchCtx } from "../context";
 import { lastFive } from "../model";
 import { Block, FormChips, MoreButton } from "../ui";
@@ -70,7 +71,11 @@ function SideResults({ ctx, side }: { ctx: MatchCtx; side: Side }) {
                 })}
               </span>
               <span className={cn("numeric shrink-0 font-semibold", SCORE_TONE[m.result])}>
-                {m.goalsFor}–{m.goalsAgainst}
+                <OwnScore
+                  away={m.venue === "A"}
+                  own={m.goalsFor ?? 0}
+                  rival={m.goalsAgainst ?? 0}
+                />
               </span>
             </li>
           ))}
