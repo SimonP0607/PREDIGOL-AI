@@ -12,7 +12,10 @@ there, and until 30 Dec 2026 a packet built 23 seconds before them left the two 
 Behind the pass goes «un solo relato» (IA-650, ``fbi.api.audits.one_account``), one of every two times: every part of the page of the matches about to be played is asked the
 same questions and what they do not say alike is kept (``intel.audit_checks``). It has nothing of the pass to undo, nor the pass of it.
 
-It writes only the tables of the picks (migration 0215), each match in a transaction of its own; it asks no provider and calls no language model. The process caps its
+Between the two go the parlays of the readings (IA-726, ``fbi.picks.parlays.job``), by a switch of their own (``FBI_PARLAY_IDEAS``): how the ones given went, and once a day, in the
+morning of Bogotá, the ones of the day. What each match can put in one is kept by the pass itself, from the same look.
+
+It writes only the tables of the picks (migration 0215) and of their parlays (0222), each match in a transaction of its own; it asks no provider and calls no language model. The process caps its
 address space (``--max-memory-mib``), asks the kernel to end it first and lowers its priority, like the others the worker starts. It prints one line: the report of the
 pass and the peak of its memory. To look without writing: ``scripts.ia_pick_ideas``.
 
@@ -44,6 +47,7 @@ def run_once() -> int:
     from fbi.core.clock import now
     from fbi.core.version import code_version
     from fbi.picks.ideas import job
+    from fbi.picks.parlays import job as parlays
     from scripts.capture_odds import _connect
 
     if job.mode() == "off":
@@ -54,12 +58,13 @@ def run_once() -> int:
         with _connect() as conn:
             packets = last_minute.follow(conn, AiSettings.from_env(), at=now())  # it never raises: what it leaves behind is told, and read as it was
             done = job.run_pass(conn, at=now(), code_version=code_version())
+            made = None if done.skipped or parlays.mode() == "off" else parlays.run(conn, at=now(), code_version=code_version())
             pages = None if done.skipped else review(conn)
     except Exception as exc:
         _print({"error": f"{type(exc).__name__}: {exc}"[:300], "memory_peak_mib": peak_mib()})
         return 1
-    _print({**done.as_log(), "rows": done.rows, **dict(packets), **({} if pages is None else {"pages": pages}), "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
-    return 1 if done.failed or done.unbacked or "error" in (pages or {}) else 0
+    _print({**done.as_log(), "rows": done.rows, **dict(packets), **({} if made is None else {"parlays": made}), **({} if pages is None else {"pages": pages}), "seconds": round(time.monotonic() - started, 1), "memory_peak_mib": peak_mib()})
+    return 1 if done.failed or done.unbacked or "error" in (pages or {}) or any(k.endswith("_error") for k in made or {}) else 0
 
 
 def review(conn: Any) -> dict[str, Any] | None:

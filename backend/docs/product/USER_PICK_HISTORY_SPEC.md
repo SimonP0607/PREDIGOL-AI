@@ -45,14 +45,22 @@ storing):
 
 | Check | Code | Effect |
 |---|---|---|
-| 2 to 10 legs | `leg_count` | error |
+| 2 to 20 legs (IA-726; 10 until 2 Jan 2027) | `leg_count` | error |
 | a selection we settle | `invalid_selection` | error |
 | no quarter lines | `quarter_line` | error |
 | the leg's current best price is not an outlier (more than 25% above its fair price) | `outlier_price` | error |
 | the match exists and is still to start | `unknown_fixture`, `started` | error |
-| one leg per match | `same_fixture` | error |
+| two legs of one match that cannot both come in («gana el local» and «menos de 0,5 goles») | `contradictory_same_match` | error |
+| two legs of one match where one already holds the other («gana» and «gana o empata») | `repeated_same_match` | error |
+| two legs of one match on the same count that is not the goals (corners of the match and of a team): nobody has measured how they go together | `unmeasured_same_match` | error |
 | a team in two legs | `shared_team` | warning: allowed, the user is told the legs are linked |
 | no current price for a leg | `no_price` | warning: the parlay has no combined odds until the user gives one |
+
+Several legs of ONE match are one bet (IA-726): they share its goals, so neither their chances nor their prices are
+multiplied. How likely they are together is counted on the goals of the match as its page states them
+(`fbi.parlays.together`); what they pay is what a house asks for the two as one bet, where one sells them so, and otherwise
+about what it would be (`ParlayValidation.together`, `sold_by` null: an estimate). The parlay is settled on that price; a
+leg given back leaves the bet, and the other of two pays its own (`fbi.picks.product_settlement.one_bet`).
 
 Each leg keeps the price we showed (or the user's) and a snapshot. The parlay follows the
 same lifecycle and settlement as PrediGol's (`PARLAY_ENGINE_SPEC.md` section 4), from

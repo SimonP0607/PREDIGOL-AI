@@ -20,6 +20,7 @@ import { setTimeZone } from "@/lib/time";
 import type { HomeAtStake } from "@/lib/api/v1/types_product";
 import type { Today, TodayMatch } from "@/lib/api/v1/types_today";
 import type { TodayQuery } from "./TodayBlocks";
+import { TodayRow } from "./TodayRow";
 import { UpcomingBlock } from "./UpcomingBlock";
 import { byDay, upcoming, UPCOMING_MAX, UPCOMING_MIN, UPCOMING_PHONE } from "./upcoming";
 
@@ -314,5 +315,18 @@ describe("UpcomingBlock", () => {
     );
     expect(list(markup)).toMatch(/<h3 class="[^"]*max-sm:hidden[^"]*">Mañana</);
     expect(list(markup)).toMatch(/<h3 class="(?![^"]*max-sm:hidden)[^"]*">Hoy</);
+  });
+});
+
+describe("the hour of a row (UX-646)", () => {
+  const drawn = (match: TodayMatch) => html(<TodayRow m={match} now={NOW} />);
+
+  test("struck when the match was not played at it, never because its result is awaited", async () => {
+    const off = await drawn(m(1, NOW + H, { status_group: "postponed", status: "PST" }));
+    expect(off).toContain("line-through");
+    expect(text(off)).toContain("Aplazado");
+    const late = await drawn(m(2, NOW - 40 * MIN));
+    expect(text(late)).toContain("Pendiente de resultado");
+    expect(late).not.toContain("line-through");
   });
 });

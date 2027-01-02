@@ -81,7 +81,7 @@ describe("the automatic parlay builder's form (REVIEW point 15)", () => {
       minLegs: 3,
       maxLegs: 3,
     });
-    expect(withLegs(DEFAULT_BUILDER, "max", 99).maxLegs).toBe(7);
+    expect(withLegs(DEFAULT_BUILDER, "max", 99).maxLegs).toBe(20);
     expect(withLegs(DEFAULT_BUILDER, "min", 0).minLegs).toBe(2);
   });
 

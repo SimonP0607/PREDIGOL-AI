@@ -31,7 +31,7 @@ from fbi.ai.pick_postmortem import stored_clv
 from fbi.ai.providers.fake import FakeProvider
 from fbi.ai.usage import UsageLedger, budget, check_alerts, shared
 from fbi.analyst.search import SearchResult
-from fbi.userdata.records import LegIn, validate_parlay
+from fbi.userdata.records import LegIn, MarketPolicy, validate_parlay
 
 from .conftest import Seed
 from .helpers import scalar
@@ -384,11 +384,13 @@ def test_every_studied_selection_gets_its_post_mortem_and_the_day_its_notes(db: 
 def test_a_users_parlay_is_measured_without_any_model(db: psycopg.Connection[Any], world: World) -> None:
     legs = [LegIn(world.fixtures["F1"], "1X2", "Home", Decimal(0)), LegIn(world.fixtures["F4"], "1X2", "Home",
                                                                           Decimal(0))]
-    v = validate_parlay(db, legs, at=AT)
+    v = validate_parlay(db, legs, at=AT, policy=MarketPolicy(beside=lambda conn, fixture_id, at: lambda market, selection, line, odds: 0.6))
     assert v.ok and v.combined_odds == Decimal("5.290")
     assert v.dependency["level"] == "low", "two competitions"
-    assert v.estimated_probability is not None and v.fair_probability is not None
-    assert v.estimated_probability == pytest.approx(Decimal("0.25"), abs=Decimal("0.0001")), "0.50 x 0.50 by the model"
+    assert v.fair_probability == Decimal("0.184900"), "0.43 x 0.43 by the houses"
+    assert v.estimated_probability == v.model_probability == Decimal("0.360000"), "0.60 x 0.60 by what the page writes beside each price (IA-725)"
+    alone = validate_parlay(db, legs, at=AT)
+    assert (alone.model_probability, alone.estimated_probability) == (None, Decimal("0.1849")), "where the page writes none, the houses'"
     same = validate_parlay(db, [LegIn(world.fixtures["F1"], "1X2", "Home", Decimal(0)),
                                 LegIn(world.fixtures["F2"], "1X2", "Home", Decimal(0))], at=AT)
     assert same.dependency["level"] == "medium" and "same_competition_day" in same.dependency["reasons"]

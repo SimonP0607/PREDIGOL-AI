@@ -263,6 +263,10 @@ PINNED_IA722 = {"SA-IA722-PRECIO": "e8617aed882b943860ae4fb892a95b83e6c20e9b1a91
 """What the units of the picks rest on (``fbi.research.units_forward``): what they say is held in tests/unit/test_units_forward_ia722.py."""
 
 
+PINNED_IA726 = {"SA-IA726-PARLAYS": "a23ba367478864aa6d7d20fd3c99aeae04ed2d7b01ba38fbf7f795d46a88873d"}
+"""Whether what is said of the parlays of the readings comes true (``fbi.picks.parlays.forward``): what it says is held in tests/unit/test_reading_parlays_ia726.py."""
+
+
 PINNED_IA671 = {"SA-IA671-CLUB": "d4880e5a8bb921a77fe751c700625d2eb8e0690b5e826b26cab225f8e278ae36"}
 PINNED_IA675 = {"SA-IA675-HECHOS": "51c95ffb6b6db5afa26ce2492c79ca3245072a014af7afe2d7440f6e0f58e016"}
 """Which facts of the reading say something the page's figure does not (``aftermath.facts``): what it says is held in tests/unit/test_reading_facts_ia675.py."""
@@ -288,8 +292,8 @@ def test_what_a_club_s_sheet_may_call_a_tendency_is_registered_before_its_data_i
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635) | set(PINNED_IA712) | set(PINNED_IA715) | set(PINNED_IA722)
-    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635, **PINNED_IA712, **PINNED_IA715, **PINNED_IA722}.items())
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477) | set(PINNED_IA598) | set(PINNED_IA635) | set(PINNED_IA712) | set(PINNED_IA715) | set(PINNED_IA722) | set(PINNED_IA726)
+    assert all(proto.fingerprint(proto.require(key)) == fp for key, fp in {**PINNED_IA598, **PINNED_IA635, **PINNED_IA712, **PINNED_IA715, **PINNED_IA722, **PINNED_IA726}.items())
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)

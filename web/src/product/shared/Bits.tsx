@@ -15,6 +15,7 @@ import {
 import type { PriceFreshness, ParlayRisk } from "@/lib/api/v1/types_product";
 import { termShort } from "@/lib/glossary";
 import { hintProps } from "@/components/system/tapHint";
+import { liveLabel, minuteText, phaseOf, shortStatus } from "@/product/matches/status";
 import { riskLabel } from "./markets";
 import { priceVariants } from "./price";
 
@@ -237,12 +238,11 @@ export function ShadowBadge({
   );
 }
 
-const LIVE_STATUSES = new Set(["1H", "2H", "ET", "BT", "P", "LIVE", "INT", "SUSP"]);
-/** The odds feed names states in words; the fixture feed in short codes. Both mean the same. */
-const HALF_TIME = new Set(["HT", "Halftime", "Half Time", "Break Time", "BT"]);
-const NOT_STARTED = new Set(["NS", "TBD", "Not Started"]);
-
-/** 67' with a pulsing dot while live; HT at half-time. */
+/**
+ * 67' with a pulsing dot while the ball rolls; a break, the penalties and a stop, each in its word. The page of a suspended match said
+ * «55'» with the dot beating, as if it went on, and the one of a shoot-out «120'», with «Suspendido» and «Penaltis» in every list
+ * (UX-646). A match that stopped wears the amber of what did not go as it should, and its dot is still.
+ */
 export function LiveMinute({
   status,
   elapsed,
@@ -254,26 +254,35 @@ export function LiveMinute({
   extra?: number | null | undefined;
   className?: string | undefined;
 }) {
-  const label = HALF_TIME.has(status)
-    ? t("common.status.halftime")
-    : NOT_STARTED.has(status)
-      ? t("common.status.scheduled")
-      : elapsed !== null && elapsed !== undefined && elapsed > 0
-        ? `${elapsed}${extra ? `+${extra}` : ""}'`
-        : LIVE_STATUSES.has(status)
-          ? t("common.status.live")
-          : status;
+  // the odds feed names states in words, the fixture feed in short codes: both mean the same
+  const phase = phaseOf(shortStatus(status));
+  const stopped = phase === "stopped";
+  const label =
+    phase === "pause" || phase === "pens" || stopped
+      ? liveLabel(status, elapsed, extra)
+      : phase === "pre"
+        ? t("common.status.scheduled")
+        : (minuteText(elapsed, extra) ?? (phase === "play" ? t("common.status.live") : status));
   return (
     <span
+      data-testid="live-pill"
       className={cn(
         // «Noche de partido» (the system's sheet 4): the live pill - 26 px, the action's green, Archivo
-        "numeric inline-flex h-[1.625rem] items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-soft px-2.5 text-[0.78125rem] font-extrabold leading-none text-primary",
+        "numeric inline-flex h-[1.625rem] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[0.78125rem] font-extrabold leading-none",
+        stopped ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary",
         className,
       )}
     >
       <span aria-hidden className="relative flex h-2 w-2 shrink-0">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+        {stopped ? null : (
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+        )}
+        <span
+          className={cn(
+            "relative inline-flex h-2 w-2 rounded-full",
+            stopped ? "bg-warning" : "bg-primary",
+          )}
+        />
       </span>
       {label}
     </span>

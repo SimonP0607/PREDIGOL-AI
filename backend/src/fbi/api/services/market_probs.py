@@ -21,6 +21,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
+from functools import partial
 from typing import Any, Final, cast
 
 from fbi.api.cache import shared
@@ -59,7 +60,7 @@ from fbi.api.switches import (
 from fbi.core.clock import now
 from fbi.market import coherence
 from fbi.market.catalogue import market_key_for
-from fbi.market.eligibility import Verdict, verdict
+from fbi.market.eligibility import Verdict, spec_for_key, verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
 from fbi.market.price_glossary import FAIR_PRICE_HOUSES
@@ -71,7 +72,7 @@ from fbi.odds.quote_taxonomy import spec_for
 from fbi.picks.count_settlement import settle_numbers
 from fbi.picks.settlement import Status
 from fbi.statmath import formulas as fx
-from fbi.userdata.records import MarketPolicy, outlier_price
+from fbi.userdata.records import Beside, MarketPolicy, outlier_price
 
 HISTORY: Final = 10
 CACHE_SECONDS: Final = 60
@@ -166,6 +167,15 @@ def _forecasts(conn: Conn, fixture_id: int, at: datetime) -> dict[str, dict[Fore
     for r in fetch_all(conn, FORECASTS_SQL, {"f": fixture_id, "versions": [VERSION, FAMILY_VERSION], "at": at}):
         out[str(r["version"])][(str(r["market_key"]), str(r["selection"]), Decimal(r["line"]))] = r
     return out
+
+
+def _said(conn: Conn, fixture_id: int, at: datetime) -> tuple[dict[ForecastKey, dict[str, Any]], reader_lines.ReaderLines | None]:
+    """What a reader has beside the prices of a match: what its page states of it and, for every other price, the lines measured against matches played."""
+    if not users_may_see():
+        return {}, None
+    stated = {(str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): r for r in stated_rows(conn, fixture_id, at=at)
+              if r["calibration"] == CALIBRATED}  # IA-394: a reader, never uncalibrated
+    return stated, reader_lines.read(conn, fixture_id, at=at, stated=list(stated.values())) if reader_lines_on() else None
 
 
 SINGLE_FIGURE: Final = "forecast-v2"
@@ -308,10 +318,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     away_rows = side_history(conn, "f.away_team_id", fx_row["away_team_id"], kickoff) if histories else []
     forecasts = _forecasts(conn, fixture_id, moment)
     figures = _shadow_figures(conn, fixture_id, moment) if shadow else None
-    stated: dict[ForecastKey, dict[str, Any]] = {
-        (str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): r for r in stated_rows(conn, fixture_id, at=moment)
-        if r["calibration"] == CALIBRATED} if users_may_see() else {}  # IA-394: a reader, never uncalibrated
-    lines = reader_lines.read(conn, fixture_id, at=moment, stated=list(stated.values())) if users_may_see() and reader_lines_on() else None
+    stated, lines = _said(conn, fixture_id, moment)
     switch = parlay_markets_v2_on()
     coverage = SeasonCoverage.of_fixture(cast(Any, conn), fixture_id)
     by_key: dict[str, list[CurrentQuote]] = defaultdict(list)
@@ -403,11 +410,36 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
         markets=items, freshness=Freshness(generated_at=moment, stale=False), who_plays=_who_plays(lines))
 
 
+def beside(conn: Conn, fixture_id: int, at: datetime, *, catalogue: MarketCatalogue | None = None) -> Beside:
+    """IA-725: what ``build`` writes beside each price of a match, one selection at a time, without reading its prices: the figure Mi parlay adds up
+    (``fbi.userdata.records.validate_parlay``). A test holds the two equal on every price of a match."""
+    if not market_probs_on():
+        return lambda market, selection, line, odds: None
+    stated, lines = _said(conn, fixture_id, at)
+    cat = catalogue or load_catalogue()
+
+    def figure(market: str, selection: str, line: Decimal, odds: Decimal | None) -> float | None:
+        spec = spec_for_key(market)
+        if spec is None:
+            return None
+        said = stated.get((spec.market_key, selection, line)) if spec.market_key and cat.for_bet(spec.bet_id).state == "evaluable" else None
+        if said is not None:
+            return float(said["p"])
+        unit = market_key_for(spec)
+        told = None if lines is None or unit is None else lines.told(unit, selection, line, None if odds is None else float(odds))
+        return None if told is None else told.p
+
+    return figure
+
+
 def parlay_policy() -> MarketPolicy:
     """What Mi parlay takes beyond the five (EA-501): ``FBI_PARLAY_MARKETS_V2`` and the catalogue's state of each bet - the same
-    inputs that mark a price ``parlay.allowed`` here, so the page never offers what the server refuses."""
+    inputs that mark a price ``parlay.allowed`` here, so the page never offers what the server refuses - and the figure the page writes beside
+    each price (IA-725), and what several selections of one match are as one bet (IA-726)."""
+    from fbi.api.services import same_match
+
     cat = load_catalogue()
-    return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state)
+    return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state, beside=partial(beside, catalogue=cat), same_match=same_match.judge)
 
 
 def without_interval(p: Probability) -> Probability:

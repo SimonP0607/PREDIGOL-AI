@@ -20,25 +20,11 @@ import { useRefreshMine } from "@/product/records/hooks";
 import { useSlip } from "@/product/records/slipContext";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { adviceFor, builtToSlip, legsBody, termsFor } from "./builderForm";
+import { chosenLines } from "./chosen";
 import { LegRow } from "./LegRow";
 import { viewOfBuilt } from "./legs";
 import { noneText } from "./noneText";
 import { track } from "@/lib/track";
-
-/** How the selections were chosen, a line each: what they came from, and what is asked of each and of them together. */
-function chosenLines(body: BuiltParlay): string[] {
-  const f = body.funnel;
-  const why = "parlays.builder.result.why";
-  return [
-    t(`${why}.funnel`, { passing: f.passing, combinable: f.combinable, matches: f.matches }),
-    t(`${why}.value`),
-    t(`${why}.apart`),
-    t(`${why}.cap`, { max: formatOdds(f.max_odds ?? null) }),
-    t(`${why}.better`),
-    t(`${why}.news`),
-    ...(body.correlated_pairs > 0 ? [t(`${why}.together`, { count: body.correlated_pairs })] : []),
-  ];
-}
 
 export function Result({ body }: { body: BuiltParlay }) {
   const slip = useSlip();

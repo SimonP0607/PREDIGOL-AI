@@ -762,7 +762,7 @@
       "add": "Add to my parlay",
       "added": "In my parlay",
       "remove": "Remove from my parlay",
-      "replaces": "Replaces the other selection of this match in your parlay: one per match"
+      "replaces": "Replaces the one you have in your parlay in this market of the match"
     },
     "brief": {
       "title": "Today's reading",

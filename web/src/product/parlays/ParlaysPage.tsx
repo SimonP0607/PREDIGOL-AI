@@ -21,9 +21,13 @@ import { t as more } from "./moreText";
 import { builtKinds, OursBlock } from "./OursBlock";
 import { OwnBlock } from "./OwnBlock";
 
-const RULES = ["picks", "apart", "cap", "better", "frozen", "none"] as const;
+const RULES = ["picks", "apart", "cap", "better", "frozen", "none"].map((r) => `parlays.how.${r}`);
+/** How the ones born from the readings of their matches are built (IA-726). */
+const READING_RULES = ["ideas", "apart", "house", "least", "frozen", "none"].map(
+  (r) => `parlays.how.reading.${r}`,
+);
 
-function HowWeBuild() {
+function HowWeBuild({ rules }: { rules: readonly string[] }) {
   return (
     <details className="group rounded-xl border border-border bg-card" data-testid="parlays-how">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
@@ -37,10 +41,10 @@ function HowWeBuild() {
         />
       </summary>
       <ul className="space-y-2 border-t border-border px-4 py-4 sm:px-5">
-        {RULES.map((rule) => (
+        {rules.map((rule) => (
           <li key={rule} className="flex items-start gap-2 text-sm text-muted-foreground">
             <Check aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>{t(`parlays.how.${rule}`)}</span>
+            <span>{t(rule)}</span>
           </li>
         ))}
       </ul>
@@ -83,7 +87,8 @@ export function ParlaysPage() {
   const ours = (order: number) => block("ours", order, <OursBlock />);
   const own = (order: number) => block("own", order, <OwnBlock />);
   const builder = (order: number) => block("builder", order, <BuilderSheet />);
-  const how = (order: number) => block("how", order, <HowWeBuild />);
+  const how = (order: number) =>
+    block("how", order, <HowWeBuild rules={data?.parlays ? READING_RULES : RULES} />);
   const earlier = (order: number) => block("earlier", order, <EarlierLink />);
   return (
     <div className="settles mx-auto w-full max-w-6xl space-y-6" data-testid="parlays-page">
