@@ -174,10 +174,13 @@ describe("the cards", () => {
       <ShotZonesCard zones={zones} teams={TEAMS} shots={{ home: 16, away: 9 }} />,
     );
     expect(html).toContain("Desde dónde tiraron");
-    expect(html).toContain("dentro · 63\u00a0%");
-    expect(html).toContain("fuera · 38\u00a0%");
-    expect(html).toContain("dentro · 44\u00a0%");
-    expect(html).toContain("fuera · 56\u00a0%");
+    // «dentro · 63 %»; on the narrowest phones the figure goes under its word, without the dot (UX-642)
+    const zone = (word: string, pct: number) =>
+      `${word}<span class="max-[359px]:hidden"> · </span><span class="whitespace-nowrap max-[359px]:block">${pct}\u00a0%</span>`;
+    expect(html).toContain(zone("dentro", 63));
+    expect(html).toContain(zone("fuera", 38));
+    expect(html).toContain(zone("dentro", 44));
+    expect(html).toContain(zone("fuera", 56));
     expect(html).toContain("Tiros bloqueados");
     expect(html).toContain("Goles esperados por tiro");
     expect(html).toContain("1,84");

@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
@@ -168,12 +169,8 @@ export function SectionScreen({
     >
       <SideList open={id} sections={sections} />
       <div className="min-w-0 max-w-3xl flex-1 space-y-3">
-        <Link
-          to="/profile"
-          data-testid="profile-back"
-          className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden"
-        >
-          <ChevronLeft aria-hidden className="h-4 w-4" />
+        <Link to="/profile" data-testid="profile-back" className={cn(BACK_LINK, "lg:hidden")}>
+          <ChevronLeft aria-hidden className="h-5 w-5" />
           {t("profile.title")}
         </Link>
         <section id={id} data-testid={`profile-block-${id}`} data-open="true">

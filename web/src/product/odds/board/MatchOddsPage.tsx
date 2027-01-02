@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BACK_LINK } from "@/components/layout/nav";
 import { live } from "@/lib/api/v1/queries";
 import { formatKickoff } from "@/lib/time";
 import { CompetitionName, TeamName } from "@/components/football/Logos";
@@ -41,11 +42,8 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
     : null;
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5" data-testid="match-odds-page">
-      <Link
-        to="/odds"
-        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
+      <Link to="/odds" className={BACK_LINK}>
+        <ChevronLeft aria-hidden className="h-5 w-5" />
         {t("nav.odds")}
       </Link>
       {m && match ? (
