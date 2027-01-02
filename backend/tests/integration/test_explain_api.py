@@ -255,7 +255,7 @@ def test_a_leg_without_a_probability_and_a_broken_rule_are_said_never_guessed(wo
 
     same = slip(c, [leg(world, "A"), leg(world, "A", "Draw")])
     assert same["answered"] is False and says(same) == ["parlay_invalid", "parlay_issue"]
-    assert said(same, "parlay_issue") == {"code": "same_fixture", "leg": 2, "with": 1}
+    assert said(same, "parlay_issue") == {"code": "contradictory_same_match", "leg": 2, "with": 1}
     started = slip(c, [leg(world, "K"), leg(world, "A")])
     assert said(started, "parlay_issue") == {"code": "started", "leg": 1, "with": None}
     assert c.post("/api/v1/explain/parlay", json={"legs": []}).status_code == 422

@@ -29,6 +29,7 @@ from fbi.api.contracts.records import (
     ParlayProgress,
     ParlayRecord,
     ParlayRecordLeg,
+    ParlayTogether,
     ResultCorrection,
     SetSource,
     UserParlay,
@@ -510,9 +511,12 @@ def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = N
     parlays = parlays[:limit]
     total = fetch_one(conn, USER_PARLAYS_TOTAL_SQL, {"user": user_id, "status": status})
     legs: dict[int, list[UserParlayLeg]] = defaultdict(list)
+    of_one: dict[int, list[ParlayTogether]] = defaultdict(list)
     if parlays:
         for r in fetch_all(conn, USER_LEGS_SQL, {"ids": [p["id"] for p in parlays]}):
             kept = r.get("snapshot") or {}
+            if (group := kept.get("together")) and group["legs"][0] == r["leg_no"]:
+                of_one[int(r["user_parlay_id"])].append(ParlayTogether.model_validate(group))
             legs[int(r["user_parlay_id"])].append(UserParlayLeg(
                 leg_no=r["leg_no"], match=match_of(r), market_key=r["market_key"], selection=r["selection"],
                 line=r["line"], odds=r["odds"], status=r["status"], odds_source=kept.get("odds_source"),
@@ -523,7 +527,7 @@ def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = N
         id=p["id"], name=p["name"], created_at=p["created_at"], combined_odds=p["combined_odds"], status=p["status"],
         profit_units=p["profit_units"], settled_at=p["settled_at"],
         warnings=list((p["validation"] or {}).get("warnings", [])), legs=legs[int(p["id"])],
-        corrections=trail.get(p["id"], [])) for p in parlays]
+        corrections=trail.get(p["id"], []), together=of_one[int(p["id"])]) for p in parlays]
     next_cursor = encode_cursor("l", parlays[-1]["created_at"], int(parlays[-1]["id"])) if more else None
     n = int(total["n"]) if total else 0
     if n > 0:

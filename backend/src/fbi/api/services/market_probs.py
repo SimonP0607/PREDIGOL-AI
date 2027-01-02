@@ -435,9 +435,11 @@ def beside(conn: Conn, fixture_id: int, at: datetime, *, catalogue: MarketCatalo
 def parlay_policy() -> MarketPolicy:
     """What Mi parlay takes beyond the five (EA-501): ``FBI_PARLAY_MARKETS_V2`` and the catalogue's state of each bet - the same
     inputs that mark a price ``parlay.allowed`` here, so the page never offers what the server refuses - and the figure the page writes beside
-    each price (IA-725)."""
+    each price (IA-725), and what several selections of one match are as one bet (IA-726)."""
+    from fbi.api.services import same_match
+
     cat = load_catalogue()
-    return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state, beside=partial(beside, catalogue=cat))
+    return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state, beside=partial(beside, catalogue=cat), same_match=same_match.judge)
 
 
 def without_interval(p: Probability) -> Probability:

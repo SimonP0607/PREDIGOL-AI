@@ -403,6 +403,8 @@ export interface ParlayValidation {
   houses?: ParlayHouse[];
   /** The same at the markets where people trade with each other: there each selection is bought by itself. */
   exchanges?: ParlayExchange[];
+  /** IA-726: the legs of one match, two or more, as one bet; the totals above count them so. Absent from an older API. */
+  together?: ParlayTogether[];
 }
 
 export interface ParlayHouse {
@@ -410,6 +412,26 @@ export interface ParlayHouse {
   bookmaker_id: number;
   name: string;
   odds: Array<Dec | null>;
+  /** IA-726: about what it pays for the whole, only when it has every leg and two or more are of one match: then its odds are not multiplied. */
+  total?: Dec;
+}
+
+/** Several selections of one match, as the one bet they are (IA-726). */
+export interface ParlayTogether {
+  /** Their places in the parlay (1: the first). */
+  legs: number[];
+  /** What a house pays for all of them; null when one has no price. */
+  odds: Dec | null;
+  /** The house that sells them as one bet at those odds; null: an estimate, «cerca de», and the good one is the one the house shows. */
+  sold_by: string | null;
+  /** What multiplying their odds gives. */
+  multiplied_odds: Dec | null;
+  /** How likely it is that all of them come in, counted on the goals of the match. */
+  p: Dec | null;
+  /** What multiplying their chances would say. */
+  multiplied_p: Dec;
+  /** False: how two of them go together was never measured, and they are counted as if they did not touch. */
+  measured: boolean;
 }
 
 export interface ParlayExchange {
@@ -444,6 +466,8 @@ export interface UserParlay {
   legs: UserParlayLeg[];
   /** The parlay's own and its legs' (with `leg_no`); oldest first. Empty: never corrected. */
   corrections?: ResultCorrection[];
+  /** IA-726: the legs of one match as the one bet they were when it was saved. Absent from an older API. */
+  together?: ParlayTogether[];
 }
 
 export type HistoryPeriod = "today" | "7d" | "30d" | "all";

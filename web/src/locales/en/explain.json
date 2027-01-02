@@ -103,7 +103,9 @@
     "parlay_related": "Some selections are related ({reasons}); PrediGol has no measure of how much, so it does not adjust the calculation: take it with more caution.",
     "parlay_shrinks": "That is why the probability goes down with each selection: even if each one is likely, all of them coming true at once is much less so.",
     "parlay_very_unlikely": "By the market's probabilities, margin removed, all of them winning is very unlikely: {pct}.",
-    "parlay_leg_nodata": "{leg}. {match} · {selection}: I don't have its probability."
+    "parlay_leg_nodata": "{leg}. {match} · {selection}: I don't have its probability.",
+    "parlay_same_match": "Selections {legs} are of the same match, so they are not multiplied: what happens in one weighs on the other. Together they have {pct}; multiplying them would say {multiplied}.",
+    "parlay_unmeasured": "We have not measured yet how much they depend on each other, so we count them as if they did not touch."
   },
   "unknownMatch": "a match"
 }

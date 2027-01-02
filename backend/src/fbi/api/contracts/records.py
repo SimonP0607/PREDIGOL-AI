@@ -318,7 +318,7 @@ class LegInBody(BaseModel):
 
 class ParlayIn(BaseModel):
     name: str | None = Field(default=None, max_length=80)
-    legs: list[LegInBody] = Field(min_length=1, max_length=12)
+    legs: list[LegInBody] = Field(min_length=1, max_length=20)
 
 
 class ParlayHouse(Contract):
@@ -327,6 +327,20 @@ class ParlayHouse(Contract):
     bookmaker_id: int = Field(description="PrediGol's id of the house, the one ``GET /me/favorites`` gives in ``bookmakers[].id``.")
     name: str
     odds: list[Decimal | None] = Field(description="Its price in force of each leg, in the order sent; null where it has none.")
+    total: Decimal | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726: about what it pays for the whole parlay, only when it has every leg and two or more of them are of one match: then its prices are not to be multiplied."))
+
+
+class ParlayTogether(Contract):
+    """Several selections of one match, as the one bet they are (IA-726)."""
+
+    legs: list[int] = Field(description="Their places in the parlay (1: the first).")
+    odds: Decimal | None = Field(description="What a house pays for all of them; null when one has no price.")
+    sold_by: str | None = Field(description="The house whose price it is, where one sells them as one bet. Null: it is an estimate - say «cerca de» -, and the good one is the one the house shows.")
+    multiplied_odds: Decimal | None = Field(description="What multiplying their prices gives: no house pays that.")
+    p: Decimal | None = Field(description="How likely it is that all of them come in, counted on the goals of the match.")
+    multiplied_p: Decimal = Field(description="What multiplying their chances would say.")
+    measured: bool = Field(description="False: how two of them go together was never measured, and they are counted as if they did not touch.")
 
 
 class ParlayExchange(Contract):
@@ -357,6 +371,10 @@ class ParlayValidation(Contract):
     houses: list[ParlayHouse] = Field(default_factory=list, description="Every house with a price of some leg, by name (UX-568): the page says in "
                                                                         "which of the reader's the whole parlay can be put together.")
     exchanges: list[ParlayExchange] = Field(default_factory=list, description="The same at Kalshi, Polymarket and Smarkets.")
+    together: list[ParlayTogether] = Field(default_factory=list, description=(
+        "IA-726: the legs of one match, two or more, as one bet; ``combined_odds`` and the probabilities count them so. Two that cannot both come in are refused "
+        "(``contradictory_same_match``), and so are one that already holds the other (``repeated_same_match``) and two of one count, whose dependence nobody has measured "
+        "(``unmeasured_same_match``): each with ``leg`` and ``with``."))
 
 
 class UserParlayLeg(Contract):
@@ -386,6 +404,8 @@ class UserParlay(Contract):
     legs: list[UserParlayLeg]
     corrections: list[ResultCorrection] = Field(default_factory=list, description=(
         "The parlay's own and its legs' (with ``leg_no``); oldest first. Empty: never corrected."))
+    together: list[ParlayTogether] = Field(default_factory=list, description=(
+        "IA-726: the legs of one match, two or more, as the one bet they were when it was saved; ``combined_odds`` counts them so. Empty: one of each match."))
 
 
 class HistoryGroup(Contract):

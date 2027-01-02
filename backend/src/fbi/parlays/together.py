@@ -57,6 +57,8 @@ NEVER: Final = 1e-4
 """Under one in ten thousand two things cannot come in at once: one says the contrary of the other."""
 INSIDE: Final = 0.995
 """From here on one of the two already holds the other: «gana» and «gana o empata» are one bet, and the second only costs its margin."""
+ROWS: Final = 11
+"""Goals of each side looked at (0 to 10) where nobody states the goals of the match."""
 GOALS: Final = frozenset({"goals", "goals_half"})
 """The families of rules that are read off the goals of the match (``fbi.market.rules``)."""
 
@@ -156,12 +158,23 @@ def _falls_out(market: str, selection: str, line: Decimal, size: int, halves: bo
     return np.array([s is Status.WIN for s in told]), np.array([s not in (Status.WIN, Status.LOSS) for s in told])
 
 
-def _of_the_goals(things: Sequence[Thing], goals: Goals) -> tuple[list[Mask], list[Mask], NDArray[np.float64]]:
-    size = goals.matrix.p.shape[0]
+def _of_the_goals(things: Sequence[Thing], goals: Goals | None) -> tuple[list[Mask], list[Mask], NDArray[np.float64] | None]:
+    size = ROWS if goals is None else goals.matrix.p.shape[0]
     halves = any((a := _asked(t.market)) is not None and a.rule.measure != "goals_ft" for t in things)
-    chance = sm.by_halves(goals.matrix, goals.split).p if halves else goals.matrix.p.ravel()
+    chance = None if goals is None else sm.by_halves(goals.matrix, goals.split).p if halves else goals.matrix.p.ravel()
     found = [_falls_out(t.market, t.selection, t.line, size, halves) for t in things]
     return [w for w, _ in found], [b for _, b in found], chance
+
+
+def _clash(a: Mask, b: Mask, chance: NDArray[np.float64] | None) -> Problem | None:
+    """Whether one of two things says the contrary of the other, or already holds it: by how likely each score is or, where nobody states the goals of the match, by what each of them asks."""
+    both = a & b
+    if chance is None:
+        return "contradictorias" if not both.any() else "repetida" if np.array_equal(both, a) or np.array_equal(both, b) else None
+    p = float(chance[both].sum())
+    if p < NEVER:
+        return "contradictorias"
+    return "repetida" if p >= INSIDE * min(float(chance[a].sum()), float(chance[b].sum())) else None
 
 
 # ── what was measured between two counts ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -218,8 +231,9 @@ def together(things: Sequence[Thing], goals: Goals | None) -> Together:
     if len(things) < 2:
         return Together(multiplied, multiplied)
     asked = [_asked(t.market) for t in things]
-    if unknown := next((i for i, a in enumerate(asked) if a is None), None):
-        return Together(None, multiplied, "sin_medir", (0, unknown))
+    unknown = next((i for i, a in enumerate(asked) if a is None), None)
+    if unknown is not None:
+        return Together(None, multiplied, "sin_medir", (0, unknown or 1))
     counts = ["" if a is None else a.count for a in asked]
     for i, j in combinations(range(len(things)), 2):
         if counts[i] == counts[j] != "goals":
@@ -229,16 +243,12 @@ def together(things: Sequence[Thing], goals: Goals | None) -> Together:
     if len(scored) == 1:
         p = things[scored[0]].page
     elif scored:
-        if goals is None:
-            return Together(None, multiplied, "sin_goles", (scored[0], scored[1]))
         wins, back, chance = _of_the_goals([things[i] for i in scored], goals)
-        alone = [float(chance[w].sum()) for w in wins]
         for (x, i), (y, j) in combinations(enumerate(scored), 2):
-            both = float(chance[wins[x] & wins[y]].sum())
-            if both < NEVER:
-                return Together(None, multiplied, "contradictorias", (i, j))
-            if both >= INSIDE * min(alone[x], alone[y]):
-                return Together(None, multiplied, "repetida", (i, j))
+            if (clash := _clash(wins[x], wins[y], chance)) is not None:
+                return Together(None, multiplied, clash, (i, j))
+        if chance is None:
+            return Together(None, multiplied, "sin_goles", (scored[0], scored[1]))
         decided = ~np.logical_or.reduce(back)
         every = float(chance[np.logical_and.reduce(wins) & decided].sum())
         if every < NEVER:  # two by two they could; all of them at once, no

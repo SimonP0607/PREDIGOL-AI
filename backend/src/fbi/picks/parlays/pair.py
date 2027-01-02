@@ -16,13 +16,14 @@ from fbi.market import in_force
 from fbi.odds.quote_current import CurrentQuote
 from fbi.parlays.together import Thing, together
 from fbi.picks.ideas.catalogue import BY_NAME
+from fbi.picks.ideas.prices import Key
 from fbi.picks.parlays import rules
 from fbi.picks.parlays.pool import Match, Offer, goals
 from fbi.picks.parlays.rules import Size
 
 ZERO: Final = Decimal(0)
-WITH_GOALS: Final[Mapping[str, str]] = {"OU": "result_and_total", "BTTS": "result_and_btts"}
-"""The market a house sells a result with, by what it goes with (``fbi.odds.quote_taxonomy``)."""
+SOLD_AS: Final[Mapping[tuple[str, str], str]] = {("1X2", "OU"): "result_and_total", ("1X2", "BTTS"): "result_and_btts", ("OU", "BTTS"): "total_and_btts"}
+"""The markets where houses sell two things of a match as one bet (``fbi.odds.quote_taxonomy``), by what each half is, in the order it is written."""
 Sold = tuple[str, str, Decimal]
 """(kind of market, «Home/Over», line)."""
 
@@ -46,22 +47,25 @@ class Pair:
         return float(self.odds) * self.houses
 
 
-def sold_as(result: Offer, other: Offer) -> Sold:
-    return WITH_GOALS[other.market], f"{result.selection}/{other.selection}", other.line if other.market == "OU" else ZERO
+def sold_as(a: Key, b: Key) -> Sold | None:
+    """How two selections are sold as one, whichever is named first; None when no house sells them so."""
+    for first, second in ((a, b), (b, a)):
+        if (kind := SOLD_AS.get((first[0], second[0]))) is not None:
+            return kind, f"{first[1]}/{second[1]}", next((k[2] for k in (first, second) if k[0] == "OU"), ZERO)
+    return None
 
 
 def twos(m: Match) -> list[tuple[Offer, Offer]]:
     """A result and something of the goals, each an idea of its own."""
     said = m.said()
-    results = [o for o in said if o.market == "1X2"]
-    others = [o for o in said if o.market in WITH_GOALS and o.idea is not None and BY_NAME[o.idea].family == "goles"]
-    return [(a, b) for a in results for b in others]
+    others = [o for o in said if ("1X2", o.market) in SOLD_AS and o.idea is not None and BY_NAME[o.idea].family == "goles"]
+    return [(a, b) for a in said if a.market == "1X2" for b in others]
 
 
 def prices_of(quotes: Iterable[CurrentQuote]) -> dict[Sold, dict[int, Decimal]]:
     out: dict[Sold, dict[int, Decimal]] = {}
     for q in quotes:
-        if q.kind in WITH_GOALS.values() and q.period == "FT" and q.subject == "match":
+        if q.kind in SOLD_AS.values() and q.period == "FT" and q.subject == "match":
             out.setdefault((q.kind, q.selection, q.line), {})[q.bookmaker_id] = Decimal(q.odds)
     return out
 
@@ -71,7 +75,8 @@ def pairs(m: Match, sold: Mapping[Sold, Mapping[int, Decimal]]) -> list[Pair]:
     account, fair = goals(m.account), goals(m.fair)
     found: list[Pair] = []
     for a, b in twos(m):
-        paid = sold.get(sold_as(a, b), {})
+        key = sold_as(a.ref, b.ref)
+        paid = {} if key is None else sold.get(key, {})
         page = together((a.thing, b.thing), account)
         houses = together((Thing(*a.ref, a.houses), Thing(*b.ref, b.houses)), fair)
         if page.p is None or houses.p is None or len(paid) < rules.MIN_HOUSES:
@@ -100,4 +105,4 @@ def read(conn: Conn, matches: Sequence[Match]) -> list[Pair]:
     return out
 
 
-__all__ = ["Pair", "best", "pairs", "prices_of", "read", "sold_as", "twos"]
+__all__ = ["SOLD_AS", "Pair", "best", "pairs", "prices_of", "read", "sold_as", "twos"]
