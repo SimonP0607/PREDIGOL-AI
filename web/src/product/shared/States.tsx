@@ -331,7 +331,14 @@ export function PageTitle({
   className?: string | undefined;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
+    <div
+      className={cn(
+        // without a line under it, the title sits level with its «?», not at the foot of it (Perfil, UX-642)
+        "flex flex-wrap justify-between gap-3",
+        subtitle ? "items-end" : "items-center",
+        className,
+      )}
+    >
       {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
       <div className="min-w-0 flex-[1_1_10rem]">
         <h1 className={PAGE_TITLE}>{title}</h1>
