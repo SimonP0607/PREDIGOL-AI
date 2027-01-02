@@ -242,7 +242,7 @@ test("who goes in without the short tour is not asked again over Inicio, nor on 
     await expect(page.getByTestId("welcome-tour")).toBeVisible();
     await page.getByTestId("welcome-enter").click();
     await expect(page).toHaveURL(/\/home$/);
-    await expect(page.getByTestId("home-today")).toBeVisible();
+    await expect(page.getByTestId("home-results")).toBeVisible();
     await settle(page);
     await expect(page.getByTestId("guide-card")).toHaveCount(0);
     await expect(async () => {
@@ -254,7 +254,7 @@ test("who goes in without the short tour is not asked again over Inicio, nor on 
       expect([said("general"), said("home")]).toEqual(["skipped", "skipped"]);
     }).toPass({ timeout: 15_000 });
     await page.reload();
-    await expect(page.getByTestId("home-today")).toBeVisible();
+    await expect(page.getByTestId("home-results")).toBeVisible();
     await settle(page);
     await expect(page.getByTestId("guide-card")).toHaveCount(0);
     await page.getByTestId("guide-help").click();
