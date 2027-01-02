@@ -10,7 +10,7 @@ asks the page's figures of no match again, and says the same ones.
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -19,6 +19,7 @@ from typing import Any, Final, cast
 from fbi.api.contracts.builder import (
     BuilderFilters,
     BuilderFunnel,
+    BuilderHouse,
     BuilderLeg,
     BuilderOption,
     BuilderReading,
@@ -203,6 +204,13 @@ def _options(matches: Sequence[Match], badges: Mapping[int, CompetitionBadge], a
     return sorted(out, key=lambda o: (not o.buildable, -o.selections, o.competition.name))
 
 
+def _houses(conn: Conn, matches: Sequence[Match], least: int) -> list[BuilderHouse]:
+    """The houses a parlay can be asked for in: the ones with a price in as many matches as it has to have."""
+    priced = Counter(h for m in matches for h in {h for o in m.offers for h in o.paid})
+    names = store.names(conn, sorted(h for h, n in priced.items() if n >= least))
+    return sorted((BuilderHouse(id=h, name=name, matches=priced[h]) for h, name in names.items()), key=lambda x: (-x.matches, x.name))
+
+
 def _reason(among: Sequence[Match], everything: Sequence[Match], f: Filters) -> BuildReason:
     if not everything:
         return "no_candidates"
@@ -242,7 +250,7 @@ def built(conn: Conn, f: Filters, *, moment: datetime) -> BuiltParlay:
         funnel=BuilderFunnel(passing=len(offered), risk=len(offered), reviewed=sum(1 for o in offered if o.idea is not None), matching=len(list(wanted)), combinable=len(list(wanted)),
                              matches=len(among)),
         competitions=_options(everything, badges, tries[0], f.min_legs), markets=sorted({o.market for o in offered}), prices_as_of=min((x.price_at for x in legs), default=None),
-        generated_at=moment, reading=reading)
+        generated_at=moment, reading=reading, houses=_houses(conn, everything, f.min_legs))
 
 
 __all__ = ["asked_of", "built", "front", "of_the_day", "tally"]

@@ -10,6 +10,7 @@ import type {
   BuilderOption,
   BuilderQuery,
   BuildReason,
+  BuiltParlay,
 } from "@/lib/api/v1/types_builder";
 import { holds } from "@/lib/fold";
 import type { TermKey } from "@/lib/glossary";
@@ -34,6 +35,14 @@ export interface BuilderForm {
   minOdds: string;
   maxOdds: string;
   maxTotal: string;
+  /** In the builder of the readings (IA-730): what it should pay, as typed; empty: what comes out. */
+  total: string;
+  /** Whether it is being typed: «2» on the way to «25» is not the chip of 2. */
+  typed: boolean;
+  /** Only selections that say something the reading of their match holds. */
+  reasoned: boolean;
+  /** The house it is made in; null: the one that keeps least of it. */
+  house: number | null;
 }
 
 export const DEFAULT_BUILDER: BuilderForm = {
@@ -45,9 +54,40 @@ export const DEFAULT_BUILDER: BuilderForm = {
   minOdds: "",
   maxOdds: "",
   maxTotal: "",
+  total: "",
+  typed: false,
+  reasoned: false,
+  house: null,
 };
 
-export type FormIssue = "minOdds" | "maxOdds" | "oddsOrder" | "maxTotal" | "legs";
+/** What a parlay of the readings can be asked to pay: the totals PrediGol gives its own in (fbi.picks.parlays.rules.SIZES). */
+export const BUILDER_TOTALS: readonly string[] = ["2", "5", "20", "200"];
+/** A match is read two days ahead. */
+export const READ_HOURS = 48;
+
+/** What it should pay, with as many selections as PrediGol puts in its own of those odds, and the two days of matches where one is not enough. */
+export function withTotal(f: BuilderForm, total: string, typed = false): BuilderForm {
+  const n = parsePrice(total);
+  if (n === null || Number.isNaN(n)) return { ...f, total, typed };
+  return {
+    ...f,
+    total,
+    typed,
+    minLegs: BUILDER_MIN_LEGS,
+    maxLegs: n < 3 ? 4 : n < 10 ? 8 : n < 50 ? 15 : BUILDER_MAX_LEGS,
+    hours: n < 10 ? f.hours : Math.max(f.hours, READ_HOURS),
+  };
+}
+
+/** Where the builder of the readings begins: a parlay of 5, of what has reasons. */
+export const READING_BUILDER: BuilderForm = withTotal({ ...DEFAULT_BUILDER, reasoned: true }, "5");
+
+/** Whether an answer is the builder's that goes by the readings of the matches (IA-726): the owner's view, for now. */
+export function ofReadings(body: Pick<BuiltParlay, "rule_version"> | null | undefined): boolean {
+  return body?.rule_version.startsWith("reading-") ?? false;
+}
+
+export type FormIssue = "minOdds" | "maxOdds" | "oddsOrder" | "maxTotal" | "total" | "legs";
 
 /** A price as typed, with a comma or a point: null when empty, NaN when it is not a price at all. */
 export function parsePrice(text: string): number | null {
@@ -63,12 +103,15 @@ export function formIssues(f: BuilderForm): FormIssue[] {
   const lo = parsePrice(f.minOdds);
   const hi = parsePrice(f.maxOdds);
   const total = parsePrice(f.maxTotal);
+  const sought = parsePrice(f.total);
   if (lo !== null && (Number.isNaN(lo) || lo < 1.01 || lo > 1000)) out.push("minOdds");
   if (hi !== null && (Number.isNaN(hi) || hi < 1.01 || hi > 1000)) out.push("maxOdds");
   if (lo !== null && hi !== null && !Number.isNaN(lo) && !Number.isNaN(hi) && lo > hi) {
     out.push("oddsOrder");
   }
   if (total !== null && (Number.isNaN(total) || total <= 1 || total > 100000)) out.push("maxTotal");
+  if (sought !== null && (Number.isNaN(sought) || sought < 1.01 || sought > 1000))
+    out.push("total");
   if (!(BUILDER_MIN_LEGS <= f.minLegs && f.minLegs <= f.maxLegs && f.maxLegs <= BUILDER_MAX_LEGS)) {
     out.push("legs");
   }
@@ -93,16 +136,20 @@ export function toBuilderQuery(f: BuilderForm): BuilderQuery {
     min_odds: price(f.minOdds),
     max_odds: price(f.maxOdds),
     max_total_odds: price(f.maxTotal),
+    total_odds: price(f.total),
+    bookmaker_id: f.house ?? undefined,
+    reasoned: f.reasoned || undefined,
   };
 }
 
-/** How many of the filters under «Más filtros» are on: the kinds of bet, the competitions, the odds of each and of the whole. */
+/** How many of the filters under «Más filtros» are on: the kinds of bet, the competitions, the odds of each and of the whole, the house. */
 export function extraFilters(f: BuilderForm): number {
   return [
     f.markets.length > 0,
     f.competitions.length > 0,
     f.minOdds.trim() || f.maxOdds.trim(),
     f.maxTotal.trim(),
+    f.house !== null,
   ].filter(Boolean).length;
 }
 
