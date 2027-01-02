@@ -11,7 +11,7 @@ address space (``--max-memory-mib``), asks the kernel to end it first and lowers
 its memory.
 
 Before the report it asks the matches themselves (IA-724), with a connection of its own that can only read: where each test that waits for a sample stands (``scripts.forward_tests``) and,
-in the first report of a month, the risks of a pick (``fbi.research.pick_risks``). What cannot be read is left for the next Monday and named in that line (``not_asked``): the report is made
+in the first report of a month, the risks of a pick (``fbi.research.pick_risks``). And of the parlay laboratory, where its questions stand (``scripts.lab_answers``, IA-727). What cannot be read is left for the next Monday and named in that line (``not_asked``): the report is made
 and sent all the same.
 
 Exit 0 when the report is made and sent (or was already), 1 when something failed, 2 when the switch is off.
@@ -68,9 +68,9 @@ def asked(at: datetime) -> tuple[Measured, list[str]]:
     from fbi.core.clock import now
     from fbi.core.config import settings
     from fbi.research import pick_risks
-    from scripts import forward_tests
+    from scripts import forward_tests, lab_answers
 
-    week, risks = learning_job.week_of(at), None
+    week, risks, lab = learning_job.week_of(at), None, None
     until = learning_job.ends(week)
     tests: list[dict[str, Any]] = []
     failed: list[str] = []
@@ -86,9 +86,13 @@ def asked(at: datetime) -> tuple[Measured, list[str]]:
                     risks = pick_risks.look(pick_risks.read(conn, until=until), number=number, until=until, earlier=earlier)
                 except Exception as exc:
                     failed.append(f"{pick_risks.PROTOCOL}: {type(exc).__name__}")
+            try:
+                lab = lab_answers.asked(conn, min(now(), until), earlier)
+            except Exception as exc:
+                failed.append(f"LABORATORIO: {type(exc).__name__}")
     except psycopg.Error as exc:
         failed.append(f"nothing could be asked: {type(exc).__name__}")
-    return learning_job.Measured(tests, risks), failed
+    return learning_job.Measured(tests, risks, lab), failed
 
 
 def run_once() -> int:
