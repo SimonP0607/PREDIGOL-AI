@@ -128,6 +128,44 @@ describe("a parlay still to be decided", () => {
     expect(said).not.toContain("Pendiente");
   });
 
+  test("several of one match go under its name, with what they pay together; another match, as always (UX-650)", async () => {
+    const m = match(1);
+    const three = [
+      leg(1, m),
+      leg(2, m, { market_key: "OU", selection: "Over", line: "2.5", odds: "1.80" }),
+      leg(3, match(2)),
+    ];
+    const pair = {
+      legs: [1, 2],
+      odds: "2.60",
+      sold_by: null,
+      multiplied_odds: "3.33",
+      p: "0.34",
+      multiplied_p: "0.28",
+      measured: true,
+    };
+    const html = await draw(<OpenParlayCard parlay={parlay(three, { together: [pair] })} />);
+    expect(count(html, "my-parlay-leg")).toBe(3);
+    expect(count(html, "my-parlay-same-match")).toBe(1);
+    // each match opens once
+    expect(count(html, "my-parlay-match")).toBe(2);
+    expect(words(html)).toMatch(
+      /Local 1 – Visita 1 .*1 Gana Local 1 1,85 2 Más de 2,5 goles 1,80 Juntas cerca de 2,60 3 Gana Local 2/,
+    );
+    // one given back changes what the others pay: it is not said
+    const back = [{ ...three[0]!, status: "VOID" as const }, ...three.slice(1)];
+    expect(
+      count(
+        await draw(<OpenParlayCard parlay={parlay(back, { together: [pair] })} />),
+        "joint-odds",
+      ),
+    ).toBe(0);
+    // kept before it was counted so: under their match all the same, and nothing of what they pay
+    const before = await draw(<OpenParlayCard parlay={parlay(three)} />);
+    expect(count(before, "my-parlay-same-match")).toBe(1);
+    expect(count(before, "joint-odds")).toBe(0);
+  });
+
   test("prices read at two moments say from when to when", async () => {
     const two = [leg(1, match(1)), leg(2, match(2), { odds_captured_at: "2030-01-01T18:30:00Z" })];
     expect(words(await draw(<OpenParlayCard parlay={parlay(two)} />))).toMatch(

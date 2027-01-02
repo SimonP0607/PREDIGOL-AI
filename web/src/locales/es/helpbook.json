@@ -58,7 +58,7 @@
     },
     "parlay": {
       "q": "¿Cómo funciona un parlay o combinada?",
-      "a": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían."
+      "a": "Juntas varias selecciones en una sola cuota: si una falla, lo pierdes. Las cuotas de partidos distintos se multiplican; las de un mismo partido no, porque cuentan como una sola apuesta. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían."
     },
     "my_houses": {
       "q": "¿Cómo veo lo que pagan mis casas?",

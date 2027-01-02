@@ -31,7 +31,7 @@ import { t } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { v1 } from "@/lib/api/v1/client";
-import type { ParlayTogether, ParlayValidation } from "@/lib/api/v1/types_records";
+import type { ParlayTogether, ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { ParlayAtMine } from "@/product/houses/ParlayAtMine";
 import { keepable } from "@/product/odds/parlay";
@@ -39,10 +39,12 @@ import { errorMessage } from "@/product/shared/States";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { hundredsText, RiskPill } from "./chance";
 import { useRefreshMine } from "./hooks";
+import { JointOdds } from "./JointOdds";
 import { KeepOne } from "./KeepOne";
 import {
   MAX_SLIP_LEGS,
   MIN_SLIP_LEGS,
+  byMatch,
   hasStarted,
   selectionKey,
   slipEstimate,
@@ -113,18 +115,66 @@ function fmtProbability(p: number | null): string {
   return fmtPct(p, p < 0.01 ? 2 : 1);
 }
 
+/** A selection as the sheet shows it: with the newest price the server gave, and PrediGol's probability. */
+interface Shown {
+  leg: SlipLeg;
+  price: string | null;
+  probability: number | null;
+}
+
+const matchOf = (leg: SlipLeg) => `${leg.home} – ${leg.away}`;
+
+/** The match of a selection, which opens it. */
+function MatchLink({ leg, onLeave }: { leg: SlipLeg; onLeave: () => void }) {
+  return (
+    <Link
+      to="/matches/$fixtureId"
+      params={{ fixtureId: String(leg.fixture_id) }}
+      onClick={onLeave}
+      data-testid="slip-open-match"
+      className="tap-y relative block w-fit max-w-full break-words rounded-md text-caption text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      <span data-testid="slip-leg-match">{matchOf(leg)}</span>
+      <span className="whitespace-nowrap">
+        {"\u2060"}
+        <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
+      </span>
+    </Link>
+  );
+}
+
+/** When it starts, with its day over it unless it is today; or that it already has. */
+function LegWhen({ leg }: { leg: SlipLeg }) {
+  const rel = relativeDay(leg.kickoff_at);
+  return (
+    <span className="numeric block text-caption text-muted-foreground">
+      {hasStarted(leg) ? (
+        <span className="font-medium text-negative">{t("records.slip.begun")}</span>
+      ) : (
+        <>
+          {rel === "today" ? null : (
+            <span className="block whitespace-nowrap">
+              {rel ? t(`common.day.${rel}`) : formatDate(leg.kickoff_at)}{" "}
+            </span>
+          )}
+          <span className="whitespace-nowrap">{formatTime(leg.kickoff_at)}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
 function LegRow({
-  leg,
+  shown: { leg, price, probability },
   n,
-  price,
-  probability,
+  inMatch = false,
   onRemove,
   onLeave,
 }: {
-  leg: SlipLeg;
+  shown: Shown;
   n: number;
-  price: string | null;
-  probability: number | null;
+  /** Under its match with others of it: the match and its hour are already said. */
+  inMatch?: boolean;
   onRemove: () => void;
   onLeave: () => void;
 }) {
@@ -137,11 +187,9 @@ function LegRow({
       home: leg.home,
       away: leg.away,
     });
-  const match = `${leg.home} – ${leg.away}`;
-  const rel = relativeDay(leg.kickoff_at);
   return (
     <li
-      className="flex items-start gap-3 py-3"
+      className={cn("flex items-start gap-3", inMatch ? "py-2" : "py-3")}
       data-testid="slip-leg"
       data-fixture-id={leg.fixture_id}
     >
@@ -159,19 +207,7 @@ function LegRow({
           {/* a market of the catalogue says its name too: «Córners · Más de 9,5» */}
           {leg.market_label ? `${leg.market_label} · ${selection}` : selection}
         </p>
-        <Link
-          to="/matches/$fixtureId"
-          params={{ fixtureId: String(leg.fixture_id) }}
-          onClick={onLeave}
-          data-testid="slip-open-match"
-          className="tap-y relative block w-fit max-w-full break-words rounded-md text-caption text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <span data-testid="slip-leg-match">{match}</span>
-          <span className="whitespace-nowrap">
-            {"\u2060"}
-            <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
-          </span>
-        </Link>
+        {inMatch ? null : <MatchLink leg={leg} onLeave={onLeave} />}
         <p
           className="mt-0.5 text-caption text-subtle-foreground"
           data-testid="slip-leg-probability"
@@ -191,31 +227,71 @@ function LegRow({
         >
           {price ? formatOdds(price) : t("records.slip.noPrice")}
         </span>
-        <span className="numeric block text-caption text-muted-foreground">
-          {hasStarted(leg) ? (
-            <span className="font-medium text-negative">{t("records.slip.begun")}</span>
-          ) : (
-            <>
-              {rel === "today" ? null : (
-                <span className="block whitespace-nowrap">
-                  {rel ? t(`common.day.${rel}`) : formatDate(leg.kickoff_at)}{" "}
-                </span>
-              )}
-              <span className="whitespace-nowrap">{formatTime(leg.kickoff_at)}</span>
-            </>
-          )}
-        </span>
+        {inMatch ? null : <LegWhen leg={leg} />}
       </div>
       <button
         type="button"
         onClick={onRemove}
         title={t("records.slip.remove")}
-        aria-label={t("records.slip.removeLeg", { selection, match })}
+        aria-label={t("records.slip.removeLeg", { selection, match: matchOf(leg) })}
         data-testid="slip-remove"
         className="tap relative -mr-2 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-10 pointer-coarse:w-10"
       >
         <X aria-hidden className="h-4 w-4" />
       </button>
+    </li>
+  );
+}
+
+/** Two or more of one match (UX-650): its name and its hour said once, what was chosen in it, and what they pay as the one bet they are. */
+function MatchGroup({
+  legs,
+  joint,
+  waiting,
+  clash,
+  onRemove,
+  onLeave,
+}: {
+  legs: ReadonlyArray<{ leg: Shown; n: number }>;
+  joint: ParlayTogether | undefined;
+  waiting: boolean;
+  /** Two that cannot go together: said here, where they are, and there is no price for the whole. */
+  clash: readonly ValidationIssue[];
+  onRemove: (key: string) => void;
+  onLeave: () => void;
+}) {
+  const first = legs[0]!.leg.leg;
+  return (
+    <li className="py-3" data-testid="slip-same-match" data-fixture-id={first.fixture_id}>
+      <div className="flex items-start justify-between gap-3">
+        <MatchLink leg={first} onLeave={onLeave} />
+        <span className="shrink-0 text-right">
+          <LegWhen leg={first} />
+        </span>
+      </div>
+      <div className="mt-1 border-l-2 border-gold/50 pl-3">
+        <ol>
+          {legs.map(({ leg, n }) => (
+            <LegRow
+              key={leg.leg.key}
+              shown={leg}
+              n={n}
+              inMatch
+              onRemove={() => onRemove(leg.leg.key)}
+              onLeave={onLeave}
+            />
+          ))}
+        </ol>
+        {clash.length > 0 ? (
+          <IssueList>
+            {clash.map((e, i) => (
+              <IssueLine key={i} kind="error" issue={e} />
+            ))}
+          </IssueList>
+        ) : (
+          <JointOdds of={joint} waiting={waiting} className="pb-0.5 pt-1" />
+        )}
+      </div>
     </li>
   );
 }
@@ -378,32 +454,45 @@ function Summary({
 }
 
 /** What is wrong with a selection, and what is missing; what the figures already say is not said again. */
-function Issues({ validation }: { validation: ParlayValidation }) {
-  const warnings = validation.warnings.filter((w) => !SAID.has(w.code));
-  if (validation.errors.length === 0 && warnings.length === 0) return null;
+function IssueList({ children }: { children: ReactNode }) {
   return (
     <ul className="space-y-1.5" data-testid="slip-issues">
-      {validation.errors.map((e, i) => (
-        <li
-          key={`e${i}`}
-          data-testid="slip-error"
-          className="flex items-start gap-2 rounded-md bg-negative-soft px-2.5 py-1.5 text-xs text-negative"
-        >
-          <XCircle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 break-words">{issueText("error", e)}</span>
-        </li>
+      {children}
+    </ul>
+  );
+}
+
+function IssueLine({ kind, issue }: { kind: "error" | "warning"; issue: ValidationIssue }) {
+  const Icon = kind === "error" ? XCircle : AlertTriangle;
+  return (
+    <li
+      data-testid={`slip-${kind}`}
+      className={cn(
+        "flex items-start gap-2 rounded-md px-2.5 py-1.5 text-xs",
+        kind === "error" ? "bg-negative-soft text-negative" : "bg-warning-soft text-warning",
+      )}
+    >
+      <Icon aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 break-words">{issueText(kind, issue)}</span>
+    </li>
+  );
+}
+
+/** What is wrong with the parlay as a whole, or with one selection; two of one match that clash are said beside them. */
+function Issues({ validation }: { validation: ParlayValidation }) {
+  const clash = clashes(validation);
+  const errors = validation.errors.filter((e) => !clash.includes(e));
+  const warnings = validation.warnings.filter((w) => !SAID.has(w.code));
+  if (errors.length === 0 && warnings.length === 0) return null;
+  return (
+    <IssueList>
+      {errors.map((e, i) => (
+        <IssueLine key={`e${i}`} kind="error" issue={e} />
       ))}
       {warnings.map((w, i) => (
-        <li
-          key={`w${i}`}
-          data-testid="slip-warning"
-          className="flex items-start gap-2 rounded-md bg-warning-soft px-2.5 py-1.5 text-xs text-warning"
-        >
-          <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 break-words">{issueText("warning", w)}</span>
-        </li>
+        <IssueLine key={`w${i}`} kind="warning" issue={w} />
       ))}
-    </ul>
+    </IssueList>
   );
 }
 
@@ -586,17 +675,27 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
         ) : (
           <>
             <ol className="divide-y divide-border/60">
-              {shown.map(({ leg, price, probability }, i) => (
-                <LegRow
-                  key={leg.key}
-                  leg={leg}
-                  n={i + 1}
-                  price={price}
-                  probability={probability}
-                  onRemove={() => slip.remove(leg.key)}
-                  onLeave={leave}
-                />
-              ))}
+              {byMatch(shown, (s) => s.leg.fixture_id).map(({ match, legs: of }) =>
+                of.length === 1 ? (
+                  <LegRow
+                    key={match}
+                    shown={of[0]!.leg}
+                    n={of[0]!.n}
+                    onRemove={() => slip.remove(of[0]!.leg.leg.key)}
+                    onLeave={leave}
+                  />
+                ) : (
+                  <MatchGroup
+                    key={match}
+                    legs={of}
+                    joint={validation?.together?.find((g) => g.legs.includes(of[0]!.n))}
+                    waiting={waiting}
+                    clash={clashes(validation).filter((e) => of.some((x) => x.n === e.leg))}
+                    onRemove={(key) => slip.remove(key)}
+                    onLeave={leave}
+                  />
+                ),
+              )}
             </ol>
             <div className="space-y-3 pb-5 pt-1">
               {missing > 0 && !alone ? (

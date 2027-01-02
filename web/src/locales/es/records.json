@@ -169,6 +169,11 @@
       "oneBet": "Las selecciones {legs} son del mismo partido: cuentan como una sola apuesta.",
       "unmeasured": "Todavía no medimos cuánto dependen entre ellas: tómalo con más cautela."
     },
+    "joint": {
+      "label": "Juntas",
+      "about": "cerca de {odds}",
+      "sold": "{odds} en {house}"
+    },
     "risk": {
       "moderate": "Riesgo moderado",
       "high": "Riesgo alto",

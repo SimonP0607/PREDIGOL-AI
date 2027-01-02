@@ -241,7 +241,7 @@
    {
     "id": "faq:parlay",
     "title": "¿Cómo funciona un parlay o combinada?",
-    "text": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían.",
+    "text": "Juntas varias selecciones en una sola cuota: si una falla, lo pierdes. Las cuotas de partidos distintos se multiplican; las de un mismo partido no, porque cuentan como una sola apuesta. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían.",
     "page": "/help#faq-parlay"
    },
    {
@@ -1133,7 +1133,7 @@
    {
     "id": "faq:parlay",
     "title": "How does a parlay work?",
-    "text": "You put several selections together in one set of odds. The odds multiply, but one wrong selection is enough to lose it. In “My parlay” you see how much it pays and how many out of 100 like it would win.",
+    "text": "You put several selections together in one set of odds: if one fails, you lose it. The odds of different matches multiply; those of the same match do not, because they count as one bet. In “My parlay” you see how much it pays and how many out of 100 like it would win.",
     "page": "/help#faq-parlay"
    },
    {

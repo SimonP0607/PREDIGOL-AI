@@ -217,7 +217,7 @@ describe("what the figures of Mi parlay mean (UX-513)", () => {
   });
 });
 
-describe("several of one match, which are one bet (IA-726, UX-649)", () => {
+describe("several of one match, which are one bet (IA-726, UX-649, UX-650)", () => {
   const legs = [leg(1), leg(1, "OU"), leg(2)];
   const together = [
     {
@@ -230,21 +230,46 @@ describe("several of one match, which are one bet (IA-726, UX-649)", () => {
       measured: true,
     },
   ];
-  const oneBet = "Las selecciones 1 y 2 son del mismo partido: cuentan como una sola apuesta.";
+  const sameMatch = (html: string, id: string) =>
+    (html.split(`data-testid="${id}"`)[1] ?? "")
+      .replace(/<!-- -->/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
 
-  test("the card at a desk says what the server counts and that they are one bet, never a dash without a word", async () => {
+  test("the card at a desk puts them under their match with what they pay together, and the total is the server's", async () => {
     const html = await draw(<SlipCard />, legs, { combined_odds: "6.36", together });
     expect(html).toMatch(/data-testid="slip-card-odds"[^>]*>6,36</);
-    expect(html).toContain(oneBet);
+    expect(html.match(/data-testid="slip-card-same-match"/g)).toHaveLength(1);
+    // the match once, each with its house, and the subtotal
+    const of = sameMatch(html, "slip-card-same-match");
+    expect(of).toMatch(
+      /^ ?[^L]*Local 1 – Visita 1 .*Casa Dos 2,05 .*Casa Dos 2,05 .*Juntas cerca de 3,10 /,
+    );
+    expect(html.match(/Local 1 – Visita 1</g)).toHaveLength(1);
     const asked = await draw(<SlipCard />, legs, {}, null, null, false);
     expect(asked).toMatch(/data-testid="slip-card-odds"[^>]*>calculando/);
+    expect(sameMatch(asked, "slip-card-same-match")).toContain("Juntas calculando…");
     // of different matches it adds up by itself, as always
     const apart = await draw(<SlipCard />, [leg(1), leg(2)], {}, null, null, false);
     expect(apart).toMatch(/data-testid="slip-card-odds"[^>]*>4,20</);
-    expect(apart).not.toContain("una sola apuesta");
+    expect(apart).not.toContain("slip-card-same-match");
+    expect(apart).toContain("Local 1 – Visita 1 · Casa Dos");
   });
 
-  test("two that cannot go together: what to change, and neither a total nor a chance, in the card and in the sheet", async () => {
+  test("the sheet does too, and a house that sells them as one bet is named", async () => {
+    const sold = [{ ...together[0]!, odds: "3.40", sold_by: "Casa Uno" }];
+    const html = await draw(sheet, legs, { combined_odds: "6.97", together: sold });
+    expect(html.match(/data-testid="slip-leg"/g)).toHaveLength(3);
+    expect(html.match(/data-testid="slip-open-match"/g)).toHaveLength(2);
+    expect(sameMatch(html, "slip-same-match")).toContain("Juntas 3,40 en Casa Uno");
+    // without a price for one of them there is nothing to say of the whole
+    const none = [{ ...together[0]!, odds: null, multiplied_odds: null }];
+    expect(await draw(sheet, legs, { combined_odds: null, together: none })).not.toContain(
+      "joint-odds",
+    );
+  });
+
+  test("two that cannot go together: what to change beside them, and neither a total nor a chance, in the card and in the sheet", async () => {
     const refused = {
       ok: false,
       errors: [{ code: "contradictory_same_match", leg: 2, with: 1 }],
@@ -252,10 +277,12 @@ describe("several of one match, which are one bet (IA-726, UX-649)", () => {
     };
     const why = "Selecciones 1 y 2: no pueden darse las dos en el mismo partido.";
     const card = await draw(<SlipCard />, legs, refused);
-    expect(card).toMatch(/data-testid="slip-card-clash"[^>]*>Selecciones 1 y 2/);
+    expect(sameMatch(card, "slip-card-same-match")).toContain(why);
     expect(card).toMatch(/<dl class="[^"]*\bhidden\b/);
     const html = await draw(sheet, legs, refused);
-    expect(html).toContain(why);
+    expect(sameMatch(html, "slip-same-match")).toContain(why);
+    expect(html.match(/data-testid="slip-error"/g)).toHaveLength(1);
+    for (const out of [card, html]) expect(out).not.toContain("joint-odds");
     expect(html).not.toContain('data-testid="slip-summary"');
     expect(html).not.toContain("8,61");
   });

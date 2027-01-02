@@ -2,8 +2,8 @@
  * «Mi parlay» as a card at the side of a desk (plan maestro unificado, sheets C06 and K08): the same parlay as the sheet - one store, the
  * same selections, the same words (UX-513) - shown while the reader picks prices. Its figures are the sheet's own client figures (the
  * product of the prices; PrediGol's estimate only when the selections carry it); saving opens the sheet, where the server checks the
- * parlay before it is kept. Several selections of one match are one bet, and what it pays is the server's to say: then the card asks for it
- * as the sheet does, and says so - it was a dash without a word (UX-649). Nothing here calls an AI.
+ * parlay before it is kept. Several selections of one match are one bet: they go under its name with what they pay together (UX-650), which
+ * is the server's to say, and the card asks for it as the sheet does (UX-649). Nothing here calls an AI.
  *
  * It is never taller than the window: with many selections in a low one it is their list that scrolls, and the total and the button
  * to save stay in view (UX-585).
@@ -16,18 +16,69 @@ import { DASH, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { keepable } from "@/product/odds/parlay";
 import { selectionLabel } from "@/product/shared/markets";
+import { JointOdds } from "./JointOdds";
 import { KeepOne } from "./KeepOne";
 import { LegMarket } from "./LegMarket";
 import {
   MAX_SLIP_LEGS,
   MIN_SLIP_LEGS,
+  byMatch,
   sharesMatch,
   slipEstimate,
   slipOdds,
   toProbability,
+  type SlipLeg,
 } from "./model";
-import { clashes, issueText, numbers, useSlipCheck } from "./slipCheck";
+import { clashes, issueText, useSlipCheck } from "./slipCheck";
 import { useSlip, type PanelFrom } from "./slipContext";
+
+function CardLeg({
+  leg,
+  under,
+  inMatch = false,
+  onRemove,
+}: {
+  leg: SlipLeg;
+  /** What is said under the selection: its match and the house, or the house alone when the match is already said. */
+  under: string;
+  /** Under its match with others of it: closer, as one thing. */
+  inMatch?: boolean;
+  onRemove: () => void;
+}) {
+  const selection = selectionLabel({
+    market_key: leg.market_key,
+    selection: leg.selection,
+    line: leg.line,
+    home: leg.home,
+    away: leg.away,
+  });
+  return (
+    <li
+      className={cn("flex items-start gap-2", inMatch ? "py-1.5" : "py-2.5")}
+      data-testid="slip-card-leg"
+      data-leg={leg.key}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-sm font-semibold leading-snug">{selection}</p>
+        <LegMarket market={leg.market_key} />
+        {under ? <p className="break-words text-caption text-muted-foreground">{under}</p> : null}
+      </div>
+      <span className="numeric shrink-0 text-sm font-semibold">{formatOdds(leg.odds)}</span>
+      <button
+        type="button"
+        onClick={onRemove}
+        title={t("records.slip.remove")}
+        aria-label={t("records.slip.removeLeg", {
+          selection,
+          match: `${leg.home} – ${leg.away}`,
+        })}
+        className="tap relative -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X aria-hidden className="h-3.5 w-3.5" />
+      </button>
+    </li>
+  );
+}
 
 export function SlipCard({
   className,
@@ -41,13 +92,17 @@ export function SlipCard({
   const { registerPanel } = slip;
   useEffect(() => (from ? registerPanel(from) : undefined), [from, registerPanel]);
   const legs = slip.legs;
-  // one more, in a list that no longer fits: it is the one to see
+  // one more, in a list that no longer fits: it is the one to see, at the end or beside those of its match
   const list = useRef<HTMLDivElement>(null);
-  const held = useRef(legs.length);
+  const held = useRef(legs);
   useEffect(() => {
-    if (legs.length > held.current) list.current?.scrollTo({ top: list.current.scrollHeight });
-    held.current = legs.length;
-  }, [legs.length]);
+    const before = new Set(held.current.map((l) => l.key));
+    const last = legs.length > held.current.length && legs.find((l) => !before.has(l.key));
+    held.current = legs;
+    const box = list.current;
+    const row = last && box?.querySelector<HTMLElement>(`[data-leg="${CSS.escape(last.key)}"]`);
+    if (box && row) box.scrollTo({ top: row.offsetTop + row.offsetHeight - box.clientHeight });
+  }, [legs]);
   const shared = sharesMatch(legs);
   const { validation, failed } = useSlipCheck(legs, shared);
   const clash = clashes(validation);
@@ -107,45 +162,57 @@ export function SlipCard({
           {/* as wide as the card, so that the taps that reach past a row do not widen it */}
           <div
             ref={list}
-            className="-mx-5 min-h-14 overflow-y-auto overscroll-contain px-5"
+            className="relative -mx-5 min-h-14 overflow-y-auto overscroll-contain px-5"
             data-testid="slip-card-legs"
           >
             <ol className="divide-y divide-border/70 border-y border-border/70">
-              {legs.map((leg) => {
-                const selection = selectionLabel({
-                  market_key: leg.market_key,
-                  selection: leg.selection,
-                  line: leg.line,
-                  home: leg.home,
-                  away: leg.away,
-                });
-                const match = `${leg.home} – ${leg.away}`;
+              {byMatch(legs, (l) => l.fixture_id).map(({ match, legs: of }) => {
+                const first = of[0]!;
+                const name = `${first.leg.home} – ${first.leg.away}`;
+                const house = (l: SlipLeg) => l.bookmaker ?? "";
+                if (of.length === 1)
+                  return (
+                    <CardLeg
+                      key={match}
+                      leg={first.leg}
+                      under={[name, house(first.leg)].filter(Boolean).join(" · ")}
+                      onRemove={() => slip.remove(first.leg.key)}
+                    />
+                  );
+                const wrong = clash.filter((e) => of.some((x) => x.n === e.leg));
                 return (
-                  <li
-                    key={leg.key}
-                    className="flex items-start gap-2 py-2.5"
-                    data-testid="slip-card-leg"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-semibold leading-snug">{selection}</p>
-                      <LegMarket market={leg.market_key} />
-                      <p className="break-words text-caption text-muted-foreground">
-                        {match}
-                        {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}
-                      </p>
+                  <li key={match} className="py-2.5" data-testid="slip-card-same-match">
+                    <p className="break-words text-caption text-muted-foreground">{name}</p>
+                    <div className="mt-1 border-l-2 border-gold/50 pl-3">
+                      <ol>
+                        {of.map(({ leg }) => (
+                          <CardLeg
+                            key={leg.key}
+                            leg={leg}
+                            under={house(leg)}
+                            inMatch
+                            onRemove={() => slip.remove(leg.key)}
+                          />
+                        ))}
+                      </ol>
+                      {wrong.length > 0 ? (
+                        wrong.map((e, i) => (
+                          <p
+                            key={i}
+                            data-testid="slip-card-clash"
+                            className="mt-1 rounded-md bg-negative-soft px-2.5 py-1.5 text-xs text-negative"
+                          >
+                            {issueText("error", e)}
+                          </p>
+                        ))
+                      ) : (
+                        <JointOdds
+                          of={validation?.together?.find((g) => g.legs.includes(first.n))}
+                          waiting={validation === null && !failed}
+                          className="pt-1"
+                        />
+                      )}
                     </div>
-                    <span className="numeric shrink-0 text-sm font-semibold">
-                      {formatOdds(leg.odds)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => slip.remove(leg.key)}
-                      title={t("records.slip.remove")}
-                      aria-label={t("records.slip.removeLeg", { selection, match })}
-                      className="tap relative -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <X aria-hidden className="h-3.5 w-3.5" />
-                    </button>
                   </li>
                 );
               })}
@@ -159,15 +226,6 @@ export function SlipCard({
             </p>
           ) : (
             <>
-              {clash.map((e, i) => (
-                <p
-                  key={i}
-                  data-testid="slip-card-clash"
-                  className="rounded-md bg-negative-soft px-2.5 py-1.5 text-xs text-negative"
-                >
-                  {issueText("error", e)}
-                </p>
-              ))}
               <dl className={cn("space-y-2", clash.length > 0 && "hidden")}>
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-sm font-semibold">{t("records.slip.total")}</dt>
@@ -196,17 +254,6 @@ export function SlipCard({
                   </div>
                 )}
               </dl>
-              {clash.length > 0
-                ? null
-                : validation?.together?.map((of) => (
-                    <p
-                      key={of.legs.join()}
-                      data-testid="slip-card-together"
-                      className="-mt-2 text-caption text-muted-foreground"
-                    >
-                      {t("records.slip.together.oneBet", { legs: numbers(of.legs) })}
-                    </p>
-                  ))}
               <button
                 type="button"
                 onClick={() => slip.setOpen(true)}

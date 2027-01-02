@@ -169,6 +169,11 @@
       "oneBet": "Selections {legs} are of the same match: they count as one bet.",
       "unmeasured": "We have not measured yet how much they depend on each other: take it with more caution."
     },
+    "joint": {
+      "label": "Together",
+      "about": "about {odds}",
+      "sold": "{odds} at {house}"
+    },
     "risk": {
       "moderate": "Moderate risk",
       "high": "High risk",

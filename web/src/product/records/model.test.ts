@@ -6,6 +6,7 @@ import {
   inHundreds,
   isQuarterLine,
   normLine,
+  byMatch,
   parseSlip,
   resultTone,
   selectionKey,
@@ -103,6 +104,23 @@ describe("the slip", () => {
     expect(other.legs.map((l) => l.line)).toEqual(["0", "3.5"]);
     // what was kept on this device comes back with both
     expect(parseSlip(JSON.stringify(legs)).map((l) => l.key)).toEqual(legs.map((l) => l.key));
+  });
+
+  test("those of one match stay side by side, whatever came in between: as they are shown, numbered and saved (UX-650)", () => {
+    const over = { ...leg(1, "Over", "1.80"), market_key: "OU" as const, line: "2.5" };
+    let legs = slipReduce([], { type: "toggle", leg: leg(1) }).legs;
+    legs = slipReduce(legs, { type: "toggle", leg: leg(2) }).legs;
+    legs = slipReduce(legs, { type: "toggle", leg: over }).legs;
+    const at = (of: readonly SlipLeg[]) => of.map((l) => `${l.fixture_id}:${l.market_key}`);
+    expect(at(legs)).toEqual(["1:1X2", "1:OU", "2:1X2"]);
+    // and so those kept apart by an earlier version of the page
+    expect(at(parseSlip(JSON.stringify([legs[0], legs[2], legs[1]])))).toEqual(at(legs));
+    expect(
+      byMatch(legs, (l) => l.fixture_id).map((m) => [m.match, m.legs.map((x) => x.n)]),
+    ).toEqual([
+      [1, [1, 2]],
+      [2, [3]],
+    ]);
   });
 
   test("two of one match have no total and no probability on this device: the server counts them", () => {

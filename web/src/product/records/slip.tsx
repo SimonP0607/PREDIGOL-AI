@@ -1,5 +1,5 @@
 /**
- * The parlay a user is assembling, across pages: one leg per match, at most ten. It lives in
+ * The parlay a user is assembling, across pages: of one match or of several (IA-726). It lives in
  * this tab's session storage (a list of selections - nothing sensitive) until it is saved
  * as a parlay or cleared; the server validates it again before storing anything.
  *
