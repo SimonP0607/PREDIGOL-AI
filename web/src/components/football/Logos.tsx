@@ -7,7 +7,7 @@
  * The owner decided to serve them from here on 23-dic-2026, with his lawyer's approval.
  */
 import { crestCode } from "./crestCode";
-import { lightFlag, usePicture } from "./media";
+import { lightFlag, listed, usePicture } from "./media";
 import { GoalDigit } from "@/product/shared/GoalDigit";
 import { cn } from "@/lib/utils";
 import { competitionLabel, countryLabel } from "@/product/matches/country";
@@ -108,7 +108,7 @@ export function TeamLogo({
   size?: number;
   className?: string | undefined;
 }) {
-  const picture = usePicture(src);
+  const picture = usePicture(src, listed(size));
   if (!picture.src)
     return <Fallback name={name} size={size} className={className} shape="shield" />;
   return (
@@ -170,7 +170,7 @@ export function CompetitionLogo({
   size?: number;
   className?: string | undefined;
 }) {
-  const picture = usePicture(src);
+  const picture = usePicture(src, listed(size));
   if (!picture.src) return <Fallback name={name} size={size} className={className} />;
   return (
     <img

@@ -159,8 +159,8 @@ describe("what a user sees once the owner lets users see the calendar", () => {
       <CalendarView load={whole()} preview={false} crests={{ home: crest(7), away: crest(8) }} />,
     );
     const [, home, away] = html.split('data-testid="calendar-side"');
-    expect(home).toContain('src="/media/football/teams/7.png"');
-    expect(away).toContain('src="/media/football/teams/8.png"');
+    expect(home).toContain('src="/media/football/teams/7.s.png"');
+    expect(away).toContain('src="/media/football/teams/8.s.png"');
   });
 
   test("the rest in whole days, with the matches of the last fortnight and how many were elsewhere", () => {

@@ -171,9 +171,9 @@ describe("the key figures read from the facts", () => {
       />,
     );
     const heads = html.slice(html.indexOf("<thead"), html.indexOf("</thead>")).split("<th ");
-    expect(heads[2]).toContain('src="/media/football/teams/7.png"');
+    expect(heads[2]).toContain('src="/media/football/teams/7.s.png"');
     expect(heads[2]).toContain(home);
-    expect(heads[3]).toContain('src="/media/football/teams/8.png"');
+    expect(heads[3]).toContain('src="/media/football/teams/8.s.png"');
     expect(heads[3]).toContain(away);
   });
 

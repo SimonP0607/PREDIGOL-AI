@@ -27,6 +27,20 @@ export function lightFlag(path: string): string {
   return path.replace(/^\/media\/flags\/(.+)\.svg$/, "/flags-1/$1.png");
 }
 
+/** Up to how many points a crest is the one of a list; a card or a header draws the whole one. */
+const LISTED = 24;
+
+/**
+ * A crest comes at 150 × 150 and weighs 16 KB, and a list draws it at 12 to 24 points: a page with sixty of them brought almost one
+ * megabyte to say who plays. Beside each crest of a club or of a competition the server keeps another at 64 pixels, a tenth of the
+ * weight (backend `fbi/images/small.py`, UX-611).
+ */
+export function listed(size: number): ((path: string) => string) | undefined {
+  return size <= LISTED
+    ? (path) => path.replace(/^(\/media\/football\/(?:teams|leagues)\/\d+)\.png$/, "$1.s.png")
+    : undefined;
+}
+
 /** A picture that did not come is not asked for again for a while: half the players have none, and a list is drawn many times. */
 const FORGET_AFTER = 10 * 60_000;
 const missing = new Map<string, number>();

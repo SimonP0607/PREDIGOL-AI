@@ -501,7 +501,10 @@ página. Ahora salen de aquí (decisión del dueño, 23-dic-2026).
   JPEG o un WebP se quedan como son, sin lo que venga detrás de su final. Lo que no es una imagen se rechaza.
 * **Lo que no hay es un 404, y la página pone las iniciales.** También los dibujos de relleno del proveedor («NO PHOTO YET», «image not available», la silueta gris). Los que ya ha
   mirado alguien están en una lista (`KNOWN`, en `src/fbi/images/book.py`); uno nuevo se reconoce porque es igual para treinta o más.
-* **Solo hay cinco formas de dirección:** `/media/football/{teams,leagues,players,coachs}/N.png` y `/media/flags/cc.svg`. No piden sesión, y en el registro de Caddy no se escriben.
+* **Cada escudo tiene al lado el de una lista** (UX-611): `teams/33.s.png`, de 64 píxeles y 64 colores, la décima parte de peso. Lo hace el mismo proceso con el que acaba de guardar,
+  sin pedir nada fuera; los que falten, dos minutos en cada pasada (`small` y `left_small` en su fila). Mientras no está, la puerta da el grande.
+* **Solo hay seis formas de dirección:** `/media/football/{teams,leagues,players,coachs}/N.png`, `/media/flags/cc.svg` y, de un club o una competición, `/media/football/{teams,leagues}/N.s.png`.
+  No piden sesión, y en el registro de Caddy no se escriben.
 * **Los ficheros los lee un contenedor que no tiene nada más** (`media`): ni claves, ni certificado, ni dónde escribir. Un servidor de ficheros sigue los enlaces a donde lleven, y
   esa carpeta la escribe el worker, que es quien más lee de fuera. Si se para, el sitio sigue y salen iniciales.
 

@@ -147,7 +147,7 @@ describe("the reading's states", () => {
     const away = html.indexOf('data-testid="reading-side-away"');
     expect(home).toBeGreaterThan(-1);
     expect(away).toBeGreaterThan(home);
-    expect(html).toContain('src="/media/football/teams/7.png"');
+    expect(html).toContain('src="/media/football/teams/7.s.png"');
     // the fact that names no team is above the side cards
     expect(html.indexOf('data-code="lineups_unconfirmed"')).toBeLessThan(home);
     expect(html).toContain("border-warning/30"); // «Riesgos» in its own box

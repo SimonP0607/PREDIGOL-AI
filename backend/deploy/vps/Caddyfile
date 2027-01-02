@@ -122,7 +122,7 @@
 
 	# The crests, the flags and the photos of the site (SEG-039): the worker brings them from the provider beforehand and writes them again (backend/src/fbi/images), so
 	# that the browser of a reader asks nobody but us, and no visit makes this server ask the provider for anything. Five forms of address, the ones of fbi/images/address.py,
-	# and no other. What is not there is a 404, remembered for an hour, and the page draws the initials. Opened on its own a picture runs nothing and reaches nothing, no
+	# the small one of a crest, and no other. What is not there is a 404, remembered for an hour, and the page draws the initials. Opened on its own a picture runs nothing and reaches nothing, no
 	# other site can show it in its pages, and no search engine keeps it. Who reads the files is a container that has nothing else (docker-compose.yml, `media`).
 	handle /media/* {
 		header {
@@ -158,6 +158,29 @@
 									respond 404
 								}
 							}
+						}
+					}
+				}
+			}
+		}
+		# The crest of a club or of a competition at the size of a list (UX-611): a file of ours beside the other one, a tenth of its weight. Until the worker has
+		# written it the whole one goes in its place, remembered for an hour and not for a week.
+		@listed {
+			method GET HEAD
+			path_regexp listed ^/media/(football/(?:teams|leagues)/[1-9][0-9]{0,8})\.s\.png$
+		}
+		log_skip @listed
+		handle @listed {
+			rewrite * /{re.listed.1}.s.png
+			reverse_proxy media:8080 {
+				import a_picture
+				@not_yet status 404
+				handle_response @not_yet {
+					rewrite * /{re.listed.1}.png
+					reverse_proxy media:8080 {
+						@nowhere status 404
+						handle_response @nowhere {
+							respond 404
 						}
 					}
 				}

@@ -25,8 +25,8 @@ from typing import Any, ClassVar
 import httpx
 import pytest
 
-from fbi.images import address, book, mirror, picture
-from fbi.images.address import Address, of_path, parse
+from fbi.images import address, book, mirror, picture, small
+from fbi.images.address import Address, of_path, parse, small_of
 from fbi.images.picture import RefusedError
 from fbi.ops.run_watchdog import timeout_for
 
@@ -385,6 +385,91 @@ def test_whatever_comes_is_let_in_or_refused_and_never_breaks_the_pass() -> None
     assert 0 < let_in < 7000
 
 
+# --- the small one of a list (UX-611) -------------------------------------------------------------------------------------------------------
+
+RED, BLUE, NOTHING = (200, 10, 20, 255), (10, 20, 200, 255), (0, 255, 0, 0)
+
+
+def _crest(width: int, height: int, colour_of: Callable[[int, int], tuple[int, int, int, int]], *extra: tuple[bytes, bytes]) -> bytes:
+    raw = b"".join(b"\0" + bytes(v for x in range(width) for v in colour_of(x, y)) for y in range(height))
+    return _png(width, height, raw=raw, extra=extra)
+
+
+def _seen(png: bytes) -> tuple[int, int, list[tuple[int, int, int, int]]]:
+    read = small._pixels(png)
+    assert read
+    return read
+
+
+def test_a_crest_is_written_again_at_the_size_of_a_list() -> None:
+    """Half red and half blue, on nothing: the same picture at 64, in a tenth of the weight, and none of the green that nobody sees comes to the edge."""
+    noise = random.Random(3)
+
+    def colour(x: int, y: int) -> tuple[int, int, int, int]:
+        r, g, b, a = NOTHING if min(x, y, 149 - x, 149 - y) < 20 else RED if x < 75 else BLUE
+        return (max(0, r - noise.randrange(6)), max(0, g - noise.randrange(6)), max(0, b - noise.randrange(6)), a)
+
+    whole = _crest(150, 150, colour)
+    made = small.small(whole)
+    assert made and len(made) < len(whole) / 10
+    width, height, pixels = _seen(made)
+    assert (width, height) == (64, 64) and _parts(made)[b"IHDR"][9] == 3 and len(_parts(made)[b"PLTE"]) <= 3 * small.COLOURS
+    middle = [pixels[32 * 64 + x] for x in range(64)]
+    assert middle[0][3] == middle[63][3] == 0 and {p[3] for p in middle[12:52]} == {255}
+    assert all(p[0] > 180 and p[2] < 40 for p in middle[12:30]) and all(p[2] > 180 and p[0] < 40 for p in middle[34:52])
+    assert all(p[1] < 40 for p in pixels if p[3]), "what is not seen weighs nothing in the average"
+
+
+@pytest.mark.parametrize(("size", "becomes"), [((150, 150), (64, 64)), ((78, 150), (33, 64)), ((200, 103), (64, 33)), ((65, 65), (64, 64)), ((700, 4), (64, 1))])
+def test_it_keeps_its_shape(size: tuple[int, int], becomes: tuple[int, int]) -> None:
+    rnd = random.Random(1)
+    made = small.small(_crest(*size, lambda _x, _y: (rnd.randrange(256), rnd.randrange(256), rnd.randrange(256), 255)))
+    assert made and _seen(made)[:2] == becomes
+
+
+@pytest.mark.parametrize(("colour", "depth"), [(0, 8), (0, 16), (2, 8), (2, 16), (3, 1), (3, 2), (3, 4), (3, 8), (4, 8), (4, 16), (6, 8), (6, 16)])
+def test_it_reads_the_pictures_of_every_kind(colour: int, depth: int) -> None:
+    """A flat picture of each: what is read is its colour."""
+    line = (90 * {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[colour] * depth + 7) // 8
+    value = 0 if colour == 3 else 77
+    whole = _png(90, 90, colour=colour, depth=depth, raw=(b"\0" + bytes((value,)) * line) * 90, extra=((b"zzzz", bytes(400)),))
+    made = small.small(whole)
+    assert made
+    width, height, pixels = _seen(made)
+    wanted = {0: (77, 77, 77, 255), 2: (77, 77, 77, 255), 3: (0, 1, 2, 0), 4: (77, 77, 77, 77), 6: (77, 77, 77, 77)}[colour]
+    assert (width, height) == (64, 64) and set(pixels) == {wanted if wanted[3] else (0, 0, 0, 0)}
+    assert _parts(made)[b"IHDR"][8] == 1, "one colour takes one bit"
+
+
+def test_the_one_colour_that_is_not_seen_is_not_seen_small_either() -> None:
+    for colour, clear in ((0, b"\x00\x4d"), (2, b"\x00\x4d" * 3)):
+        rows = (b"\0" + bytes((77,)) * 45 * (3 if colour else 1) + bytes((9,)) * 45 * (3 if colour else 1)) * 90
+        made = small.small(_png(90, 90, colour=colour, raw=rows, extra=((b"tRNS", clear), (b"zzzz", bytes(400)))))
+        assert made and [_seen(made)[2][i] for i in (0, 63)] == [(0, 0, 0, 0), (9, 9, 9, 255)]
+
+
+def test_there_is_none_where_there_is_nothing_to_gain() -> None:
+    assert small.small(_png(64, 64)) is None, "it is small already"
+    assert small.small(_png(90, 90, lace=1, raw=bytes(picture._expected(90, 90, 32, True)))) is None, "in seven passes"
+    assert small.small(_png(90, 90, colour=0, depth=4)) is None, "greys of less than a byte: nobody has sent a crest so"
+    dots = random.Random(4).randbytes(12 * 90)
+    assert small.small(_png(90, 90, colour=3, depth=1, raw=b"".join(b"\0" + dots[y * 12:y * 12 + 12] for y in range(90)))) is None, "two colours in dots: it would not weigh less"
+
+
+def test_the_name_of_its_author_and_its_colours_go_with_it() -> None:
+    rnd = random.Random(2)
+    whole = lambda *extra: _crest(150, 150, lambda _x, _y: (rnd.randrange(256), 1, 2, 255), *extra)  # noqa: E731
+    made = small.small(whole((b"gAMA", b"\0\0\xb1\x8f"), (b"tEXt", b"Author\0Maria Perez"), (b"tEXt", b"Software\0Editor")))
+    assert made and _parts(made)[b"gAMA"] == b"\0\0\xb1\x8f" and _parts(made)[b"tEXt"] == b"Author\0Maria Perez", "the program it was made with stays behind"
+    assert list(_parts(made)) == [b"IHDR", b"gAMA", b"tEXt", b"PLTE", b"IDAT", b"IEND"], "what is said of the colours goes before them, as a PNG has it"
+    assert small.small(whole((b"tEXt", b"Copyright\0" + b"x" * small.MOST_SAID))) is None, "one that says it at length has no small one"
+
+
+def test_its_name_is_beside_the_other_and_only_a_crest_has_it() -> None:
+    assert small_of("football/teams/33.png") == "football/teams/33.s.png" and small_of("football/leagues/39.png") == "football/leagues/39.s.png"
+    assert [small_of(name) for name in ("football/players/7.png", "football/coachs/7.png", "flags/es.svg", "football/teams/33.jpg")] == [None] * 4
+
+
 # --- the book -------------------------------------------------------------------------------------------------------------------------------
 
 AT = 1_800_000_000
@@ -497,8 +582,16 @@ def one_pass(tmp_path: Path, provider: Provider) -> Pass:
     return run
 
 
-def _files(root: Path) -> set[str]:
+def _all_files(root: Path) -> set[str]:
     return {str(p.relative_to(root / "files")) for p in (root / "files").rglob("*") if p.is_file()}
+
+
+def _files(root: Path) -> set[str]:
+    """What came from the provider: the small crests are ours, and each has its own beside it."""
+    there = _all_files(root)
+    ours = {name for name in there if name.endswith(address.SMALL)}
+    assert ours == {beside for name in there - ours if (beside := small_of(name))}, "one for each crest, and none without its crest"
+    return there - ours
 
 
 def test_a_pass_brings_what_is_missing_in_its_order_and_two_a_second(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
@@ -541,6 +634,65 @@ def test_when_its_time_comes_it_asks_only_whether_it_has_changed(tmp_path: Path,
     (tmp_path / "files/football/teams/33.jpg").unlink()
     provider.asked.clear()
     assert one_pass().saved == 1 and "if-none-match" not in provider.asked[0][1], "one that is lost is asked for whole, without waiting for its time"
+
+
+def test_a_crest_brings_its_small_one_and_leaves_with_it(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
+    """UX-611: a club's and a competition's. A photo and a flag have none."""
+    crest = _crest(150, 150, lambda x, y: RED if x < y else BLUE)
+    provider.has = {"football/teams/33.png": crest, "football/teams/34.png": _png(), "football/leagues/39.png": crest, "football/players/7.png": crest, "flags/es.svg": FLAG}
+    done = one_pass((0, [Address("flags", "es"), Address("leagues", "39")]), (1, [*_teams(33, 34), Address("players", "7")]))
+    assert done.saved == 5 and (done.small, done.left_small) == (0, 0)
+    assert _all_files(tmp_path) - _files(tmp_path) == {"football/leagues/39.s.png", "football/teams/33.s.png", "football/teams/34.s.png"}
+    files = tmp_path / "files/football/teams"
+    assert _seen((files / "33.s.png").read_bytes())[:2] == (64, 64) and (files / "34.s.png").read_bytes() == (files / "34.png").read_bytes(), "a tiny one is its own small one"
+    assert stat.S_IMODE((files / "33.s.png").stat().st_mode) == 0o644 and not list((tmp_path / "new").iterdir())
+    before = (files / "33.s.png").read_bytes()
+    provider.has["football/teams/33.png"] = _crest(150, 150, lambda x, y: BLUE if x < y else RED)
+    assert one_pass(after=book.AGAIN["teams"] + 1).saved == 1 and (files / "33.s.png").read_bytes() != before, "a new crest, a new small one"
+    del provider.has["football/teams/33.png"]
+    for _ in range(mirror.GONE_AFTER + 1):
+        one_pass(after=8 * book.DAY)
+    assert not (files / "33.png").exists() and not (files / "33.s.png").exists()
+
+
+def test_the_small_ones_that_are_missing_are_written_before_anything_is_asked(tmp_path: Path, provider: Provider, one_pass: Pass, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The crests that were there before: as many in each pass as fit in its time, and one that is broken on the disk stops nothing."""
+    crest = _crest(150, 150, lambda x, y: RED if x < y else BLUE)
+    provider.has = {f"football/teams/{n}.png": crest for n in range(1, 6)}
+    assert one_pass((1, _teams(1, 2, 3, 4, 5))).saved == 5
+    files = tmp_path / "files/football/teams"
+    for n in range(1, 6):
+        (files / f"{n}.s.png").unlink()
+    (files / "2.png").write_bytes(crest[:200])
+    provider.asked.clear()
+    shrink = mirror.Shelf.shrink
+
+    def slow(shelf: mirror.Shelf, name: str) -> None:
+        provider.at += mirror.SHRINKING / 3
+        shrink(shelf, name)
+
+    monkeypatch.setattr(mirror.Shelf, "shrink", slow)
+    first, then = one_pass(), one_pass()
+    assert [(done.small, done.left_small, done.error) for done in (first, then)] == [(3, 2, None), (2, 0, None)] and not provider.asked
+    assert (files / "2.s.png").read_bytes() == crest[:200] and _seen((files / "5.s.png").read_bytes())[:2] == (64, 64)
+
+
+@pytest.mark.parametrize("wrong", [ValueError, KeyError, IndexError, MemoryError, zlib.error, struct.error, picture.RefusedError])
+def test_a_file_that_should_not_be_there_does_not_leave_the_shelf_without_its_new_pictures(
+        tmp_path: Path, provider: Provider, one_pass: Pass, monkeypatch: pytest.MonkeyPatch, wrong: type[Exception]) -> None:
+    """Whatever is wrong with what is on the disk (Seguridad, on #1330): its small one is the same picture, and the pass goes on to ask."""
+    provider.has = {f"football/teams/{n}.png": _png() for n in (1, 2)}
+    assert one_pass((1, _teams(1))).saved == 1
+    files = tmp_path / "files/football/teams"
+    (files / "1.s.png").unlink()
+
+    def breaks(_body: bytes) -> bytes | None:
+        raise wrong("no whole picture")
+
+    monkeypatch.setattr(mirror, "small", breaks)
+    done = one_pass((1, _teams(1, 2)))
+    assert (done.small, done.error, done.saved) == (1, None, 1)
+    assert (files / "1.s.png").read_bytes() == (files / "1.png").read_bytes() and (files / "2.png").exists()
 
 
 def test_what_the_provider_no_longer_has_leaves_only_when_it_says_so_for_more_than_a_day(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
