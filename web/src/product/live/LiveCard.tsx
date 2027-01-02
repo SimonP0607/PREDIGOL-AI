@@ -55,12 +55,9 @@ export function MatchClock({ m, className }: { m: LiveMatch; className?: string 
       </span>
     );
   }
-  if (short === "HT") return <LiveMinute status="HT" elapsed={null} className={className} />;
-  if (phase === "pause" || phase === "pens" || phase === "stopped") {
-    // No minute for a break: the pill says what is happening instead.
-    const label = translateOr(`live.clock.${short}`, t("common.status.live"));
-    return <LiveMinute status={label} elapsed={null} className={className} />;
-  }
+  // no minute for a break, the penalties or a stop: the pill says which of them it is
+  if (phase === "pause" || phase === "pens" || phase === "stopped")
+    return <LiveMinute status={short} elapsed={null} className={className} />;
   return (
     <LiveMinute
       status={phase === "play" ? short : "LIVE"}

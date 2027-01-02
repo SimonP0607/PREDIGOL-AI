@@ -321,6 +321,29 @@ describe("the odds in each moment (UX-275)", () => {
     expect(html).toContain('aria-disabled="true"');
   });
 
+  test("in play, of a match that has none: that there are none now, never that they only show while it is played (UX-646)", async () => {
+    const ctx = phaseCtx("live");
+    const none = {
+      status: "empty",
+      data: [],
+      reason: "x",
+      code: "live_odds_not_kept",
+    } as unknown as NonNullable<typeof ctx.center.data>["live_odds"];
+    const html = await render(
+      <SummaryTab
+        ctx={{
+          ...ctx,
+          center: {
+            ...ctx.center,
+            data: { ...(ctx.center.data as NonNullable<typeof ctx.center.data>), live_odds: none },
+          },
+        }}
+      />,
+    );
+    expect(html).toContain("No hay cuotas en vivo para este partido ahora mismo.");
+    expect(html).not.toContain("no se guardan después");
+  });
+
   test("finished: the last pre-match odds as history, labelled and read-only, never as live prices", async () => {
     const html = await render(<SummaryTab ctx={phaseCtx("finished", { withQuotes: true })} />);
     expect(html).toContain('data-testid="historic-prices"');
