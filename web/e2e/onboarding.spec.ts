@@ -39,6 +39,7 @@ import {
 } from "./readers";
 import {
   L,
+  asksForTheirTeam,
   assertClean,
   getJson,
   sendJson,
@@ -262,13 +263,51 @@ test("an account from before: one screen of favourites; skipping keeps the sugge
     await expect(page.getByTestId("welcome")).toContainText(o.welcome.football.introOlder);
     await page.getByTestId("welcome-skip").click();
     await expect(page).toHaveURL(/\/home$/);
-    // with no favourites nothing says «tuyo» (closing plan 3.2; UX-506): one discreet line that asks for their teams
+    // with no favourites nothing says «tuyo» (closing plan 3.2; UX-506): one thing asks for their team, and in their free days it is
+    // the first of «Primeros pasos» (UX-640). Following one leaves the sheet where it is until they close it, and then comes the next
     await expect(page.getByTestId("home-today")).toHaveCount(0);
-    const prompt = page.getByTestId("choose-prompt");
-    await expect(prompt).toContainText(t.home.choose.body);
-    await prompt.getByTestId("choose-prompt-link").click();
-    await expect(page).toHaveURL(/\/profile\/football$/);
+    await expect(asksForTheirTeam(page)).toHaveCount(1);
+    const steps = page.getByTestId("first-steps");
+    await expect(steps).toContainText(t.home.first.team.title);
+    await steps.getByTestId("first-steps-go").click();
+    const sheet = page.getByTestId("edit-favorites");
+    await expect(sheet.locator('input[type="search"]')).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.goto("/profile/football");
     await expect(page.getByTestId("football-current")).toHaveAttribute("data-suggested", "true");
+    await settle(page);
+    await assertClean(page, w);
+  } finally {
+    await remove(admin, id, email);
+    await admin.dispose();
+  }
+});
+
+test("«Primeros pasos»: the sheet where they choose their team stays until they close it, and then comes the next step (UX-640)", async ({
+  page,
+}) => {
+  const admin = await owner();
+  const { id, email } = await account(admin, "steps");
+  try {
+    const w = watch(page, { expect401: true, expectStatus: [403] });
+    await signIn(page, email);
+    await skipWelcome(page.request);
+    await consents(page);
+    await page.goto("/home");
+    const steps = page.getByTestId("first-steps");
+    await expect(steps).toHaveAttribute("data-step", "team");
+    await steps.getByTestId("first-steps-go").click();
+    const sheet = page.getByTestId("edit-favorites");
+    const team = await todaysTeam(page.request);
+    await sheet.getByTestId("fav-search").fill(team.name.slice(0, 5));
+    await sheet.getByTestId("fav-team").filter({ hasText: team.name }).first().click();
+    await expect(sheet.getByTestId("edit-favorites-saved")).toBeVisible();
+    // Inicio already counts it behind the sheet: the card does not go on, nor take the sheet with it, while they may want another
+    await expect(page.getByTestId("home-today")).toHaveCount(1);
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(steps).not.toHaveAttribute("data-step", "team");
     await settle(page);
     await assertClean(page, w);
   } finally {
@@ -699,9 +738,9 @@ test("the markets a reader reads are chosen in their profile, kept by a save tha
     expect((await put({ leagues: [], teams: [], markets: [] })).status()).toBe(200);
     const cleared = await getJson<{ markets: string[] }>(page.request, "/api/v1/me/favorites");
     expect(cleared.body.markets).toEqual([]);
-    // nothing chosen again: the discreet line to choose
+    // nothing chosen again: asked for, once
     await page.goto("/home");
-    await expect(page.getByTestId("choose-prompt")).toBeVisible();
+    await expect(asksForTheirTeam(page)).toHaveCount(1);
     await expect(page.getByTestId("home-today")).toHaveCount(0);
     await settle(page);
     await assertClean(page, w);

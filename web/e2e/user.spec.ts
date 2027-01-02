@@ -7,6 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   L,
+  asksForTheirTeam,
   assertClean,
   barFlags,
   getJson,
@@ -177,9 +178,9 @@ test("Home: the day's picks or why there are none, the parlay, what is live, the
   await open(page, w, "/home");
   await expect(page.getByTestId("home-date")).toBeVisible();
 
-  // with no favourites nothing says «tuyo»: one discreet line to choose their teams
+  // with no favourites nothing says «tuyo»: one thing, and only one, asks for their team
   await expect(page.getByTestId("home-today")).toHaveCount(0);
-  await expect(page.getByTestId("choose-prompt")).toBeVisible();
+  await expect(asksForTheirTeam(page)).toHaveCount(1);
 
   // 1 · El día en PrediGol: how many picks and their cards, or - once, in the hero - why there are none
   const hero = page.getByTestId("home-hero");
