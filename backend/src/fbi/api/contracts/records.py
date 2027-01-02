@@ -157,7 +157,7 @@ class DailySet(Contract):
 
 class ParlayRecordLeg(Contract):
     leg_no: int
-    pick_id: int
+    pick_id: int | None = Field(description="The pick it also is; null: a selection its reading holds that was no pick, for its price alone (IA-726).")
     match: MatchRef
     market_key: str
     selection: str
@@ -165,12 +165,15 @@ class ParlayRecordLeg(Contract):
     odds: Decimal
     bookmaker: str | None
     p_model: Decimal
-    p_low: Decimal
+    p_low: Decimal | None = Field(description="The pessimistic end of the method of before; null in a parlay of the readings (IA-726): their figure is the page's, and it has no other.")
     p_market: Decimal
     ev: Decimal
     status: ResultStatus
     ai: ItemAi | None = None
     ai_latest: AiLatest | None = None
+    reading_now: Literal["holds", "waits", "gone"] | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726, while its match is still to be played: whether the reading holds today what this selection says. holds: it does; waits: it hangs on a player in doubt; gone: it no longer "
+        "does. The parlay stays as it was given. Absent: not a parlay of the readings, or nobody has looked since."))
     why: ReadingFact | None = Field(default=None, description=(
         "One line of why this leg: a fact of the match's reading that stands behind the side the leg backs (a run without "
         "defeat, a key player out for the other side, a run without a win of the other, what the side plays for), as the reading "
@@ -179,6 +182,31 @@ class ParlayRecordLeg(Contract):
     why_short: PickWhy | None = Field(default=None, description=(
         "IA-295: the leg's short why, the same sentence as its pick's card (``PickCard.why``) and as its leg in «Por qué estas dos» "
         "(``ParlayWhy``), with FBI_PICK_WHY: null while off; the owner's preview only in shadow; readers with on."))
+
+
+ParlaySize = Literal["dos", "cinco", "dos_cosas", "veinte", "doscientos"]
+"""IA-726: what a parlay of the readings was made for: to pay about 2, 5, 20 or 200, or two things of one match."""
+
+
+class ParlayElsewhere(Contract):
+    """What the same parlay paid in another house when it was given (IA-726)."""
+
+    bookmaker: str
+    odds: Decimal
+
+
+class ParlayReading(Contract):
+    """What only a parlay born from the readings of its matches says of itself (IA-726)."""
+
+    size: ParlaySize
+    bookmaker: str = Field(description="The house it is made in: a parlay is made in one.")
+    one_in: int = Field(description="All its selections come in about once in this many times, by the figures of the page.")
+    p_market: Decimal = Field(description="The same by the houses together, without their margin.")
+    hardest_leg: int | None = Field(description="The selection most likely to fail, by its ``leg_no``; null in two things of one match.")
+    falls_by_one: Decimal | None = Field(description="Of every hundred like it that are lost, the share lost by one selection alone; null in two things of one match.")
+    multiplied: Decimal | None = Field(description="Two things of one match: what multiplying their chances would say. They share its goals, and it is not how likely they are.")
+    units: Decimal | None = Field(default=None, exclude_if=lambda v: v is None, description="The unit it would carry, half of one at most: in the owner's view alone (D8).")
+    elsewhere: list[ParlayElsewhere] = Field(description="The other houses that priced all of it, the one that paid most first.")
 
 
 class ParlayRecord(Contract):
@@ -205,6 +233,9 @@ class ParlayRecord(Contract):
     legs_pending: int = 0
     corrections: list[ResultCorrection] = Field(default_factory=list, description=(
         "The parlay's own and its legs' (with ``leg_no``); oldest first. Empty: never corrected."))
+    reading: ParlayReading | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726: only in a parlay born from the readings of its matches (``rule_version`` reading-parlays-vN). Then ``p_all_low`` is how likely all of it is by the figures of the page, "
+        "which have no pessimistic end."))
 
 
 class DailyBoard(Contract):
@@ -216,6 +247,9 @@ class DailyBoard(Contract):
     set: DailySet | None
     daily_parlay: ParlayRecord | None
     multiday_parlay: ParlayRecord | None
+    parlays: list[ParlayRecord] | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "IA-726: every parlay of the readings given for the day, by size - about 2 and about 5 on the day's matches, two things of one match, and about 20 and about 200 over two days -; "
+        "``daily_parlay`` and ``multiday_parlay`` are two of them. A size that is not here had not enough selections with reasons that day. Absent: they are not shown here."))
     reason: str | None = None
     previous_day_open: bool = Field(default=False, description=(
         "The set of the day before (same source, what a reader of it is shown) still has a pick to finish or settle: only "

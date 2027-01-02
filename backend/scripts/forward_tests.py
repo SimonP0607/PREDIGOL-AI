@@ -2,7 +2,7 @@
 
     python -m scripts.forward_tests     # how far each one is, and how many selections there are to measure the risks of a pick; nothing of how any of it goes
 
-Seven protocols (``fbi.research.protocol``) were registered with a sample to wait for and nobody to judge them the day it came: somebody had to remember. The learning report of each Monday
+Eight protocols (``fbi.research.protocol``) were registered with a sample to wait for and nobody to judge them the day it came: somebody had to remember. The learning report of each Monday
 (``scripts.learning_report``) does it now. Each test is asked as its own script asks it, by its own code, and it is asked twice at most: once with its sample and, where that says nothing,
 once more with the larger one. What was answered stays answered, and is told once.
 
@@ -26,6 +26,7 @@ from psycopg.rows import dict_row
 from fbi.core.calendar import day_start, local_day
 from fbi.core.config import settings
 from fbi.picks.ideas import catalogue, measure, units
+from fbi.picks.parlays import forward as parlays
 from fbi.research import fresh_figure, pick_risks, protocol, units_forward
 from scripts import ia_counts_ahead, ia_fresh_figure, ia_pick_ideas, ia_units
 
@@ -112,6 +113,12 @@ def _shares(conn: Conn, at: datetime) -> Seen:
     return Seen(len(rows), len({r.day for r in rows}), lambda taken: _verdict(units_forward.judge_shares(rows, widened=taken > 0)))
 
 
+def _parlays(conn: Conn, at: datetime) -> Seen:
+    rows = [r for r in parlays.read(conn) if r.day < local_day(at)]
+    there = parlays.counted(rows)
+    return Seen(len(there), len({r.day for r in there}), lambda taken: _verdict(parlays.judge(rows, widened=taken > 0)))
+
+
 TESTS: Final[tuple[Forward, ...]] = (
     Forward(fresh_figure.PROTOCOL, "matches", (fresh_figure.MIN_MATCHES, fresh_figure.WIDENED), (fresh_figure.MIN_DAYS, fresh_figure.MIN_DAYS), _hour),
     Forward(measure.PROTOCOL, "size", measure.LOOKS, (measure.MIN_DAYS, measure.MIN_DAYS), _picks(catalogue.VERSION, measure.PROTOCOL)),
@@ -119,8 +126,9 @@ TESTS: Final[tuple[Forward, ...]] = (
     Forward(ia_counts_ahead.PROTOCOL, "matches", (ia_counts_ahead.LOOKS[0][0], ia_counts_ahead.LOOKS[1][0]), (ia_counts_ahead.LOOKS[0][1], ia_counts_ahead.LOOKS[1][1]), _counts_ahead),
     Forward(units_forward.PRICES, "selections", units_forward.PRICES_ASKED, (units_forward.PRICES_DAYS, units_forward.PRICES_DAYS), _prices),
     Forward(units_forward.REASONS, "picks", units_forward.REASONS_ASKED, None, _reasons),
-    Forward(units_forward.SHARES, "picks", units_forward.SHARES_ASKED, None, _shares))
-"""In the order they are told: the page's figure, its picks, the prices of the corners, the cards and the shots, and the units."""
+    Forward(units_forward.SHARES, "picks", units_forward.SHARES_ASKED, None, _shares),
+    Forward(parlays.PROTOCOL, "parlays", parlays.ASKED, (parlays.DAYS, parlays.DAYS), _parlays))
+"""In the order they are told: the page's figure, its picks, the prices of the corners, the cards and the shots, the units, and the parlays."""
 
 
 def before(earlier: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:

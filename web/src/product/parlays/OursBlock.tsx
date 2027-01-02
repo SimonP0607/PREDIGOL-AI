@@ -66,14 +66,16 @@ export function NoneToday({ board }: { board: DailyBoard }) {
           </p>
           <p className="text-sm text-muted-foreground">
             {t(
-              building
-                ? "parlays.ours.buildingBody"
-                : picks > 0
-                  ? "parlays.ours.noMix"
-                  : "parlays.ours.noPicks",
+              board.parlays
+                ? "parlays.ours.noReading"
+                : building
+                  ? "parlays.ours.buildingBody"
+                  : picks > 0
+                    ? "parlays.ours.noMix"
+                    : "parlays.ours.noPicks",
             )}
           </p>
-          {picks === 0 && !building ? (
+          {picks === 0 && !building && !board.parlays ? (
             <Link
               to="/picks"
               className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -101,7 +103,7 @@ export function OursView({ board }: { board: DailyBoard }) {
         kind={kind}
         parlay={parlay}
         evaluation={board.evaluation_mode}
-        chance={<OneIn kind={kind} />}
+        chance={<OneIn kind={kind} market={parlay.reading?.p_market} />}
         footer={<ParlayActions kind={kind} parlay={parlay} />}
       />
       {kinds.length === 1 ? (

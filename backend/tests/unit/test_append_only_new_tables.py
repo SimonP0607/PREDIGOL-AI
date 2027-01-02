@@ -30,6 +30,8 @@ EXEMPT: dict[str, str] = {
                          "kick-off, and never changed from then on nor deleted at any time (test_match_seal_db_ia668.py). It is the last look and not the first that is wanted",
     "intel.match_account_looks": "IA-672: when each finished match was last looked at for its account, so that the next pass - another process - does not ask again for what has not "
                                  "changed. The accounts themselves, intel.match_accounts, are append-only",
+    "intel.parlay_pool": "IA-726: what each match still to be played can put in a parlay as of its last look, for the builder to read; gone once the match has started. What was given is in "
+                         "intel.given_parlays, which is append-only",
     "intel.club_sheets": "IA-668: the memory of a club in a competition and a season, worked out again, as of any day, from matches that stay where they are"}
 """``schema.table`` -> why it may be rewritten: a copy of the last look, whose turn it is, or what is worked out again from what stays; and a seal, that its own trigger closes."""
 

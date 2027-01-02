@@ -19,7 +19,8 @@ import { normLine, selectionKey, type SlipLeg } from "@/product/records/model";
 
 export const BUILDER_HOURS: readonly number[] = [6, 12, 24, 48, 72];
 export const BUILDER_MIN_LEGS = 2;
-export const BUILDER_MAX_LEGS = 7;
+/** As many as the houses take (IA-726). */
+export const BUILDER_MAX_LEGS = 20;
 
 export interface BuilderForm {
   hours: number;

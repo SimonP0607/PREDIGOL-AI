@@ -5,15 +5,20 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
+import type { Dec } from "@/lib/api/v1/types";
 import type { ParlayKind } from "@/lib/api/v1/types_product";
 import { t } from "@/lib/i18n";
+import { toNumber } from "@/lib/i18n/format";
 
-export function OneIn({ kind }: { kind: ParlayKind }) {
-  const why = useQuery(live.parlayWhy(kind)).data?.data;
-  if (!why || why.status !== "ok" || !why.one_in || why.one_in < 2) return null;
+export function OneIn({ kind, market }: { kind: ParlayKind; market?: Dec | undefined }) {
+  // a parlay of the readings brings the bookmakers' own figure (IA-726): nothing is asked for it
+  const why = useQuery({ ...live.parlayWhy(kind), enabled: market === undefined }).data?.data;
+  const known = toNumber(market);
+  const n = known ? Math.round(1 / known) : why?.status === "ok" ? why.one_in : null;
+  if (!n || n < 2) return null;
   return (
     <p className="text-caption text-muted-foreground" data-testid={`parlay-one-in-${kind}`}>
-      {t("records.parlay.oneIn", { n: why.one_in })}
+      {t("records.parlay.oneIn", { n })}
     </p>
   );
 }

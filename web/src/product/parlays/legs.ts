@@ -114,5 +114,6 @@ export function viewOfBuilt(leg: BuilderLeg, n: number): LegView {
       books: leg.n_bookmakers,
       ai: leg.ai ?? null,
     },
+    serverWhy: serverWhy(leg.why),
   };
 }

@@ -580,6 +580,16 @@ def pick_ideas_kept() -> bool:
     return (environment().get(PICK_IDEAS) or "").strip().lower() in ("shadow", "on")
 
 
+PARLAY_IDEAS: Final = "FBI_PARLAY_IDEAS"
+"""The parlays born from the readings of their matches (the owner's tenth axis, IA-726; ``fbi.picks.parlays``): OFF while the line is absent. With ``shadow`` they are given, settled and measured
+and nobody is shown them. With ``on``, and only beside ``FBI_PICK_IDEAS=on``, the owner's preview has them: the ones of the day and the builder. A reader's pages never ask for it."""
+
+
+def parlay_ideas_on() -> bool:
+    """Whether the owner's preview shows the parlays of the readings: both switches on."""
+    return pick_ideas_on() and (environment().get(PARLAY_IDEAS) or "").strip().lower() == "on"
+
+
 WELLBEING: Final = "FBI_WELLBEING"
 """The reader's «solo fútbol» mode and voluntary pause (plan PM, PM-14-07): OFF while the line is absent - nothing is read, nothing is
 hidden, ``/me/wellbeing`` answers 404 - and ``=1`` lets a reader choose to see no price, pick or parlay anywhere (the routes that carry
