@@ -150,11 +150,11 @@ check_auth_me() {
 }
 
 # The files whose change must never be a surprise (section 20, alert 32: sshd, Caddyfile, compose; and the env files and the units, which are the other places
-# where a hand edit changes what the server does). Paths are overridable for the tests.
+# where a hand edit changes what the server does; and where the readers pay, SEG-052). Paths are overridable for the tests.
 config_files() {
   local vps=${VPS_DIR:-/opt/predigol/backend/deploy/vps} etc=${PREDIGOL_ETC:-/etc/predigol} ssh=${SSHD_DIR:-/etc/ssh}
   printf '%s\n' "$vps/Caddyfile" "$vps/docker-compose.yml" "$etc/predigol.env" "$etc/app.env" "$ssh/sshd_config" "$ssh"/sshd_config.d/*.conf \
-    "$vps"/systemd/*.service "$vps"/systemd/*.timer
+    "$vps"/systemd/*.service "$vps"/systemd/*.timer "${PREDIGOL_DATA:-/srv/predigol}"/payment/*
 }
 _config_hashes() {  # "<sha256>  <file>" per readable file, sorted by name; the content never leaves sha256sum
   local f
