@@ -36,7 +36,7 @@ publicada». Tú lo ves siempre, con el aviso «Vista previa: los lectores todav
   `evaluation` no se nombra en ninguna consulta** (una prueba lo comprueba sobre el código del servicio y del contraste).
 - La fórmula es **la de Mis picks** (`fbi.userdata.records`): una unidad por pick liquidado; un anulado devuelve la apuesta y no
   cuenta; un devuelto cuenta sin ganancia. Una prueba de integración pasa los mismos datos por las dos y exige el mismo resultado.
-- **Margen:** un error estándar, `1/√n` → ±20 puntos con 25, ±14 con 50, ±10 con 100, ±5 con 400 (los números del plan).
+- **Margen:** un error estándar: la raíz de la suma de lo que paga cada pick por encima de 1, entre cuántos son (`se-v2`, IA-723, 2-ene-2027). A cuota 2,00 son los números del plan: ±20 puntos con 25, ±14 con 50, ±10 con 100, ±5 con 400. Con cuotas más bajas es menos (a 1,67, ±16 con 25) y con más altas, más (un parlay a 5,00, ±40). Hasta entonces se contaba toda cuota como 2,00 (`1/√n`).
 - **Días sin picks:** un día de producto (Bogotá, como los sets) sin ítems en el set `qualified`. Motivo:
   `no_matches` (ningún partido de las competiciones seguidas), `no_qualified_candidates` (ningún pronóstico de un modelo que haya
   superado al mercado en su prueba — `picks.picks.qualification` — así que nada podía publicarse) o `not_chosen` (los hubo y

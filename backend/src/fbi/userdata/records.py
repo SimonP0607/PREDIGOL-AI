@@ -510,6 +510,8 @@ class GroupStats:
     profit: Decimal = Decimal(0)
     priced: int = 0
     """Settled records with a price, the ones profit is counted over."""
+    spread: Decimal = Decimal(0)
+    """What each stake paid over one, added up: what the margin of the ROI is made of."""
 
     @property
     def hit_rate(self) -> float | None:
@@ -544,8 +546,13 @@ def history(conn: psycopg.Connection[Any], *, user_id: int, period: Period, tz: 
     return out
 
 
+def spread_of(odds: Decimal | None) -> Decimal:
+    """The variance of one unit at a fair price: what it pays over one. A record without its price counts as one at 2.00."""
+    return max(Decimal(odds) - 1, Decimal(0)) if odds is not None else Decimal(1)
+
+
 def counted(rows: Iterable[Mapping[str, Any]]) -> GroupStats:
-    """Records (``status``, ``profit``) counted: how each ended and what one unit on each made."""
+    """Records (``status``, ``profit``, ``odds``) counted: how each ended and what one unit on each made."""
     stats = GroupStats()
     for r in rows:
         stats.total += 1
@@ -566,4 +573,5 @@ def counted(rows: Iterable[Mapping[str, Any]]) -> GroupStats:
             stats.profit += Decimal(r["profit"])
             if status != "VOID":
                 stats.staked += Decimal(1)
+                stats.spread += spread_of(r["odds"])
     return stats
