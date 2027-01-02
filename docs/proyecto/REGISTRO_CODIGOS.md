@@ -1609,6 +1609,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`. Cad
 | BE-163 | Un trabajo que lee mucho ya no para el directo ni la página (sigue a BE-160). El 31-dic-2026, con 8 partidos en juego, una lectura tardó 9 segundos con el worker entero parado: convertir de golpe las 322.000 filas de la historia que leen los picks, y el repaso de memoria de Python que saltaba detrás, son dos cosas que no se pueden interrumpir. Ahora las filas van de 500 en 500 (`InTurns`, el cursor de todas las conexiones del worker y de la API) y el repaso es menos frecuente. Medido en el servidor con esa misma lectura: de nueve paradas de más de una décima, la peor de 0,86 segundos, a una de 0,17; la lectura baja de 10,5 a 7,3 segundos. En la API, `/health` tardaba hasta 7,9 segundos mientras preparaba la consola | en curso | este PR | BE-160, BE-162 |
 | BE-164 | Mientras se leen los partidos en juego, el directo pasa antes que los demás trabajos del worker (sigue a BE-160 y BE-163). Guardar 123 partidos, los que coinciden el 2 de enero, son 2.700 órdenes a la base, y en cada una espera su turno: el 31-dic-2026, con cinco trabajos a la vez, seis partidos tardaron 1,9 segundos, y a ese paso 123 no caben en los 20 que hay entre dos miradas a la lista. Mientras dura la lectura, y solo entonces, los demás ceden a la décima de milésima (`shortest_turns`). En la nube, con 123 partidos: de 8,9 segundos a 2,6 con un trabajo al lado y de 41 a 11 con cuatro, que en el mismo rato hacen lo mismo que antes | en curso | este PR | BE-160, BE-163 |
 | BE-165 | En un partido en juego, lo que dice lo mismo que el minuto anterior no se vuelve a guardar (sigue a BE-159 y BE-164). El 1-ene-2027, con 32 partidos en juego, cada uno costaba 62 milésimas por minuto, y dos tercios eran las hojas y los nombres de sus cuarenta jugadores, escritos encima de lo mismo: de un minuto al siguiente cambia una hoja de cada tres y ningún nombre. A ese paso, los 120 partidos de un sábado no caben en los 20 segundos. Ahora se escriben las hojas que cambian y cada nombre una vez por hora; la lectura del final las escribe todas. Con las respuestas reales de 50 partidos, las 26 tablas dicen lo mismo que con el código de antes tras cada una de nueve lecturas, y la base escribe en disco la tercera parte | en curso | este PR | BE-159, BE-164 |
+| BE-166 | El buscador vuelve a refrescarse cada noche, y detrás de él, lo que espera a que acabe el mantenimiento (sigue a IA-502 e IA-530). Las noches del 31-dic-2026 y del 1 y el 2 de enero, el refresco pasó de dos minutos a más de quince, que es su tope: el mantenimiento acabó en error, los nombres nuevos no entraron en el buscador y no se vaciaron las cuotas antiguas (BE-156). `core.entity_id_loads` tiene ocho filas y PostgreSQL no mide sola una tabla tan pequeña: contaba con una carga de nombres en vigor en vez de ocho, y dos formas de descartar los 22.150 retirados le parecían iguales. Desde la carga del 30-dic elegía la mala, comparar cada nombre con todos. El refresco mide antes esa tabla. En una copia del tamaño de producción, 35 segundos donde en siete minutos no acababa, con el mismo contenido | en curso | este PR | IA-530, BE-156 |
 
 ## Otras áreas
 
@@ -1673,7 +1674,7 @@ SEG-054
 
 UX-650
 
-BE-166
+BE-167
 
 FE-015
 
